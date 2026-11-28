@@ -299,6 +299,7 @@
     "config/tool-surfaces.js",
     "config/vfs-manifest.json",
     "config/vfs-policy.js",
+    "config/web-settings.js",
     "config/work-evolution.json",
     "config/work-profile.json",
     "config/zero-access.json",

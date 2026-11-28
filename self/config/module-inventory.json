@@ -464,6 +464,15 @@
       "imports": []
     },
     {
+      "path": "config/web-settings.js",
+      "owner": "config",
+      "sha256": "sha256:7d544b7a770585e3e92e449d5545fcca49486e7d5201986da128ec96ac9286ae",
+      "imports": [
+        "./chat-context-policy.json",
+        "./chat-remote-permission.json"
+      ]
+    },
+    {
       "path": "config/zero-goals.js",
       "owner": "config",
       "sha256": "sha256:da78aa3979be77a8ae35ba7fd46f01caa14183e0bd4a172591cd4840a2d08e9b",
@@ -2832,9 +2841,10 @@
     {
       "path": "self/host/chat-context.js",
       "owner": "self",
-      "sha256": "sha256:9b58c1c378724f290e443e6e68f5eef97de561c86717d26eba9fe087b1d2fa14",
+      "sha256": "sha256:c62fc11b6603dc957497873320369e0e1e94aae04def021d36903590c4adfb9d",
       "imports": [
-        "../config/chat-context-policy.json"
+        "../config/chat-context-policy.json",
+        "../config/web-settings.js"
       ]
     },
     {
@@ -2871,9 +2881,10 @@
     {
       "path": "self/host/chat-remote-permission.js",
       "owner": "self",
-      "sha256": "sha256:0431d3303acf7fcdf0b4876a34e61c4b5edc92a11d2e776a4a17482f9847bd55",
+      "sha256": "sha256:2edb62be9ba1bd3b49c51b3eb3b57f952e5e9b09e3ad74fdcc25c5a595cfdbe4",
       "imports": [
-        "../config/chat-remote-permission.json"
+        "../config/chat-remote-permission.json",
+        "../config/web-settings.js"
       ]
     },
     {
@@ -3107,9 +3118,9 @@
     {
       "path": "self/host/decisions/conversation-details.js",
       "owner": "self",
-      "sha256": "sha256:3ca016491709e42e3df19ca4b221920d72b9d06d80d8e5e423e16ef89ada6850",
+      "sha256": "sha256:c251a1ee09209cafb81d516e2ee87cd146e563f53879caf818c164c202451c25",
       "imports": [
-        "../../config/chat-context-policy.json",
+        "../../config/web-settings.js",
         "../../ui/pool-home/computer-labels.js",
         "../../ui/pool-home/context-indicator.js",
         "../../ui/pool-home/execution-activity.js",
@@ -3319,8 +3330,9 @@
     {
       "path": "self/host/decisions/settings.js",
       "owner": "self",
-      "sha256": "sha256:ff5c434c17a75fdaef65f8deefa2eea90a62c277cfa92e617746b17fb98cf4ff",
+      "sha256": "sha256:e9d68f016a1747204719db3629f964c4ebe7eec09d10f0f02daa8c8a69d6a92d",
       "imports": [
+        "../../config/web-settings.js",
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/web-search-settings.js",
         "../route-preference.js",
@@ -3683,8 +3695,10 @@
     {
       "path": "self/host/route-preference.js",
       "owner": "self",
-      "sha256": "sha256:7d6da707c9d6147d688c3763122a6f2da80f5907a4471c4d16a4112e8ce87a14",
-      "imports": []
+      "sha256": "sha256:490513d0b79e7785edeaba6530f937c05cbc3d355f14ebb552f519b3ebee8f43",
+      "imports": [
+        "../config/web-settings.js"
+      ]
     },
     {
       "path": "self/host/seed-vfs.js",
@@ -3786,8 +3800,9 @@
     {
       "path": "self/host/web-search.js",
       "owner": "self",
-      "sha256": "sha256:a8d7933855e070be5ace89280697404ecb20d7e7a84db4dd03bd175c2bbc8d61",
+      "sha256": "sha256:16fde56809e4dd9d50607c49a91d55cdea1eb97bdec2f2577a8e42ce01f7e87c",
       "imports": [
+        "../config/web-settings.js",
         "../infrastructure/search-response.js",
         "../vendor/reploid/retrieval/disclosure-path.js",
         "./mcp-client.js"
@@ -3843,10 +3858,11 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:a68885d41e00878526b94f91931c6430e0c394b9c76b5d6d2b93d05679e053e2",
+      "sha256": "sha256:2104bf0814f2afe616489300960caf5fa6daec3f8e573413fc5814513fd5a16b",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
+        "../config/web-settings.js",
         "../infrastructure/custody-supply-budget.js",
         "../infrastructure/model-storage-lock.js",
         "../infrastructure/pack-transfer-storage.js",
@@ -3986,12 +4002,13 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:8af3e9a10ec223ca6cf86e76c249f0958f4f54b7734ebd2abcc81ee066536a94",
+      "sha256": "sha256:7033fb29135bce113ae441c0727ca1c76505bf7cece37b64d68bf2b933b3a0c2",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
         "../config/partition-policy.json",
         "../config/swarm-bootstrap.json",
+        "../config/web-settings.js",
         "../config/work-profile.json",
         "../core/utils.js",
         "../identity.js",
@@ -4686,8 +4703,9 @@
     {
       "path": "ui/pool-home/choice-availability.js",
       "owner": "ui",
-      "sha256": "sha256:115528aae24d3495eee147bc9e7b637305d99bfecf0a64225214abac9ef9b84c",
+      "sha256": "sha256:d83712d2aab3e3cbd3961beccfb3dad6fb99ef488d935274c129243c6e878396",
       "imports": [
+        "../../config/web-settings.js",
         "../../host/decisions/model-state.js",
         "../../host/decisions/prompt-disclosure.js",
         "../../host/route-preference.js",
@@ -5155,13 +5173,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:db78f706856e026511d9e99dc586bcf1fd50653ec8a9d09bfada5e442437fbc3",
+      "sha256": "sha256:7233f2696cc6603e27443f5cd42ae9d9489166439a2c2c3404c9f7e0e46227ba",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:4961cf1ec320bda7b2ae636e54e0feb8242da4b6922f3aee7558a2f1e938489b",
+      "sha256": "sha256:7b89bff2d676ac41126357c2895cb4fa63e5a3a0b6a527a0355fe77ba53cd35f",
       "imports": []
     },
     {

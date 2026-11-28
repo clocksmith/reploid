@@ -18,7 +18,7 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 352,
+    "apps/poolday": 354,
     "self": 457,
     "shared": 2542
   },
@@ -1865,6 +1865,18 @@
       "source": "self/config/vfs-policy.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "config/web-settings.d.ts",
+      "source": "apps/poolday/config/web-settings.d.ts",
+      "owner": "apps/poolday",
+      "basis": "Describes config/web-settings.js. Reached only from product entries."
+    },
+    {
+      "served": "config/web-settings.js",
+      "source": "apps/poolday/config/web-settings.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
     },
     {
       "served": "config/work-evolution.json",

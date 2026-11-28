@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 352 |
+| apps/poolday | 354 |
 | self | 457 |
 | shared | 2542 |
-| total | 3351 |
+| total | 3353 |
 
 Every file lives in its owner's root.
 
@@ -344,6 +344,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/tool-surfaces.js` | `shared/config/tool-surfaces.js` | shared | Reached from product and substrate entries. |
 | `config/vfs-manifest.json` | `self/config/vfs-manifest.json` | self | Reached only from substrate entries. |
 | `config/vfs-policy.js` | `self/config/vfs-policy.js` | self | Reached only from substrate entries. |
+| `config/web-settings.d.ts` | `apps/poolday/config/web-settings.d.ts` | apps/poolday | Describes config/web-settings.js. Reached only from product entries. |
+| `config/web-settings.js` | `apps/poolday/config/web-settings.js` | apps/poolday | Reached only from product entries. |
 | `config/work-evolution.json` | `apps/poolday/config/work-evolution.json` | apps/poolday | Reached only from product entries. |
 | `config/work-profile.json` | `apps/poolday/config/work-profile.json` | apps/poolday | Reached only from product entries. |
 | `config/zero-access.json` | `self/config/zero-access.json` | self | Reached only from substrate entries. |
