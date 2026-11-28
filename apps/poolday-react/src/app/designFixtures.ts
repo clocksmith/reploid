@@ -127,9 +127,9 @@ export const downloadChecking: DownloadView = {
 };
 export const downloadReady: DownloadView = {
   ...downloadChecking,
-  size: '640 MB download',
+  size: '≈610.35 MiB download',
   ready: true,
-  fit: 'Download: 0.64 GB · 12.5 GB browser storage available. Working memory estimate unavailable for this model. Fit unknown. Available GPU memory is not reported. Usable context depends on the workload and available memory.',
+  fit: 'Download: ≈610.35 MiB · ≈11.64 GiB browser storage available. Working memory estimate unavailable for this model. Fit unknown. Available GPU memory is not reported. Usable context depends on the workload and available memory.',
 };
 export const downloadFailed: DownloadView = { ...downloadChecking, size: 'Could not check the model download', retry: true };
 export const downloadShare: DownloadView = {

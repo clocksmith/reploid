@@ -126,7 +126,7 @@ describe('compositions', () => {
     expect((screen.getByRole('button', { name: 'Download model' }) as HTMLButtonElement).disabled).toBe(true);
     expect(document.querySelector('[data-download-size]')?.textContent).toBe('Checking download size…');
     rerender(<DownloadDialog presentation="inline" download={fixtures.downloadReady} commands={commands({ confirmDownload })} />);
-    expect(document.querySelector('[data-download-size]')?.textContent).toBe('640 MB download');
+    expect(document.querySelector('[data-download-size]')?.textContent).toBe('≈610.35 MiB download');
     await userEvent.click(screen.getByRole('button', { name: 'Download model' }));
     expect(confirmDownload).toHaveBeenCalledOnce();
   });

@@ -9,6 +9,7 @@ import { projectNetworkPeers } from '../../ui/pool-home/network-controls.js';
 import { computerLabel } from '../../ui/pool-home/computer-labels.js';
 import { hardwareText } from '../../ui/pool-home/execution-ribbon.js';
 import { preparationStatus } from '../../ui/pool-home/model-preparation.js';
+import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
@@ -22,7 +23,6 @@ export { creditAccounts, accountText, creditActivity } from '../../ui/pool-home/
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Not reported';
-const gib = value => Number.isFinite(value) ? `${(value / 1024 ** 3).toFixed(1)} GiB` : 'Not reported';
 const CONNECTION_PATH_LABELS = { relayed: 'Relayed', direct: 'Direct' };
 
 /** The service-credit account (host/fleet-account.js), as Computers › Your account states it. */
@@ -95,9 +95,9 @@ export function projectPrivateComputers(fleet) {
       if (online && Number.isFinite(row.resident?.gpuBytes)) {
         const threads = Number.isSafeInteger(row.resident?.cachedContexts) && row.resident.cachedContexts > 0
           ? ` · ${row.resident.cachedContexts} cached ${row.resident.cachedContexts === 1 ? 'thread' : 'threads'}` : '';
-        facts.push(['Resident GPU use', gib(row.resident.gpuBytes) + threads]);
+        facts.push(['Resident GPU use', formatByteSize(row.resident.gpuBytes) + threads]);
       }
-      facts.push(['Available GPU budget', online ? gib(row.freeGpuBytes) : 'Unknown'], ['Available system memory', online ? gib(row.freeHostBytes) : 'Unknown']);
+      facts.push(['Available GPU budget', online ? formatByteSize(row.freeGpuBytes) : 'Unknown'], ['Available system memory', online ? formatByteSize(row.freeHostBytes) : 'Unknown']);
       return { id: row.id, name: row.name, status, tone: !online ? 'unavailable' : row.preparing || row.preferences?.enabled === false ? 'pending' : 'ready', facts };
     })
   };
@@ -380,8 +380,6 @@ function deviceView(state, network) {
 }
 
 const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleString() : '—';
-const bytes = value => Number.isFinite(value) && value >= 0
-  ? value < 1048576 ? `${number(value)} B` : `${(value / 1048576).toFixed(1)} MB` : '—';
 
 /** Whole models (and catalog adapters) this device could share: stored here, or downloadable from their origin. */
 export const shareableModels = state => (state.models || []).filter(model => !model.partition && model.provider === 'doppler' && model.source
@@ -412,7 +410,7 @@ function productionView(state) {
     work: !last.active || preparing ? '' : last.phase === 'executing' ? 'Working on a request' : 'Waiting for requests',
     metrics: preparing || !(last.active || hasOutput) ? [] : [
       ...(hasCompute ? [['Tokens produced', number(last.outputTokens)], ['Requests served', number(last.completed)]] : []),
-      ...(state.network?.files?.enabled || last.suppliedBytes > 0 ? [['Files sent', bytes(last.suppliedBytes)]] : [])
+      ...(state.network?.files?.enabled || last.suppliedBytes > 0 ? [['Files sent', formatByteSize(last.suppliedBytes)]] : [])
     ],
     progress: last.progress ? { message: last.progress.message || '', value: Number.isFinite(last.progress.received) && last.progress.total > 0 ? last.progress.received : null,
       max: Number.isFinite(last.progress.received) && last.progress.total > 0 ? last.progress.total : null } : null,
@@ -504,8 +502,8 @@ import { validateOperationModel } from '../../../../shared/pool/operation-model.
 export const operationModels = () => listPoolModels({ enabledOnly: true }).filter(model => validateOperationModel(model).ok);
 export const operationLimitsText = () => {
   const { operationParticipation: config } = poolConfig;
-  return `Declared limits: ${config.resources.concurrency} simultaneous job; ${config.resources.gpuBudgetBytes / 1073741824} GiB GPU allowance; `
-    + `${config.maxModelArtifactBytes / 1073741824} GiB maximum model download.`;
+  return `Declared limits: ${config.resources.concurrency} simultaneous job; ${formatByteSize(config.resources.gpuBudgetBytes, { exact: true })} GPU allowance; `
+    + `${formatByteSize(config.maxModelArtifactBytes, { exact: true })} maximum model download.`;
 };
 export const operationStatusText = state => state.error || ({
   idle: 'Not sharing', starting: 'Preparing the operation offer',

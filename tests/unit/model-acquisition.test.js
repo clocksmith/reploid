@@ -82,7 +82,7 @@ describe('Local acquisition using the existing Doppler cache API', () => {
   });
   it('never presents phase percentages as measured download progress', () => {
     expect(acquisitionProgress({ stage: 'downloading', percent: 42, downloadedBytes: 12 }).message).not.toContain('%');
-    expect(acquisitionProgress({ stage: 'downloading', downloadedBytes: 25, totalBytes: 100 }).message).toContain('25%');
+    expect(acquisitionProgress({ stage: 'downloading', downloadedBytes: 256, totalBytes: 1024 }).message).toBe('Downloading 256 B of 1 KiB (25%).');
     expect(acquisitionProgress({ stage: 'download-complete', percent: 100 }).message).not.toContain('100%');
   });
 });

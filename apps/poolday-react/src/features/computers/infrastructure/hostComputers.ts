@@ -1,6 +1,7 @@
 // Adapts the Poolday host's computers, pairing, accounts, discovery and contribution to the Computers screens.
 // Every line comes from apps/poolday/host/decisions/computers.js, the decisions the vanilla pane used; this
 // file only reads host snapshots, calls host commands and hands files to the browser.
+import { formatByteSize } from '../../../../../poolday/host/decisions/byte-size.js';
 import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
 import * as host$ from '../../../../../poolday/host/decisions/computers.js';
 import * as ownerPairingHost from '../../../../../poolday/host/owner-pairing.js';
@@ -149,7 +150,6 @@ const MIB = 1024 * 1024;
 /** The caps the person may choose on Approve. The largest is only the upper bound sent when asking for an offer. */
 export const STORAGE_CAP_OPTIONS: ReadonlyArray<number> = [16 * MIB, 64 * MIB, 256 * MIB, 1024 * MIB];
 const QUERY_CAP_BYTES = Math.max(...STORAGE_CAP_OPTIONS);
-const bytesText = (value: number) => (value >= 1024 * MIB ? `${(value / (1024 * MIB)).toFixed(1)} GiB` : `${(value / MIB).toFixed(1)} MiB`);
 
 let weightSupplyCache: { key: string; view: WeightSupplyView } | null = null;
 function weightSupplyView(state: WeightSupplyState, busy: boolean, error: string): WeightSupplyView {
@@ -158,21 +158,21 @@ function weightSupplyView(state: WeightSupplyState, busy: boolean, error: string
   const offer = state.recommendation?.offer ?? null;
   const downloadBytes = offer?.totalDownloadBytes ?? 0;
   const view: WeightSupplyView = {
-    offer: offer && { offerId: offer.offerId, downloadBytes, download: bytesText(downloadBytes), pieces: offer.pieces.length, expiresAt: offer.expiresAt },
+    offer: offer && { offerId: offer.offerId, downloadBytes, download: formatByteSize(downloadBytes), pieces: offer.pieces.length, expiresAt: offer.expiresAt },
     noOffer: state.recommendation?.noOffer ?? null,
     recommended: Boolean(state.recommendation),
-    approval: state.approval && { storageCapBytes: state.approval.storageCapBytes, cap: bytesText(state.approval.storageCapBytes), expiresAt: state.approval.expiresAt },
+    approval: state.approval && { storageCapBytes: state.approval.storageCapBytes, cap: formatByteSize(state.approval.storageCapBytes, { exact: true }), expiresAt: state.approval.expiresAt },
     paused: state.paused,
-    capOptions: STORAGE_CAP_OPTIONS.map((bytes) => ({ bytes, label: bytesText(bytes), disabled: !offer || bytes < downloadBytes })),
+    capOptions: STORAGE_CAP_OPTIONS.map((bytes) => ({ bytes, label: formatByteSize(bytes, { exact: true }), disabled: !offer || bytes < downloadBytes })),
     queryCapBytes: QUERY_CAP_BYTES,
     verifiedBytes: state.verifiedBytes,
-    verified: bytesText(state.verifiedBytes),
+    verified: formatByteSize(state.verifiedBytes),
     transfers: (state.transfers ?? []).map((row) => ({ id: row.transferId, pieceId: row.pieceId, deliveredBytes: row.deliveredBytes,
-      consumer: row.roles?.consumer?.connectionId ?? '' })),
-    served: bytesText(state.servedBytes),
+      delivered: formatByteSize(row.deliveredBytes), consumer: row.roles?.consumer?.connectionId ?? '' })),
+    served: formatByteSize(state.servedBytes),
     servedTransfers: state.servedTransfers,
     acquisition: { queuedPieces: state.acquisition.queuedPieces, acquiringPieces: state.acquisition.acquiringPieces,
-      failedPieces: state.acquisition.failedPieces, pending: bytesText(state.acquisition.pendingBytes) },
+      failedPieces: state.acquisition.failedPieces, pending: formatByteSize(state.acquisition.pendingBytes) },
     busy,
     error: error || state.error || '',
   };

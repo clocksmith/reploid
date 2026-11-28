@@ -3,6 +3,7 @@ import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.
 // Imports and adapter discovery cannot be cancelled by their native APIs. Stop
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
+import { formatByteSize } from './decisions/byte-size.js';
 import { announceModelCacheChange } from './work-model-cache.js';
 import policy from '../config/chat-files.json' with { type: 'json' };
 
@@ -21,11 +22,10 @@ export async function retainedModelSource(model, load = loadModelCache) {
 export function acquisitionProgress(value) {
   const received = Number.isFinite(value?.downloadedBytes) && value.downloadedBytes >= 0 ? value.downloadedBytes : null;
   const total = Number.isFinite(value?.totalBytes) && value.totalBytes > 0 ? value.totalBytes : null;
-  const mb = bytes => (bytes / 1e6).toFixed(1) + ' MB';
   // Doppler also emits phase percentages. Only measured byte totals justify a download percentage.
   return { receivedBytes: received, totalBytes: total,
-    message: value?.stage === 'downloading' ? 'Downloading ' + (received === null ? 'model files' : mb(received))
-      + (total && received !== null ? ' of ' + mb(total) + ' (' + Math.min(100, Math.floor(received / total * 100)) + '%)' : '') + '.'
+    message: value?.stage === 'downloading' ? 'Downloading ' + (received === null ? 'model files' : formatByteSize(received))
+      + (total && received !== null ? ' of ' + formatByteSize(total) + ' (' + Math.min(100, Math.floor(received / total * 100)) + '%)' : '') + '.'
       : value?.stage === 'download-complete' ? 'Verifying downloaded model files.' : 'Checking and preparing model files.' };
 }
 

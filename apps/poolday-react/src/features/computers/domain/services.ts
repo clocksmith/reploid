@@ -172,7 +172,7 @@ export type WeightSupplyView = {
   readonly verified: string;
   readonly served: string;
   /** Served-transfer records (reploid.weight-transfer/1): each piece this computer sent, to which consumer connection. */
-  readonly transfers: ReadonlyArray<{ readonly id: string; readonly pieceId: string; readonly deliveredBytes: number; readonly consumer: string }>;
+  readonly transfers: ReadonlyArray<{ readonly id: string; readonly pieceId: string; readonly deliveredBytes: number; readonly delivered: string; readonly consumer: string }>;
   readonly servedTransfers: number;
   readonly acquisition: { readonly queuedPieces: number; readonly acquiringPieces: number; readonly failedPieces: number; readonly pending: string };
   readonly busy: boolean;

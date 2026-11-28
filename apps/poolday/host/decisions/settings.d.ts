@@ -22,7 +22,7 @@ export type RoutePreferenceView = {
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export const DEFAULT_FILE_SHARING_MODE: FileMode;
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
-export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly downloadKey: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
+export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly downloadKey: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number; readonly limitLabel: string };
 export type FileSharingView = {
   readonly enabled: boolean;
   readonly toggleDisabled: boolean;

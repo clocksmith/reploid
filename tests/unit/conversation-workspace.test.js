@@ -117,7 +117,7 @@ describe('Conversation workspace', () => {
     expect(composer().chip.availability).toBe('unavailable');
     expect(downloadLocalModel).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
     c().downloadLocal();
-    await vi.waitFor(() => expect(view.snapshot().download?.size).toContain('123 MB'));
+    await vi.waitFor(() => expect(view.snapshot().download?.size).toContain('≈117.3 MiB'));
     expect(downloadLocalModel).not.toHaveBeenCalled();
     c().closeDownload();
     expect(composer().draft).toBe('Keep this question');
@@ -408,7 +408,7 @@ describe('Conversation workspace', () => {
     c().runSheetAction();
     expect(view.snapshot().download?.open).toBe(true);
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
-    expect(view.snapshot().download.size).toBe('1200 MB download');
+    expect(view.snapshot().download.size).toBe('≈1.12 GiB download');
     c().closeDownload();
     expect(viewState.chosenModel.id).toBe(medium.id);
     expect(viewState.executionLocation).toBe('network');
@@ -526,7 +526,7 @@ describe('Conversation workspace', () => {
     c().startSharing(CANONICAL_CHAT_MODELS[1].id);
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
     expect(view.snapshot().download.open).toBe(true);
-    expect(view.snapshot().download.size).toBe('123 MB download');
+    expect(view.snapshot().download.size).toBe('≈117.3 MiB download');
     expect(view.snapshot().download.confirm).toBe('Download & share');
     expect(service.calls).toHaveLength(0);
     c().closeDownload();
@@ -780,7 +780,7 @@ describe('Conversation workspace', () => {
       downloadLocalModel: async id => events.push(['download', id]) });
     c().setDraft('Keep this draft');
     c().downloadLocal();
-    await vi.waitFor(() => expect(view.snapshot().download?.fit).toContain('Estimated GPU memory 3 GB'));
+    await vi.waitFor(() => expect(view.snapshot().download?.fit).toContain('Estimated GPU memory ≈2.79 GiB'));
     expect(view.snapshot().download.fit).toContain('smaller than a fresh download');
     expect(view.snapshot().download.sharingValues).toEqual(['compute', 'files']);
     c().setDownloadSharing([]); c().closeDownload();

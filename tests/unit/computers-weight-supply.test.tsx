@@ -102,7 +102,7 @@ it('asks once on opening with the largest cap as the upper bound, and approves o
   await userEvent.click(query('[data-weight-supply-approve]')!);
   expect(commands.approveWeightSupply).toHaveBeenCalledWith({ offerId: 'wso_1', storageCapBytes: 64 * MIB });
   await waitFor(() => expect(query('[data-weight-supply]')?.dataset.weightSupplyState).toBe('approved'));
-  expect(query('[data-weight-supply]')!.textContent).toContain('64.0 MiB');
+  expect(query('[data-weight-supply]')!.textContent).toContain('64 MiB');
   expect(commands.recommendWeightSupply).toHaveBeenCalledTimes(1);
 });
 
@@ -116,6 +116,7 @@ it('restores an approval without asking, and pauses weight supply without touchi
   expect(query('[data-weight-supply]')?.dataset.weightSupplyVerifiedBytes).toBe(String(4 * MIB));
   expect(commands.recommendWeightSupply).not.toHaveBeenCalled();
   // Each served-transfer record names the piece, the bytes delivered and the consumer's connection.
+  expect(query('[data-weight-supply-transfer="t1"]')?.textContent).toContain('4 MiB');
   expect(query('[data-weight-supply-transfer="t1"]')?.dataset).toMatchObject({ piece: pieceId, deliveredBytes: String(4 * MIB), consumer: 'consumer-1' });
 
   await userEvent.click(query('[data-weight-supply-pause]')!);

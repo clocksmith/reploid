@@ -20,7 +20,7 @@ export const settingsStrings = {
   confirmDownload: 'Download model',
   allowDownloads: 'Allow downloads',
   useFullSize: (mib: number) => `Use ${mib.toLocaleString()} MiB for the full model`,
-  maximumTotal: (bytes: number) => `Download limit: ${(bytes / 1048576).toLocaleString()} MiB total`,
+  maximumTotal: (limit: string) => `Download limit: ${limit} total`,
   allowancePolicy: 'Metadata and failed attempts count. Reloading keeps the same limit.',
   yourData: 'Your data',
   exportData: 'Export my data',

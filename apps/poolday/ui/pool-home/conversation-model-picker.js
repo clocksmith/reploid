@@ -1,6 +1,7 @@
 /** Model-picker presentation only. Selection and execution remain with the caller. */
 import { isDownloadableBaseModel, modelExecutionState, modelVariantKey } from '../components/model-select.js';
 import { allowsOpenPlaintext } from './privacy-controls.js';
+import { formatByteSize } from '../../host/decisions/byte-size.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, preparingStatus, storedHere } from '../../host/decisions/model-state.js';
 
@@ -19,13 +20,12 @@ export function recoverySharedModel(state, selectedId, location, privacy) {
 /** Browser storage quota and GPU memory are distinct resources. The browser exposes no free VRAM counter. */
 export function localFitText(model, info, { cached = false, sizeBytes = info?.sizeBytes } = {}) {
   if (!model || model.partition || model.fleet) return '';
-  const gb = bytes => (bytes / 1e9).toLocaleString(undefined, {maximumFractionDigits: 2}) + ' GB';
-  const size = Number.isFinite(sizeBytes) ? gb(sizeBytes) : 'size checked before download';
-  const space = Number.isFinite(info?.freeBytes) ? ` · ${gb(info.freeBytes)} browser storage available` : '';
+  const size = Number.isFinite(sizeBytes) ? formatByteSize(sizeBytes) : 'size checked before download';
+  const space = Number.isFinite(info?.freeBytes) ? ` · ${formatByteSize(info.freeBytes)} browser storage available` : '';
   const insufficient = !cached && Number.isFinite(info?.freeBytes) && Number.isFinite(sizeBytes) && info.freeBytes < sizeBytes;
   const fit = insufficient ? 'Remaining browser storage is smaller than a fresh download.' : model.localReady ? 'Model is loaded on this device.'
     : 'Fit unknown. Available GPU memory is not reported.';
-  const memory = Number.isFinite(info?.gpuBytes) ? `Estimated GPU memory ${gb(info.gpuBytes)}. ` : 'Working memory estimate unavailable for this model. ';
+  const memory = Number.isFinite(info?.gpuBytes) ? `Estimated GPU memory ${formatByteSize(info.gpuBytes)}. ` : 'Working memory estimate unavailable for this model. ';
   return `${cached ? 'Stored on this device' : 'Download: ' + size}${space}. ${memory}${fit} Usable context depends on the workload and available memory.`;
 }
 

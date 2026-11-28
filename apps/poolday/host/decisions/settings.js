@@ -8,6 +8,7 @@ import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '
 import { webSearchDisclosure, knownBuiltInSearchProvider } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
 import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
+import { formatByteSize } from './byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
 
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
@@ -22,15 +23,13 @@ export function projectRoutePreference(state, session) {
 }
 
 /** One stored download as the Storage list shows it. */
-export const storedModelLabel = row => `${row.name} · ${(row.sizeBytes / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`;
+export const storedModelLabel = row => `${row.name} · ${formatByteSize(row.sizeBytes)}`;
 
 /** The summary shown where this page has no storage port: the catalog's own downloaded models. */
 export function storageSummary(state) {
   const stored = (state.models || []).filter(model => model.localCached);
   return stored.length ? stored.map(model => model.name || model.id).join(' · ') : 'No downloaded models';
 }
-
-const gib = bytes => (bytes / 1073741824).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' GiB';
 
 /**
  * "Share model files" and its download options (network-controls.js): the switch, its status line, progress, the
@@ -68,9 +67,9 @@ export function projectFileSharing(state, selection = {}) {
   const overStorage = fullMiB !== null && Number.isFinite(fileLimits?.storedBytes) && seeding > fileLimits.storedBytes;
   const suggestedAllowance = fullMiB !== null && !overStorage && !budget && !downloading && fullMiB <= allowanceMax && fullMiB > Number(allowance) ? fullMiB : null;
   const limits = [
-    fileLimits && `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}`,
-    fullMiB !== null && `Full model: ${fullMiB.toLocaleString()} MiB. Cached files are reused.`,
-    budget && `Download allowance used: ${gib(budget.reservedBytes)} of ${gib(budget.maxBytes)}`
+    fileLimits && `Store up to ${formatByteSize(fileLimits.storedBytes, { exact: true })} · Send up to ${formatByteSize(fileLimits.supplyBytes, { exact: true })}`,
+    fullMiB !== null && `Full model: ${formatByteSize(seeding)}. Cached files are reused.`,
+    budget && `Download allowance used: ${formatByteSize(budget.reservedBytes)} of ${formatByteSize(budget.maxBytes, { exact: true })}`
   ].filter(Boolean).join(' · ');
   const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this device.'
     : downloading ? 'A file transfer is active.'
@@ -94,7 +93,7 @@ export function projectFileSharing(state, selection = {}) {
     mode,
     allowanceShown: fileModeAllowsDownload(mode),
     downloadIssue,
-    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, downloadKey: modelDownloadKey(model), name: model.name || model.id, mode, downloadBytes } : null,
+    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, downloadKey: modelDownloadKey(model), name: model.name || model.id, mode, downloadBytes, limitLabel: formatByteSize(downloadBytes, { exact: true }) } : null,
     allowance,
     allowanceDisabled: downloading || !!budget,
     allowanceMax, suggestedAllowance,

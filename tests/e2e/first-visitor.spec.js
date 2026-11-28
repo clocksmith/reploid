@@ -51,7 +51,7 @@ test('fresh public route stays on contributors, keeps quiet during interrupted d
     await download.click();
     // The catalog's local, verified manifest supplies size without weight downloads.
     await expect(page.locator('[data-download-confirm]')).toBeEnabled();
-    await expect(page.locator('[data-download-size]')).toContainText('MB download');
+    await expect(page.locator('[data-download-size]')).toHaveText(/^≈?[\d,.]+ (?:MiB|GiB) download$/);
     await expect(page.locator('[data-download-confirm]')).toHaveText('Download model');
     await page.locator('[data-download-cancel]').click();
   } else await expect(message).toContainText(/WebGPU|storage|Web Locks/);

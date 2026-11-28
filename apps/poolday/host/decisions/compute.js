@@ -6,6 +6,7 @@
  * contribution session (host/provider-contribution-session.js) loads, serves, signs and stops.
  * One controller per page, as the vanilla page kept one.
  */
+import { formatByteSize } from './byte-size.js';
 import { createProviderContributionSession } from '../provider-contribution-session.js';
 import { getPeerRoomId, getPeerRelayMode } from '../product-context.js';
 import { createPeerRoomInviteUrl } from '../../pool/peer-rendezvous.js';
@@ -31,19 +32,11 @@ export function providerState(status = 'Idle') {
 }
 
 const formatHealthValue = value => String(value ?? 'unknown').replace(/_/g, ' ');
-const formatBytes = value => {
-  const bytes = Number(value || 0);
-  if (!Number.isFinite(bytes) || bytes <= 0) return 'unknown';
-  if (bytes >= 1024 ** 3) return `${(bytes / (1024 ** 3)).toFixed(1)} GB`;
-  if (bytes >= 1024 ** 2) return `${Math.round(bytes / (1024 ** 2))} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${Math.round(bytes)} B`;
-};
 
 /** Readiness as the host observed it: the four lines a contributor checks, then device and receipt details. Grants nothing. */
 export function projectHealth(state = {}) {
   const rows = list => list.filter(([, value]) => value !== undefined && value !== null).map(([label, value]) => {
-    const formatted = label === 'GPU buffer' ? formatBytes(value) : formatHealthValue(value);
+    const formatted = label === 'GPU buffer' ? formatByteSize(value) : formatHealthValue(value);
     const loading = formatted.toLowerCase() === 'loading';
     return [label, loading ? formatted : compactHash(formatted), loading];
   });
@@ -72,7 +65,7 @@ export function sharingBoundary(preferences = readParticipationPreferences(), mo
     { strong: model.label || model.modelId, text: ' only' },
     { strong: String(limits.maxConcurrentJobs), text: ` run${limits.maxConcurrentJobs === 1 ? '' : 's'} at a time` },
     { strong: '', text: 'Public protein sequences only. Results and signed records go to the requester.' },
-    { strong: '', text: `${limits.storageBudgetMiB} MiB cache · ${limits.bandwidthBudgetMbps} Mbps` },
+    { strong: '', text: `${formatByteSize(limits.storageBudgetMiB * 1024 ** 2, { exact: true })} cache · ${limits.bandwidthBudgetMbps} Mbps` },
     { strong: '', text: 'Share until you stop or close this tab' }
   ];
 }
@@ -120,8 +113,7 @@ export function createComputeController({ href = () => globalThis.location?.href
       if (!nav?.storage?.estimate) { updateProviderHealth({ storage: nav?.storage ? 'available' : 'unknown' }); return; }
       try {
         const estimate = await nav.storage.estimate();
-        const usedMb = Math.round(Number(estimate.usage || 0) / (1024 * 1024)), quotaMb = Math.round(Number(estimate.quota || 0) / (1024 * 1024));
-        updateProviderHealth({ storage: quotaMb > 0 ? `${usedMb}/${quotaMb} MB` : 'available' });
+        updateProviderHealth({ storage: estimate.quota > 0 ? `${formatByteSize(estimate.usage)} of ${formatByteSize(estimate.quota)}` : 'available' });
       } catch { updateProviderHealth({ storage: 'unavailable' }); }
     },
     setResult(_id, value) { result = value; notify(); },

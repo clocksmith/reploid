@@ -103,7 +103,7 @@ test('open chat discovers a real contributor, delivers a message sent before cap
     await expect(requester.locator('[data-composer-send]')).toBeDisabled();
 
     const size = await contributeModel(contributor, model.id);
-    expect(size).toMatch(/^\d+ MB download$/);
+    expect(size).toMatch(/^≈?[\d,.]+ (?:MiB|GiB) download$/);
     const preparing = Date.now();
     await waitContributionReady(contributor, { log: state => log('Contributor', state) });
     timings.contributorReadyMs = Date.now() - preparing;

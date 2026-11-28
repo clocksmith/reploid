@@ -78,7 +78,7 @@ describe('ChatWorkspace', () => {
     const primary = within(sheet()).getByRole('button', { name: 'Download Qwen 3.5 0.8B' });
     await userEvent.click(primary);
     const dialog = document.querySelector('[data-model-dialog]') as HTMLElement;
-    await waitFor(() => expect(dialog.querySelector('[data-download-size]')?.textContent).toBe('640 MB download'));
+    await waitFor(() => expect(dialog.querySelector('[data-download-size]')?.textContent).toBe('≈610.35 MiB download'));
     expect(demo.chat.getState().models.find((model) => model.id === 'qwen-0-8b')?.localCached).toBeFalsy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Download model' }));
     await waitFor(() => expect(demo.chat.getState().models.find((model) => model.id === 'qwen-0-8b')?.localCached).toBe(true));

@@ -277,7 +277,7 @@ function WeightSupply({ view, services, open }: { readonly view: WeightSupplyVie
             {view.transfers.map((row) => (
               <Text key={row.id} variant="caption" muted
                 data={{ 'data-weight-supply-transfer': row.id, 'data-piece': row.pieceId, 'data-delivered-bytes': String(row.deliveredBytes), 'data-consumer': row.consumer }}>
-                {`${row.pieceId.slice(7, 19)} · ${row.deliveredBytes} B · ${row.consumer}`}
+                {`${row.pieceId.slice(7, 19)} · ${row.delivered} · ${row.consumer}`}
               </Text>
             ))}
           </Stack>

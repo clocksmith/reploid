@@ -166,7 +166,7 @@ describe('Settings drawer', () => {
       expect(svc.downloadFiles).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
       await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: mode === 'full-model' ? 'Download model' : 'Allow downloads'}));
-      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', downloadKey: JSON.stringify(['a', 'id-a']), name: 'Model A', mode, downloadBytes: 64 * 1048576});
+      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', downloadKey: JSON.stringify(['a', 'id-a']), name: 'Model A', mode, downloadBytes: 64 * 1048576, limitLabel: '64 MiB'});
       vi.mocked(svc.downloadFiles).mockClear();
     }
   });

@@ -8,6 +8,7 @@
 import { hasBrowserModelOrigin, modelVariantLabel } from '../../ui/components/model-select.js';
 import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js';
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
+import { formatByteSize } from './byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
@@ -65,7 +66,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       const current = getState().models?.find(row => modelKey(row) === download.modelId);
       if (!current || modelDownloadKey(current) !== downloadKey || info.downloadKey && info.downloadKey !== downloadKey
         || info.id && info.id !== download.modelId || info.identity && info.identity !== model.identity) throw new Error('The download changed. Check its size again.');
-      download = { ...download, info: { ...info, downloadKey }, size: Math.ceil(info.sizeBytes / 1e6) + ' MB download', ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
+      download = { ...download, info: { ...info, downloadKey }, size: formatByteSize(info.sizeBytes) + ' download', ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
       notify();
       if (model && session.getLocalModelFit) session.getLocalModelFit(model, { signal: request.signal }).then(fit => {
         if (!request.signal.aborted && !disposed() && download) { download = { ...download, fit: localFitText(model, fit, { sizeBytes: info.sizeBytes }) }; notify(); }

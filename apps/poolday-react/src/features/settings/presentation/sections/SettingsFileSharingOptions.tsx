@@ -77,7 +77,7 @@ export function FileSharingOptions({ services, snapshot }: Props) {
         {download && <Stack gap="sm">
           <Text>{download.name}</Text>
           <Text variant="small">{files.modes.find(({ value }) => value === download.mode)?.title}</Text>
-          <Text variant="small">{t.maximumTotal(download.downloadBytes)}</Text>
+          <Text variant="small">{t.maximumTotal(download.limitLabel)}</Text>
           <Text variant="small" muted>{t.allowancePolicy}</Text>
         </Stack>}
       </Dialog>

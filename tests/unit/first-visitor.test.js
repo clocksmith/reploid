@@ -269,7 +269,7 @@ it('offers local download only as an optional recovery after no usable peers, th
   await vi.waitFor(() => expect(f.view.snapshot().download?.ready).toBe(true));
   expect(f.api.downloadLocalModel).not.toHaveBeenCalled();
   expect(f.view.snapshot().download.title).toBe('Download ' + CANONICAL_CHAT_MODELS[0].name);
-  expect(f.view.snapshot().download.size).toBe('123 MB download');
+  expect(f.view.snapshot().download.size).toBe('≈117.3 MiB download');
   f.c.confirmDownload(); f.c.confirmDownload();
   await vi.waitFor(() => expect(f.api.downloadLocalModel).toHaveBeenCalledOnce());
   expect(f.api.downloadLocalModel).toHaveBeenCalledWith(CANONICAL_CHAT_MODELS[0].id, true, expect.objectContaining({sizeBytes: expect.any(Number)}));
