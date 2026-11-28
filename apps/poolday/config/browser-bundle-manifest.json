@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 690930,
-      "sha256": "sha256:a325af9de5a3dcfde75705940994f4469505beaab2e9b8bb7907acc847aeec15"
+      "sha256": "sha256:b2c94e333673c3299c7584f6dbdcbf3749521e562ba8f73ddf10a624c898f18b"
     },
     {
       "path": "config/module-registry.json",
@@ -1965,8 +1965,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 85639,
-      "sha256": "sha256:576def04079ccc34d0f39582dbc0c8e57af5877425c38e243494a815d5259671"
+      "byteLength": 85732,
+      "sha256": "sha256:cf1f652d3b32464179a928cd1b28f5971a05cddf1ab56d0f859de07a6b0db193"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2015,8 +2015,8 @@
     },
     {
       "path": "host/decisions/prompt-disclosure.js",
-      "byteLength": 7037,
-      "sha256": "sha256:025f5b2506bb68e5539af92d4756992c87b9a9779838071e99be4b393c1e8ca1"
+      "byteLength": 7287,
+      "sha256": "sha256:cd652faf889d53a91455a042bc607f3b32f93b5b834b792f59b1e5478ddce4e9"
     },
     {
       "path": "host/decisions/records.js",
@@ -4180,13 +4180,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3087724,
-      "sha256": "sha256:c38d8b8f37082b343ba097e13d4acbf4c64ea5437f48a89d65f52a0164324a9c"
+      "byteLength": 3087970,
+      "sha256": "sha256:4903a28e07c1c274f0943a60dc0e40ee74db52933b9615e075363c8222ca9767"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2132537,
-      "sha256": "sha256:a45e157c8759f7904420c21ade34d9b4e0f133a38a48c4b97eb16719bc3f8a45"
+      "byteLength": 2132795,
+      "sha256": "sha256:acb9f00acfcb31d69c78ac16fbed3eda17f9530bfe491dd79000902ae295fdf0"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12644,5 +12644,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:ab298d231569a0688492184db15aab075d7dac970643cd1c70c3e52bba61bee5"
+  "bundleHash": "sha256:32aa8bc3a9a144606e23ee09a5e045580bf0b494f49ea4966fb9d1a761143793"
 }
