@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
+import { navigateWorkspace, workspaceControl } from '../fixtures/workspace-navigation.js';
 import { openParticipantControls } from '../fixtures/signaling-interruption.js';
 import { participantLabel } from '../../apps/poolday/ui/pool-home/computer-labels.js';
 
@@ -317,7 +317,7 @@ test('reading and phone controls retain long answers, code, sources and a saved 
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this draft while I read.');
   await expect(page.locator('[data-show-archived]')).toBeVisible();
   await page.locator('[data-close-threads]').click();
-  await expect(page.locator('[data-toggle-thread-rail]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
   await page.locator('[data-inspector-section="conversation"]').click();
   await expect(page.locator('[data-conversation-download]')).toBeVisible();
   await page.locator('[data-conversation-download]').scrollIntoViewIfNeeded();
@@ -1093,7 +1093,7 @@ test('touch help and model choices work without hover', async ({ browser }, info
   } finally { await context.close(); }
 });
 
-test('a fresh mobile pairing link opens one action and both drawers have visible controls', async ({ page }) => {
+test('a fresh mobile pairing link opens one action and returns to the workspace menu', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const fragment = new URLSearchParams({ pair: 'B'.repeat(24), host: 'peer:' + 'a'.repeat(24), name: 'Studio' });
   await page.goto('/#' + fragment);
@@ -1109,22 +1109,18 @@ test('a fresh mobile pairing link opens one action and both drawers have visible
   await expect(pairing).toBeHidden();
   await expect(page).not.toHaveURL(/#pair=/);
 
-  const toolbar = page.locator('[data-chat-rail-toolbar]');
-  const chats = toolbar.getByRole('link', { name: 'Threads', exact: true });
-  const computers = toolbar.getByRole('link', { name: /^Computers/ });
-  await expect(chats.getByText('Threads', { exact: true })).toBeVisible();
+  const chats = await workspaceControl(page, 'threads');
   await expect(chats).not.toHaveAttribute('href', /#pair=/);
-  await expect(computers.getByText('Computers', { exact: true })).toBeVisible();
   await chats.click();
-  await expect(chats).toHaveAttribute('aria-expanded', 'true');
-  await page.locator('[data-threads-dialog]').getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(chats).toHaveAttribute('aria-expanded', 'false');
-  await computers.click();
-  await expect(computers).toHaveAttribute('aria-expanded', 'true');
+  const drawer = page.locator('[data-threads-dialog]');
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+  await navigateWorkspace(page, 'computers');
+  await expect(page.locator('[data-network-workspace]')).toBeVisible();
   await expect(page.getByText('Connect a desktop', { exact: true })).toBeVisible();
-  await page.locator('[data-contextual-inspector]:visible').getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(computers).toHaveAttribute('aria-expanded', 'false');
-  await expect(computers).toBeFocused();
+  await navigateWorkspace(page, 'chat');
+  await expect(page.locator('[data-composer-input]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 

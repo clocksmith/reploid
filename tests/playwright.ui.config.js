@@ -17,7 +17,7 @@ const baseURL = `http://localhost:${port}`;
 export default defineConfig({
   testDir: './e2e',
   // REPLOID_UI_E2E_SPECS runs other GPU-free journeys under the same browser (comma-separated file names).
-  testMatch: process.env.REPLOID_UI_E2E_SPECS ? process.env.REPLOID_UI_E2E_SPECS.split(',') : ['ui-keyboard-viewport.spec.js'],
+  testMatch: process.env.REPLOID_UI_E2E_SPECS ? process.env.REPLOID_UI_E2E_SPECS.split(',') : ['ui-keyboard-viewport.spec.js', 'workspace-navigation.spec.js'],
   outputDir: '../test-results/ui',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,

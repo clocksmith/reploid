@@ -1,10 +1,11 @@
+import { navigateWorkspace } from './workspace-navigation.js';
 import { readFile } from 'node:fs/promises';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 export async function openParticipantControls(page) {
   // Computers is a workspace destination: pressing it again would close it, so press it only while it is closed.
   if (await page.locator('[data-inspector-pane="participants"]').isVisible()) return;
-  await page.locator('[data-inspector-section="participants"]').click();
+  await navigateWorkspace(page, 'computers');
 }
 
 /** Test-owned signaling faults; direct RTC channels and model execution stay untouched. */

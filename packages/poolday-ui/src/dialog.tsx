@@ -135,6 +135,13 @@ function ModalShell({ open, ...props }: ShellParts & { readonly open: boolean })
     } else if (!open && dialog.open) {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
+      // Native close usually restores focus. Recover it synchronously if removing the
+      // dialog's contents left focus on the body, before the user can move elsewhere.
+      const target = opener.current;
+      if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body && target instanceof HTMLElement && target.isConnected) {
+        target.focus({ preventScroll: true });
+      }
+      opener.current = null;
     }
   }, [open]);
 
@@ -146,15 +153,9 @@ function ModalShell({ open, ...props }: ShellParts & { readonly open: boolean })
       event.preventDefault();
       onCloseRef.current();
     };
-    const closed = () => {
-      const target = opener.current;
-      if (target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true });
-    };
     dialog.addEventListener('cancel', cancel);
-    dialog.addEventListener('close', closed);
     return () => {
       dialog.removeEventListener('cancel', cancel);
-      dialog.removeEventListener('close', closed);
     };
   }, []);
 

@@ -117,10 +117,10 @@ test.describe('narrow screens', () => {
   test('320px: dialogs fit the screen and show the control that takes focus', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, '/');
-    for (const opener of ['[data-open-model]', '[data-open-privacy]']) {
+    for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       await page.locator(opener).first().focus();
       await page.keyboard.press('Enter');
-      const dialog = page.locator('dialog[open]');
+      const dialog = page.locator(`dialog[open]${panel}`);
       await expect(dialog).toBeVisible();
       const box = await dialog.boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -184,10 +184,10 @@ test.describe('keyboard and focus', () => {
   test('the Answer on and privacy dialogs keep Tab inside, close on Escape and return focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page, '/');
-    for (const opener of ['[data-open-model]', '[data-open-privacy]']) {
+    for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       await page.locator(opener).first().focus();
       await page.keyboard.press('Enter');
-      await expect(page.locator('dialog[open]')).toBeVisible();
+      await expect(page.locator(`dialog[open]${panel}`)).toBeVisible();
       const seen = await tabThrough(page, 20);
       expect(seen.length).toBeGreaterThan(0);
       expect(seen.filter((state) => !state.inDialog).map((state) => state.name)).toEqual([]);
