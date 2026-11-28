@@ -180,7 +180,7 @@ it('draws every wording from promptDisclosure, one table of cases by site', () =
   expect(promptDisclosure({ site: 'sheet', pool: true })).toBe(table.pool.sheet);
   expect(() => promptDisclosure({ site: 'invite', named: true })).toThrow(/states no disclosure/);
   // The cases whose sites state them in different words: the owner picks one wording for each.
-  const differing = Object.entries(table).filter(([, sites]) => new Set(Object.values(sites)).size > 1).map(([name]) => name);
+  const differing = Object.entries(table).filter(([, sites]) => new Set(Object.entries(sites).filter(([site]) => site !== 'audience').map(([, wording]) => wording)).size > 1).map(([name]) => name);
   expect(differing).toEqual(['local', 'operator', 'blocked', 'blocked-pool', 'stages', 'answering']);
 });
 

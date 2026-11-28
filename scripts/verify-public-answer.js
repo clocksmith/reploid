@@ -10,7 +10,7 @@
  *     [--timeout-seconds 180] [--channel chrome] [--screenshots DIR]
  *
  * Prints one JSON line. Exit 0 only when all of these held:
- *   - before Send, and again with the question typed, the sentence saying who can read the prompt is shown beside
+ *   - before Send, and again with the question typed, the audience label saying who can read the prompt is shown beside
  *     the message field: drawn at a readable size, inside the window, not clipped and not covered. Text kept for a
  *     screen reader only does not count;
  *   - an answer completed after exactly one press (Send): no sheet, permission prompt, Join step or payment text;
@@ -61,8 +61,8 @@ function readPage() {
     at: Math.round(globalThis.performance.now()),
     computer: text(one('[data-composer-model-source]')), model: text(one('[data-composer-model-name]')),
     chip: one('[data-open-model]')?.getAttribute('aria-label') ?? '',
-    whoCanRead: one('[data-open-privacy]')?.getAttribute('aria-label') ?? '', disclosure: text(one('[data-prompt-disclosure]')),
-    disclosureShown: readable(one('[data-prompt-disclosure]')),
+    whoCanRead: one('[data-open-privacy]')?.getAttribute('aria-label') ?? '', disclosure: text(one('[data-open-privacy] > span:last-child')),
+    disclosureShown: readable(one('[data-open-privacy] > span:last-child')),
     status: text(one('[data-model-status]')), sendUsable: shown(one('[data-composer-send]')) && !one('[data-composer-send]').disabled,
     dialogs: [...doc.querySelectorAll('dialog[open]')].map(node => text(node.querySelector('h1,h2,h3,[data-picker-title]')) || text(node).slice(0, 80)),
     permission: shown(one('[data-remote-permission] [data-remote-permission-allow]')), join: shown(one('[data-join-host]')),
@@ -83,7 +83,7 @@ async function readRecord(page) {
   await control.waitFor({ state: 'visible', timeout: 15000 });
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), control.click()]);
   const file = JSON.parse(await readFile(await download.path(), 'utf8'));
-  await page.locator('[data-close-inspector]:visible').first().click();
+  await page.locator('[data-workspace-view=chat]').click();
   const recent = thread => thread.attempts?.at(-1)?.createdAt ?? 0;
   const thread = [...(file.conversations ?? [])].sort((a, b) => recent(b) - recent(a))[0];
   if (!thread?.attempts?.length) return null;
@@ -145,6 +145,7 @@ try {
   await page.locator('[data-composer-input]').pressSequentially(PROMPT, { delay: 40 });
   const typed = await page.evaluate(readPage);
   result.atSend = { at: typed.at, computer: typed.computer, model: typed.model, disclosure: typed.disclosure, disclosureShown: typed.disclosureShown };
+  if (typed.computer === 'Contributors' && !/peer can read|stage readers/i.test(typed.disclosure)) fail('the displayed audience does not identify the computers that can read the prompt');
   if (!typed.disclosureShown) fail(`who can read the prompt is not shown when Send is pressed${typed.disclosure ? `; "${typed.disclosure}" is on the page but not visible` : ''}`);
   const started = Date.now();
   await press(send);
@@ -240,17 +241,17 @@ try {
         ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Model|Reachable|Ready for |Why not used)/.test(fact))) })),
       contribute: { shown: visible(doc.querySelector('[data-production-device] > summary')), heading: text(doc.querySelector('[data-production-device] > summary')),
         answering: doc.querySelector('[data-toggle-contribution]')?.getAttribute('aria-checked') ?? null,
-        state: text(doc.querySelector('[data-this-computer] p')), models: doc.querySelectorAll('[data-production-model]').length },
+        state: text(doc.querySelector('[data-compute-sharing-row] [id$="-status"]')), models: doc.querySelectorAll('[data-production-model]').length },
       sendWhileOpen: !sendButton ? 'absent' : sendButton.disabled ? 'disabled' : top === sendButton || sendButton.contains(top) ? 'usable' : 'covered by the view'
     };
   });
   const view = result.computers;
   if (!view.listed.some(row => row.status === 'Ready' && row.Model)) fail('the Computers view lists no ready computer with what it serves');
   if (!view.contribute.shown || view.contribute.models === 0) fail('the Computers view shows no way to contribute this device');
-  if (view.contribute.answering !== 'false') fail('this device is shown as answering requests although the visitor never chose to contribute');
+  if (view.contribute.answering !== 'true' || view.contribute.state !== 'On · waiting for a downloaded model') fail('a fresh device should allow cached answers and report that it has no downloaded model');
   if (view.sendWhileOpen === 'disabled') fail('Send is disabled while the Computers view is open');
-  // On a phone the view covers the page; closing it must return to a usable composer.
-  await page.locator('[data-close-inspector]:visible').first().click();
+  // Chat is a primary destination, including after a visit to Settings or Computers.
+  await page.locator('[data-workspace-view=chat]').click();
   const after = await page.evaluate(readPage);
   result.computers.sendAfterClose = after.sendUsable ? 'usable' : 'not usable';
   if (!after.sendUsable) fail('Send is not usable after closing the Computers view');

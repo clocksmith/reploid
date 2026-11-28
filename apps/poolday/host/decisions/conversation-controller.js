@@ -674,10 +674,11 @@ export function createConversationController(session, {
       const recipient = webSearchRecipient({ personalRecipient: personal?.url ? personal.recipient : null, route: searchRouteNow(), provider: search?.state?.().provider });
       statusText = [statusText, recipient ? `Web search sends your question to ${recipient}.` : 'Web search recipient is not confirmed.'].filter(Boolean).join(' ');
     }
-    const disclosure = promptDisclosure({ site: 'composer', computation: privacy.computation,
+    const audienceFacts = { computation: privacy.computation,
       local: privacy.recipients.kind === 'none' && !usable || location === 'local' || execution.usable && execution.source === 'local' && !blocked,
       operator: pairedOperator(state), named: privacy.recipients.kind === 'named', stages: !!selectedModel?.partition,
-      usable, pool: !!selectedModel?.fleet });
+      usable, pool: !!selectedModel?.fleet };
+    const disclosure = promptDisclosure({ site: 'composer', ...audienceFacts });
     // While a Send is held, the composer names what it waits for: capacity on the model shown, or a computer for it.
     const expired = intents.state().expired;
     const expiredShown = !held() && !!expired && expired.intentId !== dismissedExpiry && !usable;
@@ -755,7 +756,7 @@ export function createConversationController(session, {
         activity: execution.status === 'ready' && !blocked && !settling ? 'ready' : 'idle', executionSource: execution.source
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your devices" when it runs only there).
-      privacy: { label: `Who can read it: ${named.label}`, caption: named.label, disabled: privacyDisabled },
+      privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }), disabled: privacyDisabled },
       search: { visible: searchVisible, pressed: searching() },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },

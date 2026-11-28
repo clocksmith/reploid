@@ -12,7 +12,7 @@ import { PROTECTION_DISPLAY, SPLIT_DISPLAY, splitReadersLine } from '../../../..
 
 /**
  * Where each wording is shown:
- * - `composer`: the line above the message field;
+ * - `composer` and `audience`: the full explanation and short label of the composer's privacy control;
  * - `sheet`: the line of the "Answer on" sheet;
  * - `outcome`: the sheet's sentence beside the chosen model;
  * - `invite`: the notice of a host invite link;
@@ -23,7 +23,7 @@ import { PROTECTION_DISPLAY, SPLIT_DISPLAY, splitReadersLine } from '../../../..
  * - `split-note`: the note of a route in stages in "Who can read it?";
  * - `alternative`: an offer of another route beside the composer, when the chosen one cannot answer.
  */
-export const DISCLOSURE_SITES = Object.freeze(['composer', 'sheet', 'outcome', 'invite', 'protection', 'preset', 'route', 'own-devices', 'split-note', 'alternative']);
+export const DISCLOSURE_SITES = Object.freeze(['composer', 'audience', 'sheet', 'outcome', 'invite', 'protection', 'preset', 'route', 'own-devices', 'split-note', 'alternative']);
 
 const METADATA_WORDS = { 'model-id': 'model identity', timing: 'timing', length: 'message sizes', 'access-patterns': 'access patterns' };
 const sentence = items => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
@@ -39,9 +39,9 @@ const BLOCKED_SHEET = 'Nothing leaves this device unless you choose Use contribu
 
 /** Each case's wording, by site. A function receives the facts the site passed. */
 const WORDING = Object.freeze({
-  'unavailable-mode': { composer: 'The required computation mode is unavailable.' },
+  'unavailable-mode': { composer: 'The required computation mode is unavailable.', audience: 'Unavailable' },
   local: {
-    composer: NOTHING_LEAVES, sheet: NOTHING_LEAVES,
+    composer: NOTHING_LEAVES, audience: 'Device only', sheet: NOTHING_LEAVES,
     route: 'This device runs the whole model. Nothing leaves it.',
     'own-devices': 'This device runs it; nothing leaves it.',
     alternative: 'Stays on this device.',
@@ -51,7 +51,7 @@ const WORDING = Object.freeze({
     preset: ({ desktop }) => `This device and ${desktop} run the model and read your content in plaintext, so they can also see its access patterns; no other computer can read it. When ${desktop} answers, a relay that carries the connection can see its timing and message sizes. ${desktop[0].toUpperCase()}${desktop.slice(1)} counts as yours because you approved its pairing code.`
   },
   operator: {
-    composer: sendingTo, sheet: sendingTo,
+    composer: sendingTo, audience: 'Paired reader', sheet: sendingTo,
     invite: ({ operator }) => `This runs on ${operator}. Its operator can read your prompt.`,
     outcome: ({ operator }) => `Only ${operator} may read your messages. Choose a model it runs.`,
     alternative: ({ operator }) => `The operator of ${operator} can read this conversation.`
@@ -64,13 +64,13 @@ const WORDING = Object.freeze({
     sheet: BLOCKED_SHEET,
     outcome: 'Only your devices can read this chat, so your private pool can’t answer. Using it lets the answering pool computer read your messages.'
   },
-  named: { composer: 'Named computers can read your prompt.' },
-  stages: { composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
+  named: { audience: 'Named readers', composer: 'Named computers can read your prompt.' },
+  stages: { audience: 'Stage readers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
   'stages-edges': { 'split-note': SPLIT_DISPLAY['requester-edges'].line },
-  'could-read': { composer: 'A network provider could read your prompt.' },
+  'could-read': { audience: 'Peer can read', composer: 'A network provider could read your prompt.' },
   pool: { sheet: 'The answering computer in your private pool can read your prompt.' },
   answering: {
-    composer: ANSWERING, sheet: ANSWERING,
+    composer: ANSWERING, audience: 'Peer can read', sheet: ANSWERING,
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,

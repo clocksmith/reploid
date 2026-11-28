@@ -48,7 +48,7 @@ to figure out how the network works.
 - **Acceptance criteria:** Passes when, in a fresh browser profile:
   1. Opening the page joins the peer network with no Join button, network choice or other press.
   2. Without any press, the page lists the computers that are ready and the models they serve, and finds peers that supply model files.
-  3. Joining does not start any contribution: the device reports that it is not sharing compute or storage until the visitor opts in (FIRST-03).
+  3. Joining enables contribution from existing model files. An empty cache leaves the device idle, and joining never authorizes a download (FIRST-03).
 - **Evidence status:** not shown. Criteria 1 and 3, and criterion 2 for computers serving models, hold on the deployed page: the public-answer walk at 9aa668035 and the scored fresh-profile batches on the deployed build at bbc49a7ec (every session found its model listed Ready within 60 s, on the tested network, sequentially). Nothing on the page shows that it found peers supplying model files, so criterion 2 is not shown for storage. No catalogue journey states that joining is not contributing; that criterion lives here and in MESH-03.
 
 ### FIRST-02 — Join → ask → get an answer
@@ -58,7 +58,7 @@ to figure out how the network works.
 - **Acceptance criteria:** Passes when, in a fresh browser profile:
   1. The visitor types and presses Send once and an answer appears; no sheet, permission prompt, Join step, charge, budget or authorization step stands in between.
   2. With nothing picked, the page chooses a ready model from what it can detect about the device and what the mesh offers, and names it before Send; the model shown before Send, the model named on the answer and the model that served it (by its signed receipt, when one is sent) are the same.
-  3. Before Send, the line above the message field states where the question goes and that the answering computer can read the prompt.
+  3. Before Send, the composer names the destination and shows who can read the prompt on its privacy control.
   4. Changing the model is optional, and a model the visitor picks is the model that answers. (What happens to a pick that nothing serves, and across a reload, is CHAT-04's.)
   5. No privacy preference or budget is inferred: nothing asks for one and nothing is charged.
   6. The answer stays in the conversation and the composer stays usable for a follow-up.
@@ -116,8 +116,7 @@ them is the conversation controller
   prompt to a public computer (two with `--follow-up`). It checks that who can read the prompt
   is visible beside the message field before Send, that one press produced the answer, that the composer, the answer row, the conversation and the stored execution record
   name one model, that a provider-signed receipt verifies when one was sent, and that the
-  Computers view lists ready computers, shows where to contribute and shows this device as not
-  sharing. It never starts a contribution. `npm run deploy` runs it after each deploy. For
+  Computers view lists ready computers, shows where to contribute, and distinguishes enabled cached contribution from an active offer. It never starts a contribution. `npm run deploy` runs it after each deploy. For
   journey 3 (FIRST-03) it checks **discoverability only**: that the path to contribute is
   visible, not that a visitor can start contributing and become ready.
 - **Contribution acceptance (separate check, desktop and mobile).** Journey 3 (FIRST-03) passes

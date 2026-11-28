@@ -157,10 +157,9 @@ export function ComposerBar({
           )}
           <Button
             variant="quiet"
-            icon="privacy"
-            label={''}
-            accessibleLabel={composer.privacy.label}
-            title={composer.privacy.label}
+            label={composer.privacy.caption}
+            accessibleLabel={composer.privacy.label + '. ' + composer.disclosure}
+            title={composer.disclosure || composer.privacy.label}
             hasPopup="dialog"
             onPress={composer.privacy.disabled ? undefined : commands.openPrivacy}
             data={{ 'data-open-privacy': true }}

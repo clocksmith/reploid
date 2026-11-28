@@ -1,5 +1,5 @@
 /** Who can read the prompt: the case each set of facts names, and the wording each site states it with. */
-export type DisclosureSite = 'composer' | 'sheet' | 'outcome' | 'invite' | 'protection' | 'preset' | 'route' | 'own-devices' | 'split-note' | 'alternative';
+export type DisclosureSite = 'composer' | 'audience' | 'sheet' | 'outcome' | 'invite' | 'protection' | 'preset' | 'route' | 'own-devices' | 'split-note' | 'alternative';
 export type DisclosureCase = 'unavailable-mode' | 'local' | 'own-devices' | 'operator' | 'blocked' | 'blocked-pool' | 'named'
   | 'stages' | 'stages-edges' | 'could-read' | 'pool' | 'answering';
 export type DisclosureFacts = {
