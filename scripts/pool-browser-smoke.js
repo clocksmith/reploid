@@ -12,7 +12,9 @@ if (!baseUrl) {
 
 // Deployment checks exercise the real application without injecting a model.
 // The separate distributed test proves acquisition, generation and recovery.
-const routes = ['/', '/work', '/network', '/improve', '/examples', '/ask', '/compute', '/records', '/room-1', '/history'];
+const routes = args.includes('--quick')
+  ? ['/', '/network', '/ask']
+  : ['/', '/work', '/network', '/improve', '/examples', '/ask', '/compute', '/records', '/room-1', '/history'];
 const requiredSelectors = {
   '/': '[data-composer-area]',
   '/work': '[data-composer-area]',

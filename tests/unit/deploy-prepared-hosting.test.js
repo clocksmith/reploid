@@ -12,7 +12,7 @@ describe('isolated deployment preparation', () => {
       await mkdir(path.join(root, 'scripts'));
       await mkdir(path.join(root, 'bin'));
       await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
-      for (const file of ['deploy.js', 'deploy-revision.js']) await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
+      for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js']) await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
       const config = await readFile(path.resolve('firebase.json'), 'utf8');
       await writeFile(path.join(root, 'firebase.json'), config);
       const command = `#!/usr/bin/env node
@@ -45,8 +45,80 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
         expect(result.status, result.stderr).toBe(0);
         const prepared = events.findIndex(row => row.command === 'npm' && row.args.join(' ') === 'run prepare:hosting');
         expect(events.findIndex(row => row.command === 'gcloud')).toBeGreaterThan(prepared);
-        expect(events.find(row => row.command === 'firebase').predeploy).toBe('npm run verify:browser-bundle:local && node scripts/package-hosting.js --check');
+        expect(events.find(row => row.command === 'firebase').predeploy).toBe('node scripts/package-hosting.js --check');
       }
     } finally { await rm(root, { recursive: true, force: true }); }
   });
+
+  for (const scenario of ['pass', 'stale', 'coupled', 'backend-drift']) {
+    it('uses only Firebase Hosting and fails closed on ' + scenario, async () => {
+      const root = await mkdtemp(path.join(tmpdir(), 'reploid-hosting-routing-'));
+      try {
+        await mkdir(path.join(root, 'scripts'));
+        await mkdir(path.join(root, 'bin'));
+        await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
+        for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js']) {
+          await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
+        }
+        await copyFile('firebase.json', path.join(root, 'firebase.json'));
+        await copyFile('apps/poolday/config/browser-bundle-manifest.json', path.join(root, 'manifest.json'));
+        const mock = [
+          "import fs from 'node:fs';",
+          "let checks = 0;",
+          "globalThis.fetch = async url => {",
+          "  if (url.pathname.includes('browser-bundle-manifest')) {",
+          "    return Response.json(process.env.CASE === 'stale' ? {} : JSON.parse(fs.readFileSync('manifest.json')));",
+          "  }",
+          "  const sourceRevision = 'a'.repeat(40);",
+          "  const platformRevision = ++checks === 2 && process.env.CASE === 'backend-drift' ? 'new' : 'original';",
+          "  return Response.json({ ok:true, configVersion:'v1', configHash:'sha256:'+'b'.repeat(64),",
+          "    release: {sourceRevision, sourceRevisionValid:true, image:'image:'+sourceRevision,",
+          "      imageBoundToSourceRevision:true, runtimeBundleHash:'sha256:'+'c'.repeat(64), platformRevision} });",
+          "};"
+        ].join('\n');
+        await writeFile(path.join(root, 'mock.mjs'), mock);
+        const executable = [
+          '#!/usr/bin/env node',
+          "import fs from 'node:fs'; import path from 'node:path';",
+          'const command = path.basename(process.argv[1]); const args = process.argv.slice(2);',
+          "if (command === 'git') {",
+          "  if (args[0] === 'rev-parse') console.log('b'.repeat(40));",
+          "  if (args[0] === 'show') process.stdout.write(fs.readFileSync('manifest.json'));",
+          "  if (args[0] === 'diff' && process.env.CASE === 'coupled') process.stdout.write('packages/reploid/src/chat/workspace.js\\0');",
+          "  if (args.includes('checkout')) fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json');",
+          '}',
+          "fs.appendFileSync(process.env.FIXTURE_TRACE, JSON.stringify({command,args})+'\\n');",
+        ].join('\n');
+        for (const file of ['git', 'npm', 'gcloud', 'firebase']) {
+          await writeFile(path.join(root, 'bin', file), executable, { mode: 0o755 });
+        }
+        const trace = path.join(root, 'trace.jsonl');
+        const result = spawnSync(process.execPath, ['--import', './mock.mjs', 'scripts/deploy.js', '--hosting-from', 'a'.repeat(40)], {
+          cwd: root, encoding: 'utf8', timeout: 15000,
+          env: { ...process.env, PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH, CASE: scenario,
+            FIXTURE_CONFIG: path.join(root, 'firebase.json'), FIXTURE_TRACE: trace }
+        });
+        const events = (await readFile(trace, 'utf8')).trim().split('\n').map(JSON.parse);
+        expect(events.some(event => event.command === 'gcloud')).toBe(false);
+        const firebase = events.filter(event => event.command === 'firebase');
+        if (scenario === 'pass') {
+          expect(result.status, result.stderr).toBe(0);
+          expect(firebase).toHaveLength(1);
+          expect(firebase[0].args.slice(-3)).toEqual(['--only', 'hosting:reploid', '--non-interactive']);
+          expect(events.filter(event => event.args[0] === 'ci')).toHaveLength(1);
+          expect(events.some(event => event.args.includes('--baseline'))).toBe(true);
+          expect(events.some(event => event.args.includes('--quick'))).toBe(true);
+          expect(result.stdout).toContain('live-verified');
+        } else {
+          expect(result.status, result.stderr).toBe(1);
+          expect(firebase).toHaveLength(0);
+          expect(result.stderr).toMatch({
+            stale: /does not match the live Hosting manifest/,
+            coupled: /coordinated release required/,
+            'backend-drift': /backend identity or config changed/,
+          }[scenario]);
+        }
+      } finally { await rm(root, { recursive: true, force: true }); }
+    });
+  }
 });

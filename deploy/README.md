@@ -51,6 +51,39 @@ the runtime service account object-create or object-delete permissions.
 
 ## Deploy sequence
 
+For a browser-only patch, use the frontend SHA from the last verified live
+Hosting release:
+
+```bash
+npm run deploy -- --hosting-from <full-live-frontend-sha>
+```
+
+This still packages exactly the fetched tip of `origin/main`. It checks the
+live frontend manifest against the supplied Git revision and checks the diff
+from both the live frontend and the healthy live coordinator against a narrow
+list of browser-owned paths. Shared runtime, model/catalog, routing, dependency,
+or backend changes and removed assets still require the coordinated command
+below. The Hosting-only command never falls back to a coordinated deployment.
+It calls only `firebase deploy --only hosting:reploid`, and verifies the exact
+frontend manifest, changed and critical files, key browser routes, and the
+original coordinator identity. The expected coordinator identity comes from the
+already-deployed service, not from hashing the new frontend checkout.
+
+The release log records elapsed seconds for preparation, publication, and live
+verification separately. Keep the two release identities in the release log.
+Use one release owner: the live checks detect drift but do not lock Firebase
+against a second publisher. If live verification fails after publication, the
+script reports that distinction and leaves rollback to the release owner.
+
+Run a full static byte audit separately when needed (omit `--baseline`):
+
+```bash
+npm run verify:browser-bundle -- https://replo.id
+```
+
+The coordinated path remains the default `npm run deploy`. Its underlying
+sequence is:
+
 ```bash
 npm run verify:pool -- --allow-placeholders
 release_revision="$(git rev-parse HEAD)"
@@ -67,9 +100,15 @@ then exposes that SHA and image identity through `/pool/deployment/check`.
 Triggered builds receive `COMMIT_SHA` from Cloud Build; manual submissions must
 provide it as shown above. The backend computes a deterministic SHA-256 identity
 over `server/`, `self/`, `deploy/Dockerfile`, `package.json`, and `package-lock.json`.
-Firebase Hosting must be deployed from the same clean checkout. A mutable
+For the coordinated path, Firebase Hosting must be deployed from the same clean checkout. A mutable
 `latest` image, missing commit, mismatched coordinator bytes, or mismatched
 static browser bytes fails release verification.
+
+The static release manifest contains model metadata, not model weights. Keep
+the Doppler diagnostic closure while `/repair-smoke.html` and the Zero/X browser
+tools use the pinned browser tooling entry. `/design` uses a separate entry
+and renders the actual product components with fixture state. Do not delete
+these paths or add a third-party CDN dependency as part of a static deploy.
 
 Then check:
 

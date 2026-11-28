@@ -4,10 +4,11 @@
  */
 
 import { promises as fs } from 'fs';
+import { createHash } from 'node:crypto';
+import { hostingAssetDelta } from './hosting-release-policy.js';
 
 import {
   BROWSER_BUNDLE_DESCRIPTOR_PATH,
-  buildBrowserBundleManifest,
   validateBrowserBundleManifest
 } from '../apps/poolday/pool/browser-release-identity.js';
 import { resolveServedFile } from '../server/browser-roots.js';
@@ -30,6 +31,10 @@ const baseUrl = String(
   || ''
 ).replace(/\/+$/, '');
 const allowLocal = args.includes('--allow-local');
+const baselinePath = valueArg('--baseline');
+if (args.includes('--baseline') && (!baselinePath || baselinePath.startsWith('-'))) {
+  throw new Error('--baseline requires a previous browser manifest path');
+}
 
 if (!baseUrl) {
   console.error('[browser-bundle] A deployed URL is required');
@@ -54,6 +59,7 @@ async function fetchEntry(file, bundleHash) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await fetch(url, {
+        redirect: 'error',
         signal: AbortSignal.timeout(30000),
         headers: { Accept: '*/*', 'Cache-Control': 'no-cache' }
       });
@@ -71,8 +77,7 @@ async function fetchEntry(file, bundleHash) {
   }
 }
 
-async function fetchAll(files, bundleHash, concurrency = 8) {
-  const results = new Array(files.length);
+async function verifyAll(files, bundleHash, concurrency = 8) {
   const failures = [];
   let cursor = 0;
   const worker = async () => {
@@ -80,7 +85,10 @@ async function fetchAll(files, bundleHash, concurrency = 8) {
       const index = cursor;
       cursor += 1;
       try {
-        results[index] = await fetchEntry(files[index], bundleHash);
+        const file = files[index];
+        const { bytes } = await fetchEntry(file, bundleHash);
+        const sha = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+        if (bytes.byteLength !== file.byteLength || sha !== file.sha256) throw new Error(file.path + ': deployed bytes differ');
       } catch (error) {
         failures.push(error.message);
       }
@@ -90,7 +98,6 @@ async function fetchAll(files, bundleHash, concurrency = 8) {
   if (failures.length > 0) {
     throw new Error(`deployed browser bundle is incomplete:\n- ${failures.join('\n- ')}`);
   }
-  return results;
 }
 
 async function main() {
@@ -116,20 +123,16 @@ async function main() {
       + `does not match local ${manifest.bundleHash}`
     );
   }
-  const deployedEntries = await fetchAll(manifest.files, manifest.bundleHash);
-  const deployedManifest = await buildBrowserBundleManifest(deployedEntries);
-  if (JSON.stringify(deployedManifest) !== JSON.stringify(manifest)) {
-    const expectedFiles = new Map(manifest.files.map((file) => [file.path, file]));
-    const changed = deployedManifest.files.filter((file) => {
-      const expected = expectedFiles.get(file.path);
-      return !expected || expected.byteLength !== file.byteLength || expected.sha256 !== file.sha256;
-    }).map((file) => file.path);
-    throw new Error(
-      `deployed browser bytes do not match ${manifest.bundleHash}`
-      + `${changed.length ? `: ${changed.join(', ')}` : ''}`
-    );
+  let files = manifest.files;
+  if (baselinePath) {
+    const baseline = JSON.parse(await fs.readFile(baselinePath, 'utf8'));
+    const validation = await validateBrowserBundleManifest(baseline);
+    if (!validation.ok) throw new Error('Previous browser manifest is invalid: ' + validation.reasons.join('; '));
+    files = hostingAssetDelta(baseline, manifest);
   }
-  console.log(`[browser-bundle] verified ${manifest.files.length} deployed files at ${baseUrl} as ${manifest.bundleHash}`);
+  await verifyAll(files, manifest.bundleHash);
+  console.log('[browser-bundle] verified ' + files.length + '/' + manifest.files.length
+    + ' deployed files at ' + baseUrl + ' for ' + manifest.bundleHash);
 }
 
 main().catch((error) => {
