@@ -12,24 +12,20 @@ async function open(page, baseURL, view) {
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.routeWebSocket('**/*', socket => socket.close());
   await page.goto(`${privateRoom('react-settings')}${view ? `&view=${view}` : ''}`);
-  await expect(page.locator('[data-react-shell] [data-chat-workspace]')).toBeVisible({ timeout: 30000 });
+  const ready = view === 'settings' ? '[data-inspector-pane="settings"]' : '[data-chat-workspace]';
+  await expect(page.locator(ready)).toBeVisible({ timeout: 30000 });
 }
 
-/** Sample the element's box on every frame from the frame after its first paint. */
-async function watchBox(locator) {
-  await locator.evaluate(node => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const box = () => { const rect = node.getBoundingClientRect(); return [rect.x, rect.y, rect.width, rect.height]; };
-    const watch = window.__poolBoxWatch = { first: box(), worst: 0, running: true };
-    const tick = () => {
-      if (!watch.running) return;
-      watch.worst = Math.max(watch.worst, ...box().map((value, index) => Math.abs(value - watch.first[index])));
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    resolve();
-  }))));
+/** Expanded groups may grow downwards. The entire page, including every visible control, must still fit horizontally. */
+async function outsidePage(pane) {
+  return pane.evaluate(node => {
+    const viewport = node.ownerDocument.documentElement.clientWidth;
+    return [node, ...node.querySelectorAll('input, button, summary, a')].filter(element => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.width > 0 && (bounds.left < -1 || bounds.right > viewport + 1);
+    }).map(element => element.getAttribute('aria-label') || element.tagName);
+  });
 }
-const boxChange = page => page.evaluate(() => { const watch = window.__poolBoxWatch; watch.running = false; return watch.worst; });
 
 /** Rows whose children leave the row's centre line by more than 1 px (poolday-layout-stability.spec.js). */
 async function misalignedRows(root) {
@@ -52,24 +48,24 @@ async function misalignedRows(root) {
 }
 
 for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]]) {
-  test(`${theme} ${width}px Settings: appearance, storage, sharing and advanced keep their box and the drawer`, async ({ page, baseURL }, info) => {
+  test(`${theme} ${width}px Settings: controls fit the page and keyboard navigation preserves the destination`, async ({ page, baseURL }, info) => {
     await page.setViewportSize({ width, height });
     await open(page, baseURL, null);
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
     const settings = page.locator('[data-workspace-view=settings]');
-    await settings.click();
+    await settings.focus();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=settings/);
     await expect(settings).toHaveAttribute('aria-current', 'page');
     const pane = page.locator('[data-inspector-pane="settings"]');
     await expect(pane).toBeVisible();
-    await expect(pane.getByRole('heading', { name: 'Settings', level: 2 })).toBeFocused();
+    await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     // Storage is measured when Settings opens.
     await expect(pane.locator('[data-storage-status]')).toHaveText('No model downloads stored. Choose a model in Answer on to download one.');
-    // File sharing lives in Settings, never in Computers.
+    // Settings mirrors the contribution switch from Computers.
     await expect(pane.locator('[data-toggle-file-contribution]')).toBeVisible();
-    await expect(page.locator('[data-inspector-pane="participants"] [data-toggle-file-contribution]')).toHaveCount(0);
-    await watchBox(pane);
+    expect(await outsidePage(pane)).toEqual([]);
     await pane.locator('[data-pool-theme-choice=dark]').check();
     await expect(page.locator('[data-react-shell]')).toHaveAttribute('data-pool-theme', 'dark');
     await pane.locator('[data-pool-theme-choice=light]').check();
@@ -85,23 +81,19 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
     await pane.locator('[data-settings-advanced] > summary').click();
     await pane.locator('[data-web-search-config] > summary').click();
     await expect(pane.locator('[data-web-search-url]')).toBeVisible();
-    await page.waitForTimeout(500);
-    expect(await boxChange(page)).toBe(0);
+    expect(await outsidePage(pane)).toEqual([]);
     expect(await misalignedRows(pane)).toEqual([]);
-    // The drawer keeps the page gutter: 8 px on phones, 16 px wider.
-    const gutter = width <= 760 ? 8 : 16, box = await pane.boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(gutter);
-    expect(box.x + box.width).toBeLessThanOrEqual(width - gutter);
-    expect(box.y + box.height).toBeLessThanOrEqual(height - gutter);
     // App shortcuts sit under Advanced and lead to their routes.
     await expect(pane.locator('a[href="/examples"]')).toBeVisible();
     await expect(pane.locator('a[data-pool-nav-id=improve]')).toHaveAttribute('href', /^\/improve/);
     await page.screenshot({ path: info.outputPath('settings.png') });
-    // Escape closes the drawer, a reload restores it from the address.
-    await page.keyboard.press('Escape');
-    await expect(pane).toBeHidden();
-    await expect(settings).not.toHaveAttribute('aria-current');
-    await settings.click();
+    // Settings is a destination. Enter on Chat navigates away, and Back restores Settings.
+    await page.locator('[data-workspace-view=chat]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-chat-workspace]')).toBeVisible();
+    await expect(pane).toHaveCount(0);
+    await page.goBack();
+    await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.reload();
     await expect(page.locator('[data-inspector-pane="settings"]')).toBeVisible({ timeout: 30000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
@@ -173,14 +165,15 @@ async function mountRecordedConversation(page) {
   });
 }
 
-test('Conversation details shows the last answer and follows later answers', async ({ page, baseURL }) => {
+test('Chat opens Details for the selected answer and keeps its receipt when a later answer arrives', async ({ page, baseURL }) => {
   await open(page, baseURL, null);
   await mountRecordedConversation(page);
-  await page.locator('[data-workspace-view=conversation]').click();
+  const receipts = page.locator('[data-execution-trigger]');
+  await receipts.first().click();
   const pane = page.locator('[data-inspector-pane="conversation"]');
   await expect(pane).toBeVisible();
   const detail = pane.locator('[data-inspector-context-detail]');
-  await expect(detail).toContainText('Last answer used 1,024 tokens');
+  await expect(detail).toContainText('Selected answer used 1,024 tokens');
   await expect(pane.locator('[data-inspected-activity]')).toContainText('First token0.25 s');
   await expect(pane.locator('[data-inspected-activity]')).toContainText('768');
   await expect(pane.locator('[data-inspector-status]')).toHaveText('Complete');
@@ -188,7 +181,10 @@ test('Conversation details shows the last answer and follows later answers', asy
   await expect(pane.locator('[data-ribbon-facts]')).toContainText('Requester / output recipient');
   await expect(pane.locator('[data-conversation-download]')).toBeVisible();
   await page.evaluate(() => window.recorded.addLaterAnswer());
-  await expect(detail).toContainText('Last answer used 168 tokens');
+  await expect(pane.locator('[data-inspected-activity]')).toContainText('768');
+  await pane.locator('[data-close-inspector]').click();
+  await receipts.last().click();
+  await expect(detail).toContainText('Selected answer used 168 tokens');
   await expect(pane.locator('[data-inspected-activity]')).toContainText('123');
   await page.keyboard.press('Escape');
   await expect(pane).toBeHidden();
@@ -203,10 +199,61 @@ test('file-sharing download choices require explicit confirmation from Settings'
   await page.getByText('Download options', { exact: true }).click();
   await page.getByRole('radio', { name: 'Download within a limit' }).check();
   await sharing.click();
-  const dialog = page.getByRole('dialog', { name: 'Download within a limit' });
+  await expect(sharing).toBeChecked();
+  await expect(page.locator('[data-review-file-download]')).toBeEnabled();
+  await page.locator('[data-review-file-download]').click();
+  const dialog = page.getByRole('dialog', { name: 'Review download' });
   await expect(dialog).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE'))).toBe('false');
+  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE'))).toBe('true');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(sharing).not.toBeChecked();
+  await expect(sharing).toBeChecked();
+});
+
+test('Settings and Computers share a profile choice across open tabs without downloading model bytes', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  const modelRequests = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (/\.(?:bin|safetensors|gguf)$/i.test(url.pathname)) modelRequests.push(url.pathname);
+    return url.origin === origin ? route.continue() : route.abort();
+  });
+  await context.routeWebSocket('**/*', socket => socket.close());
+  const room = privateRoom('shared-settings');
+  await page.goto(room + '&view=settings');
+  const inSettings = page.locator('[data-toggle-file-contribution]');
+  await expect(inSettings).toBeChecked();
+  const computers = await context.newPage();
+  await computers.goto(room + '&view=computers');
+  const device = computers.locator('[data-production-device]');
+  if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
+  const inComputers = computers.locator('[data-toggle-device-files]');
+  await expect(inComputers).toBeChecked();
+  await inSettings.click();
+  await expect(inComputers).not.toBeChecked();
+  await page.reload();
+  await expect(inSettings).not.toBeChecked();
+  await inComputers.click();
+  await expect(inSettings).toBeChecked();
+  await expect(page.locator('[data-file-sharing-row]')).toContainText('waiting for cached files');
+  expect(modelRequests).toEqual([]);
+});
+
+test('appearance follows the saved choice across open tabs, and setting help opens by keyboard', async ({ page, context, baseURL }) => {
+  const other = await context.newPage();
+  await open(page, baseURL, 'settings');
+  await open(other, baseURL, 'settings');
+  const settings = page.locator('[data-settings-appearance]');
+  const help = settings.getByRole('button', { name: 'About Appearance' });
+  await help.focus();
+  await page.keyboard.press('Enter');
+  await expect(settings.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings.getByRole('tooltip')).toBeHidden();
+  await expect(settings).toBeVisible();
+  await settings.getByRole('radio', { name: 'Dark' }).check();
+  await expect(other.locator('[data-react-shell]')).toHaveAttribute('data-pool-theme', 'dark');
+  await expect(other.locator('[data-settings-appearance]').getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await other.reload();
+  await expect(other.locator('[data-settings-appearance]').getByRole('radio', { name: 'Dark' })).toBeChecked();
 });

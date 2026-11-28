@@ -35,7 +35,7 @@ type Listener<T> = (state: T) => void;
 type Subscribable<T> = { readonly subscribe: (listener: Listener<T>) => () => void };
 type WebSearch = Subscribable<WebSearchState> & {
   readonly state: () => WebSearchState;
-  readonly setEnabled: (enabled: boolean, options: { serverAvailable: boolean }) => void;
+  readonly setEnabled: (enabled: boolean, options: { builtInProvider: string }) => void;
   readonly configure: (settings: { url: string; tool: string; token?: string }) => void;
   readonly check: () => Promise<unknown>;
 };
@@ -113,7 +113,7 @@ function snapshotOf(session: Session | undefined, state: State): SettingsSnapsho
     routePreference: settings.projectRoutePreference(state, session as Session),
     storageSummary: settings.storageSummary(state),
     remoteAnswers: session?.setRemoteAnswersEnabled ? { enabled: state.remoteAnswersEnabled === true, status: settings.remoteAnswersText(state) } : null,
-    fileSharing: (selection) => (session?.setFileSharing ? settings.projectFileSharing(state, selection) : null),
+    fileSharing: (selection) => (session?.setFileSharing && session.setCachedFileContribution ? settings.projectFileSharing(state, selection) : null),
   };
 }
 
@@ -152,10 +152,13 @@ function webSearchPort(opened: Opened, webSearch: WebSearch, search: SearchStatu
   return {
     getState: projected.getSnapshot,
     subscribe: projected.subscribe,
-    setEnabled: (enabled) => webSearch.setEnabled(enabled, { serverAvailable: !!search?.available() }),
+    setEnabled(enabled, recipient) {
+      const current = settings.projectWebSearch(webSearch.state(), search);
+      if (enabled && recipient !== current.recipientKey) throw new Error('The search service changed. Review the new recipient.');
+      webSearch.setEnabled(enabled, { builtInProvider: current.builtInProvider });
+    },
     configure: ({ url, tool, token }) => {
-      webSearch.configure({ url, tool, ...(token ? { token } : {}) });
-      if (url.trim()) void webSearch.check();
+      webSearch.configure({ url, tool, ...(token === undefined ? {} : { token }) });
     },
     check: () => void webSearch.check(),
   };
@@ -191,10 +194,8 @@ export function createSettingsServices(product: { readonly host: object; readonl
   const session = host.chat;
   const chat: Subscribable<State> | null = session ?? null;
   const initial = session ? session.getState() : ({} as State);
-  let latest = initial;
   const opened: Opened = new Set();
   const snapshot = store<State, SettingsSnapshot>(opened, chat, snapshotOf(session, initial), (state) => {
-    latest = state;
     return snapshotOf(session, state);
   });
   const storage: StoragePort | null = host.modelStorage
@@ -232,6 +233,7 @@ export function createSettingsServices(product: { readonly host: object; readonl
       : null;
   let disposed = false;
   return {
+    choices: settings.WEB_SETTINGS,
     dispose() {
       disposed = true;
       for (const each of opened) each.dispose();
@@ -241,19 +243,15 @@ export function createSettingsServices(product: { readonly host: object; readonl
       if (value !== session?.getRoutePreference?.()) session?.setRoutePreference?.(value);
     },
     setRemoteAnswersEnabled: async (enabled) => session?.setRemoteAnswersEnabled?.(enabled),
-    // A failed change never rejects to the screen: the session records it as network.files.error, which the switch's
-    // status already shows; a failed reconnect is recorded as network.error.
-    toggleFileSharing: async (selection, downloadConfirmed = false) => {
-      if (!session?.setFileSharing) return;
-      const request = settings.fileSharingRequest(session.getState?.() ?? latest, selection);
-      if (request.requiresDownloadConfirmation !== downloadConfirmed) return;
-      try {
-        if (request.enable && request.paused) await session.connect?.();
-        if (request.cachedOnly && session.setCachedFileContribution) await session.setCachedFileContribution(true);
-        else await session.setFileSharing(request.enable, request.modelId, request.enable, request.controls);
-      } catch (error) {
-        console.warn('[Reploid] File sharing change failed', error);
-      }
+    setFileSharing: async (enabled) => session?.setCachedFileContribution?.(enabled),
+    downloadFiles: async (approval) => {
+      if (!session?.setFileSharing) throw new Error('File downloads are unavailable.');
+      const selection = { modelId: approval.modelId, mode: approval.mode, allowance: String(approval.downloadBytes / 1048576) };
+      const current = settings.projectFileSharing(session.getState(), selection);
+      if (!current.download || current.download.modelId !== approval.modelId || current.download.modelIdentity !== approval.modelIdentity
+        || current.download.downloadBytes !== approval.downloadBytes) throw new Error(current.downloadIssue || 'The download changed. Review it again.');
+      await session.setFileSharing(true, approval.modelId, true, { mode: approval.mode, downloadBytes: approval.downloadBytes,
+        modelIdentity: approval.modelIdentity, requireSharingEnabled: true });
     },
     storage,
     localData,

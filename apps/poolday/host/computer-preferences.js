@@ -1,56 +1,75 @@
 import { identifyComputer } from '../../../shared/vendor/reploid/mesh/computer-identity.js';
 import { captureGpuSignature, compareGpuSignatures } from '../../../shared/vendor/reploid/mesh/gpu-signature.js';
 import policy from '../config/computer-preferences.json' with { type: 'json' };
+import { WEB_SETTINGS } from '../config/web-settings.js';
+import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { isParticipantId } from '../../../shared/vendor/reploid/contracts/identifiers.js';
 
 const clone = value => structuredClone(value);
 const participant = value => isParticipantId(value);
 
 /** Local display preferences and an explicitly requested diagnostic, never peer authentication. */
-export function createComputerPreferences({ storage = globalThis.localStorage, verifyPeer, capture = captureGpuSignature } = {}) {
-  let saved = { schema: policy.schema, names: {}, baseline: null, blocked: [] };
+export function createComputerPreferences({ storage = globalThis.localStorage, storageEvents = globalThis.window, verifyPeer, capture = captureGpuSignature } = {}) {
+  const key = WEB_SETTINGS.computerName.storageKey;
+  const empty = () => ({ schema: policy.schema, names: {}, baseline: null, blocked: [] });
+  let saved = empty(), lastRead;
   // A blocked entry is a verified signing identity, or a connection id when no identity was proven.
   const computerId = value => typeof value === 'string' && value.length > 0 && value.length <= policy.maxComputerIdLength
     && !/[\u0000-\u001f\u007f]/.test(value);
   let latest = null, error = '', operation = null, closed = false, baselineStored = false, baselineFromCurrent = false;
   const listeners = new Set();
   const validName = ([id, name]) => participant(id) && typeof name === 'string'
-    && !!name.trim() && name.length <= policy.maxLabelLength && !/[\u0000-\u001f\u007f]/.test(name);
+    && !!name.trim() && name.length <= WEB_SETTINGS.computerName.maximumLength && !/[\u0000-\u001f\u007f]/.test(name);
   const validateBaseline = value => {
     if (value === null || value === undefined) return;
     if (!value || typeof value !== 'object' || compareGpuSignatures(value, value).distance === null) {
       throw new Error('Saved GPU baseline is invalid');
     }
   };
-  try {
-    const raw = storage?.getItem(policy.storageKey);
-    if (raw) {
+  function reload() {
+    const raw = storage?.getItem(key) ?? null;
+    if (raw === lastRead) return;
+    lastRead = raw;
+    if (raw === null) saved = empty();
+    else {
       if (new TextEncoder().encode(raw).byteLength > policy.maxStoreBytes) throw new Error('Saved computer preferences exceed the size limit');
       const value = JSON.parse(raw);
-      baselineStored = !!value.baseline;
       if (value.schema !== policy.schema || !value.names || typeof value.names !== 'object' || Array.isArray(value.names)
         || Object.keys(value.names).length > policy.maxNames
         || !Object.entries(value.names).every(validName)) {
         throw new Error('Saved computer names are invalid');
       }
-      validateBaseline(value.baseline);
       const blocked = value.blocked ?? [];
       if (!Array.isArray(blocked) || blocked.length > policy.maxBlocked || !blocked.every(computerId)
         || new Set(blocked).size !== blocked.length) throw new Error('Saved blocked computers are invalid');
-      saved = { schema: policy.schema, names: value.names, baseline: value.baseline ?? null, blocked: [...blocked] };
+      saved = { schema: policy.schema, names: value.names, baseline: null, blocked: [...blocked] };
+      baselineStored = value.baseline != null;
+      baselineFromCurrent = false;
+      validateBaseline(value.baseline);
+      saved.baseline = value.baseline ?? null;
     }
-  } catch (cause) { error = cause.message; }
+    baselineStored = saved.baseline !== null;
+    baselineFromCurrent = false;
+  }
+  try { reload(); } catch (cause) { error = cause.message; }
   const state = () => ({ names: clone(saved.names), blocked: [...saved.blocked], baselineAt: saved.baseline?.collectedAt ?? null, baselineStored, baselineFromCurrent,
     latest: latest ? { status: latest.status, reason: latest.reason ?? null, collectedAt: latest.collectedAt ?? null,
       elapsedMs: latest.elapsedMs ?? null, hardware: clone(latest.hardware ?? null) } : null,
     comparison: compareGpuSignatures(saved.baseline, latest), busy: !!operation, operation: operation?.kind ?? null,
     canSave: latest?.status === 'measured', error });
   const notify = () => { for (const listener of listeners) listener(state()); };
+  const onStorage = event => {
+    if (!storageEventAffectsKey(storage, event, key)) return;
+    try { reload(); error = ''; } catch (cause) { error = cause.message; }
+    notify();
+  };
+  storageEvents?.addEventListener('storage', onStorage);
   const persist = next => {
     const raw = JSON.stringify(next);
     if (new TextEncoder().encode(raw).byteLength > policy.maxStoreBytes) throw new Error('Computer preferences exceed the size limit');
     if (!storage?.setItem) throw new Error('Local storage is unavailable; computer preferences were not saved');
-    storage.setItem(policy.storageKey, raw);
+    storage.setItem(key, raw);
+    lastRead = raw;
     saved = next;
     baselineStored = next.baseline !== null;
   };
@@ -68,7 +87,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
   };
   const save = work => {
     if (closed || operation) throw new Error('Computer preferences cannot be changed now');
-    try { work(); error = ''; } catch (cause) { error = cause.message; throw cause; }
+    try { reload(); work(); error = ''; } catch (cause) { error = cause.message; throw cause; }
     finally { notify(); }
   };
   return Object.freeze({
@@ -81,6 +100,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
         if (participantId !== null && identity.participantId !== participantId) {
           throw new Error('This connection now belongs to another computer. Check its identity before renaming.');
         }
+        reload();
         const names = { ...saved.names };
         if (name.trim()) names[identity.participantId] = identity.label;
         else delete names[identity.participantId];
@@ -100,7 +120,10 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
       });
     },
     /** Synchronous read for the requester's provider choice. */
-    getBlocked: () => [...saved.blocked],
+    getBlocked() {
+      try { reload(); } catch (cause) { error = cause.message; }
+      return [...saved.blocked];
+    },
     /** A local preference. It changes only which computers this device sends its own requests to. */
     block(connectionId, { participantId = null } = {}) {
       return run('block', async signal => {
@@ -112,6 +135,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
           catch (cause) { if (signal.aborted) throw cause; }
         }
         signal.throwIfAborted();
+        reload();
         const id = identity || connectionId;
         if (saved.blocked.includes(id)) return;
         if (saved.blocked.length >= policy.maxBlocked) throw new Error('Blocked computer limit reached');
@@ -126,6 +150,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
     /** Adds names and blocks read from an export file. A name already saved here is kept, and nothing is
      * removed. `dryRun` validates and counts without saving. Returns how many of each would be, or were, added. */
     importPreferences({ names = {}, blocked = [] } = {}, { dryRun = false } = {}) {
+      reload();
       if (!names || typeof names !== 'object' || Array.isArray(names) || !Object.entries(names).every(validName)) {
         throw new Error('The file holds invalid computer names');
       }
@@ -149,6 +174,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, v
     cancel() { operation?.controller.abort(new DOMException('Computer check stopped', 'AbortError')); },
     async close() {
       closed = true; listeners.clear();
+      storageEvents?.removeEventListener('storage', onStorage);
       const pending = operation;
       pending?.controller.abort(new DOMException('Computer preferences closed', 'AbortError'));
       try { await pending?.settled; } catch (cause) { if (cause.name !== 'AbortError') throw cause; }

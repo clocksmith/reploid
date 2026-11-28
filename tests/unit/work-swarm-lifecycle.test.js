@@ -368,7 +368,24 @@ it('storage modes and stopping remain independent of partition compute participa
   } finally {await swarm.close();}
 });
 
-it('serves nothing until the producer chooses, prepares without downloads, and persists separate switches', async () => {
+it('refuses an acquisition after an opt-out or catalog change without opening a transport', async () => {
+  const share = vi.fn(), swarm = fixture({}, {}, { share });
+  const model = LOCAL_DOPPLER_MODELS[0];
+  const approved = { mode: 'bounded-acquisition', downloadBytes: 1048576, modelIdentity: model.identity, requireSharingEnabled: true };
+  try {
+    await expect(swarm.shareFiles(model, true, { ...approved, modelIdentity: 'different-model' })).rejects.toThrow('selected model changed');
+    await swarm.allowCachedFiles(false);
+    await expect(swarm.shareFiles(model, true, approved)).rejects.toThrow('Enable file sharing');
+    await swarm.disconnect();
+    await swarm.allowCachedFiles(true);
+    await expect(swarm.shareFiles(model, true, approved)).rejects.toThrow('Public network');
+    expect(swarm.getState().paused).toBe(true);
+    expect(ports.createTransport).not.toHaveBeenCalled();
+    expect(share).not.toHaveBeenCalled();
+  } finally { await swarm.close(); }
+});
+
+it('offers cached models by default without recording a user choice, and preserves separate opt-outs', async () => {
   const { createSigningIdentity } = await import('../../packages/reploid/src/artifacts/identity.js');
   ports.ensure.mockResolvedValue(await createSigningIdentity({ algorithm: 'Ed25519' }));
   ports.createTransport.mockReturnValue({ init: async () => true, disconnect() {}, onMessage() {}, broadcast() {} });
@@ -383,6 +400,8 @@ it('serves nothing until the producer chooses, prepares without downloads, and p
   await swarm.shareCachedModels([{ id: model.id, identity: model.identity }]);
   expect(prepareSource.mock.calls[0][1].cacheOnly).toBe(true);
   expect(share.mock.calls[0][2]).toEqual({ mode: 'cached-only' });
+  expect(values.has('REPLOID_PRODUCER_COMPUTE_CHOICE')).toBe(false);
+  expect(values.has('REPLOID_PRODUCER_FILES_CHOICE')).toBe(false);
   expect(swarm.getState().sharing).toBe(true);
   await swarm.stop();
   await swarm.allowCachedCompute(true);

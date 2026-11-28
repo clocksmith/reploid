@@ -9,6 +9,7 @@ import {
   getScopedReploidStorageKey,
   getScopedReploidVfsDbName,
   REPLOID_TAB_INSTANCE_STORAGE_KEY,
+  storageEventAffectsKey,
   shouldHideAutoReploidInstanceInUrl
 } from '../../shared/instance.js';
 import {
@@ -41,6 +42,17 @@ const createMockStorage = () => {
 };
 
 describe('self instance helpers', () => {
+  it('matches a browser storage event to its instance, including an inherited legacy key', () => {
+    const raw = createMockStorage(), scoped = createScopedReploidStorage(raw, 'one'), key = 'my-choice';
+    const matches = physical => storageEventAffectsKey(scoped, { key: physical, storageArea: raw }, key);
+    expect(matches(key)).toBe(true);
+    scoped.setItem(key, 'off');
+    expect(matches(key)).toBe(false);
+    expect(matches(scoped.getNamespacedKey(key))).toBe(true);
+    expect(matches(getScopedReploidStorageKey(key, 'two'))).toBe(false);
+    expect(matches(null)).toBe(true);
+    expect(storageEventAffectsKey(scoped, { key: null, storageArea: createMockStorage() }, key)).toBe(false);
+  });
   it('namespaces storage keys and VFS database names per instance and surface', () => {
     expect(getScopedReploidStorageKey('REPLOID_MODE', 'peer-a')).toBe('REPLOID_INSTANCE_peer-a::REPLOID_MODE');
     expect(getScopedReploidVfsDbName('peer-a', 'poolday')).toBe('reploid-vfs-v0--poolday--peer-a');

@@ -189,7 +189,7 @@ export function RemotePermissionDialog({ permission, commands, presentation = 'm
       footer={
         <>
           <Button variant="quiet" label={t.cancel} onPress={commands.declineRemote} data={{ 'data-remote-permission-decline': true }} />
-          <Button variant="primary" label={t.remote.allow} onPress={commands.allowRemote} data={{ 'data-remote-permission-allow': true }} />
+          <Button variant="primary" label={t.remote.allow} onPress={() => { if (permission) commands.allowRemote(permission.key); }} data={{ 'data-remote-permission-allow': true }} />
         </>
       }
     >

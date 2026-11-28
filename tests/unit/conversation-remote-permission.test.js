@@ -99,13 +99,54 @@ describe('Contributor execution without permission popups', () => {
     const second = openSession({ storage: first.storage }), again = mount(second.session);
     expect(second.session.getState().remoteAnswersEnabled).toBe(false);
     second.session.createThread({ model, privacy: OPEN_POLICY }); again.submit('Ask first');
-    await vi.waitFor(() => expect(again.error()).toContain('Network answers are off.'));
-    expect(again.permission()).toBeNull();
+    await vi.waitFor(() => expect(again.permission()).not.toBeNull());
     expect(second.partitions.disclosed).toEqual([]);
+    expect(again.permission().recipient).toBe(STAGES.join(', '));
+    again.controller.allowRemote(again.permission().key);
+    await completed(second.session, 1);
+    expect(lastAttempt(second.session).authorization).toMatchObject({ kind: 'once', recipients: STAGES });
+    expect(second.session.getState().remoteAnswersEnabled).toBe(false);
+    expect(second.session.getState().remotePermissions).toEqual([]);
+    again.submit('Ask again');
+    await vi.waitFor(() => expect(again.permission()).not.toBeNull());
+    expect(second.partitions.disclosed).toHaveLength(1);
+    again.controller.declineRemote();
+    await vi.waitFor(() => expect(lastAttempt(second.session).status).toBe('cancelled'));
     again.toggle();
     await vi.waitFor(() => expect(second.session.getState().remoteAnswersEnabled).toBe(true));
-    again.submit('Allowed now'); await completed(second.session, 1);
+    again.submit('Allowed now'); await completed(second.session, 2);
     expect(again.permission()).toBeNull();
+  });
+
+  it('reads an opt-out written by another tab before an automatic Send and preserves decisions for both networks', () => {
+    const storage = memory();
+    let room = 'home';
+    const swarm = { getNetworkId: () => room, getState: () => ({}) };
+    const first = openSession({ storage, swarm }), second = openSession({ storage, swarm });
+    second.session.setRemoteAnswersEnabled(false);
+    const thread = first.session.createThread({ model, privacy: OPEN_POLICY });
+    expect(() => first.session.send(thread, 'Private question')).toThrow('Network answers are off');
+    expect(first.partitions.disclosed).toEqual([]);
+    room = 'studio';
+    expect(first.session.getState().remoteAnswersEnabled).toBe(true);
+    first.session.setRemoteAnswersEnabled(true);
+    room = 'home';
+    expect(second.session.getState().remoteAnswersEnabled).toBe(false);
+    expect(first.session.getState().remoteAnswersEnabled).toBe(false);
+  });
+
+  it('rejects a displayed one-time approval after a network switch', async () => {
+    let room = 'a';
+    const { session, partitions } = openSession({ swarm: { getState: () => ({}), getNetworkId: () => room } });
+    session.setRemoteAnswersEnabled(false);
+    const thread = session.createThread({ model, privacy: OPEN_POLICY });
+    const completion = session.send(thread, 'Room a only', [], { askBeforeRemote: true });
+    await vi.waitFor(() => expect(lastAttempt(session).status).toBe('approval'));
+    const { id, approval } = lastAttempt(session);
+    room = 'b';
+    expect(() => session.approveRemoteOnce(thread, id, approval.id, remotePermissionWording(approval.permissionNeed))).toThrow('network changed');
+    expect(partitions.disclosed).toEqual([]);
+    session.cancel(thread); await completion;
   });
 
   it('preserves legacy Turn off records when no new preference has been stored', async () => {
@@ -168,10 +209,9 @@ describe('Contributor execution without permission popups', () => {
     expect(lastAttempt(session).status).toBe('executing');
     release(); await completed(session, 1);
     view.submit('Next question');
-    await vi.waitFor(() => expect(view.error()).toContain('Network answers are off.'));
+    await vi.waitFor(() => expect(view.permission()).not.toBeNull());
     expect(partitions.disclosed).toHaveLength(1);
-    expect(view.composer().draft).toBe('Next question');
-    expect(view.permission()).toBeNull();
+    view.controller.declineRemote();
   });
 
   it('host callers also fail immediately when off instead of waiting for a hidden dialog', () => {
@@ -246,7 +286,13 @@ describe('Contributor execution without permission popups', () => {
 
     // Same cryptographic identity reconnects with a fresh ephemeral WebRTC socket + reloaded session: zero approval prompt.
     activeProvider = { providerId: 'rtc-conn-2', recipientIdentity: providerKeyA };
-    const reloaded = openSession({ storage, partitions: null, swarm });
+    // Reopen under the tab's transactional history. A pending preview lives in its
+    // ephemeral projection until the user authorizes this attempt.
+    const canonicalHistory = { mode: 'transactional', supportsWholeModel: true,
+      load: () => JSON.parse(storage.getItem('reploid.chat-workspace:v1')),
+      async save(state) { storage.setItem('reploid.chat-workspace:v1', JSON.stringify(state)); },
+      async saveDrafts() {}, async assertCurrentWriter() {}, close() {}, publication: vi.fn(), project: vi.fn() };
+    const reloaded = openSession({ storage, partitions: null, swarm, canonicalHistory });
     const view = mount(reloaded.session);
     reloaded.session.select(thread);
     const statuses = [];
@@ -262,16 +308,17 @@ describe('Contributor execution without permission popups', () => {
     // Another machine (different cryptographic identity) would now receive the user's prompt: fresh consent is required before sending.
     activeProvider = { providerId: 'rtc-conn-3', recipientIdentity: providerKeyB };
     const thirdTurn = reloaded.session.send(thread, 'Turn three with another machine');
-    await vi.waitFor(() => expect(lastAttempt(reloaded.session)?.status).toBe('approval'));
+    await vi.waitFor(() => expect(lastAttempt(reloaded.session)).toMatchObject({ status: 'approval', ephemeral: true, persistedStatus: 'queued' }));
     expect(disclosed).toHaveLength(2);
     await vi.waitFor(() => expect(view.permission()).not.toBeNull());
     expect(view.permission().recipient).toContain(providerKeyB);
-    view.controller.allowRemote();
+    view.controller.allowRemote(view.permission().key);
     await thirdTurn;
     await completed(reloaded.session, 3);
     expect(view.permission()).toBeNull();
     expect(disclosed).toHaveLength(3);
     expect(disclosed[2].recipientIdentity).toBe(providerKeyB);
-    expect(reloaded.session.getState().remotePermissions).toHaveLength(2);
+    expect(reloaded.session.getState().remotePermissions).toHaveLength(1);
+    expect(lastAttempt(reloaded.session).authorization).toMatchObject({ kind: 'once', recipients: [providerKeyB] });
   });
 });

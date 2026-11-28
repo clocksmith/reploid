@@ -20,12 +20,14 @@ import { createEarningAttempts } from '../earning/attempts.js';
 import { EARNING_CLIENT_SCHEMA, createEarningClient, createWebStorageEarningStorage } from '../earning/client.js';
 import { createSupabaseSignIn } from '../supabase-sign-in.js';
 import { createLocalTestSignIn } from './local-sign-in.js';
+import { resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
+import { storageEventAffectsKey } from '../../../../shared/instance.js';
 
 export const EARNING_SERVICE_SCHEMA = 'reploid.earning-service/v1';
 export const EARNING_PREFIX = '/v1';
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const IDENTITY_KEY = 'reploid.earning-identity:v1';
-const LIMIT_KEY = 'reploid.earning-spending-limit:v1';
+const LIMIT_KEY = WEB_SETTINGS.spendingLimit.storageKey;
 const CHECKOUT_KEY = 'reploid.earning-last-checkout:v1';
 const JOURNAL_ROWS = 12;
 
@@ -75,20 +77,20 @@ const quoteRecord = (quote, { accepted, funding }) => ({ quoteId: quote?.quoteId
  * The account model the settings panel renders. Reads need a signed-in device session; until the
  * provider is signed in it stays signed_out and sends nothing.
  */
-export function createEarningAccount({ client, signIn, service, storage, origin, fetch = (...input) => globalThis.fetch(...input),
+export function createEarningAccount({ client, signIn, service, storage, origin, storageEvents = globalThis.window, fetch = (...input) => globalThis.fetch(...input),
   navigate = url => globalThis.location.assign(url) }) {
   const store = safeStorage(storage);
   const listeners = new Set();
-  const readLimit = () => {
-    const value = Number(store.get(LIMIT_KEY));
-    return Number.isSafeInteger(value) && value > 0 ? value : null;
-  };
+  const readLimit = () => resolveWebSetting('spendingLimit', Number(store.get(LIMIT_KEY))).requested;
   let state = { phase: 'signed_out', providerId: signIn.providerId, flow: signIn.flow ?? 'supabase_magic_link', accountId: null, deviceId: null,
     balance: null, journal: [], topUps: structuredClone(service.topUps), checkout: null, spendingLimit: readLimit(), lastQuote: null, message: '' };
   let refreshing = null, again = false;
-  const snapshot = () => structuredClone(state);
+  const snapshot = () => structuredClone({ ...state, spendingLimit: readLimit() });
   const set = next => { state = { ...state, ...next }; for (const listener of listeners) listener(snapshot()); };
   const failure = error => error?.message || String(error);
+  const onStorage = event => {
+    if (storageEventAffectsKey(storage, event, LIMIT_KEY)) set({ spendingLimit: readLimit() });
+  };
 
   async function readCheckout() {
     const checkoutId = store.get(CHECKOUT_KEY);
@@ -138,7 +140,15 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
 
   return Object.freeze({
     state: snapshot,
-    subscribe(listener) { listeners.add(listener); listener(snapshot()); return () => listeners.delete(listener); },
+    subscribe(listener) {
+      if (!listeners.size) storageEvents?.addEventListener('storage', onStorage);
+      listeners.add(listener);
+      listener(snapshot());
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) storageEvents?.removeEventListener('storage', onStorage);
+      };
+    },
     refresh,
     /** Start a one-time top-up and hand off to its checkout page (Stripe, or the local test processor's). */
     async topUp(topUpId) {
@@ -158,10 +168,15 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
     /** The person's standing per-answer limit on this device; empty clears it. */
     setSpendingLimit(value) {
       const text = String(value ?? '').trim();
-      if (!text) { store.remove(LIMIT_KEY); set({ spendingLimit: null, message: '' }); return null; }
-      const limit = Number(text);
-      if (!Number.isSafeInteger(limit) || limit <= 0) { set({ message: 'Enter a whole number of credits.' }); return state.spendingLimit; }
-      store.set(LIMIT_KEY, String(limit));
+      const limit = resolveWebSetting('spendingLimit', Number(text)).requested;
+      if (text && limit === null) { set({ message: 'Enter a positive whole number of credits.' }); return readLimit(); }
+      try {
+        if (limit === null) storage.removeItem(LIMIT_KEY);
+        else storage.setItem(LIMIT_KEY, String(limit));
+      } catch {
+        set({ message: 'Could not save the credit limit in this browser.' });
+        return readLimit();
+      }
       set({ spendingLimit: limit, message: '' });
       return limit;
     },

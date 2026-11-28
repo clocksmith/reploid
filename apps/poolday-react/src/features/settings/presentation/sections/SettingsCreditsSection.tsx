@@ -1,13 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button, Disclosure, Field, List, ListItem, Row, Section, Stack, StatusLine, Text } from '@reploid/poolday-ui';
-import type { CreditAccountPort, Store } from '../../domain/services';
+import type { CreditAccountPort, SettingCopy, Store } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 
 const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.getState);
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 /** Credits appear only when the page's server publishes an earning service (host/credits/browser.js). */
-export function CreditsSection({ account }: { readonly account: Promise<CreditAccountPort | null> }) {
+export function CreditsSection({ account, setting }: { readonly account: Promise<CreditAccountPort | null>; readonly setting: SettingCopy }) {
   const [port, setPort] = useState<CreditAccountPort | null>(null);
   const [failure, setFailure] = useState('');
   useEffect(() => {
@@ -21,10 +21,10 @@ export function CreditsSection({ account }: { readonly account: Promise<CreditAc
     };
   }, [account]);
   if (!port) return failure ? <StatusLine data={{ 'data-earning-status': true }}>{failure}</StatusLine> : null;
-  return <CreditAccount port={port} />;
+  return <CreditAccount port={port} setting={setting} />;
 }
 
-function CreditAccount({ port }: { readonly port: CreditAccountPort }) {
+function CreditAccount({ port, setting }: { readonly port: CreditAccountPort; readonly setting: SettingCopy }) {
   const account = useStore(port.account);
   const [limit, setLimit] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -54,8 +54,9 @@ function CreditAccount({ port }: { readonly port: CreditAccountPort }) {
             )}
             <Field
               type="number"
-              label={t.spendLimit}
-              hint={t.spendLimitNote}
+              label={setting.label}
+              help={setting.help}
+              min={1}
               value={limit ?? (account.spendingLimit === null ? '' : String(account.spendingLimit))}
               onChange={setLimit}
               data={{ 'data-earning-limit': true }}
@@ -63,9 +64,15 @@ function CreditAccount({ port }: { readonly port: CreditAccountPort }) {
             <Row>
               <Button
                 label={t.saveLimit}
+                disabled={limit === null || limit.trim() === (account.spendingLimit === null ? '' : String(account.spendingLimit))}
                 onPress={() => {
-                  port.setSpendingLimit(limit ?? (account.spendingLimit === null ? '' : String(account.spendingLimit)));
-                  setLimit(null);
+                  try {
+                    port.setSpendingLimit(limit ?? '');
+                    setLimit(null);
+                    setStatus('');
+                  } catch (error) {
+                    setStatus(message(error));
+                  }
                 }}
                 data={{ 'data-earning-limit-save': true }}
               />

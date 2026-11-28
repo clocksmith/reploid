@@ -21,6 +21,7 @@ export type AppearancePort = {
 
 /** "When several computers can answer": the options, why they are off, and the fix that opens Network answers. */
 export type RoutePreferenceView = {
+  readonly supported: boolean;
   readonly reason: string;
   readonly fix: { readonly label: string } | null;
   readonly options: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked: boolean; readonly disabled: boolean }>;
@@ -28,6 +29,7 @@ export type RoutePreferenceView = {
 
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
+export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
 export type FileSharingView = {
   readonly enabled: boolean;
   readonly toggleDisabled: boolean;
@@ -39,7 +41,8 @@ export type FileSharingView = {
   readonly modes: ReadonlyArray<{ readonly value: FileMode; readonly title: string; readonly status: string; readonly disabled: boolean }>;
   readonly mode: FileMode;
   readonly allowanceShown: boolean;
-  readonly requiresDownloadConfirmation: boolean;
+  readonly downloadIssue: string;
+  readonly download: FileDownload | null;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
   readonly limits: string;
@@ -110,6 +113,10 @@ export type CreditAccountPort = {
 };
 
 export type WebSearchView = {
+  readonly requested: boolean;
+  readonly effective: boolean | null;
+  readonly recipientKey: string;
+  readonly credentialId: string;
   readonly enabled: boolean;
   readonly disabled: boolean;
   readonly reason: string;
@@ -122,21 +129,30 @@ export type WebSearchView = {
 };
 
 export type WebSearchPort = Store<WebSearchView> & {
-  readonly setEnabled: (enabled: boolean) => void;
-  readonly configure: (settings: { readonly url: string; readonly tool: string; readonly token: string }) => void;
+  readonly setEnabled: (enabled: boolean, recipient: string) => void;
+  readonly configure: (settings: { readonly url: string; readonly tool: string; readonly token?: string }) => void;
   readonly check: () => void;
 };
 
 /** A route outside the workspace: Changes, Examples and Experiments. */
 export type AppShortcut = { readonly id: 'improve' | 'examples' | 'experiments'; readonly href: string };
 
+/** Displayed by the shell, supplied by each setting's product contract through the host. */
+export type SettingCopy = { readonly label: string; readonly help: string };
+export type SettingsChoices = Readonly<Record<
+  'appearance' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit' |
+  'shareModelFiles' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
+>>;
+
 export type SettingsServices = {
+  readonly choices: SettingsChoices;
   /** Detaches every store from the host; the screens call it when they go away. */
   readonly dispose: () => void;
   readonly snapshot: Store<SettingsSnapshot>;
   readonly setRoutePreference: (value: string) => void;
   readonly setRemoteAnswersEnabled: (enabled: boolean) => Promise<unknown>;
-  readonly toggleFileSharing: (selection: FileSharingSelection, downloadConfirmed?: boolean) => Promise<unknown>;
+  readonly setFileSharing: (enabled: boolean) => Promise<unknown>;
+  readonly downloadFiles: (approval: FileDownload) => Promise<unknown>;
   readonly storage: StoragePort | null;
   readonly localData: LocalDataPort | null;
   /** Resolves to the credits account, or null when this page's server publishes none. */

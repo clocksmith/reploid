@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { privateRoom } from '../fixtures/current-contribution.js';
+import { confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
 
 /**
  * Journey 3 acceptance (docs/first-visit-journeys.md, "Contribution acceptance"): a visitor downloads a model
@@ -283,7 +283,7 @@ async function acquirePieces(browser, viewport, room, label) {
   await page.locator('[data-file-download] input, input[data-file-download]').first().fill(String(ALLOWANCE_MIB));
   // Peer discovery first: a piece another computer offers is taken from it, otherwise from the catalog origin.
   await page.waitForTimeout(8000);
-  await page.locator('[data-toggle-file-contribution]').click();
+  await confirmFileDownload(page);
   const progress = new Set();
   let final = null;
   await expect.poll(async () => {

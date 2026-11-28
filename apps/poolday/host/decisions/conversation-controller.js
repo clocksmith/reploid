@@ -10,6 +10,7 @@
  * list projects a few fields per thread, and each message keeps its projection until its own record changes.
  */
 import { createExecutionPolicy } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
+import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
 import { startingLocalModel } from '../../ui/pool-home/choice-availability.js';
@@ -125,7 +126,7 @@ export function createConversationController(session, {
   let files = [], composerRevision = 0, draftText = '', currentKey = '';
   let contextPrompt = viewState.contextPrompt || null;
   let executionLocation = viewState.executionLocation || 'auto';
-  let errorText = '', searchOn = false, retryPending = false, retryDeadline = null, dismissedExpiry = null;
+  let errorText = '', answerSearch = null, retryPending = false, retryDeadline = null, dismissedExpiry = null;
   /**
    * The held Send is the chat host's (host/send-intents.js, a reploid.send-intent/1 intent): it expires 30 s after
    * the press whatever discovery is doing, and the host checks its deadline, selection revision and pinned artifact
@@ -151,7 +152,7 @@ export function createConversationController(session, {
   const submitting = () => send.kind === 'submitting';
   const endSubmit = () => { if (send.kind === 'submitting') send = IDLE; };
   let sendAfterDestination = false, pickerChoice = null, stagedDestination = null;
-  let sheet = { open: false, title: 'Answer on' };
+  let sheet = { open: false, title: WEB_SETTINGS.answerChoice.label };
   let attachmentHelp = false, focus = { target: null, seq: 0 };
   // Up to three distinct starters, chosen at random from the set and kept for this view's life so nothing moves.
   const startingPrompts = pickStartingPrompts(chatPrompts, random);
@@ -163,12 +164,13 @@ export function createConversationController(session, {
   choice.remembered = choice.model ? null : readAnswerChoice(storage);
   if (choice.remembered?.route && viewState.privacy === undefined && !viewState.privacyTouched) {
     const device = choice.remembered.route === 'device';
-    viewState.privacy = device ? localPolicy : openPolicy();
-    if (!device) viewState.privacyPreset = 'standard';
+    viewState.privacy = choice.remembered.privacy ?? (device ? localPolicy : openPolicy());
+    viewState.privacyTouched = true;
+    if (!device && !choice.remembered.privacy) viewState.privacyPreset = 'standard';
     executionLocation = viewState.executionLocation = device ? 'local' : 'network';
   }
   const rememberChoice = (model, privacy, location, picked) => writeAnswerChoice(storage, model,
-    location === 'local' || privacy?.placement === 'local-only' ? 'device' : privacy?.recipients?.kind === 'open' ? 'contributors' : null, picked);
+    location === 'local' || privacy?.placement === 'local-only' ? 'device' : privacy?.recipients?.kind === 'open' ? 'contributors' : null, picked, privacy);
   // The same predicate ends the session's discovery search, so "observed" never arrives on capacity this path refuses.
   const publicAnswers = servesPublicAnswers;
   const openDefault = openPolicy();
@@ -251,17 +253,11 @@ export function createConversationController(session, {
     privacy: explicitPrivacy(state), preset: viewState.privacyPreset });
   const applyPairedDesktopDefault = state => {
     const destination = lockedDestination(state);
-    // An unpinned conversation followed the paired desktop only because it was online. Once it is not, the
-    // conversation is automatic again and an eligible contributor answers; a choice the person made is kept.
-    if (!destination && viewState.privacyFromPairing && !viewState.privacyTouched && !state.activeThread) {
-      viewState.privacy = undefined; viewState.privacyFromPairing = false;
-      if (choice.automatic) setChosen(null);
-    }
     if (state.activeThread || !destination || (viewState.privacyTouched && !destination.guest)) return;
     const current = viewState.privacy;
     if (current?.recipients?.kind !== 'named' || current.recipients.ids.length !== 1 || current.recipients.ids[0] !== destination.id) {
       viewState.privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: [destination.id] }, computation: 'plaintext' });
-      viewState.privacyFromPairing = !destination.guest;
+      // Keep this recipient if the desktop disconnects while a message is being composed.
       if (executionLocation === 'local') executionLocation = viewState.executionLocation = 'auto';
     }
     if (!choice.model && destination.readyModel) {
@@ -378,8 +374,23 @@ export function createConversationController(session, {
   const observe = pending => pending?.catch?.(error);
   const searchRouteNow = () => session.preferredSearchRoute?.() ?? undefined;
   const deviceSearchOn = () => session.preferredSearchRoute?.() === 'device-search';
-  const searchAvailable = () => !!(search?.available() || deviceSearchOn() || webSearch?.enabled());
-  const searching = () => searchOn && searchAvailable();
+  // A draft's search choice is bound to its recipient; a new offer cannot inherit that choice.
+  const searchDestination = () => {
+    const configured = webSearch?.state();
+    if (webSearch?.enabled() && configured?.url) return JSON.stringify(['personal', configured.url, configured.tool ?? '', configured.consentId ?? '', configured.credentialId ?? '', configured.enabledAt]);
+    const status = search?.state?.();
+    const route = searchRouteNow();
+    if (!(deviceSearchOn() || search?.available()) || !webSearchRecipient({ route, provider: status?.provider })) return null;
+    return JSON.stringify([route, status?.provider, status?.peer ?? null, configured?.recipient ?? null]);
+  };
+  const searchAvailable = () => !!searchDestination();
+  const searching = () => {
+    const destination = searchDestination();
+    if (!destination) return false;
+    if (answerSearch !== null) return answerSearch === destination;
+    const configured = webSearch?.state();
+    return configured?.enabled === true && (configured.url ? webSearch.enabled() : !!configured.builtInProvider && configured.builtInProvider === search?.state?.().provider);
+  };
   const prepareSearch = async (model, sharingScope, route = searchRouteNow(), location = executionLocation, query = draftText) => {
     const request = await session.searchPermissionRequest({ model, sharingScope, executionLocation: location, ...(route ? { route } : {}) });
     return { ...request, query, source: 'send' };
@@ -722,6 +733,7 @@ export function createConversationController(session, {
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
     const searchVisible = searchAvailable();
     const composer = {
+      answerOnLabel: WEB_SETTINGS.answerChoice.label, searchLabel: WEB_SETTINGS.answerSearch.label,
       draft: draftText, files: files.map(file => ({ name: file.name, size: file.size ?? file.text?.length ?? 0 })), attachmentsPending: attachmentReader.pending,
       attachmentHelp: attachmentHelp || files.length > 0, attachmentHelpText: ATTACHMENT_HELP,
       placeholder: !activeModel || findingFirst || route.status !== 'ready' ? 'Message…' : computerName === 'Contributors' ? 'Message a contributor…'
@@ -815,7 +827,7 @@ export function createConversationController(session, {
       if (refusal) { send = IDLE; notify(); return; }
     }
     const location = intent ? 'network' : effectiveLocation(state);
-    const searched = searching();
+    const searched = searching(), searchTarget = searched ? searchDestination() : null;
     if (searched && files.length) { error("Search-backed answers don't include files. Remove the files or turn off search for this answer."); return; }
     send = SUBMITTING;
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
@@ -825,6 +837,7 @@ export function createConversationController(session, {
         const target = state.activeThread || { model, permissions: { sharingScope, executionLocation: location } };
         const personalSearch = searched && webSearch?.enabled() && !!webSearch.state().url;
         const allowed = searched && !personalSearch ? await prepareSearch(target.model, target.permissions?.sharingScope, searchRouteNow(), location, content) : null;
+        if (searched && (searchTarget !== searchDestination() || !searching() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
         const created = state.selectedId || session.createThread({ model, sharingScope, executionLocation: location, privacy: explicitPrivacy(state), contextPrompt: contextPrompt || undefined });
         const threadId = typeof created?.then === 'function' ? await created : created;
         if (selectedId === threadId) {
@@ -844,8 +857,10 @@ export function createConversationController(session, {
             return;
           }
         }
-        const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: allowed }] : personalSearch ? [{ retrieval: {} }] : []));
-        if (allowed) searchOn = false;
+        if (searched && (searchTarget !== searchDestination() || !searching() || state.remoteNetworkId !== sessionState.remoteNetworkId)) throw new Error('Search destination changed. Review it before sending.');
+        const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: allowed }] : personalSearch ? [{ retrieval: {} }]
+          : state.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
+        answerSearch = null;
         completion.catch(() => {});
         if (completion.admitted) await completion.admitted;
         if (composerRevision === revision && selectedId === threadId) {
@@ -880,21 +895,21 @@ export function createConversationController(session, {
       : key === 'device' || modelExecutionState(pickerModel, effectiveLocation(state)).source === 'local' ? 'local' : 'network';
     pickerChoice = pickerLocation === 'local' ? 'device' : alternative || key === 'device' ? 'contributors' : key;
     stagedDestination = null;
-    sheet = { open: true, title: 'Answer on', detailsOpen: false };
+    sheet = { open: true, title: WEB_SETTINGS.answerChoice.label, detailsOpen: false };
     requestFocus('sheet');
   };
   const openDestination = ({ forSend = false } = {}) => {
     if (privacyDisabledNow()) return;
     sendAfterDestination = forSend;
     openPicker();
-    sheet = { ...sheet, title: forSend ? 'Where should this run?' : 'Answer on' };
+    sheet = { ...sheet, title: forSend ? 'Where should this run?' : WEB_SETTINGS.answerChoice.label };
     notify();
   };
   const privacyDisabledNow = () => {
     const state = sessionState, thread = state.activeThread;
     return (state.runningIds || []).includes(thread?.id) || !!state.comparisonPhase || !!thread?.closed;
   };
-  const closePicker = () => { sheet = { open: false, title: 'Answer on' }; fitRequest?.abort(); fitKey = null; requestFocus('answer-on'); notify(); };
+  const closePicker = () => { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; fitRequest?.abort(); fitKey = null; requestFocus('answer-on'); notify(); };
   const desktopRecipient = state => lockedDestination(state)?.id ?? state.ownerPairing?.hostParticipantId ?? null;
   const destinationPolicy = (key, state) => {
     if (key === 'device') return localPolicy;
@@ -929,7 +944,7 @@ export function createConversationController(session, {
       || pickerLocation === 'local' && state.activeThread?.permissions?.sharingScope === 'local' && isDownloadableBaseModel(item) && !state.localDownloadIssue));
     if (!model) {
       const wanted = (state.models || []).find(item => modelKey(item) === next);
-      if (pickerLocation !== 'network' && wanted && downloadableHere(wanted, state)) { sheet = { open: false, title: 'Answer on' }; downloads.open(next); return; }
+      if (pickerLocation !== 'network' && wanted && downloadableHere(wanted, state)) { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; downloads.open(next); return; }
       notify(); return;
     }
     const staged = stagedDestination && stagedDestination !== destinationKey(state) ? stagedDestination : null;
@@ -944,6 +959,7 @@ export function createConversationController(session, {
         if (state.activeThread && modelKey(state.activeThread.model) === next) {
           if (staged) await applyDestination(staged);
           await session.setExecutionLocation(state.activeThread.id, location);
+          rememberChoice(model, privacy, location, picked || !state.activeThread.automaticModel);
           closePicker(); requestFocus('composer'); resumeAfterChoice(); return;
         }
         const pendingDraft = { text: draftText, files: structuredClone(files) };
@@ -998,7 +1014,7 @@ export function createConversationController(session, {
     const state = sessionState;
     const model = state.models?.find(item => modelIdentity(item) === modelIdentity(pickerModel));
     if (!model || !downloadableHere(model, state) || busyAcquisition(state)) { notify(); return; }
-    if (pickerLocation !== 'network') { sheet = { open: false, title: 'Answer on' }; downloads.open(modelKey(model)); return; }
+    if (pickerLocation !== 'network') { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; downloads.open(modelKey(model)); return; }
     const revision = ++pickerRevision, scope = queueScope(state, model);
     downloads.open(modelKey(model), {
       keepSheet: true,
@@ -1021,7 +1037,7 @@ export function createConversationController(session, {
   // ---- "Who can read it?" (privacy-dialog.js) ----
   const privacyChoice = createPrivacyDialog({ session, getState: () => sessionState, viewState, notify, requestFocus, presetContext, explicitPrivacy,
     blocked: () => submitting() || privacyDisabledNow(),
-    beforeOpen: () => { dropHold(); if (sheet.open) sheet = { open: false, title: 'Answer on' }; },
+    beforeOpen: () => { dropHold(); if (sheet.open) sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; },
     setDraftLocation: location => { executionLocation = viewState.executionLocation = location; } });
 
   // ---- the Threads list (threads.js) ----
@@ -1037,10 +1053,7 @@ export function createConversationController(session, {
   const unsubscribeIntents = intents.subscribe(() => queueMicrotask(notify));
   const unsubscribeSearch = search && session.searchPermissionRequest ? search.subscribe(() => notify()) : () => {};
   if (search && search.state().state === 'unknown') void search.refresh();
-  const unsubscribeWebSearch = webSearch ? webSearch.subscribe(state => {
-    searchOn = state.enabled && (!!state.url || !!search?.available() || deviceSearchOn());
-    notify();
-  }) : () => {};
+  const unsubscribeWebSearch = webSearch ? webSearch.subscribe(() => notify()) : () => {};
   snapshot = project(advance());
 
   const thread = () => sessionState.activeThread;
@@ -1066,7 +1079,7 @@ export function createConversationController(session, {
     },
     showAttachmentHelp() { if (!attachmentHelp) { attachmentHelp = true; notify(); } },
     removeFile(index) { files.splice(index, 1); composerRevision++; void act(async () => { await saveDraft(); notify(); }); },
-    toggleSearch() { dropHold(); searchOn = !searching(); notify(); },
+    toggleSearch() { dropHold(); answerSearch = searching() ? false : searchDestination(); notify(); },
     send() { submitDraft(); },
     stop() { void act(() => session.cancel(sessionState.selectedId)); },
     cancelQueuedSend() { dropHold(); notify(); },
@@ -1188,8 +1201,12 @@ export function createConversationController(session, {
         if (!session.searchRetryNeedsPermission?.(failed)) return session.retry(current.id, attemptId);
         const allowed = await prepareSearch(current.model, failed.request?.permissions?.sharingScope ?? current.permissions?.sharingScope,
           failed.request?.retrieval?.route, failed.request?.permissions?.executionLocation ?? 'auto', failed.request?.retrieval?.query || '');
-        if (allowed) return session.retry(current.id, attemptId, { search: allowed });
-        return undefined;
+        const previous = failed.searchPermission;
+        if (!previous || ['networkId', 'searchProvider', 'searchPeer', 'searchServer'].some(key => (previous[key] ?? null) !== (allowed[key] ?? null))
+          || !allowed.recipients.every(recipient => previous.recipients.includes(recipient))) {
+          throw new Error('Search destination changed. Send a new message to review it.');
+        }
+        return session.retry(current.id, attemptId, { search: allowed });
       });
     },
     async copyMessage(messageId) {

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button, Dialog, Disclosure, Field, List, ListItem, Section, SingleChoice, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
-import type { FileMode, FileSharingSelection, SettingsServices, Store, StoredDownload } from '../../domain/services';
+import type { FileDownload, FileMode, FileSharingSelection, SettingsServices, Store, StoredDownload } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 
 const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.getState);
@@ -16,13 +16,12 @@ export function StorageSection({ services }: { readonly services: SettingsServic
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState<FileSharingSelection>({ modelId: null, mode: snapshot.defaultFileMode, allowance: null });
-  const [download, setDownload] = useState<FileSharingSelection | null>(null);
+  const [download, setDownload] = useState<FileDownload | null>(null);
+  const [fileError, setFileError] = useState('');
   const files = snapshot.fileSharing(selection);
-  const changeSharing = () => {
-    if (!files) return;
-    const staged = { ...selection, modelId: files.modelId, allowance: files.allowance };
-    if (!files.enabled && files.requiresDownloadConfirmation) setDownload(staged);
-    else void services.toggleFileSharing(staged);
+  const runFileAction = (action: () => Promise<unknown>) => {
+    setFileError('');
+    void action().catch((cause: unknown) => setFileError(message(cause)));
   };
 
   // Settings measures storage each time it opens, and on Refresh.
@@ -97,14 +96,16 @@ export function StorageSection({ services }: { readonly services: SettingsServic
           <>
             <Toggle
               icon="copy"
-              title={t.shareFiles}
+              title={services.choices.shareModelFiles.label}
+              help={services.choices.shareModelFiles.help}
               status={files.status}
               checked={files.enabled}
               disabled={files.toggleDisabled}
-              onChange={changeSharing}
+              onChange={(on) => runFileAction(() => services.setFileSharing(on))}
               controlData={{ 'data-toggle-file-contribution': true }}
               data={{ 'data-file-sharing-row': true }}
             />
+            {fileError && <StatusLine muted={false}>{fileError}</StatusLine>}
             {files.progress !== '' && (
               <StatusLine muted={false} data={{ 'data-file-progress': true }}>
                 {files.progress}
@@ -113,7 +114,7 @@ export function StorageSection({ services }: { readonly services: SettingsServic
             <Disclosure quiet summary={t.downloadOptions} data={{ 'data-model-sharing-limits': true }}>
               <Stack gap="md">
                 <SingleChoice
-                  label={t.model}
+                  label={services.choices.downloadModel.label}
                   value={files.modelId}
                   disabled={files.modelDisabled}
                   onChange={(modelId) => setSelection((current) => ({ ...current, modelId }))}
@@ -121,7 +122,7 @@ export function StorageSection({ services }: { readonly services: SettingsServic
                   data={{ 'data-contribution-models': true }}
                 />
                 <SingleChoice<FileMode>
-                  label={t.filesToShare}
+                  label={services.choices.filesToShare.label}
                   value={files.mode}
                   onChange={(mode) => setSelection((current) => ({ ...current, mode }))}
                   options={files.modes.map((mode) => ({ value: mode.value, title: mode.title, status: mode.status, disabled: mode.disabled, inputData: { 'data-file-mode': mode.value } }))}
@@ -129,19 +130,23 @@ export function StorageSection({ services }: { readonly services: SettingsServic
                 {files.allowanceShown && (
                   <Field
                     type="number"
-                    label={t.allowance}
+                    label={services.choices.downloadAllowance.label}
+                    help={services.choices.downloadAllowance.help}
                     value={files.allowance}
                     disabled={files.allowanceDisabled}
                     onChange={(allowance) => setSelection((current) => ({ ...current, allowance }))}
                     data={{ 'data-file-download': true }}
                   />
                 )}
-                <Text variant="caption" muted data={{ 'data-file-download-policy': true }}>
-                  {t.allowancePolicy}
-                </Text>
-                <Text variant="small" data={{ 'data-file-limits': true }}>
+                {files.allowanceShown && (
+                  <Stack gap="xs">
+                    <Button label={t.reviewDownload} hasPopup="dialog" onPress={files.download ? () => setDownload(files.download) : undefined} data={{ 'data-review-file-download': true }} />
+                    {files.downloadIssue && <Text variant="small" muted>{files.downloadIssue}</Text>}
+                  </Stack>
+                )}
+                {files.limits && <Text variant="small" data={{ 'data-file-limits': true }}>
                   {files.limits}
-                </Text>
+                </Text>}
               </Stack>
             </Disclosure>
           </>
@@ -149,21 +154,22 @@ export function StorageSection({ services }: { readonly services: SettingsServic
       </List>
       {download && files && (
         <Dialog
-          title={files.modes.find(({ value }) => value === download.mode)?.title ?? t.downloadOptions}
+          title={t.reviewDownload}
           open
           onClose={() => setDownload(null)}
           closeLabel={t.close}
           footer={<>
             <Button variant="quiet" label={t.cancel} onPress={() => setDownload(null)} />
-            <Button variant="primary" label={files.modes.find(({ value }) => value === download.mode)?.title ?? t.downloadOptions} onPress={() => {
+            <Button variant="primary" label={t.confirmDownload} onPress={() => {
               setDownload(null);
-              void services.toggleFileSharing(download, true);
+              runFileAction(() => services.downloadFiles(download));
             }} />
           </>}
         >
           <Stack gap="sm">
-            <Text>{files.models.find(({ id }) => id === download.modelId)?.name}</Text>
-            <Text variant="small" muted>{t.allowance}: {download.allowance}</Text>
+            <Text>{download.name}</Text>
+            <Text variant="small">{files.modes.find(({ value }) => value === download.mode)?.title}</Text>
+            <Text variant="small" muted>{services.choices.downloadAllowance.label}: {download.downloadBytes / 1048576}</Text>
             <Text variant="small" muted>{t.allowancePolicy}</Text>
           </Stack>
         </Dialog>

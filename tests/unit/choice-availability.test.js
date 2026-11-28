@@ -56,7 +56,7 @@ describe('Poolday choices are derived from what can work now', () => {
     expect(on.options.map(option => option.value)).toEqual(['balanced', 'faster', 'more-reliable']);
     expect(on.options.some(option => option.disabled)).toBe(false);
     // A page without a preference port has nothing to fix.
-    expect(routePreferenceChoices({ remoteAnswersEnabled: true, canSet: false })).toMatchObject({ fix: null, reason: expect.stringMatching(/nothing to order/) });
+    expect(routePreferenceChoices({ remoteAnswersEnabled: true, canSet: false })).toMatchObject({ fix: null, reason: expect.stringMatching(/unavailable on this page/) });
   });
 
   it('states what each file mode downloads, and fixes the mode while files are shared', () => {
@@ -65,7 +65,7 @@ describe('Poolday choices are derived from what can work now', () => {
     expect(byValue(fileModeChoices({ storedModels: 2 }), 'cached-only').status).toMatch(/^Shares 2 downloaded models/);
     expect(byValue(fileModeChoices({ storedModels: 1 }), 'cached-only').status).toMatch(/^Shares 1 downloaded model\./);
     const sharing = fileModeChoices({ sharing: true, value: 'full-model' });
-    expect(sharing.every(option => option.disabled && option.status === 'Turn off Share model files to change this.')).toBe(true);
+    expect(sharing.every(option => option.disabled && option.status === 'A file transfer is active.')).toBe(true);
     expect(byValue(sharing, 'full-model').checked).toBe(true);
   });
 

@@ -26,9 +26,9 @@ function LocalPreferences({ peer, services, onError }: { readonly peer: PeerView
       {own.identity && (
         <Stack gap="xs" data={{ 'data-computer-rename': true }}>
           <Field
-            label={t.network.localName}
-            hint={t.network.localNameHint}
-            maxLength={64}
+            label={services.choices.computerName.label}
+            help={services.choices.computerName.help}
+            maxLength={services.choices.computerName.maximumLength}
             autoComplete="off"
             value={name}
             disabled={busy}
@@ -47,19 +47,17 @@ function LocalPreferences({ peer, services, onError }: { readonly peer: PeerView
         </Stack>
       )}
       <Stack gap="xs" data={{ 'data-computer-block': true }}>
-        <Row>
-          <Button
-            variant="quiet"
-            label={peer.blocked ? t.network.unblock : t.network.block}
-            onPress={busy ? undefined : () => run(async () => {
-              for (const member of peer.members.length ? peer.members : [{ id: peer.id, identity: peer.identity }]) await services.preferences.setBlocked(member.id, !peer.blocked, member.identity);
-            })}
-            data={{ 'data-computer-block-toggle': true }}
-          />
-        </Row>
-        <Text variant="caption" muted>
-          {peer.blockNote}
-        </Text>
+        <Toggle
+          title={services.choices.blockedComputer.label}
+          help={services.choices.blockedComputer.help}
+          checked={peer.blocked}
+          status={peer.blocked ? peer.blockNote : undefined}
+          disabled={busy}
+          onChange={blocked => run(async () => {
+            for (const member of peer.members.length ? peer.members : [{ id: peer.id, identity: peer.identity }]) await services.preferences.setBlocked(member.id, blocked, member.identity);
+          })}
+          controlData={{ 'data-computer-block-toggle': true }}
+        />
       </Stack>
     </Disclosure>
   );
@@ -127,7 +125,8 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
       <List>
         <Toggle
           icon="peers"
-          title={t.network.connection}
+          title={services.choices.publicNetwork.label}
+          help={services.choices.publicNetwork.help}
           status={view.connection.label}
           checked={view.connection.on}
           onChange={() => void services.network.toggleConnection()}

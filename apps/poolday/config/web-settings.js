@@ -1,58 +1,179 @@
-/** Web product setting contract. Keep storage formats and authorization with their owners. */
+/** Poolday's choices. Each owner reads its existing format and enforces the choice at use time. */
 import context from './chat-context-policy.json' with { type: 'json' };
 import remote from './chat-remote-permission.json' with { type: 'json' };
+import files from './chat-files.json' with { type: 'json' };
+import computers from './computer-preferences.json' with { type: 'json' };
+import { validateExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
 
-const setting = (scope, surfaces, defaultValue, extra = {}) =>
-  Object.freeze({ scope, surfaces: Object.freeze(surfaces), defaultValue, ...extra });
-const toggle = (surfaces, storageKey) => setting('browser', surfaces, true, { storageKey });
 const storage = 'settings.storage';
 const advanced = 'settings.advanced';
 const contribution = 'computers.contribution';
+const details = 'chat.details.context';
+const searchKey = 'reploid.web-search:v1';
 
-export const WEB_SETTINGS = Object.freeze({
-  appearance: setting('browser', ['settings.appearance'], 'system', {
-    storageKey: 'reploid.appearance.v1', options: Object.freeze(['system', 'light', 'dark'])
-  }),
-  answerPreference: setting('browser', ['settings.routing'], 'balanced', {
-    storageKey: 'REPLOID_ROUTE_PREFERENCE',
-    options: Object.freeze([
-      Object.freeze({ id: 'balanced', label: 'Balanced' }),
-      Object.freeze({ id: 'faster', label: 'Faster' }),
-      Object.freeze({ id: 'more-reliable', label: 'More reliable' })
-    ])
-  }),
-  networkAnswers: setting('network', [advanced], remote.enabledByDefault, { storageKey: 'reploid.remote-access:v1' }),
-  webSearch: setting('browser', [advanced, 'chat.composer'], false, { storageKey: 'reploid.web-search:v1' }),
-  publicNetwork: toggle(['computers.public'], 'REPLOID_NETWORK_ENABLED_V2'),
-  answerRequests: toggle([contribution], 'REPLOID_PRODUCER_COMPUTE_CHOICE'),
-  shareModelFiles: toggle([storage, contribution], 'REPLOID_PRODUCER_FILES_CHOICE'),
-  helpPeersConnect: toggle([contribution], 'REPLOID_INTRODUCTIONS_ENABLED'),
-  filesToShare: setting('draft', [storage], 'cached-only', {
-    options: Object.freeze([
-      Object.freeze({ value: 'cached-only', allowsDownload: false }),
-      Object.freeze({ value: 'bounded-acquisition', allowsDownload: true }),
-      Object.freeze({ value: 'full-model', allowsDownload: true })
-    ])
-  }),
-  contextEnabled: setting('conversation', ['chat.details.context'], context.defaultEnabled),
-  contextWords: setting('conversation', ['chat.details.context'], context.defaultMaxWords, {
-    options: Object.freeze([...context.wordLimits])
-  })
-});
+const choices = {
+  appearance: {
+    label: 'Appearance', help: 'System follows your device. Changes apply immediately.',
+    location: 'settings.appearance', owner: 'theme', scope: 'browser', storageKey: 'reploid.appearance.v1',
+    type: 'enum', options: ['system', 'light', 'dark'], defaultValue: 'system'
+  },
+  answerPreference: {
+    label: 'Answer priority', help: 'Orders computers that can already answer within this conversation’s privacy settings.',
+    location: 'settings.routing', owner: 'route-preference', scope: 'browser', storageKey: 'REPLOID_ROUTE_PREFERENCE',
+    type: 'enum', defaultValue: 'balanced', options: [
+      { id: 'balanced', label: 'Balanced' }, { id: 'faster', label: 'Faster' }, { id: 'more-reliable', label: 'More reliable' }
+    ]
+  },
+  networkAnswers: {
+    label: 'Network answers', help: 'Applies to this network. When off, you can allow an individual answer at Send.',
+    location: advanced, owner: 'chat-remote-permission', scope: 'network', storageKey: 'reploid.remote-access:v1',
+    type: 'boolean', defaultValue: remote.enabledByDefault, migration: 'Honor earlier revocations on that network.'
+  },
+  publicNetwork: {
+    label: 'Public network', help: 'Discover and reconnect to computers on the public network.',
+    location: 'computers.public', owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_NETWORK_ENABLED_V2',
+    type: 'boolean', defaultValue: true
+  },
+  answerRequests: {
+    label: 'Answer requests', help: 'Use a model already on this device to answer for others while Reploid is open.',
+    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_COMPUTE_CHOICE',
+    type: 'boolean', defaultValue: true
+  },
+  shareModelFiles: {
+    label: 'Share model files', help: 'Offer files already on this device. Downloads require a separate confirmation.',
+    location: contribution, mirrors: [storage], owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
+    type: 'boolean', defaultValue: true
+  },
+  helpPeersConnect: {
+    label: 'Help peers connect', help: 'Introduce reachable computers to each other while connected.',
+    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_INTRODUCTIONS_ENABLED',
+    type: 'boolean', defaultValue: true
+  },
+  downloadModel: {
+    label: 'Model', help: 'Choose the model to review before downloading.',
+    location: storage, owner: 'file-sharing', scope: 'draft', type: 'text', defaultValue: null
+  },
+  filesToShare: {
+    label: 'Files to share', help: 'Choose which files to use before confirming a download.',
+    location: storage, owner: 'file-sharing', scope: 'draft', type: 'enum', defaultValue: 'cached-only', options: [
+      { value: 'cached-only', label: 'Already downloaded', allowsDownload: false },
+      { value: 'bounded-acquisition', label: 'Download within a limit', allowsDownload: true },
+      { value: 'full-model', label: 'Download the full model', allowsDownload: true }
+    ]
+  },
+  downloadAllowance: {
+    label: 'Download allowance (MiB)', help: 'Limits total acquisition, including earlier attempts. Editing it starts no transfer.',
+    location: storage, owner: 'file-sharing', scope: 'draft', type: 'positive-integer',
+    defaultValue: files.defaultAcquisitionBytes / 1048576, maximum: files.maxAcquisitionBytes / 1048576
+  },
+  answerChoice: {
+    label: 'Answer on', help: 'Remembers an explicit model and computer choice for new conversations on this browser.',
+    location: 'chat.answer-on', owner: 'answer-choice', scope: 'browser', storageKey: 'reploid.answer-choice.v1',
+    type: 'model-choice', defaultValue: null, migration: 'A record without a picked flag keeps the route and selects the model automatically.'
+  },
+  threadPrivacy: {
+    label: 'Who can read it?', help: 'Applies to future messages in this conversation.',
+    location: 'chat.answer-on', owner: 'chat-session', scope: 'conversation', type: 'execution-policy', defaultValue: null
+  },
+  contextEnabled: {
+    label: 'App context', help: 'Include Reploid context with future messages in this conversation.',
+    location: details, owner: 'chat-context', scope: 'conversation', type: 'boolean', defaultValue: context.defaultEnabled
+  },
+  contextWords: {
+    label: 'Context length', help: 'Maximum words of app context sent with a message.',
+    location: details, owner: 'chat-context', scope: 'conversation', type: 'enum', options: context.wordLimits, defaultValue: context.defaultMaxWords
+  },
+  webSearch: {
+    label: 'Web search', help: 'Allow searches through the selected service. Changing the recipient requires a new choice.',
+    location: advanced, owner: 'web-search', scope: 'recipient', storageKey: searchKey,
+    type: 'boolean', defaultValue: false, migration: 'Require a new choice when the saved recipient cannot be verified.'
+  },
+  answerSearch: {
+    label: 'Search this answer', help: 'Applies to the current message and uses its authorized search service.',
+    location: 'chat.composer', owner: 'conversation-controller', scope: 'answer', type: 'boolean', defaultValue: false
+  },
+  searchServer: {
+    label: 'Search server URL', help: 'Use HTTPS, or HTTP for a local server.',
+    location: advanced, owner: 'web-search', scope: 'browser', storageKey: searchKey, type: 'url', defaultValue: ''
+  },
+  searchTool: {
+    label: 'Search tool', help: 'Leave empty to discover a search tool on this server.',
+    location: advanced, owner: 'web-search', scope: 'browser', storageKey: searchKey, type: 'text', defaultValue: ''
+  },
+  spendingLimit: {
+    label: 'Credit limit per answer', help: 'Leave empty to decline answers that cost you credits.',
+    location: 'settings.credits', owner: 'earning-account', scope: 'browser', storageKey: 'reploid.earning-spending-limit:v1',
+    type: 'positive-integer', defaultValue: null
+  },
+  computerName: {
+    label: 'Computer name', help: 'Shown in this browser. Leave empty to restore the original name.',
+    location: 'computers.details', owner: 'computer-preferences', scope: 'computer', storageKey: computers.storageKey,
+    type: 'text', maximumLength: computers.maxLabelLength, defaultValue: ''
+  },
+  blockedComputer: {
+    label: 'Block computer', help: 'Exclude this computer from requests sent by this browser.',
+    location: 'computers.details', owner: 'computer-preferences', scope: 'computer', storageKey: computers.storageKey,
+    type: 'boolean', defaultValue: false
+  }
+};
 
-/** An explicit stored opt-out beats the product default. This is not a permission or a serving offer. */
-export function readBrowserToggle(storage, { storageKey, defaultValue }) {
-  const value = storage?.getItem?.(storageKey);
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  return defaultValue;
+function defineSetting([id, choice]) {
+  const options = choice.options?.map(option => typeof option === 'object' ? Object.freeze(option) : option);
+  const persistence = choice.storageKey ? 'browser-profile' : choice.scope === 'conversation' ? 'thread-record' : 'memory';
+  return [id, Object.freeze({ ...choice, id, persistence, migration: choice.migration ?? 'Keep existing owner format.',
+    surfaces: Object.freeze([choice.location, ...(choice.mirrors ?? [])]),
+    ...(choice.mirrors && { mirrors: Object.freeze(choice.mirrors) }), ...(options && { options: Object.freeze(options) }) })];
+}
+export const WEB_SETTINGS = Object.freeze(Object.fromEntries(Object.entries(choices).map(defineSetting)));
+
+/** Availability is supplied by the owner. Resolving a choice never persists it or authorizes work. */
+export function resolveWebSetting(id, explicit, { available = true, reason = null } = {}) {
+  if (!Object.hasOwn(WEB_SETTINGS, id)) throw new Error('Unknown web setting: ' + id);
+  const setting = WEB_SETTINGS[id];
+  if (!available && !reason) throw new Error('An unavailable setting needs a reason');
+  const valid = validValue(setting, explicit);
+  const requested = valid ? explicit : setting.defaultValue;
+  return { requested, effective: available ? requested : null, reason: available ? null : reason };
 }
 
-export const fileModeAllowsDownload = mode => WEB_SETTINGS.filesToShare.options.some(
-  option => option.value === mode && option.allowsDownload
-);
+function validValue(setting, value) {
+  if (value === null || value === undefined) return false;
+  switch (setting.type) {
+    case 'enum': return setting.options.some(option => (option.id ?? option.value ?? option) === value);
+    case 'boolean': return typeof value === 'boolean';
+    case 'positive-integer': return Number.isSafeInteger(value) && value > 0 && value <= (setting.maximum ?? Number.MAX_SAFE_INTEGER);
+    case 'text': return typeof value === 'string' && value.length <= (setting.maximumLength ?? Infinity);
+    case 'url': return typeof value === 'string' && (value === '' || isSearchUrl(value));
+    case 'model-choice': return isStoredAnswerChoice(value);
+    case 'execution-policy':
+      try { validateExecutionPolicy(value); return true; } catch { return false; }
+    default: throw new Error('Unknown setting type: ' + setting.type);
+  }
+}
 
-/** Control availability, not dispatch authorization. Owners still validate at use time. */
+export function isStoredAnswerChoice(value) {
+  const text = part => typeof part === 'string' && part.length > 0 && part.length <= 512;
+  return value != null && text(value.selectionId) && (value.identity === null || text(value.identity));
+}
+
+export function isSearchUrl(value) {
+  try {
+    const url = new URL(value);
+    return !url.username && !url.password && !url.hash && (url.protocol === 'https:' ||
+      (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)));
+  } catch { return false; }
+}
+
+/** Keep the existing string format. If a saved opt-out cannot be read, wait for an explicit choice. */
+export function readBrowserToggle(storage, setting) {
+  try {
+    const raw = storage?.getItem?.(setting.storageKey);
+    if (raw != null && raw !== 'true' && raw !== 'false') return false;
+    return resolveWebSetting(setting.id, raw == null ? undefined : raw === 'true').requested;
+  } catch { return false; }
+}
+
+export const fileModeAllowsDownload = mode => WEB_SETTINGS.filesToShare.options.some(option => option.value === mode && option.allowsDownload);
 export const answerPreferenceAvailable = ({ canSet, remoteAnswersEnabled }) => !!(canSet && remoteAnswersEnabled);
 export const webSearchAvailable = ({ url, builtInAvailable }) => !!(url || builtInAvailable);
 export const fileSharingSelectionEditable = ({ sharing }) => !sharing;

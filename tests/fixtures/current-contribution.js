@@ -1,12 +1,6 @@
 import { expect } from '@playwright/test';
 
-/**
- * Contribution and conversation steps through the Poolday interface (written against
- * the former vanilla inspector; its React Computers selectors are unverified until a
- * real-peer run, since every spec using it needs physical GPUs). Cached sharing is on by
- * default (dda9e4692): a fresh profile reads "On · waiting for a downloaded model"
- * until a model is downloaded, and then shares it without another click.
- */
+/** Shared steps for the real model-contribution and private-room browser journeys. */
 export const CACHED_COMPUTE_DEFAULT = 'On · waiting for a downloaded model';
 export const CACHED_FILES_DEFAULT = 'On · waiting for cached files';
 /** library-adapter.js relayUnavailableReason: informational, connections continue direct-only. */
@@ -24,7 +18,7 @@ export const privateRoom = label => {
 
 /** The network message, ignoring the informational direct-only relay notice. */
 export const networkProblem = async page => {
-  const text = (await page.locator('[data-network-message]').textContent()) || '';
+  const text = (await page.locator('[data-network-message]').allTextContents()).join('');
   return text === RELAY_DIRECT_ONLY ? '' : text;
 };
 
@@ -38,17 +32,22 @@ export async function openComputers(page) {
 }
 
 export async function openFileSharing(page) {
-  await openComputers(page);
+  if (!await page.locator('[data-inspector-pane=settings]').isVisible()) {
+    await page.locator('[data-workspace-view=settings]').click();
+  }
   const options = page.locator('[data-model-sharing-limits]');
   if (!await options.evaluate(node => node.open)) await options.locator(':scope > summary').click();
 }
 
 /** Fresh profiles have compute and file sharing on, waiting for a downloaded model. */
 export async function expectCachedSharingDefault(page) {
-  await expect(page.locator('[data-contrib-label]')).toHaveText(CACHED_COMPUTE_DEFAULT);
-  await expect(page.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('[data-file-contribution-label]')).toHaveText(CACHED_FILES_DEFAULT);
-  await expect(page.locator('[data-toggle-file-contribution]')).toHaveAttribute('aria-checked', 'true');
+  await openComputers(page);
+  const device = page.locator('[data-production-device]');
+  await expect(device.locator('[data-compute-sharing-row]')).toContainText(CACHED_COMPUTE_DEFAULT);
+  await expect(device.locator('[data-toggle-contribution]')).toBeChecked();
+  await expect(device.locator('[data-device-files-row]')).toContainText(CACHED_FILES_DEFAULT);
+  await expect(device.locator('[data-toggle-device-files]')).toBeChecked();
+  await page.locator('[data-workspace-view=chat]').click();
 }
 
 /**
@@ -67,30 +66,32 @@ export async function contributeModel(page, selectionId) {
   return size;
 }
 
-/** Computers → Download options: seed one exact model's files, downloading the whole model within an allowance. */
+/** Authorize the selected model and allowance after review. Sharing itself only exposes cached files. */
+export async function confirmFileDownload(page) {
+  const sharing = page.locator('[data-toggle-file-contribution]');
+  if (await sharing.getAttribute('aria-checked') !== 'true') await sharing.click();
+  await expect(sharing).toBeChecked();
+  await page.locator('[data-review-file-download]').click();
+  await page.getByRole('dialog', { name: 'Review download' }).getByRole('button', { name: 'Download', exact: true }).click();
+}
+
 export async function seedModelFiles(page, modelId, allowanceMiB) {
   await openFileSharing(page);
-  const toggle = page.locator('[data-toggle-file-contribution]');
-  // The default cached-only switch is on; it must be off before the model and mode can change.
-  if (await toggle.getAttribute('aria-checked') === 'true') {
-    await toggle.click();
-    await expect(page.locator('[data-file-contribution-label]')).toHaveText('Not sharing');
-  }
-  await page.locator('[data-contribution-model]').selectOption(modelId);
-  await page.locator('[data-file-mode]').selectOption('full-model');
-  await page.locator('[data-file-download]').fill(String(allowanceMiB));
-  await toggle.click();
+  await page.locator(`[data-contribution-model="${modelId}"] input`).check();
+  await page.locator('input[data-file-mode=full-model]').check();
+  await page.locator('input[data-file-download]').fill(String(allowanceMiB));
+  await confirmFileDownload(page);
 }
 
 /** Wait for this device's compute contribution to reach Ready, failing on any reported problem. */
 export async function waitContributionReady(page, { timeout = 600000, log = null } = {}) {
   let last = '';
   await expect.poll(async () => {
-    const state = { phase: await page.locator('[data-contrib-label]').textContent(),
-      progress: await page.locator('[data-contribution-progress]').textContent(),
+    const state = { phase: await page.locator('[data-compute-sharing-row] [id$="-status"]').textContent(),
+      progress: (await page.locator('[data-contribution-progress]').allTextContents()).join(''),
       error: await networkProblem(page),
-      production: (await page.locator('[data-production-error]').textContent()) || '',
-      inspector: (await page.locator('[data-inspector-error]').textContent()) || '' };
+      production: (await page.locator('[data-production-error]').allTextContents()).join(''),
+      inspector: (await page.locator('[data-inspector-error]').allTextContents()).join('') };
     const encoded = JSON.stringify(state);
     if (log && encoded !== last) { log(state); last = encoded; }
     if (state.error || state.production || state.inspector || state.phase === 'Failed') {

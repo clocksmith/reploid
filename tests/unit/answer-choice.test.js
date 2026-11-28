@@ -1,3 +1,4 @@
+import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { expect, it } from 'vitest';
 import { ANSWER_CHOICE_STORAGE_KEY, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../apps/poolday/ui/pool-home/answer-choice.js';
 
@@ -6,14 +7,23 @@ const memory = (entries = {}) => {
   return { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)), saved };
 };
 
-it('keeps a model and Contributors or This device, and never a named computer', () => {
+it('keeps the chosen model and route, and resolves legacy destinations without a recipient locally', () => {
   const storage = memory(), model = { id: 'qwen-small', identity: 'sha256:a', name: 'Qwen small' };
   writeAnswerChoice(storage, model, 'contributors');
   expect(readAnswerChoice(storage)).toEqual({ selectionId: 'qwen-small', identity: 'sha256:a', route: 'contributors', picked: false, name: 'Qwen small' });
   writeAnswerChoice(storage, { ...model, selectionId: 'qwen-small/adapter' }, 'device', true);
   expect(readAnswerChoice(storage)).toEqual({ selectionId: 'qwen-small/adapter', identity: 'sha256:a', route: 'device', picked: true, name: 'Qwen small' });
   writeAnswerChoice(storage, model, 'desktop');
-  expect(readAnswerChoice(storage).route).toBeNull();
+  expect(readAnswerChoice(storage).route).toBe('device');
+});
+
+it('restores the exact named audience and keeps an unreadable restriction local', () => {
+  const storage = memory(), model = { id: 'model', identity: 'build' };
+  const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['paired-machine'] } });
+  writeAnswerChoice(storage, model, 'desktop', true, privacy);
+  expect(readAnswerChoice(storage)).toMatchObject({ route: 'named', privacy });
+  storage.setItem(ANSWER_CHOICE_STORAGE_KEY, JSON.stringify({ ...readAnswerChoice(storage), privacy: { recipients: { kind: 'open' } } }));
+  expect(readAnswerChoice(storage)).toMatchObject({ route: 'device', picked: true });
 });
 
 it('reads a record as a pick only when it says so', () => {

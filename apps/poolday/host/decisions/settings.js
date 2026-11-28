@@ -5,15 +5,15 @@
  * nothing here stores a preference, grants a permission or decides a price.
  */
 import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '../../ui/pool-home/choice-availability.js';
-import { webSearchDisclosure } from '../../ui/pool-home/web-search-settings.js';
+import { webSearchDisclosure, knownBuiltInSearchProvider } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
-import { fileModeAllowsDownload, fileSharingSelectionEditable, WEB_SETTINGS } from '../../config/web-settings.js';
+import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
 import { modelKey, servingStatus } from './model-state.js';
 
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
 export const DEFAULT_FILE_SHARING_MODE = WEB_SETTINGS.filesToShare.defaultValue;
 
-export { ROUTE_PREFERENCES, DEFAULT_ROUTE_PREFERENCE, routePreferenceChoices, fileModeChoices, webSearchAvailability, webSearchDisclosure };
+export { WEB_SETTINGS, ROUTE_PREFERENCES, DEFAULT_ROUTE_PREFERENCE, routePreferenceChoices, fileModeChoices, webSearchAvailability, webSearchDisclosure };
 
 /** "When several computers can answer": the options, why they are off, and the fix. */
 export function projectRoutePreference(state, session) {
@@ -40,6 +40,7 @@ const gib = bytes => (bytes / 1073741824).toLocaleString(undefined, { maximumFra
 /** The file-sharing switch's status, read the same way in Settings and in Computers (one state, two places). */
 export function fileSharingStatus(network = {}) {
   const files = network.files;
+  if (network.paused && files?.enabled) return 'Waiting for Public network';
   return files?.error || (files?.stopping ? 'Stopping' : files?.preparing ? 'Preparing' : files?.sharing ? 'Sharing'
     : files?.enabled ? 'On · waiting for cached files' : 'Not sharing');
 }
@@ -47,12 +48,14 @@ export function fileSharingStatus(network = {}) {
 export function projectFileSharing(state, selection = {}) {
   const network = state.network || {}, catalogModels = (state.models || []).filter(model => !model.partition);
   const prepared = catalogModels.find(model => model.id === state.defaultModel?.id && servingStatus(state.defaultModel?.availability));
-  const modelId = selection.modelId && catalogModels.some(model => modelKey(model) === selection.modelId) ? selection.modelId : modelKey(prepared || catalogModels[0]) || null;
+  const modelId = selection.modelId ?? (modelKey(prepared || catalogModels[0]) || WEB_SETTINGS.downloadModel.defaultValue);
   const sharingFiles = !!(network.files?.sharing || network.files?.preparing || network.files?.stopping);
+  const enabled = network.files?.enabled ?? sharingFiles;
+  const downloading = !!(network.files?.preparing || network.files?.stopping || (network.files?.sharing && network.files.mode !== 'cached-only'));
   const stored = (state.models || []).filter(model => model.localCached).length;
   const mode = selection.mode || WEB_SETTINGS.filesToShare.defaultValue;
   const fileLimits = network.files?.limits;
-  let limits = fileLimits ? `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}` : 'Limits will be shown when file sharing is prepared.';
+  let limits = fileLimits ? `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}` : '';
   if (mode === 'full-model') {
     const seeding = network.files?.seedingBytes?.[modelId];
     limits += Number.isSafeInteger(seeding)
@@ -62,35 +65,35 @@ export function projectFileSharing(state, selection = {}) {
   const budget = network.files?.acquisitionBudget;
   if (budget) limits += ` · Download allowance used ${gib(budget.reservedBytes)} of ${gib(budget.maxBytes)}`;
   const allowance = budget ? String(budget.maxBytes / 1048576)
-    : selection.allowance ?? (fileLimits?.downloadBytes ? String(fileLimits.downloadBytes / 1048576) : '');
+    : selection.allowance ?? String(fileLimits?.downloadBytes ? fileLimits.downloadBytes / 1048576 : WEB_SETTINGS.downloadAllowance.defaultValue);
+  const downloadBytes = Number(allowance) * 1048576;
+  const model = catalogModels.find(row => modelKey(row) === modelId);
+  const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this device.'
+    : downloading ? 'A file transfer is active.'
+    : !enabled ? 'Turn on Share model files to download for sharing.'
+    : network.paused ? 'Turn on Public network in Computers to download for sharing.'
+    : !model?.identity ? 'Choose an available model.'
+    : !Number.isSafeInteger(downloadBytes) || downloadBytes <= 0 || !Number.isSafeInteger(Number(allowance)) || downloadBytes > (fileLimits?.maxDownloadBytes ?? WEB_SETTINGS.downloadAllowance.maximum * 1048576)
+      ? 'Enter a download allowance within the device limit.' : '';
   return {
-    enabled: network.files?.enabled ?? sharingFiles,
-    toggleDisabled: !!network.files?.stopping,
-    status: fileSharingStatus(network),
+    enabled,
+    toggleDisabled: !!network.files?.stopping || !!state.zeroRequesterWeights && !enabled,
+    status: state.zeroRequesterWeights ? 'Model files are unavailable on this device.' : fileSharingStatus(network),
     progress: network.files?.progress?.message || '',
     models: catalogModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
     modelId,
-    modelDisabled: !fileSharingSelectionEditable({ sharing: sharingFiles }),
-    modes: fileModeChoices({ storedModels: stored, sharing: sharingFiles, value: mode }),
+    modelDisabled: downloading,
+    modes: fileModeChoices({ storedModels: stored, sharing: downloading, value: mode }),
     mode,
     allowanceShown: fileModeAllowsDownload(mode),
-    requiresDownloadConfirmation: fileModeAllowsDownload(mode),
+    downloadIssue,
+    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, name: model.name || model.id, mode, downloadBytes } : null,
     allowance,
-    allowanceDisabled: sharingFiles || !!budget,
+    allowanceDisabled: downloading || !!budget,
     allowanceMax: fileLimits?.maxDownloadBytes ? fileLimits.maxDownloadBytes / 1048576 : null,
     limits,
     paused: !!network.paused
   };
-}
-
-/** The file-sharing request the switch makes: cached files only, or the chosen model with its mode and allowance. */
-export function fileSharingRequest(state, selection) {
-  const files = state.network?.files;
-  const enable = !(files?.enabled ?? (files?.sharing || files?.preparing));
-  const mode = selection.mode || WEB_SETTINGS.filesToShare.defaultValue;
-  const requiresDownloadConfirmation = enable && fileModeAllowsDownload(mode);
-  return { enable, requiresDownloadConfirmation, paused: !!state.network?.paused, cachedOnly: enable && mode === 'cached-only', modelId: selection.modelId,
-    controls: { mode, ...(requiresDownloadConfirmation ? { downloadBytes: Number(selection.allowance) * 1048576 } : {}) } };
 }
 
 /** How many self-improvement candidates wait for the person's approval (the Changes link's count). */
@@ -99,19 +102,24 @@ export const changesAwaitingReview = candidates => (candidates || []).filter(ite
 /** "Allow network answers": on or off and what it means. */
 export function remoteAnswersText(state) {
   return state.remoteAnswersEnabled === true
-    ? "Your messages and conversation context can be sent to contributors' computers on this network."
-    : 'Network answers are off. Turn this on to use contributors, or choose this device.';
+    ? 'Answering computers can read the messages you send.'
+    : 'Ask before sending to a contributor.';
 }
 
 /** Web search: the switch, why it is off, its fix, who receives the query and the status line. */
 export function projectWebSearch(state, search) {
-  const availability = webSearchAvailability({ url: state.url, builtInAvailable: !!search?.available() });
+  const provider = search?.available() ? knownBuiltInSearchProvider(search.state().provider) : '';
+  const availability = webSearchAvailability({ url: state.url, builtInAvailable: Boolean(provider) });
+  const requested = state.url || !provider || provider === state.builtInProvider ? (state.requested ?? state.enabled) : false;
+  const reason = state.needsToken ? 'Enter the access token for this tab.' : availability.reason;
+  const resolved = resolveWebSetting('webSearch', requested, { available: !reason, reason });
   return {
-    enabled: !!state.enabled,
-    disabled: availability.disabled,
-    reason: availability.reason || (state.enabled ? 'On' : 'Off'),
-    fix: availability.fix?.label ?? null,
-    disclosure: webSearchDisclosure(state, search),
+    requested: resolved.requested, effective: resolved.effective, enabled: resolved.effective === true,
+    disabled: resolved.effective === null && !resolved.requested, reason,
+    recipientKey: state.url || provider, builtInProvider: provider,
+    credentialId: state.credentialId ?? '',
+    fix: state.needsToken ? 'Add token' : availability.fix?.label ?? null,
+    disclosure: webSearchDisclosure({ ...state, enabled: resolved.effective === true }, search),
     url: state.url || '',
     tool: state.tool || '',
     tokenPlaceholder: state.hasToken ? 'Set for this tab' : '',

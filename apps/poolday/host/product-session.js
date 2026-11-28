@@ -78,12 +78,12 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   // A host with an earning account requests as its registered participant (credits/browser.js); canonical
   // participation keeps its own configured identity.
   let computers = null;
-  const routePreference = createRoutePreference({ storage });
+  const routePreference = createRoutePreference({ storage, eventTarget, onChange: () => chat?.refreshNetwork() });
   // The swarm reports every peer step, advertisement and failure, and each chat refresh copies and re-renders the
   // whole conversation state. In a busy room on a loaded computer that kept the page too busy to answer its peers'
   // pings for minutes, so swarm-driven refreshes are coalesced (coalesced-refresh.js).
   const networkRefresh = createCoalescedRefresh(() => chat?.refreshNetwork(), { minimumMs: NETWORK_REFRESH_MS });
-  const swarm = createWorkSwarm({ storage, evolution, service, getBlockedComputers: () => computers?.getBlocked() || [],
+  const swarm = createWorkSwarm({ storage, eventTarget, evolution, service, getBlockedComputers: () => computers?.getBlocked() || [],
     rankProviders: (candidates, route) => rankRoutes(candidates, routePreference.get(), routeObservations(chat?.getState().threads, route?.modelIdentity)), networkOptions: swarmNetworkOptions, canonical, ordered, webWorker: webContribution,
     ...(participantIdentity && !canonical ? { participantIdentity } : {}), onChange: () => { networkRefresh.request(); notifySearch(); } });
   computers = createComputerPreferences({ storage,
@@ -105,7 +105,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     return operationNetwork;
   };
   // The person's MCP search server, used only for sends made while web search is on (Settings).
-  const webSearch = createWebSearch({ storage });
+  const webSearch = createWebSearch({ storage, eventTarget });
   // Hosts may supply an authorized browser adapter for the same disclosed service. No browser is attached
   // implicitly, and this injection does not enable search or replace its per-answer permission.
   const deviceSearch = createDeviceSearch({ ...(webAccess ? { access: webAccess.access, accessServer: webAccess.server } : { source: webSearch.provider }), enabled: () => webSearch.enabled(),
@@ -113,14 +113,14 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.() });
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
-    available: () => contributorSearch.available() || search.available(),
-    state: () => contributorSearch.available() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, message: 'A contributor can search the web and read public pages. Send runs the selected tools.' } : search.state(),
+    available: () => contributorSearch.qualified() || search.available(),
+    state: () => contributorSearch.qualified() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, peer: contributorSearch.provider.searchPeer, message: 'A contributor can search the web and read public pages. Send runs the selected tools.' } : search.state(),
     subscribe(listener) { searchListeners.add(listener); const stop = search.subscribe(() => listener(searchStatus.state()));
       return () => { stop(); searchListeners.delete(listener); }; }
   });
   notifySearch = () => { for (const listener of searchListeners) listener(searchStatus.state()); };
   // `earning` (earning/attempts.js) is off unless the embedding host composes an explicitly configured client.
-  const chatOptions = { service, storage, swarm, routePreference, getCircleOwnerRequest,
+  const chatOptions = { service, storage, eventTarget, swarm, routePreference, getCircleOwnerRequest,
     resolveLocalSource: (model, controls) => localFiles.prepareSource(model, { ...controls, cacheOnly: true }),
     partitions: swarm.partitions, peers: createWorkPeerJobs({ getNetwork }),
     // Search-backed answers use the server's Brave route or the device-side route, each answer under its own
@@ -130,7 +130,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       [DEVICE_SEARCH_ROUTE]: { provider: deviceSearch.provider, extractor: deviceSearch.extractor, permission: 'search-answer',
         available: deviceSearch.qualified } } }, earning };
   const failOpening = async error => {
-    modelCache?.close();
+    modelCache?.close(); routePreference.close(); webSearch.close();
     const settled = await Promise.allSettled([() => computers.close(), () => swarm.close(), () => chat?.close(), () => localFiles.close()].map(close => Promise.resolve().then(close)));
     const failures = settled.filter(result => result.status === 'rejected').map(result => result.reason);
     if (failures.length) throw new AggregateError([error, ...failures], 'Canonical application opening failed');
@@ -183,7 +183,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       },
       close() {
         if (closing) return closing;
-        closed = true; networkRefresh.close(); autoconnect.close(); modelCache.close();
+        closed = true; routePreference.close(); webSearch.close(); networkRefresh.close(); autoconnect.close(); modelCache.close();
         // Requester-owned history must report unsettled cleanup; ordinary history never did.
         const requesterOwned = !!canonical || chat.getState?.().history?.mode === 'transactional';
         const owners = [() => computers.close(), () => training?.close(), () => localFiles.close(), () => swarm.close(), () => work?.close(), () => chat.close(), () => documents?.close(),

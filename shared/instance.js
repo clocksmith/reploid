@@ -269,6 +269,14 @@ export function getCurrentReploidStorage(storage = globalThis.localStorage) {
   return createScopedReploidStorage(storage, getCurrentReploidInstanceId());
 }
 
+/** Browser events name physical keys. An instance can also inherit an unscoped legacy value until its first write. */
+export function storageEventAffectsKey(storage, event, key) {
+  if (!storage || (event.storageArea && event.storageArea !== (storage.raw ?? storage))) return false;
+  if (event.key === null) return true;
+  const physicalKey = storage.getNamespacedKey?.(key) ?? key;
+  return event.key === physicalKey || (event.key === key && storage.raw?.getItem(physicalKey) === null);
+}
+
 export function getCurrentReploidSessionStorage(storage = globalThis.sessionStorage) {
   return createScopedReploidStorage(storage, getCurrentReploidInstanceId());
 }

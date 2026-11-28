@@ -117,7 +117,8 @@ function connectionView(network, peers) {
         : surviving ? 'Existing peer connections may still work. Retry discovery to find other computers.'
           : active ? (peers.length ? '' : 'Waiting for other computers to join.')
             : 'Connect to discover computers. Model readiness is reported separately.';
-  return { on: !!active || surviving, label, detail, privateScope };
+  return { on: typeof network.paused === 'boolean' ? !network.paused : !!active || surviving, label,
+    detail: !active && !surviving && network.paused === false ? 'Waiting to reconnect.' : detail, privateScope };
 }
 
 // Why the requester does not send the selected model's requests to a computer: one line per reason the catalog's
@@ -340,13 +341,13 @@ function deviceView(state, network) {
   // Pausing one does not affect the other or consuming.
   const own = kind => (Array.isArray(network.localOffers) ? network.localOffers : []).find(offer => offer?.kind === kind) || null;
   const computeOffer = own('inference'), filesOffer = own('weight-supply');
-  const computeOn = (network.computeEnabled ?? !!computeOffer) && !computeOffer?.paused;
+  const computeOn = network.computeEnabled ?? (!!computeOffer && !computeOffer.paused);
   const computeLabel = network.stopping ? 'Stopping' : cleanupPending ? 'Cleanup not confirmed' : network.sharing
     ? (network.contribution?.phase === 'loading' ? preparationStatus(network.contribution.progress).status
       : ({ ready: 'Ready', executing: 'Working', failed: 'Failed', waiting: 'Waiting for another contributor' }[network.contribution?.phase] || 'Sharing'))
-    : computeOn ? 'On · waiting for a downloaded model' : 'Not sharing';
+    : computeOn && network.paused ? 'Waiting for Public network' : computeOn ? 'On · waiting for a downloaded model' : 'Not sharing';
   // The same switch Settings shows: the weight-supply offer stands while filesEnabled is on (work-swarm.js).
-  const filesOn = (network.files?.enabled ?? !!filesOffer) && !filesOffer?.paused, filesLabel = fileSharingStatus(network);
+  const filesOn = network.files?.enabled ?? (!!filesOffer && !filesOffer.paused), filesLabel = fileSharingStatus(network);
   return {
     summary: cleanupPending ? '· Cleanup not confirmed'
       : network.stopping ? '· Stopping' : network.contribution?.phase === 'loading' ? '· ' + preparationStatus(network.contribution.progress).status
@@ -366,13 +367,13 @@ function deviceView(state, network) {
     filesOn,
     filesLabel,
     filesDisabled: !network.files || !!network.files.stopping,
-    offers: offerText({ compute: computeOffer && computeOn ? computeLabel : '', files: filesOffer && filesOn ? filesLabel : '' }),
+    offers: offerText({ compute: computeOffer && !computeOffer.paused && computeOn ? computeLabel : '', files: filesOffer && !filesOffer.paused && filesOn ? filesLabel : '' }),
     pauseAll: computeOn || filesOn,
     computeDisabled: !!network.stopping || cleanupPending,
     retryStop: cleanupPending,
     retryStopDisabled: !!network.stopping,
     progress: network.contribution?.error || progressText,
-    introductions: network.connectionAssistance?.enabled === true,
+    introductions: network.introductionAssistance ?? network.connectionAssistance?.enabled === true,
     limits: network.limits ? 'Serving limits: ' + network.limits.maxInboundJobs + (network.limits.maxInboundJobs === 1 ? ' request' : ' requests')
       + ' at a time · ' + network.limits.maxOutputTokens + ' output tokens per request' : ''
   };
@@ -381,26 +382,25 @@ function deviceView(state, network) {
 const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleString() : '—';
 const bytes = value => Number.isFinite(value) && value >= 0
   ? value < 1048576 ? `${number(value)} B` : `${(value / 1048576).toFixed(1)} MB` : '—';
-const downloadSize = value => value >= 1e9 ? `${(value / 1e9).toFixed(1)} GB ↓` : `${Math.ceil(value / 1e6)} MB ↓`;
 
 /** Whole models (and catalog adapters) this device could share: stored here, or downloadable from their origin. */
 export const shareableModels = state => (state.models || []).filter(model => !model.partition && model.provider === 'doppler' && model.source
   && (model.localReady || model.localCached || hasBrowserModelOrigin(model)));
 
 /** The production block of "Contribute this computer" (contribution-models.js), with each shareable model's row. */
-function productionView(state, sizes) {
+function productionView(state) {
   const last = projectProduction(state);
   const preparing = ['loading', 'connecting'].includes(last.phase);
   const models = shareableModels(state);
   const observed = state.discoveryPhase === 'observed', suggestion = suggestedModelId(models, { observed });
   const issue = state.localDownloadIssue || '';
   const rows = models.map(model => {
-    const id = modelKey(model), size = sizes?.get(id);
-    const detail = model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : Number.isSafeInteger(size?.sizeBytes) ? downloadSize(size.sizeBytes) : '';
+    const id = modelKey(model);
+    const detail = model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : '';
     const supply = [id === suggestion ? 'Suggested' : '', modelSupplyText(model, { observed })].filter(Boolean).join(' · ');
     return { id, name: model.name || model.id, status: [supply, detail, issue].filter(Boolean).join(' · '), disabled: !!issue,
-      needsSize: !model.localCached && !model.localReady && !issue, label: issue || (model.localReady || model.localCached ? 'Share this model'
-        : size?.error ? 'Check download size and retry' : 'Review download and sharing') };
+      label: issue || (model.localReady || model.localCached ? 'Share this model'
+        : 'Review download and sharing') };
   });
   const hasOutput = last.completed > 0 || last.outputTokens > 0 || last.suppliedBytes > 0;
   const hasCompute = !!state.network?.sharing || last.completed > 0 || last.outputTokens > 0;
@@ -458,11 +458,10 @@ export function projectDiagnostic(view) {
 }
 
 /**
- * The whole pane from one labelled chat state. `filter` is { model } from Answer on's computer count; `sizes` maps a
- * shareable model's selection to its checked download size; `names` are this device's local computer names;
+ * The whole pane from one labelled chat state. `filter` is { model } from Answer on's computer count; `names` are this device's local computer names;
  * `selected` is the selection the composer would send with, which each roster row is judged against.
  */
-export function projectComputers(state, { filter = null, sizes = null, names, selected = null } = {}) {
+export function projectComputers(state, { filter = null, names, selected = null } = {}) {
   const network = state.network || {};
   const allPeers = projectNetworkPeers(state);
   // A filter names a model ({ model }: its current providers) or the computers Answer on counted ({ providerIds, label }).
@@ -486,7 +485,7 @@ export function projectComputers(state, { filter = null, sizes = null, names, se
     ownerPairing: state.ownerPairing ? { status: ownerPairingStatus(state.ownerPairing), paired: !!state.ownerPairing.paired, busy: state.ownerPairing.status === 'pairing',
       error: state.ownerPairing.error || '' } : null,
     device: deviceView(state, network),
-    production: productionView(state, sizes)
+    production: productionView(state)
   };
 }
 

@@ -46,7 +46,7 @@ export function AnswerOnSheet({
     : [];
   return (
     <Sheet
-      title={open?.title ?? t.answerOn}
+      title={open?.title ?? ''}
       open={!!open}
       onClose={commands.closeSheet}
       closeLabel={t.close}

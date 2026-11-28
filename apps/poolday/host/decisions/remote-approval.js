@@ -3,7 +3,7 @@
  * prompt reads, and the two answers. Moved here from the conversation controller (conversation-controller.js), which
  * looked the waiting attempt up in three places. The session grants or declines; this only finds and words it.
  */
-import { remotePermissionText, remotePermissionWording } from '../../ui/pool-home/remote-permission.js';
+import { remotePermissionText } from '../../ui/pool-home/remote-permission.js';
 
 /** The thread's attempt waiting for permission to send to another computer, if any. */
 export const pendingApproval = thread => thread?.attempts?.find(item => item.status === 'approval' && item.approval?.permissionNeed) ?? null;
@@ -14,16 +14,19 @@ export function remotePermissionView(thread) {
   return pending ? {
     key: `${pending.id}:${pending.approval.id}`,
     title: 'Send to another computer?', what: remotePermissionText(pending.approval.permissionNeed).what,
-    recipient: pending.approval.recipientIdentity || pending.approval.permissionNeed.routeId || 'another computer'
+    recipient: [...new Set(pending.approval.privacyBinding?.route.hops.map(hop => hop.recipient))].join(', ') || pending.approval.recipientIdentity || 'another computer'
   } : null;
 }
 
-/** Allow grants the permission the attempt needs, in the session's own wording; decline answers that attempt. */
+/** Bind the displayed recipient and wording to the exact preview the person reviewed. */
 export function createRemoteApproval({ session, thread, act }) {
   return {
-    allow() {
-      const pending = pendingApproval(thread());
-      if (pending) void act(() => session.grantRemotePermission(pending.approval.permissionNeed, { wording: remotePermissionWording(pending.approval.permissionNeed) }));
+    allow(key) {
+      const current = thread(), pending = pendingApproval(current);
+      const shown = remotePermissionView(current);
+      if (!pending || key !== shown.key) return;
+      const wording = { id: 'reploid.remote-answer-once', version: '1', text: [shown.title, shown.what, shown.recipient, 'Allow once'].join('\n') };
+      void act(() => session.approveRemoteOnce(current.id, pending.id, pending.approval.id, wording));
     },
     decline() {
       const current = thread(), pending = pendingApproval(current);

@@ -132,7 +132,7 @@ export function ComposerBar({
               variant="quiet"
               icon="search"
               label={''}
-              accessibleLabel={t.searchToggle}
+              accessibleLabel={composer.searchLabel}
               pressed={composer.search.pressed}
               onPress={commands.toggleSearch}
               data={{ 'data-search-toggle': true }}
@@ -142,8 +142,8 @@ export function ComposerBar({
             <SelectorButton
               label={chip.label}
               status={compactPicker ? undefined : chip.availability}
-              placeholder={compactPicker ? t.answerOn : undefined}
-              compactLabel={compactPicker ? undefined : t.answerOn}
+              placeholder={compactPicker ? composer.answerOnLabel : undefined}
+              compactLabel={compactPicker ? undefined : composer.answerOnLabel}
               parts={compactPicker ? [] : [
                 { text: chip.source, data: { 'data-composer-model-source': true } },
                 { text: chip.name, data: { 'data-composer-model-name': true } },

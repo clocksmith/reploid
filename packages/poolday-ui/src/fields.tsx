@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { SettingHelp } from './rows.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
 type FieldProps = {
@@ -8,6 +9,7 @@ type FieldProps = {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly hint?: string;
+  readonly help?: string;
   /** Shown beneath the field and announced; also marks the field invalid. */
   readonly error?: string | undefined;
   readonly placeholder?: string;
@@ -24,6 +26,7 @@ function FieldFrame({
   label,
   labelHidden,
   hint,
+  help,
   error,
   children,
 }: {
@@ -31,14 +34,14 @@ function FieldFrame({
   readonly label: string;
   readonly labelHidden: boolean;
   readonly hint: string | undefined;
+  readonly help: string | undefined;
   readonly error: string | undefined;
   readonly children: ReactNode;
 }) {
+  const fieldLabel = <label className={cx('pool-small', labelHidden && 'pool-visually-hidden')} htmlFor={id}>{label}</label>;
   return (
     <div className="pool-stack pool-gap-xs">
-      <label className={cx('pool-small', labelHidden && 'pool-visually-hidden')} htmlFor={id}>
-        {label}
-      </label>
+      {help ? <div className="pool-setting-label">{fieldLabel}<SettingHelp label={label} text={help} id={`${id}-help`} /></div> : fieldLabel}
       {children}
       {hint && (
         <p className="pool-caption pool-muted" id={`${id}-hint`}>
@@ -53,8 +56,8 @@ function FieldFrame({
   );
 }
 
-const describedBy = (id: string, hint: string | undefined, error: string | undefined) =>
-  [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+const describedBy = (id: string, hint: string | undefined, error: string | undefined, help: string | undefined) =>
+  [hint && `${id}-hint`, error && `${id}-error`, help && `${id}-help`].filter(Boolean).join(' ') || undefined;
 
 /** A labelled single-line text field. The caller owns the value. */
 export function Field({
@@ -65,6 +68,7 @@ export function Field({
   value,
   onChange,
   hint,
+  help,
   error,
   placeholder,
   disabled,
@@ -87,7 +91,7 @@ export function Field({
 }) {
   const id = useId();
   return (
-    <FieldFrame id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
+    <FieldFrame id={id} label={label} labelHidden={labelHidden} hint={hint} help={help} error={error}>
       <input
         id={id}
         className="pool-input"
@@ -104,7 +108,7 @@ export function Field({
         max={max}
         spellCheck={spellCheck}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
+        aria-describedby={describedBy(id, hint, error, help)}
         onChange={(event) => onChange(event.currentTarget.value)}
         {...dataProps(data)}
       />
@@ -125,6 +129,7 @@ export function TextArea({
   value,
   onChange,
   hint,
+  help,
   error,
   placeholder,
   disabled,
@@ -158,7 +163,7 @@ export function TextArea({
       }
     : undefined;
   return (
-    <FieldFrame id={id} label={label} labelHidden={labelHidden} hint={hint} error={error}>
+    <FieldFrame id={id} label={label} labelHidden={labelHidden} hint={hint} help={help} error={error}>
       <textarea
         id={id}
         ref={field}
@@ -172,7 +177,7 @@ export function TextArea({
         maxLength={maxLength}
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
-        aria-describedby={[describedByExtra, describedBy(id, hint, error)].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[describedByExtra, describedBy(id, hint, error, help)].filter(Boolean).join(' ') || undefined}
         onKeyDown={onKeyDown}
         onChange={(event) => onChange(event.currentTarget.value)}
         {...dataProps(data)}

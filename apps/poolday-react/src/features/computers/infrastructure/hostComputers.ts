@@ -1,6 +1,7 @@
 // Adapts the Poolday host's computers, pairing, accounts, discovery and contribution to the Computers screens.
 // Every line comes from apps/poolday/host/decisions/computers.js, the decisions the vanilla pane used; this
 // file only reads host snapshots, calls host commands and hands files to the browser.
+import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
 import * as host$ from '../../../../../poolday/host/decisions/computers.js';
 import * as ownerPairingHost from '../../../../../poolday/host/owner-pairing.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
@@ -89,7 +90,6 @@ type Session = {
   readonly pauseWeightSupply?: () => Promise<unknown>;
   readonly resumeWeightSupply?: () => Promise<unknown>;
   readonly cancelModelDownload?: () => unknown;
-  readonly getModelDownload?: (id: string, options: { signal: AbortSignal }) => Promise<{ sizeBytes?: number }>;
   readonly fleetAccount?: FleetPort | null;
   readonly privateComputers?: PrivatePort | null;
   readonly ownerPairing?: OwnerPort | null;
@@ -186,8 +186,6 @@ export function createComputersServices(product: { readonly host: object; readon
   const host = product.host as Host;
   const session = host.chat ?? EMPTY_SESSION;
   const preferences = host.computers ?? null;
-  const sizes = new Map<string, { sizeBytes?: number; error?: string }>();
-  const sizeRequests = new AbortController();
   let filter: ComputersFilter | null = null;
   let selected: string | null = null;
   let actionError = '';
@@ -208,27 +206,6 @@ export function createComputersServices(product: { readonly host: object; readon
     }
   };
 
-  const requestSizes = (state: State, production: ComputersView['production']) => {
-    if (!session.getModelDownload || (state as { localDownloadIssue?: string }).localDownloadIssue) return;
-    for (const model of production.models) {
-      if (!model.needsSize || sizes.has(model.id)) continue;
-      const entry: { sizeBytes?: number; error?: string } = {};
-      sizes.set(model.id, entry);
-      Promise.resolve()
-        .then(() => session.getModelDownload?.(model.id, { signal: sizeRequests.signal }))
-        .then((info) => {
-          if (!Number.isSafeInteger(info?.sizeBytes) || (info?.sizeBytes ?? 0) <= 0) throw new Error('Download size unavailable');
-          entry.sizeBytes = info?.sizeBytes;
-        })
-        .catch((cause: unknown) => {
-          entry.error = messageOf(cause);
-        })
-        .finally(() => {
-          if (!sizeRequests.signal.aborted) changed();
-        });
-    }
-  };
-
   const project = (): ComputersView => {
     const prefs = preferences?.getState();
     if (prefs) {
@@ -236,8 +213,7 @@ export function createComputersServices(product: { readonly host: object; readon
       host$.setBlockedComputers(session, prefs.blocked);
     }
     const state = host$.withComputerLabels(session.getState(), session);
-    const base = host$.projectComputers(state, { filter, sizes, selected, ...(prefs ? { names: prefs.names } : {}) });
-    requestSizes(state, base.production);
+    const base = host$.projectComputers(state, { filter, selected, ...(prefs ? { names: prefs.names } : {}) });
     const issue = base.networkIssue || actionError;
     const { networkIssue: _unused, ...rest } = base;
     void _unused;
@@ -335,10 +311,10 @@ export function createComputersServices(product: { readonly host: object; readon
   return {
     dispose() {
       store.dispose();
-      sizeRequests.abort();
     },
     subscribe: store.subscribe,
     getView: store.getSnapshot,
+    choices: WEB_SETTINGS,
     setFilter(next) {
       if (next === filter || (next && filter && next.label === filter.label && next.providerIds.join('\n') === filter.providerIds.join('\n'))) return;
       filter = next;

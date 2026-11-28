@@ -377,11 +377,16 @@ it('forwards each workspace transition once and releases subscriptions once', as
 it('closing one host preserves another host queued on the same borrowed scheduler', async () => {
   let release;
   const gate = new Promise(resolve => { release = resolve; });
+  let markFirstRunning;
+  const firstRunning = new Promise(resolve => { markFirstRunning = resolve; });
   const closeResident = vi.fn();
   const scheduler = createChatScheduler({ observe: () => {}, open: async () => ({
     reset() {}, setAdapters() {}, close: closeResident,
     async run(request) {
-      if (request.participantId === 'first-owner') await gate;
+      if (request.participantId === 'first-owner') {
+        markFirstRunning();
+        await gate;
+      }
       return { model: request.model.id, modelIdentity: request.model.identity, adapterIdentities: [], content: request.participantId };
     }
   }) });
@@ -389,10 +394,9 @@ it('closing one host preserves another host queued on the same borrowed schedule
   const second = createChatSession({ storage: null, scheduler, participantId: 'second-owner' });
   const a = first.createThread({ sharingScope: 'local' }), b = second.createThread({ sharingScope: 'local' });
   const cancelled = first.send(a, 'Stop this owner');
-  const completed = second.send(b, 'Preserve this owner');
   try {
-    // Each host binds its route asynchronously before scheduling, so the second request can reach
-    // the scheduler after the first has started executing. Wait for both before closing.
+    await firstRunning;
+    const completed = second.send(b, 'Preserve this owner');
     await vi.waitFor(() => {
       expect(first.getState().activeThread.attempts[0].status).toBe('executing');
       expect(scheduler.getState().queued).toBe(1);
@@ -437,7 +441,7 @@ it.each([undefined, '/config/model-manifests/pinned.json'])('verifies download m
   const fetcher = vi.fn(async () => new Response(bytes));
   globalThis.fetch = fetcher;
   try {
-    expect((await session.getModelDownload(model.id)).sizeBytes).toBe(600 + bytes.length);
+    expect(await session.getModelDownload(model.id)).toMatchObject({ identity: model.identity, sizeBytes: 650 + bytes.length });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(String(fetcher.mock.calls[0][0])).toBe((url ? new URL(url, location.href) : new URL('manifest.json', model.source.baseUrl)).href);
     expect(service.calls).toHaveLength(0);

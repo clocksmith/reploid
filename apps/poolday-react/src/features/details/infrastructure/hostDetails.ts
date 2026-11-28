@@ -2,6 +2,7 @@
 // apps/poolday/host/decisions/conversation-details.js, shared with the vanilla inspector's wording; the session
 // records, revokes and exports, and the paired host's ledger issues receipts.
 import { projectConversationDetails, ledgerOutcomeText, CONTEXT_WORD_LIMITS } from '../../../../../poolday/host/decisions/conversation-details.js';
+import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
 import type { ContextSelection, ContextView, DetailsServices, DetailsView } from '../domain/services';
 
@@ -59,6 +60,7 @@ export function createDetailsServices(product: { readonly host: object }): Detai
       cache.set(attemptId, { revision, view });
       return view;
     },
+    choices: WEB_SETTINGS,
     wordLimits: CONTEXT_WORD_LIMITS,
     context(draft) {
       if (!session.previewContextPrompt) return null;

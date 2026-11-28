@@ -2,6 +2,18 @@ import { useId, type ReactNode } from 'react';
 import { Icon, type IconName } from './icon.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
+/** Native popovers open by touch or keyboard, support Escape, and keep the explanation out of the row. */
+export function SettingHelp({ label, text, id }: { readonly label: string; readonly text: string; readonly id: string }) {
+  return (
+    <>
+      <button type="button" className="pool-help-trigger" aria-label={`About ${label}`} aria-describedby={id} title={text} popoverTarget={id}>
+        <Icon name="help" size="sm" />
+      </button>
+      <span id={id} className="pool-help-text" role="tooltip" popover="auto">{text}</span>
+    </>
+  );
+}
+
 /** Internal row text pair shared by ListItem, Disclosure, SingleChoice, MultiChoice and Toggle. */
 export function RowText({
   title,
@@ -48,20 +60,21 @@ export function RowText({
 export function Section({
   title,
   note,
+  help,
   children,
   data,
 }: {
   readonly title: string;
   readonly note?: ReactNode;
+  readonly help?: string;
   readonly children: ReactNode;
   readonly data?: DataAttributes;
 }) {
   const id = useId();
+  const heading = <h3 className="pool-section-title" id={id}>{title}</h3>;
   return (
     <section className="pool-section" aria-labelledby={id} {...dataProps(data)}>
-      <h3 className="pool-section-title" id={id}>
-        {title}
-      </h3>
+      {help ? <div className="pool-setting-label">{heading}<SettingHelp label={title} text={help} id={`${id}-help`} /></div> : heading}
       {children}
       {note !== undefined && <p className="pool-section-note">{note}</p>}
     </section>

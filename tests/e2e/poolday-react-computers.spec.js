@@ -1,6 +1,4 @@
-// The React Computers drawer on the real route: its pairing, network and contribution controls, a desktop's
-// pairing link, and a box that stays put while it loads and changes. Ports of the Computers parts of
-// chat-material, workspace-navigation and poolday-layout-stability.
+// Computers is a full-page workspace on both narrow and wide screens.
 import { test, expect } from '@playwright/test';
 import { privateRoom } from '../fixtures/current-contribution.js';
 
@@ -17,7 +15,7 @@ async function offline(page, baseURL) {
 const pane = page => page.locator('[data-inspector-pane="participants"]');
 
 for (const [width, height] of [[1280, 800], [390, 844]]) {
-  test(`Computers drawer at ${width}px: pairing, network and contribution controls`, async ({ page, baseURL }) => {
+  test(`Computers page at ${width}px: pairing, network and contribution controls`, async ({ page, baseURL }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
     await page.setViewportSize({ width, height });
@@ -28,39 +26,39 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await computers.click();
     await expect(page).toHaveURL(/view=computers/);
     await expect(computers).toHaveAttribute('aria-current', 'page');
-    const drawer = pane(page);
-    await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
+    const panel = pane(page);
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
 
-    // Your computers: Connect a desktop opens its link field; file sharing lives in Settings, never here.
-    const pairing = drawer.locator('[data-owner-pairing]');
+    // Connect a desktop opens its link field.
+    const pairing = panel.locator('[data-owner-pairing]');
     await pairing.locator(':scope > summary').click();
-    await expect(drawer.getByLabel('Pairing link')).toBeVisible();
-    await drawer.getByRole('button', { name: 'Connect', exact: true }).click();
-    await expect(drawer.locator('[data-owner-pairing-status]')).toHaveText('Paste the pairing link from your desktop, or enter its ID and code by hand.');
-    await expect(drawer.locator('[data-pairing-manual]')).toHaveAttribute('open', '');
-    await expect(drawer.locator('[data-toggle-file-contribution]')).toHaveCount(0);
+    await expect(panel.getByLabel('Pairing link')).toBeVisible();
+    await panel.getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(panel.locator('[data-owner-pairing-status]')).toHaveText('Paste the pairing link from your desktop, or enter its ID and code by hand.');
+    await expect(panel.locator('[data-pairing-manual]')).toHaveAttribute('open', '');
 
     // Public network: the discovery switch states its connection; external traffic is blocked, so none is found.
-    await expect(drawer.getByRole('switch', { name: 'Public network' })).toBeVisible();
-    await expect(drawer.locator('[data-peer-readiness]')).toHaveText('0 computers ready');
-    await expect(drawer.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
+    await expect(panel.getByRole('switch', { name: 'Public network' })).toBeVisible();
+    await expect(panel.locator('[data-peer-readiness]')).toHaveText('0 computers ready');
+    await expect(panel.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
 
     // This computer: the contribution switches and the models this device could share.
-    await drawer.locator('[data-production-device] > summary').click();
-    await expect(drawer.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
-    await expect(drawer.getByRole('switch', { name: 'Help peers connect' })).toBeVisible();
-    await expect(drawer.locator('[data-device-usage-scope]')).toContainText('Output tokens from up to the latest');
+    await panel.locator('[data-production-device] > summary').click();
+    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
+    await expect(panel.getByRole('switch', { name: 'Share model files' })).toBeChecked();
+    await expect(panel.getByRole('switch', { name: 'Help peers connect' })).toBeVisible();
+    await expect(panel.locator('[data-device-usage-scope]')).toContainText('Output tokens from up to the latest');
 
-    // Keyboard: Escape closes the drawer and keeps the conversation.
-    await drawer.getByRole('switch', { name: 'Help peers connect' }).focus();
-    await page.keyboard.press('Escape');
-    await expect(drawer).toBeHidden();
-    await expect(page).not.toHaveURL(/view=computers/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const foreign = await page.evaluate(() => [...document.querySelectorAll('[data-inspector-pane="participants"] [class]')]
       .flatMap(node => [...node.classList]).filter(name => !/^(pool|btn)-/.test(name)));
     expect(foreign).toEqual([]);
+    const chat = page.locator('[data-workspace-view=chat]');
+    await chat.focus();
+    await chat.press('Enter');
+    await expect(panel).toBeHidden();
+    await expect(page.locator('[data-chat-workspace]')).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
@@ -70,7 +68,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 /** Start sampling the element's box on every frame, from the frame after its first paint. */
 async function watchBox(locator) {
   await locator.evaluate(node => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const box = () => { const rect = node.getBoundingClientRect(); return [rect.x, rect.y, rect.width, rect.height]; };
+    const box = () => { const rect = node.getBoundingClientRect(); return [rect.x, rect.width]; };
     const watch = window.__poolBoxWatch = { first: box(), worst: 0, running: true };
     const tick = () => {
       if (!watch.running) return;
@@ -104,19 +102,25 @@ async function misalignedRows(root) {
 }
 
 for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } })) {
-  test(`the React Computers drawer keeps its box while it loads and while its choices change (${name})`, async ({ page, baseURL }) => {
+  test(`the React Computers page stays horizontally anchored while loading and expanding (${name})`, async ({ page, baseURL }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await react(page); await offline(page, baseURL);
     await page.goto('/?view=computers');
-    const drawer = pane(page);
-    await expect(drawer).toBeVisible({ timeout: 30000 });
-    await watchBox(drawer);
+    const panel = pane(page);
+    await expect(panel).toBeVisible({ timeout: 30000 });
+    await watchBox(panel);
     await page.waitForTimeout(2500);
-    await drawer.locator('[data-production-device] > summary').click();
-    await drawer.getByRole('switch', { name: 'Help peers connect' }).focus();
+    await panel.locator('[data-production-device] > summary').click();
+    await panel.getByRole('switch', { name: 'Help peers connect' }).focus();
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => { const watch = window.__poolBoxWatch; watch.running = false; return watch.worst; })).toBe(0);
-    expect(await misalignedRows(drawer)).toEqual([]);
+    expect(await misalignedRows(panel)).toEqual([]);
+    await page.setViewportSize({ ...viewport, width: viewport.width === 390 ? 360 : 1200 });
+    const fits = await panel.evaluate(node => {
+      const { left, right } = node.getBoundingClientRect();
+      return left >= -1 && right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+    });
+    expect(fits).toBe(true);
   });
 }

@@ -17,8 +17,6 @@ export const conversation = {
   attach: 'Attach text files',
   removeFile: (name: string) => `Remove ${name}`,
   search: 'Search',
-  searchToggle: 'Search for this answer',
-  answerOn: 'Answer on',
   exampleQuestion: 'Example question',
   modelDownload: 'Model download',
   cancelDownload: 'Cancel download',
@@ -63,7 +61,7 @@ export const conversation = {
     retry: 'Retry',
   },
   remote: {
-    allow: 'Allow this computer',
+    allow: 'Allow once',
     recipient: 'Recipient identity:',
   },
   threads: {

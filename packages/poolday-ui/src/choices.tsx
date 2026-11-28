@@ -1,7 +1,7 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon, IconGlyph, type IconName } from './icon.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
-import { RowText } from './rows.js';
+import { RowText, SettingHelp } from './rows.js';
 
 /**
  * Choice controls. Pick by the kind of decision, never by the look:
@@ -275,35 +275,43 @@ export function MultiChoice<T extends string>({
 export function Toggle({
   title,
   status,
+  help,
   checked,
   onChange,
   disabled = false,
   icon,
   controlData,
+  focusSignal,
   data,
 }: {
   readonly title: string;
   readonly status?: ReactNode;
+  readonly help?: string;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
   readonly disabled?: boolean;
   readonly icon?: IconName;
   /** Stable hooks on the switch itself. */
   readonly controlData?: DataAttributes;
+  readonly focusSignal?: number;
   readonly data?: DataAttributes;
 }) {
   const id = useId();
+  const control = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (focusSignal) control.current?.focus(); }, [focusSignal]);
+  const rowText = <RowText title={title} titleId={`${id}-title`} status={status} statusId={`${id}-status`} alwaysStatus={!help} />;
   return (
     <div className="pool-toggle-row" {...dataProps(data)}>
       {icon && <Icon name={icon} />}
-      <RowText title={title} titleId={`${id}-title`} status={status} statusId={`${id}-status`} alwaysStatus />
+      {help ? <div className="pool-setting-label">{rowText}<SettingHelp label={title} text={help} id={`${id}-help`} /></div> : rowText}
       <button
         type="button"
         className="pool-switch"
         role="switch"
+        ref={control}
         aria-checked={checked}
         aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-status`}
+        aria-describedby={[status && `${id}-status`, help && `${id}-help`].filter(Boolean).join(' ') || undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         {...dataProps(controlData)}

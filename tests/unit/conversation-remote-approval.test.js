@@ -14,14 +14,14 @@ it('asks once for the attempt waiting on permission, and Allow grants that need 
   const thread = { id: 't', model: CANONICAL_CHAT_MODELS[0], messages: [], grants: [], permissions: { sharingScope: 'mesh', executionLocation: 'network' },
     attempts: [{ id: 'a1', status: 'completed' }, { id: 'a2', status: 'approval', approval: { id: 'p', permissionNeed: need, recipientIdentity: 'peer:x' } }] };
   const state = { ...host.getState(), threads: [thread], selectedId: 't', activeThread: thread, discoveryPhase: 'observed', localDownloadIssue: null };
-  const grantRemotePermission = vi.fn(async () => undefined), approve = vi.fn(async () => undefined);
-  const view = openConversation({ ...host, getState: () => state, subscribe: () => () => undefined, grantRemotePermission, approve });
+  const approveRemoteOnce = vi.fn(async () => undefined), approve = vi.fn(async () => undefined);
+  const view = openConversation({ ...host, getState: () => state, subscribe: () => () => undefined, approveRemoteOnce, approve });
   cleanups.push(() => view.dispose());
   expect(view.snapshot().remotePermission).toMatchObject({ key: 'a2:p', title: 'Send to another computer?', recipient: 'peer:x' });
-  view.controller.allowRemote();
-  await vi.waitFor(() => expect(grantRemotePermission).toHaveBeenCalledTimes(1));
-  expect(grantRemotePermission.mock.calls[0][0]).toBe(need);
-  expect(typeof grantRemotePermission.mock.calls[0][1].wording).toBe('object');
+  view.controller.allowRemote('old:preview');
+  expect(approveRemoteOnce).not.toHaveBeenCalled();
+  view.controller.allowRemote(view.snapshot().remotePermission.key);
+  await vi.waitFor(() => expect(approveRemoteOnce).toHaveBeenCalledWith('t', 'a2', 'p', expect.objectContaining({ id: 'reploid.remote-answer-once', text: expect.stringContaining('peer:x') })));
   view.controller.declineRemote();
   await vi.waitFor(() => expect(approve).toHaveBeenCalledWith('t', 'a2', 'p', false));
 });

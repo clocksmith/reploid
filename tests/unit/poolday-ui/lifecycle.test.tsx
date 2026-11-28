@@ -169,7 +169,7 @@ it('disposes the Computers, details and Settings services while they are still s
   expect(listeners.size).toBe(0);
 });
 
-it('aborts the download-size reads the Computers services started when they are disposed', async () => {
+it('can browse and leave Computers without fetching an unreviewed model’s metadata', async () => {
   const signals: AbortSignal[] = [];
   const model = { id: 'm', name: 'Model', provider: 'doppler', source: { baseUrl: 'https://models.example/m/' } };
   const session = {
@@ -182,11 +182,9 @@ it('aborts the download-size reads the Computers services started when they are 
   };
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   services.getView();
-  await waitFor(() => expect(signals.length).toBeGreaterThan(0));
-  expect(signals[0]?.aborted).toBe(false);
+  await Promise.resolve();
   services.dispose();
-  expect(signals.length).toBeGreaterThan(0);
-  expect(signals.every((signal) => signal.aborted)).toBe(true);
+  expect(signals).toHaveLength(0);
 });
 
 it('follows the colour scheme only while someone shows the theme', async () => {

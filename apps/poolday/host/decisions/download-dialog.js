@@ -40,7 +40,7 @@ const sharingOf = (compute, files) => [...(compute ? ['compute'] : []), ...(file
  * `disposed` says the controller has gone.
  */
 export function createDownloadDialog({ session, getState, notify, requestFocus, act, sheetOpen, disposed }) {
-  let download = null, downloadRequest = null, downloadReview = null;
+  let download = null, downloadRequest = null, downloadReview = null, initialSharing = [];
   const check = async () => {
     if (!download) return;
     downloadRequest?.abort(); const request = downloadRequest = new AbortController();
@@ -76,6 +76,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       const compute = mode === 'contribute' || computeOn(network), filesShared = filesOn(network);
       const cached = mode !== 'local' && !!chosen && !!(chosen.localCached || chosen.localReady);
       const sharingValues = sharingOf(compute, filesShared);
+      initialSharing = sharingOf(computeOn(network), filesShared);
       download = { open: true, mode, cached, modelId: chosen ? modelKey(chosen) : modelKey(models[0]) ?? null, choose: !chosen,
         title: titleOf(chosen, mode),
         models: models.map(model => ({ value: modelKey(model), title: modelVariantLabel(model) })),
@@ -83,7 +84,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
         sharing: sharingOptionChoices({ canShareCompute: !!session.setComputeContribution, canShareFiles: !!session.setCachedFileContribution, compute, files: filesShared })
           .map(option => ({ value: option.value, title: option.title, status: option.status, disabled: !!option.disabled })),
         sharingValues,
-        size: cached ? 'Downloaded' : 'Checking download size…', ready: cached, retry: false, fit: '', info: cached ? { cached: true } : null,
+        size: cached ? 'Downloaded' : 'Checking download size…', ready: cached, retry: false, fit: '', info: cached ? { cached: true, identity: chosen.identity } : null,
         confirm: confirmLabel(mode, sharingValues, cached) };
       requestFocus('download');
       notify();
@@ -100,21 +101,28 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     },
     confirm() {
       if (!download?.ready || !download.info) return;
-      const { modelId, sharingValues, mode, cached } = download, review = downloadReview;
+      const { modelId, info, sharingValues, mode, cached } = download, review = downloadReview;
+      const model = getState().models?.find(row => modelKey(row) === modelId);
+      if (!model || info.identity && model.identity !== info.identity || cached && !model.localReady && !model.localCached) {
+        void check();
+        return;
+      }
+      const initial = initialSharing;
       download = null; downloadReview = null; notify();
       if (review && !review.isCurrent(modelId)) return;
       const compute = sharingValues.includes('compute'), shareFiles = sharingValues.includes('files');
       const contribute = mode === 'contribute' && compute;
       void act(async () => {
         const network = getState().network || {};
-        const changeCompute = session.setComputeContribution && compute !== computeOn(network);
-        const changeFiles = session.setCachedFileContribution && shareFiles !== filesOn(network);
+        if (contribute && network.paused) throw new Error('Turn on Public network in Computers before sharing.');
+        if (contribute && initial.includes('compute') && !computeOn(network)) throw new Error('Answer requests changed. Review sharing again.');
+        const changeCompute = session.setComputeContribution && compute !== initial.includes('compute') && compute !== computeOn(network);
+        const changeFiles = session.setCachedFileContribution && shareFiles !== initial.includes('files') && shareFiles !== filesOn(network);
         if (changeCompute && !compute) await session.setComputeContribution(false);
         if (changeFiles) await session.setCachedFileContribution(shareFiles);
         if (changeCompute && compute) await session.setComputeContribution(true);
         if (contribute) {
-          if (network.paused) await session.connect();
-          await session.setSharing(true, modelId, true);
+          await session.setSharing(true, modelId, true, { cacheOnly: cached, requireComputeEnabled: true });
         } else if (!cached) {
           if (review && !review.isCurrent(modelId)) return;
           await session.downloadLocalModel(modelId, true);

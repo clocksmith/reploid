@@ -902,3 +902,13 @@ describe('canonical compositions', () => {
     expect(screen.queryByText('Sheet body')).toBeNull();
   });
 });
+
+it('exposes setting help to assistive technology and keyboard or touch popover controls', () => {
+  render(<Toggle title="Network answers" help="Applies to this network." checked onChange={() => undefined} />);
+  const control = screen.getByRole('switch', { name: 'Network answers' });
+  const help = screen.getByRole('button', { name: 'About Network answers' });
+  const tipId = help.getAttribute('popovertarget')!;
+  expect(help.getAttribute('aria-describedby')).toBe(tipId);
+  expect(control.getAttribute('aria-describedby')).toBe(tipId);
+  expect(document.getElementById(tipId)?.textContent).toBe('Applies to this network.');
+});

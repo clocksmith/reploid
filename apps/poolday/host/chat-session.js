@@ -12,11 +12,13 @@ import { availablePartitionRoute } from './partition-release.js';
  */
 import { createChatWorkspace, createRemotePermission, createSearchPermission, remotePermissionCovers, remotePermissionNeed,
   searchPermissionWording, validPermissionWording, validateRemotePermission, executionRequirementsFor, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/chat/index.js';
+import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { createInference } from '../../../shared/vendor/reploid/inference/index.js';
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
 import { createModelAcquisition } from './model-acquisition.js';
 import { createChatExecution } from './chat-execution.js';
+import { WEB_SETTINGS } from '../config/web-settings.js';
 import { createRemoteAccessPreference } from './chat-remote-permission.js';
 import { projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
 import { createChatDrafts } from './chat-drafts.js';
@@ -72,6 +74,7 @@ const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, s
 export function createChatSession({
   zeroRequesterWeights = requesterWeights.zeroRequesterWeights === true,
   storage = globalThis.localStorage,
+  eventTarget = globalThis.window,
   service = createReploidDopplerRuntimeService(),
   peers = null,
   swarm = null,
@@ -135,6 +138,7 @@ export function createChatSession({
   const adapterEvidence = createAdapterEvidence({ models, fetchImpl: fetchEvidence, onChange: () => notifyAll() });
   let cachedModels = [], failedLocalModel = null;
   const downloadSizes = new Map();
+  const downloadKey = model => JSON.stringify([modelKey(model), model.identity, ...(model.adapters || []).map(adapter => adapter.identity)]);
   let fitRegistry;
   const isCached = model => !zeroRequesterWeights && failedLocalModel !== model.id && !model.partition && !model.adapters?.length
     && cachedModels.some(item => item.id === model.id && item.identity === model.identity);
@@ -177,8 +181,8 @@ export function createChatSession({
   const acquisition = createModelAcquisition({ onChange: () => notifyAll() });
   const acquireApprovedModel = model => {
     assert(!zeroRequesterWeights, ZERO_WEIGHT_NOTICE);
-    assert(downloadSizes.has(model.id), 'Check the model download size first');
-    return acquisition.start(model, true, downloadSizes.get(model.id)).then(async cached => {
+    assert(downloadSizes.has(downloadKey(model)), 'Check the model download size first');
+    return acquisition.start(model, true, downloadSizes.get(downloadKey(model))).then(async cached => {
       if (!closed) { failedLocalModel = null; cachedModels = [...cachedModels.filter(item => item.id !== cached.id), cached]; notifyAll(); }
       // Part of the same approved download; a failure here leaves the model usable and file sharing explains itself.
       await swarm?.retainModelMetadata?.(model).catch(() => {});
@@ -256,7 +260,7 @@ export function createChatSession({
     // Every remote disclosure needs a stored permission that covers it; see remote-permission.js.
     remotePermissions: () => remoteAccess.enabled() ? remotePermissions : [],
     prepareRemotePermission(need) {
-      assert(remoteAccess.enabled(), 'Network answers are off. Turn them on in Settings or choose this device.');
+      if (!remoteAccess.enabled()) return;
       if (!remotePermissions.some(permission => remotePermissionCovers(permission, need))) {
         const unbound = { ...need, policyId: undefined, routeId: undefined };
         // A failed attempt can already have disclosed its input. Keep that route
@@ -300,12 +304,12 @@ export function createChatSession({
     id
   });
   bindPublicationAuthorization?.(workspace.authorizePublication);
-  function allowConfiguredRemote(threadId) {
+  function allowConfiguredRemote(threadId, askBeforeRemote = false) {
     const thread = workspace.view().threads.find(item => item.id === threadId);
     if (!thread) return;
     const { model, permissions } = thread;
     const disclosure = execution.remoteDisclosure(model, permissions?.sharingScope, permissions?.executionLocation);
-    if (!disclosure) return;
+    if (!disclosure || askBeforeRemote && !remoteAccess.enabled()) return;
     assert(remoteAccess.enabled(), 'Network answers are off. Turn them on in Settings or choose this device.');
     const known = getCatalogModels().find(item => item.id === model.id && item.identity === model.identity);
     assert(known, 'Choose a catalog model before allowing remote contributors');
@@ -353,8 +357,10 @@ export function createChatSession({
     const route = searchRoute(name);
     assert(route, 'Search is not available');
     assert(search && Array.isArray(search.recipients), 'Allow search for this answer first');
+    assert(search.networkId === currentNetwork(), 'The network changed after search was allowed.');
     const searchServer = route.provider.searchServer ?? null;
     const searchPeer = route.provider.searchPeer ?? null;
+    assert(search.searchProvider === route.provider.searchProvider, 'The search service changed after search was allowed.');
     assert((search.searchPeer ?? null) === searchPeer, 'The search contributor changed after search was allowed. Nothing was sent. Retry starts a new search.');
     assert((search.searchServer ?? null) === searchServer, 'The search server changed after search was allowed. Nothing was sent. Retry starts a new search.');
     return createSearchPermission({ id: id(), networkId: currentNetwork(), threadId, searchProvider: route.provider.searchProvider,
@@ -379,7 +385,7 @@ export function createChatSession({
     if (closed) return;
     const st = getSessionState();
     for (const thread of st.threads) {
-      if (st.storageError || thread.automaticModel !== true || thread.closed || thread.messages.length || thread.attempts.length || thread.grants.length || resolvingModels.has(thread.id)) continue;
+      if (st.storageError || thread.automaticModel !== true || thread.privacy?.recipients?.kind === 'named' || thread.closed || thread.messages.length || thread.attempts.length || thread.grants.length || resolvingModels.has(thread.id)) continue;
       const location = thread.permissions.executionLocation ?? (thread.permissions.sharingScope === 'local' ? 'local' : 'auto');
       const key = model => modelKey(model);
       const model = st.defaultModels[location];
@@ -453,6 +459,12 @@ export function createChatSession({
   });
 
   const unsubscribePartitions = partitions?.subscribe(notifyAll);
+  const refreshRemoteSettings = event => {
+    if (![PERMISSION_KEY, WEB_SETTINGS.networkAnswers.storageKey].some(key => storageEventAffectsKey(storage, event, key))) return;
+    remotePermissions = loadPermissions(storage);
+    notifyAll();
+  };
+  eventTarget?.addEventListener?.('storage', refreshRemoteSettings);
 
   async function getModelDownload(modelId, { signal } = {}) {
     assertOpen();
@@ -469,11 +481,11 @@ export function createChatSession({
     const manifest = JSON.parse(new TextDecoder().decode(bytes));
     assert(manifest.modelId === model.id && Array.isArray(manifest.shards), 'Model manifest is incomplete');
     const sizeBytes = manifest.shards.reduce((total, shard) => total + shard.size, 0)
-      + model.source.files.filter(item => item.role !== 'model-piece-index').reduce((total, item) => total + item.sizeBytes, 0)
+      + model.source.files.reduce((total, item) => total + item.sizeBytes, 0)
       + (model.adapters || []).reduce((total, adapter) => total + adapter.artifact.sizeBytes, 0);
     assert(Number.isSafeInteger(sizeBytes) && sizeBytes > 0, 'Model download size is unavailable');
-    downloadSizes.set(model.id, sizeBytes);
-    return { id: model.id, name: model.name, sizeBytes };
+    downloadSizes.set(downloadKey(model), sizeBytes);
+    return { id: model.id, name: model.name, sizeBytes, identity: model.identity };
   }
   return Object.freeze({
     getState: getSessionState,
@@ -525,7 +537,7 @@ export function createChatSession({
       signal?.throwIfAborted();
       const entry = registry?.models?.find(row => row.modelId === model.id);
       const catalogFile = model.source?.files.find(item => item.role === 'model-manifest');
-      let sizeBytes = downloadSizes.get(model.id) ?? (model.adapters?.length ? null : entry?.sizeBytes) ?? null;
+      let sizeBytes = downloadSizes.get(downloadKey(model)) ?? (model.adapters?.length ? null : entry?.sizeBytes) ?? null;
       if (sizeBytes === null && catalogFile?.url?.startsWith('/config/model-manifests/')) {
         const info = await getModelDownload(modelKey(model), { signal });
         sizeBytes = info.sizeBytes;
@@ -618,7 +630,7 @@ export function createChatSession({
     // never to attachment contents. `search: { route?, wording, recipients }` is the per-answer search permission as
     // bound by the host (route defaults to SEARCH_ROUTE): only this query goes to the search service.
     // Any prior question must be explicitly included there; unrelated conversation and files stay excluded.
-    send(threadId, content, attachments = [], { retrieval = null, search = null } = {}) {
+    send(threadId, content, attachments = [], { retrieval = null, search = null, askBeforeRemote = false } = {}) {
       assertOpen();
       assert(threadId, 'threadId required');
       assert(Array.isArray(attachments) && attachments.length <= profile.files.maxInputs, 'Too many attachments');
@@ -640,7 +652,7 @@ export function createChatSession({
         return workspace.send(threadId, content, { retrieval: { route, query },
           searchPermission: searchGrant(threadId, query, search, route) });
       }
-      allowConfiguredRemote(threadId);
+      allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);
       return workspace.send(threadId, attachmentInput(content, attachments),
         retrieval ? { retrieval: { ...retrieval, query: retrieval.query ?? content } } : undefined);
     },
@@ -653,11 +665,16 @@ export function createChatSession({
       assert(model, 'Choose a model first');
       assert(remoteAccess.enabled() || !execution.remoteDisclosure(model, sharingScope, executionLocation),
         'Network answers are off. Turn them on in Settings or choose this device.');
+      const networkId = currentNetwork();
+      const { searchProvider, searchServer = null, searchPeer = null } = route.provider;
       const recipients = await listedContributors(model, sharingScope, executionLocation, signal);
       assertOpen();
       assert(recipients.length || !execution.remoteDisclosure(model, sharingScope, executionLocation), 'No execution contributors are available for this answer');
-      return { route: name, searchProvider: route.provider.searchProvider, searchServer: route.provider.searchServer ?? null, ...(route.provider.searchPeer ? { searchPeer: route.provider.searchPeer } : {}),
-        wording: searchPermissionWording(route.provider.searchProvider), recipients };
+      assert(networkId === currentNetwork() && searchRoute(name) && route.provider.searchProvider === searchProvider
+        && (route.provider.searchServer ?? null) === searchServer && (route.provider.searchPeer ?? null) === searchPeer,
+      'Search destination changed. Review it before sending.');
+      return { route: name, networkId, searchProvider, searchServer, ...(searchPeer ? { searchPeer } : {}),
+        wording: searchPermissionWording(searchProvider), recipients };
     },
     /** The search-answer route a new search-backed answer uses: the person's own search server when they set one up
      * in Settings and it is on, otherwise the server's Brave route; null when neither is offered. */
@@ -689,6 +706,15 @@ export function createChatSession({
       assertOpen();
       return workspace.approve(threadId, attemptId, previewId, accepted, options);
     },
+    approveRemoteOnce(threadId, attemptId, previewId, wording) {
+      assertOpen();
+      const attempt = getSessionState().threads.find(thread => thread.id === threadId)?.attempts.at(-1);
+      assert(attempt?.id === attemptId && attempt.approval?.id === previewId, 'Approval no longer matches this attempt');
+      const need = attempt.approval.permissionNeed;
+      assert(need?.routeId && need.networkId === currentNetwork(), 'The network changed. Review the destination again.');
+      const once = createRemotePermission({ id: crypto.randomUUID(), need, wording, grantedAt: now() });
+      return workspace.approve(threadId, attemptId, previewId, true, { once });
+    },
     revokeGrant(threadId, grantId) { assertOpen(); return workspace.revokeGrant(threadId, grantId); },
     /** The permission a request for this model and sharing scope still needs, or null (runs here or already covered). */
     remotePermissionNeeded({ model, sharingScope = 'mesh', executionLocation = 'auto' }) {
@@ -697,17 +723,16 @@ export function createChatSession({
       const need = remotePermissionNeed({ networkId: currentNetwork(), sharingScope, disclosure, model });
       return remoteAccess.enabled() ? null : need;
     },
-    /** Stores the one-time permission for `need` and the verified catalog, recording the `wording` the person was
-     * shown, then continues waiting attempts it covers. */
+    /** Saves a reusable permission within the network's standing preference. A single-answer approval uses approveRemoteOnce. */
     async grantRemotePermission(need, { wording } = {}) {
       assertOpen();
       const model = getCatalogModels().find(item => item.identity === need?.modelIdentity && item.id === need?.modelId);
       assert(model && Array.isArray(need.adapterIdentities) && need.adapterIdentities.every(identity => (model.adapters || [])
         .some(adapter => adapter.identity === identity)), 'Choose a catalog model before allowing remote contributors');
-      assert(validPermissionWording(wording), 'Record the permission wording that was shown');
+      assert(validPermissionWording(wording) && wording.id !== 'reploid.remote-answer-once', 'A reusable permission requires standing disclosure wording');
+      assert(need.networkId === currentNetwork() && remoteAccess.enabled(), 'Turn on network answers in Settings before saving a reusable permission');
       const permission = createRemotePermission({ id: crypto.randomUUID(), need, catalog: models, wording, grantedAt: now() });
       savePermissions([...remotePermissions, permission].slice(-MAX_PERMISSIONS));
-      remoteAccess.set(true);
       try { await workspace.resumePermitted(); } finally { notifyAll(); }
       return copy(permission);
     },
@@ -829,7 +854,7 @@ export function createChatSession({
       assert(!enabled || !zeroRequesterWeights, ZERO_WEIGHT_NOTICE);
       try { await swarm.allowCachedCompute(enabled); } finally { notifyAll(); }
     },
-    async setSharing(enabled, selectionId, approved) {
+    async setSharing(enabled, selectionId, approved, { cacheOnly = false, requireComputeEnabled = false } = {}) {
       assertOpen();
       assert(swarm, 'Contribution is unavailable');
       // Contributing stores and runs a model here, a partition or an adapter model included.
@@ -839,11 +864,15 @@ export function createChatSession({
           assert(approved === true, 'Approve public prompt execution before sharing');
           const model = getCatalogModels().find(item => modelKey(item) === selectionId);
           assert(model, 'Select a catalog model before contributing');
-          if (!model.partition && !model.adapters?.length && !isCached(model)) await acquireApprovedModel(model);
+          if (!model.partition && !model.adapters?.length && !isCached(model)) {
+            assert(!cacheOnly, 'The cached model changed. Review the download again.');
+            await acquireApprovedModel(model);
+          }
           assertOpen();
-          const current = swarm.getState?.().contribution;
-          if (current?.modelId && current.modelId !== model.id) await swarm.stop();
-          await swarm.share(model.id, true, model.adapters || [], { mode: model.partition ? 'partition' : 'whole-model' });
+          const network = swarm.getState?.();
+          if (requireComputeEnabled && (!network?.computeEnabled || network.paused)) throw new Error('Sharing was turned off while this model was being prepared.');
+          if (network?.contribution?.modelId && network.contribution.modelId !== model.id) await swarm.stop({ preserveChoice: true });
+          await swarm.share(model.id, true, model.adapters || [], { mode: model.partition ? 'partition' : 'whole-model', ...(cacheOnly ? { cacheOnly } : {}), ...(requireComputeEnabled ? { requireComputeEnabled } : {}) });
         } else await swarm.stop();
       } finally { notifyAll(); }
     },
@@ -861,6 +890,7 @@ export function createChatSession({
     },
     close() {
       if (closing) return closing;
+      eventTarget?.removeEventListener?.('storage', refreshRemoteSettings);
       closed = true; sendIntents.close(); fleet.close(); selfServeAccount.close?.(); ownerPairing.close(); guestJoin.close(); clearTimeout(observationTimer); acquisition.cancel(); adapterEvidence.close();
       for (const operation of comparisons.values()) operation.controller.abort();
       discovering = false;

@@ -114,5 +114,10 @@ it('recommends when asked, approves under the cap the UI passes, reports the off
     await swarm.connect();
     expect(swarm.getState()).toMatchObject({ filesEnabled: false, computeEnabled: true, paused: false });
     expect(f.peer.exchange.getState().sharing).toBe(false);
+    await expect(swarm.resumeWeightSupply()).rejects.toThrow('Turn on Share model files first.');
+    await expect(swarm.approveWeightSupply({ offerId: approval.offerId, storageCapBytes: 4096 })).rejects.toThrow('Turn on Share model files first.');
+    // Re-enabling cached files never restarts the previously approved acquisition queue.
+    await swarm.allowCachedFiles(true);
+    expect(swarm.getState()).toMatchObject({filesEnabled: true, weightSupply: {paused: true}});
   } finally { await swarm.close(); await f.leave(); }
 });

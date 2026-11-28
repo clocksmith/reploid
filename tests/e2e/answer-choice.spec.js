@@ -195,3 +195,28 @@ test('a ready contributor wins over cached local weights, and an explicit local 
   expect(await page.evaluate(() => window.fixture.asked)).toEqual([]);
   await page.evaluate(() => window.fixture.close());
 });
+
+test('Allow once shares exactly the displayed answer and keeps network answers off', async ({ page, baseURL }) => {
+  await localOnly(page, baseURL);
+  await page.goto('/');
+  await installTwoContributors(page);
+  await send(page, 'First answer');
+  await page.evaluate(() => window.fixture.session.setRemoteAnswersEnabled(false));
+
+  const composer = page.locator('[data-composer-input]');
+  const allow = page.getByRole('button', { name: 'Allow once' });
+  await composer.fill('Allow this answer only');
+  await page.locator('[data-composer-send]').click();
+  await expect(allow).toBeVisible();
+  expect(await page.evaluate(() => window.fixture.asked.length)).toBe(1);
+  await allow.click();
+  await expect(page.locator('[data-message-role=assistant]').last()).toContainText('Controlled answer');
+  expect(await page.evaluate(() => window.fixture.session.getState().remoteAnswersEnabled)).toBe(false);
+
+  await composer.fill('Keep this answer private');
+  await page.locator('[data-composer-send]').click();
+  await expect(allow).toBeVisible();
+  await page.locator('[data-remote-permission-decline]').click();
+  expect(await page.evaluate(() => window.fixture.asked.length)).toBe(2);
+  await page.evaluate(() => window.fixture.close());
+});

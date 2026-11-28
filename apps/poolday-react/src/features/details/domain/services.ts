@@ -57,6 +57,7 @@ export type DetailsServices = {
   /** The details of the current thread; `attemptId` inspects that answer instead of the last one. */
   readonly project: (attemptId: string | null) => DetailsView;
   /** The word caps a context prompt may use. */
+  readonly choices: Readonly<Record<'contextEnabled' | 'contextWords', { readonly label: string; readonly help: string }>>;
   readonly wordLimits: ReadonlyArray<number>;
   /** The context of the current thread, or of a new one under `draft`; null where the page has no context prompt. */
   readonly context: (draft: ContextSelection | null) => ContextView | null;

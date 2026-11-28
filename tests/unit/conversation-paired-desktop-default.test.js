@@ -106,16 +106,16 @@ describe('Paired desktop default', () => {
       expect(JSON.stringify(controller.getSnapshot())).not.toContain('Mars');
     });
 
-    it('returns a draft that followed the desktop only by default to automatic once the desktop goes offline', () => {
+    it('keeps a draft on the desktop it named when the desktop goes offline', () => {
       const pairing = { status: 'online', paired: true, canSend: true, hostParticipantId: host, hostLabel: 'Mars',
         readyModel: CANONICAL_CHAT_MODELS[0].id, disclosure: { readableBy: 'x', notice: 'x' } };
       const { viewState } = setup(pairing, { state: { discoveryPhase: 'observed', peerDiscoveryTimedOut: true } });
       expect(viewState.privacy.recipients).toEqual({ kind: 'named', ids: [host] });
       Object.assign(pairing, { status: 'offline', canSend: false, readyModel: null });
-      controller.setDraft('Any eligible computer');
-      expect(viewState.privacy).toBeUndefined();
-      expect(composer().route.destination).toBe('contributors');
-      expect(composer().status.text).not.toMatch(/offline/i);
+      controller.setDraft('This was meant for my desktop');
+      expect(viewState.privacy.recipients).toEqual({ kind: 'named', ids: [host] });
+      expect(composer().route).toMatchObject({ destination: 'desktop', status: 'blocked', send: 'none' });
+      expect(composer().status.text).toMatch(/offline/i);
     });
 
     it('keeps an explicit desktop pick on the desktop and blocked while it is offline', () => {
@@ -151,10 +151,9 @@ describe('Paired desktop default', () => {
       const { viewState } = setup(pairing);
       Object.assign(pairing, { status: 'unpaired', paired: false, canSend: false, hostParticipantId: null });
       tapDesktop();
-      // The tap is refused: it neither restricts nor opens the conversation. The draft had followed the desktop only by
-      // default, so it is automatic again.
+      // A stale action cannot change the audience of the draft.
       expect(viewState.privacyTouched).toBeFalsy();
-      expect(viewState.privacy).toBeUndefined();
+      expect(viewState.privacy.recipients).toEqual({ kind: 'named', ids: [host] });
       expect(composer().error).toBe('That desktop is no longer available. Nothing was changed.');
     });
   });

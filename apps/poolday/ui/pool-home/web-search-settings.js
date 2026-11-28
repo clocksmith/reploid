@@ -4,6 +4,9 @@ const contributors = Object.freeze({
   'contributor-google-browser': 'Google'
 });
 
+/** Only offers with a named query recipient can be enabled. */
+export const knownBuiltInSearchProvider = provider => provider === 'brave' || Object.hasOwn(contributors, provider) ? provider : '';
+
 export function webSearchRecipient({ personalRecipient, route, provider }) {
   if (personalRecipient) return personalRecipient;
   if (route === 'device-search') return 'your configured search server';
@@ -23,7 +26,5 @@ export const webSearchDisclosure = (state, search) => {
     return provider === 'brave' ? 'Use built-in web search. Each answer asks before sending your query to Brave.'
       : 'Built-in search recipient is not identified.';
   }
-  return state.enabled
-    ? `On. The text of each question you send goes to ${state.recipient} first. Its search results are added to the question as numbered sources. Turn off to stop.`
-    : `Off. When on, the text of each question you send goes to ${state.recipient} first. Its search results are added to the question as numbered sources.`;
+  return `When enabled, each question goes to ${state.recipient} for search.`;
 };

@@ -108,6 +108,21 @@ describe('the stored preference', () => {
     expect(preference.get()).toBe('faster');
   });
 
+  it('adopts another tab’s answer priority and disposes its storage listener', () => {
+    const data = new Map(), storage = memory(data), events = new EventTarget();
+    const seen = [], preference = createRoutePreference({ storage, eventTarget: events, onChange: () => seen.push(preference.get()) });
+    storage.setItem('REPLOID_ROUTE_PREFERENCE', 'more-reliable');
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: 'REPLOID_ROUTE_PREFERENCE' }));
+    expect(seen).toEqual(['more-reliable']);
+    data.clear();
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
+    expect(seen).toEqual(['more-reliable', 'balanced']);
+    preference.close();
+    storage.setItem('REPLOID_ROUTE_PREFERENCE', 'faster');
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: 'REPLOID_ROUTE_PREFERENCE' }));
+    expect(seen).toHaveLength(2);
+  });
+
   it('treats a corrupt stored value as the default', () => {
     expect(normalizeRoutePreference('nonsense')).toBe(DEFAULT_ROUTE_PREFERENCE);
     expect(createRoutePreference({ storage: memory(new Map([['REPLOID_ROUTE_PREFERENCE', 'nonsense']])) }).get()).toBe(DEFAULT_ROUTE_PREFERENCE);

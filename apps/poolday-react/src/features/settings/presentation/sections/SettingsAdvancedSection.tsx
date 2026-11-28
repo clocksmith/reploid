@@ -1,18 +1,15 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Badge, Button, Disclosure, Field, List, ListItem, Row, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
-import type { SettingsServices, Store, WebSearchPort } from '../../domain/services';
+import type { SettingsChoices, SettingsServices, Store, WebSearchPort, WebSearchView } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 
 const useStore = <T,>(store: Store<T>) => useSyncExternalStore(store.subscribe, store.getState);
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 /** Built-in search keeps per-answer confirmation; a configured personal MCP server uses the stored on/off permission. */
-export function WebSearchSettings({ port }: { readonly port: WebSearchPort }) {
+export function WebSearchSettings({ port, choices }: { readonly port: WebSearchPort; readonly choices: SettingsChoices }) {
   const view = useStore(port);
-  const [url, setUrl] = useState<string | null>(null);
-  const [tool, setTool] = useState<string | null>(null);
-  const [token, setToken] = useState('');
-  const [config, setConfig] = useState(0);
+  const [config, setConfig] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const attempt = (work: () => void) => {
     try {
@@ -26,46 +23,56 @@ export function WebSearchSettings({ port }: { readonly port: WebSearchPort }) {
     <Stack gap="sm" data={{ 'data-web-search-settings': true }}>
       <Toggle
         icon="search"
-        title={t.webSearch}
-        status={view.reason}
-        checked={view.enabled}
+        title={choices.webSearch.label}
+        help={choices.webSearch.help}
+        status={view.reason || view.disclosure}
+        checked={view.requested}
         disabled={view.disabled}
-        onChange={(on) => attempt(() => port.setEnabled(on))}
+        onChange={(on) => attempt(() => port.setEnabled(on, view.recipientKey))}
         data={{ 'data-web-search-toggle': true }}
       />
       {view.fix && (
         <Row>
-          <Button variant="quiet" label={view.fix} onPress={() => setConfig((value) => value + 1)} data={{ 'data-web-search-fix': true }} />
+          <Button variant="quiet" label={view.fix} onPress={() => setConfig(true)} data={{ 'data-web-search-fix': true }} />
         </Row>
       )}
-      <Disclosure key={`disclosure-${view.enabled}`} quiet defaultOpen={view.enabled} summary={t.whoReceivesSearch} data={{ 'data-search-disclosure-details': true }}>
-        <Text variant="small" muted data={{ 'data-web-search-disclosure': true }}>
-          {view.disclosure}
-        </Text>
+      <Disclosure quiet open={config} onToggle={setConfig} summary={t.searchServer} data={{ 'data-web-search-config': true }}>
+        <SearchConfiguration key={JSON.stringify([view.url, view.tool, view.credentialId])} view={view} port={port} choices={choices} />
       </Disclosure>
-      <Disclosure key={`config-${config}`} quiet defaultOpen={config > 0} summary={t.searchServer} data={{ 'data-web-search-config': true }}>
-        <Stack gap="sm">
-          <Field type="url" label={t.serverUrl} placeholder="https://" value={url ?? view.url} onChange={setUrl} autoComplete="off" autoFocus={config > 0} data={{ 'data-web-search-url': true }} />
-          <Field type="password" label={t.token} placeholder={view.tokenPlaceholder} value={token} onChange={setToken} autoComplete="off" data={{ 'data-web-search-token': true }} />
-          <Field label={t.tool} placeholder={t.toolPlaceholder} value={tool ?? view.tool} onChange={setTool} autoComplete="off" data={{ 'data-web-search-tool': true }} />
-          <Row justify="end">
-            <Button variant="quiet" label={t.checkServer} onPress={() => attempt(port.check)} data={{ 'data-web-search-check': true }} />
-            <Button
-              label={t.save}
-              onPress={() =>
-                attempt(() => {
-                  port.configure({ url: url ?? view.url, tool: tool ?? view.tool, token });
-                  setToken('');
-                  setUrl(null);
-                  setTool(null);
-                })
-              }
-              data={{ 'data-web-search-save': true }}
-            />
-          </Row>
-          <StatusLine data={{ 'data-web-search-status': true }}>{status ?? view.status}</StatusLine>
-        </Stack>
-      </Disclosure>
+      {status && <StatusLine>{status}</StatusLine>}
+    </Stack>
+  );
+}
+
+/** Changing recipients in another tab discards drafts, including unsaved credentials. */
+function SearchConfiguration({ view, port, choices }: { readonly view: WebSearchView; readonly port: WebSearchPort; readonly choices: SettingsChoices }) {
+  const [url, setUrl] = useState(view.url);
+  const [tool, setTool] = useState(view.tool);
+  const [token, setToken] = useState('');
+  const [removeToken, setRemoveToken] = useState(false);
+  const [issue, setIssue] = useState('');
+  const credentialConfigured = Boolean(view.credentialId);
+  const changed = url.trim() !== view.url || tool.trim() !== view.tool || token !== '' || removeToken;
+  return (
+    <Stack gap="sm">
+      <Field type="url" label={choices.searchServer.label} help={choices.searchServer.help} placeholder="https://" value={url} onChange={(next) => { setUrl(next); setToken(''); setRemoveToken(false); }} autoComplete="off" data={{ 'data-web-search-url': true }} />
+      <Field type="password" label={t.token} placeholder={url === view.url && !removeToken ? view.tokenPlaceholder : ''} value={token} onChange={(next) => { setToken(next); setRemoveToken(false); }} autoComplete="off" data={{ 'data-web-search-token': true }} />
+      {credentialConfigured && !removeToken && url === view.url && <Button variant="quiet" label={t.withoutToken} onPress={() => { setToken(''); setRemoveToken(true); }} />}
+      <Field label={choices.searchTool.label} help={choices.searchTool.help} placeholder={t.toolPlaceholder} value={tool} onChange={setTool} autoComplete="off" data={{ 'data-web-search-tool': true }} />
+      <Row justify="end">
+        <Button variant="quiet" label={t.checkServer} disabled={changed || !view.url} onPress={port.check} data={{ 'data-web-search-check': true }} />
+        <Button label={t.save} disabled={!changed} onPress={() => {
+          try {
+            port.configure({ url, tool, ...(removeToken || token ? { token } : {}) });
+            setToken('');
+            setRemoveToken(false);
+            setIssue('');
+          } catch (cause) {
+            setIssue(message(cause));
+          }
+        }} data={{ 'data-web-search-save': true }} />
+      </Row>
+      <StatusLine data={{ 'data-web-search-status': true }}>{issue || view.status}</StatusLine>
     </Stack>
   );
 }

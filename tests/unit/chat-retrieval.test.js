@@ -39,6 +39,20 @@ function fixture({ retrieval = fixedPorts(), answer = ANSWER, hold = null } = {}
 }
 
 describe('retrieval-backed chat requests', () => {
+  it('keeps a pending search and Retry bound to the service reviewed at Send', async () => {
+    let version = 'A';
+    const search = vi.fn(async () => []);
+    const provider = { id: 'personal-search', get version() { return version; }, search, describeDisclosure: localDisclosure };
+    const { app } = fixture({ retrieval: { provider } });
+    const thread = app.createThread({ model, privacy: openPolicy });
+    const stop = app.observe(() => { if (app.view().threads[0]?.attempts.length) version = 'B'; });
+    const attempt = await app.send(thread, QUESTION, { retrieval: {} });
+    expect(attempt.status).toBe('failed');
+    expect(search).not.toHaveBeenCalled();
+    expect(() => app.retry(thread, attempt.id)).toThrow('Search destination changed');
+    stop(); await app.close();
+  });
+
   it('sends the numbered sources with the question, verifies citations and keeps provenance across reload', async () => {
     const { app, options, store, executed } = fixture();
     const thread = app.createThread({ model });

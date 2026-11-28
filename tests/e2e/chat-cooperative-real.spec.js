@@ -1,7 +1,7 @@
 import { QUOTE_CASES, extractQuoteCode, evaluateQuoteCode } from '../fixtures/quote-code-evaluation.js';
 import { readChatWorkspace } from '../fixtures/chat-workspace-history.js';
 import { observeMeshProtocol, expectMeshDiscovery } from '../fixtures/mesh-discovery.js';
-import { privateRoom, expectCachedSharingDefault, openComputers, openFileSharing, networkProblem, stopAnswer } from '../fixtures/current-contribution.js';
+import { privateRoom, expectCachedSharingDefault, openComputers, contributeModel, seedModelFiles, networkProblem, stopAnswer } from '../fixtures/current-contribution.js';
 import { comparisonInput, COMPARISON_CHECK } from '../../apps/poolday/host/document-comparison.js';
 import { test, expect, chromium } from '@playwright/test';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
@@ -132,39 +132,6 @@ test('one model executes cooperatively on discovered physical peers from selecti
     await route.fulfill({ body: await readFile(path.join(directory, filename)),
       contentType: filename.endsWith('.json') ? 'application/json' : 'application/octet-stream' });
   });
-  // Current controls: the model to seed is chosen under Computers → Download options;
-  // compute contribution lives under Computers → Contribute this computer. Both switches start
-  // off; one that a previous step turned on is turned off before a model is chosen.
-  const openContribution = async page => {
-    await openFileSharing(page);
-    const selection = page.locator('[data-contribution-model]');
-    await expect(selection).toBeVisible({ timeout: 30000 });
-    const fileSwitch = page.locator('[data-toggle-file-contribution]');
-    if (await fileSwitch.getAttribute('aria-checked') === 'true'
-      && await page.locator('[data-file-contribution-label]').textContent() !== 'Sharing') {
-      await fileSwitch.click();
-      await expect(page.locator('[data-file-contribution-label]')).toHaveText('Not sharing');
-    }
-    await selection.selectOption(model.id, { timeout: 30000 });
-  };
-  const startFiles = async page => {
-    await page.locator('[data-file-mode]').selectOption('full-model');
-    await page.locator('[data-file-download]').fill(String(seedQuotaMiB));
-    await page.locator('[data-toggle-file-contribution]').click();
-  };
-  const startCompute = async page => {
-    await openComputers(page);
-    const compute = page.locator('[data-toggle-contribution]');
-    if (await compute.getAttribute('aria-checked') === 'true') {
-      await compute.click();
-      await expect(page.locator('[data-contrib-label]')).toHaveText('Not sharing');
-    }
-    await compute.click();
-    if (await page.locator('[data-model-dialog]').isVisible()) {
-      await expect(page.locator('[data-download-confirm]')).toBeEnabled({ timeout: 60000 });
-      await page.locator('[data-download-confirm]').click();
-    }
-  };
   const approve = async page => {
     // Current default network permission may already admit the request; older profiles ask once.
     await expect.poll(async () => {
@@ -251,36 +218,35 @@ test('one model executes cooperatively on discovered physical peers from selecti
       // identities. Reconnect before contribution until the first host sorts as
       // input owner; discovery/placement still run entirely in the application.
       await expect.poll(() => observations.every(device => !!device.participantId), { timeout: 30000 }).toBe(true);
-      await contributor.locator('[data-toggle-inspector]').click();
+      await openComputers(contributor);
       let reconnects = 0;
       while (observations[0].participantId.localeCompare(observations[1].participantId) > 0 && reconnects < 16) {
         const previous = observations[0].participantId;
-        await contributor.locator('[data-mesh-connect]').click();
-        await expect(contributor.locator('[data-connection-label]')).toHaveText('Disconnected');
-        await contributor.locator('[data-mesh-connect]').click();
+        await contributor.locator('[data-mesh-connect] [role=switch]').click();
+        await expect(contributor.locator('[data-mesh-connect] [role=switch]')).not.toBeChecked();
+        await contributor.locator('[data-mesh-connect] [role=switch]').click();
         await expect.poll(() => observations[0].participantId, { timeout: 30000 }).not.toBe(previous);
         await expect(contributor.locator('[data-connection-label]')).toHaveText('Discovery connected', { timeout: 30000 });
         reconnects++;
       }
-      await contributor.locator('[data-close-inspector]').click();
+      await contributor.locator('[data-workspace-view=chat]').click();
       expect(observations[0].participantId.localeCompare(observations[1].participantId), 'Requested physical placement must be covered').toBeLessThan(0);
     }
-    await openContribution(seed);
-    await startFiles(seed);
+    await seedModelFiles(seed, model.id, seedQuotaMiB);
     await expect.poll(async () => {
-      const state = { phase: await seed.locator('[data-file-contribution-label]').textContent(), error: await networkProblem(seed) };
+      const state = { phase: await seed.locator('[data-file-sharing-row] [id$="-status"]').textContent(), error: await networkProblem(seed) };
       if (state.error || state.phase === 'Failed') throw Error('Seed preparation failed: ' + state.error);
       return state.phase;
     }, { timeout: 1800000 }).toBe('Sharing');
     console.log('Exact catalog files cached by the consenting seed', seedFiles.length);
-    for (const executor of [contributor, second]) await startCompute(executor);
+    for (const executor of [contributor, second]) await contributeModel(executor, model.id);
     await Promise.all([contributor, second].map(async (page, index) => {
       let lastProgress = '';
       await expect.poll(async () => {
         const state = await page.evaluate(async () => ({
-          phase: document.querySelector('[data-contrib-label]').textContent,
-          progress: document.querySelector('[data-contribution-progress]').textContent,
-          error: document.querySelector('[data-network-message]').textContent,
+          phase: document.querySelector('[data-compute-sharing-row] [id$="-status"]').textContent,
+          progress: document.querySelector('[data-contribution-progress]')?.textContent || '',
+          error: document.querySelector('[data-network-message]')?.textContent || '',
           storage: await navigator.storage.estimate()
         }));
         if (state.progress !== lastProgress) {
@@ -376,7 +342,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
           if (globalThis.reploidTestNetworkClicks.length > 8) globalThis.reploidTestNetworkClicks.shift();
         }, { capture: true });
       });
-      await contributor.locator('[data-mesh-connect]').click();
+      await contributor.locator('[data-mesh-connect] [role=switch]').click();
       signalingEvidence.disconnectInput = await contributor.evaluate(() => ({
         clicks: globalThis.reploidTestNetworkClicks,
         control: { disconnect: document.querySelector('[data-mesh-connect]').dataset.disconnect,
@@ -490,11 +456,13 @@ test('one model executes cooperatively on discovered physical peers from selecti
       const bHost = isRemote(contributionHosts[bIndex]) ? remoteReplacement : contributionHosts[bIndex];
       // Each executor separately authorizes redistribution of retained pieces.
       for (const executor of [contributor, second]) {
-        await executor.locator('[data-toggle-file-contribution]').click();
-        await expect(executor.locator('[data-file-contribution-label]')).toHaveText('Sharing', { timeout: 60000 });
+        await openComputers(executor);
+        const files = executor.locator('[data-toggle-device-files]');
+        if (await files.getAttribute('aria-checked') === 'false') await files.click();
+        await expect(executor.locator('[data-device-files-row] [id$="-status"]')).toHaveText('Sharing', { timeout: 60000 });
       }
       await seed.locator('[data-toggle-file-contribution]').click();
-      await expect(seed.locator('[data-file-contribution-label]')).toHaveText('Not sharing');
+      await expect(seed.locator('[data-file-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
       const context = await openApplicationContext(bHost); contexts.push(context);
       if (process.env.REPLOID_E2E_RTC_CONFIG_FILE) {
         const rtc = JSON.parse(await readFile(process.env.REPLOID_E2E_RTC_CONFIG_FILE, 'utf8'));
@@ -516,7 +484,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
         quotaSize: executorQuotaMiB * 1024 * 1024 });
       await page.goto(room); await page.locator('[data-chat-workspace]').waitFor();
       await startCompute(page);
-      await expect(page.locator('[data-contrib-label]')).toHaveText('Ready', { timeout: 1800000 });
+      await expect(page.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Ready', { timeout: 1800000 });
       expect(observation.loads[0].descriptor.index).toBe(1);
       const pinnedId = await sendNew('Reply with only the word Hello.'); await waitCompleted(pinnedId);
       expect((await lastAttempt(pinnedId)).execution.participantB).toBe(originalPlacement.participantB);
@@ -561,7 +529,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
       const receipt = { physicalDevices: remote ? 2 : 1, modelIdentity: model.identity, longRecovery, restarts: [] };
       const save = () => writeFile(info.outputPath('contributor-restarts.json'), JSON.stringify(receipt, null, 2));
       const snapshot = async page => ({
-        phase: await page.locator('[data-contrib-label]').textContent(),
+        phase: await page.locator('[data-compute-sharing-row] [id$="-status"]').textContent(),
         error: await page.locator('[data-network-message]').textContent(),
         inventory: await inventory(page).catch(error => ({ exception: { name: error.name, message: error.message } })),
         memory: await inspectExecutorMemory(page)
@@ -588,7 +556,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
             .messages.at(-1).content, { timeout: 120000 }).not.toBe('');
         }
         await returning.locator('[data-toggle-contribution]').click();
-        await expect(returning.locator('[data-contrib-label]')).toHaveText('Not sharing');
+        await expect(returning.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
         if (longRecovery) {
           await expect.poll(async () => (await lastAttempt(restart.interruptedThreadId)).status).toBe('failed');
           restart.interruptedAttempt = await lastAttempt(restart.interruptedThreadId);
@@ -598,7 +566,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
         await returning.locator('[data-toggle-contribution]').click();
         try {
           await expect.poll(async () => {
-            const state = { phase: await returning.locator('[data-contrib-label]').textContent(),
+            const state = { phase: await returning.locator('[data-compute-sharing-row] [id$="-status"]').textContent(),
               error: await returning.locator('[data-network-message]').textContent() };
             if (state.error || state.phase === 'Failed') throw Error('Contributor restart failed: ' + state.error);
             return state.phase;
@@ -712,7 +680,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
     const secondId = await sendNew('What is two plus two? Answer briefly.');
     await waitCompleted(secondId);
     expect((await history(requester)).threads.find(thread => thread.id === secondId).messages.at(-1).content.trim()).toBe('4');
-    await expect(contributor.locator('[data-contrib-label]')).toHaveText('Ready');
+    await expect(contributor.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Ready');
     const concurrent = await runConversationIsolation();
     expect((await lastAttempt(secondId)).status).toBe('completed');
     if (reference) {
@@ -734,11 +702,11 @@ test('one model executes cooperatively on discovered physical peers from selecti
       await returning.locator('[data-toggle-contribution]').click();
       await expect.poll(async () => (await lastAttempt(recoveryId)).status, { timeout: 30000 }).toBe('failed');
       const failedRecovery = await lastAttempt(recoveryId);
-      await expect(returning.locator('[data-contrib-label]')).toHaveText('Not sharing');
+      await expect(returning.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
       await returning.locator('[data-toggle-contribution]').click();
       await expect.poll(async () => {
-        const state = await returning.evaluate(() => ({ phase: document.querySelector('[data-contrib-label]').textContent,
-          error: document.querySelector('[data-network-message]').textContent }));
+        const state = await returning.evaluate(() => ({ phase: document.querySelector('[data-compute-sharing-row] [id$="-status"]').textContent,
+          error: document.querySelector('[data-network-message]')?.textContent || '' }));
         if (state.error || state.phase === 'Failed') throw new Error('Contributor rejoin failed: ' + state.error);
         return state.phase;
       }, { timeout: 180000 }).toBe('Ready');
@@ -837,8 +805,8 @@ test('one model executes cooperatively on discovered physical peers from selecti
         return {
         history: JSON.parse(localStorage.getItem('reploid.chat-workspace:v1')),
         error: document.querySelector('[data-network-message]')?.textContent,
-        contribution: document.querySelector('[data-contrib-label]')?.textContent,
-        fileContribution: document.querySelector('[data-file-contribution-label]')?.textContent,
+        contribution: document.querySelector('[data-compute-sharing-row] [id$="-status"]')?.textContent,
+        fileContribution: document.querySelector('[data-file-sharing-row] [id$="-status"]')?.textContent,
         progress: document.querySelector('[data-contribution-progress]')?.textContent,
         storage: await navigator.storage.estimate(), cache
       }; }, model); } catch (error) { return { diagnosticsError: error.message }; }

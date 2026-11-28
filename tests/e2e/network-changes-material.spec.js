@@ -1,15 +1,15 @@
 import { test, expect } from '@playwright/test';
 
-// The Computers and Settings drawers of the React product over an injected session: no peer, model or GPU.
+// The Computers and Settings pages of the React product over an injected session: no peer, model or GPU.
 async function networkFixture(page) {
   await page.evaluate(async () => {
     const { mountPoolday } = await import('/ui/react/app.js');
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const root = document.createElement('div'); document.body.replaceChildren(root);
     let state = { models: [{ id: 'qwen', name: 'Qwen 3.5 0.8B', localCached: true }], defaultModel: { id: 'qwen' }, threads: [], runningIds: [], network: {
-      sharing: true, computeEnabled: true, contribution: { modelId: 'qwen', phase: 'ready', partition: true },
+      paused: false, sharing: true, computeEnabled: true, contribution: { modelId: 'qwen', phase: 'ready', partition: true },
       limits: { maxInboundJobs: 2, maxOutputTokens: 1024 },
-      files: { sharing: false }, consumer: { peerId: 'local', connectionState: 'connected',
+      files: { enabled: false, sharing: false }, consumer: { peerId: 'local', connectionState: 'connected',
         peers: [{ peerId: 'remote-a' }, { peerId: 'remote-b' }, { peerId: 'requester' }] },
       partitionPeers: [0, 1].map(index => ({ transportId: index ? 'remote-b' : 'remote-a', available: true,
         description: { offer: { id: 'qwen' }, index, phase: 'ready' } }))
@@ -18,24 +18,22 @@ async function networkFixture(page) {
     const session = { getState: () => state, subscribe(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
       async connect() { state.network.paused = false; state.network.consumer.connectionState = 'connected'; listener(state); },
       async disconnect() { state.network.paused = true; state.network.consumer.connectionState = 'disconnected'; state.network.sharing = false; state.network.files.sharing = false; listener(state); },
-      // As the host: turning compute on reconnects a deliberately disconnected tab, and serves the downloaded model.
       async setComputeContribution(enabled) {
-        if (enabled && state.network.paused) await session.connect();
-        state.network.computeEnabled = enabled; state.network.sharing = enabled; listener(state);
+        state.network.computeEnabled = enabled; state.network.sharing = enabled && !state.network.paused; listener(state);
       },
-      async setFileSharing(enabled, model, approved) {
-        if (enabled && !approved) throw Error('Approve file distribution separately from compute');
-        state.network.files = { sharing: enabled, model: { id: 'qwen', name: 'Qwen 3.5 0.8B' } }; listener(state);
-      }
+      async setCachedFileContribution(enabled) {
+        state.network.files.enabled = enabled; state.network.files.sharing = enabled && !state.network.paused; listener(state);
+      },
+      async setFileSharing() { throw Error('A contribution switch started a download'); }
     };
     globalThis.networkFixture = { state, session, notify: () => listener(state) };
     mountPoolday(root, { host: { chat: session, close: async () => {} } });
   });
-  await page.locator('[data-chat-rail-toolbar] [data-inspector-section="participants"]').click();
-  await page.locator('[data-production-device]').getByText('Contribute this computer').click();
+  await page.locator('[data-workspace-view=computers]').click();
+  await page.locator('[data-production-device] > summary').click();
 }
 const computeSwitch = page => page.locator('[data-production-device] [data-toggle-contribution]');
-const filesSwitch = page => page.locator('[data-toggle-file-contribution] [role=switch]');
+const filesSwitch = page => page.locator('[data-toggle-device-files]');
 const connectionSwitch = page => page.locator('[data-mesh-connect] [role=switch]');
 
 for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
@@ -43,7 +41,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(theme => localStorage.setItem('reploid.appearance.v1', theme), theme);
-    await page.goto('/network?room=reploid-default&reploidBootRetry=2026091901');
+    await page.goto('/?room=reploid-default');
     await expect(page.locator('[data-chat-workspace]')).toBeVisible();
     await networkFixture(page);
     await expect(page.locator('[data-tab-sharing-summary]')).toHaveText('Qwen 3.5 0.8B · partition compute');
@@ -57,21 +55,23 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await expect(page.locator('[data-production-device]')).toContainText('Not sharing');
     await compute.click();
     await expect(page.locator('[data-production-device]')).toContainText('Ready');
-    await page.locator('[data-chat-rail-toolbar] [data-inspector-section=settings]').click();
-    await expect(files).toHaveAttribute('aria-checked', 'false');
-    await files.click();
-    await expect(files).toHaveAttribute('aria-checked', 'true');
-    await page.locator('[data-chat-rail-toolbar] [data-inspector-section=participants]').click();
+    await page.locator('[data-workspace-view=settings]').click();
+    const settingsFiles = page.locator('[data-toggle-file-contribution]');
+    await expect(settingsFiles).not.toBeChecked();
+    await settingsFiles.click();
+    await expect(settingsFiles).toBeChecked();
+    await page.locator('[data-workspace-view=computers]').click();
+    const device = page.locator('[data-production-device]');
+    if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
+    await expect(files).toBeChecked();
     await compute.click();
-    await expect(files).toHaveAttribute('aria-checked', 'true');
     await connection.click();
-    await expect(connection).toHaveAttribute('aria-checked', 'false');
-    await expect(files).toHaveAttribute('aria-checked', 'false');
-    // One explicit compute switch reconnects a deliberately disconnected tab.
+    await expect(connection).not.toBeChecked();
+    await expect(files).toBeChecked();
     await compute.click();
-    await expect(connection).toHaveAttribute('aria-checked', 'true');
-    await expect(compute).toHaveAttribute('aria-checked', 'true');
-    await expect(files).toHaveAttribute('aria-checked', 'false');
+    await expect(connection).not.toBeChecked();
+    await expect(compute).toBeChecked();
+    await expect(device.locator('[data-compute-sharing-row]')).toContainText('Waiting for Public network');
     expect(errors).toEqual([]);
   });
 }
@@ -100,7 +100,7 @@ test('Changes keeps old failures in cards and opens detail only on selection', a
 });
 
 test('failed sharing stays off and remains visible during peer updates', async ({ page }) => {
-  await page.goto('/network'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
+  await page.goto('/?room=reploid-default'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   await networkFixture(page);
   await page.evaluate(() => {
     Object.assign(networkFixture.state.network, { sharing: false, computeEnabled: false });

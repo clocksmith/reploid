@@ -6,12 +6,14 @@
 type State = Record<string, unknown>;
 
 import { WEB_SETTINGS } from '../../config/web-settings.js';
+export { WEB_SETTINGS };
 export const WEB_APPEARANCE: typeof WEB_SETTINGS.appearance;
 export type RoutePreference = 'balanced' | 'faster' | 'more-reliable';
 export const ROUTE_PREFERENCES: ReadonlyArray<{ readonly id: RoutePreference; readonly label: string }>;
 export const DEFAULT_ROUTE_PREFERENCE: RoutePreference;
 
 export type RoutePreferenceView = {
+  readonly supported: boolean;
   readonly reason: string;
   readonly fix: { readonly label: string } | null;
   readonly options: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked: boolean; readonly disabled: boolean }>;
@@ -20,6 +22,7 @@ export type RoutePreferenceView = {
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export const DEFAULT_FILE_SHARING_MODE: FileMode;
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
+export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
 export type FileSharingView = {
   readonly enabled: boolean;
   readonly toggleDisabled: boolean;
@@ -31,21 +34,19 @@ export type FileSharingView = {
   readonly modes: ReadonlyArray<{ readonly value: FileMode; readonly title: string; readonly status: string; readonly disabled: boolean }>;
   readonly mode: FileMode;
   readonly allowanceShown: boolean;
-  readonly requiresDownloadConfirmation: boolean;
+  readonly downloadIssue: string;
+  readonly download: FileDownload | null;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
   readonly limits: string;
 };
-export type FileSharingRequest = {
-  readonly enable: boolean;
-  readonly paused: boolean;
-  readonly cachedOnly: boolean;
-  readonly requiresDownloadConfirmation: boolean;
-  readonly modelId: string | null;
-  readonly controls: unknown;
-};
 
 export type WebSearchView = {
+  readonly requested: boolean;
+  readonly effective: boolean | null;
+  readonly recipientKey: string;
+  readonly credentialId: string;
+  readonly builtInProvider: string;
   readonly enabled: boolean;
   readonly disabled: boolean;
   readonly reason: string;
@@ -56,7 +57,7 @@ export type WebSearchView = {
   readonly tokenPlaceholder: string;
   readonly status: string;
 };
-export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly recipient?: string; readonly status: { readonly message?: string } };
+export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
 export type SearchStatus = { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
 
 export type CreditAccountView = {
@@ -87,7 +88,6 @@ export function storedModelLabel(row: { readonly name: string; readonly sizeByte
 export function storageSummary(state: State): string;
 export function fileSharingStatus(network?: object): string;
 export function projectFileSharing(state: State, selection?: Partial<FileSharingSelection>): FileSharingView;
-export function fileSharingRequest(state: State, selection: FileSharingSelection): FileSharingRequest;
 export function remoteAnswersText(state: State): string;
 export function changesAwaitingReview(candidates: ReadonlyArray<{ readonly status?: string }> | null | undefined): number;
 export function projectWebSearch(state: WebSearchState, search: SearchStatus | null | undefined): WebSearchView;

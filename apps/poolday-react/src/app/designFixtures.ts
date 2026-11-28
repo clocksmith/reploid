@@ -5,6 +5,7 @@ import type { ComputersView, CreditActivity, PairingTarget } from '../features/c
 
 export const composer: ComposerView = {
   draft: '',
+  answerOnLabel: 'Answer on', searchLabel: 'Search this answer',
   files: [],
   attachmentsPending: false,
   attachmentHelp: false,

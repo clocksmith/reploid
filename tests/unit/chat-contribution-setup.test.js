@@ -37,3 +37,23 @@ it('retains the completed download when contributor connection fails', async () 
   await expect(session.setSharing(true, model.id, true)).rejects.toThrow('Connection failed');
   expect(ports.start).toHaveBeenCalledOnce();
 });
+
+it('requires a new download review when a formerly cached model disappears', async () => {
+  const { session, swarm, model } = await fixture();
+  await expect(session.setSharing(true, model.id, true, {cacheOnly: true})).rejects.toThrow('Review the download again');
+  expect(ports.start).not.toHaveBeenCalled();
+  expect(swarm.share).not.toHaveBeenCalled();
+});
+
+it('keeps a completed download private when the owner opts out before the transfer finishes', async () => {
+  const { session, swarm, model } = await fixture();
+  let enabled = true;
+  swarm.getState = () => ({ computeEnabled: enabled, paused: false });
+  let finish; ports.start.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  const sharing = session.setSharing(true, model.id, true, { requireComputeEnabled: true });
+  enabled = false;
+  finish({ id: model.id, identity: model.identity });
+  await expect(sharing).rejects.toThrow('Sharing was turned off');
+  expect(session.getState().models[0].localCached).toBe(true);
+  expect(swarm.share).not.toHaveBeenCalled();
+});

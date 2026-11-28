@@ -431,7 +431,8 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
               )}
               <List>
                 <Toggle
-                  title={t.device.answer}
+                  title={services.choices.answerRequests.label}
+                  help={services.choices.answerRequests.help}
                   status={device.computeLabel}
                   checked={device.computeOn}
                   disabled={device.computeDisabled}
@@ -440,7 +441,8 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
                   data={{ 'data-compute-sharing-row': true }}
                 />
                 <Toggle
-                  title={t.device.files}
+                  title={services.choices.shareModelFiles.label}
+                  help={services.choices.shareModelFiles.help}
                   status={device.filesLabel}
                   checked={device.filesOn}
                   disabled={device.filesDisabled}
@@ -449,8 +451,8 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
                   data={{ 'data-device-files-row': true }}
                 />
                 <Toggle
-                  title={t.device.introductions}
-                  status={t.device.introductionsStatus}
+                  title={services.choices.helpPeersConnect.label}
+                  help={services.choices.helpPeersConnect.help}
                   checked={device.introductions}
                   onChange={(on) => void services.network.setIntroductions(on)}
                   data={{ 'data-toggle-introductions': true }}

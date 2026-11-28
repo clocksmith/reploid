@@ -1,3 +1,4 @@
+import { storageEventAffectsKey } from '../../../shared/instance.js';
 /** Explicit compatibility text swarm, separate from admitted signed Pack operations. */
 import { createContributorIdentity } from './contributor-identity.js';
 import { operationObserverEvidence } from '../../../shared/vendor/reploid/mesh/jobs/operation-privacy.js';
@@ -46,7 +47,7 @@ export const READINESS_RECORDS_KEY = 'REPLOID_READINESS_RECORDS';
  * connection keeps its own identity as before. */
 export const REQUESTER_INSTANCE_ID = 'work-swarm:requester';
 
-export function createWorkSwarm({ storage, evolution, onChange = () => {}, service = createReploidDopplerRuntimeService(), networkOptions = createLegacyNetworkOptions,
+export function createWorkSwarm({ storage, eventTarget = globalThis.window, evolution, onChange = () => {}, service = createReploidDopplerRuntimeService(), networkOptions = createLegacyNetworkOptions,
   createModelFiles = createWorkModelFiles, createPartitions = createAutomaticPartitions, rankProviders = null, canonical = null, ordered = null, participantIdentity = null, webWorker = null, getBlockedComputers = () => [],
   openWeightRecords = openWeightSupplyRecords }) {
   ordered = snapshotWorkOrderedParticipation(ordered, canonical, LOCAL_DOPPLER_MODELS);
@@ -87,7 +88,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
   // Downloads still require explicit approval; only already-cached models/shards are shared.
   let computeEnabled = readBrowserToggle(storage, WEB_SETTINGS.answerRequests);
   let filesEnabled = readBrowserToggle(storage, WEB_SETTINGS.shareModelFiles);
-  let cachedSharing = null, cachedModels = [];
+  let cachedSharing = null, cachedModels = [], startingFileDownload = false, fileEpoch = 0;
   // This session's weight supply (weight-supply-host.js), built per connection over its file exchange; its saved state
   // (IndexedDB) carries the approval and held pieces across reconnects and reloads. Joining never builds an offer.
   let weightSupply = null, weightRecords = null;
@@ -444,9 +445,11 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     } catch (cause) { error = cause.message; }
     notify();
   }
-  const weightSupplyReady = async () => {
+  const weightSupplyReady = async ({ serving = false } = {}) => {
+    if (serving && !filesEnabled) throw new Error('Turn on Share model files first.');
     await connect({ automatic: true });
-    if (!weightSupply) throw new Error('Connect before contributing storage');
+    if (serving && !filesEnabled) throw new Error('Turn on Share model files first.');
+    if (!weightSupply || paused) throw new Error('Connect before contributing storage');
     return weightSupply;
   };
   const generate = async (messages, controls) => {
@@ -554,10 +557,10 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
         getPeerStates: () => transport.getPeerStates?.() || []
       };
     },
-    allowIntroductions(allowed) {
+    allowIntroductions(allowed, { persist = true } = {}) {
       if (closed) throw new Error('Network is closed');
       introductionAssistance = allowed === true;
-      storage?.setItem(WEB_SETTINGS.helpPeersConnect.storageKey, String(introductionAssistance));
+      if (persist) storage?.setItem(WEB_SETTINGS.helpPeersConnect.storageKey, String(introductionAssistance));
       const introductions = consumerTransport?.getIntroductions?.();
       if (introductionAssistance && introductions) for (const peer of consumerTransport.getConnectedPeers()) {
         introductions.announce(peer.id).catch(cause => { error = cause.message; notify(); });
@@ -571,11 +574,28 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     /** The network (room) this swarm joins; remote permissions are bound to it. */
     getNetworkId: () => activeOptions.config.value.mesh.roomId,
     getFileState: () => ({ ...(modelFiles?.getState() || { sharing: false, preparing: false, limits: getFileContributionLimits() }), enabled: filesEnabled }),
-    async shareFiles(model, approved, controls) {
+    async shareFiles(model, approved, controls, { automatic = false } = {}) {
+      const epoch = fileEpoch;
       if (approved !== true) throw new Error('Approve file contribution before sharing');
-      filesEnabled = true; storage?.setItem(PRODUCER_FILES_CHOICE, 'true'); notify();
+      if (controls?.requireSharingEnabled) {
+        if (!filesEnabled || paused || closed) throw new Error('Enable file sharing and Public network before downloading for sharing.');
+        if (!model.identity || controls.modelIdentity !== model.identity) throw new Error('The selected model changed. Review the download again.');
+        if (startingFileDownload) throw new Error('A file transfer is active.');
+        startingFileDownload = true;
+        try {
+          await connect({ automatic: true });
+          if (!filesEnabled || paused || closed || !modelFiles) throw new Error('File sharing is unavailable.');
+          const owner = modelFiles;
+          const current = owner.getState();
+          if (current.sharing && current.mode === 'cached-only') await owner.stop();
+          if (owner !== modelFiles || epoch !== fileEpoch || !filesEnabled || paused || closed) throw new Error('File sharing stopped.');
+          await owner.share(model, approved, controls);
+        } finally { startingFileDownload = false; }
+        return;
+      }
+      if (!automatic) { filesEnabled = true; storage?.setItem(PRODUCER_FILES_CHOICE, 'true'); notify(); }
       await connect({ automatic: true });
-      if (!filesEnabled || paused || closed) return;
+      if (epoch !== fileEpoch || !filesEnabled || paused || closed) return;
       await modelFiles.share(model, approved, controls);
     },
     /** After an approved download: keep what cached-only file sharing needs (the model's piece index). */
@@ -583,13 +603,15 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     /** Read-only: computed only when asked (the Contribute view opening), never on join. */
     recommendWeightSupply: async ({ storageCapBytes, deviceLimits = {} }) => (await weightSupplyReady()).recommend({ storageCapBytes, deviceLimits }),
     /** The owner's approval of a recommended offer under the storage cap the UI passes. */
-    approveWeightSupply: async ({ offerId, storageCapBytes, modelIdentities = [] }) => (await weightSupplyReady()).approve({ offerId, storageCapBytes, modelIdentities }),
+    approveWeightSupply: async ({ offerId, storageCapBytes, modelIdentities = [] }) => (await weightSupplyReady({ serving: true })).approve({ offerId, storageCapBytes, modelIdentities }),
     refreshWeightSupply: async () => (await weightSupplyReady()).refresh(),
     /** Pauses all serving from this device (approved pieces and cached-model files); consuming is untouched. */
     pauseWeightSupply: async () => (await weightSupplyReady()).pause(),
-    resumeWeightSupply: async () => (await weightSupplyReady()).resume(),
-    async stopFiles() {
-      filesEnabled = false; storage?.setItem(PRODUCER_FILES_CHOICE, 'false'); notify();
+    resumeWeightSupply: async () => (await weightSupplyReady({ serving: true })).resume(),
+    async stopFiles({ persist = true } = {}) {
+      fileEpoch++; filesEnabled = false;
+      if (persist) storage?.setItem(PRODUCER_FILES_CHOICE, 'false');
+      notify();
       const results = await Promise.allSettled([weightSupply?.pause(), modelFiles?.stop()]);
       const failure = results.find(result => result.status === 'rejected');
       if (failure) throw failure.reason;
@@ -604,7 +626,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     previewCandidate: transferId => peerOffers.preview(transferId),
     dismissCandidate: transferId => peerOffers.dismiss(transferId),
     createPartitionNetwork: openPartitionNetwork,
-    async share(modelId, approved, adapters = [], { mode = ordered?.stage || canonical ? 'partition' : 'whole-model', cacheOnly = false } = {}) {
+    async share(modelId, approved, adapters = [], { mode = ordered?.stage || canonical ? 'partition' : 'whole-model', cacheOnly = false, requireComputeEnabled = false } = {}) {
       if (!['partition', 'whole-model'].includes(mode)) throw new Error('Unknown contribution mode');
       // An assigned stage or canonical participation owns this device's compute. Ordered participation
       // without a stage only lets this browser request ordered routes; it may still share a whole model.
@@ -616,7 +638,9 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
         if (supplier && contributor?.getState().ready) return;
       }
       if (closed || supplier || stopping || sharingConnection) throw new Error('Stop existing sharing first');
-      computeEnabled = true; storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'true');
+      if (requireComputeEnabled && (!computeEnabled || paused)) throw new Error('Sharing was turned off while this model was being prepared.');
+      if (cacheOnly && !computeEnabled) return;
+      if (!cacheOnly && !requireComputeEnabled) { computeEnabled = true; storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'true'); }
       if (ordered && mode === 'partition' && modelId !== ordered.stage?.modelId) throw new Error('Model differs from assigned ordered stage');
       const base = LOCAL_DOPPLER_MODELS.find(item => item.id === modelId);
       if (!base) throw new Error('Select an available local model');
@@ -681,13 +705,16 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
       });
       await sharingConnection;
     },
-    stop: () => { computeEnabled = false; storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'false'); return stopContribution(); },
+    stop({ preserveChoice = false } = {}) {
+      if (!preserveChoice) { computeEnabled = false; storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'false'); }
+      return stopContribution();
+    },
     async allowCachedFiles(enabled) {
       if (closed) throw new Error('Network is closed');
       if (!enabled) return api.stopFiles();
       const wasOff = !filesEnabled;
       filesEnabled = true; storage?.setItem(PRODUCER_FILES_CHOICE, 'true'); notify();
-      if (wasOff && !paused) weightSupply?.resume();
+      if (wasOff && !paused) weightSupply?.resumeCachedFiles();
       return api.shareCachedModels(cachedModels);
     },
     async allowCachedCompute(enabled) {
@@ -708,8 +735,8 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
       cachedSharing = (async () => {
         await connect({ automatic: true });
         if (closed || paused) return;
-        if (filesEnabled && !modelFiles?.getState().sharing && !modelFiles?.getState().preparing) {
-          try { await api.shareFiles(model, true, { mode: 'cached-only' }); }
+        if (filesEnabled && !startingFileDownload && !modelFiles?.getState().sharing && !modelFiles?.getState().preparing) {
+          try { await api.shareFiles(model, true, { mode: 'cached-only' }, { automatic: true }); }
           catch (cause) { error = cause.message; notify(); }
         }
         if (closed || paused) return;
@@ -719,7 +746,43 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
       })().catch(cause => { error = cause.message; notify(); }).finally(() => { cachedSharing = null; });
       return cachedSharing;
     },
-    async close() { closed = true; await disconnect({ automatic: true }); await cachedSharing; }
+    async close() { closed = true; eventTarget?.removeEventListener?.('storage', syncSettings); await disconnect({ automatic: true }); await cachedSharing; }
   });
+  // A second tab may change an opt-out while this device is serving. Read the owner's
+  // latest value and settle local work without writing the event back to storage.
+  function syncSettings(event) {
+    if (closed) return;
+    const applies = setting => storageEventAffectsKey(storage, event, setting.storageKey);
+    if (![WEB_SETTINGS.publicNetwork, WEB_SETTINGS.helpPeersConnect, WEB_SETTINGS.answerRequests, WEB_SETTINGS.shareModelFiles].some(applies)) return;
+    const run = work => void work.catch(cause => { error = cause.message; notify(); });
+    if (applies(WEB_SETTINGS.publicNetwork)) {
+      const enabled = readBrowserToggle(storage, WEB_SETTINGS.publicNetwork);
+      if (enabled === paused) {
+        paused = !enabled;
+        run(enabled ? connect({ automatic: true }).then(() => api.shareCachedModels(cachedModels)) : disconnect({ automatic: true }));
+      }
+    }
+    if (applies(WEB_SETTINGS.helpPeersConnect)) {
+      const enabled = readBrowserToggle(storage, WEB_SETTINGS.helpPeersConnect);
+      if (introductionAssistance !== enabled) api.allowIntroductions(enabled, { persist: false });
+    }
+    if (applies(WEB_SETTINGS.answerRequests)) {
+      const enabled = readBrowserToggle(storage, WEB_SETTINGS.answerRequests);
+      if (computeEnabled !== enabled) {
+        computeEnabled = enabled;
+        run(enabled ? api.shareCachedModels(cachedModels) : stopContribution());
+      }
+    }
+    if (applies(WEB_SETTINGS.shareModelFiles)) {
+      const enabled = readBrowserToggle(storage, WEB_SETTINGS.shareModelFiles);
+      if (filesEnabled !== enabled) {
+        filesEnabled = enabled;
+        if (enabled && !paused) weightSupply?.resumeCachedFiles();
+        run(enabled ? api.shareCachedModels(cachedModels) : api.stopFiles({ persist: false }));
+      }
+    }
+    notify();
+  }
+  eventTarget?.addEventListener?.('storage', syncSettings);
   return api;
 }

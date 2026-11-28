@@ -34,28 +34,24 @@ export function ContextSection({
       {context && (
         <List gap="sm" data={{ 'data-context-controls': true }}>
           <Toggle
-            title={t.includeContext}
-            status={t.includeContextStatus}
+            title={services.choices.contextEnabled.label}
+            help={services.choices.contextEnabled.help}
             checked={context.enabled}
             disabled={locked}
             onChange={(enabled) => change({ enabled, maxWords: context.maxWords })}
             data={{ 'data-context-enabled': true }}
           />
-          <Stack gap="xs">
-            <Text variant="small">{t.wordCap}</Text>
-            <Text variant="caption" muted>
-              {t.wordCapStatus}
-            </Text>
-          </Stack>
-          <SingleChoice
-            layout="segmented"
-            label={t.wordCap}
-            value={String(context.maxWords)}
-            disabled={locked || !context.enabled}
-            onChange={(value) => change({ enabled: context.enabled, maxWords: Number(value) })}
-            options={services.wordLimits.map((limit) => ({ value: String(limit), title: String(limit), data: { 'data-context-cap': limit } }))}
-            data={{ 'data-context-caps': true }}
-          />
+          <Section title={services.choices.contextWords.label} help={services.choices.contextWords.help}>
+            <SingleChoice
+              layout="segmented"
+              label={services.choices.contextWords.label}
+              value={String(context.maxWords)}
+              disabled={locked || !context.enabled}
+              onChange={(value) => change({ enabled: context.enabled, maxWords: Number(value) })}
+              options={services.wordLimits.map((limit) => ({ value: String(limit), title: String(limit), data: { 'data-context-cap': limit } }))}
+              data={{ 'data-context-caps': true }}
+            />
+          </Section>
           <Stack gap="xs">
             <Text variant="caption" muted data={{ 'data-context-count': true }}>
               {t.contextCount(context.wordCount, context.maxWords)}

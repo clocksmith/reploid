@@ -105,7 +105,6 @@ export type ShareableModel = {
   readonly name: string;
   readonly status: string;
   readonly disabled: boolean;
-  readonly needsSize: boolean;
   readonly label: string;
 };
 
@@ -165,7 +164,6 @@ type State = Record<string, unknown>;
 
 export function projectComputers(state: State, options?: {
   readonly filter?: ComputersFilter | null;
-  readonly sizes?: ReadonlyMap<string, { readonly sizeBytes?: number; readonly error?: string }> | null;
   readonly names?: Readonly<Record<string, string>>;
   readonly selected?: string | null;
 }): ComputersProjection;

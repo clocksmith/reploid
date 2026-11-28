@@ -119,6 +119,8 @@ export function createHostWeightSupply({ identity, connectionId, exchange, inven
       await inventory.pause();
       changed();
     },
+    // Re-enabling cached sharing publishes verified files without restarting the acquisition queue.
+    resumeCachedFiles() { inventory.resume(); changed(); },
     resume() {
       service?.resumeWeightSupply();
       inventory.resume();

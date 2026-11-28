@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { privateRoom } from '../fixtures/current-contribution.js';
+import { confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
 
 /**
  * INTERIM piece-supply acceptance check for weight supply (the "Contribute this computer" weight-supply block).
@@ -139,7 +139,7 @@ async function startPieces(peer, mib) {
   await page.locator('[data-file-download] input, input[data-file-download]').first().fill(String(mib));
   // Peer discovery first: a piece another computer offers is taken from it.
   await page.waitForTimeout(8000);
-  await page.locator('[data-toggle-file-contribution]').click();
+  await confirmFileDownload(page);
 }
 
 /** Waits for the acquisition to end: Sharing, a failure, or the switch back off with no progress line. */

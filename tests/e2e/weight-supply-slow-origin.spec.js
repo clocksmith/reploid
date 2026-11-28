@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { privateRoom } from '../fixtures/current-contribution.js';
+import { confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
 
 /**
  * A slow catalog origin on a first visit: "Download within a limit" (bounded piece acquisition), weight-supply dev
@@ -139,7 +139,7 @@ async function chooseLimit(page) {
 /** Switches file sharing on and waits for Sharing, a failure, or the switch back off. Returns a timeline. */
 async function runToEnd(page, timeout) {
   const started = Date.now(), timeline = [], stale = (await fileStatus(page)).status;
-  await page.locator('[data-toggle-file-contribution]').click();
+  await confirmFileDownload(page);
   let last = null, idle = 0, fresh = false;
   await expect.poll(async () => {
     last = await fileStatus(page);
@@ -181,10 +181,6 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
           expect(report.storedAfterFirst, 'the verified first piece survives the failure').toContain(pieceName(PIECES[0].pieceId));
           // Retry with the origin no longer stalling.
           await peer.page.evaluate(() => { window.__reploidPace = { ...window.__reploidPace, stall: null }; });
-          if (await peer.page.locator('[data-toggle-file-contribution]').getAttribute('aria-checked') === 'true') {
-            await peer.page.locator('[data-toggle-file-contribution]').click();
-            await expect(peer.page.locator('[data-toggle-file-contribution]')).toHaveAttribute('aria-checked', 'false');
-          }
           const before = peer.log.length;
           report.retry = await runToEnd(peer.page, 3 * 60000);
           report.retryRequests = peer.log.slice(before).map(row => row.path + (row.range ? ' ' + row.range : ''));
@@ -195,9 +191,7 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
           for (const piece of PIECES) expect(report.storedAfterRetry).toContain(pieceName(piece.pieceId));
         }
         report.pageErrors = peer.errors;
-        // The Settings switch drops the rejected toggle (`void services.toggleFileSharing(...)`), so the failure the
-        // status line shows also surfaces as an unhandled rejection. Nothing else may.
-        expect(peer.errors.filter(message => kind !== 'stall' || message !== report.first.status)).toEqual([]);
+        expect(peer.errors).toEqual([]);
       } finally {
         console.log(`[slow-origin ${kind} ${viewportName}] ${JSON.stringify(report)}`);
         if (SHOTS) {

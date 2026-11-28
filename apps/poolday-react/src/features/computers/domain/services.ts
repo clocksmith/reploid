@@ -110,7 +110,6 @@ export type ShareableModel = {
   readonly name: string;
   readonly status: string;
   readonly disabled: boolean;
-  readonly needsSize: boolean;
   readonly label: string;
 };
 
@@ -232,6 +231,9 @@ export type ComputersServices = {
   readonly subscribe: (listener: () => void) => () => void;
   /** One view per host notification; the same object until the next one, for a given filter. */
   readonly getView: () => ComputersView;
+  readonly choices: Readonly<Record<'publicNetwork' | 'answerRequests' | 'shareModelFiles' | 'helpPeersConnect' | 'blockedComputer', { readonly label: string; readonly help: string }>> & {
+    readonly computerName: { readonly label: string; readonly help: string; readonly maximumLength: number };
+  };
   readonly setFilter: (filter: ComputersFilter | null) => void;
   /** The selection the composer would send with; each public-network computer is judged against it. */
   readonly setSelectedModel: (selection: string | null) => void;

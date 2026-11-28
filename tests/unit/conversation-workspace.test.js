@@ -137,7 +137,7 @@ describe('Conversation workspace', () => {
     await vi.waitFor(() => expect(send).toHaveBeenCalled());
     expect(send.mock.calls[0]).toHaveLength(3);
     await vi.waitFor(() => expect(composer().draft).toBe(''));
-    c().toggleSearch();
+    expect(composer().search.pressed).toBe(true);
     view.send('With search');
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
     expect(send.mock.calls[1][3]).toEqual({ retrieval: {} });
@@ -478,6 +478,20 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
   });
 
+  it('aborts only the size check started by reviewing a selected model when the workspace closes', async () => {
+    const getModelDownload = vi.fn(() => new Promise(() => {}));
+    open(withoutIssue(session, {getModelDownload}));
+    expect(getModelDownload).not.toHaveBeenCalled();
+    const id = CANONICAL_CHAT_MODELS[1].id;
+    c().startSharing(id);
+    expect(getModelDownload).toHaveBeenCalledTimes(1);
+    const [requestedId, {signal}] = getModelDownload.mock.calls[0];
+    expect(requestedId).toBe(id);
+    expect(signal.aborted).toBe(false);
+    view.dispose(); view = null;
+    expect(signal.aborted).toBe(true);
+  });
+
   it('keeps a model with only pinned metadata discoverable and enables it when a provider or local cache appears', async () => {
     await session.close();
     const model = { ...CANONICAL_CHAT_MODELS[1], source: { files: CANONICAL_CHAT_MODELS[1].source.files } };
@@ -791,7 +805,7 @@ describe('Conversation workspace', () => {
     expect(setSharing).not.toHaveBeenCalled();
     expect(service.calls).toHaveLength(0);
     c().confirmDownload();
-    await vi.waitFor(() => expect(setSharing).toHaveBeenCalledWith(true, CANONICAL_CHAT_MODELS[1].id, true));
+    await vi.waitFor(() => expect(setSharing).toHaveBeenCalledWith(true, CANONICAL_CHAT_MODELS[1].id, true, { cacheOnly: false, requireComputeEnabled: true }));
     expect(composer().draft).toBe('Keep this question');
     expect(service.calls).toHaveLength(0);
   });

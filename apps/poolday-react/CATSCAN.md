@@ -6,7 +6,7 @@ Parent: [Reploid](../../CATSCAN.md)
 Every replo.id screen ([routes](src/features/shell/domain/routes.ts)): the conversation workspace on `/`, `/network` and `/work`, and the specialist pages.
 
 ## Authority
-- Owns the React screens and workspace navigation: conversation and Threads drawer ([chat](src/features/chat)), the end drawer (Conversation details, Computers, Settings) and first-visit, loading and failure states ([app](src/app)).
+- Owns React screens and navigation: Chat and Threads ([chat](src/features/chat)), the conversation details drawer, Computers and Settings pages, and first-visit, loading and failure states ([app](src/app)).
 - Framework-free [host decisions](../poolday/host/decisions/conversation-controller.js) decide; the [host](../poolday/host/CATSCAN.md) and [conversation library](../../packages/reploid/src/chat/CATSCAN.md) own execution, admission and settlement.
 - Components come only from `@reploid/poolday-ui` ([contract](../../docs/poolday-ui-architecture.md)).
 
@@ -21,9 +21,9 @@ Outputs: the [app entry](src/main-app.tsx) (`initPoolHome`, `mountPoolday`) buil
 ## Invariants
 - Layers follow [the architecture rules](../../scripts/poolday-ui-architecture.json); features never import each other.
 - Threads open at the start side, details, Computers or Settings at the end; the address records both, so Back and Forward work. Both stay open only where they fit beside the reading column. Selection never cancels work.
-- Chat opens without capacity; Send enforces readiness and disclosure and never downloads; setup shows size before approval.
+- Chat opens without capacity; Send enforces readiness and disclosure. Downloads show size before approval.
 - Independent threads retain history, permissions and attempts; failures, Stop and unsettled cleanup stay visible.
-- Contribution setup lives in Computers, storage in Settings. Connection defaults on; serving compute and files starts off, per switch.
+- Computers controls participation. Settings manages storage. Discovery and cached contribution default on and respect saved choices. Downloads need approval.
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance

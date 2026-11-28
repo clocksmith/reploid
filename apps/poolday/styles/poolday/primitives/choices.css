@@ -354,3 +354,34 @@
 .pool-home .pool-option-group > .pool-options-label { padding-inline: var(--pool-size-12); }
 .pool-home details.pool-option-group > summary { cursor: pointer; }
 .pool-home .pool-option-empty { display: flex; align-items: center; min-block-size: var(--pool-size-56); margin: 0; padding-inline: var(--pool-size-12); }
+
+.pool-home .pool-setting-label { display: flex; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
+.pool-home .pool-help-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: var(--pool-size-32);
+  min-block-size: var(--pool-size-32);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pool-radius-pill);
+  background: transparent;
+  color: var(--pool-color-muted);
+  cursor: pointer;
+}
+.pool-home .pool-help-trigger:hover, .pool-home .pool-help-trigger:focus-visible { color: var(--pool-color-ink); }
+.pool-home .pool-help-text {
+  box-sizing: border-box;
+  inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-32)));
+  padding: var(--pool-size-12);
+  border: var(--pool-border-thin) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised);
+  font-size: var(--pool-text-sm);
+  line-height: var(--pool-leading-snug);
+}
+@supports (position-area: block-end) {
+  .pool-home .pool-help-text { margin: var(--pool-size-4); position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline; }
+}

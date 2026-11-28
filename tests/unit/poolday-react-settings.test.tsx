@@ -10,7 +10,7 @@ import { ConversationDetailsPanel } from '../../apps/poolday-react/src/features/
 import { createDetailsServices } from '../../apps/poolday-react/src/features/details/infrastructure/hostDetails';
 import { createSettingsServices } from '../../apps/poolday-react/src/features/settings/infrastructure/hostSettings';
 import {
-  changesAwaitingReview, fileSharingRequest, projectCreditAccount, projectFileSharing, projectRoutePreference, projectSignIn, projectWebSearch, remoteAnswersText,
+  WEB_SETTINGS, changesAwaitingReview, projectCreditAccount, projectFileSharing, projectRoutePreference, projectSignIn, projectWebSearch, remoteAnswersText,
 } from '../../apps/poolday/host/decisions/settings.js';
 import { projectConversationDetails } from '../../apps/poolday/host/decisions/conversation-details.js';
 
@@ -27,17 +27,19 @@ function appearanceStore(): AppearancePort & { choice: string } {
 
 function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<SettingsSnapshot> = {}): SettingsServices {
   return {
+    choices: WEB_SETTINGS,
     snapshot: fixed<SettingsSnapshot>({
       defaultFileMode: 'cached-only',
       routePreference: projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'balanced' }),
       storageSummary: 'No downloaded models',
       remoteAnswers: { enabled: false, status: remoteAnswersText({ remoteAnswersEnabled: false }) },
-      fileSharing: (selection) => projectFileSharing({ models: [{ id: 'a', name: 'Model A' }], network: {} }, selection),
+      fileSharing: (selection) => projectFileSharing({ models: [{ id: 'a', name: 'Model A', identity: 'id-a' }], network: {files: {enabled: true}} }, selection),
       ...snapshot,
     }),
     setRoutePreference: vi.fn(),
     setRemoteAnswersEnabled: vi.fn(async () => undefined),
-    toggleFileSharing: vi.fn(async () => undefined),
+    setFileSharing: vi.fn(async () => undefined),
+    downloadFiles: vi.fn(async () => undefined),
     storage: null,
     localData: null,
     creditAccount: Promise.resolve(null),
@@ -54,25 +56,30 @@ const renderPanel = (svc: SettingsServices, appearance = appearanceStore()) =>
 describe('Settings decisions keep the vanilla wording', () => {
   it('says why the answer preference is off and offers Network answers', () => {
     const off = projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'faster' });
-    expect(off.reason).toBe('Network answers are off, so only one computer can answer.');
+    expect(off.reason).toBe('Network answers are off.');
     expect(off.fix?.label).toBe('Network answers');
     expect(off.options.every((option: { disabled: boolean }) => option.disabled)).toBe(true);
     expect(off.options.find((option: { checked: boolean }) => option.checked)?.value).toBe('faster');
     const fixedPage = projectRoutePreference({ remoteAnswersEnabled: true }, {});
-    expect(fixedPage.reason).toBe('This page answers on one computer, so there is nothing to order.');
+    expect(fixedPage.reason).toBe('Answer priority is unavailable on this page.');
   });
 
   it('projects file sharing, fixes its mode while sharing and builds the request', () => {
-    const state = { models: [{ id: 'a', name: 'A', localCached: true }, { id: 'b', name: 'B' }], network: { files: { sharing: true, limits: { storedBytes: 2 ** 31, supplyBytes: 2 ** 32 } } } };
+    const state = { models: [{ id: 'a', name: 'A', localCached: true }, { id: 'b', name: 'B', identity: 'id-b' }], network: { files: { sharing: true, limits: { storedBytes: 2 ** 31, supplyBytes: 2 ** 32 } } } };
     const view = projectFileSharing(state, { modelId: 'b', mode: 'bounded-acquisition', allowance: '64' });
     expect(view.status).toBe('Sharing');
     expect(view.modelId).toBe('b');
     expect(view.modelDisabled).toBe(true);
     expect(view.modes.every((mode: { disabled: boolean }) => mode.disabled)).toBe(true);
     expect(view.limits).toBe('Store up to 2 GiB · Send up to 4 GiB');
-    expect(fileSharingRequest({ network: {} }, { modelId: 'a', mode: 'bounded-acquisition', allowance: '64' }))
-      .toMatchObject({ enable: true, requiresDownloadConfirmation: true, cachedOnly: false, modelId: 'a', controls: { mode: 'bounded-acquisition', downloadBytes: 64 * 1048576 } });
-    expect(fileSharingRequest({ network: { files: { enabled: true } } }, { modelId: 'a', mode: 'cached-only', allowance: null }).enable).toBe(false);
+    expect(view.download).toBeNull();
+    const selection = {modelId: 'b', mode: 'bounded-acquisition', allowance: '64'} as const;
+    const fresh = {...state, network: {files: {enabled: true, sharing: false}}};
+    expect(projectFileSharing(fresh, selection).download).toMatchObject({modelId: 'b', downloadBytes: 64 * 1048576});
+    for (const changes of [{paused: true}, {files: {enabled: false}}]) {
+      expect(projectFileSharing({...fresh, network: {...fresh.network, ...changes}}, selection).download).toBeNull();
+    }
+    expect(projectFileSharing(fresh, {...selection, modelId: 'missing'}).download).toBeNull();
   });
 
   it('counts only the changes that wait for approval', () => {
@@ -110,31 +117,53 @@ describe('Settings drawer', () => {
     expect(advanced.open).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Network answers' }));
     expect((container.querySelector('[data-settings-advanced]') as HTMLDetailsElement).open).toBe(true);
-    await userEvent.click(screen.getByRole('switch', { name: 'Allow network answers' }));
+    await userEvent.click(screen.getByRole('switch', { name: WEB_SETTINGS.networkAnswers.label }));
     expect(svc.setRemoteAnswersEnabled).toHaveBeenCalledWith(true);
   });
 
-  it('holds both acquisition modes for explicit confirmation and leaves cached-only on one switch', async () => {
+  it('shares only cached files on toggle and downloads only the reviewed model and allowance', async () => {
     const svc = services();
     renderPanel(svc);
-    await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
-    expect(svc.toggleFileSharing).toHaveBeenLastCalledWith({ modelId: 'a', mode: 'cached-only', allowance: '' });
-    vi.mocked(svc.toggleFileSharing).mockClear();
+    const sharing = screen.getByRole('switch', {name: 'Share model files'});
     await userEvent.click(screen.getByText('Download options'));
     for (const [label, mode] of [['Download within a limit', 'bounded-acquisition'], ['Download the full model', 'full-model']]) {
-      await userEvent.click(screen.getByRole('radio', { name: label }));
-      const allowance = screen.getByRole('spinbutton', { name: 'Total download allowance (MiB)' });
+      await userEvent.click(screen.getByRole('radio', {name: label}));
+      const allowance = screen.getByRole('spinbutton', {name: WEB_SETTINGS.downloadAllowance.label});
       await userEvent.clear(allowance);
       await userEvent.type(allowance, '64');
-      await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
-      expect(svc.toggleFileSharing).not.toHaveBeenCalled();
-      await userEvent.click(within(screen.getByRole('dialog', { name: label })).getByRole('button', { name: 'Cancel' }));
-      expect(svc.toggleFileSharing).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
-      await userEvent.click(within(screen.getByRole('dialog', { name: label })).getByRole('button', { name: label }));
-      expect(svc.toggleFileSharing).toHaveBeenLastCalledWith({ modelId: 'a', mode, allowance: '64' }, true);
-      vi.mocked(svc.toggleFileSharing).mockClear();
+      await userEvent.click(sharing);
+      expect(svc.setFileSharing).toHaveBeenCalledWith(false);
+      expect(svc.downloadFiles).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
+      const dialog = screen.getByRole('dialog', {name: 'Review download'});
+      expect(dialog.textContent).toContain('Model A');
+      expect(dialog.textContent).toContain('64');
+      await userEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}));
+      expect(svc.downloadFiles).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Download'}));
+      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', name: 'Model A', mode, downloadBytes: 64 * 1048576});
+      vi.mocked(svc.downloadFiles).mockClear();
     }
+  });
+
+  it('rejects a download when its model, allowance or sharing preference changed after review', async () => {
+    const setFileSharing = vi.fn();
+    const state = { models: [{ id: 'model', identity: 'v1' }], network: { files: { enabled: true, acquisitionBudget: {maxBytes: 1048576, reservedBytes: 0} } } };
+    const session = { getState: () => state, setFileSharing, subscribe: () => () => {} };
+    const services = createSettingsServices({host: {chat: session}});
+    const selection = {modelId: 'model', mode: 'bounded-acquisition', allowance: '1'} as const;
+    const approval = projectFileSharing(state, selection).download!;
+    state.models[0].identity = 'v2';
+    await expect(services.downloadFiles(approval)).rejects.toThrow();
+    state.models[0].identity = 'v1';
+    state.network.files.acquisitionBudget.maxBytes *= 2;
+    await expect(services.downloadFiles(approval)).rejects.toThrow();
+    state.network.files.acquisitionBudget.maxBytes = 1048576;
+    state.network.files.enabled = false;
+    await expect(services.downloadFiles(approval)).rejects.toThrow();
+    expect(setFileSharing).not.toHaveBeenCalled();
+    services.dispose();
   });
 
   it('measures stored downloads and removes one only after confirmation', async () => {
@@ -225,7 +254,7 @@ describe('Conversation details', () => {
     expect(container.querySelector('[data-context-count]')?.textContent).toBe('3/16 context words. Replies are not limited by this setting.');
     await userEvent.click(screen.getByRole('button', { name: 'Revoke' }));
     expect(chat.revokeGrant).toHaveBeenCalledWith('t1', 'g1');
-    await userEvent.click(screen.getByRole('switch', { name: 'Include app context' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'App context' }));
     expect(chat.setContextPrompt).toHaveBeenCalledWith('t1', { enabled: false, maxWords: 16 });
     state = { ...state, activeThread: { ...thread, attempts: [...thread.attempts, { id: 'a3', status: 'executing', createdAt: 5000 }] } };
     listeners.forEach((listener) => listener(state));

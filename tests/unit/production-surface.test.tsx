@@ -233,13 +233,13 @@ it('the sole picker shows one shared row per exact model variant, using its read
   view.dispose();
 });
 
-it('loads model sizes without starting work and confirms the exact selected model', async () => {
+it('shows the model roster without fetching files and opens a review for only the selected model', async () => {
   const session = sessionOf({ models: [model, { ...model, id: 'second', name: 'Second' },
     { id: 'remote', name: 'Remote only', networkAvailability: 'ready' }], network: {} },
   { getModelDownload: vi.fn(async (id: string) => ({ sizeBytes: id === 'm' ? 512000000 : 1200000000 })), setSharing: vi.fn() });
   const { onStartSharing } = mount(session);
   await openDevice();
-  await waitFor(() => expect(document.querySelector('[data-production-model="second"]')?.textContent).toContain('1.2 GB'));
+  expect(session.getModelDownload).not.toHaveBeenCalled();
   expect(document.querySelectorAll('[data-production-model]')).toHaveLength(2);
   await userEvent.click(document.querySelector('[data-production-model="second"]') as HTMLElement);
   expect(onStartSharing).toHaveBeenCalledWith('second');

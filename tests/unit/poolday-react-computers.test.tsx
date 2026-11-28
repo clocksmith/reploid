@@ -70,10 +70,10 @@ describe('Computers decisions', () => {
     const device = (network: Record<string, unknown>) => projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peers: [] }, ...network } }).device;
     expect(device({ computeEnabled: true, files: { enabled: true }, localOffers: [] }))
       .toMatchObject({ computeOn: true, filesOn: true, pauseAll: true, offers: 'Nothing' });
-    // Flags that disagree with the records lose: the pane shows what the offers say.
+    // A paused or unavailable offer never clears a standing switch.
     expect(device({ computeEnabled: true, filesEnabled: true, files: { enabled: true }, introductionAssistance: true,
       localOffers: localOffers({ compute: false, files: false }), connectionAssistance: { schema: 'reploid.connection-assistance/1', enabled: false } }))
-      .toMatchObject({ computeOn: false, filesOn: false, introductions: false, pauseAll: false, summary: '· Paused', offers: 'Nothing' });
+      .toMatchObject({ computeOn: true, filesOn: true, introductions: true, pauseAll: true, summary: '· Enabled · not serving', offers: 'Nothing' });
     // Pausing one offer leaves the other standing.
     expect(device({ localOffers: localOffers({ compute: false, files: true }), files: { enabled: true, sharing: false } }))
       .toMatchObject({ computeOn: false, filesOn: true, pauseAll: true });

@@ -215,9 +215,7 @@ describe('host session and conversation view', () => {
     return { session, partitions };
   }
   const grantContributors = async session => {
-    session.setRemoteAnswersEnabled(false);
-    const need = session.remotePermissionNeeded({ model, sharingScope: 'mesh' });
-    await session.grantRemotePermission(need, { wording: remotePermissionWording(need) });
+    session.setRemoteAnswersEnabled(true);
   };
 
   it('binds whole-model search consent to verified identity across transport changes, but refuses a new identity', async () => {
@@ -240,9 +238,7 @@ describe('host session and conversation view', () => {
     const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [single], swarm,
       retrieval: { routes: { [SEARCH_ROUTE]: searchPorts() } } });
     cleanups.push(() => session.close());
-    session.setRemoteAnswersEnabled(false);
-    const need = session.remotePermissionNeeded({ model: single, sharingScope: 'mesh' });
-    await session.grantRemotePermission(need, { wording: remotePermissionWording(need) });
+    session.setRemoteAnswersEnabled(true);
     const thread = session.createThread({ model: single, privacy: openPolicy });
     const allowed = await session.searchPermissionRequest({ model: single });
     expect(verifyPeerIdentity).toHaveBeenCalledWith('connection-before', undefined);
@@ -263,7 +259,7 @@ describe('host session and conversation view', () => {
     const { session, partitions } = open();
     await grantContributors(session);
     const request = await session.searchPermissionRequest({ model, sharingScope: 'mesh' });
-    expect(request).toEqual({ route: SEARCH_ROUTE, searchProvider: 'brave', searchServer: null, wording: wording(), recipients: STAGES });
+    expect(request).toEqual({ route: SEARCH_ROUTE, networkId: session.getState().remoteNetworkId, searchProvider: 'brave', searchServer: null, wording: wording(), recipients: STAGES });
     const thread = session.createThread({ model, privacy: openPolicy });
     expect(() => session.send(thread, QUESTION, [{ name: 'notes.txt', text: 'My private notes' }], { search: request }))
       .toThrow("Search-backed answers don't include files");
@@ -287,7 +283,7 @@ describe('host session and conversation view', () => {
     const generate = partitions.generate;
     let fail = true;
     partitions.generate = async (...args) => { if (fail) { fail = false; throw Error('Fixture generation failed; retry manually'); } return generate(...args); };
-    const search = { available: () => true, state: () => ({ state: 'ready' }), subscribe: listener => { listener(); return () => {}; }, refresh() {} };
+    const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave' }), subscribe: listener => { listener(); return () => {}; }, refresh() {} };
     const view = openConversation(session, { search }); cleanups.push(async () => view.dispose());
     const submit = text => view.send(text);
     expect(view.snapshot().remotePermission).toBeNull();

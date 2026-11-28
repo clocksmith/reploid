@@ -6,7 +6,8 @@
  * rank itself up. Speed is compared only for the model being asked for, since one computer runs different models at
  * different rates. No offer carries a price, so there is no cost preference to choose yet.
  */
-import { WEB_SETTINGS } from '../config/web-settings.js';
+import { storageEventAffectsKey } from '../../../shared/instance.js';
+import { resolveWebSetting, WEB_SETTINGS } from '../config/web-settings.js';
 
 export const ROUTE_PREFERENCES = WEB_SETTINGS.answerPreference.options;
 export const DEFAULT_ROUTE_PREFERENCE = WEB_SETTINGS.answerPreference.defaultValue;
@@ -22,13 +23,22 @@ const WEIGHTS = Object.freeze({
 const MAX_COUNTED_SLOTS = 4;
 const UNKNOWN_SCORE = 0.5;
 
-export const normalizeRoutePreference = value => (KNOWN.has(value) ? value : DEFAULT_ROUTE_PREFERENCE);
+export const normalizeRoutePreference = value => resolveWebSetting('answerPreference', value).requested;
 
-export function createRoutePreference({ storage = globalThis.localStorage } = {}) {
+export function createRoutePreference({ storage = globalThis.localStorage, eventTarget, onChange } = {}) {
   const read = () => { try { return storage?.getItem(STORAGE_KEY) ?? null; } catch { return null; } };
   let current = normalizeRoutePreference(read());
+  const onStorage = event => {
+    if (!storageEventAffectsKey(storage, event, STORAGE_KEY)) return;
+    const next = normalizeRoutePreference(read());
+    if (next === current) return;
+    current = next;
+    onChange?.();
+  };
+  eventTarget?.addEventListener?.('storage', onStorage);
   return {
     get: () => current,
+    close: () => eventTarget?.removeEventListener?.('storage', onStorage),
     set(value) {
       if (!KNOWN.has(value)) throw new Error('Unknown answer preference');
       current = value;

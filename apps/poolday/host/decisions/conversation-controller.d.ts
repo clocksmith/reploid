@@ -47,6 +47,8 @@ export type ComposerView = {
   readonly attachmentsPending: boolean;
   readonly attachmentHelp: boolean;
   readonly attachmentHelpText: string;
+  readonly answerOnLabel: string;
+  readonly searchLabel: string;
   readonly placeholder: string;
   readonly send: { readonly visible: boolean; readonly disabled: boolean; readonly mode: SendMode };
   readonly route: AskRoute;
@@ -276,7 +278,7 @@ export type ConversationController = {
   readonly copyText: (text: string) => Promise<void>;
   readonly copyError: (attemptId: string) => Promise<void>;
   readonly exportConversation: () => string;
-  readonly allowRemote: () => void;
+  readonly allowRemote: (key: string) => void;
   readonly declineRemote: () => void;
   readonly clearError: () => void;
 };

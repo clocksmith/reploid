@@ -35,11 +35,11 @@ const memory = () => { const values = new Map(); return { getItem: key => values
 describe('MCP web search', () => {
   it('enables built-in search without an MCP URL, persists the preference, and never calls the MCP provider', async () => {
     const storage = memory(), server = fakeServer(), webSearch = createWebSearch({ storage, fetch: server.fetch });
-    const search = { available: () => true, state: () => ({ state: 'ready', message: '' }), subscribe: callback => { callback(); return () => {}; } };
+    const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave', message: '' }), subscribe: callback => { callback(); return () => {}; } };
     // The Settings switch, as the React Settings pane drives it (features/settings/infrastructure/hostSettings.ts).
     const port = createSettingsServices({ host: { webSearch, search } }).webSearch;
     const dispose = port.subscribe(() => {});
-    expect(port.getState().disabled).toBe(false); port.setEnabled(!port.getState().enabled);
+    expect(port.getState().disabled).toBe(false); port.setEnabled(!port.getState().enabled, port.getState().recipientKey);
     expect(port.getState().enabled).toBe(true);
     expect(createWebSearch({ storage }).state()).toMatchObject({ enabled: true, url: '' });
     expect(webSearch.enabled()).toBe(false); // This method authorizes only the personal MCP route.
@@ -61,6 +61,19 @@ describe('MCP web search', () => {
     expect(server.calls.map(call => call.method)).toEqual(['initialize', 'notifications/initialized', 'tools/list', 'tools/call']);
     expect(server.calls.slice(1).every(call => call.session === 'session-1' && call.auth === 'Bearer secret')).toBe(true);
     expect(server.calls.at(-1).params).toEqual({ name: 'web_search', arguments: { query: 'How does Doppler run models?', numResults: 5 } });
+  });
+
+  it('rebinds a same-host tool change even when both approvals have the same timestamp', () => {
+    const storage = memory(), search = createWebSearch({ storage, now: () => 1000 });
+    search.configure({ url: 'https://search.example/mcp', tool: 'first' });
+    search.setEnabled(true);
+    const first = search.provider.version;
+    const secondTab = createWebSearch({ storage, now: () => 1000 });
+    expect(secondTab.provider.version).toBe(first);
+    search.configure({ url: 'https://search.example/mcp', tool: 'second' }); search.setEnabled(true);
+    expect(search.provider.version).not.toBe(first);
+    expect(secondTab.provider.version).toBe(search.provider.version);
+    search.close(); secondTab.close();
   });
 
   it('sends nothing while off, and a new server turns it off', async () => {
@@ -110,4 +123,59 @@ it('bounds ordinary JSON, nested tool results and streamed event replies before 
   }), { headers: { 'content-type': 'text/event-stream' } }) });
   await expect(client.listTools()).rejects.toThrow(/byte limit/);
   expect(cancelled).toBe(true);
+});
+
+it('binds the Settings switch to the visible built-in recipient and keeps an opt-in through an outage', () => {
+  const storage = memory(), webSearch = createWebSearch({ storage });
+  let provider = 'brave';
+  let changed;
+  const search = { available: () => !!provider, state: () => ({ provider }), subscribe(callback) { changed = callback; return () => {}; } };
+  const service = createSettingsServices({ host: { webSearch, search } }), port = service.webSearch;
+  const off = port.subscribe(() => {});
+  const previous = port.getState();
+  port.setEnabled(true, previous.recipientKey);
+  expect(port.getState()).toMatchObject({ requested: true, effective: true });
+  provider = ''; changed();
+  expect(port.getState()).toMatchObject({ requested: true, effective: null, fix: 'Add server' });
+  provider = 'contributor-bing'; changed();
+  expect(port.getState()).toMatchObject({ requested: false, effective: false });
+  expect(() => port.setEnabled(true, previous.recipientKey)).toThrow(/recipient/);
+  provider = 'brave'; changed();
+  expect(port.getState()).toMatchObject({ requested: true, effective: true });
+  off(); service.dispose();
+});
+
+it('rechecks same-origin storage before sending and clears old credentials across tabs', async () => {
+  const storage = memory(), server = fakeServer(), events = new EventTarget();
+  const first = createWebSearch({ storage, eventTarget: events, fetch: server.fetch });
+  first.configure({ url: 'https://one.example/mcp', tool: 'web_search', token: 'one' });
+  first.setEnabled(true);
+  const second = createWebSearch({ storage });
+  expect(second.state()).toMatchObject({ requested: true, enabled: false, needsToken: true, hasToken: false });
+  expect(() => second.setEnabled(true)).toThrow(/access token/);
+  second.configure({ token: 'two' });
+  second.setEnabled(true);
+  const notify = [];
+  first.subscribe(state => notify.push(state));
+  events.dispatchEvent(Object.assign(new Event('storage'), { key: WEB_SEARCH_STORAGE_KEY }));
+  expect(notify.at(-1)).toMatchObject({ enabled: false, needsToken: true, hasToken: false });
+  expect(storage.getItem(WEB_SEARCH_STORAGE_KEY)).not.toContain('"two"');
+  second.configure({ tool: 'search_2' });
+  expect(second.enabled()).toBe(false);
+  // No storage event delivery is required to observe a revoked setting at dispatch.
+  await expect(first.provider.search('private', { maxResults: 3 })).rejects.toThrow(/off/);
+  expect(server.calls).toEqual([]);
+  first.close(); second.close();
+});
+
+it('keeps search off for malformed and unbound legacy records and supports a tab without persistence', () => {
+  const storage = memory();
+  for (const saved of [{ url: 'http://outside.example', enabled: true }, { enabled: true }, { url: 'https://mcp.example', enabled: 'true' }]) {
+    storage.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify(saved));
+    expect(createWebSearch({ storage }).state().enabled).toBe(false);
+  }
+  const tab = createWebSearch({ storage: null });
+  tab.configure({ url: 'https://mcp.example', tool: 'search' });
+  tab.setEnabled(true);
+  expect(tab.state()).toMatchObject({ url: 'https://mcp.example', enabled: true });
 });

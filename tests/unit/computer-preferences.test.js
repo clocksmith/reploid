@@ -52,6 +52,23 @@ describe('Local computer preferences', () => {
     await expect(preferences.rename('wire', 'Desk')).rejects.toThrow('Quota');
     expect(preferences.getState()).toMatchObject({ names: {}, error: 'Quota reached' });
   });
+  it('preserves another tab’s block when a pending rename finishes and reports the change to subscribers', async () => {
+    const store = storage(), events = new EventTarget();
+    let identify;
+    const first = createComputerPreferences({ storage: store, storageEvents: events, verifyPeer: () => new Promise(resolve => { identify = resolve; }) });
+    const second = createComputerPreferences({ storage: store, storageEvents: events });
+    const renamed = first.rename('wire-a', 'Desk');
+    await Promise.resolve();
+    const updated = vi.fn();
+    first.subscribe(updated);
+    await second.block('wire-b');
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: 'REPLOID_COMPUTER_PREFERENCES_V1', storageArea: store }));
+    expect(updated.mock.lastCall[0].blocked).toEqual(['wire-b']);
+    identify(key);
+    await renamed;
+    expect(first.getState()).toMatchObject({ names: { [key]: 'Desk' }, blocked: ['wire-b'] });
+    await Promise.all([first.close(), second.close()]);
+  });
   it('does not offer an old measurement after a later check fails', async () => {
     const capture = vi.fn().mockResolvedValueOnce(sample()).mockRejectedValueOnce(new Error('Device lost'));
     const preferences = createComputerPreferences({ storage: storage(), capture });

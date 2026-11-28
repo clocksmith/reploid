@@ -2,18 +2,20 @@
  * Turning it on is the stored, revocable permission to send each question to that server; changing
  * the server turns it off again. When on, a send opts into retrieval (vendor/reploid/retrieval): the
  * server's search tool runs before the model and its results become the numbered sources. */
+import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { parseSearchJson } from '../../../shared/infrastructure/search-response.js';
 import { createMcpClient } from './mcp-client.js';
 import { disclosureOrigin } from '../../../shared/vendor/reploid/retrieval/disclosure-path.js';
 
-import { WEB_SETTINGS } from '../config/web-settings.js';
+import { isSearchUrl, WEB_SETTINGS } from '../config/web-settings.js';
 
 export const WEB_SEARCH_STORAGE_KEY = WEB_SETTINGS.webSearch.storageKey;
 const QUERY_ARGUMENTS = ['query', 'q', 'search', 'search_query', 'searchQuery', 'term', 'text', 'input'];
 const COUNT_ARGUMENTS = ['numResults', 'num_results', 'count', 'max_results', 'maxResults', 'limit', 'n'];
 const EXCERPT_FIELDS = ['text', 'content', 'snippet', 'description', 'summary', 'highlights', 'excerpt', 'body'];
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-const empty = Object.freeze({ enabled: WEB_SETTINGS.webSearch.defaultValue, url: '', token: '', tool: '', enabledAt: null });
+const empty = Object.freeze({ enabled: WEB_SETTINGS.webSearch.defaultValue, url: WEB_SETTINGS.searchServer.defaultValue,
+  token: '', tool: WEB_SETTINGS.searchTool.defaultValue, enabledAt: null, builtInProvider: '', credentialId: '', consentId: '' });
 
 async function sha256(text) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
@@ -82,24 +84,48 @@ function parseTextResults(text) {
     excerpt: clean(text.slice(link.index + link[0].length, links[index + 1]?.index ?? text.length)) || clean(link[1]) }));
 }
 
-export function createWebSearch({ storage = globalThis.localStorage, fetch, now = Date.now } = {}) {
-  // Keep credentials in this instance only. Strip previously persisted credentials on first read.
-  const persist = settings => {
-    const { enabled, url, tool, enabledAt, token } = settings;
-    storage?.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify({ enabled, url, tool, enabledAt, requiresToken: Boolean(token) }));
-  };
-  const read = () => {
-    try {
-      const { token, requiresToken, ...stored } = JSON.parse(storage?.getItem(WEB_SEARCH_STORAGE_KEY) || '{}');
-      const next = { ...empty, ...stored, ...(token || requiresToken ? { enabled: false, enabledAt: null } : {}) };
-      if (token !== undefined) persist(next);
-      return next;
-    } catch { return { ...empty }; }
-  };
-  let settings = read(), client = null, status = { state: 'idle', message: '' };
+export function createWebSearch({ storage = globalThis.localStorage, eventTarget, fetch, now = Date.now } = {}) {
+  let settings = { ...empty }, client = null, status = { state: 'idle', message: '' };
+  let lastStored, closed = false;
   const listeners = new Set();
+  const snapshot = () => ({ ...settings, token: settings.token ? '••••' : '', hasToken: Boolean(settings.token),
+    requested: settings.enabled, enabled: settings.enabled && (!settings.credentialId || !!settings.token),
+    needsToken: !!settings.credentialId && !settings.token, recipient: host(settings.url), status: { ...status } });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
-  const snapshot = () => ({ ...settings, token: settings.token ? '••••' : '', hasToken: Boolean(settings.token), recipient: host(settings.url), status: { ...status } });
+  const persist = () => {
+    if (!storage) return;
+    const { enabled, url, tool, enabledAt, credentialId, builtInProvider, consentId } = settings;
+    const raw = JSON.stringify({ enabled, url, tool, enabledAt, builtInProvider, credentialId, consentId, requiresToken: !!credentialId });
+    try { storage?.setItem(WEB_SEARCH_STORAGE_KEY, raw); lastStored = raw; } catch { /* The choice still applies in this tab. */ }
+  };
+  // Read the current value, including at dispatch: storage events can arrive after a user presses Send.
+  const refresh = () => {
+    if (closed) return;
+    let raw;
+    try { raw = storage?.getItem(WEB_SEARCH_STORAGE_KEY) ?? null; } catch { return; }
+    if (raw === lastStored) return;
+    lastStored = raw;
+    let saved;
+    try { saved = JSON.parse(raw || '{}'); } catch { saved = null; }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+    const url = typeof saved.url === 'string' && isSearchUrl(saved.url) ? saved.url : '';
+    const tool = typeof saved.tool === 'string' ? saved.tool : '';
+    const builtInProvider = !saved.url && typeof saved.builtInProvider === 'string' ? saved.builtInProvider : '';
+    const credentialId = typeof saved.credentialId === 'string' ? saved.credentialId : saved.requiresToken ? 'legacy' : '';
+    const token = credentialId && credentialId === settings.credentialId && url === settings.url ? settings.token : '';
+    settings = { ...empty, url, tool, builtInProvider, credentialId, token, consentId: typeof saved.consentId === 'string' ? saved.consentId : '',
+      enabled: saved.enabled === true && !('token' in saved) && Boolean(url || builtInProvider),
+      enabledAt: Number.isFinite(saved.enabledAt) ? saved.enabledAt : null };
+    client = null;
+    status = { state: 'idle', message: '' };
+    if ('token' in saved) persist(); // Remove credentials saved by earlier versions.
+    notify();
+  };
+  refresh();
+  const onStorage = event => {
+    if (storageEventAffectsKey(storage, event, WEB_SEARCH_STORAGE_KEY)) refresh();
+  };
+  eventTarget?.addEventListener?.('storage', onStorage);
   const connection = () => {
     if (!client || client.url !== settings.url || client.token !== settings.token) {
       client = { url: settings.url, token: settings.token, mcp: createMcpClient({ url: settings.url, token: settings.token, ...(fetch ? { fetch } : {}) }) };
@@ -108,7 +134,7 @@ export function createWebSearch({ storage = globalThis.localStorage, fetch, now 
   };
   const save = next => {
     settings = { ...empty, ...next };
-    try { persist(settings); } catch { /* storage is optional */ }
+    persist();
     notify();
   };
   async function resolveTool(signal, mcp = connection()) {
@@ -120,17 +146,22 @@ export function createWebSearch({ storage = globalThis.localStorage, fetch, now 
   const provider = Object.freeze({
     get id() { return `mcp-web-search:${host(settings.url) || 'unset'}`; },
     // The query leaves this device for the person's own search server.
-    version: '1', supply: 'device',
+    // A queued search can detect reconfiguration even when the server hostname stays the same.
+    get version() { refresh(); return settings.consentId ? `1.${settings.consentId}` : '1'; },
+    supply: 'device',
     describeDisclosure({ operation, id, version }) {
-      assert(operation === 'search' && id === provider.id && version === provider.version && settings.enabled, 'Search recipient changed');
+      refresh();
+      assert(operation === 'search' && id === provider.id && version === provider.version && snapshot().enabled && settings.url, 'Search recipient changed');
       return { schema: 'reploid.auxiliary-path/v1', id, version,
         hops: [{ recipient: disclosureOrigin(settings.url), placement: 'remote', disclosure: 'plaintext' }] };
     },
     async search(query, limits, signal) {
-      assert(settings.enabled && settings.url, 'Web search is off');
+      refresh();
+      assert(snapshot().enabled && settings.url, 'Web search is off');
       const consent = settings, mcp = connection();
       const tool = await resolveTool(signal, mcp);
-      assert(settings === consent && settings.enabled, 'Search settings changed before sending the question');
+      refresh();
+      assert(settings === consent && snapshot().enabled, 'Search settings changed before sending the question');
       const args = { [tool.query]: query, ...(tool.count ? { [tool.count]: limits.maxResults } : {}) };
       const results = parseSearchResults(await mcp.callTool(tool.name, args, signal)).slice(0, limits.maxResults * 2);
       const retrievedAt = now();
@@ -142,30 +173,54 @@ export function createWebSearch({ storage = globalThis.localStorage, fetch, now 
 
   return Object.freeze({
     provider,
-    state: snapshot,
-    enabled: () => settings.enabled && Boolean(settings.url),
+    state() { refresh(); return snapshot(); },
+    enabled() { refresh(); return snapshot().enabled && Boolean(settings.url); },
+    close() {
+      closed = true;
+      eventTarget?.removeEventListener?.('storage', onStorage);
+      listeners.clear();
+      settings = { ...empty };
+      client = null;
+    },
     subscribe(listener) { listeners.add(listener); listener(snapshot()); return () => listeners.delete(listener); },
     /** A new server or credential turns search off: permission names the server it was given for. */
-    configure({ url = settings.url, token, tool = settings.tool } = {}) {
-      const trimmed = url.trim();
-      token ??= trimmed === settings.url ? settings.token : '';
-      assert(!trimmed || /^https:\/\//.test(trimmed) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(trimmed),
-        'Use an https:// MCP server URL (http:// only for localhost)');
-      const changed = trimmed !== settings.url || token !== settings.token;
-      status = changed ? { state: 'idle', message: '' } : status;
-      save({ ...settings, url: trimmed, token, tool: tool.trim(), ...(changed ? { enabled: false, enabledAt: null } : {}) });
+    configure(input = {}) {
+      assert(!closed, 'Search session closed');
+      refresh();
+      const { url = settings.url, token, tool = settings.tool } = input;
+      const trimmed = url.trim(), nextTool = tool.trim(), sameServer = trimmed === settings.url;
+      assert(!trimmed || isSearchUrl(trimmed), 'Use an https:// MCP server URL (http:// only for localhost)');
+      assert(trimmed || !token, 'Enter a server URL before an access token');
+      const nextToken = token ?? (sameServer ? settings.token : '');
+      const newCredential = token !== undefined && (nextToken !== settings.token || (!nextToken && !!settings.credentialId));
+      const credentialId = newCredential ? (nextToken ? crypto.randomUUID() : '') : sameServer ? settings.credentialId : '';
+      const changed = !sameServer || newCredential || nextTool !== settings.tool;
+      if (!changed) return;
+      client = null;
+      status = { state: 'idle', message: '' };
+      save({ ...settings, url: trimmed, token: nextToken, credentialId, tool: nextTool, builtInProvider: '', consentId: '', enabled: false, enabledAt: null });
     },
-    setEnabled(enabled, { serverAvailable = false } = {}) {
-      assert(!enabled || settings.url || serverAvailable, 'Add an MCP server URL first');
-      save({ ...settings, enabled: Boolean(enabled), enabledAt: enabled ? now() : null });
+    setEnabled(enabled, { builtInProvider = '' } = {}) {
+      assert(!closed, 'Search session closed');
+      refresh();
+      assert(!enabled || settings.url || builtInProvider, 'Add an MCP server URL first');
+      assert(!enabled || !snapshot().needsToken, 'Enter the access token for this tab');
+      const recipient = enabled && !settings.url ? builtInProvider : '';
+      if (settings.enabled === Boolean(enabled) && recipient === settings.builtInProvider) return;
+      save({ ...settings, enabled: Boolean(enabled), builtInProvider: recipient, enabledAt: enabled ? now() : null,
+        consentId: enabled ? crypto.randomUUID() : '' });
     },
     /** Connects, lists tools and reports which one search would call. */
     async check(signal) {
+      assert(!closed, 'Search session closed');
+      refresh();
+      const checked = settings;
       status = { state: 'checking', message: `Connecting to ${host(settings.url)}` }; notify();
       try {
         const tool = await resolveTool(signal);
+        if (settings !== checked) return status;
         status = { state: 'ready', message: `Search uses ${tool.name} on ${host(settings.url)}` };
-      } catch (error) { status = { state: 'failed', message: error.message }; }
+      } catch (error) { if (settings !== checked) return status; status = { state: 'failed', message: error.message }; }
       notify();
       return status;
     }

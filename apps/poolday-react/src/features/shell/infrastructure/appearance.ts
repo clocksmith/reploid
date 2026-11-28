@@ -49,12 +49,21 @@ export function createAppearanceStore(storage: Storage | null = safeStorage()): 
     document.documentElement.dataset.reploidTheme = theme;
     store.changed();
   };
+  const onStorage = (event: StorageEvent) => {
+    if ((event.storageArea && event.storageArea !== storage) || (event.key !== KEY && event.key !== null)) return;
+    const next = read();
+    if (next === choice) return;
+    choice = next;
+    publish();
+  };
+  if (storage) window.addEventListener('storage', onStorage);
   document.documentElement.dataset.reploidTheme = theme;
   return {
     choices: options,
     getChoice: () => choice,
     getTheme: () => theme,
     setChoice(next) {
+      if (!CHOICES.has(next)) throw new Error('Unknown appearance');
       choice = next;
       try {
         storage?.setItem(KEY, next);
@@ -64,7 +73,10 @@ export function createAppearanceStore(storage: Storage | null = safeStorage()): 
       publish();
     },
     subscribe: store.subscribe,
-    dispose: store.dispose,
+    dispose() {
+      if (storage) window.removeEventListener('storage', onStorage);
+      store.dispose();
+    },
   };
 }
 

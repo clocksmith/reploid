@@ -239,6 +239,8 @@ export function Drawer({
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('dialog')) return;
+      // Escape dismisses the browser's top-layer help before the containing drawer.
+      if (typeof HTMLElement.prototype.hidePopover === 'function' && document.querySelector('[popover]:popover-open')) return;
       const inside = !!target && section.contains(target);
       const overlay = !!section.parentElement?.querySelector(':scope > .pool-workspace-main[data-covered]');
       const inOtherDrawer = !inside && !!target?.closest('.pool-drawer');
