@@ -52,8 +52,22 @@ test('fresh public route stays on contributors, keeps quiet during interrupted d
     // The catalog's local, verified manifest supplies size without weight downloads.
     await expect(page.locator('[data-download-confirm]')).toBeEnabled();
     await expect(page.locator('[data-download-size]')).toHaveText(/^≈?[\d,.]+ (?:MiB|GiB) download$/);
-    await expect(page.locator('[data-download-confirm]')).toHaveText('Download model');
-    await page.locator('[data-download-cancel]').click();
+    const dialog = page.getByRole('dialog', { name: /Download/ });
+    const compute = dialog.getByRole('checkbox', { name: 'Answer other people’s requests' });
+    const files = dialog.getByRole('checkbox', { name: 'Share cached model files' });
+    const confirm = dialog.locator('[data-download-confirm]');
+    await expect(compute).toBeChecked();
+    await expect(files).toBeChecked();
+    await expect(confirm).toHaveText('Download & share');
+    await compute.uncheck();
+    await expect(confirm).toHaveText('Download and share model files');
+    await files.uncheck();
+    await expect(confirm).toHaveText('Download model');
+    await dialog.locator('[data-download-cancel]').click();
+    await download.click();
+    await expect(compute).toBeChecked();
+    await expect(files).toBeChecked();
+    await dialog.locator('[data-download-cancel]').click();
   } else await expect(message).toContainText(/WebGPU|storage|Web Locks/);
   await page.screenshot({ path: info.outputPath('actual-empty-route.png') });
 });
