@@ -483,7 +483,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
       await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(info.project.use.baseURL).origin,
         quotaSize: executorQuotaMiB * 1024 * 1024 });
       await page.goto(room); await page.locator('[data-chat-workspace]').waitFor();
-      await startCompute(page);
+      await contributeModel(page, model.id);
       await expect(page.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Ready', { timeout: 1800000 });
       expect(observation.loads[0].descriptor.index).toBe(1);
       const pinnedId = await sendNew('Reply with only the word Hello.'); await waitCompleted(pinnedId);
