@@ -596,7 +596,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
             assert(files.length <= policy.maxInventoryFiles && files.reduce((n, f) => n + f.sizeBytes, 0) <= policy.maxStoredBytes,
               'Full-model seeding exceeds storage allowance');
             let needed = 0;
-            for (const file of files) { signal.throwIfAborted(); if (!await cached(file)) needed += file.sizeBytes; }
+            for (const file of files) { signal.throwIfAborted(); if (!await cached(file)) needed += missingBytes(file); }
             const remaining = await acquisitionBudget.reserve(0);
             assert(needed <= remaining.maxBytes - remaining.reservedBytes, 'Full-model seeding requires a sufficient cumulative download allowance');
             for (const file of files) {

@@ -102,7 +102,8 @@ try {
     // The first remote request asks once for the contributor permission; Allow sends it.
     await new Promise((resolve, reject) => {
       const started = Date.now(), poll = () => {
-        if (controller.getSnapshot().remotePermission) { controller.allowRemote(); resolve(); }
+        const approval = controller.getSnapshot().remotePermission;
+        if (approval) { controller.allowRemote(approval.key); resolve(); }
         else if (Date.now() - started > 5000) reject(Error('permission timeout')); else setTimeout(poll, 10);
       };
       poll();

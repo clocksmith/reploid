@@ -29,7 +29,7 @@ export type RoutePreferenceView = {
 
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
-export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
+export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly downloadKey: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
 export type FileSharingView = {
   readonly enabled: boolean;
   readonly toggleDisabled: boolean;
@@ -45,6 +45,8 @@ export type FileSharingView = {
   readonly download: FileDownload | null;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
+  readonly allowanceMax: number;
+  readonly suggestedAllowance: number | null;
   readonly limits: string;
 };
 
@@ -130,8 +132,8 @@ export type WebSearchView = {
 
 export type WebSearchPort = Store<WebSearchView> & {
   readonly setEnabled: (enabled: boolean, recipient: string) => void;
-  readonly configure: (settings: { readonly url: string; readonly tool: string; readonly token?: string }) => void;
-  readonly check: () => void;
+  readonly configure: (settings: { readonly url: string; readonly tool: string; readonly token?: string }, recipient: string) => void;
+  readonly check: (recipient: string) => void;
 };
 
 /** A route outside the workspace: Changes, Examples and Experiments. */

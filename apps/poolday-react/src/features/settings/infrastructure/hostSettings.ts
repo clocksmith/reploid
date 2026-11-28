@@ -149,18 +149,25 @@ function webSearchPort(opened: Opened, webSearch: WebSearch, search: SearchStatu
     project: () => settings.projectWebSearch(webSearch.state(), search),
   });
   opened.add(projected);
+  const reviewRecipient = (expected: string) => {
+    const current = settings.projectWebSearch(webSearch.state(), search);
+    if (expected !== current.recipientKey) throw new Error('The search service changed. Review the new recipient.');
+    return current;
+  };
   return {
     getState: projected.getSnapshot,
     subscribe: projected.subscribe,
     setEnabled(enabled, recipient) {
-      const current = settings.projectWebSearch(webSearch.state(), search);
-      if (enabled && recipient !== current.recipientKey) throw new Error('The search service changed. Review the new recipient.');
-      webSearch.setEnabled(enabled, { builtInProvider: current.builtInProvider });
+      webSearch.setEnabled(enabled, { builtInProvider: enabled ? reviewRecipient(recipient).builtInProvider : '' });
     },
-    configure: ({ url, tool, token }) => {
+    configure: ({ url, tool, token }, recipient) => {
+      reviewRecipient(recipient);
       webSearch.configure({ url, tool, ...(token === undefined ? {} : { token }) });
     },
-    check: () => void webSearch.check(),
+    check(recipient) {
+      reviewRecipient(recipient);
+      void webSearch.check();
+    },
   };
 }
 
@@ -248,10 +255,10 @@ export function createSettingsServices(product: { readonly host: object; readonl
       if (!session?.setFileSharing) throw new Error('File downloads are unavailable.');
       const selection = { modelId: approval.modelId, mode: approval.mode, allowance: String(approval.downloadBytes / 1048576) };
       const current = settings.projectFileSharing(session.getState(), selection);
-      if (!current.download || current.download.modelId !== approval.modelId || current.download.modelIdentity !== approval.modelIdentity
+      if (!current.download || current.download.downloadKey !== approval.downloadKey
         || current.download.downloadBytes !== approval.downloadBytes) throw new Error(current.downloadIssue || 'The download changed. Review it again.');
       await session.setFileSharing(true, approval.modelId, true, { mode: approval.mode, downloadBytes: approval.downloadBytes,
-        modelIdentity: approval.modelIdentity, requireSharingEnabled: true });
+        modelIdentity: approval.modelIdentity, downloadKey: approval.downloadKey, requireSharingEnabled: true });
     },
     storage,
     localData,

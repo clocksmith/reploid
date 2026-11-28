@@ -73,7 +73,7 @@ const choices = {
   },
   threadPrivacy: {
     label: 'Who can read it?', help: 'Applies to future messages in this conversation.',
-    location: 'chat.answer-on', owner: 'chat-session', scope: 'conversation', type: 'execution-policy', defaultValue: null
+    location: 'chat.privacy', owner: 'chat-session', scope: 'conversation', type: 'execution-policy', defaultValue: null
   },
   contextEnabled: {
     label: 'App context', help: 'Include Reploid context with future messages in this conversation.',

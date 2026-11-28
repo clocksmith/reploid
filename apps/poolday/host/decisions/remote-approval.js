@@ -12,7 +12,7 @@ export const pendingApproval = thread => thread?.attempts?.find(item => item.sta
 export function remotePermissionView(thread) {
   const pending = pendingApproval(thread);
   return pending ? {
-    key: `${pending.id}:${pending.approval.id}`,
+    key: JSON.stringify([thread.id, pending.id, pending.approval.id]),
     title: 'Send to another computer?', what: remotePermissionText(pending.approval.permissionNeed).what,
     recipient: [...new Set(pending.approval.privacyBinding?.route.hops.map(hop => hop.recipient))].join(', ') || pending.approval.recipientIdentity || 'another computer'
   } : null;
@@ -28,9 +28,9 @@ export function createRemoteApproval({ session, thread, act }) {
       const wording = { id: 'reploid.remote-answer-once', version: '1', text: [shown.title, shown.what, shown.recipient, 'Allow once'].join('\n') };
       void act(() => session.approveRemoteOnce(current.id, pending.id, pending.approval.id, wording));
     },
-    decline() {
+    decline(key) {
       const current = thread(), pending = pendingApproval(current);
-      if (pending) void act(() => session.approve(current.id, pending.id, pending.approval.id, false));
+      if (pending && key === remotePermissionView(current).key) void act(() => session.approve(current.id, pending.id, pending.approval.id, false));
     }
   };
 }

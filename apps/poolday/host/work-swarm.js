@@ -32,6 +32,7 @@ import partitionPolicy from '../config/partition-policy.json' with { type: 'json
 import { createContributionHistory } from './contribution-history.js';
 import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';
+import { modelDownloadKey } from './decisions/model-state.js';
 import { readBrowserToggle, WEB_SETTINGS } from '../config/web-settings.js';
 
 const PRODUCER_COMPUTE_CHOICE = WEB_SETTINGS.answerRequests.storageKey, PRODUCER_FILES_CHOICE = WEB_SETTINGS.shareModelFiles.storageKey;
@@ -579,7 +580,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       if (approved !== true) throw new Error('Approve file contribution before sharing');
       if (controls?.requireSharingEnabled) {
         if (!filesEnabled || paused || closed) throw new Error('Enable file sharing and Public network before downloading for sharing.');
-        if (!model.identity || controls.modelIdentity !== model.identity) throw new Error('The selected model changed. Review the download again.');
+        if (!model.identity || controls.modelIdentity !== model.identity || controls.downloadKey !== modelDownloadKey(model)) throw new Error('The selected model changed. Review the download again.');
         if (startingFileDownload) throw new Error('A file transfer is active.');
         startingFileDownload = true;
         try {
@@ -675,7 +676,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           execution = createWorkResidentProvider({ model, service, generation: profile.generation,
             onComplete: completion => contributionHistory.record(completion),
             resolveSource: (selected, controls) => files.prepareSource(selected, { ...controls, cacheOnly }),
-            resolveAdapter: createWorkAdapterResolver({ models: [base], acquire: files.acquireAdapter }),
+            resolveAdapter: createWorkAdapterResolver({ models: [base], acquire: (artifact, controls) => files.acquireAdapter(artifact, { ...controls, cacheOnly }) }),
             maxOutcomeCharacters: profile.maxOutcomeCharacters, onChange(state) {
               if (contributor !== execution || version !== generation) return;
               contribution = state;

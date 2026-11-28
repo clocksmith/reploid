@@ -648,6 +648,17 @@ it('dispatches nothing when the selection changes between Send and a ready route
   expect(f.view.composer().draft).toBe('Held, then the selection changes');
 });
 
+it('preserves an unqueued draft when its network changes while the new thread is committing', async () => {
+  const f = fixture();
+  f.publish({ ...observed, remoteNetworkId: 'home', models: [SMALL, served(MEDIUM)] });
+  const create = f.api.createThread;
+  f.api.createThread = async options => { const id = create(options); f.publish({ remoteNetworkId: 'away' }); return id; };
+  f.view.send('Only on the home network');
+  await vi.waitFor(() => expect(f.view.composer().error).toContain('destination changed'));
+  expect(f.sent).toEqual([]);
+  expect(f.view.composer().draft).toBe('Only on the home network');
+});
+
 it('holds a pin to its exact artifact: a model of the same name and id with other weights never answers it', async () => {
   const f = fixture({ storage: memory(pickOf(MEDIUM)) });
   f.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });

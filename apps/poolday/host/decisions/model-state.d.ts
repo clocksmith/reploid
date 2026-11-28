@@ -2,6 +2,8 @@
 export type ModelAvailability = 'ready' | 'busy' | 'cached' | 'loading' | 'preparing' | 'unavailable';
 type ModelLike = {
   readonly id?: string;
+  readonly identity?: string;
+  readonly adapters?: ReadonlyArray<{ readonly identity?: string }>;
   readonly selectionId?: string;
   readonly partition?: unknown;
   readonly fleet?: unknown;
@@ -12,6 +14,7 @@ type ModelLike = {
 };
 
 export function modelKey(model: ModelLike | null | undefined): string | undefined;
+export function modelDownloadKey(model: ModelLike): string;
 export const SERVING_STATUSES: ReadonlyArray<'ready' | 'busy'>;
 export const USABLE_STATUSES: ReadonlyArray<'ready' | 'busy' | 'cached'>;
 export const PREPARING_STATUSES: ReadonlyArray<'loading' | 'preparing'>;

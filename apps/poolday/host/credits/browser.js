@@ -171,8 +171,9 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
       const limit = resolveWebSetting('spendingLimit', Number(text)).requested;
       if (text && limit === null) { set({ message: 'Enter a positive whole number of credits.' }); return readLimit(); }
       try {
-        if (limit === null) storage.removeItem(LIMIT_KEY);
-        else storage.setItem(LIMIT_KEY, String(limit));
+        // A named instance must shadow a cap inherited from the legacy browser record.
+        if (limit === null && !storage.prefix) storage.removeItem(LIMIT_KEY);
+        else storage.setItem(LIMIT_KEY, limit === null ? '' : String(limit));
       } catch {
         set({ message: 'Could not save the credit limit in this browser.' });
         return readLimit();

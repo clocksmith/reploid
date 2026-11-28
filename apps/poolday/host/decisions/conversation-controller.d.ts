@@ -279,7 +279,7 @@ export type ConversationController = {
   readonly copyError: (attemptId: string) => Promise<void>;
   readonly exportConversation: () => string;
   readonly allowRemote: (key: string) => void;
-  readonly declineRemote: () => void;
+  readonly declineRemote: (key: string) => void;
   readonly clearError: () => void;
 };
 

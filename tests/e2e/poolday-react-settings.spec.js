@@ -62,7 +62,7 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
     await expect(pane).toBeVisible();
     await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     // Storage is measured when Settings opens.
-    await expect(pane.locator('[data-storage-status]')).toHaveText('No model downloads stored. Choose a model in Answer on to download one.');
+    await expect(pane.locator('[data-storage-status]')).toHaveText('No downloaded models.');
     // Settings mirrors the contribution switch from Computers.
     await expect(pane.locator('[data-toggle-file-contribution]')).toBeVisible();
     expect(await outsidePage(pane)).toEqual([]);
@@ -104,7 +104,7 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
 test('Settings lists measured downloads from the installed storage API and removes one after confirmation', async ({ page, baseURL }) => {
   await open(page, baseURL, 'settings');
   const pane = page.locator('[data-inspector-pane="settings"]');
-  await expect(pane.locator('[data-storage-status]')).toHaveText('No model downloads stored. Choose a model in Answer on to download one.');
+  await expect(pane.locator('[data-storage-status]')).toHaveText('No downloaded models.');
   // This isolated browser context holds only tiny test files under a catalog model's directory, never model weights.
   const model = await page.evaluate(async () => {
     const { LOCAL_DOPPLER_MODELS } = await import('/config/doppler-local-models.js');
@@ -119,14 +119,14 @@ test('Settings lists measured downloads from the installed storage API and remov
   await pane.locator('[data-storage-refresh]').click();
   const row = pane.locator(`[data-stored-model="${model.id}"]`);
   await expect(row).toContainText(model.name);
-  await expect(pane.locator('[data-storage-status]')).toHaveText('Measured stored files, including partial downloads. Shared files may count toward more than one model.');
+  await expect(pane.locator('[data-storage-status]')).toHaveText('1 stored model');
   await row.getByRole('button', { name: 'Remove' }).click();
   const dialog = page.locator('dialog[open][data-storage-dialog]');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-storage-remove-name]')).toHaveText(model.name);
   await dialog.getByRole('button', { name: 'Remove download' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(pane.locator('[data-storage-status]')).toHaveText('No model downloads stored. Choose a model in Answer on to download one.');
+  await expect(pane.locator('[data-storage-status]')).toHaveText('No downloaded models.');
   const removed = await page.evaluate(async id => {
     const models = await (await navigator.storage.getDirectory()).getDirectoryHandle('models');
     try { await models.getDirectoryHandle(id); return false; } catch (error) { return error.name === 'NotFoundError'; }
@@ -197,16 +197,36 @@ test('file-sharing download choices require explicit confirmation from Settings'
   const sharing = page.getByRole('switch', { name: 'Share model files' });
   await expect(sharing).not.toBeChecked();
   await page.getByText('Download options', { exact: true }).click();
+  const modelButton = page.locator('[data-choose-download-model]');
+  const review = page.locator('[data-review-file-download]');
+  await expect(modelButton).toBeHidden();
   await page.getByRole('radio', { name: 'Download within a limit' }).check();
+  await expect(review).toBeDisabled();
+  await modelButton.focus();
+  await page.keyboard.press('Enter');
+  const picker = page.getByRole('dialog', { name: 'Choose model' });
+  const first = picker.getByRole('radio').first();
+  await first.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  await expect(modelButton).toBeFocused();
+  await expect(modelButton).toHaveAccessibleName('Choose model');
+  await page.keyboard.press('Enter');
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(modelButton).toBeFocused();
+  await expect(modelButton).toHaveAccessibleName(/^Change model,/);
   await sharing.click();
   await expect(sharing).toBeChecked();
   await expect(page.locator('[data-review-file-download]')).toBeEnabled();
-  await page.locator('[data-review-file-download]').click();
+  await review.focus();
+  await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Review download' });
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE'))).toBe('true');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+  await expect(review).toBeFocused();
   await expect(sharing).toBeChecked();
 });
 

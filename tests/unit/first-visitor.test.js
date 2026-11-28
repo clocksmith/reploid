@@ -247,7 +247,7 @@ it('cancels an explicitly confirmed download while preserving the unsent draft',
   expect(f.view.composer().optionalAction).toBe('download-local');
   f.c.downloadLocal(); await vi.waitFor(() => expect(f.view.snapshot().download?.ready).toBe(true));
   expect(f.api.downloadLocalModel).not.toHaveBeenCalled(); f.c.confirmDownload();
-  await vi.waitFor(() => expect(f.api.downloadLocalModel).toHaveBeenCalledWith(model.id, true));
+  await vi.waitFor(() => expect(f.api.downloadLocalModel).toHaveBeenCalledWith(model.id, true, expect.objectContaining({sizeBytes: expect.any(Number)})));
   f.publish({ acquisition: { phase: 'downloading', modelId: model.id, progress: { message: 'Downloading model files.', receivedBytes: 1, totalBytes: 2 } } });
   expect(f.view.composer().nextAction).toBe('cancel-download');
   f.c.cancelDownload(); expect(f.api.cancelModelDownload).toHaveBeenCalledOnce();
@@ -272,7 +272,7 @@ it('offers local download only as an optional recovery after no usable peers, th
   expect(f.view.snapshot().download.size).toBe('123 MB download');
   f.c.confirmDownload(); f.c.confirmDownload();
   await vi.waitFor(() => expect(f.api.downloadLocalModel).toHaveBeenCalledOnce());
-  expect(f.api.downloadLocalModel).toHaveBeenCalledWith(CANONICAL_CHAT_MODELS[0].id, true);
+  expect(f.api.downloadLocalModel).toHaveBeenCalledWith(CANONICAL_CHAT_MODELS[0].id, true, expect.objectContaining({sizeBytes: expect.any(Number)}));
 });
 it('does not let a perpetually preparing unusable peer hide the local fallback', () => {
   const f = fixture(); f.publish({ ...observedDiscovery, models: [{ ...f.state().models[0], availability: 'loading' }] });

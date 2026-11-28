@@ -97,3 +97,13 @@ it('does not send the question to another computer after a refusal', async () =>
   expect(f.session.getState().activeThread.attempts).toHaveLength(1);
   await f.session.close();
 });
+
+it('requires a fresh Send after the thread audience or execution location changes', async () => {
+  const f = fixture(() => 'drop');
+  expect((await f.session.send(f.threadId, 'Original question')).status).toBe('failed');
+  const attempt = f.session.getState().activeThread.attempts[0];
+  f.session.setExecutionPrivacy(f.threadId, createExecutionPolicy());
+  expect(() => f.session.retry(f.threadId, attempt.id)).toThrow('Conversation privacy or computer changed');
+  expect(f.disclosed).toHaveLength(1);
+  await f.session.close();
+});

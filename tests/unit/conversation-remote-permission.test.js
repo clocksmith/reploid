@@ -110,7 +110,7 @@ describe('Contributor execution without permission popups', () => {
     again.submit('Ask again');
     await vi.waitFor(() => expect(again.permission()).not.toBeNull());
     expect(second.partitions.disclosed).toHaveLength(1);
-    again.controller.declineRemote();
+    again.controller.declineRemote(again.permission().key);
     await vi.waitFor(() => expect(lastAttempt(second.session).status).toBe('cancelled'));
     again.toggle();
     await vi.waitFor(() => expect(second.session.getState().remoteAnswersEnabled).toBe(true));
@@ -133,6 +133,64 @@ describe('Contributor execution without permission popups', () => {
     room = 'home';
     expect(second.session.getState().remoteAnswersEnabled).toBe(false);
     expect(first.session.getState().remoteAnswersEnabled).toBe(false);
+  });
+
+  it('holds the network from Send through the first verified peer preview', async () => {
+    let room = 'before';
+    const partitions = orderedRoute();
+    const generate = partitions.generate.bind(partitions);
+    partitions.generate = (...args) => { room = 'after'; return generate(...args); };
+    const { session } = openSession({ partitions, swarm: { getState: () => ({}), getNetworkId: () => room } });
+    const thread = session.createThread({ model, privacy: OPEN_POLICY });
+    const outcome = await session.send(thread, 'Only on my original network');
+    expect(partitions.disclosed).toEqual([]);
+    expect(outcome.status).toBe('failed');
+    expect(session.getState().remotePermissions.map(grant => grant.networkId)).not.toContain('after');
+  });
+
+  it('rechecks the network after saving permission and before releasing the prompt', async () => {
+    let room = 'first';
+    const disk = memory();
+    const storage = { ...disk, setItem(key, value) {
+      disk.setItem(key, value);
+      if (key === 'reploid.chat-workspace:v1' && JSON.parse(value).threads[0]?.attempts.at(-1)?.authorization) room = 'next';
+    } };
+    const { session, partitions } = openSession({ storage, swarm: { getState: () => ({}), getNetworkId: () => room } });
+    const thread = session.createThread({ model, privacy: OPEN_POLICY });
+    expect((await session.send(thread, 'Initial network only')).status).toBe('failed');
+    expect(partitions.disclosed).toEqual([]);
+  });
+
+  it('keeps a reviewed send pending when standing permission turns on before the peer is ready', async () => {
+    const partitions = orderedRoute();
+    const generate = partitions.generate.bind(partitions);
+    const { session } = openSession({ partitions });
+    partitions.generate = (...args) => { session.setRemoteAnswersEnabled(true); return generate(...args); };
+    session.setRemoteAnswersEnabled(false);
+    const thread = session.createThread({ model, privacy: OPEN_POLICY });
+    const answer = session.send(thread, 'Ask before sending', [], { askBeforeRemote: true });
+    await vi.waitFor(() => expect(lastAttempt(session)?.status).toBe('approval'));
+    const { id, approval } = lastAttempt(session);
+    const wording = remotePermissionWording(approval.permissionNeed);
+    await session.grantRemotePermission(approval.permissionNeed, { wording });
+    expect(partitions.disclosed).toEqual([]);
+    expect(lastAttempt(session)?.status).toBe('approval');
+    await session.approveRemoteOnce(thread, id, approval.id, { id: 'reploid.remote-answer-once', version: '1', text: 'Allow once' });
+    expect(await answer).toMatchObject({ status: 'completed', authorization: { kind: 'once' } });
+  });
+
+  it('cannot release a pending one-time preview after its expiry', async () => {
+    let stamp = Date.now();
+    const { session, partitions } = openSession({ now: () => stamp });
+    session.setRemoteAnswersEnabled(false);
+    const thread = session.createThread({ model, privacy: OPEN_POLICY });
+    const answer = session.send(thread, 'Wait for me', [], { askBeforeRemote: true });
+    await vi.waitFor(() => expect(lastAttempt(session)?.status).toBe('approval'));
+    const { id, approval } = lastAttempt(session);
+    stamp = approval.expiresAt;
+    await session.approveRemoteOnce(thread, id, approval.id, { id: 'reploid.remote-answer-once', version: '1', text: 'Allow once' });
+    expect((await answer).status).toBe('failed');
+    expect(partitions.disclosed).toEqual([]);
   });
 
   it('rejects a displayed one-time approval after a network switch', async () => {
@@ -211,7 +269,7 @@ describe('Contributor execution without permission popups', () => {
     view.submit('Next question');
     await vi.waitFor(() => expect(view.permission()).not.toBeNull());
     expect(partitions.disclosed).toHaveLength(1);
-    view.controller.declineRemote();
+    view.controller.declineRemote(view.permission().key);
   });
 
   it('host callers also fail immediately when off instead of waiting for a hidden dialog', () => {

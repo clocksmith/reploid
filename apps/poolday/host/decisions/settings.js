@@ -8,7 +8,7 @@ import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '
 import { webSearchDisclosure, knownBuiltInSearchProvider } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
 import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
-import { modelKey, servingStatus } from './model-state.js';
+import { modelDownloadKey, modelKey } from './model-state.js';
 
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
 export const DEFAULT_FILE_SHARING_MODE = WEB_SETTINGS.filesToShare.defaultValue;
@@ -47,50 +47,57 @@ export function fileSharingStatus(network = {}) {
 
 export function projectFileSharing(state, selection = {}) {
   const network = state.network || {}, catalogModels = (state.models || []).filter(model => !model.partition);
-  const prepared = catalogModels.find(model => model.id === state.defaultModel?.id && servingStatus(state.defaultModel?.availability));
-  const modelId = selection.modelId ?? (modelKey(prepared || catalogModels[0]) || WEB_SETTINGS.downloadModel.defaultValue);
   const sharingFiles = !!(network.files?.sharing || network.files?.preparing || network.files?.stopping);
   const enabled = network.files?.enabled ?? sharingFiles;
   const downloading = !!(network.files?.preparing || network.files?.stopping || (network.files?.sharing && network.files.mode !== 'cached-only'));
   const stored = (state.models || []).filter(model => model.localCached).length;
-  const mode = selection.mode || WEB_SETTINGS.filesToShare.defaultValue;
+  const mode = resolveWebSetting('filesToShare', (downloading && network.files?.mode) || selection.mode).requested;
+  const activeModel = downloading && network.files?.model;
+  const modelId = (activeModel && modelKey(catalogModels.find(row => row.id === activeModel.id && row.name === activeModel.name)))
+    || (activeModel ? modelKey(activeModel) : selection.modelId) || WEB_SETTINGS.downloadModel.defaultValue;
+  const availableModels = catalogModels.filter(row => row.identity);
+  const model = availableModels.find(row => modelKey(row) === modelId);
   const fileLimits = network.files?.limits;
-  let limits = fileLimits ? `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}` : '';
-  if (mode === 'full-model') {
-    const seeding = network.files?.seedingBytes?.[modelId];
-    limits += Number.isSafeInteger(seeding)
-      ? ` · Full-model seeding downloads and keeps ${gib(seeding)} on this device and needs an allowance of at least ${Math.ceil(seeding / 1048576).toLocaleString()} MiB`
-      : ' · The full-model size is checked against your allowance when seeding starts';
-  }
   const budget = network.files?.acquisitionBudget;
-  if (budget) limits += ` · Download allowance used ${gib(budget.reservedBytes)} of ${gib(budget.maxBytes)}`;
+  const allowanceMax = fileLimits?.maxDownloadBytes ? fileLimits.maxDownloadBytes / 1048576 : WEB_SETTINGS.downloadAllowance.maximum;
   const allowance = budget ? String(budget.maxBytes / 1048576)
     : selection.allowance ?? String(fileLimits?.downloadBytes ? fileLimits.downloadBytes / 1048576 : WEB_SETTINGS.downloadAllowance.defaultValue);
   const downloadBytes = Number(allowance) * 1048576;
-  const model = catalogModels.find(row => modelKey(row) === modelId);
+  const seeding = mode === 'full-model' && model ? network.files?.seedingBytes?.[modelId] : null;
+  const fullMiB = Number.isSafeInteger(seeding) ? Math.ceil(seeding / 1048576) : null;
+  const overStorage = fullMiB !== null && Number.isFinite(fileLimits?.storedBytes) && seeding > fileLimits.storedBytes;
+  const suggestedAllowance = fullMiB !== null && !overStorage && !budget && !downloading && fullMiB <= allowanceMax && fullMiB > Number(allowance) ? fullMiB : null;
+  const limits = [
+    fileLimits && `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}`,
+    fullMiB !== null && `Full model: ${fullMiB.toLocaleString()} MiB. Cached files are reused.`,
+    budget && `Download allowance used: ${gib(budget.reservedBytes)} of ${gib(budget.maxBytes)}`
+  ].filter(Boolean).join(' · ');
   const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this device.'
     : downloading ? 'A file transfer is active.'
     : !enabled ? 'Turn on Share model files to download for sharing.'
     : network.paused ? 'Turn on Public network in Computers to download for sharing.'
-    : !model?.identity ? 'Choose an available model.'
-    : !Number.isSafeInteger(downloadBytes) || downloadBytes <= 0 || !Number.isSafeInteger(Number(allowance)) || downloadBytes > (fileLimits?.maxDownloadBytes ?? WEB_SETTINGS.downloadAllowance.maximum * 1048576)
-      ? 'Enter a download allowance within the device limit.' : '';
+    : !availableModels.length ? 'No models are available to download.'
+    : modelId && !model ? 'This model is unavailable. Choose another model.'
+    : !model ? 'Choose a model to download.'
+    : overStorage ? 'This model exceeds the storage limit. Choose another model or download within a limit.'
+    : !Number.isSafeInteger(downloadBytes) || downloadBytes <= 0 || !Number.isSafeInteger(Number(allowance)) || Number(allowance) > allowanceMax
+      ? `Enter a whole number from 1 to ${allowanceMax.toLocaleString()} MiB.` : '';
   return {
     enabled,
     toggleDisabled: !!network.files?.stopping || !!state.zeroRequesterWeights && !enabled,
     status: state.zeroRequesterWeights ? 'Model files are unavailable on this device.' : fileSharingStatus(network),
     progress: network.files?.progress?.message || '',
-    models: catalogModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
+    models: availableModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
     modelId,
     modelDisabled: downloading,
     modes: fileModeChoices({ storedModels: stored, sharing: downloading, value: mode }),
     mode,
     allowanceShown: fileModeAllowsDownload(mode),
     downloadIssue,
-    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, name: model.name || model.id, mode, downloadBytes } : null,
+    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, downloadKey: modelDownloadKey(model), name: model.name || model.id, mode, downloadBytes } : null,
     allowance,
     allowanceDisabled: downloading || !!budget,
-    allowanceMax: fileLimits?.maxDownloadBytes ? fileLimits.maxDownloadBytes / 1048576 : null,
+    allowanceMax, suggestedAllowance,
     limits,
     paused: !!network.paused
   };
@@ -111,12 +118,12 @@ export function projectWebSearch(state, search) {
   const provider = search?.available() ? knownBuiltInSearchProvider(search.state().provider) : '';
   const availability = webSearchAvailability({ url: state.url, builtInAvailable: Boolean(provider) });
   const requested = state.url || !provider || provider === state.builtInProvider ? (state.requested ?? state.enabled) : false;
-  const reason = state.needsToken ? 'Enter the access token for this tab.' : availability.reason;
+  const reason = state.storageUnavailable ? 'Browser storage is unavailable.' : state.needsToken ? 'Enter the access token for this tab.' : availability.reason;
   const resolved = resolveWebSetting('webSearch', requested, { available: !reason, reason });
   return {
     requested: resolved.requested, effective: resolved.effective, enabled: resolved.effective === true,
     disabled: resolved.effective === null && !resolved.requested, reason,
-    recipientKey: state.url || provider, builtInProvider: provider,
+    recipientKey: state.url ? JSON.stringify([state.url, state.tool || '', state.credentialId || '']) : provider, builtInProvider: provider,
     credentialId: state.credentialId ?? '',
     fix: state.needsToken ? 'Add token' : availability.fix?.label ?? null,
     disclosure: webSearchDisclosure({ ...state, enabled: resolved.effective === true }, search),

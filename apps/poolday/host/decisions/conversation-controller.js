@@ -303,6 +303,7 @@ export function createConversationController(session, {
   const unlistedPick = (record, models = []) => {
     const sameBuild = record.identity ? models.find(model => model.identity === record.identity) : null;
     return { id: record.selectionId, selectionId: record.selectionId, identity: record.identity,
+      adapters: (record.adapterIdentities || []).map(identity => ({ identity })),
       name: record.name || sameBuild?.name || record.selectionId, unlisted: true };
   };
   const applyRememberedChoice = state => {
@@ -827,7 +828,7 @@ export function createConversationController(session, {
       const refusal = intents.claim(intent.intentId, { model, threadId: state.selectedId ?? null });
       if (refusal) { send = IDLE; notify(); return; }
     }
-    const location = intent ? 'network' : effectiveLocation(state);
+    const location = intent ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
     const searched = searching(), searchTarget = searched ? searchDestination() : null;
     if (searched && files.length) { error("Search-backed answers don't include files. Remove the files or turn off search for this answer."); return; }
     send = SUBMITTING;
@@ -839,7 +840,7 @@ export function createConversationController(session, {
         const personalSearch = searched && webSearch?.enabled() && !!webSearch.state().url;
         const allowed = searched && !personalSearch ? await prepareSearch(target.model, target.permissions?.sharingScope, searchRouteNow(), location, content) : null;
         if (searched && (searchTarget !== searchDestination() || !searching() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
-        const created = state.selectedId || session.createThread({ model, sharingScope, executionLocation: location, privacy: explicitPrivacy(state), contextPrompt: contextPrompt || undefined });
+        const created = state.selectedId || session.createThread({ model, sharingScope, executionLocation: location, privacy: reviewedPrivacy, contextPrompt: contextPrompt || undefined });
         const threadId = typeof created?.then === 'function' ? await created : created;
         if (selectedId === threadId) {
           const current = composerRevision === revision ? { text: original, files: attachments } : drafts.get(origin);
@@ -859,6 +860,13 @@ export function createConversationController(session, {
           }
         }
         if (searched && (searchTarget !== searchDestination() || !searching() || state.remoteNetworkId !== sessionState.remoteNetworkId)) throw new Error('Search destination changed. Review it before sending.');
+        const committed = sessionState.threads?.find(item => item.id === threadId);
+        if (disposed || selectedId != null && selectedId !== threadId
+          || location !== 'local' && (state.remoteNetworkId !== sessionState.remoteNetworkId || state.remoteAnswersEnabled !== sessionState.remoteAnswersEnabled)
+          || committed?.model && modelIdentity(committed.model) !== modelIdentity(model)
+          || committed?.privacy && JSON.stringify(committed.privacy) !== JSON.stringify(reviewedPrivacy)) {
+          throw new Error('Answer destination changed. Review it before sending.');
+        }
         const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: allowed }] : personalSearch ? [{ retrieval: {} }]
           : state.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
         answerSearch = null;
@@ -1199,7 +1207,8 @@ export function createConversationController(session, {
       void act(async () => {
         const current = thread();
         const failed = current.attempts.find(item => item.id === attemptId);
-        if (!session.searchRetryNeedsPermission?.(failed)) return session.retry(current.id, attemptId);
+        if (!session.searchRetryNeedsPermission?.(failed)) return session.retry(current.id, attemptId,
+          ...(sessionState.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
         const allowed = await prepareSearch(current.model, failed.request?.permissions?.sharingScope ?? current.permissions?.sharingScope,
           failed.request?.retrieval?.route, failed.request?.permissions?.executionLocation ?? 'auto', failed.request?.retrieval?.query || '');
         const previous = failed.searchPermission;

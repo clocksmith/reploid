@@ -25,7 +25,7 @@ import { createChatDrafts } from './chat-drafts.js';
 import { createChatContext } from './chat-context.js';
 import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
-import { modelKey } from './decisions/model-state.js';
+import { modelDownloadKey, modelKey } from './decisions/model-state.js';
 import { createSendIntentStore } from './send-intents.js';
 
 /** The thread's requirements with the route its model and execution location stand for. */
@@ -138,7 +138,6 @@ export function createChatSession({
   const adapterEvidence = createAdapterEvidence({ models, fetchImpl: fetchEvidence, onChange: () => notifyAll() });
   let cachedModels = [], failedLocalModel = null;
   const downloadSizes = new Map();
-  const downloadKey = model => JSON.stringify([modelKey(model), model.identity, ...(model.adapters || []).map(adapter => adapter.identity)]);
   let fitRegistry;
   const isCached = model => !zeroRequesterWeights && failedLocalModel !== model.id && !model.partition && !model.adapters?.length
     && cachedModels.some(item => item.id === model.id && item.identity === model.identity);
@@ -181,8 +180,8 @@ export function createChatSession({
   const acquisition = createModelAcquisition({ onChange: () => notifyAll() });
   const acquireApprovedModel = model => {
     assert(!zeroRequesterWeights, ZERO_WEIGHT_NOTICE);
-    assert(downloadSizes.has(downloadKey(model)), 'Check the model download size first');
-    return acquisition.start(model, true, downloadSizes.get(downloadKey(model))).then(async cached => {
+    assert(downloadSizes.has(modelDownloadKey(model)), 'Check the model download size first');
+    return acquisition.start(model, true, downloadSizes.get(modelDownloadKey(model))).then(async cached => {
       if (!closed) { failedLocalModel = null; cachedModels = [...cachedModels.filter(item => item.id !== cached.id), cached]; notifyAll(); }
       // Part of the same approved download; a failure here leaves the model usable and file sharing explains itself.
       await swarm?.retainModelMetadata?.(model).catch(() => {});
@@ -258,7 +257,7 @@ export function createChatSession({
     participantId,
     requesterIdentity,
     // Every remote disclosure needs a stored permission that covers it; see remote-permission.js.
-    remotePermissions: () => remoteAccess.enabled() ? remotePermissions : [],
+    remotePermissions: () => remoteAccess.enabled() ? remotePermissions : null,
     prepareRemotePermission(need) {
       if (!remoteAccess.enabled()) return;
       if (!remotePermissions.some(permission => remotePermissionCovers(permission, need))) {
@@ -480,12 +479,13 @@ export function createChatSession({
     assert('sha256:' + hash === model.identity, 'Model manifest identity mismatch');
     const manifest = JSON.parse(new TextDecoder().decode(bytes));
     assert(manifest.modelId === model.id && Array.isArray(manifest.shards), 'Model manifest is incomplete');
-    const sizeBytes = manifest.shards.reduce((total, shard) => total + shard.size, 0)
-      + model.source.files.reduce((total, item) => total + item.sizeBytes, 0)
-      + (model.adapters || []).reduce((total, adapter) => total + adapter.artifact.sizeBytes, 0);
+    const sizes = [...manifest.shards.map(shard => shard.size), ...model.source.files.map(file => file.sizeBytes),
+      ...(model.adapters || []).map(adapter => adapter.artifact?.sizeBytes)];
+    assert(sizes.every(size => Number.isSafeInteger(size) && size >= 0), 'Model download size is unavailable');
+    const sizeBytes = sizes.reduce((total, size) => total + size, 0);
     assert(Number.isSafeInteger(sizeBytes) && sizeBytes > 0, 'Model download size is unavailable');
-    downloadSizes.set(downloadKey(model), sizeBytes);
-    return { id: model.id, name: model.name, sizeBytes, identity: model.identity };
+    downloadSizes.set(modelDownloadKey(model), sizeBytes);
+    return { id: modelKey(model), name: model.name, sizeBytes, identity: model.identity, downloadKey: modelDownloadKey(model) };
   }
   return Object.freeze({
     getState: getSessionState,
@@ -519,11 +519,13 @@ export function createChatSession({
       try { await execution.prepareLocal(model); } finally { notifyAll(); }
     },
     unloadLocalModel() { assertOpen(); return execution.unloadLocal(); },
-    downloadLocalModel(modelId, approved) {
+    downloadLocalModel(modelId, approved, review) {
       assertOpen();
-      const model = models.find(item => item.id === modelId && !item.partition && !item.adapters?.length);
+      const model = models.find(item => modelKey(item) === modelId && !item.partition && !item.adapters?.length);
       assert(model?.source, 'Choose a catalog model');
       assert(approved === true, 'Approve the model download first');
+      if (review) assert(review.downloadKey === modelDownloadKey(model) && review.sizeBytes === downloadSizes.get(review.downloadKey), 'The download changed. Review it again.');
+      if (isCached(model)) return Promise.resolve({id: model.id, identity: model.identity});
       return acquireApprovedModel(model);
     },
     cancelModelDownload: () => acquisition.cancel(),
@@ -537,7 +539,7 @@ export function createChatSession({
       signal?.throwIfAborted();
       const entry = registry?.models?.find(row => row.modelId === model.id);
       const catalogFile = model.source?.files.find(item => item.role === 'model-manifest');
-      let sizeBytes = downloadSizes.get(downloadKey(model)) ?? (model.adapters?.length ? null : entry?.sizeBytes) ?? null;
+      let sizeBytes = downloadSizes.get(modelDownloadKey(model)) ?? (model.adapters?.length ? null : entry?.sizeBytes) ?? null;
       if (sizeBytes === null && catalogFile?.url?.startsWith('/config/model-manifests/')) {
         const info = await getModelDownload(modelKey(model), { signal });
         sizeBytes = info.sizeBytes;
@@ -694,10 +696,15 @@ export function createChatSession({
         workspace.cancel(tid);
       }
     },
-    retry(threadId, attemptId, { search = null } = {}) {
+    retry(threadId, attemptId, { search = null, askBeforeRemote = false } = {}) {
       assertOpen();
-      const attempt = workspace.view().threads.find(thread => thread.id === threadId)?.attempts.find(item => item.id === attemptId);
-      allowConfiguredRemote(threadId);
+      const thread = workspace.view().threads.find(item => item.id === threadId);
+      const attempt = thread?.attempts.find(item => item.id === attemptId);
+      if (attempt) assert(JSON.stringify(attempt.request.privacy) === JSON.stringify(thread.privacy)
+        && attempt.request.permissions?.executionLocation === thread.permissions.executionLocation
+        && attempt.request.permissions?.sharingScope === thread.permissions.sharingScope,
+      'Conversation privacy or computer changed. Send a new message.');
+      allowConfiguredRemote(threadId, askBeforeRemote === true && !attempt?.request.retrieval);
       return workspace.retry(threadId, attemptId, search ? { retrievalQuery: search.query ?? null,
         searchPermission: searchGrant(threadId, search.query ?? attempt?.request?.retrieval?.query ?? '',
         search, attempt?.request?.retrieval?.route ?? SEARCH_ROUTE) } : undefined);
@@ -854,7 +861,7 @@ export function createChatSession({
       assert(!enabled || !zeroRequesterWeights, ZERO_WEIGHT_NOTICE);
       try { await swarm.allowCachedCompute(enabled); } finally { notifyAll(); }
     },
-    async setSharing(enabled, selectionId, approved, { cacheOnly = false, requireComputeEnabled = false } = {}) {
+    async setSharing(enabled, selectionId, approved, { cacheOnly = false, requireComputeEnabled = false, review } = {}) {
       assertOpen();
       assert(swarm, 'Contribution is unavailable');
       // Contributing stores and runs a model here, a partition or an adapter model included.
@@ -864,15 +871,23 @@ export function createChatSession({
           assert(approved === true, 'Approve public prompt execution before sharing');
           const model = getCatalogModels().find(item => modelKey(item) === selectionId);
           assert(model, 'Select a catalog model before contributing');
+          if (review) assert(review.downloadKey === modelDownloadKey(model) && (cacheOnly || review.sizeBytes === downloadSizes.get(review.downloadKey)), 'The download changed. Review it again.');
+          const sharingAllowed = () => {
+            const network = swarm.getState?.();
+            if (requireComputeEnabled && (!network?.computeEnabled || network.paused)) throw new Error('Sharing was turned off while this model was being prepared.');
+            return network;
+          };
+          sharingAllowed();
           if (!model.partition && !model.adapters?.length && !isCached(model)) {
             assert(!cacheOnly, 'The cached model changed. Review the download again.');
             await acquireApprovedModel(model);
           }
           assertOpen();
-          const network = swarm.getState?.();
-          if (requireComputeEnabled && (!network?.computeEnabled || network.paused)) throw new Error('Sharing was turned off while this model was being prepared.');
+          const network = sharingAllowed();
           if (network?.contribution?.modelId && network.contribution.modelId !== model.id) await swarm.stop({ preserveChoice: true });
-          await swarm.share(model.id, true, model.adapters || [], { mode: model.partition ? 'partition' : 'whole-model', ...(cacheOnly ? { cacheOnly } : {}), ...(requireComputeEnabled ? { requireComputeEnabled } : {}) });
+          const reuseBytes = cacheOnly || (review && !model.partition && !model.adapters?.length);
+          await swarm.share(model.id, true, model.adapters || [], { mode: model.partition ? 'partition' : 'whole-model',
+            ...(reuseBytes ? { cacheOnly: true } : {}), ...(requireComputeEnabled ? { requireComputeEnabled } : {}) });
         } else await swarm.stop();
       } finally { notifyAll(); }
     },

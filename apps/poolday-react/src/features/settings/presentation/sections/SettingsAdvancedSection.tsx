@@ -60,10 +60,12 @@ function SearchConfiguration({ view, port, choices }: { readonly view: WebSearch
       {credentialConfigured && !removeToken && url === view.url && <Button variant="quiet" label={t.withoutToken} onPress={() => { setToken(''); setRemoveToken(true); }} />}
       <Field label={choices.searchTool.label} help={choices.searchTool.help} placeholder={t.toolPlaceholder} value={tool} onChange={setTool} autoComplete="off" data={{ 'data-web-search-tool': true }} />
       <Row justify="end">
-        <Button variant="quiet" label={t.checkServer} disabled={changed || !view.url} onPress={port.check} data={{ 'data-web-search-check': true }} />
+        <Button variant="quiet" label={t.checkServer} disabled={changed || !view.url} onPress={() => {
+          try { setIssue(''); port.check(view.recipientKey); } catch (cause) { setIssue(message(cause)); }
+        }} data={{ 'data-web-search-check': true }} />
         <Button label={t.save} disabled={!changed} onPress={() => {
           try {
-            port.configure({ url, tool, ...(removeToken || token ? { token } : {}) });
+            port.configure({ url, tool, ...(removeToken || token ? { token } : {}) }, view.recipientKey);
             setToken('');
             setRemoveToken(false);
             setIssue('');

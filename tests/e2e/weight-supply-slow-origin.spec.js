@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
+import { chooseDownloadModel, confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
 
 /**
  * A slow catalog origin on a first visit: "Download within a limit" (bounded piece acquisition), weight-supply dev
@@ -131,8 +131,8 @@ async function chooseLimit(page) {
   await openPane(page, 'settings');
   const options = page.locator('[data-model-sharing-limits]');
   if (!await options.evaluate(node => node.open)) await options.locator(':scope > summary').click();
-  await page.locator(`[data-contribution-model="${MODEL}"] input, [data-contribution-model="${MODEL}"]`).first().click();
   await page.locator('input[data-file-mode="bounded-acquisition"]').check();
+  await chooseDownloadModel(page, MODEL);
   await page.locator('[data-file-download] input, input[data-file-download]').first().fill(String(ALLOWANCE_MIB));
 }
 

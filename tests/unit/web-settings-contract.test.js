@@ -4,6 +4,7 @@ import { createRemoteAccessPreference } from '../../apps/poolday/host/chat-remot
 import { createChatContext } from '../../apps/poolday/host/chat-context.js';
 import { createRoutePreference, ROUTE_PREFERENCES } from '../../apps/poolday/host/route-preference.js';
 import { projectFileSharing, projectWebSearch } from '../../apps/poolday/host/decisions/settings.js';
+import { createScopedReploidStorage } from '../../shared/instance.js';
 import { createEarningAccount } from '../../apps/poolday/host/credits/browser.js';
 
 describe('web settings contract', () => {
@@ -56,6 +57,18 @@ describe('web settings contract', () => {
     first.setSpendingLimit('');
     expect(second.chargeCeiling().maximum).toBe(0);
     stop();
+  });
+
+  it('keeps a cleared inherited credit cap cleared after a named instance reloads', () => {
+    const key = WEB_SETTINGS.spendingLimit.storageKey;
+    const records = new Map([[key, '8']]);
+    const raw = { getItem: k => records.get(k) ?? null, setItem: (k, v) => records.set(k, v), removeItem: k => records.delete(k) };
+    const open = name => createEarningAccount({ storage: createScopedReploidStorage(raw, name), signIn: {}, service: { topUps: [] } });
+    const first = open('first');
+    expect(first.chargeCeiling().maximum).toBe(8);
+    first.setSpendingLimit('');
+    expect(open('first').chargeCeiling().maximum).toBe(0);
+    expect(open('second').chargeCeiling().maximum).toBe(8);
   });
 
   it('feeds the live decision modules without overwriting existing permissions', () => {

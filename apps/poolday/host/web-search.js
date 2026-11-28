@@ -86,24 +86,31 @@ function parseTextResults(text) {
 
 export function createWebSearch({ storage = globalThis.localStorage, eventTarget, fetch, now = Date.now } = {}) {
   let settings = { ...empty }, client = null, status = { state: 'idle', message: '' };
-  let lastStored, closed = false;
+  let lastStored, closed = false, readFailed = false, writeFailed = false;
   const listeners = new Set();
   const snapshot = () => ({ ...settings, token: settings.token ? '••••' : '', hasToken: Boolean(settings.token),
-    requested: settings.enabled, enabled: settings.enabled && (!settings.credentialId || !!settings.token),
+    storageUnavailable: readFailed, requested: settings.enabled, enabled: !readFailed && settings.enabled && (!settings.credentialId || !!settings.token),
     needsToken: !!settings.credentialId && !settings.token, recipient: host(settings.url), status: { ...status } });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
   const persist = () => {
     if (!storage) return;
     const { enabled, url, tool, enabledAt, credentialId, builtInProvider, consentId } = settings;
     const raw = JSON.stringify({ enabled, url, tool, enabledAt, builtInProvider, credentialId, consentId, requiresToken: !!credentialId });
-    try { storage?.setItem(WEB_SEARCH_STORAGE_KEY, raw); lastStored = raw; } catch { /* The choice still applies in this tab. */ }
+    storage.setItem(WEB_SEARCH_STORAGE_KEY, raw);
+    lastStored = raw;
+    writeFailed = false;
   };
   // Read the current value, including at dispatch: storage events can arrive after a user presses Send.
   const refresh = () => {
     if (closed) return;
     let raw;
-    try { raw = storage?.getItem(WEB_SEARCH_STORAGE_KEY) ?? null; } catch { return; }
-    if (raw === lastStored) return;
+    try { raw = storage?.getItem(WEB_SEARCH_STORAGE_KEY) ?? null; } catch {
+      if (!readFailed) { readFailed = true; notify(); }
+      return;
+    }
+    const recovered = readFailed;
+    readFailed = false;
+    if (raw === lastStored) { if (recovered) notify(); return; }
     lastStored = raw;
     let saved;
     try { saved = JSON.parse(raw || '{}'); } catch { saved = null; }
@@ -111,16 +118,29 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     const url = typeof saved.url === 'string' && isSearchUrl(saved.url) ? saved.url : '';
     const tool = typeof saved.tool === 'string' ? saved.tool : '';
     const builtInProvider = !saved.url && typeof saved.builtInProvider === 'string' ? saved.builtInProvider : '';
-    const credentialId = typeof saved.credentialId === 'string' ? saved.credentialId : saved.requiresToken ? 'legacy' : '';
+    const credentialId = typeof saved.credentialId === 'string' ? saved.credentialId : (saved.requiresToken || saved.token) ? 'legacy' : '';
     const token = credentialId && credentialId === settings.credentialId && url === settings.url ? settings.token : '';
     settings = { ...empty, url, tool, builtInProvider, credentialId, token, consentId: typeof saved.consentId === 'string' ? saved.consentId : '',
       enabled: saved.enabled === true && !('token' in saved) && Boolean(url || builtInProvider),
       enabledAt: Number.isFinite(saved.enabledAt) ? saved.enabledAt : null };
     client = null;
     status = { state: 'idle', message: '' };
-    if ('token' in saved) persist(); // Remove credentials saved by earlier versions.
+    if ('token' in saved) {
+      try { persist(); } catch { status = { state: 'failed', message: 'Could not remove the old saved credential. Clear site storage.' }; }
+    }
     notify();
   };
+  // Named profiles can inherit the original record. Remove its secret at the actual storage key.
+  if (storage?.prefix && storage.raw) {
+    try {
+      const old = JSON.parse(storage.raw.getItem(WEB_SEARCH_STORAGE_KEY) || 'null');
+      if (old && Object.hasOwn(old, 'token')) {
+        old.requiresToken = Boolean(old.token || old.requiresToken);
+        delete old.token;
+        storage.raw.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify({ ...old, enabled: false, consentId: '', enabledAt: null }));
+      }
+    } catch { /* refresh also checks the effective record and rejects unverifiable consent. */ }
+  }
   refresh();
   const onStorage = event => {
     if (storageEventAffectsKey(storage, event, WEB_SEARCH_STORAGE_KEY)) refresh();
@@ -133,8 +153,16 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     return client.mcp;
   };
   const save = next => {
+    const previous = settings;
     settings = { ...empty, ...next };
-    persist();
+    try { persist(); } catch {
+      writeFailed = true;
+      settings = { ...previous, enabled: false, enabledAt: null, consentId: '' };
+      status = { state: 'failed', message: 'Search is off in this tab. Could not save the change in this browser.' };
+      notify();
+      throw new Error(status.message);
+    }
+    if (status.state === 'failed') status = { state: 'idle', message: '' };
     notify();
   };
   async function resolveTool(signal, mcp = connection()) {
@@ -203,10 +231,11 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     setEnabled(enabled, { builtInProvider = '' } = {}) {
       assert(!closed, 'Search session closed');
       refresh();
+      assert(!enabled || !readFailed, 'Browser storage is unavailable.');
       assert(!enabled || settings.url || builtInProvider, 'Add an MCP server URL first');
       assert(!enabled || !snapshot().needsToken, 'Enter the access token for this tab');
       const recipient = enabled && !settings.url ? builtInProvider : '';
-      if (settings.enabled === Boolean(enabled) && recipient === settings.builtInProvider) return;
+      if (!writeFailed && settings.enabled === Boolean(enabled) && recipient === settings.builtInProvider) return;
       save({ ...settings, enabled: Boolean(enabled), builtInProvider: recipient, enabledAt: enabled ? now() : null,
         consentId: enabled ? crypto.randomUUID() : '' });
     },

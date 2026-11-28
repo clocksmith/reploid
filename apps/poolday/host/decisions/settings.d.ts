@@ -22,7 +22,7 @@ export type RoutePreferenceView = {
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export const DEFAULT_FILE_SHARING_MODE: FileMode;
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
-export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
+export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly downloadKey: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number };
 export type FileSharingView = {
   readonly enabled: boolean;
   readonly toggleDisabled: boolean;
@@ -38,6 +38,8 @@ export type FileSharingView = {
   readonly download: FileDownload | null;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
+  readonly allowanceMax: number;
+  readonly suggestedAllowance: number | null;
   readonly limits: string;
 };
 
@@ -57,7 +59,7 @@ export type WebSearchView = {
   readonly tokenPlaceholder: string;
   readonly status: string;
 };
-export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
+export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly storageUnavailable?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
 export type SearchStatus = { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
 
 export type CreditAccountView = {

@@ -8,7 +8,7 @@
 import { hasBrowserModelOrigin, modelVariantLabel } from '../../ui/components/model-select.js';
 import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js';
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
-import { modelKey } from './model-state.js';
+import { modelDownloadKey, modelKey } from './model-state.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
@@ -32,6 +32,9 @@ function titleOf(chosen, mode) {
   if (!chosen) return mode === 'local' ? 'Download model' : 'Start sharing';
   return mode === 'local' ? `Download ${chosen.name || chosen.id}` : chosen.name || chosen.id;
 }
+const reviewable = (model, mode) => !!model && !model.partition
+  && (hasBrowserModelOrigin(model) || mode === 'contribute' && (model.localReady || model.localCached))
+  && (mode !== 'local' || !model.adapters?.length);
 const sharingOf = (compute, files) => [...(compute ? ['compute'] : []), ...(files ? ['files'] : [])];
 
 /**
@@ -44,15 +47,25 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
   const check = async () => {
     if (!download) return;
     downloadRequest?.abort(); const request = downloadRequest = new AbortController();
-    download = { ...download, cached: false, size: 'Checking download size…', ready: false, retry: false, info: null };
+    const { modelId, mode, sharingValues } = download;
+    const model = getState().models?.find(row => modelKey(row) === modelId && reviewable(row, mode));
+    const cached = !!model && (model.localCached === true || mode === 'contribute' && model.localReady === true);
+    download = { ...download, title: titleOf(model, mode), cached, size: cached ? 'Downloaded' : 'Checking download size…',
+      ready: cached, retry: false, fit: '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
+      confirm: confirmLabel(mode, sharingValues, cached), explanation: downloadExplanation(mode, sharingValues, cached) };
     notify();
+    if (cached) return;
     try {
-      if (!download.modelId) throw new Error('No model is available to download.');
+      if (!modelId) throw new Error('No model is available to download.');
+      if (!model) throw new Error('The selected model is unavailable.');
+      const downloadKey = modelDownloadKey(model);
       const info = await session.getModelDownload(download.modelId, { signal: request.signal });
       if (request.signal.aborted || disposed() || !download) return;
-      const sessionState = getState();
-      const model = sessionState.models?.find(row => modelKey(row) === info.id) || sessionState.models?.find(row => modelKey(row) === download.modelId);
-      download = { ...download, info, size: Math.ceil(info.sizeBytes / 1e6) + ' MB download', ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
+      if (!Number.isSafeInteger(info?.sizeBytes) || info.sizeBytes <= 0) throw new Error('Download size unavailable.');
+      const current = getState().models?.find(row => modelKey(row) === download.modelId);
+      if (!current || modelDownloadKey(current) !== downloadKey || info.downloadKey && info.downloadKey !== downloadKey
+        || info.id && info.id !== download.modelId || info.identity && info.identity !== model.identity) throw new Error('The download changed. Check its size again.');
+      download = { ...download, info: { ...info, downloadKey }, size: Math.ceil(info.sizeBytes / 1e6) + ' MB download', ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
       notify();
       if (model && session.getLocalModelFit) session.getLocalModelFit(model, { signal: request.signal }).then(fit => {
         if (!request.signal.aborted && !disposed() && download) { download = { ...download, fit: localFitText(model, fit, { sizeBytes: info.sizeBytes }) }; notify(); }
@@ -68,27 +81,19 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     open(modelId, review = null, mode = 'local') {
       downloadReview = review;
       const state = getState();
-      const models = (state.models || []).filter(model => !model.partition
-        && (hasBrowserModelOrigin(model) || mode !== 'local' && (model.localReady || model.localCached))
-        && (mode !== 'local' || !model.adapters?.length));
+      const models = (state.models || []).filter(model => reviewable(model, mode));
       const chosen = models.find(model => modelKey(model) === modelId) || null;
       const network = state.network || {};
       const compute = mode === 'contribute' || computeOn(network), filesShared = filesOn(network);
-      const cached = mode !== 'local' && !!chosen && !!(chosen.localCached || chosen.localReady);
       const sharingValues = sharingOf(compute, filesShared);
       initialSharing = sharingOf(computeOn(network), filesShared);
-      download = { open: true, mode, cached, modelId: chosen ? modelKey(chosen) : modelKey(models[0]) ?? null, choose: !chosen,
-        title: titleOf(chosen, mode),
+      download = { open: true, mode, modelId: chosen ? modelKey(chosen) : modelId || modelKey(models[0]) || null, choose: !chosen,
         models: models.map(model => ({ value: modelKey(model), title: modelVariantLabel(model) })),
-        explanation: downloadExplanation(mode, sharingValues, cached),
         sharing: sharingOptionChoices({ canShareCompute: !!session.setComputeContribution, canShareFiles: !!session.setCachedFileContribution, compute, files: filesShared })
           .map(option => ({ value: option.value, title: option.title, status: option.status, disabled: !!option.disabled })),
-        sharingValues,
-        size: cached ? 'Downloaded' : 'Checking download size…', ready: cached, retry: false, fit: '', info: cached ? { cached: true, identity: chosen.identity } : null,
-        confirm: confirmLabel(mode, sharingValues, cached) };
+        sharingValues };
       requestFocus('download');
-      notify();
-      if (!cached) void check();
+      void check();
     },
     check,
     close() { downloadRequest?.abort(); download = null; downloadReview = null; requestFocus(sheetOpen() ? 'sheet' : 'composer'); notify(); },
@@ -103,7 +108,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       if (!download?.ready || !download.info) return;
       const { modelId, info, sharingValues, mode, cached } = download, review = downloadReview;
       const model = getState().models?.find(row => modelKey(row) === modelId);
-      if (!model || info.identity && model.identity !== info.identity || cached && !model.localReady && !model.localCached) {
+      if (!reviewable(model, mode) || info.downloadKey !== modelDownloadKey(model) || cached && !model.localCached && (mode === 'local' || !model.localReady)) {
         void check();
         return;
       }
@@ -122,10 +127,10 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
         if (changeFiles) await session.setCachedFileContribution(shareFiles);
         if (changeCompute && compute) await session.setComputeContribution(true);
         if (contribute) {
-          await session.setSharing(true, modelId, true, { cacheOnly: cached, requireComputeEnabled: true });
-        } else if (!cached) {
+          await session.setSharing(true, modelId, true, { cacheOnly: cached, requireComputeEnabled: true, review: info });
+        } else {
           if (review && !review.isCurrent(modelId)) return;
-          await session.downloadLocalModel(modelId, true);
+          if (!cached) await session.downloadLocalModel(modelId, true, info);
           if (!disposed() && review?.isCurrent(modelId)) review.onStored();
         }
       });

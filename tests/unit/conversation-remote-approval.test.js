@@ -17,11 +17,13 @@ it('asks once for the attempt waiting on permission, and Allow grants that need 
   const approveRemoteOnce = vi.fn(async () => undefined), approve = vi.fn(async () => undefined);
   const view = openConversation({ ...host, getState: () => state, subscribe: () => () => undefined, approveRemoteOnce, approve });
   cleanups.push(() => view.dispose());
-  expect(view.snapshot().remotePermission).toMatchObject({ key: 'a2:p', title: 'Send to another computer?', recipient: 'peer:x' });
+  expect(view.snapshot().remotePermission).toMatchObject({ key: JSON.stringify(['t', 'a2', 'p']), title: 'Send to another computer?', recipient: 'peer:x' });
   view.controller.allowRemote('old:preview');
   expect(approveRemoteOnce).not.toHaveBeenCalled();
   view.controller.allowRemote(view.snapshot().remotePermission.key);
   await vi.waitFor(() => expect(approveRemoteOnce).toHaveBeenCalledWith('t', 'a2', 'p', expect.objectContaining({ id: 'reploid.remote-answer-once', text: expect.stringContaining('peer:x') })));
-  view.controller.declineRemote();
+  view.controller.declineRemote(JSON.stringify(['another thread', 'a2', 'p']));
+  expect(approve).not.toHaveBeenCalled();
+  view.controller.declineRemote(view.snapshot().remotePermission.key);
   await vi.waitFor(() => expect(approve).toHaveBeenCalledWith('t', 'a2', 'p', false));
 });

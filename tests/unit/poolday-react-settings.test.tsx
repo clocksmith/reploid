@@ -82,6 +82,24 @@ describe('Settings decisions keep the vanilla wording', () => {
     expect(projectFileSharing(fresh, {...selection, modelId: 'missing'}).download).toBeNull();
   });
 
+  it('keeps download estimates separate from the committed allowance and the device storage limit', () => {
+    const mib = 1048576;
+    const state = { models: [{ id: 'a', name: 'Model A', identity: 'base-id' }], network: { files: {
+      enabled: true, seedingBytes: { a: 256 * mib }, limits: { storedBytes: 512 * mib, supplyBytes: 1024 * mib, maxDownloadBytes: 512 * mib }
+    } } };
+    expect(projectFileSharing(state, { mode: 'full-model' })).toMatchObject({ modelId: null, download: null });
+    const selection = { mode: 'full-model', modelId: 'a', allowance: '64' } as const;
+    const draft = projectFileSharing(state, selection);
+    expect(draft).toMatchObject({ suggestedAllowance: 256, allowance: '64', allowanceMax: 512, download: { downloadBytes: 64 * mib } });
+    expect(draft.limits).toContain('Full model: 256 MiB. Cached files are reused.');
+    expect(projectFileSharing(state, { ...selection, allowance: '513' }).downloadIssue).toContain('1 to 512 MiB');
+    const budget = { maxBytes: 32 * mib, reservedBytes: mib };
+    const sharing = { ...state, network: { files: { ...state.network.files, acquisitionBudget: budget, sharing: true, mode: 'full-model', model: state.models[0] } } };
+    expect(projectFileSharing(sharing, {})).toMatchObject({ modelId: 'a', mode: 'full-model', allowance: '32', allowanceDisabled: true, suggestedAllowance: null, download: null });
+    state.network.files.limits.storedBytes = 128 * mib;
+    expect(projectFileSharing(state, selection)).toMatchObject({ suggestedAllowance: null, download: null, downloadIssue: expect.stringContaining('exceeds the storage limit') });
+  });
+
   it('counts only the changes that wait for approval', () => {
     expect(changesAwaitingReview([{ status: 'awaiting-approval' }, { status: 'adopted' }, { status: 'awaiting-approval' }, {}])).toBe(2);
     expect(changesAwaitingReview(null)).toBe(0);
@@ -126,8 +144,14 @@ describe('Settings drawer', () => {
     renderPanel(svc);
     const sharing = screen.getByRole('switch', {name: 'Share model files'});
     await userEvent.click(screen.getByText('Download options'));
+    expect(screen.queryByRole('button', { name: 'Choose model' })).toBeNull();
     for (const [label, mode] of [['Download within a limit', 'bounded-acquisition'], ['Download the full model', 'full-model']]) {
       await userEvent.click(screen.getByRole('radio', {name: label}));
+      if (mode === 'bounded-acquisition') {
+        expect((screen.getByRole('button', {name: 'Review download'}) as HTMLButtonElement).disabled).toBe(true);
+        await userEvent.click(screen.getByRole('button', {name: 'Choose model'}));
+        await userEvent.click(within(screen.getByRole('dialog', {name: 'Choose model'})).getByRole('radio', {name: 'Model A'}));
+      }
       const allowance = screen.getByRole('spinbutton', {name: WEB_SETTINGS.downloadAllowance.label});
       await userEvent.clear(allowance);
       await userEvent.type(allowance, '64');
@@ -137,14 +161,32 @@ describe('Settings drawer', () => {
       await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
       const dialog = screen.getByRole('dialog', {name: 'Review download'});
       expect(dialog.textContent).toContain('Model A');
-      expect(dialog.textContent).toContain('64');
+      expect(dialog.textContent).toContain('Download limit: 64 MiB total');
       await userEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}));
       expect(svc.downloadFiles).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Download'}));
-      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', name: 'Model A', mode, downloadBytes: 64 * 1048576});
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: mode === 'full-model' ? 'Download model' : 'Allow downloads'}));
+      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', downloadKey: JSON.stringify(['a', 'id-a']), name: 'Model A', mode, downloadBytes: 64 * 1048576});
       vi.mocked(svc.downloadFiles).mockClear();
     }
+  });
+
+  it('offers the full model size as an explicit draft edit and charges nothing until confirmation', async () => {
+    const state = { models: [{ id: 'a', name: 'Model A', identity: 'id-a' }], network: { files: { enabled: true, seedingBytes: { a: 300 * 1048576 } } } };
+    const svc = services({}, { fileSharing: selection => projectFileSharing(state, selection) });
+    renderPanel(svc);
+    await userEvent.click(screen.getByText('Download options'));
+    await userEvent.click(screen.getByRole('radio', { name: 'Download the full model' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Choose model' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Model A' }));
+    const allowance = screen.getByRole('spinbutton', { name: WEB_SETTINGS.downloadAllowance.label }) as HTMLInputElement;
+    expect(allowance.value).toBe(String(WEB_SETTINGS.downloadAllowance.defaultValue));
+    await userEvent.click(screen.getByRole('button', { name: 'Use 300 MiB for the full model' }));
+    expect(allowance.value).toBe('300');
+    expect(svc.downloadFiles).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Review download' }));
+    expect(screen.getByRole('dialog', { name: 'Review download' }).textContent).toContain('Download limit: 300 MiB total');
+    expect(svc.downloadFiles).not.toHaveBeenCalled();
   });
 
   it('rejects a download when its model, allowance or sharing preference changed after review', async () => {
@@ -154,6 +196,9 @@ describe('Settings drawer', () => {
     const services = createSettingsServices({host: {chat: session}});
     const selection = {modelId: 'model', mode: 'bounded-acquisition', allowance: '1'} as const;
     const approval = projectFileSharing(state, selection).download!;
+    Object.assign(state.models[0], {adapters: [{identity: 'new-adapter'}]});
+    await expect(services.downloadFiles(approval)).rejects.toThrow();
+    Object.assign(state.models[0], {adapters: []});
     state.models[0].identity = 'v2';
     await expect(services.downloadFiles(approval)).rejects.toThrow();
     state.models[0].identity = 'v1';
@@ -171,13 +216,13 @@ describe('Settings drawer', () => {
     const storage = { list: vi.fn(async () => [...rows]), remove: vi.fn(async (id: string) => { rows.splice(rows.findIndex((row) => row.id === id), 1); }) };
     const { container } = renderPanel(services({ storage }));
     expect(await screen.findByText('Model one · 1.5 MiB')).toBeTruthy();
-    expect(container.querySelector('[data-storage-status]')?.textContent).toBe('Measured stored files, including partial downloads. Shared files may count toward more than one model.');
+    expect(container.querySelector('[data-storage-status]')?.textContent).toBe('1 stored model');
     await userEvent.click(screen.getByRole('button', { name: /^Remove .+ download$/ }));
     expect(storage.remove).not.toHaveBeenCalled();
     const dialog = container.querySelector('[data-storage-dialog]') as HTMLDialogElement;
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove download' }));
     expect(storage.remove).toHaveBeenCalledWith('m1');
-    await vi.waitFor(() => expect(container.querySelector('[data-storage-status]')?.textContent).toBe('No model downloads stored. Choose a model in Answer on to download one.'));
+    await vi.waitFor(() => expect(container.querySelector('[data-storage-status]')?.textContent).toBe('No downloaded models.'));
   });
 
   it('imports data only after showing what it adds', async () => {

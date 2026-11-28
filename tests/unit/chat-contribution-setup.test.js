@@ -57,3 +57,22 @@ it('keeps a completed download private when the owner opts out before the transf
   expect(session.getState().models[0].localCached).toBe(true);
   expect(swarm.share).not.toHaveBeenCalled();
 });
+
+it('refuses a stale compute confirmation before acquiring any bytes', async () => {
+  const {session, swarm, model} = await fixture();
+  swarm.getState = () => ({computeEnabled: false});
+  await expect(session.setSharing(true, model.id, true, {requireComputeEnabled: true})).rejects.toThrow('Sharing was turned off');
+  expect(ports.start).not.toHaveBeenCalled();
+  expect(swarm.share).not.toHaveBeenCalled();
+});
+
+it('keeps a reviewed cached download local, and bars a mismatched allowance or artifact', async () => {
+  const {session, model} = await fixture();
+  const review = await session.getModelDownload(model.id);
+  for (const change of [{downloadKey: 'different'}, {sizeBytes: review.sizeBytes - 1}]) {
+    expect(() => session.downloadLocalModel(model.id, true, {...review, ...change})).toThrow('Review it again');
+  }
+  session.setCachedModels([model]);
+  expect(await session.downloadLocalModel(model.id, true, review)).toEqual({id: model.id, identity: model.identity});
+  expect(ports.start).not.toHaveBeenCalled();
+});

@@ -19,7 +19,8 @@ const labelOf = model => [...new Set([model?.name, ...(model?.adapters || []).ma
 
 export const answerChoiceOf = (model, route = null, picked = false) => {
   const selectionId = modelKey(model);
-  return text(selectionId) ? { selectionId, identity: text(model.identity) ? model.identity : null, route: ROUTES.has(route) ? route : null,
+  const adapterIdentities = (model?.adapters || []).map(adapter => adapter.identity);
+  return text(selectionId) ? { selectionId, ...(adapterIdentities.length ? { adapterIdentities } : {}), identity: text(model.identity) ? model.identity : null, route: ROUTES.has(route) ? route : null,
     picked: picked === true, name: text(labelOf(model)) ? labelOf(model) : null } : null;
 };
 
@@ -34,7 +35,9 @@ export function readAnswerChoice(storage) {
         if (policy.recipients.kind === 'named') { route = 'named'; privacy = policy; }
       } catch { /* A saved restriction with unreadable recipients can only run here. */ }
     }
-    return { selectionId: value.selectionId, identity: value.identity, route, ...(privacy ? { privacy } : {}),
+    const adapters = Array.isArray(value.adapterIdentities) && value.adapterIdentities.length && value.adapterIdentities.every(text)
+      ? { adapterIdentities: value.adapterIdentities } : {};
+    return { selectionId: value.selectionId, identity: value.identity, ...adapters, route, ...(privacy ? { privacy } : {}),
       picked: value.picked === true, name: text(value.name) ? value.name : null };
   } catch { return null; }
 }
@@ -51,5 +54,6 @@ export function writeAnswerChoice(storage, model, route, picked = false, privacy
 export function findAnswerChoice(choice, models = []) {
   if (!choice) return null;
   return models.find(item => modelKey(item) === choice.selectionId
-    && (choice.identity === null || item.identity === choice.identity)) ?? null;
+    && (choice.identity === null || item.identity === choice.identity)
+    && JSON.stringify(choice.adapterIdentities ?? []) === JSON.stringify((item.adapters || []).map(adapter => adapter.identity))) ?? null;
 }

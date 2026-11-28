@@ -44,8 +44,8 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
   const start = (model, approved, sizeBytes) => {
     if (closed) return Promise.reject(Error('Model acquisition is closed'));
     if (approved !== true) return Promise.reject(Error('Approve the model download first'));
-    if (active) return active.modelId === model.id ? active.promise : Promise.reject(Error('Another model is downloading'));
-    const controller = new AbortController(), operation = { controller, modelId: model.id };
+    if (active) return active.modelId === model.id && active.identity === model.identity && active.sizeBytes === sizeBytes ? active.promise : Promise.reject(Error('Another model is downloading'));
+    const controller = new AbortController(), operation = { controller, modelId: model.id, identity: model.identity, sizeBytes };
     active = operation;
     let idle;
     const abort = message => { if (!controller.signal.aborted) controller.abort(Error(message)); };

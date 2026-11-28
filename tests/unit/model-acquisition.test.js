@@ -26,6 +26,8 @@ describe('Local acquisition using the existing Doppler cache API', () => {
     const { owner, acquire } = setup(() => new Promise(resolve => { release = resolve; }));
     const first = owner.start(model, true, 100), second = owner.start(model, true, 100);
     expect(second).toBe(first);
+    await expect(owner.start({ ...model, identity: 'sha256:' + 'b'.repeat(64) }, true, 100)).rejects.toThrow('Another model');
+    await expect(owner.start(model, true, 50)).rejects.toThrow('Another model');
     await expect(owner.start({ ...model, id: 'other' }, true, 100)).rejects.toThrow('Another model');
     await vi.waitFor(() => expect(acquire).toHaveBeenCalledOnce()); release(source()); await first;
   });

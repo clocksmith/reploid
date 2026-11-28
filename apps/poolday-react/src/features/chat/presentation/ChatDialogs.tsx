@@ -178,17 +178,18 @@ export function RenameDialog({ rename, commands, presentation = 'modal' }: { rea
 
 /** A conversation that needs permission to reach another computer: what is sent, to whom, Allow or Cancel. */
 export function RemotePermissionDialog({ permission, commands, presentation = 'modal' }: { readonly permission: ConversationSnapshot['remotePermission']; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
+  const decline = () => { if (permission) commands.declineRemote(permission.key); };
   return (
     <Dialog
       title={permission?.title ?? ''}
       open={!!permission}
-      onClose={commands.declineRemote}
+      onClose={decline}
       closeLabel={t.cancel}
       presentation={presentation}
       data={{ 'data-remote-permission': true }}
       footer={
         <>
-          <Button variant="quiet" label={t.cancel} onPress={commands.declineRemote} data={{ 'data-remote-permission-decline': true }} />
+          <Button variant="quiet" label={t.cancel} onPress={decline} data={{ 'data-remote-permission-decline': true }} />
           <Button variant="primary" label={t.remote.allow} onPress={() => { if (permission) commands.allowRemote(permission.key); }} data={{ 'data-remote-permission-allow': true }} />
         </>
       }

@@ -12,6 +12,9 @@ export { SERVING_STATUSES, USABLE_STATUSES, servesPublicAnswers, storedHere };
 /** A catalog entry's selection: its route (`selectionId`) when it has one, else the model id. */
 export const modelKey = model => model?.selectionId || model?.id;
 
+/** A reviewed download covers one selection, its pinned base model and its ordered adapters. */
+export const modelDownloadKey = model => JSON.stringify([modelKey(model), model.identity, ...(model.adapters || []).map(adapter => adapter.identity)]);
+
 /** Statuses of a model being prepared: it becomes usable without the person acting. */
 export const PREPARING_STATUSES = Object.freeze(['loading', 'preparing']);
 

@@ -53,3 +53,13 @@ it('finds a remembered model only under the same selection and identity', () => 
   expect(findAnswerChoice({ ...choice, selectionId: 'big/adapter' }, [big, { ...big, selectionId: 'big/adapter' }]).selectionId).toBe('big/adapter');
   expect(findAnswerChoice(null, [big])).toBeNull();
 });
+
+it('requires the saved adapter build even if the base, selection and adapter names are unchanged', () => {
+  const storage = memory();
+  const original = { id: 'base', identity: 'base-digest', selectionId: 'base/helper', adapters: [{ id: 'helper', identity: 'old' }] };
+  const revised = { ...original, adapters: [{ id: 'helper', identity: 'new' }] };
+  writeAnswerChoice(storage, original, 'contributors', true);
+  const saved = readAnswerChoice(storage);
+  expect(findAnswerChoice(saved, [revised])).toBeNull();
+  expect(findAnswerChoice(saved, [revised, original])).toBe(original);
+});

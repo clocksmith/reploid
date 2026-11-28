@@ -8,12 +8,16 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: vi.fn() }));
+const { extraModels, openAllowance } = vi.hoisted(() => ({extraModels: [], openAllowance: vi.fn()}));
+vi.mock('../../shared/config/doppler-local-models.js', async original => ({ ...await original(), LOCAL_DOPPLER_MODELS: extraModels }));
+vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: () => ({
+  offer() {}, stopSupply() {}, announce() {}, announceDemand() {}, close() {}, has: () => false, getState: () => ({sharing: false, offers: []})
+}) }));
 vi.mock('../../apps/poolday/infrastructure/pack-transfer-storage.js', () => ({
   openPeerPackFileCheckpoints: async () => ({ close() {}, getStats: async () => ({ storedBytes: 0 }) }) }));
 vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
   openBrowserSupplyBudget: async ({ maxBytes }) => ({ getState: () => ({ maxBytes, reservedBytes: 0 }), reserve: async () => ({}), close() {} }),
-  openBrowserAcquisitionBudget: async () => { throw Object.assign(new Error('none'), { code: 'CUSTODY_BUDGET_MISSING' }); } }));
+  openBrowserAcquisitionBudget: openAllowance }));
 
 import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
 import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
@@ -56,6 +60,8 @@ function allowance() {
 
 let storage;
 beforeEach(() => {
+  extraModels.length = 0;
+  openAllowance.mockRejectedValue(Object.assign(new Error('none'), {code: 'CUSTODY_BUDGET_MISSING'}));
   storage = browserModelStorage();
   vi.stubGlobal('navigator', storage.navigator);
   vi.stubGlobal('REPLOID_DOPPLER_STORAGE_MODULE_URL', new URL('../fixtures/doppler-storage-stub.js', import.meta.url).href);
@@ -159,4 +165,39 @@ it('the download ledger returns only reserved bytes, never more than were reserv
   expect(() => releaseCustodyBudget(reserved, 61, 100)).toThrow(/more than was reserved/);
   expect(() => releaseCustodyBudget(reserved, 10, 200)).toThrow(/renewal is not authorized/);
   expect(() => releaseCustodyBudget(reserved, -1, 100)).toThrow(/Invalid/);
+});
+
+it('can finish a full-model seed from its remaining allowance after a partial origin transfer', async () => {
+  const origin = fakeOrigin();
+  const id = 'resume-seed';
+  const manifest = new TextEncoder().encode(JSON.stringify({modelId: id, shards: [], tokenizer: {file: 'piece.bin'}}));
+  const digest = createHash('sha256').update(manifest).digest('hex');
+  const model = {id, identity: 'sha256:' + digest, source: {baseUrl: 'https://replo.id/model-files/test/', files: [
+    {path: 'manifest.json', role: 'model-manifest', hashAlgorithm: 'sha256', hash: digest, sizeBytes: manifest.length},
+    {path: 'piece.bin', role: 'tokenizer', hashAlgorithm: 'sha256', hash, sizeBytes: SIZE},
+  ]}};
+  extraModels.push(model);
+  const limits = {maxBytes: SIZE + manifest.length, reservedBytes: 0};
+  openAllowance.mockResolvedValue({
+    getState: () => limits, close() {},
+    reserve: async bytes => { if (bytes + limits.reservedBytes > limits.maxBytes) throw Error('Allowance exceeded'); limits.reservedBytes += bytes; return limits; },
+    release: async bytes => { limits.reservedBytes -= bytes; },
+  });
+  const files = createWorkModelFiles({getTransport: () => ({onDataChannel() {}, getPeerId: () => 'requester'}),
+    fetchImpl: (url, options) => String(url).endsWith('manifest.json') ? new Response(manifest) : origin.fetchImpl(url, options)});
+  const seed = () => files.share(model, true, {mode: 'full-model', downloadBytes: limits.maxBytes});
+  try {
+    const first = await settle(seed());
+    await vi.waitFor(() => expect(origin.requests).toHaveLength(1));
+    origin.push(3);
+    await vi.advanceTimersByTimeAsync(policy.originIdleTimeoutMs + 1000);
+    await vi.waitFor(() => expect(first()?.error).toBeDefined());
+    expect(limits.reservedBytes).toBe(manifest.length + 3 * CHUNK);
+    const retry = await settle(seed());
+    await vi.waitFor(() => expect(origin.requests[1]).toBe(`bytes=${3 * CHUNK}-${SIZE - 1}`));
+    origin.push(5);
+    await vi.waitFor(() => expect(retry()).not.toBeNull());
+    expect(retry().error).toBeUndefined();
+    expect(limits.reservedBytes).toBe(limits.maxBytes);
+  } finally { await files.close(); }
 });

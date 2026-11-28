@@ -425,7 +425,7 @@ describe('Conversation workspace', () => {
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
     c().confirmDownload();
     await vi.waitFor(() => expect(checked()).toBe('local'));
-    expect(downloadLocalModel).toHaveBeenCalledWith(small.id, true);
+    expect(downloadLocalModel).toHaveBeenCalledWith(small.id, true, expect.objectContaining({ downloadKey: JSON.stringify([small.id, small.identity]) }));
     expect(sheet().selectedKey).toBe(small.id);
     expect(sheet().outcome.label).toBe('Answer on this device');
     expect(view.snapshot().download).toBeNull();
@@ -805,7 +805,7 @@ describe('Conversation workspace', () => {
     expect(setSharing).not.toHaveBeenCalled();
     expect(service.calls).toHaveLength(0);
     c().confirmDownload();
-    await vi.waitFor(() => expect(setSharing).toHaveBeenCalledWith(true, CANONICAL_CHAT_MODELS[1].id, true, { cacheOnly: false, requireComputeEnabled: true }));
+    await vi.waitFor(() => expect(setSharing).toHaveBeenCalledWith(true, CANONICAL_CHAT_MODELS[1].id, true, { cacheOnly: false, requireComputeEnabled: true, review: expect.objectContaining({sizeBytes: 123000000}) }));
     expect(composer().draft).toBe('Keep this question');
     expect(service.calls).toHaveLength(0);
   });

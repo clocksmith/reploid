@@ -371,7 +371,7 @@ it('storage modes and stopping remain independent of partition compute participa
 it('refuses an acquisition after an opt-out or catalog change without opening a transport', async () => {
   const share = vi.fn(), swarm = fixture({}, {}, { share });
   const model = LOCAL_DOPPLER_MODELS[0];
-  const approved = { mode: 'bounded-acquisition', downloadBytes: 1048576, modelIdentity: model.identity, requireSharingEnabled: true };
+  const approved = { mode: 'bounded-acquisition', downloadBytes: 1048576, modelIdentity: model.identity, downloadKey: JSON.stringify([model.id, model.identity]), requireSharingEnabled: true };
   try {
     await expect(swarm.shareFiles(model, true, { ...approved, modelIdentity: 'different-model' })).rejects.toThrow('selected model changed');
     await swarm.allowCachedFiles(false);

@@ -72,13 +72,20 @@ export async function confirmFileDownload(page) {
   if (await sharing.getAttribute('aria-checked') !== 'true') await sharing.click();
   await expect(sharing).toBeChecked();
   await page.locator('[data-review-file-download]').click();
-  await page.getByRole('dialog', { name: 'Review download' }).getByRole('button', { name: 'Download', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Review download' }).locator('[data-confirm-file-download]').click();
+}
+
+export async function chooseDownloadModel(page, modelId) {
+  await page.locator('[data-choose-download-model]').click();
+  const picker = page.getByRole('dialog', { name: 'Choose model' });
+  await picker.locator(`[data-contribution-model="${modelId}"] input`).click();
+  await expect(picker).toBeHidden();
 }
 
 export async function seedModelFiles(page, modelId, allowanceMiB) {
   await openFileSharing(page);
-  await page.locator(`[data-contribution-model="${modelId}"] input`).check();
   await page.locator('input[data-file-mode=full-model]').check();
+  await chooseDownloadModel(page, modelId);
   await page.locator('input[data-file-download]').fill(String(allowanceMiB));
   await confirmFileDownload(page);
 }
