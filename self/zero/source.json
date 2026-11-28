@@ -114,8 +114,8 @@
     },
     {
       "path": "instance.js",
-      "bytes": 11239,
-      "sha256": "de48aa1d83156b84df2f84c9513a6f532963caa522393216e613798ca1bcc659"
+      "bytes": 11732,
+      "sha256": "e8026fb53ae1588fdd88e9baa8f209aaa08c2a11338cea191e46d35daef0741b"
     },
     {
       "path": "providers/external-brain.js",

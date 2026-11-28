@@ -195,8 +195,8 @@ export interface ChatWorkspace {
   send(threadId: string, content: string, options?: ChatSendOptions): ChatAttemptCompletion;
   /** Retrieves again under the same limits. A changed query and every search-answer retry require a fresh searchPermission. */
   retry(threadId: string, attemptId: string, options?: Pick<ChatSendOptions, 'authorizeDisclosure' | 'searchPermission'> & { retrievalQuery?: string | null }): ChatAttemptCompletion;
-  /** Decline cancels only this attempt. Accepting is refused when the host supplies remotePermissions. */
-  approve(threadId: string, attemptId: string, previewId: string, accepted: boolean, options?: { remember?: boolean }): void;
+  /** Decline cancels this attempt. With remotePermissions, a one-time approval must cover this exact verified preview. */
+  approve(threadId: string, attemptId: string, previewId: string, accepted: boolean, options?: { remember?: boolean; once?: RemotePermission }): void;
   /** Continues waiting attempts a stored permission now covers; returns how many. */
   resumePermitted(): number;
   revokeGrant(threadId: string, grantId: string): void;

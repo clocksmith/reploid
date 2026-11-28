@@ -6,7 +6,7 @@ import { ORDERED_PUBLICATION_ATTEMPT_SCHEMA } from '../contracts/partition-publi
 import defaults from './policy.json' with { type: 'json' };
 import { createExecutionPolicy, validateExecutionPolicy, requestExecutionPolicy, assertAvailableExecutionPolicy, bindExecutionRoute, sameExecutionBinding, bindAuxiliaryDisclosure } from './execution-policy.js';
 import { disclosureRecipients, disclosureScope, matchingThreadGrant, validateThreadGrants } from './thread-grants.js';
-import { remotePermissionCovers, remotePermissionNeed } from './remote-permission.js';
+import { remotePermissionCovers, remotePermissionNeed, validateRemotePermission } from './remote-permission.js';
 import { SEARCH_RECIPIENTS_CHANGED, validateSearchPermission } from './search-permission.js';
 import { createRetrieval } from '../retrieval/retrieval.js';
 import { interruptRetrievalRecord, retrievalFailureMessage, withSourceContext } from '../retrieval/sources.js';
@@ -75,10 +75,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     assert(!threads.some(item => item.attempts.some(attempt => attempt.searchPermission?.id === valid.id)), 'A search permission allows one answer');
     return valid;
   };
-  const covering = need => need && (remotePermissions?.() || []).find(permission => remotePermissionCovers(permission, need)) || null;
+  const covering = need => need?.networkId === networkId() && (remotePermissions?.() || []).find(permission => remotePermissionCovers(permission, need)) || null;
   const approvedRecipients = preview => preview.privacyBinding.route.hops.map(hop => hop.recipient);
   // The authorization cites the permission and names the verified route this attempt is dispatched to.
-  const permitted = (scope, preview, permission) => ({ kind: 'permission', grantId: null, permissionId: permission.id,
+  const permitted = (scope, preview, permission) => ({ kind: 'permission', grantId: null, permissionId: permission.id, networkId: permission.networkId,
     peerId: preview.peerId, ...copy(scope), source: 'permission', recipients: approvedRecipients(preview),
     expiresAt: preview.executionTimeoutMs === undefined ? preview.expiresAt : now() + preview.executionTimeoutMs });
   const requester = () => {
@@ -354,6 +354,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const auxiliary = new Map(), auxiliaryOperations = new Map();
       const beforeRetrievalDisclosure = (detail, installedPath = null) => {
         controller.signal.throwIfAborted();
+        if (detail.operation === 'search') {
+          const expected = attempt.retrieval.provider;
+          assert(detail.id === expected.id && detail.version === expected.version, 'Search destination changed after Send');
+          if (searchPermission) assert(searchPermission.networkId === networkId(), 'Search network changed after Send');
+        }
         const key = canonicalPartitionJson([detail, installedPath]);
         const implementation = canonicalPartitionJson([detail.id, detail.version]);
         const prior = auxiliaryOperations.get(detail.operation);
@@ -483,12 +488,13 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
               && attempt.privacyBinding.routeId === binding.routeId, 'Execution recipients changed. Retry starts a new authorized attempt.');
             attempt.privacyBinding = copy(binding);
             if (scope) { scope.policyId = binding.policyId; scope.routeId = binding.routeId; }
-            const grant = matchingThreadGrant(thread.grants, scope);
+            const grant = !remotePermissions && matchingThreadGrant(thread.grants, scope);
             if (published) assert(publishedDisclosures.has(scope?.disclosure), 'Canonical disclosure requires exact verified partition recipients');
             // Retrieved passages go only to verified recipients the per-answer search permission listed.
             if (attempt.searchPermission) assert(approvedRecipients(preview)
               .every(recipient => attempt.searchPermission.recipients.includes(recipient)), SEARCH_RECIPIENTS_CHANGED);
-            if (attempt.authorization?.kind === 'permission') {
+            if (attempt.authorization?.kind === 'permission' || attempt.authorization?.source === 'approval' && attempt.authorization.networkId) {
+              assert(!attempt.authorization.networkId || attempt.authorization.networkId === networkId(), 'The network changed after approval');
               assert(scope && attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
                 JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
               'Execution recipients changed. Retry starts a new authorized attempt.');
@@ -742,6 +748,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1);
       assert(!thread.closed && attempt?.id === attemptId && ['cancelled', 'failed', 'interrupted'].includes(attempt.status), 'Only the latest interrupted or unsuccessful response can be retried');
       const route = attempt.request.retrieval ? routeFor(attempt.request.retrieval) : null;
+      if (route && !searchPermission) assert(route.provider.id === attempt.retrieval?.provider.id
+        && route.provider.version === attempt.retrieval?.provider.version, 'Search destination changed. Start a new search.');
       const request = copy(attempt.request);
       validateExecutionPolicy(request.privacy); // Old attempts are readable, never executable.
       if (retrievalQuery !== null) {
@@ -751,14 +759,19 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const permission = searchGrant(thread, route, request.retrieval, searchPermission);
       return start(thread, request, attempt.userMessageId, attempt.id, true, authorizeDisclosure, permission);
     },
-    approve(threadId, attemptId, previewId, accepted, { remember = false } = {}) {
+    approve(threadId, attemptId, previewId, accepted, { remember = false, once = null } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1), run = runs.get(threadId);
       assert(attempt?.id === attemptId && attempt.approval?.id === previewId && run?.approval, 'Approval no longer matches this attempt');
       assert(!run.deciding, 'Approval is already being recorded');
       if (accepted !== true) { run.controller.abort(new Error('Disclosure declined')); return; }
-      // With a permission port, only a stored permission authorizes remote disclosure (resumePermitted).
-      assert(!remotePermissions, 'Remote disclosure requires the remote contributor permission');
-      const allowed = accepted === true && attempt.approval.expiresAt > now() && !run.controller.signal.aborted;
+      // A host with standing permissions may instead present a grant for this particular verified preview.
+      const need = attempt.approval.permissionNeed;
+      if (remotePermissions || once) {
+        assert(!remember && need?.routeId && need.networkId === networkId() && once
+          && remotePermissionCovers(validateRemotePermission(once), need), 'Remote disclosure requires the remote contributor permission for this preview');
+      }
+      const stillAllowed = () => !run.controller.signal.aborted && attempt.approval?.expiresAt > now() && (!once || need.networkId === networkId());
+      const allowed = stillAllowed();
       if (allowed) {
         const scope = disclosureScope(attempt.request, attempt.approval, requester());
         if (scope && attempt.privacyBinding) Object.assign(scope, { policyId: attempt.privacyBinding.policyId, routeId: attempt.privacyBinding.routeId });
@@ -771,20 +784,20 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         }
         attempt.authorization = { kind: remember ? 'thread-grant' : 'once', grantId: grant?.id || null,
           peerId: attempt.approval.peerId, recipientIdentity: attempt.approval.recipientIdentity || null,
-          ...copy(scope), source: 'approval', recipients: approvedRecipients(attempt.approval), expiresAt: attempt.approval.expiresAt };
+          ...copy(scope), source: 'approval', ...(once ? { networkId: need.networkId, wording: copy(once.wording) } : {}), recipients: approvedRecipients(attempt.approval), expiresAt: attempt.approval.expiresAt };
         run.deciding = true;
         const fail = error => { if (grant) thread.grants.pop(); attempt.authorization = null; run.approval?.(false); run.deciding = false; throw error; };
         try {
           const saved = persist([thread]);
           if (transactional) return saved.then(() => {
             run.deciding = false;
-            run.approval?.(allowed && !run.controller.signal.aborted && attempt.approval?.expiresAt > now());
+            run.approval?.(allowed && stillAllowed());
           }, fail);
           run.deciding = false;
         } catch (error) { return fail(error); }
       }
       if (!run.approval) return; // A state observer may have revoked the grant or cancelled.
-      run.approval(allowed && !run.controller.signal.aborted);
+      run.approval(allowed && stillAllowed());
     },
     /** Continues every waiting attempt that a stored permission now covers; others stay waiting and send nothing. */
     resumePermitted() {
