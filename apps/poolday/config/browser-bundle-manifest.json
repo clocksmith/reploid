@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 691350,
-      "sha256": "sha256:f86162b4734cacd2a213014f15be1bc235810bced32bb9e2d8911a5f90c74300"
+      "sha256": "sha256:cae3417a0aee03e07d8cb1d1d1cf9446049025b6ae4de79be0d33ff3afe4cd70"
     },
     {
       "path": "config/module-registry.json",
@@ -3490,8 +3490,8 @@
     },
     {
       "path": "styles/poolday/primitives/messages.css",
-      "byteLength": 10973,
-      "sha256": "sha256:db2bc405eac563e4b97f628cb81ddf5315ead0b1a8f6f9418381b47803f5a7c8"
+      "byteLength": 10238,
+      "sha256": "sha256:72b5b72364498e4f4b42ef99ab0e267cb51f1cc12c623c5d0ad8c7ea300b9527"
     },
     {
       "path": "styles/poolday/primitives/optical.css",
@@ -3520,8 +3520,8 @@
     },
     {
       "path": "styles/poolday/primitives/workspace.css",
-      "byteLength": 7731,
-      "sha256": "sha256:0b690da4f0eb482baded175e54d0eb01052844b9e266f7fa5293ea3341862e2d"
+      "byteLength": 6873,
+      "sha256": "sha256:15660b7d75f3d00a1c5b82a98b7fafa001d145373ff0b1f4f08d771a6a516b1e"
     },
     {
       "path": "styles/poolday/tokens.css",
@@ -4185,13 +4185,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3092864,
-      "sha256": "sha256:2f2119a709dfe75879a86d2f06b0aa21eba5bf6e43b5eed2390145f3f72cfcab"
+      "byteLength": 3092985,
+      "sha256": "sha256:61f97255af7738d59d0e4c773aefd409d2ee3367b56ce3b599e0546d142b30b5"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2137003,
-      "sha256": "sha256:859b92d538596fb6db102334762e7742083155a6a5c779175fb08bd2ffa1846f"
+      "byteLength": 2140488,
+      "sha256": "sha256:44a419cbf3fa0a240799baf2055da42aaa7dd5e103892e97c25c817b05ade6ce"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12649,5 +12649,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:e938431d561df0fa81aeb21d3d22530053c486e0d5d01c66e13c0ff3ba6c656c"
+  "bundleHash": "sha256:06d61f6c25dedc7f5da326e8b86c59cb6bc3bf1d2aba7d3a5fb6dbd86d7f18f2"
 }
