@@ -4,6 +4,8 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import ignore from 'ignore';
+import { BROWSER_ROOTS, rootOf } from '../server/browser-roots.js';
 import { POOL_CONFIG, POOL_CONFIG_HASH, POOL_CONFIG_VERSION, validatePoolConfig } from '../server/pool/config.js';
 import { buildCoordinatorRuntimeBundle } from '../server/pool/release-identity.js';
 import { hashJson } from '../server/pool/hash.js';
@@ -204,7 +206,12 @@ const checkLocalFiles = () => {
   if (POOL_CONFIG.claim !== 'receipt-backed, audit-backed, reputation-backed, policy-controlled browser inference') {
     reasons.push('pool config claim is not the approved trust language');
   }
-  const bundledModelBytes = findBundledModelBytes(repoRoot);
+  const firebaseConfig = readJson(path.join(repoRoot, 'firebase.json'));
+  const hosting = Array.isArray(firebaseConfig.hosting) ? firebaseConfig.hosting[0] : firebaseConfig.hosting;
+  const firebaseRoots = [...BROWSER_ROOTS, hosting.public, firebaseConfig.functions.source];
+  const cloudBuild = ignore().add(readText(path.join(repoRoot, '.gcloudignore')));
+  const bundledModelBytes = findBundledModelBytes(repoRoot).filter(file =>
+    rootOf(file, firebaseRoots) || !cloudBuild.ignores(file));
   if (bundledModelBytes.length > 0) {
     reasons.push(`model bytes must stay outside Firebase Hosting and Cloud Run source: ${bundledModelBytes.join(', ')}`);
   }
@@ -265,8 +272,6 @@ const checkLocalFiles = () => {
     reasons.push('runtime env REPLOID_POOL_MODEL_BASE_URL must match pool config browserRuntime.modelBaseUrl');
   }
 
-  const firebaseConfig = readJson(path.join(repoRoot, 'firebase.json'));
-  const hosting = Array.isArray(firebaseConfig.hosting) ? firebaseConfig.hosting[0] : firebaseConfig.hosting;
   const rewriteSources = new Set((hosting?.rewrites || []).map((rewrite) => rewrite.source));
   for (const source of requiredRewrites) {
     if (!rewriteSources.has(source)) reasons.push(`firebase rewrite missing: ${source}`);
