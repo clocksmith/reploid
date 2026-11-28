@@ -3049,9 +3049,15 @@
       ]
     },
     {
+      "path": "self/host/decisions/byte-size.js",
+      "owner": "self",
+      "sha256": "sha256:5f7af09d0f26e4ff6583d608cbce35b0195019afbdca3fb6ab92dec513589a42",
+      "imports": []
+    },
+    {
       "path": "self/host/decisions/compute.js",
       "owner": "self",
-      "sha256": "sha256:1a8d5b81ba77f5a9a8668919c22e0bc612cf52edb7ba1a9ebfd178770f2d0ab8",
+      "sha256": "sha256:d73e97055d624b019bb936c3808aa9051707296ca69e89f1e186a99737e691a8",
       "imports": [
         "../../pool/model-contract.js",
         "../../pool/participation-profile.js",
@@ -3063,6 +3069,7 @@
         "../../ui/pool-home/view-markup.js",
         "../product-context.js",
         "../provider-contribution-session.js",
+        "./byte-size.js",
         "./run-ledger.js",
         "./run-result.js",
         "./run-routes.js"
@@ -3071,7 +3078,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:d40aed4d3edb057c85a0b828467ea29d41dca4f4862e55ed7012dc8265a57c7c",
+      "sha256": "sha256:b6dae084f882a18cb177ad4203ebc959d44f43171707b5f4afedc9a29afafee4",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -3088,6 +3095,7 @@
         "../../ui/pool-home/service-credit-text.js",
         "../chat-view.js",
         "../computer-records.js",
+        "./byte-size.js",
         "./model-state.js",
         "./settings.js"
       ]
@@ -3141,11 +3149,12 @@
     {
       "path": "self/host/decisions/download-dialog.js",
       "owner": "self",
-      "sha256": "sha256:7b77b3092ba0e675a92e2473df14d4ec806365f8dfd4f85c2ca32aaf1f6a59a0",
+      "sha256": "sha256:576020c0bc466658b99e73643c4df8061c992fb18992847f18ae11fca4b45d20",
       "imports": [
         "../../ui/components/model-select.js",
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/conversation-model-picker.js",
+        "./byte-size.js",
         "./model-state.js"
       ]
     },
@@ -3340,12 +3349,13 @@
     {
       "path": "self/host/decisions/settings.js",
       "owner": "self",
-      "sha256": "sha256:82217560dcd04d22fc8789cb78380d1e9d09067a6019167bed70f15d50bc2542",
+      "sha256": "sha256:ecb9ed2e07f754a3faf189e1e6dd2215d05c7d392be896769a4d2092bf7503f0",
       "imports": [
         "../../config/web-settings.js",
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/web-search-settings.js",
         "../route-preference.js",
+        "./byte-size.js",
         "./model-state.js"
       ]
     },
@@ -3504,11 +3514,12 @@
     {
       "path": "self/host/model-acquisition.js",
       "owner": "self",
-      "sha256": "sha256:e2106ad8b8c3207324995535b49b178669ae127908cf7935cd0a71e3cd34825c",
+      "sha256": "sha256:d99d226cf61e3afe7ce45eba5d18325ea0661108189f1ee6e2cbad632d31f802",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
         "../vendor/reploid/cancellation.js",
+        "./decisions/byte-size.js",
         "./work-model-cache.js"
       ]
     },
@@ -4777,8 +4788,9 @@
     {
       "path": "ui/pool-home/conversation-model-picker.js",
       "owner": "ui",
-      "sha256": "sha256:6800b9f3be5612c02a8a25fde06ab007fedee3a7aa9e8c0ae939981f2fe0e861",
+      "sha256": "sha256:6570eaccfb8f5ad83825a73836c35b1de04bcb225ab7203f09698e6dbac5666e",
       "imports": [
+        "../../host/decisions/byte-size.js",
         "../../host/decisions/model-state.js",
         "../../host/decisions/prompt-disclosure.js",
         "../components/model-select.js",
@@ -5189,13 +5201,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:2839ee6b976090d933e1e1c517cb4969ccd7ea769331e3de17c78cf641e6a788",
+      "sha256": "sha256:2f2119a709dfe75879a86d2f06b0aa21eba5bf6e43b5eed2390145f3f72cfcab",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:9821efd4d6ef00de7404dc5b554f03258d9da0616aa62d9f338c6b2426157ba7",
+      "sha256": "sha256:859b92d538596fb6db102334762e7742083155a6a5c779175fb08bd2ffa1846f",
       "imports": []
     },
     {

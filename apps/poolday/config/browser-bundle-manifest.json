@@ -1420,8 +1420,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 690968,
-      "sha256": "sha256:263c75debc023a7a95dadb14612741526f2507e2e2d57fbefe66a0ae1e5cb3ab"
+      "byteLength": 691350,
+      "sha256": "sha256:f86162b4734cacd2a213014f15be1bc235810bced32bb9e2d8911a5f90c74300"
     },
     {
       "path": "config/module-registry.json",
@@ -1515,8 +1515,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 148454,
-      "sha256": "sha256:e9a040d30ac1eae282696f1693f4c5087e381a8636b8899e66433c995ee32ec1"
+      "byteLength": 148494,
+      "sha256": "sha256:29af6c9c51ae7f108bb97964a384a99d96a3f748de0b7d00da547d97e88ff93c"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1954,14 +1954,19 @@
       "sha256": "sha256:47623daf82d0b40252acba7025c02ef31ddde968a66db1999aaedbc6f1a46970"
     },
     {
+      "path": "host/decisions/byte-size.js",
+      "byteLength": 758,
+      "sha256": "sha256:5f7af09d0f26e4ff6583d608cbce35b0195019afbdca3fb6ab92dec513589a42"
+    },
+    {
       "path": "host/decisions/compute.js",
-      "byteLength": 12354,
-      "sha256": "sha256:1a8d5b81ba77f5a9a8668919c22e0bc612cf52edb7ba1a9ebfd178770f2d0ab8"
+      "byteLength": 11975,
+      "sha256": "sha256:d73e97055d624b019bb936c3808aa9051707296ca69e89f1e186a99737e691a8"
     },
     {
       "path": "host/decisions/computers.js",
-      "byteLength": 37150,
-      "sha256": "sha256:d40aed4d3edb057c85a0b828467ea29d41dca4f4862e55ed7012dc8265a57c7c"
+      "byteLength": 37018,
+      "sha256": "sha256:b6dae084f882a18cb177ad4203ebc959d44f43171707b5f4afedc9a29afafee4"
     },
     {
       "path": "host/decisions/conversation-controller.js",
@@ -1975,8 +1980,8 @@
     },
     {
       "path": "host/decisions/download-dialog.js",
-      "byteLength": 10041,
-      "sha256": "sha256:7b77b3092ba0e675a92e2473df14d4ec806365f8dfd4f85c2ca32aaf1f6a59a0"
+      "byteLength": 10086,
+      "sha256": "sha256:576020c0bc466658b99e73643c4df8061c992fb18992847f18ae11fca4b45d20"
     },
     {
       "path": "host/decisions/examples.js",
@@ -2060,8 +2065,8 @@
     },
     {
       "path": "host/decisions/settings.js",
-      "byteLength": 13130,
-      "sha256": "sha256:82217560dcd04d22fc8789cb78380d1e9d09067a6019167bed70f15d50bc2542"
+      "byteLength": 13164,
+      "sha256": "sha256:ecb9ed2e07f754a3faf189e1e6dd2215d05c7d392be896769a4d2092bf7503f0"
     },
     {
       "path": "host/decisions/threads.js",
@@ -2160,8 +2165,8 @@
     },
     {
       "path": "host/model-acquisition.js",
-      "byteLength": 6844,
-      "sha256": "sha256:e2106ad8b8c3207324995535b49b178669ae127908cf7935cd0a71e3cd34825c"
+      "byteLength": 6871,
+      "sha256": "sha256:d99d226cf61e3afe7ce45eba5d18325ea0661108189f1ee6e2cbad632d31f802"
     },
     {
       "path": "host/model-artifact-probe.js",
@@ -3940,8 +3945,8 @@
     },
     {
       "path": "ui/pool-home/conversation-model-picker.js",
-      "byteLength": 9430,
-      "sha256": "sha256:6800b9f3be5612c02a8a25fde06ab007fedee3a7aa9e8c0ae939981f2fe0e861"
+      "byteLength": 9435,
+      "sha256": "sha256:6570eaccfb8f5ad83825a73836c35b1de04bcb225ab7203f09698e6dbac5666e"
     },
     {
       "path": "ui/pool-home/execution-activity.js",
@@ -4180,13 +4185,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3093212,
-      "sha256": "sha256:2839ee6b976090d933e1e1c517cb4969ccd7ea769331e3de17c78cf641e6a788"
+      "byteLength": 3092864,
+      "sha256": "sha256:2f2119a709dfe75879a86d2f06b0aa21eba5bf6e43b5eed2390145f3f72cfcab"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2137296,
-      "sha256": "sha256:9821efd4d6ef00de7404dc5b554f03258d9da0616aa62d9f338c6b2426157ba7"
+      "byteLength": 2137003,
+      "sha256": "sha256:859b92d538596fb6db102334762e7742083155a6a5c779175fb08bd2ffa1846f"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12644,5 +12649,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:4e1a2ac44f9c1eb53c1aa26efdad34a424bbcab4eba5bf66581201e7c57530db"
+  "bundleHash": "sha256:e938431d561df0fa81aeb21d3d22530053c486e0d5d01c66e13c0ff3ba6c656c"
 }

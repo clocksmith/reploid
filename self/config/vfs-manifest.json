@@ -586,6 +586,7 @@
     "self/host/credits/browser.js",
     "self/host/credits/local-sign-in.js",
     "self/host/decisions/ask.js",
+    "self/host/decisions/byte-size.js",
     "self/host/decisions/compute.js",
     "self/host/decisions/computers.js",
     "self/host/decisions/conversation-controller.js",
