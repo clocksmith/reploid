@@ -109,6 +109,7 @@ function roomHref(path: string): string {
 
 function snapshotOf(session: Session | undefined, state: State): SettingsSnapshot {
   return {
+    defaultFileMode: settings.DEFAULT_FILE_SHARING_MODE,
     routePreference: settings.projectRoutePreference(state, session as Session),
     storageSummary: settings.storageSummary(state),
     remoteAnswers: session?.setRemoteAnswersEnabled ? { enabled: state.remoteAnswersEnabled === true, status: settings.remoteAnswersText(state) } : null,
@@ -242,9 +243,10 @@ export function createSettingsServices(product: { readonly host: object; readonl
     setRemoteAnswersEnabled: async (enabled) => session?.setRemoteAnswersEnabled?.(enabled),
     // A failed change never rejects to the screen: the session records it as network.files.error, which the switch's
     // status already shows; a failed reconnect is recorded as network.error.
-    toggleFileSharing: async (selection) => {
+    toggleFileSharing: async (selection, downloadConfirmed = false) => {
       if (!session?.setFileSharing) return;
       const request = settings.fileSharingRequest(session.getState?.() ?? latest, selection);
+      if (request.requiresDownloadConfirmation !== downloadConfirmed) return;
       try {
         if (request.enable && request.paused) await session.connect?.();
         if (request.cachedOnly && session.setCachedFileContribution) await session.setCachedFileContribution(true);

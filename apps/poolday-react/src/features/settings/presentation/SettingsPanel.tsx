@@ -82,7 +82,7 @@ function AppearanceSection({ appearance }: { readonly appearance: AppearancePort
         label={t.appearance}
         value={choice}
         onChange={(value) => appearance.setChoice(value)}
-        options={(['system', 'light', 'dark'] as const).map((value) => ({ value, title: t[value], data: { 'data-pool-theme-choice': value } }))}
+        options={appearance.choices.map((value) => ({ value, title: t[value], data: { 'data-pool-theme-choice': value } }))}
       />
     </Section>
   );

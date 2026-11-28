@@ -15,8 +15,15 @@ export function StorageSection({ services }: { readonly services: SettingsServic
   const [removing, setRemoving] = useState<StoredDownload | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [selection, setSelection] = useState<FileSharingSelection>({ modelId: null, mode: 'cached-only', allowance: null });
+  const [selection, setSelection] = useState<FileSharingSelection>({ modelId: null, mode: snapshot.defaultFileMode, allowance: null });
+  const [download, setDownload] = useState<FileSharingSelection | null>(null);
   const files = snapshot.fileSharing(selection);
+  const changeSharing = () => {
+    if (!files) return;
+    const staged = { ...selection, modelId: files.modelId, allowance: files.allowance };
+    if (!files.enabled && files.requiresDownloadConfirmation) setDownload(staged);
+    else void services.toggleFileSharing(staged);
+  };
 
   // Settings measures storage each time it opens, and on Refresh.
   useEffect(() => {
@@ -94,7 +101,7 @@ export function StorageSection({ services }: { readonly services: SettingsServic
               status={files.status}
               checked={files.enabled}
               disabled={files.toggleDisabled}
-              onChange={() => void services.toggleFileSharing({ ...selection, modelId: files.modelId, allowance: files.allowance })}
+              onChange={changeSharing}
               controlData={{ 'data-toggle-file-contribution': true }}
               data={{ 'data-file-sharing-row': true }}
             />
@@ -140,6 +147,27 @@ export function StorageSection({ services }: { readonly services: SettingsServic
           </>
         )}
       </List>
+      {download && files && (
+        <Dialog
+          title={files.modes.find(({ value }) => value === download.mode)?.title ?? t.downloadOptions}
+          open
+          onClose={() => setDownload(null)}
+          closeLabel={t.close}
+          footer={<>
+            <Button variant="quiet" label={t.cancel} onPress={() => setDownload(null)} />
+            <Button variant="primary" label={files.modes.find(({ value }) => value === download.mode)?.title ?? t.downloadOptions} onPress={() => {
+              setDownload(null);
+              void services.toggleFileSharing(download, true);
+            }} />
+          </>}
+        >
+          <Stack gap="sm">
+            <Text>{files.models.find(({ id }) => id === download.modelId)?.name}</Text>
+            <Text variant="small" muted>{t.allowance}: {download.allowance}</Text>
+            <Text variant="small" muted>{t.allowancePolicy}</Text>
+          </Stack>
+        </Dialog>
+      )}
       <Dialog
         title={t.removeTitle}
         open={removing !== null}

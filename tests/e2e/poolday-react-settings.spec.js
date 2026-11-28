@@ -193,3 +193,20 @@ test('Conversation details shows the last answer and follows later answers', asy
   await page.keyboard.press('Escape');
   await expect(pane).toBeHidden();
 });
+
+test('file-sharing download choices require explicit confirmation from Settings', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('REPLOID_PRODUCER_FILES_CHOICE', 'false'));
+  await open(page, baseURL, 'settings');
+  const sharing = page.getByRole('switch', { name: 'Share model files' });
+  await expect(sharing).not.toBeChecked();
+  await page.getByText('Download options', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Download within a limit' }).check();
+  await sharing.click();
+  const dialog = page.getByRole('dialog', { name: 'Download within a limit' });
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE'))).toBe('false');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(sharing).not.toBeChecked();
+});

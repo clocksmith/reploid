@@ -31,8 +31,9 @@ import partitionPolicy from '../config/partition-policy.json' with { type: 'json
 import { createContributionHistory } from './contribution-history.js';
 import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';
+import { readBrowserToggle, WEB_SETTINGS } from '../config/web-settings.js';
 
-const PRODUCER_COMPUTE_CHOICE = 'REPLOID_PRODUCER_COMPUTE_CHOICE', PRODUCER_FILES_CHOICE = 'REPLOID_PRODUCER_FILES_CHOICE';
+const PRODUCER_COMPUTE_CHOICE = WEB_SETTINGS.answerRequests.storageKey, PRODUCER_FILES_CHOICE = WEB_SETTINGS.shareModelFiles.storageKey;
 
 /** Storage key of this browser's readiness records. Its value is a reploid.capacity-utilization-input/v1
  * document (bounded, latest copy per span or admission) that scripts/capacity-utilization.js reads as is;
@@ -81,11 +82,11 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     };
   }
   let consumer = null, supplier = null, closed = false, sharing = false, stopping = false, connecting = false, error = '';
-  let connection = null, introductionAssistance = storage?.getItem('REPLOID_INTRODUCTIONS_ENABLED') !== 'false';
+  let connection = null, introductionAssistance = readBrowserToggle(storage, WEB_SETTINGS.helpPeersConnect);
   // Connection, introductions, cached compute, and cached file sharing are opt-out by default.
   // Downloads still require explicit approval; only already-cached models/shards are shared.
-  let computeEnabled = storage?.getItem(PRODUCER_COMPUTE_CHOICE) !== 'false';
-  let filesEnabled = storage?.getItem(PRODUCER_FILES_CHOICE) !== 'false';
+  let computeEnabled = readBrowserToggle(storage, WEB_SETTINGS.answerRequests);
+  let filesEnabled = readBrowserToggle(storage, WEB_SETTINGS.shareModelFiles);
   let cachedSharing = null, cachedModels = [];
   // This session's weight supply (weight-supply-host.js), built per connection over its file exchange; its saved state
   // (IndexedDB) carries the approval and held pieces across reconnects and reloads. Joining never builds an offer.
@@ -93,7 +94,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
 
   // A network the person turned off stays off across a reload, and reads as paused (with Reconnect), not as a
   // search that never connects. disconnect() and connect() below write this setting.
-  let disconnecting = null, sharingConnection = null, generation = 0, paused = storage?.getItem?.('REPLOID_NETWORK_ENABLED_V2') === 'false';
+  let disconnecting = null, sharingConnection = null, generation = 0, paused = !readBrowserToggle(storage, WEB_SETTINGS.publicNetwork);
   let automaticAllowed = options.autoConnect !== false;
   const requests = new Map(), cleanupDebt = new Set(), contributionDebt = new Set(), closingOwners = new WeakMap(), settledOwners = new WeakSet();
   const closeOwner = owner => {
@@ -416,7 +417,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     }
     if (!automatic) {
       paused = false; automaticAllowed = true;
-      storage?.setItem('REPLOID_NETWORK_ENABLED_V2', 'true');
+      storage?.setItem(WEB_SETTINGS.publicNetwork.storageKey, 'true');
     }
     if (!connection) connection = connectOnce().finally(() => { connection = null; });
     return connection;
@@ -497,7 +498,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     notify(); return stoppingContribution;
   };
   const disconnect = ({ automatic = false } = {}) => {
-    if (!automatic) { paused = true; storage?.setItem('REPLOID_NETWORK_ENABLED_V2', 'false'); }
+    if (!automatic) { paused = true; storage?.setItem(WEB_SETTINGS.publicNetwork.storageKey, 'false'); }
     if (disconnecting) return disconnecting;
     generation++;
     connectionFailure = null;
@@ -556,7 +557,7 @@ export function createWorkSwarm({ storage, evolution, onChange = () => {}, servi
     allowIntroductions(allowed) {
       if (closed) throw new Error('Network is closed');
       introductionAssistance = allowed === true;
-      storage?.setItem('REPLOID_INTRODUCTIONS_ENABLED', String(introductionAssistance));
+      storage?.setItem(WEB_SETTINGS.helpPeersConnect.storageKey, String(introductionAssistance));
       const introductions = consumerTransport?.getIntroductions?.();
       if (introductionAssistance && introductions) for (const peer of consumerTransport.getConnectedPeers()) {
         introductions.announce(peer.id).catch(cause => { error = cause.message; notify(); });

@@ -6,14 +6,12 @@
  * rank itself up. Speed is compared only for the model being asked for, since one computer runs different models at
  * different rates. No offer carries a price, so there is no cost preference to choose yet.
  */
-export const ROUTE_PREFERENCES = Object.freeze([
-  Object.freeze({ id: 'balanced', label: 'Balanced' }),
-  Object.freeze({ id: 'faster', label: 'Faster' }),
-  Object.freeze({ id: 'more-reliable', label: 'More reliable' })
-]);
-export const DEFAULT_ROUTE_PREFERENCE = 'balanced';
+import { WEB_SETTINGS } from '../config/web-settings.js';
 
-const STORAGE_KEY = 'REPLOID_ROUTE_PREFERENCE';
+export const ROUTE_PREFERENCES = WEB_SETTINGS.answerPreference.options;
+export const DEFAULT_ROUTE_PREFERENCE = WEB_SETTINGS.answerPreference.defaultValue;
+
+const STORAGE_KEY = WEB_SETTINGS.answerPreference.storageKey;
 const KNOWN = new Set(ROUTE_PREFERENCES.map(preference => preference.id));
 const DROPPED = /disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i;
 const WEIGHTS = Object.freeze({

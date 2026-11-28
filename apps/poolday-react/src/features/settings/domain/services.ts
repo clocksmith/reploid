@@ -13,6 +13,7 @@ export type Store<T> = {
 /** This browser's appearance, owned by the shell and passed in by the composition root. */
 export type Appearance = 'system' | 'light' | 'dark';
 export type AppearancePort = {
+  readonly choices: ReadonlyArray<Appearance>;
   readonly getChoice: () => Appearance;
   readonly setChoice: (choice: Appearance) => void;
   readonly subscribe: (listener: () => void) => () => void;
@@ -38,6 +39,7 @@ export type FileSharingView = {
   readonly modes: ReadonlyArray<{ readonly value: FileMode; readonly title: string; readonly status: string; readonly disabled: boolean }>;
   readonly mode: FileMode;
   readonly allowanceShown: boolean;
+  readonly requiresDownloadConfirmation: boolean;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
   readonly limits: string;
@@ -45,6 +47,7 @@ export type FileSharingView = {
 
 /** The Settings snapshot drawn from the chat session's state on each notification. */
 export type SettingsSnapshot = {
+  readonly defaultFileMode: FileMode;
   readonly routePreference: RoutePreferenceView;
   /** The catalog's downloaded models, where this page has no storage port. */
   readonly storageSummary: string;
@@ -133,7 +136,7 @@ export type SettingsServices = {
   readonly snapshot: Store<SettingsSnapshot>;
   readonly setRoutePreference: (value: string) => void;
   readonly setRemoteAnswersEnabled: (enabled: boolean) => Promise<unknown>;
-  readonly toggleFileSharing: (selection: FileSharingSelection) => Promise<unknown>;
+  readonly toggleFileSharing: (selection: FileSharingSelection, downloadConfirmed?: boolean) => Promise<unknown>;
   readonly storage: StoragePort | null;
   readonly localData: LocalDataPort | null;
   /** Resolves to the credits account, or null when this page's server publishes none. */

@@ -1,3 +1,4 @@
+import { WEB_SETTINGS } from '../config/web-settings.js';
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
 import { retainedModelSource } from './model-acquisition.js';
 import { announceModelCacheChange } from './work-model-cache.js';
@@ -556,10 +557,10 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       await read(descriptor, { signal, originOnly: true });
       return true;
     },
-    share(model, approved, { mode = 'cached-only', downloadBytes = policy.defaultAcquisitionBytes } = {}) {
+    share(model, approved, { mode = WEB_SETTINGS.filesToShare.defaultValue, downloadBytes = policy.defaultAcquisitionBytes } = {}) {
       return ownStorage((async () => {
         assert(approved === true, 'Approve distributing model files separately from compute');
-        assert(['cached-only', 'bounded-acquisition', 'full-model'].includes(mode), 'Unknown file contribution mode');
+        assert(WEB_SETTINGS.filesToShare.options.some(option => option.value === mode), 'Unknown file contribution mode');
         assert(!releaseStorage && !preparing && !stopping && !cachedShared(), 'Stop file contribution before changing its mode');
         assert(Number.isSafeInteger(downloadBytes) && downloadBytes > 0 && downloadBytes <= policy.maxAcquisitionBytes, 'Invalid approved download allowance');
         preparing = true; error = ''; sharingMode = mode;

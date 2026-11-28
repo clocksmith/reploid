@@ -13,7 +13,7 @@ import { createChatTestService } from '../fixtures/chat-service.js';
 
 afterEach(cleanup);
 
-const appearance = { getChoice: () => 'system' as const, setChoice: () => undefined, subscribe: () => () => undefined };
+const appearance = { choices: ['system', 'light', 'dark'] as const, getChoice: () => 'system' as const, setChoice: () => undefined, subscribe: () => () => undefined };
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 function mount(product: { host: object; earning?: Promise<unknown> }) {

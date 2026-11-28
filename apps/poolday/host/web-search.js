@@ -6,12 +6,14 @@ import { parseSearchJson } from '../../../shared/infrastructure/search-response.
 import { createMcpClient } from './mcp-client.js';
 import { disclosureOrigin } from '../../../shared/vendor/reploid/retrieval/disclosure-path.js';
 
-export const WEB_SEARCH_STORAGE_KEY = 'reploid.web-search:v1';
+import { WEB_SETTINGS } from '../config/web-settings.js';
+
+export const WEB_SEARCH_STORAGE_KEY = WEB_SETTINGS.webSearch.storageKey;
 const QUERY_ARGUMENTS = ['query', 'q', 'search', 'search_query', 'searchQuery', 'term', 'text', 'input'];
 const COUNT_ARGUMENTS = ['numResults', 'num_results', 'count', 'max_results', 'maxResults', 'limit', 'n'];
 const EXCERPT_FIELDS = ['text', 'content', 'snippet', 'description', 'summary', 'highlights', 'excerpt', 'body'];
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-const empty = Object.freeze({ enabled: false, url: '', token: '', tool: '', enabledAt: null });
+const empty = Object.freeze({ enabled: WEB_SETTINGS.webSearch.defaultValue, url: '', token: '', tool: '', enabledAt: null });
 
 async function sha256(text) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));

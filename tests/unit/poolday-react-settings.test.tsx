@@ -19,7 +19,7 @@ afterEach(cleanup);
 const fixed = <T,>(value: T): Store<T> => ({ getState: () => value, subscribe: () => () => undefined });
 
 function appearanceStore(): AppearancePort & { choice: string } {
-  const port = { choice: 'system' as 'system' | 'light' | 'dark', getChoice: () => port.choice, setChoice: vi.fn((next: 'system' | 'light' | 'dark') => { port.choice = next; listeners.forEach((listener) => listener()); }),
+  const port = { choices: ['system', 'light', 'dark'] as const, choice: 'system' as 'system' | 'light' | 'dark', getChoice: () => port.choice, setChoice: vi.fn((next: 'system' | 'light' | 'dark') => { port.choice = next; listeners.forEach((listener) => listener()); }),
     subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); } };
   const listeners = new Set<() => void>();
   return port;
@@ -28,6 +28,7 @@ function appearanceStore(): AppearancePort & { choice: string } {
 function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<SettingsSnapshot> = {}): SettingsServices {
   return {
     snapshot: fixed<SettingsSnapshot>({
+      defaultFileMode: 'cached-only',
       routePreference: projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'balanced' }),
       storageSummary: 'No downloaded models',
       remoteAnswers: { enabled: false, status: remoteAnswersText({ remoteAnswersEnabled: false }) },
@@ -70,7 +71,7 @@ describe('Settings decisions keep the vanilla wording', () => {
     expect(view.modes.every((mode: { disabled: boolean }) => mode.disabled)).toBe(true);
     expect(view.limits).toBe('Store up to 2 GiB · Send up to 4 GiB');
     expect(fileSharingRequest({ network: {} }, { modelId: 'a', mode: 'bounded-acquisition', allowance: '64' }))
-      .toMatchObject({ enable: true, cachedOnly: false, modelId: 'a', controls: { mode: 'bounded-acquisition', downloadBytes: 64 * 1048576 } });
+      .toMatchObject({ enable: true, requiresDownloadConfirmation: true, cachedOnly: false, modelId: 'a', controls: { mode: 'bounded-acquisition', downloadBytes: 64 * 1048576 } });
     expect(fileSharingRequest({ network: { files: { enabled: true } } }, { modelId: 'a', mode: 'cached-only', allowance: null }).enable).toBe(false);
   });
 
@@ -111,6 +112,29 @@ describe('Settings drawer', () => {
     expect((container.querySelector('[data-settings-advanced]') as HTMLDetailsElement).open).toBe(true);
     await userEvent.click(screen.getByRole('switch', { name: 'Allow network answers' }));
     expect(svc.setRemoteAnswersEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('holds both acquisition modes for explicit confirmation and leaves cached-only on one switch', async () => {
+    const svc = services();
+    renderPanel(svc);
+    await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
+    expect(svc.toggleFileSharing).toHaveBeenLastCalledWith({ modelId: 'a', mode: 'cached-only', allowance: '' });
+    vi.mocked(svc.toggleFileSharing).mockClear();
+    await userEvent.click(screen.getByText('Download options'));
+    for (const [label, mode] of [['Download within a limit', 'bounded-acquisition'], ['Download the full model', 'full-model']]) {
+      await userEvent.click(screen.getByRole('radio', { name: label }));
+      const allowance = screen.getByRole('spinbutton', { name: 'Total download allowance (MiB)' });
+      await userEvent.clear(allowance);
+      await userEvent.type(allowance, '64');
+      await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
+      expect(svc.toggleFileSharing).not.toHaveBeenCalled();
+      await userEvent.click(within(screen.getByRole('dialog', { name: label })).getByRole('button', { name: 'Cancel' }));
+      expect(svc.toggleFileSharing).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
+      await userEvent.click(within(screen.getByRole('dialog', { name: label })).getByRole('button', { name: label }));
+      expect(svc.toggleFileSharing).toHaveBeenLastCalledWith({ modelId: 'a', mode, allowance: '64' }, true);
+      vi.mocked(svc.toggleFileSharing).mockClear();
+    }
   });
 
   it('measures stored downloads and removes one only after confirmation', async () => {

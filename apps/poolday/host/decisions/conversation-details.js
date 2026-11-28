@@ -9,12 +9,12 @@ import { projectExecutionActivity, projectSupplyLabel } from '../../ui/pool-home
 import { projectContextIndicator } from '../../ui/pool-home/context-indicator.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
 import { withComputerLabels } from '../../ui/pool-home/computer-labels.js';
-import contextPolicy from '../../config/chat-context-policy.json' with { type: 'json' };
+import { WEB_SETTINGS } from '../../config/web-settings.js';
 
 export { RECORDED_GPU_TITLE };
 
 /** The word caps a context prompt may use. */
-export const CONTEXT_WORD_LIMITS = Object.freeze([...contextPolicy.wordLimits]);
+export const CONTEXT_WORD_LIMITS = WEB_SETTINGS.contextWords.options;
 
 /** Recorded steps of a paired private answer, from the route checks to the first character (private-computers.js). */
 export const TIMELINE_STEPS = Object.freeze({ 'route-checks': 'Route checks began', 'sent-to-host': 'Sent to your native host',

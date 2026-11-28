@@ -7,7 +7,11 @@
 import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '../../ui/pool-home/choice-availability.js';
 import { webSearchDisclosure } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
+import { fileModeAllowsDownload, fileSharingSelectionEditable, WEB_SETTINGS } from '../../config/web-settings.js';
 import { modelKey, servingStatus } from './model-state.js';
+
+export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
+export const DEFAULT_FILE_SHARING_MODE = WEB_SETTINGS.filesToShare.defaultValue;
 
 export { ROUTE_PREFERENCES, DEFAULT_ROUTE_PREFERENCE, routePreferenceChoices, fileModeChoices, webSearchAvailability, webSearchDisclosure };
 
@@ -46,7 +50,7 @@ export function projectFileSharing(state, selection = {}) {
   const modelId = selection.modelId && catalogModels.some(model => modelKey(model) === selection.modelId) ? selection.modelId : modelKey(prepared || catalogModels[0]) || null;
   const sharingFiles = !!(network.files?.sharing || network.files?.preparing || network.files?.stopping);
   const stored = (state.models || []).filter(model => model.localCached).length;
-  const mode = selection.mode || 'cached-only';
+  const mode = selection.mode || WEB_SETTINGS.filesToShare.defaultValue;
   const fileLimits = network.files?.limits;
   let limits = fileLimits ? `Store up to ${gib(fileLimits.storedBytes)} · Send up to ${gib(fileLimits.supplyBytes)}` : 'Limits will be shown when file sharing is prepared.';
   if (mode === 'full-model') {
@@ -66,10 +70,11 @@ export function projectFileSharing(state, selection = {}) {
     progress: network.files?.progress?.message || '',
     models: catalogModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
     modelId,
-    modelDisabled: sharingFiles,
+    modelDisabled: !fileSharingSelectionEditable({ sharing: sharingFiles }),
     modes: fileModeChoices({ storedModels: stored, sharing: sharingFiles, value: mode }),
     mode,
-    allowanceShown: mode !== 'cached-only',
+    allowanceShown: fileModeAllowsDownload(mode),
+    requiresDownloadConfirmation: fileModeAllowsDownload(mode),
     allowance,
     allowanceDisabled: sharingFiles || !!budget,
     allowanceMax: fileLimits?.maxDownloadBytes ? fileLimits.maxDownloadBytes / 1048576 : null,
@@ -82,9 +87,10 @@ export function projectFileSharing(state, selection = {}) {
 export function fileSharingRequest(state, selection) {
   const files = state.network?.files;
   const enable = !(files?.enabled ?? (files?.sharing || files?.preparing));
-  const mode = selection.mode || 'cached-only';
-  return { enable, paused: !!state.network?.paused, cachedOnly: enable && mode === 'cached-only', modelId: selection.modelId,
-    controls: { mode, ...(mode !== 'cached-only' ? { downloadBytes: Number(selection.allowance) * 1048576 } : {}) } };
+  const mode = selection.mode || WEB_SETTINGS.filesToShare.defaultValue;
+  const requiresDownloadConfirmation = enable && fileModeAllowsDownload(mode);
+  return { enable, requiresDownloadConfirmation, paused: !!state.network?.paused, cachedOnly: enable && mode === 'cached-only', modelId: selection.modelId,
+    controls: { mode, ...(requiresDownloadConfirmation ? { downloadBytes: Number(selection.allowance) * 1048576 } : {}) } };
 }
 
 /** How many self-improvement candidates wait for the person's approval (the Changes link's count). */

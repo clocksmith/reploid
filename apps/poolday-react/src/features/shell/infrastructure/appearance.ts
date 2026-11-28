@@ -3,10 +3,13 @@
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
 import type { Appearance, ResolvedTheme } from '../domain/appearance';
 
-const KEY = 'reploid.appearance.v1';
-const CHOICES: ReadonlySet<string> = new Set(['system', 'light', 'dark']);
+import { WEB_APPEARANCE } from '../../../../../poolday/host/decisions/settings.js';
+
+const { storageKey: KEY, defaultValue, options } = WEB_APPEARANCE;
+const CHOICES: ReadonlySet<string> = new Set(options);
 
 export type AppearanceStore = {
+  readonly choices: ReadonlyArray<Appearance>;
   readonly getChoice: () => Appearance;
   readonly getTheme: () => ResolvedTheme;
   readonly setChoice: (choice: Appearance) => void;
@@ -18,10 +21,10 @@ export type AppearanceStore = {
 export function createAppearanceStore(storage: Storage | null = safeStorage()): AppearanceStore {
   const read = (): Appearance => {
     try {
-      const value = storage?.getItem(KEY) ?? 'system';
-      return CHOICES.has(value) ? (value as Appearance) : 'system';
+      const value = storage?.getItem(KEY) ?? defaultValue;
+      return CHOICES.has(value) ? (value as Appearance) : defaultValue;
     } catch {
-      return 'system';
+      return defaultValue;
     }
   };
   let choice = read();
@@ -48,6 +51,7 @@ export function createAppearanceStore(storage: Storage | null = safeStorage()): 
   };
   document.documentElement.dataset.reploidTheme = theme;
   return {
+    choices: options,
     getChoice: () => choice,
     getTheme: () => theme,
     setChoice(next) {

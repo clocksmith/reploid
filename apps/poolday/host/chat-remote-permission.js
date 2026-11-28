@@ -1,7 +1,9 @@
 /** Host-owned preference. Default authorization is recorded only when a person sends. */
 import policy from '../config/chat-remote-permission.json' with { type: 'json' };
 
-const KEY = 'reploid.remote-access:v1';
+import { WEB_SETTINGS } from '../config/web-settings.js';
+
+const KEY = WEB_SETTINGS.networkAnswers.storageKey;
 
 export function createRemoteAccessPreference({ storage, currentNetwork, getPermissions }) {
   let preferences = {}, readable = true;
@@ -19,7 +21,7 @@ export function createRemoteAccessPreference({ storage, currentNetwork, getPermi
       if (Object.hasOwn(preferences, network)) return preferences[network];
       // An earlier Turn off is an explicit choice, not an unset default.
       if (getPermissions().some(row => row.networkId === network && row.revokedAt !== null)) return false;
-      return readable && policy.enabledByDefault;
+      return readable && WEB_SETTINGS.networkAnswers.defaultValue;
     },
     set(enabled) {
       if (typeof enabled !== 'boolean') throw new Error('Network answers setting must be on or off');

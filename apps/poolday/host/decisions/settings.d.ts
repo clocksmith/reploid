@@ -5,6 +5,8 @@
  */
 type State = Record<string, unknown>;
 
+import { WEB_SETTINGS } from '../../config/web-settings.js';
+export const WEB_APPEARANCE: typeof WEB_SETTINGS.appearance;
 export type RoutePreference = 'balanced' | 'faster' | 'more-reliable';
 export const ROUTE_PREFERENCES: ReadonlyArray<{ readonly id: RoutePreference; readonly label: string }>;
 export const DEFAULT_ROUTE_PREFERENCE: RoutePreference;
@@ -16,6 +18,7 @@ export type RoutePreferenceView = {
 };
 
 export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
+export const DEFAULT_FILE_SHARING_MODE: FileMode;
 export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
 export type FileSharingView = {
   readonly enabled: boolean;
@@ -28,6 +31,7 @@ export type FileSharingView = {
   readonly modes: ReadonlyArray<{ readonly value: FileMode; readonly title: string; readonly status: string; readonly disabled: boolean }>;
   readonly mode: FileMode;
   readonly allowanceShown: boolean;
+  readonly requiresDownloadConfirmation: boolean;
   readonly allowance: string;
   readonly allowanceDisabled: boolean;
   readonly limits: string;
@@ -36,6 +40,7 @@ export type FileSharingRequest = {
   readonly enable: boolean;
   readonly paused: boolean;
   readonly cachedOnly: boolean;
+  readonly requiresDownloadConfirmation: boolean;
   readonly modelId: string | null;
   readonly controls: unknown;
 };

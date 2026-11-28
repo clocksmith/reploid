@@ -4,7 +4,8 @@
  * `disabled` with its reason in `status`, and a `fix` when one exists. Nothing here changes state;
  * a fix only opens the place where the person decides.
  */
-import { ROUTE_PREFERENCES } from '../../host/route-preference.js';
+import { answerPreferenceAvailable, fileSharingSelectionEditable, WEB_SETTINGS, webSearchAvailable } from '../../config/web-settings.js';
+import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../../host/route-preference.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, storedHere } from '../../host/decisions/model-state.js';
 import { PROTECTION_DISPLAY, ROUTE_DISPLAY, PARTICIPANTS_DISPLAY, gatedCapabilities } from '../../../../shared/vendor/reploid/inference/protections.js';
@@ -69,28 +70,29 @@ export function ownDevicesChoice({ desktop = null, route = 'auto', editable = tr
  * Route preference only orders computers when more than one may answer: with network answers off,
  * or when the page cannot store a preference, every option is disabled with the reason.
  */
-export function routePreferenceChoices({ remoteAnswersEnabled = false, canSet = false, value = 'balanced' } = {}) {
+export function routePreferenceChoices({ remoteAnswersEnabled = false, canSet = false, value = DEFAULT_ROUTE_PREFERENCE } = {}) {
   const reason = !canSet ? 'This page answers on one computer, so there is nothing to order.'
     : !remoteAnswersEnabled ? 'Network answers are off, so only one computer can answer.' : '';
   return {
     reason,
     fix: canSet && !remoteAnswersEnabled ? { label: 'Network answers', action: 'show-network-answers' } : null,
-    options: ROUTE_PREFERENCES.map(({ id, label }) => ({ value: id, label, checked: id === value, disabled: !!reason }))
+    options: ROUTE_PREFERENCES.map(({ id, label }) => ({ value: id, label, checked: id === value, disabled: !answerPreferenceAvailable({ canSet, remoteAnswersEnabled }) }))
   };
 }
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** "Files to share" modes. While files are being shared the mode is fixed; stop sharing to change it. */
-export function fileModeChoices({ storedModels = 0, sharing = false, value = 'cached-only' } = {}) {
-  const fixed = sharing ? 'Turn off Share model files to change this.' : null;
-  return [
-    { value: 'cached-only', title: 'Already downloaded',
+export function fileModeChoices({ storedModels = 0, sharing = false, value = WEB_SETTINGS.filesToShare.defaultValue } = {}) {
+  const fixed = fileSharingSelectionEditable({ sharing }) ? null : 'Turn off Share model files to change this.';
+  const display = {
+    'cached-only': { title: 'Already downloaded',
       status: fixed || (storedModels ? `Shares ${plural(storedModels, 'downloaded model')}. Downloads nothing.`
         : 'Nothing is downloaded yet, so nothing is shared. Downloads nothing.') },
-    { value: 'bounded-acquisition', title: 'Download within a limit', status: fixed || 'Downloads files others ask for, up to your allowance.' },
-    { value: 'full-model', title: 'Download the full model', status: fixed || 'Downloads and keeps every file of the chosen model.' }
-  ].map(option => ({ ...option, checked: option.value === value, disabled: !!fixed }));
+    'bounded-acquisition': { title: 'Download within a limit', status: fixed || 'Downloads files others ask for, up to your allowance.' },
+    'full-model': { title: 'Download the full model', status: fixed || 'Downloads and keeps every file of the chosen model.' }
+  };
+  return WEB_SETTINGS.filesToShare.options.map(option => ({ value: option.value, ...display[option.value], checked: option.value === value, disabled: !!fixed }));
 }
 
 /**
@@ -111,7 +113,7 @@ export function sharingOptionChoices({ canShareCompute = false, canShareFiles = 
  * shown beside it and the fix opens the search-server settings.
  */
 export function webSearchAvailability({ url = '', builtInAvailable = false } = {}) {
-  if (url || builtInAvailable) return { disabled: false, reason: '', fix: null };
+  if (webSearchAvailable({ url, builtInAvailable })) return { disabled: false, reason: '', fix: null };
   return { disabled: true, reason: 'No search service is available. Add a search server to turn this on.',
     fix: { label: 'Add server', action: 'open-search-server' } };
 }

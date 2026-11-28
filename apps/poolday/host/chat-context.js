@@ -1,13 +1,15 @@
 import policy from '../config/chat-context-policy.json' with { type: 'json' };
 
+import { WEB_SETTINGS } from '../config/web-settings.js';
+
 const words = text => text.trim() ? text.trim().split(/\s+/u).length : 0;
 
 /** Build application context from the host's identity-bound catalog, never discovery labels. */
 export function createChatContext(selection = {}, model = null, catalog = []) {
-  const enabled = selection.enabled ?? policy.defaultEnabled;
-  const maxWords = selection.maxWords ?? policy.defaultMaxWords;
-  if (typeof enabled !== 'boolean' || !policy.wordLimits.includes(maxWords)) {
-    throw new Error(`Context must use an on/off choice and a ${policy.wordLimits.join(', ')} word cap.`);
+  const enabled = selection.enabled ?? WEB_SETTINGS.contextEnabled.defaultValue;
+  const maxWords = selection.maxWords ?? WEB_SETTINGS.contextWords.defaultValue;
+  if (typeof enabled !== 'boolean' || !WEB_SETTINGS.contextWords.options.includes(maxWords)) {
+    throw new Error(`Context must use an on/off choice and a ${WEB_SETTINGS.contextWords.options.join(', ')} word cap.`);
   }
   const known = catalog.find(item => item.id === model?.id && item.identity === model?.identity);
   let content = enabled ? policy.base : '';
