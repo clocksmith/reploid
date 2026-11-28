@@ -145,10 +145,11 @@ describe('computer, offer and operation-role records across surfaces', () => {
     expect(device).toMatchObject(row.expected);
     for (const [surfaceName, surface] of surfaces) {
       for (const offer of row.network.localOffers) expect(surface.parseOffer(offer), surfaceName).toEqual(offer);
-      // A switch is on exactly while its offer stands unpaused, on every surface's reading of the record.
       const stands = kind => surface.isOfferCurrent(row.network.localOffers.find(offer => offer.kind === kind) ?? null, 0);
-      expect([stands('inference'), stands('weight-supply')], surfaceName).toEqual([row.expected.computeOn, row.expected.filesOn]);
-      expect(surface.parseConnectionAssistance(row.network.connectionAssistance).enabled, surfaceName).toBe(row.expected.introductions);
+      expect({
+        inference: stands('inference'), files: stands('weight-supply'),
+        introductions: surface.parseConnectionAssistance(row.network.connectionAssistance).enabled
+      }, surfaceName).toEqual(row.current);
     }
   });
 });

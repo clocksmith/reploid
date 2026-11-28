@@ -1,5 +1,5 @@
 {
- "description": "Operation records and the device state, on every surface. `outcomes`: reploid.request-outcome/v1 inputs (server/fleet/requester.js buildFleetRequestOutcome) and the operation roles each carries beside its provider fields. `devices`: this device's offers and connection assistance as work-swarm.js reports them, and the device pane facts (host/decisions/computers.js) they decide; switch flags that disagree with the records lose.",
+ "description": "Operation roles and device offers shared by the requester, browser and server. Each device has separate expectations for its current offers and the saved choices shown in Computers.",
  "outcomes": [
   {
    "name": "dispatched whole-model request with a ledger provider",
@@ -151,6 +151,11 @@
     "introductions": true,
     "pauseAll": false,
     "summary": "· Not sharing"
+   },
+   "current": {
+    "inference": false,
+    "files": false,
+    "introductions": true
    }
   },
   {
@@ -202,6 +207,11 @@
     "introductions": true,
     "pauseAll": true,
     "summary": "· Enabled · not serving"
+   },
+   "current": {
+    "inference": true,
+    "files": true,
+    "introductions": true
    }
   },
   {
@@ -253,10 +263,15 @@
     "introductions": false,
     "pauseAll": true,
     "summary": "· Files on · not sharing"
+   },
+   "current": {
+    "inference": false,
+    "files": true,
+    "introductions": false
    }
   },
   {
-   "name": "both paused, with switch flags that disagree",
+   "name": "saved choices stay on while both offers and connection assistance are paused",
    "network": {
     "computeEnabled": true,
     "filesEnabled": true,
@@ -302,11 +317,16 @@
     }
    },
    "expected": {
-    "computeOn": false,
-    "filesOn": false,
-    "introductions": false,
-    "pauseAll": false,
-    "summary": "· Paused"
+    "computeOn": true,
+    "filesOn": true,
+    "introductions": true,
+    "pauseAll": true,
+    "summary": "· Enabled · not serving"
+   },
+   "current": {
+    "inference": false,
+    "files": false,
+    "introductions": false
    }
   }
  ]
