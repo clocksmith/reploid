@@ -1,5 +1,6 @@
 /* global chatFixture */
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace, workspaceControl } from '../fixtures/workspace-navigation.js';
 
 // Real host/workspace path with an injected executor. This proves interaction,
 // authorization and layout; it does not claim model or physical GPU execution.
@@ -61,10 +62,11 @@ for (const width of [1440, 390, 320]) for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
     await installChat(page, theme);
-    const rail = await page.locator('[data-toggle-thread-rail]').boundingBox();
-    const settings = await page.locator('[data-inspector-section="settings"]').boundingBox();
-    expect(rail.x).toBeGreaterThanOrEqual(16); expect(rail.y).toBeGreaterThanOrEqual(16);
-    expect(width - settings.x - settings.width).toBeGreaterThanOrEqual(16);
+    const navigation = width <= 760 ? page.getByRole('button', { name: 'Menu', exact: true }) : page.locator('[data-chat-rail-toolbar]');
+    await expect(navigation).toBeVisible();
+    const rail = await navigation.boundingBox();
+    expect(rail.x).toBeGreaterThanOrEqual(0);
+    expect(rail.x + rail.width).toBeLessThanOrEqual(width);
     await checkComposer(page, '[data-composer-send]');
     await page.locator('[data-composer-input]').fill('hi');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -102,52 +104,30 @@ for (const width of [1440, 320]) for (const theme of ['light', 'dark']) {
     await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
     await page.evaluate(theme => localStorage.setItem('reploid.appearance.v1', theme), theme);
     await page.reload(); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
-    const left = page.locator('[data-toggle-thread-rail]');
-    // Computers is the bar's network destination; its drawer is the inspector.
-    const right = page.locator('[data-inspector-section="participants"]');
-    const sidebar = page.locator('[data-thread-sidebar]');
-    const rail = page.locator('[data-contextual-inspector]:visible');
-    // Threads open as a workspace destination from the toolbar; the toolbar itself keeps its size.
-    const toolbarWidth = (await sidebar.boundingBox()).width;
-    await left.click();
-    await expect(left).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('[data-threads-dialog]')).toBeVisible();
-    expect((await sidebar.boundingBox()).width).toBe(toolbarWidth);
+    const navigation = width <= 760 ? page.getByRole('button', { name: 'Menu', exact: true }) : page.locator('[data-chat-rail-toolbar]');
+    const initial = await navigation.boundingBox();
+    await navigateWorkspace(page, 'threads');
     await expect(page.locator('[data-new-thread]')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(left).not.toHaveAttribute('aria-current');
-    await right.click();
-    await expect(right).toHaveAttribute('aria-current', 'page');
-    await expect(rail.locator('[data-mesh-connect]')).toBeVisible();
-    // The Settings menu lives in the inspector's own pane; this route has no app bar menu.
-    await expect(page.locator('[data-pool-settings]')).toHaveCount(0);
-    await page.locator('[data-inspector-section="settings"]').click();
+    await navigateWorkspace(page, 'computers');
+    await expect(page.locator('[data-network-workspace] [data-mesh-connect]')).toBeVisible();
+    await navigateWorkspace(page, 'settings');
     await expect(page.locator('[data-inspector-pane="settings"]')).toBeVisible();
+    expect(await navigation.boundingBox()).toEqual(initial);
     await page.screenshot({ path: info.outputPath('settings.png'), fullPage: true });
-    // Phones keep an 8px page gutter; wider screens keep 16px.
-    const gutter = width <= 760 ? 8 : 16;
-    for (const panel of [sidebar, rail]) {
-      const box = await panel.boundingBox();
-      expect(box.x).toBeGreaterThanOrEqual(gutter);
-      expect(box.x + box.width).toBeLessThanOrEqual(width - gutter);
-      expect(box.y + box.height).toBeLessThanOrEqual(844 - gutter);
-    }
     // App shortcuts sit under Advanced in the Settings pane.
     await page.locator('[data-settings-advanced] > summary').click();
     await page.locator('[data-inspector-pane="settings"] a[href="/examples"]').click();
-    await expect(page.locator('.pool-home')).toHaveAttribute('data-pool-route-id', 'examples');
-    await expect(page.locator('.pool-primary-nav .pool-primary-actions')).toBeVisible();
-    await expect(page.locator('[data-workspace-view]')).toHaveCount(0);
-    await page.locator('.pool-primary-brand').click();
-    await expect(page.locator('[data-chat-workspace]')).toBeVisible();
-    await page.keyboard.press('Tab'); await left.focus();
-    expect(await left.evaluate(node => node.matches(':focus-visible'))).toBe(true);
-    expect(await left.evaluate(node => getComputedStyle(node).outlineStyle)).toBe('solid');
+    await expect(page.locator('[data-route-page=examples]')).toBeVisible();
+    await navigateWorkspace(page, 'chat');
+    await expect(page.locator('[data-composer-input]')).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await left.click();
-    expect(await left.evaluate(node => getComputedStyle(node).transitionDuration)).toBe('0s');
-    await page.keyboard.press('Escape'); await right.click();
-    expect(await page.locator('[data-contextual-inspector]:visible').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
+    const threads = await workspaceControl(page, 'threads');
+    await threads.press('Enter');
+    await expect(page.locator('[data-threads-dialog] h2')).toBeFocused();
+    expect(await page.locator('[data-threads-dialog]').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
+    await page.keyboard.press('Escape');
+    await expect(width <= 760 ? navigation : threads).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });
 }

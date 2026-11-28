@@ -5,6 +5,13 @@ import { BOTH_DRAWERS_MIN_WIDTH, parseView, type WorkspaceLocation } from '../do
 
 const { parseOwnerPairingUrl } = ownerPairing as unknown as { readonly parseOwnerPairingUrl: (href: string) => unknown };
 
+/** Matches the phone layout in workspace.css. The external store updates only when this boolean changes. */
+export const compactWorkspace = () => window.innerWidth <= 760;
+export const subscribeViewport = (changed: () => void) => {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+};
+
 export const isWide = () => (window.innerWidth || 0) >= BOTH_DRAWERS_MIN_WIDTH;
 
 export function readLocation(): WorkspaceLocation {

@@ -28,6 +28,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { navigateWorkspace } from '../tests/fixtures/workspace-navigation.js';
 import { verifyReceipt } from '../packages/reploid/src/artifacts/receipt.js';
 
 const { values } = parseArgs({ options: { url: { type: 'string', default: 'https://replo.id' },
@@ -78,12 +79,12 @@ function readPage() {
  * conversation's model and, per attempt, the model requested, the model the execution record says ran, and the receipt.
  */
 async function readRecord(page) {
-  await page.locator('[data-workspace-view=settings]').click();
+  await navigateWorkspace(page, 'settings');
   const control = page.locator('[data-data-export]');
   await control.waitFor({ state: 'visible', timeout: 15000 });
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), control.click()]);
   const file = JSON.parse(await readFile(await download.path(), 'utf8'));
-  await page.locator('[data-workspace-view=chat]').click();
+  await navigateWorkspace(page, 'chat');
   const recent = thread => thread.attempts?.at(-1)?.createdAt ?? 0;
   const thread = [...(file.conversations ?? [])].sort((a, b) => recent(b) - recent(a))[0];
   if (!thread?.attempts?.length) return null;
@@ -224,7 +225,7 @@ try {
 
   // Journeys 3 and 4: the Computers view, from the same page. Nothing is started.
   result.stage = 'computers';
-  await page.locator('[data-workspace-view=computers]').click();
+  await navigateWorkspace(page, 'computers');
   await page.locator('[data-insp-device-list]').waitFor({ state: 'visible', timeout: 15000 });
   await shot('computers');
   result.computers = await page.evaluate(() => {
@@ -251,7 +252,7 @@ try {
   if (view.contribute.answering !== 'true' || view.contribute.state !== 'On · waiting for a downloaded model') fail('a fresh device should allow cached answers and report that it has no downloaded model');
   if (view.sendWhileOpen === 'disabled') fail('Send is disabled while the Computers view is open');
   // Chat is a primary destination, including after a visit to Settings or Computers.
-  await page.locator('[data-workspace-view=chat]').click();
+  await navigateWorkspace(page, 'chat');
   const after = await page.evaluate(readPage);
   result.computers.sendAfterClose = after.sendUsable ? 'usable' : 'not usable';
   if (!after.sendUsable) fail('Send is not usable after closing the Computers view');

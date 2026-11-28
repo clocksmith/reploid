@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -118,7 +119,7 @@ const allowance = page => page.evaluate(() => new Promise(resolve => {
 
 async function openPane(page, section) {
   const pane = page.locator(`[data-inspector-pane="${section}"]`);
-  if (!await pane.isVisible()) await page.locator(`[data-inspector-section="${section}"]`).first().click();
+  if (!await pane.isVisible()) await navigateWorkspace(page, section === 'participants' ? 'computers' : section);
   await expect(pane).toBeVisible();
 }
 

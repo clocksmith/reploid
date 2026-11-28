@@ -3,6 +3,7 @@
 // Settings journeys of production-journey, chat-rails, workspace-navigation, poolday-layout-stability and
 // chat-material. Fixtures prove interaction and layout; they do not claim model execution.
 import { test, expect } from '@playwright/test';
+import { workspaceControl } from '../fixtures/workspace-navigation.js';
 import { privateRoom } from '../fixtures/current-contribution.js';
 
 async function open(page, baseURL, view) {
@@ -53,11 +54,10 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
     await open(page, baseURL, null);
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    const settings = page.locator('[data-workspace-view=settings]');
+    const settings = await workspaceControl(page, 'settings');
     await settings.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/view=settings/);
-    await expect(settings).toHaveAttribute('aria-current', 'page');
     const pane = page.locator('[data-inspector-pane="settings"]');
     await expect(pane).toBeVisible();
     await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
@@ -88,7 +88,7 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
     await expect(pane.locator('a[data-pool-nav-id=improve]')).toHaveAttribute('href', /^\/improve/);
     await page.screenshot({ path: info.outputPath('settings.png') });
     // Settings is a destination. Enter on Chat navigates away, and Back restores Settings.
-    await page.locator('[data-workspace-view=chat]').focus();
+    await (await workspaceControl(page, 'chat')).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-chat-workspace]')).toBeVisible();
     await expect(pane).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 
 // The Computers and Settings pages of the React product over an injected session: no peer, model or GPU.
 async function networkFixture(page) {
@@ -29,7 +30,7 @@ async function networkFixture(page) {
     globalThis.networkFixture = { state, session, notify: () => listener(state) };
     mountPoolday(root, { host: { chat: session, close: async () => {} } });
   });
-  await page.locator('[data-workspace-view=computers]').click();
+  await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device] > summary').click();
 }
 const computeSwitch = page => page.locator('[data-production-device] [data-toggle-contribution]');
@@ -55,12 +56,12 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await expect(page.locator('[data-production-device]')).toContainText('Not sharing');
     await compute.click();
     await expect(page.locator('[data-production-device]')).toContainText('Ready');
-    await page.locator('[data-workspace-view=settings]').click();
+    await navigateWorkspace(page, 'settings');
     const settingsFiles = page.locator('[data-toggle-file-contribution]');
     await expect(settingsFiles).not.toBeChecked();
     await settingsFiles.click();
     await expect(settingsFiles).toBeChecked();
-    await page.locator('[data-workspace-view=computers]').click();
+    await navigateWorkspace(page, 'computers');
     const device = page.locator('[data-production-device]');
     if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
     await expect(files).toBeChecked();

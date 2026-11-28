@@ -5,6 +5,7 @@
  * other pages render without one. Run with `npm run test:e2e:ui` (tests/playwright.ui.config.js).
  */
 import { test, expect } from '@playwright/test';
+import { workspaceControl, navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { allowRemoteOnce } from '../fixtures/remote-permission.js';
 
 const NARROW = [320, 390];
@@ -153,7 +154,7 @@ test.describe('keyboard and focus', () => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, '/');
       // Threads is Chat's conversation list drawer.
-      const threadsBtn = page.locator('[data-toggle-thread-rail]').first();
+      const threadsBtn = await workspaceControl(page, 'threads');
       await threadsBtn.focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/view=threads/);
@@ -173,9 +174,8 @@ test.describe('keyboard and focus', () => {
 
       // Computers and Settings are real top-level pages; switching never leaves a drawer floating over them.
       for (const dest of ['computers', 'settings', 'chat']) {
-        const navItem = page.locator(`[data-workspace-view="${dest}"]`).first();
-        await navItem.click();
-        await expect(navItem).toHaveAttribute('aria-current', 'page');
+        await navigateWorkspace(page, dest);
+        await expect(page.locator('[data-chat-workspace]')).toHaveAttribute('data-destination', dest);
         await expect(page.locator('.pool-drawer:not([hidden])')).toHaveCount(0);
       }
     });
@@ -200,7 +200,7 @@ test.describe('keyboard and focus', () => {
   test('a dialog opened inside Settings closes on Escape and keeps Settings open', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await mountScripted(page);
-    await page.locator('[data-workspace-view="settings"]').click();
+    await navigateWorkspace(page, 'settings');
     const remove = page.locator('[data-storage-remove="stored-model"]');
     await remove.focus();
     await page.keyboard.press('Enter');
@@ -265,7 +265,7 @@ test('Threads: the actions menu and Rename work from the keyboard and give focus
   await page.locator('[data-composer-send]').click();
   await allowRemoteOnce(page);
   await expect(page.locator('[data-message-role="assistant"]')).toContainText('Scripted answer.');
-  await page.locator('[data-toggle-thread-rail]').focus();
+  await (await workspaceControl(page, 'threads')).focus();
   await page.keyboard.press('Enter');
   const menu = page.locator('.pool-drawer:not([hidden]) .pool-menu summary').first();
   await menu.focus();

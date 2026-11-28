@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rectanglesOverlap } from '../../scripts/deploy-surface-layout.js';
+import { rectanglesOverlap, workspaceNavigationIssue } from '../../scripts/deploy-surface-layout.js';
 
 describe('deployment navigation clearance', () => {
   const header = { left: 0, right: 1440, top: 0, bottom: 92 };
@@ -25,5 +25,19 @@ describe('deployment navigation clearance', () => {
       expect(() => rectanglesOverlap(header, invalid)).toThrow(/visible, finite/);
       expect(() => rectanglesOverlap(invalid, header)).toThrow(/visible, finite/);
     }
+  });
+});
+
+describe('phone release layout', () => {
+  const header = { left: 8, top: 8, right: 382, bottom: 58 };
+  const content = { left: 8, top: 60, right: 382, bottom: 840 };
+  const menu = { left: 12, top: 12, right: 56, bottom: 56 };
+  const viewport = { width: 390, height: 844 };
+  const issue = (navigation, button = menu) => workspaceNavigationIssue({ navigation, content, menu: button, viewport });
+  it('accepts a top-left Menu with the main column below', () => expect(issue(header)).toBeNull());
+  it('rejects a non-overlapping bottom dock', () => expect(issue({ ...header, top: 840, bottom: 844 })).toContain('above'));
+  it('rejects a hidden or right-aligned Menu', () => {
+    expect(issue(header, null)).toContain('missing');
+    expect(issue(header, { ...menu, left: 314, right: 358 })).toContain('top left');
   });
 });

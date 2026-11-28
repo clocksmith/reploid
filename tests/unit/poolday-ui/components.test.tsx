@@ -632,7 +632,8 @@ describe('workspace', () => {
     render(<Frame onClose={onClose} />);
     const threads = screen.getByRole('link', { name: 'Threads' });
     await userEvent.click(threads);
-    expect(threads.getAttribute('aria-current')).toBe('page');
+    expect(threads.hasAttribute('aria-current')).toBe(false);
+    expect(threads.getAttribute('aria-expanded')).toBe('true');
     const drawer = document.getElementById('threads') as HTMLElement;
     expect(drawer.hidden).toBe(false);
     expect(document.activeElement).toBe(within(drawer).getByRole('heading', { name: 'Threads' }));

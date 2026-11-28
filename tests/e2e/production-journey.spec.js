@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { readFile } from 'node:fs/promises';
 import { readServedText } from '../helpers/served-browser-files.js';
 
@@ -20,14 +21,14 @@ for (const width of [1440, 390]) test(`production opens chat without prepared mo
   await expect(page).toHaveURL(/\/network\?/);
   expect(new URL(page.url()).searchParams.get('instance')).toBe('requester-journey');
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this draft while I view contributions');
-  await page.locator('[data-workspace-view=computers]').click();
+  await navigateWorkspace(page, 'computers');
   const pane = page.locator('[data-inspector-pane="participants"]');
   await expect(pane.locator('[data-insp-device-list]')).toHaveCount(1);
   await expect(pane.locator('[data-device-supplied]')).toBeHidden();
   await expect(page.locator('[data-production-device] > summary')).toHaveText('Contribute this computer');
   await page.locator('[data-production-device] > summary').click();
   await expect(page.locator('[data-production-history]')).toBeVisible();
-  await page.locator('[data-close-inspector]:visible').click();
+  await navigateWorkspace(page, 'chat');
   await expect(page.locator('[data-production-surface]')).not.toBeVisible();
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this draft while I view contributions');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -52,7 +53,7 @@ test('saved contributions remain available after reload without active sharing',
     return model.name;
   });
   await page.reload();
-  await page.locator('[data-workspace-view=computers]').click();
+  await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device] > summary').click();
   await page.locator('[data-production-history] > summary').click();
   await expect(page.locator('[data-production-history-records]')).toContainText(name);
@@ -158,7 +159,7 @@ test('changed runtime modules pass the Verification Worker sandbox', async ({ pa
 
 test('Settings measures browser model storage and removal uses the installed storage API', async ({ page }) => {
   await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
-  await page.locator('[data-workspace-view=settings]').click();
+  await navigateWorkspace(page, 'settings');
   await expect(page.locator('[data-model-storage]')).toBeVisible();
   await expect(page.locator('[data-storage-status]')).toHaveText('No downloaded models.');
   // This isolated browser context contains only tiny test files, never user model weights.

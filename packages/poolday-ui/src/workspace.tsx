@@ -5,7 +5,7 @@ import { cx, dataProps, type DataAttributes } from './internal.js';
 
 /**
  * The application frame: one bar of destinations, the main column and two side drawers. The bar is
- * pinned along the top on wide screens and docks at the bottom on narrow ones. The drawers lie over
+ * a side rail on wide screens and an in-flow top navigation on phones. The drawers lie over
  * the page's side margins and reserve no column, so the main column never moves when one opens.
  * The frame tracks the visual viewport, so a phone keyboard shrinks it without resizing the page,
  * and marks itself compact while that height is short. Where an open drawer covers the whole main
@@ -39,12 +39,7 @@ export function Workspace({
   const frame = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const covered = useCoveredMain(frame, main);
-  const barHeight = useBarHeight(frame);
-  const style = {
-    '--pool-param-workspace-height': height === null ? undefined : `${height}px`,
-    // The dock's real height, so the page reserves exactly what it covers (larger text or a wrapped label makes it taller).
-    '--pool-param-dock-height': barHeight === null ? undefined : `${barHeight}px`,
-  } as CSSProperties;
+  const style = { '--pool-param-workspace-height': height === null ? undefined : `${height}px` } as CSSProperties;
   return (
     <div
       ref={frame}
@@ -92,21 +87,6 @@ function useCoveredMain(frame: RefObject<HTMLDivElement | null>, main: RefObject
   return covered;
 }
 
-/** The bar's rendered height, followed as its labels wrap or the text size changes. */
-function useBarHeight(frame: RefObject<HTMLDivElement | null>): number | null {
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const bar = frame.current?.querySelector(':scope > .pool-workspace-bar');
-    if (!bar || typeof ResizeObserver !== 'function') return undefined;
-    const measure = () => setHeight(Math.ceil(bar.getBoundingClientRect().height));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    return () => observer.disconnect();
-  }, [frame]);
-  return height;
-}
-
 // Below this visual-viewport height (a phone with its keyboard open) the frame is compact.
 const COMPACT_HEIGHT = 600;
 
@@ -126,22 +106,53 @@ function useViewportHeight(): number | null {
   return height;
 }
 
-/**
- * The navigation rail of destinations: pinned along the start edge on desktop (primary destinations
- * in `lead`, bottom-anchored destinations like Settings in `children`), and a visible bottom bar on
- * mobile. Clicking a destination navigates cleanly without popping an overlay drawer over the page.
- */
-export function WorkspaceBar({ label, lead, children, data }: { readonly label: string; readonly lead?: ReactNode; readonly children: ReactNode; readonly data?: DataAttributes }) {
+/** A desktop rail or one phone disclosure. Its destinations are ordinary links in both layouts. */
+export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
+  readonly label: string;
+  readonly compactLabel?: string | undefined;
+  readonly lead?: ReactNode;
+  readonly children: ReactNode;
+  readonly data?: DataAttributes;
+}) {
+  const id = useId();
+  const links = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!compactLabel) return;
+    const close = () => links.current?.hidePopover?.();
+    window.addEventListener('popstate', close);
+    window.addEventListener('pagehide', close);
+    return () => {
+      window.removeEventListener('popstate', close);
+      window.removeEventListener('pagehide', close);
+    };
+  }, [compactLabel]);
+  const destinations = <>
+    <div className="pool-workspace-bar-lead">{lead}</div>
+    <div className="pool-workspace-bar-end">{children}</div>
+  </>;
   return (
-    <nav className="pool-workspace-bar pool-surface" aria-label={label} {...dataProps(data)}>
-      <div className="pool-workspace-bar-lead">{lead}</div>
-      <div className="pool-workspace-bar-end">{children}</div>
+    <nav className={cx('pool-workspace-bar', compactLabel ? 'pool-workspace-menu' : 'pool-surface')} aria-label={label} {...dataProps(data)}>
+      {compactLabel ? <>
+        <button type="button" className="pool-button btn-ghost" ref={trigger} popoverTarget={id} aria-controls={id} data-workspace-menu="">
+          <Icon name="menu" />{compactLabel}
+        </button>
+        <div id={id} popover="auto" ref={links} className="pool-navigation-links pool-surface"
+          onClickCapture={(event) => {
+            if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
+            links.current?.hidePopover?.();
+            trigger.current?.focus({ preventScroll: true });
+          }}>
+          {destinations}
+        </div>
+      </> : destinations}
     </nav>
   );
 }
 
 /**
- * A destination in the workspace bar: an icon and its label (stacked when the bar docks at the bottom).
+ * A destination in the workspace bar: an icon and its label.
  * It is a link to its address, so it opens in a new tab as a link does; a plain click calls `onPress`.
  */
 export function BarButton({
@@ -171,7 +182,7 @@ export function BarButton({
       className="pool-button btn-ghost pool-plain pool-bar-button"
       href={href}
       onClick={onClick}
-      aria-current={current ? 'page' : undefined}
+      aria-current={current && !controls ? 'page' : undefined}
       aria-controls={controls}
       aria-expanded={controls ? current : undefined}
       {...dataProps(data)}

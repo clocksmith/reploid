@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 
 // Controlled execution ports, as in production-journey.spec.js: two contributors serve two models. These are UI
 // contracts for "Answer on", not physical inference or peer evidence.
@@ -76,7 +77,7 @@ test('New thread and the next visit keep the model and computer chosen in Answer
   await expect(chip).toHaveAttribute('aria-label', new RegExp(`^Answer on Contributors · ${other.name}`));
   await send(page, 'First question');
   // New thread: the same model and computer, and the answer is asked of that model.
-  if (!await page.locator('[data-new-thread]').isVisible()) await page.locator('[data-toggle-thread-rail]').click();
+  if (!await page.locator('[data-new-thread]').isVisible()) await navigateWorkspace(page, 'threads');
   await page.locator('[data-new-thread]').click();
   await expect(page.locator('[data-message-stream] [data-message-id]')).toHaveCount(0);
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${other.name}, Ready`);

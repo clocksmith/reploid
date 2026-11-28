@@ -3,6 +3,7 @@
  * Covers the current wizard homepage and product mode switch.
  */
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { createHash } from 'node:crypto';
 import { DEFAULT_DOPPLER_MODEL_ID } from '../../shared/config/doppler-local-models.js';
 import { bootLegacyZeroInstance, bootRouteWithServiceWorker, readInstanceVfs, sanitizeInstanceId } from './reploid-lab-helpers.js';
@@ -28,9 +29,9 @@ async function expectProductionReady(page) {
   await expect(page.locator('[data-chat-workspace]')).toBeVisible({ timeout: 5000 });
   // Exercise a bound control to distinguish a
   // usable production view from markup left behind by incomplete initialization.
-  await page.locator('[data-workspace-view="settings"]').click();
+  await navigateWorkspace(page, 'settings');
   await expect(page.locator('[data-inspector-pane="settings"]')).toBeVisible({ timeout: 5000 });
-  await page.locator('[data-close-inspector]:visible').click();
+  await navigateWorkspace(page, 'chat');
 }
 
 async function unlockGoalSection(page) {

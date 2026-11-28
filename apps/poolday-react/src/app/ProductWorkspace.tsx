@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BarButton, Button, Drawer, Row, Sheet, Stack, Text, Workspace, WorkspaceBar } from '@reploid/poolday-ui';
+import { Button, Drawer, Row, Sheet, Stack, Text, Workspace } from '@reploid/poolday-ui';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { ConversationProvider } from '../features/chat/presentation/ConversationProvider';
 import { ChatWorkspace } from '../features/chat/presentation/ChatWorkspace';
@@ -19,6 +19,7 @@ import { close, navigate, restore, threadsOpen, type WorkspaceLocation, type Wor
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { hrefFor, isWide, readLocation, subscribeLocation, subscribeWidth, writeLocation } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
+import { WorkspaceNavigation, useCompactWorkspace } from './WorkspaceNavigation';
 import { HistoryHandoverNotice } from './HandedOver';
 import type { AppServices } from './services';
 
@@ -31,19 +32,9 @@ const primaryOf = (view: WorkspaceView): PrimaryDestination => {
   return 'chat';
 };
 
-function useIsPhone(): boolean {
-  const [phone, setPhone] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 760 : false));
-  useEffect(() => {
-    const onResize = () => setPhone(window.innerWidth <= 760);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return phone;
-}
-
 /**
  * The open product: three real full-page destinations (Chat, Computers, Settings) driven by the
- * navigation rail (desktop) and visible bottom bar (mobile). Threads lives inside Chat, and Details
+ * navigation rail on desktop and the Menu on phones. Threads lives inside Chat, and Details
  * is a contextual inspector (side pane on desktop, bounded sheet on mobile) that closes whenever
  * the user switches destinations.
  */
@@ -91,7 +82,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
   const [computersFilter, setComputersFilter] = useState<ComputersFilter | null>(null);
   const [inspected, setInspected] = useState<string | null>(null);
   const [conversation, port] = useConversation();
-  const isPhone = useIsPhone();
+  const isPhone = useCompactWorkspace();
 
   const go = useCallback((next: WorkspaceLocation, { replace = false } = {}) => {
     writeLocation(next, { replace });
@@ -156,41 +147,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
       startOpen={threads}
       endOpen={detailsOpen && !isPhone}
       data={{ 'data-chat-workspace': true, 'data-destination': page, 'data-threads-open': threads, 'data-end-view': detailsOpen ? 'conversation' : undefined }}
-      bar={
-        <WorkspaceBar
-          label={t.destinations}
-          data={{ 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true }}
-          lead={
-            <>
-              <BarButton
-                icon="chat"
-                label={t.chat}
-                href={hrefOf('chat')}
-                onPress={() => press('chat')}
-                current={page === 'chat'}
-                data={{ 'data-workspace-view': 'chat' }}
-              />
-              <BarButton
-                icon="peers"
-                label={t.computers}
-                href={hrefOf('computers')}
-                onPress={() => press('computers')}
-                current={page === 'computers'}
-                data={{ 'data-workspace-view': 'computers', 'data-inspector-section': 'participants' }}
-              />
-            </>
-          }
-        >
-          <BarButton
-            icon="settings"
-            label={t.settings}
-            href={hrefOf('settings')}
-            onPress={() => press('settings')}
-            current={page === 'settings'}
-            data={{ 'data-workspace-view': 'settings', 'data-inspector-section': 'settings' }}
-          />
-        </WorkspaceBar>
-      }
+      bar={<WorkspaceNavigation phone={isPhone} current={page} threads={threads} hrefOf={hrefOf} press={press} />}
       start={
         inChat ? (
           <Drawer
@@ -227,7 +184,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
       {page === 'chat' && (
         <>
           <ChatWorkspace
-            header={
+            header={!isPhone && (
               <Row justify="between" gap="sm">
                 <Button
                   variant="quiet"
@@ -238,7 +195,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
                   data={{ 'data-toggle-thread-rail': true, 'data-workspace-view': 'threads' }}
                 />
               </Row>
-            }
+            )}
             handover={<HistoryHandoverNotice handover={product.handover} />}
             onOpenComputers={openComputers}
             onOpenDetails={openDetails}

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { navigateWorkspace } from './workspace-navigation.js';
 
 /** Shared steps for the real model-contribution and private-room browser journeys. */
 export const CACHED_COMPUTE_DEFAULT = 'On · waiting for a downloaded model';
@@ -24,7 +25,7 @@ export const networkProblem = async page => {
 
 export async function openComputers(page) {
   if (!await page.locator('[data-inspector-pane="participants"]').isVisible()) {
-    await page.locator('[data-inspector-section="participants"]').first().click();
+    await navigateWorkspace(page, 'computers');
   }
   await expect(page.locator('[data-inspector-pane="participants"]')).toBeVisible();
   const device = page.locator('[data-production-device]');
@@ -33,7 +34,7 @@ export async function openComputers(page) {
 
 export async function openFileSharing(page) {
   if (!await page.locator('[data-inspector-pane=settings]').isVisible()) {
-    await page.locator('[data-workspace-view=settings]').click();
+    await navigateWorkspace(page, 'settings');
   }
   const options = page.locator('[data-model-sharing-limits]');
   if (!await options.evaluate(node => node.open)) await options.locator(':scope > summary').click();
@@ -47,7 +48,7 @@ export async function expectCachedSharingDefault(page) {
   await expect(device.locator('[data-toggle-contribution]')).toBeChecked();
   await expect(device.locator('[data-device-files-row]')).toContainText(CACHED_FILES_DEFAULT);
   await expect(device.locator('[data-toggle-device-files]')).toBeChecked();
-  await page.locator('[data-workspace-view=chat]').click();
+  await navigateWorkspace(page, 'chat');
 }
 
 /**

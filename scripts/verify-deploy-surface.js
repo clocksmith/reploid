@@ -12,8 +12,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { rectanglesOverlap } from './deploy-surface-layout.js';
+import { chromium, expect } from '@playwright/test';
+import { workspaceNavigationIssue } from './deploy-surface-layout.js';
 import {
   consoleFailure,
   httpResponseFailure,
@@ -209,44 +209,32 @@ const checkRouteLayout = async () => {
           await page.waitForSelector(`${frameSelector(route)} > main`, { timeout: 20000 });
           await page.waitForTimeout(1500);
           for (const diagnostic of diagnostics) console.log(`[deploy-surface] ${route} (${viewport.label}) diagnostic: ${diagnostic}`);
-          if (browserIssues.length) {
-            throw new Error(`browser issues: ${browserIssues.join(' | ')}`);
-          }
           const name = `${route === '/' ? 'home' : route.slice(1)}${viewport.label === 'mobile' ? '-mobile' : ''}`;
           await page.screenshot({ path: path.join(screenshotDir, `${name}.png`) });
           if (LAYOUT_ROUTES.includes(route)) {
-            const probe = await page.evaluate(async (selector) => {
-              const frame = document.querySelector(selector);
-              const rail = frame?.querySelector(':scope > nav');
-              const shell = frame?.querySelector(':scope > main');
-              if (!frame || !rail || !shell) {
-                return { missing: [!frame && selector, !rail && `${selector} > nav`, !shell && `${selector} > main`].filter(Boolean) };
-              }
-              let railRect = rail.getBoundingClientRect();
-              // The mobile dock intentionally overlays a scrolling document.
-              // Its contract is that the final content can scroll clear of it,
-              // not that the entire long document fits above the viewport dock.
-              if (getComputedStyle(rail).position === 'fixed' && railRect.top > innerHeight / 2) {
-                window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-                await new Promise(requestAnimationFrame);
-                railRect = rail.getBoundingClientRect();
-              }
-              const shellRect = shell.getBoundingClientRect();
-              return {
-                missing: [],
-                navigation: { left: railRect.left, right: railRect.right, top: railRect.top, bottom: railRect.bottom },
-                content: { left: shellRect.left, right: shellRect.right, top: shellRect.top, bottom: shellRect.bottom }
-              };
-            }, frameSelector(route));
-            if (probe.missing.length) {
-              throw new Error(`missing ${probe.missing.join(', ')}`);
-            }
-            if (rectanglesOverlap(probe.navigation, probe.content)) {
-              throw new Error(
-                `main column ${JSON.stringify(probe.content)} overlaps navigation ${JSON.stringify(probe.navigation)}`
-              );
+            const probe = await page.locator(frameSelector(route)).evaluate(frame => {
+              const box = selector => frame.querySelector(selector)?.getBoundingClientRect().toJSON();
+              return { navigation: box(':scope > nav'), content: box(':scope > main'), menu: box('[data-workspace-menu]'),
+                viewport: { width: innerWidth, height: innerHeight } };
+            });
+            const issue = workspaceNavigationIssue(probe);
+            if (issue) throw new Error(`${issue}: ${JSON.stringify(probe)}`);
+            if (viewport.label === 'mobile') {
+              const navigation = page.locator(`${frameSelector(route)} > nav`);
+              const menu = navigation.locator('[data-workspace-menu]');
+              await expect(menu).toHaveAccessibleName('Menu');
+              await expect(navigation.getByRole('link')).toHaveCount(0);
+              await menu.click();
+              const panel = navigation.locator('[popover]:popover-open');
+              for (const name of ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
+              if (route === '/') await expect(panel.locator('[data-toggle-thread-rail]')).toBeVisible();
+              else await expect(panel.locator('[data-toggle-thread-rail]')).toHaveCount(0);
+              await page.keyboard.press('Escape');
+              await expect(panel).toHaveCount(0);
+              await expect(menu).toBeFocused();
             }
           }
+          if (browserIssues.length) throw new Error(`browser issues: ${browserIssues.join(' | ')}`);
           routeFailure = null;
           break;
         } catch (error) {

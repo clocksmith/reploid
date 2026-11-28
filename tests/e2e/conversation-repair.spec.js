@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { readFile } from 'node:fs/promises';
 import { readServedText } from '../helpers/served-browser-files.js';
 
@@ -73,9 +74,9 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
       }
       await page.screenshot({ path: info.outputPath(`${theme}-${width}-${phase}.png`), fullPage: true });
     }
-    await page.locator('[data-chat-rail-toolbar] [data-inspector-section="participants"]').click();
-    await expect(page.locator('[data-contextual-inspector]:visible')).toHaveCount(1);
-    await page.locator('[data-close-inspector]:visible').click();
+    await navigateWorkspace(page, 'computers');
+    await expect(page.locator('[data-network-workspace]')).toBeVisible();
+    await navigateWorkspace(page, 'chat');
     await expect(page.locator('[data-contextual-inspector]:visible')).toHaveCount(0);
   });
 }
@@ -135,7 +136,7 @@ test('browser host preserves files and followups across reload with injected exe
   await page.locator('[data-composer-send]').click();
   await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(2);
   await page.reload(); await install();
-  if (!await page.locator('[data-thread-item-id]').first().isVisible()) await page.locator('[data-toggle-thread-rail]').click();
+  if (!await page.locator('[data-thread-item-id]').first().isVisible()) await navigateWorkspace(page, 'threads');
   await page.locator('[data-thread-item-id]').click();
   await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(2);
   await expect(page.locator('[data-message-role="user"]').first()).toContainText('Attached evidence');

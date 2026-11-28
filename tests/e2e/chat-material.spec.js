@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { openParticipantControls } from '../fixtures/signaling-interruption.js';
 import { participantLabel } from '../../apps/poolday/ui/pool-home/computer-labels.js';
 
@@ -139,14 +140,14 @@ test('mobile bottom navigation preserves chat width and composer clearance', asy
     const bar = await rail.boundingBox();
     expect(bar.y + bar.height).toBeLessThanOrEqual(height);
     expect(bar.height).toBeLessThan(80);
-    await page.locator('[data-toggle-thread-rail]').click();
+    await navigateWorkspace(page, 'threads');
     await expect(page.locator('[data-thread-panel]')).toBeVisible();
     expect((await rail.boundingBox()).y).toBeGreaterThanOrEqual(0);
     const threads = page.locator('[data-threads-dialog] .pool-drawer-body');
     expect(await threads.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true);
     await page.locator('[data-thread-item-id]').nth(1).click();
     await expect(page.locator('[data-thread-panel]')).toBeHidden();
-    await page.locator('[data-inspector-section="settings"]').click();
+    await navigateWorkspace(page, 'settings');
     await expect(page.locator('[data-contextual-inspector]:visible')).toBeVisible();
     await page.locator('[data-close-inspector]:visible').click();
   }
@@ -249,7 +250,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await page.locator('[data-open-model]').click();
     await page.locator('[data-model-picker] [data-next-model] .pool-option').first().hover();
     await page.locator('[data-model-picker-close]').click();
-    await page.locator('[data-toggle-thread-rail]').click();
+    await navigateWorkspace(page, 'threads');
     expect(await field.evaluate(node => getComputedStyle(node).backgroundImage)).toBe(glassFill);
     await page.locator('[data-close-threads]').click();
     await openParticipantControls(page);
@@ -311,7 +312,7 @@ test('reading and phone controls retain long answers, code, sources and a saved 
   await expect(page.locator('[data-thread-sidebar]')).toBeVisible();
   await expect(page.locator('[data-thread-list] [data-thread-item-id]').first()).toBeHidden();
   // Threads opens as a full-width sheet on phones; conversation export lives in Conversation details.
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await expect(page.locator('[data-threads-dialog]')).toBeVisible();
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this draft while I read.');
   await expect(page.locator('[data-show-archived]')).toBeVisible();
@@ -448,7 +449,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
       const settings = await page.locator('[data-inspector-section="settings"]').boundingBox();
       expect(rail.y + rail.height - settings.y - settings.height).toBeLessThanOrEqual(12);
       await page.screenshot({ path: info.outputPath(`rail-${mode}-collapsed.png`) });
-      await page.locator('[data-toggle-thread-rail]').click();
+      await navigateWorkspace(page, 'threads');
       await expect(threads).toHaveCount(mode === 'empty' ? 0 : 6);
       // The context ring left the vanilla page before this port (no [data-context-percent] is rendered there either).
       await expect(page.locator('[data-composer-area] [data-execution-location]')).toHaveCount(0);
@@ -467,7 +468,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
       await page.locator('[data-close-threads]').click();
     }
     await page.evaluate(() => { window.setVisualState('executing'); window.setVisualThreads(); });
-    await page.locator('[data-toggle-thread-rail]').click();
+    await navigateWorkspace(page, 'threads');
     await threads.nth(1).click();
     await expect(page.locator('[data-thread-item-id="recent-1"]')).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('[data-thread-item-id="recent-0"]')).toHaveAttribute('data-activity', 'executing');
@@ -491,7 +492,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
       await expect(page.locator(`[data-inspector-pane="${section}"]`)).toBeVisible();
       await page.screenshot({ path: info.outputPath(`destination-${section}.png`) });
     }
-    await page.locator('[data-toggle-thread-rail]').click();
+    await navigateWorkspace(page, 'threads');
     await threads.nth(1).click();
     await expect(page.locator('[data-conversation-area]')).toBeVisible();
     await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this draft');
@@ -500,7 +501,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
     // A long history uses the gap without moving the fixed destination controls.
     await page.evaluate(() => window.setVisualThreads(30));
     const settingsBefore = await page.locator('[data-inspector-section="settings"]').boundingBox();
-    await page.locator('[data-toggle-thread-rail]').click();
+    await navigateWorkspace(page, 'threads');
     // The drawer's body scrolls the history; the drawer's heading and the bar stay put.
     const list = page.locator('[data-threads-dialog] .pool-drawer-body');
     expect(await list.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
@@ -558,7 +559,7 @@ test('answer measurements and bottom-centered thread badges stay stable while lo
     const thread = page.locator('[data-thread-item-id="recent-1"]');
     await expect(thread.locator('[data-thread-monogram]')).toHaveText('R');
     for (const expanded of [false, true]) {
-      if (expanded) await page.locator('[data-toggle-thread-rail]').click();
+      if (expanded) await navigateWorkspace(page, 'threads');
       const badge = await thread.evaluate(node => {
         const icon = node.querySelector('[data-thread-monogram]').getBoundingClientRect();
         const mark = node.querySelector('[data-thread-mark=unread]').getBoundingClientRect();
@@ -665,9 +666,9 @@ for (const width of [1600, 1280, 390, 320]) test(`two drawers preserve conversat
   await page.evaluate(() => { window.setVisualState('completed'); window.setVisualThreads(); });
   const input = page.locator('[data-composer-input]'), left = page.locator('[data-threads-dialog]'), right = page.locator('[data-contextual-inspector]:visible');
   await input.fill('Preserve this draft'); await input.evaluate(node => { window.originalComposer = node; node.setSelectionRange(3, 7); });
-  await page.locator('[data-toggle-thread-rail]').click(); await expect(left).toBeVisible();
+  await navigateWorkspace(page, 'threads'); await expect(left).toBeVisible();
   await expect(page.locator('[data-show-active] input')).toBeChecked();
-  await page.locator('[data-inspector-section="settings"]').click(); await expect(right).toBeVisible();
+  await navigateWorkspace(page, 'settings'); await expect(right).toBeVisible();
   if (both) { await expect(left).toBeVisible(); await expect(page).toHaveURL(/view=settings&threads=open/); }
   else { await expect(left).toBeHidden(); await expect(page).toHaveURL(/view=settings$/); }
   await expect(page.locator('[data-conversation-area]')).toBeVisible();
@@ -698,8 +699,8 @@ test('drawers open mirrored, reverse without stale hiding, and respect reduced m
   await page.setViewportSize({ width: 1600, height: 900 }); await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const threads = page.locator('[data-threads-dialog]'), settings = page.locator('[data-inspector-pane="settings"]');
-  await page.locator('[data-toggle-thread-rail]').click();
-  await page.locator('[data-inspector-section="settings"]').click();
+  await navigateWorkspace(page, 'threads');
+  await navigateWorkspace(page, 'settings');
   await expect(threads).toBeVisible(); await expect(settings).toBeVisible();
   // Each drawer enters from its own side: the start drawer from the left, the end drawer from the right.
   const starts = await page.evaluate(() => [...document.querySelectorAll('.pool-drawer:not([hidden])')].map(node => {
@@ -712,12 +713,12 @@ test('drawers open mirrored, reverse without stale hiding, and respect reduced m
   expect(starts).toEqual(['inset(0px 100% 0px 0px)', 'inset(0px 0px 0px 100%)']);
   // Rapid reversals settle on the last state, with nothing left hidden or half-moved.
   for (let i = 0; i < 5; i++) {
-    await page.locator('[data-close-threads]').click(); await page.locator('[data-toggle-thread-rail]').click();
-    await page.locator('[data-inspector-pane="settings"] [data-close-inspector]').click(); await page.locator('[data-inspector-section="settings"]').click();
+    await page.locator('[data-close-threads]').click(); await navigateWorkspace(page, 'threads');
+    await page.locator('[data-inspector-pane="settings"] [data-close-inspector]').click(); await navigateWorkspace(page, 'settings');
   }
   await expect(threads).toBeVisible(); await expect(settings).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('[data-close-threads]').click(); await page.locator('[data-toggle-thread-rail]').click();
+  await page.locator('[data-close-threads]').click(); await navigateWorkspace(page, 'threads');
   expect(await page.locator('.pool-drawer').evaluateAll(nodes => nodes.flatMap(node => node.getAnimations()).length)).toBe(0);
   await page.locator('[data-close-threads]').click();
   await page.locator('[data-inspector-pane="settings"] [data-close-inspector]').click();
@@ -802,7 +803,7 @@ for (const width of [1440, 390]) test(`one brand and one drawer new-thread actio
   await page.evaluate(() => window.setVisualSupply(3));
   await expect(page.locator('[data-new-thread]')).toHaveCount(1);
   await expect(page.locator('[data-thread-sidebar] [data-new-thread]')).toHaveCount(0);
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await expect(page.locator('[data-threads-dialog]')).toHaveAccessibleName('Threads');
   await expect(page.locator('[data-threads-dialog] h2, [data-threads-dialog] .pool-seven-main')).toHaveCount(0);
   await expect(page.locator('[data-new-thread]')).toBeFocused();
@@ -837,7 +838,7 @@ test('composer narrows beside an open drawer and returns, without losing text', 
   const wide = await input.boundingBox();
   // At this width the Settings drawer lies over the composer's edge, and the composer gives up that strip: its text
   // has less room, so it may wrap onto more lines and never onto fewer.
-  await page.locator('[data-workspace-view=settings]').click();
+  await navigateWorkspace(page, 'settings');
   await expect.poll(async () => (await input.boundingBox()).width).toBeLessThan(wide.width);
   const narrow = await input.boundingBox();
   expect(narrow.x).toBe(wide.x); expect(narrow.height).toBeGreaterThanOrEqual(wide.height);

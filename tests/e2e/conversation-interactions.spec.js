@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 
 for (const width of [1440, 390]) test(`model picker retains unavailable choices and the original thread at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
@@ -87,9 +88,9 @@ test('ordinary entry stays focused, and route navigation preserves a draft', asy
   await page.keyboard.press('Escape'); await expect(inspector).toHaveCount(0);
   await expect(ribbon).toBeFocused();
   await page.locator('[data-composer-input]').fill('Keep my question while I inspect the network');
-  await page.locator('[data-inspector-section="participants"]').click();
+  await navigateWorkspace(page, 'computers');
   await expect(page.locator('[data-network-workspace]:visible')).toBeVisible();
-  await page.locator('[data-close-inspector]:visible').click();
+  await navigateWorkspace(page, 'chat');
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep my question while I inspect the network');
   await page.reload();
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep my question while I inspect the network');
@@ -123,12 +124,12 @@ test('phone thread drawer preserves drafts, streaming nodes, and isolated Stop',
   await expect(page.locator('[data-composer-input]')).toBeVisible();
   await expect(threads).toBeHidden();
   await page.locator('[data-composer-input]').fill('Draft one');
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await expect(threads).toBeVisible();
   await page.locator('[data-thread-item-id="two"]').click();
   await expect(threads).toBeHidden();
   await page.locator('[data-composer-input]').fill('Draft two');
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await page.locator('[data-thread-item-id="one"]').click();
   await expect(page.locator('[data-composer-input]')).toHaveValue('Draft one');
   await page.evaluate(() => {
@@ -143,10 +144,10 @@ test('phone thread drawer preserves drafts, streaming nodes, and isolated Stop',
   // The selected answer's Stop (in the transcript, or the composer's while that one is out of view) stops only it.
   await page.locator('[data-composer-stop], [data-message-id="one-reply"] [data-answer-stop]').filter({ visible: true }).first().click();
   expect(await page.evaluate(() => window.conversationState.runningIds)).toEqual(['two']);
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await page.keyboard.press('Escape');
   await expect(threads).toBeHidden();
-  await expect(page.locator('[data-toggle-thread-rail]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });
 
 test('picker lists the catalog adapter beneath its base with purpose, version, availability and evidence', async ({ page }) => {

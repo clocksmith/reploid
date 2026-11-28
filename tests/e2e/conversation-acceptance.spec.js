@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { allowRemoteOnce } from '../fixtures/remote-permission.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 
@@ -85,11 +86,11 @@ async function emit(page, text, finish = true) {
   }, { text, finish });
 }
 async function newThread(page) {
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await page.locator('[data-new-thread]').click();
 }
 async function select(page, id) {
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await page.locator(`[data-thread-item-id="${id}"]`).click();
 }
 
@@ -109,7 +110,7 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await approve(page); await emit(page, 'Scripted answer, supplied by the test.');
   await expect(page.locator('[data-message-role="assistant"]')).toContainText('Scripted answer');
   await expect(page.locator('[data-composer-stop]')).toBeHidden();
-  await page.locator('[data-chat-rail-toolbar] [data-inspector-section="participants"]').click();
+  await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device]').getByText('Contribute this computer').click();
   await expect(page.locator('[data-toggle-contribution]:visible')).toHaveAttribute('aria-checked', 'true');
 });

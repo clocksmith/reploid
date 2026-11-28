@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { workspaceControl, navigateWorkspace } from '../tests/fixtures/workspace-navigation.js';
+import { workspaceNavigationIssue } from './deploy-surface-layout.js';
 
 const args = process.argv.slice(2);
 const allowLocal = args.includes('--allow-local') || process.env.REPLOID_POOL_SMOKE_ALLOW_LOCAL === '1';
@@ -48,17 +50,14 @@ const gotoRoute = async (targetPage, route) => {
   return response;
 };
 
-// Home, /work and /network are the React conversation workspace. It renders no app bar:
-// its own bar carries Threads, Conversation details, Computers and Settings, and every
-// drawer stays closed until one of those opens it. On phones the bar docks below the
-// conversation. Every other route is the vanilla shell, with the app bar above its content.
+// Chat and Computers share the primary workspace. Specialist routes use the same responsive navigation.
 const WORKSPACE_ROUTES = ['/', '/work'];
 const VIEWPORTS = [{ width: 1440, height: 1000 }, { width: 390, height: 844 }];
 const PHONE_MAX_WIDTH = 760;
 const workspaceToolbarControls = {
   chat: '[data-workspace-view="chat"]',
   computers: '[data-workspace-view="computers"]',
-  settings: '[data-inspector-section="settings"]'
+  settings: '[data-workspace-view="settings"]'
 };
 
 const checkWorkspaceAtLoad = async (routePage) => {
@@ -67,14 +66,29 @@ const checkWorkspaceAtLoad = async (routePage) => {
   await expect(routePage.locator('.pool-primary-nav')).toHaveCount(0);
   const toolbar = routePage.locator('[data-chat-rail-toolbar]');
   await expect(toolbar).toBeVisible();
-  for (const selector of Object.values(workspaceToolbarControls)) await expect(toolbar.locator(selector)).toBeVisible();
-  await expect(routePage.locator('[data-toggle-thread-rail]')).toBeVisible();
+  const phone = routePage.viewportSize().width <= PHONE_MAX_WIDTH;
+  const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
+  if (phone) {
+    await expect(menu).toBeVisible();
+    await expect(toolbar.getByRole('link')).toHaveCount(0);
+    await menu.click();
+  } else await expect(menu).toBeHidden();
+  const destinations = phone ? toolbar.locator('[popover]:popover-open') : toolbar;
+  for (const selector of Object.values(workspaceToolbarControls)) await expect(destinations.locator(`${selector}:visible`)).toBeVisible();
+  const threads = (phone ? destinations : routePage).locator('[data-toggle-thread-rail]:visible');
+  await expect(threads).toBeVisible();
+  if (phone) {
+    await threads.click();
+    await expect(destinations).toHaveCount(0);
+    await expect(routePage.locator('[data-threads-dialog]')).toBeVisible();
+    await routePage.locator('[data-close-threads]:visible').click();
+  }
   await expect(toolbar.locator('[data-new-thread]')).toHaveCount(0);
   await expect(routePage.locator('[data-new-thread]')).toHaveCount(1);
   await expect(routePage.locator('[data-threads-dialog]')).toBeHidden();
   await expect(routePage.locator('[data-network-workspace]:visible')).toHaveCount(0);
   await expect(routePage.locator('.pool-workspace[data-end-open]')).toHaveCount(0);
-  await expect(routePage.locator(workspaceToolbarControls.computers)).not.toHaveAttribute('aria-current', 'page');
+  await expect(toolbar.locator(`${workspaceToolbarControls.computers}[aria-current="page"]`)).toHaveCount(0);
   // One chooser belongs to the composer; the removed model-card list must not return.
   await expect(routePage.locator('[data-production-shared]')).toHaveCount(0);
   await expect(routePage.locator('[data-production-device]')).toBeHidden();
@@ -95,27 +109,24 @@ const workspaceFrameFailures = async (routePage, route, width) => {
     await document.fonts.ready;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
-    return { toolbar: box('[data-chat-rail-toolbar]'), page: document.querySelector('.pool-workspace-main').getBoundingClientRect().toJSON(),
+    return { navigation: box('[data-chat-rail-toolbar]'), menu: document.querySelector('[data-workspace-menu]')?.getBoundingClientRect().toJSON(), content: document.querySelector('.pool-workspace-main').getBoundingClientRect().toJSON(),
       area: box('[data-conversation-area]'), composer: box('[data-composer-area]'), input: box('[data-composer-input]'), send: box('[data-composer-send]'),
       model: box('[data-open-model]'), viewport: { width: innerWidth, height: innerHeight }, overflowX: document.documentElement.scrollWidth - innerWidth };
   });
   const found = [], at = `${route} at ${width}px`, center = rect => rect.x + rect.width / 2, detail = JSON.stringify(frame);
   if (frame.overflowX > 1) found.push(`${at}: page scrolls horizontally: ${detail}`);
-  if (width <= PHONE_MAX_WIDTH && Math.abs(center(frame.toolbar) - center(frame.page)) > 1) found.push(`${at}: conversation is not centered above the mobile navigation bar: ${detail}`);
+  const navFailure = workspaceNavigationIssue(frame);
+  if (navFailure) found.push(`${at}: ${navFailure}: ${detail}`);
+  if (width <= PHONE_MAX_WIDTH && Math.abs(center(frame.content) - frame.viewport.width / 2) > 1) found.push(`${at}: conversation is not centered in the viewport: ${detail}`);
   if (Math.abs(center(frame.composer) - center(frame.area)) > 1) found.push(`${at}: composer is not centered in the conversation: ${detail}`);
   if (frame.composer.right > frame.viewport.width - 8) found.push(`${at}: composer reaches the viewport edge: ${detail}`);
   if (frame.model.left < frame.composer.left - 1 || frame.model.right > frame.composer.right + 1
     || frame.model.top < frame.composer.top - 1 || frame.model.bottom > frame.composer.bottom + 1) {
     found.push(`${at}: model chooser escapes the composer: ${detail}`);
   }
-  if (width > PHONE_MAX_WIDTH) {
-    // Desktop navigation rail sits along the start edge beside the conversation without overlapping it.
-    if (frame.toolbar.right > frame.area.x + 1) found.push(`${at}: workspace rail overlaps the conversation: ${detail}`);
-  } else {
-    // Mobile visible navigation bar docks at the bottom of the first screen, with input, Send and model above it.
-    if (frame.toolbar.bottom > frame.viewport.height + 1 || frame.toolbar.y < frame.area.bottom - 1) found.push(`${at}: workspace bar is not docked below the conversation: ${detail}`);
+  if (width <= PHONE_MAX_WIDTH) {
     for (const name of ['input', 'send', 'model']) {
-      if (frame[name].y < 0 || frame[name].bottom > frame.toolbar.y + 1) found.push(`${at}: ${name} is not on the first screen above the dock: ${detail}`);
+      if (frame[name].top < frame.navigation.bottom - 1 || frame[name].bottom > frame.viewport.height + 1) found.push(`${at}: ${name} is not on the first screen below Menu: ${detail}`);
     }
   }
   return found;
@@ -125,23 +136,15 @@ const appBarFrameFailures = async (routePage, route, width) => {
   const frame = await routePage.evaluate(async () => {
     await document.fonts.ready;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    // A specialist page: vertical navigation rail on desktop or bottom navigation bar on mobile.
-    const header = document.querySelector('[data-route-page] [data-app-bar]').getBoundingClientRect();
-    const content = document.querySelector('[data-route-page] .pool-workspace-main');
-    const page = content.firstElementChild.getBoundingClientRect();
-    const bounds = content.getBoundingClientRect();
-    return { header: { x: header.x, y: header.y, width: header.width, right: header.right, bottom: header.bottom },
-      content: { x: bounds.x, y: bounds.y, width: bounds.width, bottom: bounds.bottom },
-      page: { x: page.x, width: page.width } };
+    const workspace = document.querySelector('[data-route-page]');
+    const box = node => node.getBoundingClientRect().toJSON();
+    const content = workspace.querySelector('.pool-workspace-main');
+    return { navigation: box(workspace.querySelector('[data-app-bar]')), content: box(content), page: box(content.firstElementChild),
+      menu: workspace.querySelector('[data-workspace-menu]')?.getBoundingClientRect().toJSON(), viewport: { width: innerWidth, height: innerHeight } };
   });
   const found = [];
-  if (width > PHONE_MAX_WIDTH) {
-    if (frame.header.right > frame.content.x + 1) {
-      found.push(route + ' at ' + width + 'px: navigation rail overlaps content: ' + JSON.stringify(frame));
-    }
-  } else if (frame.header.y < frame.content.bottom - 1) {
-    found.push(route + ' at ' + width + 'px: mobile navigation bar overlaps content: ' + JSON.stringify(frame));
-  }
+  const navFailure = workspaceNavigationIssue(frame);
+  if (navFailure) found.push(`${route} at ${width}px: ${navFailure}: ${JSON.stringify(frame)}`);
   const contentCenter = frame.content.x + frame.content.width / 2;
   const pageCenter = frame.page.x + frame.page.width / 2;
   if (Math.abs(contentCenter - pageCenter) > 1) {
@@ -152,16 +155,17 @@ const appBarFrameFailures = async (routePage, route, width) => {
 
 // /network opens the full Computers page; switching to Settings and Chat renders each as a real page.
 const checkNetworkInspector = async (routePage) => {
-  const computers = routePage.locator(`[data-chat-rail-toolbar] ${workspaceToolbarControls.computers}`);
+  const computers = await workspaceControl(routePage, 'computers');
   const participants = routePage.locator('[data-inspector-pane="participants"]');
   await expect(participants).toBeVisible();
   await expect(computers).toHaveAttribute('aria-current', 'page');
+  if (routePage.viewportSize().width <= PHONE_MAX_WIDTH) await routePage.keyboard.press('Escape');
   await expect(participants.locator('h1').first()).toHaveText('Computers');
   // Computers owns contribution and Settings owns file sharing; both default on (opt-out).
-  await participants.locator('details:has([data-toggle-contribution]) > summary').click();
+  if (!await participants.locator('[data-toggle-contribution]').isVisible()) await participants.locator('details:has([data-toggle-contribution]) > summary').click();
   await expect(participants.locator('[data-toggle-contribution]')).toBeVisible();
   await expect(participants.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
-  await routePage.locator(`[data-chat-rail-toolbar] ${workspaceToolbarControls.settings}`).click();
+  await navigateWorkspace(routePage, 'settings');
   const settings = routePage.locator('[data-inspector-pane="settings"]');
   await expect(settings).toBeVisible();
   await expect(participants).toHaveCount(0);
@@ -169,7 +173,7 @@ const checkNetworkInspector = async (routePage) => {
   const fileSharing = settings.locator('[data-toggle-file-contribution]');
   await expect(fileSharing).toBeVisible();
   await expect(fileSharing).toHaveAttribute('aria-checked', 'true');
-  await routePage.locator(`[data-chat-rail-toolbar] ${workspaceToolbarControls.chat}`).click();
+  await navigateWorkspace(routePage, 'chat');
   await expect(settings).toHaveCount(0);
   await expect(routePage.locator('[data-composer-input]')).toBeVisible();
 };
@@ -181,13 +185,13 @@ for (const route of routes) {
     await gotoRoute(routePage, route);
     await routePage.waitForSelector(requiredSelectors[route], { timeout: 30000, state: 'attached' });
     const workspace = WORKSPACE_ROUTES.includes(route);
-    if (workspace) await checkWorkspaceAtLoad(routePage);
-    if (route === '/network') {
-      await routePage.setViewportSize(VIEWPORTS[0]);
-      await checkNetworkInspector(routePage);
-    } else {
-      for (const viewport of VIEWPORTS) {
-        await routePage.setViewportSize(viewport);
+    for (const viewport of VIEWPORTS) {
+      await routePage.setViewportSize(viewport);
+      if (route === '/network') {
+        if (viewport.width <= PHONE_MAX_WIDTH) await navigateWorkspace(routePage, 'computers');
+        await checkNetworkInspector(routePage);
+      } else {
+        if (workspace) await checkWorkspaceAtLoad(routePage);
         failures.push(...await (workspace ? workspaceFrameFailures : appBarFrameFailures)(routePage, route, viewport.width));
       }
     }
@@ -210,7 +214,7 @@ try {
   await gotoRoute(page, '/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   await expect(page.locator('[data-open-model]')).toBeAttached();
-  await page.locator('[data-toggle-thread-rail]').click();
+  await navigateWorkspace(page, 'threads');
   await expect(page.locator('[data-threads-dialog]')).toBeVisible();
   await expect(page.locator('[data-new-thread]')).toBeVisible();
   await page.locator('[data-new-thread]').click();
@@ -219,14 +223,14 @@ try {
   await expect(page.locator('[data-chat-approval]')).toBeHidden();
   await expect(page.locator('[data-mesh-invite]')).toBeHidden();
   // Compute sharing in Computers and cached file sharing in Settings default on (opt-out).
-  await page.locator(workspaceToolbarControls.computers).click();
+  await navigateWorkspace(page, 'computers');
   const computersPane = page.locator('[data-inspector-pane="participants"]');
   await computersPane.locator('details:has([data-toggle-contribution]) > summary').click();
   await expect(computersPane.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
-  await page.locator(workspaceToolbarControls.settings).click();
+  await navigateWorkspace(page, 'settings');
   const settingsPane = page.locator('[data-inspector-pane="settings"]');
   await expect(settingsPane.locator('[data-toggle-file-contribution]')).toHaveAttribute('aria-checked', 'true');
-  await page.locator(workspaceToolbarControls.chat).click();
+  await navigateWorkspace(page, 'chat');
   const draft = 'Unsent deployment check: retain this draft across reload and navigation.';
   await page.locator('[data-composer-input]').fill(draft);
   await page.reload({ waitUntil: 'domcontentloaded' });

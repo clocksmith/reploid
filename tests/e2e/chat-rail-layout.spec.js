@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { readServedText } from '../helpers/served-browser-files.js';
 
 // The React product over an injected session: no discovery, inference, model loading or GPU work. The bar, the
@@ -33,7 +34,7 @@ test.beforeEach(async ({ page }) => {
     window.disposeRails = mountPoolday(root, { host: { chat: session, close: async () => {} } });
   });
 });
-const openComputers = page => page.locator('[data-chat-rail-toolbar] [data-inspector-section="participants"]').click();
+const openComputers = page => navigateWorkspace(page, 'computers');
 // Connecting and idle computers fold under "Show others"; this journey follows one of them, so it stays unfolded.
 const showQuiet = async page => {
   const toggle = page.locator('[data-quiet-computers]');
@@ -162,7 +163,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     await expect(page.locator('[data-connection-detail]')).toContainText('Retrying');
     await page.screenshot({ path: info.outputPath('failed.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    await page.locator('[data-close-inspector]:visible').click();
+    await navigateWorkspace(page, 'chat');
     await expect(page.locator('[data-composer-input]')).toHaveValue('Keep the draft while computers connect.');
   });
 }

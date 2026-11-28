@@ -1,5 +1,6 @@
 // Computers is a full-page workspace on both narrow and wide screens.
 import { test, expect } from '@playwright/test';
+import { workspaceControl } from '../fixtures/workspace-navigation.js';
 import { privateRoom } from '../fixtures/current-contribution.js';
 
 const react = async page => page.addInitScript(() => {
@@ -22,10 +23,9 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await react(page); await offline(page, baseURL);
     await page.goto(privateRoom('react-computers'));
     await expect(page.locator('[data-react-shell] [data-chat-workspace]')).toBeVisible({ timeout: 30000 });
-    const computers = page.locator('[data-workspace-view="computers"]');
+    const computers = await workspaceControl(page, 'computers');
     await computers.click();
     await expect(page).toHaveURL(/view=computers/);
-    await expect(computers).toHaveAttribute('aria-current', 'page');
     const panel = pane(page);
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
@@ -54,7 +54,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     const foreign = await page.evaluate(() => [...document.querySelectorAll('[data-inspector-pane="participants"] [class]')]
       .flatMap(node => [...node.classList]).filter(name => !/^(pool|btn)-/.test(name)));
     expect(foreign).toEqual([]);
-    const chat = page.locator('[data-workspace-view=chat]');
+    const chat = await workspaceControl(page, 'chat');
     await chat.focus();
     await chat.press('Enter');
     await expect(panel).toBeHidden();
