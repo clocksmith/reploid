@@ -40,38 +40,35 @@ async function closeSheet() {
   await waitFor(() => expect(sheet().hasAttribute('open')).toBe(false));
 }
 
-async function chooseContributors() {
-  const picker = await openSheet();
-  await userEvent.click(within(picker).getByRole('radio', { name: 'Contributors' }));
-  await waitFor(() => expect((within(sheet()).getByRole('radio', { name: 'Contributors' }) as HTMLInputElement).checked).toBe(true));
-  await closeSheet();
-}
-
 async function send(text: string) {
   await userEvent.type(composer(), `${text}{Enter}`);
 }
 
 describe('ChatWorkspace', () => {
-  it('sends a draft on this device and shows the answer with its measurements', async () => {
-    mount();
+  it('sends a draft on this device when chosen and shows the answer with its measurements', async () => {
+    const demo = mount();
+    const picker = await openSheet();
+    await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
+    await closeSheet();
     await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on This device · Qwen 3.5 2B, Ready'));
     expect(document.querySelector('[data-prompt-disclosure]')).toBeNull();
     await send('Explain ocean tides.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
+    expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'local-webgpu' } }]);
     expect(within(transcript()).getByLabelText('Your message').textContent).toBe('Explain ocean tides.');
     expect(within(transcript()).getByLabelText('Generation time including prompt processing')).toBeTruthy();
     expect((composer() as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('moves the answer to contributors from Answer on, and says who can read the prompt', async () => {
-    mount();
-    await chooseContributors();
-    expect(document.querySelector('[data-composer-model-source]')?.textContent).toBe('Contributors');
+  it('defaults to a ready contributor and says who can read the prompt', async () => {
+    const demo = mount();
+    await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on Contributors · Qwen 3.5 2B, Ready'));
     expect(document.querySelector('[data-prompt-disclosure]')).toBeNull();
     expect((await openSheet()).querySelector('[data-sheet-disclosure]')?.textContent).toBe('The answering computer can read your prompt.');
     await closeSheet();
     await send('Pick 3 light comedies.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Pick 3 light comedies.')).toBeTruthy());
+    expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'peer-whole-request' } }]);
   });
 
   it('reviews a download: its size is shown before anything downloads', async () => {
