@@ -65,7 +65,7 @@ it('sends a first visitor\'s question to the model the composer names, with no s
   // Before Send: the computer, the model and who can read it are stated, and nothing asks the visitor to choose.
   expect([chip(f).source, chip(f).name, chip(f).availability]).toEqual(['Contributors', MEDIUM.name, 'ready']);
   expect(f.view.composer().disclosure).toBe('The answering computer can read your prompt.');
-  expect(f.view.composer().privacy.caption).toBe('Standard');
+  expect(f.view.composer().privacy.caption).toBe('Peer can read');
   expect(f.view.composer().status.text).not.toMatch(/credit|cost/i);
   expect(f.view.composer().nextAction).toBeNull();
   f.view.send('First question');
