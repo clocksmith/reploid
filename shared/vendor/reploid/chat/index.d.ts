@@ -160,8 +160,8 @@ export interface ChatWorkspaceOptions {
   /** Host-authenticated peer identity that execution binds into ordered requester disclosure; null until
    * authenticated. Defaults to participantId for hosts whose history participant is that peer. */
   requesterIdentity?: () => string | null;
-  /** The host's stored remote contributor permissions. When supplied, every remote disclosure needs one that covers it. */
-  remotePermissions?: (() => readonly RemotePermission[]) | null;
+  /** Standing remote contributor permissions. A null result at Send requires an individual review for that attempt. */
+  remotePermissions?: (() => readonly RemotePermission[] | null) | null;
   prepareRemotePermission?: ((need: RemotePermissionNeed) => void) | null;
   /** The network (room) a remote request is sent on; permissions cover only the network they were granted on. Defaults to meshId. */
   networkId?: () => string;

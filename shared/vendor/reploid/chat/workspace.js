@@ -42,7 +42,7 @@ const DISCLOSURE_MISMATCH = 'Peer disclosure does not match the selected model a
 // participantId owns history. requesterIdentity is the host-authenticated peer identity that execution
 // binds into ordered requester disclosure; null until authenticated. Hosts whose participant is that peer keep the default.
 // remotePermissions, when supplied, returns the host's stored remote contributor permissions
-// (remote-permission.js); every remote disclosure then requires one that covers it.
+// (remote-permission.js), or null when this Send requires its own explicit approval.
 // retrieval, when supplied, holds the host's search provider and optional passage extractor and support
 // checker (retrieval/); a request opts in per send. Retrieved sources travel inside the request's messages,
 // so the same disclosure authorization covers them, and nothing is dispatched when retrieval fails.
@@ -319,6 +319,9 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     assert(thread.messages.length < limits.maxMessagesPerThread, 'Conversation history limit reached');
     const retriever = request.retrieval ? routeFor(request.retrieval).retriever : null;
     const controller = new AbortController();
+    const sendingNetwork = networkId();
+    // A send made with standing permission off waits for its own approval even if the setting changes later.
+    const requiresOwnApproval = remotePermissions?.() === null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // publicationMode 'canonical' is the persisted marker for requester-published output, from either
     // canonical two-stage or ordinary ordered records; it does not mean canonical decoding. Saved
@@ -332,7 +335,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       ...(searchPermission ? { searchPermission: copy(searchPermission) } : {}) };
     const response = { id: attempt.responseId, attemptId: attempt.id, role: 'assistant', content: '', status: 'queued' };
     thread.attempts.push(attempt); thread.messages.push(response);
-    const run = { controller, approval: null, completion: null, nextSequence: 0 };
+    const run = { controller, approval: null, completion: null, nextSequence: 0, requiresOwnApproval };
     runs.set(thread.id, run);
     if (select) selectedId = thread.id;
     let admitted;
@@ -482,6 +485,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             assert(hops.length === expected.size && hops.every(hop => hop.placement === 'remote' && expected.has(hop.recipient)),
               'Execution binding differs from the complete verified recipient set');
             const binding = await bindExecutionRoute(request, preview.privacyBinding.route);
+            assert(sendingNetwork === networkId(), 'Network changed after Send. Review the destination again.');
             assert(sameExecutionBinding(binding, preview.privacyBinding), 'Execution binding changed before approval');
             controller.signal.throwIfAborted();
             assert(!attempt.privacyBinding || attempt.privacyBinding.policyId === binding.policyId
@@ -498,7 +502,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
               assert(scope && attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
                 JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
               'Execution recipients changed. Retry starts a new authorized attempt.');
-              return live() && attempt.authorization.expiresAt > now();
+              return live() && preview.expiresAt > now() && attempt.authorization.expiresAt > now();
             }
             if (authorizeDisclosure) {
               assert(scope, 'Peer disclosure does not match the selected model and verified recipients');
@@ -506,7 +510,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
                 assert(attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
                   JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
                 'Execution recipients changed. Retry starts a new authorized attempt.');
-                return live() && attempt.authorization.expiresAt > now();
+                return live() && preview.expiresAt > now() && attempt.authorization.expiresAt > now();
               }
               // The host authorizes exactly what is sent, including any retrieved sources.
               const accepted = authorizeDisclosure({ request: copy({ ...dispatched, threadId: thread.id, attemptId: attempt.id,
@@ -524,14 +528,14 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             }
             // Unverified partition recipients are never offered; with a permission port, no unverified recipient is.
             assert(scope || !request.model.partition && !remotePermissions, DISCLOSURE_MISMATCH);
-            const need = remotePermissions ? remotePermissionNeed({ networkId: networkId(), sharingScope: request.permissions.sharingScope,
+            const need = remotePermissions ? remotePermissionNeed({ networkId: sendingNetwork, sharingScope: request.permissions.sharingScope,
               disclosure: scope.disclosure, model: request.model, policyId: scope.policyId, routeId: scope.routeId }) : null;
-            if (need && prepareRemotePermission) prepareRemotePermission(copy(need));
-            const permission = covering(need);
+            if (need && !run.requiresOwnApproval && prepareRemotePermission) prepareRemotePermission(copy(need));
+            const permission = !run.requiresOwnApproval && covering(need);
             if (permission) {
               attempt.authorization = permitted(scope, preview, permission);
               await persist([thread]); controller.signal.throwIfAborted();
-              return live() && preview.expiresAt > now();
+              return live() && preview.expiresAt > now() && covering(need)?.id === permission.id;
             }
             // Outside every stored permission: nothing is sent until one covers it (resumePermitted) or it is declined.
             attempt.status = 'approval';
@@ -620,7 +624,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       if (closed || storageError || !run || run.controller.signal.aborted || thread.attempts.at(-1) !== attempt) return false;
       const saved = durableThreads.find(item => item.id === conversationId)?.attempts.find(item => item.id === attempt.id);
       const auth = saved?.authorization;
-      if (!auth || auth.modelIdentity !== attempt.request.model.identity) return false;
+      if (!auth || auth.modelIdentity !== attempt.request.model.identity || action === 'admit' && auth.networkId && auth.networkId !== networkId()) return false;
       if (identity.schema === ORDERED_PUBLICATION_ATTEMPT_SCHEMA) {
         // Ordered recipients are the complete approved route, bound to the
         // authenticated requester identity saved with the authorization.
@@ -804,12 +808,16 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       current(); const resumed = [];
       for (const thread of threads) {
         const attempt = thread.attempts.at(-1), run = runs.get(thread.id), permission = covering(attempt?.approval?.permissionNeed);
-        if (!permission || !run?.approval || run.deciding || run.controller.signal.aborted || attempt.approval.expiresAt <= now()) continue;
+        if (!permission || !run?.approval || run.requiresOwnApproval || run.deciding || run.controller.signal.aborted || attempt.approval.expiresAt <= now()) continue;
         const scope = disclosureScope(attempt.request, attempt.approval, requester());
         if (scope && attempt.privacyBinding) Object.assign(scope, { policyId: attempt.privacyBinding.policyId, routeId: attempt.privacyBinding.routeId });
         if (!scope) continue;
         attempt.authorization = permitted(scope, attempt.approval, permission); run.deciding = true;
-        const settle = () => { run.deciding = false; run.approval?.(!run.controller.signal.aborted && attempt.approval?.expiresAt > now()); };
+        const settle = () => {
+          run.deciding = false;
+          run.approval?.(!run.controller.signal.aborted && attempt.approval?.expiresAt > now()
+            && covering(attempt.approval.permissionNeed)?.id === permission.id);
+        };
         const fail = error => { attempt.authorization = null; run.deciding = false; run.approval?.(false); throw error; };
         try {
           const saved = persist([thread]);

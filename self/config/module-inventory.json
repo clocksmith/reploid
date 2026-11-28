@@ -466,7 +466,7 @@
     {
       "path": "config/web-settings.js",
       "owner": "config",
-      "sha256": "sha256:e950d1682ecd2f19e63624599aebfe68b83d1515d36bee8020515807be9bf49f",
+      "sha256": "sha256:86c39bc13dfa31f6730de8b9eadbc2c9af7557b669a0160f3d024908cc8e9a3c",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "./chat-context-policy.json",
@@ -2893,7 +2893,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:f1d9139b4f02564416bd1e5dedeacb155dfcc4e629163eddc41fc4fe44ff29f7",
+      "sha256": "sha256:a895501f4b2b54ecce117c902f0727c43d80dfbcd667a9f8dd14f4aa29e408dc",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3011,7 +3011,7 @@
     {
       "path": "self/host/credits/browser.js",
       "owner": "self",
-      "sha256": "sha256:32ee47c8a3bee83a8102eedfe6a6ad2d88cbdd05e630e8bb8311257d13ee0cef",
+      "sha256": "sha256:890d1f7d2eb3bde119667fa5324c223d75007e49a532b6ad26e371f291cba35b",
       "imports": [
         "../../config/web-settings.js",
         "../../instance.js",
@@ -3095,7 +3095,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:cf1f652d3b32464179a928cd1b28f5971a05cddf1ab56d0f859de07a6b0db193",
+      "sha256": "sha256:22c8dddb8d4aa2b9843c838092c9cf0621de87d2879dffb74492bdf8f09807ee",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3141,7 +3141,7 @@
     {
       "path": "self/host/decisions/download-dialog.js",
       "owner": "self",
-      "sha256": "sha256:30e800b65c1a3c3869a1f85b7b3dd323b903340fff5f4e4e3e43bb0337da0ec8",
+      "sha256": "sha256:7b77b3092ba0e675a92e2473df14d4ec806365f8dfd4f85c2ca32aaf1f6a59a0",
       "imports": [
         "../../ui/components/model-select.js",
         "../../ui/pool-home/choice-availability.js",
@@ -3205,7 +3205,7 @@
     {
       "path": "self/host/decisions/model-state.js",
       "owner": "self",
-      "sha256": "sha256:b0059c8d746702a9206ebfb257962409d511d8c529992908821cbae14429399b",
+      "sha256": "sha256:732520e7e0548f51854bd978a524894863cd86b85153c5e4d04d44cdae9b878a",
       "imports": [
         "../chat-view.js"
       ]
@@ -3258,7 +3258,7 @@
     {
       "path": "self/host/decisions/remote-approval.js",
       "owner": "self",
-      "sha256": "sha256:175d8849d65bd21a5061941f7fb6c06b3f341bd055260a7c4eeafd802e1e82f7",
+      "sha256": "sha256:e1160897c1c469d695ab04626d5633b999b40f0ad9e1e088bdd20dbb202576f9",
       "imports": [
         "../../ui/pool-home/remote-permission.js"
       ]
@@ -3340,7 +3340,7 @@
     {
       "path": "self/host/decisions/settings.js",
       "owner": "self",
-      "sha256": "sha256:7c69cfa7f7f8cd51e4a4695445598a981bd8a0972bf421dcba17a0a830d05504",
+      "sha256": "sha256:82217560dcd04d22fc8789cb78380d1e9d09067a6019167bed70f15d50bc2542",
       "imports": [
         "../../config/web-settings.js",
         "../../ui/pool-home/choice-availability.js",
@@ -3504,7 +3504,7 @@
     {
       "path": "self/host/model-acquisition.js",
       "owner": "self",
-      "sha256": "sha256:a150ce4f4b98d45a18ab3c4c8f85086c8f5a0be1173193c00c3859da32aa6d77",
+      "sha256": "sha256:e2106ad8b8c3207324995535b49b178669ae127908cf7935cd0a71e3cd34825c",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -3811,7 +3811,7 @@
     {
       "path": "self/host/web-search.js",
       "owner": "self",
-      "sha256": "sha256:877c595c55f77272e0e1b977e28c6d34606a65627dbb4e597b5399a8204f8b0a",
+      "sha256": "sha256:fb2bfc508da9235c2e45798a002d3b2744475148e7dee1a10961a21810a9e22a",
       "imports": [
         "../config/web-settings.js",
         "../infrastructure/search-response.js",
@@ -3870,7 +3870,7 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:2104bf0814f2afe616489300960caf5fa6daec3f8e573413fc5814513fd5a16b",
+      "sha256": "sha256:06f96d628fd19759e0569ebf82946ed859cb5b8cc24fd484ba2aa97fc1afefe5",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -4014,7 +4014,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:9e2a6ebf8f510382cc385e9a4fd12984ed3290d2510d07c3b7dcb15f5c3ed305",
+      "sha256": "sha256:3c7fe932110b0a988a4fa02e94f0adbfe989d3bb3240c907ca586ed759b61848",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4039,6 +4039,7 @@
         "./computer-records.js",
         "./contribution-history.js",
         "./contributor-identity.js",
+        "./decisions/model-state.js",
         "./weight-supply-host.js",
         "./work-model-files.js",
         "./work-partition-networks.js",
@@ -4708,7 +4709,7 @@
     {
       "path": "ui/pool-home/answer-choice.js",
       "owner": "ui",
-      "sha256": "sha256:41d02bfa1bfc5449c5a28977a4f3a0ed5ff1e1b15ee1d9cf94de26708b6999d8",
+      "sha256": "sha256:70600caf858c8ce1a1930a280e2afb3a02bd7d92edb163c3c6a90ddda15cdbe6",
       "imports": [
         "../../config/web-settings.js",
         "../../host/decisions/model-state.js",
@@ -5188,13 +5189,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:4903a28e07c1c274f0943a60dc0e40ee74db52933b9615e075363c8222ca9767",
+      "sha256": "sha256:3c74f448fe91eec3aaf6eced64f48148b48972a87164a3ccb6e50065ba2cad26",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:acb9f00acfcb31d69c78ac16fbed3eda17f9530bfe491dd79000902ae295fdf0",
+      "sha256": "sha256:a1eb0c8cf304c53c8099da01ea4d09e7ef47f444a8347cb2f814f158740ec776",
       "imports": []
     },
     {
@@ -18713,7 +18714,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:9fd0e727dab0877fd87868383278bde000a94643ef73c88e326d278136e02220",
+      "sha256": "sha256:4a1a73b88e0e9f80cf037d8667d3a71b16a4a5e6458ea61f0b5bb3e8bc501ef6",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
