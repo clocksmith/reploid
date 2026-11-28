@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 690968,
-      "sha256": "sha256:892d341d1b3fbabe75c5c60cc81e85468f8774b1917b2b2a4890e525f39c7379"
+      "sha256": "sha256:263c75debc023a7a95dadb14612741526f2507e2e2d57fbefe66a0ae1e5cb3ab"
     },
     {
       "path": "config/module-registry.json",
@@ -4180,13 +4180,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3093209,
-      "sha256": "sha256:cdbd448fb175fc27141ce8aa7bcaec98af50b070fdc00bc0f67f286c543569f6"
+      "byteLength": 3093212,
+      "sha256": "sha256:2839ee6b976090d933e1e1c517cb4969ccd7ea769331e3de17c78cf641e6a788"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2137293,
-      "sha256": "sha256:0925d4022eead186c6f423617b701588b18da4a0856cd56a496d392fa495bb4b"
+      "byteLength": 2137296,
+      "sha256": "sha256:9821efd4d6ef00de7404dc5b554f03258d9da0616aa62d9f338c6b2426157ba7"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12644,5 +12644,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:90f2f6842df4854c1db3001298287e20b43bcb5032ae80bf85f46af60e9a4552"
+  "bundleHash": "sha256:4e1a2ac44f9c1eb53c1aa26efdad34a424bbcab4eba5bf66581201e7c57530db"
 }
