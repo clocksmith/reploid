@@ -1,65 +1,51 @@
 /* Workspace primitives: the application frame of the product routes.
    pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
-   pool-workspace-bar    vertical 80px navigation rail on desktop (lead at top, end anchored at bottom); top-left navigation disclosure on mobile
-   pool-bar-button       a destination in the rail: stacked icon and 1-word label, always visible, never overlapping content
-   pool-drawer           contextual side pane (start: Chat Threads sidebar; end: contextual Details inspector on the right)
+   pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
+   pool-bar-button       a destination in the header: icon and 1-word label on one line
+   pool-drawer           contextual side pane in its own column (start: Chat Threads; end: Details); covers the page on mobile
    pool-workspace-main   the active destination page (Chat, Computers, Settings, or specialist page) */
 .pool-home .pool-workspace {
   --pool-param-workspace-gutter: var(--pool-size-16);
-  --pool-param-rail-width: var(--pool-size-80);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   box-sizing: border-box;
   block-size: var(--pool-param-workspace-height, 100dvh);
   min-block-size: 0;
   padding: var(--pool-param-workspace-gutter);
-  padding-inline-start: calc(var(--pool-param-rail-width) + var(--pool-param-workspace-gutter) * 2);
   overflow: hidden;
 }
 .pool-home .pool-workspace *, .pool-home .pool-workspace *::before, .pool-home .pool-workspace *::after { box-sizing: border-box; }
 .pool-home .pool-workspace [hidden] { display: none; }
-.pool-home .pool-workspace-main { display: flex; flex: 1; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
+.pool-home .pool-workspace-main { display: flex; grid-area: 2 / 2; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
 .pool-home .pool-workspace-bar {
-  position: fixed;
-  inset-block: var(--pool-param-workspace-gutter);
-  inset-inline-start: var(--pool-param-workspace-gutter);
-  inset-inline-end: auto;
-  z-index: 8;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: var(--pool-size-8);
-  inline-size: var(--pool-param-rail-width);
-  min-inline-size: 0;
-  padding: var(--pool-size-8) var(--pool-size-4);
-}
-.pool-home .pool-workspace-bar-lead {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  grid-area: 1 / 1 / auto / -1;
+  align-items: center;
   gap: var(--pool-size-4);
   min-inline-size: 0;
+  margin-block-end: var(--pool-param-workspace-gutter);
+  padding: var(--pool-size-4);
 }
+.pool-home .pool-workspace-bar-lead,
 .pool-home .pool-workspace-bar-end {
   display: flex;
   flex: none;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: var(--pool-size-4);
+  min-inline-size: 0;
 }
 .pool-home .pool-bar-button {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--pool-size-4);
+  gap: var(--pool-size-8);
   block-size: auto;
-  min-block-size: var(--pool-size-56);
+  min-block-size: var(--pool-size-44);
   min-inline-size: var(--pool-size-44);
   margin: 0;
-  padding: var(--pool-size-8) var(--pool-size-4);
-  font-size: var(--pool-text-xs);
+  padding: var(--pool-size-4) var(--pool-size-16);
+  font-size: var(--pool-text-sm);
   text-align: center;
   white-space: nowrap;
 }
@@ -72,8 +58,6 @@
 }
 .pool-home .pool-bar-label { display: inline; line-height: var(--pool-leading-tight); }
 .pool-home .pool-drawer {
-  position: fixed;
-  inset-block: var(--pool-param-workspace-gutter);
   z-index: var(--pool-z-overlay);
   display: flex;
   flex-direction: column;
@@ -85,12 +69,14 @@
   overflow: hidden;
 }
 .pool-home .pool-drawer-start {
-  inset-inline-start: calc(var(--pool-param-rail-width) + var(--pool-param-workspace-gutter) * 2);
-  inline-size: min(var(--pool-size-320), calc(100vw - var(--pool-param-rail-width) - var(--pool-size-48)));
+  grid-area: 2 / 1;
+  inline-size: min(var(--pool-size-320), 40vw);
+  margin-inline-end: var(--pool-param-workspace-gutter);
 }
 .pool-home .pool-drawer-end {
-  inset-inline-end: var(--pool-param-workspace-gutter);
-  inline-size: min(var(--pool-size-360), calc(100vw - var(--pool-param-rail-width) - var(--pool-size-48)));
+  grid-area: 2 / 3;
+  inline-size: min(var(--pool-size-360), 40vw);
+  margin-inline-start: var(--pool-param-workspace-gutter);
 }
 .pool-home .pool-drawer-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
 .pool-home .pool-drawer-header > h2 { margin: 0; }
@@ -108,30 +94,21 @@
 @media (max-width: 760px) {
   .pool-home .pool-workspace {
     --pool-param-workspace-gutter: var(--pool-size-8);
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
     padding-block: max(var(--pool-size-8), env(safe-area-inset-top)) max(var(--pool-size-8), env(safe-area-inset-bottom));
     padding-inline: max(var(--pool-size-8), env(safe-area-inset-left)) max(var(--pool-size-8), env(safe-area-inset-right));
   }
   .pool-home .pool-workspace-bar {
-    position: static;
     grid-area: 1 / 1;
     inline-size: fit-content;
-    flex-direction: row;
+    margin: 0;
     padding: 0;
   }
   .pool-home .pool-workspace-main,
   .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
-  .pool-home .pool-workspace > .pool-drawer { position: relative; inset: auto; inline-size: auto; }
-  .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { gap: 0; }
-  .pool-home .pool-bar-button {
-    flex-direction: row;
-    justify-content: flex-start;
-    min-block-size: var(--pool-size-44);
-    padding: var(--pool-size-8);
-    font-size: var(--pool-text-sm);
-  }
+  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; margin: 0; }
+  .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
+  .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
 }
 .pool-home .pool-navigation-links {
   position: fixed;
@@ -151,7 +128,7 @@
 .pool-home:has(> .pool-workspace) { padding: 0; gap: 0; min-block-size: 0; }
 /* Buttons that carry an icon box keep the icon and the label on one centre line. */
 .pool-home .pool-button:has(> .pool-icon-box) { display: inline-flex; align-items: center; justify-content: center; gap: var(--pool-size-8); }
-/* For anyone who prefers reduced motion, the rail and the drawers change state without any transition. */
+/* For anyone who prefers reduced motion, the header and the drawers change state without any transition. */
 @media (prefers-reduced-motion: reduce) {
   .pool-home :is(.pool-workspace-bar, .pool-bar-button, .pool-bar-label, .pool-drawer) { transition: none !important; animation: none !important; }
 }

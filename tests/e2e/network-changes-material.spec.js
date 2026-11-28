@@ -33,7 +33,7 @@ async function networkFixture(page) {
   await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device] > summary').click();
 }
-const computeSwitch = page => page.locator('[data-production-device] [data-toggle-contribution]');
+const computeSwitch = page => page.locator('[data-this-computer] [data-toggle-contribution]');
 const filesSwitch = page => page.locator('[data-toggle-device-files]');
 const connectionSwitch = page => page.locator('[data-mesh-connect] [role=switch]');
 
@@ -53,9 +53,9 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await compute.click();
     await expect(page.locator('[data-tab-sharing-summary]')).toBeHidden();
     await expect(compute).toHaveAttribute('aria-checked', 'false');
-    await expect(page.locator('[data-production-device]')).toContainText('Not sharing');
+    await expect(page.locator('[data-this-computer]')).toContainText('Not sharing');
     await compute.click();
-    await expect(page.locator('[data-production-device]')).toContainText('Ready');
+    await expect(page.locator('[data-this-computer]')).toContainText('Ready');
     await navigateWorkspace(page, 'settings');
     const settingsFiles = page.locator('[data-toggle-file-contribution]');
     await expect(settingsFiles).not.toBeChecked();
@@ -72,7 +72,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     await compute.click();
     await expect(connection).not.toBeChecked();
     await expect(compute).toBeChecked();
-    await expect(device.locator('[data-compute-sharing-row]')).toContainText('Waiting for Public network');
+    await expect(page.locator('[data-compute-sharing-row]')).toContainText('Waiting for Public network');
     expect(errors).toEqual([]);
   });
 }

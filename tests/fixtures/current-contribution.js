@@ -43,7 +43,7 @@ export async function openFileSharing(page) {
 /** Fresh profiles have compute and file sharing on, waiting for a downloaded model. */
 export async function expectCachedSharingDefault(page) {
   await openComputers(page);
-  const device = page.locator('[data-production-device]');
+  const device = page.locator('[data-this-computer]');
   await expect(device.locator('[data-compute-sharing-row]')).toContainText(CACHED_COMPUTE_DEFAULT);
   await expect(device.locator('[data-toggle-contribution]')).toBeChecked();
   await expect(device.locator('[data-device-files-row]')).toContainText(CACHED_FILES_DEFAULT);

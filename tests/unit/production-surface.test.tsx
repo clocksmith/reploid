@@ -135,7 +135,7 @@ it('keeps one composer picker that changes the model and computer without starti
   view.dispose();
 });
 
-it('puts network computers first and keeps usage and contribution in the owner disclosure', async () => {
+it('puts the status and contribution switches of this computer first, and keeps usage in its disclosure', async () => {
   const snapshot = { ...state(), computerUsage: { supplied: { available: true, outputTokens: 14, unmeasured: 1, limit: 200 },
     consumed: { outputTokens: 9, unmeasured: 0 }, error: null } };
   const session = sessionOf(snapshot, { setComputeContribution: vi.fn(), setSharing: vi.fn() });
@@ -144,11 +144,14 @@ it('puts network computers first and keeps usage and contribution in the owner d
   expect(view.device.consumed).toBe('9');
   expect(view.device.computeOn).toBe(true);
   mount(session);
-  // The device's contribution waits folded below the network computers.
+  // This computer leads the page; the network's roster, pairing and the account follow it.
   const pane = document.querySelector('[data-computers]') ?? document.body;
   const order = [...pane.querySelectorAll('[data-insp-device-list], [data-production-device]')].map(node => node.hasAttribute('data-insp-device-list') ? 'roster' : 'device');
-  expect(order).toEqual(['roster', 'device']);
-  await openDevice();
+  expect(order).toEqual(['device', 'roster']);
+  // The switches need no disclosure; usage and the models to share stay folded.
+  expect((document.querySelector('[data-production-device]') as HTMLDetailsElement).open).toBe(false);
+  expect(document.querySelector('[data-production-device] [data-toggle-contribution]')).toBeNull();
+  expect(document.querySelector('[data-production-device] [data-production-surface]')).toBeTruthy();
   await userEvent.click(screen.getByRole('switch', { name: 'Answer requests' }));
   await waitFor(() => expect(session.setComputeContribution).toHaveBeenCalledWith(false));
   expect(session.setSharing).not.toHaveBeenCalled();

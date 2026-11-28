@@ -23,4 +23,4 @@ export { Stats } from './stats.js';
 export { DataTable } from './table.js';
 export { RangeField } from './range.js';
 export { Prism } from './prism.js';
-export { DetailSheet, EmptyState } from './compositions.js';
+export { ApprovalDialog, DetailSheet, EmptyState, Page } from './compositions.js';

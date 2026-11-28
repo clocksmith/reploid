@@ -392,7 +392,10 @@ function SpecializedJobs({ services }: { readonly services: ComputersServices })
   );
 }
 
-/** This computer: whether it contributes, what it recorded, its limits, the GPU check and specialized jobs. */
+/**
+ * This computer: its status and contribution switches, always in view, then what it recorded, the models it can share,
+ * its limits, the GPU check and specialized jobs. The switches act on downloaded models only; a download is reviewed first.
+ */
 export function ThisComputer({ view, services, onStartSharing }: { readonly view: ComputersView; readonly services: ComputersServices; readonly onStartSharing: (modelId: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const [specializedOpen, setSpecializedOpen] = useState(false);
@@ -407,102 +410,104 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
   }, [view.production.attention]);
   return (
     <Section title={t.device.title}>
-      <List>
-        <Disclosure quiet summary={t.device.contribute} open={open} onToggle={setOpen} data={{ 'data-production-device': true }}>
-          <Stack gap="md" data={{ 'data-this-computer': true }}>
+      <Stack gap="md" data={{ 'data-this-computer': true }}>
+        <Stack gap="sm">
+          {device.sharingSummary && (
+            <Text variant="small" data={{ 'data-tab-sharing-summary': true }}>
+              {device.sharingSummary}
+            </Text>
+          )}
+          <List>
             <Stack gap="xs">
               <Text variant="small">{`${t.device.thisComputer} ${device.summary}`}</Text>
               <Text variant="caption" muted data={{ 'data-local-computer': true }}>
                 {device.localComputer}
               </Text>
             </Stack>
-            <Facts items={[[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]]} />
-            <Text variant="caption" muted data={{ 'data-device-usage-scope': true }}>
-              {device.usageScope}
+            <Toggle
+              title={services.choices.answerRequests.label}
+              help={services.choices.answerRequests.help}
+              status={device.computeLabel}
+              checked={device.computeOn}
+              disabled={device.computeDisabled}
+              onChange={(on) => void services.device.setCompute(on)}
+              controlData={{ 'data-toggle-contribution': true }}
+              data={{ 'data-compute-sharing-row': true }}
+            />
+            <Toggle
+              title={services.choices.shareModelFiles.label}
+              help={services.choices.shareModelFiles.help}
+              status={device.filesLabel}
+              checked={device.filesOn}
+              disabled={device.filesDisabled}
+              onChange={(on) => void services.device.setFiles(on)}
+              controlData={{ 'data-toggle-device-files': true }}
+              data={{ 'data-device-files-row': true }}
+            />
+            <Toggle
+              title={services.choices.helpPeersConnect.label}
+              help={services.choices.helpPeersConnect.help}
+              checked={device.introductions}
+              onChange={(on) => void services.network.setIntroductions(on)}
+              data={{ 'data-toggle-introductions': true }}
+            />
+          </List>
+          {device.progress && (
+            <Text variant="small" data={{ 'data-contribution-progress': true }}>
+              {device.progress}
             </Text>
-            <Notice tone="error" data={{ 'data-device-usage-error': true }}>
-              {device.usageError || null}
-            </Notice>
-            <Stack gap="sm">
-              {device.sharingSummary && (
-                <Text variant="small" data={{ 'data-tab-sharing-summary': true }}>
-                  {device.sharingSummary}
-                </Text>
+          )}
+          {(device.retryStop || device.pauseAll) && (
+            <Row>
+              {device.retryStop && (
+                <Button label={t.device.retryStop} onPress={device.retryStopDisabled ? undefined : () => void services.device.retryStop()} data={{ 'data-retry-contribution-stop': true }} />
               )}
-              <List>
-                <Toggle
-                  title={services.choices.answerRequests.label}
-                  help={services.choices.answerRequests.help}
-                  status={device.computeLabel}
-                  checked={device.computeOn}
-                  disabled={device.computeDisabled}
-                  onChange={(on) => void services.device.setCompute(on)}
-                  controlData={{ 'data-toggle-contribution': true }}
-                  data={{ 'data-compute-sharing-row': true }}
-                />
-                <Toggle
-                  title={services.choices.shareModelFiles.label}
-                  help={services.choices.shareModelFiles.help}
-                  status={device.filesLabel}
-                  checked={device.filesOn}
-                  disabled={device.filesDisabled}
-                  onChange={(on) => void services.device.setFiles(on)}
-                  controlData={{ 'data-toggle-device-files': true }}
-                  data={{ 'data-device-files-row': true }}
-                />
-                <Toggle
-                  title={services.choices.helpPeersConnect.label}
-                  help={services.choices.helpPeersConnect.help}
-                  checked={device.introductions}
-                  onChange={(on) => void services.network.setIntroductions(on)}
-                  data={{ 'data-toggle-introductions': true }}
-                />
-              </List>
-              {device.progress && (
-                <Text variant="small" data={{ 'data-contribution-progress': true }}>
-                  {device.progress}
-                </Text>
+              {device.pauseAll && (
+                <Button variant="quiet" label={t.device.pauseAll} onPress={() => void services.device.pauseAll()} data={{ 'data-device-pause-all': true }} />
               )}
-              {(device.retryStop || device.pauseAll) && (
-                <Row>
-                  {device.retryStop && (
-                    <Button label={t.device.retryStop} onPress={device.retryStopDisabled ? undefined : () => void services.device.retryStop()} data={{ 'data-retry-contribution-stop': true }} />
-                  )}
-                  {device.pauseAll && (
-                    <Button variant="quiet" label={t.device.pauseAll} onPress={() => void services.device.pauseAll()} data={{ 'data-device-pause-all': true }} />
-                  )}
-                </Row>
-              )}
-              {view.weightSupply && <WeightSupply view={view.weightSupply} services={services} open={open} />}
-            </Stack>
-            <Production view={view.production} services={services} onStartSharing={onStartSharing} />
-            {device.limits && (
-              <Text variant="caption" muted data={{ 'data-contribution-limits': true }}>
-                {device.limits}
+            </Row>
+          )}
+        </Stack>
+        <List>
+          <Disclosure quiet summary={t.device.contribute} open={open} onToggle={setOpen} data={{ 'data-production-device': true }}>
+            <Stack gap="md">
+              <Facts items={[[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]]} />
+              <Text variant="caption" muted data={{ 'data-device-usage-scope': true }}>
+                {device.usageScope}
               </Text>
-            )}
-            {(view.diagnostic.available || view.specialized) && (
-              <List>
-                {view.diagnostic.available && <Diagnostic view={view.diagnostic} services={services} />}
-                {view.specialized && (
-                  <DetailSheet
-                    title={t.specialized.title}
-                    closeLabel={t.close}
-                    open={specializedOpen}
-                    onOpenChange={(next) => {
-                      setSpecializedOpen(next);
-                      if (next) setSpecializedLoaded(true);
-                    }}
-                    data={{ 'data-specialized-jobs': true }}
-                  >
-                    {specializedLoaded && <SpecializedJobs services={services} />}
-                  </DetailSheet>
-                )}
-              </List>
-            )}
-          </Stack>
-        </Disclosure>
-      </List>
+              <Notice tone="error" data={{ 'data-device-usage-error': true }}>
+                {device.usageError || null}
+              </Notice>
+              {view.weightSupply && <WeightSupply view={view.weightSupply} services={services} open={open} />}
+              <Production view={view.production} services={services} onStartSharing={onStartSharing} />
+              {device.limits && (
+                <Text variant="caption" muted data={{ 'data-contribution-limits': true }}>
+                  {device.limits}
+                </Text>
+              )}
+              {(view.diagnostic.available || view.specialized) && (
+                <List>
+                  {view.diagnostic.available && <Diagnostic view={view.diagnostic} services={services} />}
+                  {view.specialized && (
+                    <DetailSheet
+                      title={t.specialized.title}
+                      closeLabel={t.close}
+                      open={specializedOpen}
+                      onOpenChange={(next) => {
+                        setSpecializedOpen(next);
+                        if (next) setSpecializedLoaded(true);
+                      }}
+                      data={{ 'data-specialized-jobs': true }}
+                    >
+                      {specializedLoaded && <SpecializedJobs services={services} />}
+                    </DetailSheet>
+                  )}
+                </List>
+              )}
+            </Stack>
+          </Disclosure>
+        </List>
+      </Stack>
     </Section>
   );
 }

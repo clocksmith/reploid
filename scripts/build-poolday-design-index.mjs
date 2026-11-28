@@ -29,7 +29,7 @@ export const PRIMITIVE_ORDER = [
   'Field', 'RangeField', 'FilePicker', 'TextArea', 'InputGroup', 'Toggle', 'SingleChoice', 'MultiChoice', 'ListItem', 'List', 'Section',
   'Disclosure', 'Notice', 'MessageText', 'MessageRow', 'Transcript', 'ConversationLayout', 'ThreadItem', 'Navigator', 'SidebarLayout',
   'BarButton', 'BrandLink', 'WorkspaceBar', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
-  'DetailSheet', 'EmptyState', 'TokenSwatch',
+  'DetailSheet', 'EmptyState', 'Page', 'ApprovalDialog', 'TokenSwatch',
 ];
 /** Small pieces first, whole screens last. */
 export const COMPOSITION_ORDER = [

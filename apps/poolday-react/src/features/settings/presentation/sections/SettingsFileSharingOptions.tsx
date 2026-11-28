@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Dialog, Disclosure, Field, Sheet, SingleChoice, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Disclosure, Field, Sheet, SingleChoice, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import type { FileDownload, FileMode, FileSharingSelection, SettingsServices, SettingsSnapshot } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 
@@ -65,22 +65,19 @@ export function FileSharingOptions({ services, snapshot }: Props) {
           options={files.models.map(({ id, name }) => ({ value: id, title: name, data: { 'data-contribution-model': id } }))}
           data={{ 'data-contribution-models': true }} />
       </Sheet>
-      <Dialog title={t.reviewDownload} open={download !== null} onClose={() => setDownload(null)} closeLabel={t.close}
-        footer={<>
-          <Button variant="quiet" label={t.cancel} onPress={() => setDownload(null)} />
-          <Button variant="primary" label={download?.mode === 'full-model' ? t.confirmDownload : t.allowDownloads}
-            onPress={download ? () => {
-              setDownload(null);
-              run(() => services.downloadFiles(download));
-            } : undefined} data={{ 'data-confirm-file-download': true }} />
-        </>}>
+      <ApprovalDialog title={t.reviewDownload} open={download !== null} onCancel={() => setDownload(null)} closeLabel={t.close} cancelLabel={t.cancel}
+        confirmLabel={download?.mode === 'full-model' ? t.confirmDownload : t.allowDownloads}
+        onConfirm={download ? () => {
+          setDownload(null);
+          run(() => services.downloadFiles(download));
+        } : undefined} confirmData={{ 'data-confirm-file-download': true }}>
         {download && <Stack gap="sm">
           <Text>{download.name}</Text>
           <Text variant="small">{files.modes.find(({ value }) => value === download.mode)?.title}</Text>
           <Text variant="small">{t.maximumTotal(download.limitLabel)}</Text>
           <Text variant="small" muted>{t.allowancePolicy}</Text>
         </Stack>}
-      </Dialog>
+      </ApprovalDialog>
     </>
   );
 }

@@ -149,17 +149,6 @@
 .pool-home .pool-workspace[data-compact] .pool-conversation { gap: var(--pool-size-8); }
 /* pool-concealed keeps an element's space while it is not shown. */
 .pool-home .pool-concealed { visibility: hidden; }
-/* The drawers lie over the page and reserve no column. Where an open one covers the conversation's edge, the
-   composer gives up exactly that strip, so none of its controls sits under it; the transcript stays where it was. */
-@media (min-width: 761px) {
-  .pool-home .pool-workspace[data-end-open] .pool-conversation-composer {
-    padding-inline-end: max(0px, calc(var(--pool-size-360) + var(--pool-param-workspace-gutter) + var(--pool-size-16) - (100vw - var(--pool-size-720)) / 2));
-  }
-  .pool-home .pool-workspace[data-start-open] .pool-conversation-composer {
-    padding-inline-start: max(0px, calc(var(--pool-size-320) + var(--pool-param-workspace-gutter) + var(--pool-size-16) - (100vw - var(--pool-size-720)) / 2));
-  }
-}
-
 /* On phones an answer's measurements fold into its execution details. */
 @media (max-width: 760px) {
   .pool-home .pool-message-footer .pool-readouts { display: none; }

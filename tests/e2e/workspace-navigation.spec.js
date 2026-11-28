@@ -60,6 +60,15 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 740]]
     await expect(threadPanel.locator('h2')).toBeFocused();
     await expect(page).toHaveURL(/view=threads/);
     await expect(threadPanel.locator('[data-new-thread]')).toBeVisible();
+    if (!mobile) {
+      // Threads is a pane in its own column: the header stays above both, and neither covers the other.
+      const layout = await page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const bar = box('nav.pool-workspace-bar'), pane = box('[data-threads-dialog]'), main = box('.pool-workspace-main');
+        return { barWide: bar.width > bar.height * 4, below: pane.top >= bar.bottom && main.top >= bar.bottom, beside: pane.right <= main.left };
+      });
+      expect(layout).toEqual({ barWide: true, below: true, beside: true });
+    }
     if (mobile) {
       await menu.press('Enter');
       const openThreads = page.getByRole('link', { name: 'Threads', exact: true });
@@ -77,6 +86,8 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 740]]
 
     await navigateWorkspace(page, 'computers');
     await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
+    // This device's contribution switches come first and are reachable without opening anything.
+    await expect(page.locator('[data-toggle-contribution]')).toBeInViewport();
     const pairing = page.locator('[data-owner-pairing]');
     await pairing.locator(':scope > summary').click();
     await expect(pairing.getByLabel('Pairing link', { exact: true })).toBeVisible();

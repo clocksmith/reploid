@@ -162,7 +162,6 @@ const checkNetworkInspector = async (routePage) => {
   if (routePage.viewportSize().width <= PHONE_MAX_WIDTH) await routePage.keyboard.press('Escape');
   await expect(participants.locator('h1').first()).toHaveText('Computers');
   // Computers owns contribution and Settings owns file sharing; both default on (opt-out).
-  if (!await participants.locator('[data-toggle-contribution]').isVisible()) await participants.locator('details:has([data-toggle-contribution]) > summary').click();
   await expect(participants.locator('[data-toggle-contribution]')).toBeVisible();
   await expect(participants.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
   await navigateWorkspace(routePage, 'settings');
@@ -225,7 +224,6 @@ try {
   // Compute sharing in Computers and cached file sharing in Settings default on (opt-out).
   await navigateWorkspace(page, 'computers');
   const computersPane = page.locator('[data-inspector-pane="participants"]');
-  await computersPane.locator('details:has([data-toggle-contribution]) > summary').click();
   await expect(computersPane.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
   await navigateWorkspace(page, 'settings');
   const settingsPane = page.locator('[data-inspector-pane="settings"]');

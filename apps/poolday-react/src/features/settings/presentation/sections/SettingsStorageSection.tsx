@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Button, Dialog, List, ListItem, Section, Stack, StatusLine, Text } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, List, ListItem, Section, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { SettingsServices, Store, StoredDownload } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 import { FileSharingOptions } from './SettingsFileSharingOptions';
@@ -87,19 +87,18 @@ export function StorageSection({ services }: { readonly services: SettingsServic
         )}
         <FileSharingOptions services={services} snapshot={snapshot} />
       </List>
-      <Dialog
+      <ApprovalDialog
         title={t.removeTitle}
         open={removing !== null}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         closeLabel={t.close}
+        cancelLabel={t.cancel}
+        confirmLabel={t.removeConfirm}
+        onConfirm={busy ? undefined : confirmRemove}
+        cancelData={{ 'data-storage-cancel': true }}
+        confirmData={{ 'data-storage-confirm': true }}
         data={{ 'data-storage-dialog': true }}
-        footerStatus={removeError ? <Text as="span" variant="small" data={{ 'data-storage-remove-error': true }}>{removeError}</Text> : undefined}
-        footer={
-          <>
-            <Button variant="quiet" label={t.cancel} onPress={() => setRemoving(null)} data={{ 'data-storage-cancel': true }} />
-            <Button variant="primary" label={t.removeConfirm} onPress={busy ? undefined : confirmRemove} data={{ 'data-storage-confirm': true }} />
-          </>
-        }
+        status={removeError ? <Text as="span" variant="small" data={{ 'data-storage-remove-error': true }}>{removeError}</Text> : undefined}
       >
         <Stack gap="sm">
           <Text data={{ 'data-storage-remove-name': true }}>{removing?.name ?? ''}</Text>
@@ -107,7 +106,7 @@ export function StorageSection({ services }: { readonly services: SettingsServic
             {t.removeNote}
           </Text>
         </Stack>
-      </Dialog>
+      </ApprovalDialog>
     </Section>
   );
 }

@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Sheet } from './dialog.js';
+import { Button } from './buttons.js';
+import { Dialog, Sheet } from './dialog.js';
 import { Icon, type IconName } from './icon.js';
 import { dataProps, type DataAttributes } from './internal.js';
+import { Stack } from './layout.js';
 import { ListItem } from './rows.js';
 import { Text } from './text.js';
 
@@ -100,5 +102,78 @@ export function EmptyState({
       )}
       {action !== undefined && <div className="pool-empty-state-action">{action}</div>}
     </div>
+  );
+}
+
+/** A destination's page: its one h1, then its sections, in the same order and rhythm on every page. */
+export function Page({ title, children, data }: { readonly title: string; readonly children: ReactNode; readonly data?: DataAttributes }) {
+  return (
+    <Stack gap="lg" data={data}>
+      <Text as="h1" variant="title">
+        {title}
+      </Text>
+      {children}
+    </Stack>
+  );
+}
+
+/**
+ * A reviewed action: what will happen, then Cancel and one named confirmation. Nothing happens until it is pressed;
+ * without `onConfirm` the confirmation is unavailable, and `status` says why or what it will cost.
+ */
+export function ApprovalDialog({
+  title,
+  open,
+  onCancel,
+  closeLabel,
+  cancelLabel,
+  confirmLabel,
+  onConfirm,
+  status,
+  extraAction,
+  presentation = 'modal',
+  children,
+  headingData,
+  cancelData,
+  confirmData,
+  data,
+}: {
+  readonly title: string;
+  readonly open: boolean;
+  /** Cancel, Close, Escape and a backdrop dismissal. */
+  readonly onCancel: () => void;
+  readonly closeLabel: string;
+  readonly cancelLabel: string;
+  readonly confirmLabel: string;
+  readonly onConfirm?: (() => void) | undefined;
+  readonly status?: ReactNode;
+  readonly extraAction?: ReactNode;
+  readonly presentation?: 'modal' | 'inline';
+  readonly children: ReactNode;
+  readonly headingData?: DataAttributes;
+  readonly cancelData?: DataAttributes;
+  readonly confirmData?: DataAttributes;
+  readonly data?: DataAttributes;
+}) {
+  return (
+    <Dialog
+      title={title}
+      open={open}
+      onClose={onCancel}
+      closeLabel={closeLabel}
+      presentation={presentation}
+      headingData={headingData}
+      data={data}
+      footerStatus={status}
+      footer={
+        <>
+          {extraAction}
+          <Button variant="quiet" label={cancelLabel} onPress={onCancel} data={cancelData} />
+          <Button variant="primary" label={confirmLabel} onPress={onConfirm} data={confirmData} />
+        </>
+      }
+    >
+      {children}
+    </Dialog>
   );
 }

@@ -59,9 +59,11 @@ import {
   TokenSwatch,
   VisuallyHidden,
   Wordmark,
+  ApprovalDialog,
   DetailSheet,
   EmptyState,
   ICON_NAMES,
+  Page,
 } from '@reploid/poolday-ui';
 
 // Specimens use synthetic labels; every state a primitive has is shown side by side.
@@ -241,7 +243,7 @@ function WorkspaceSpecimen() {
       }
       start={
         <Drawer side="start" title="Threads" open={threads} onClose={() => setThreads(false)} closeLabel="Close">
-          <Text variant="small">The conversation keeps its place while a drawer is open.</Text>
+          <Text variant="small">The pane sits beside the conversation.</Text>
         </Drawer>
       }
     >
@@ -627,6 +629,20 @@ const SPECIMENS: Record<string, () => ReactNode> = {
         </Stack>
       </DetailSheet>
     </List>
+  ),
+  Page: () => (
+    <Page title="Settings">
+      <Section title="Storage">
+        <List>
+          <ListItem title="Example model" status="2 GB" />
+        </List>
+      </Section>
+    </Page>
+  ),
+  ApprovalDialog: () => (
+    <ApprovalDialog presentation="inline" title="Review download" open onCancel={() => undefined} closeLabel="Close" cancelLabel="Cancel" confirmLabel="Download" onConfirm={() => undefined} status="2 GB">
+      <Text>Example model</Text>
+    </ApprovalDialog>
   ),
   EmptyState: () => (
     <EmptyState

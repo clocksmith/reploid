@@ -28,6 +28,18 @@ describe('deployment navigation clearance', () => {
   });
 });
 
+describe('desktop release layout', () => {
+  const viewport = { width: 1440, height: 900 };
+  const content = { left: 16, top: 86, right: 1424, bottom: 884 };
+  const issue = (navigation) => workspaceNavigationIssue({ navigation, content, menu: undefined, viewport });
+  it('accepts a header above the main column', () => expect(issue({ left: 16, top: 16, right: 1424, bottom: 70 })).toBeNull());
+  it('rejects a side rail, an overlapping header and a bottom dock', () => {
+    expect(issue({ left: 0, top: 16, right: 16, bottom: 884 })).toContain('above');
+    expect(issue({ left: 16, top: 16, right: 1424, bottom: 100 })).toContain('overlaps');
+    expect(issue({ left: 16, top: 886, right: 1424, bottom: 900 })).toContain('above');
+  });
+});
+
 describe('phone release layout', () => {
   const header = { left: 8, top: 8, right: 382, bottom: 58 };
   const content = { left: 8, top: 60, right: 382, bottom: 840 };

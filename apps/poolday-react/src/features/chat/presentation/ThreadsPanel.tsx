@@ -1,4 +1,4 @@
-import { Button, Menu, Row, SingleChoice, Stack, Text, ThreadItem } from '@reploid/poolday-ui';
+import { Button, EmptyState, Menu, Row, SingleChoice, Stack, ThreadItem } from '@reploid/poolday-ui';
 import { conversation as t } from '../../../l10n/conversation';
 import { useConversation } from './conversationContext';
 
@@ -34,9 +34,7 @@ export function ThreadsPanel({ onDone }: { readonly onDone: () => void }) {
         ]}
       />
       {threads.items.length === 0 && (
-        <Text variant="small" muted data={{ 'data-thread-empty': true }}>
-          {threads.empty}
-        </Text>
+        <EmptyState title={threads.empty} data={{ 'data-thread-empty': true }} />
       )}
       <Stack gap="sm" data={{ 'data-thread-list': true }}>
         {threads.items.map((thread) => (

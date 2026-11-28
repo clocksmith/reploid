@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  ApprovalDialog,
+  Page,
   Badge,
   BarButton,
   Button,
@@ -912,4 +914,31 @@ it('exposes setting help to assistive technology and keyboard or touch popover c
   expect(help.getAttribute('aria-describedby')).toBe(tipId);
   expect(control.getAttribute('aria-describedby')).toBe(tipId);
   expect(document.getElementById(tipId)?.textContent).toBe('Applies to this network.');
+});
+
+describe('Page and ApprovalDialog', () => {
+  it('gives a page one h1 before its content', () => {
+    render(<Page title="Settings"><Text>Storage</Text></Page>);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((node) => node.textContent)).toEqual(['Settings']);
+  });
+
+  it('acts only on the named confirmation, and cannot while it has no action', async () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const dialog = (confirm?: () => void) => (
+      <ApprovalDialog presentation="inline" title="Review download" open onCancel={onCancel} closeLabel="Close" cancelLabel="Cancel" confirmLabel="Download" onConfirm={confirm} status="2 GB">
+        <Text>Example model</Text>
+      </ApprovalDialog>
+    );
+    const { rerender } = render(dialog());
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toBe('2 GB');
+    rerender(dialog(onConfirm));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onConfirm).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
 });

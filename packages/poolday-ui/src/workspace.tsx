@@ -5,8 +5,8 @@ import { cx, dataProps, type DataAttributes } from './internal.js';
 
 /**
  * The application frame: one bar of destinations, the main column and two side drawers. The bar is
- * a side rail on wide screens and an in-flow top navigation on phones. The drawers lie over
- * the page's side margins and reserve no column, so the main column never moves when one opens.
+ * a compact header on wide screens and a Menu on phones. On wide screens an open drawer is a pane
+ * with its own column beside the main one; on phones it lies over the main column.
  * The frame tracks the visual viewport, so a phone keyboard shrinks it without resizing the page,
  * and marks itself compact while that height is short. Where an open drawer covers the whole main
  * column (a phone), the main column is inert until it closes, so Tab and Escape stay with the drawer
@@ -24,7 +24,7 @@ export function Workspace({
 }: {
   /** A page that scrolls in its main column (the specialist routes), instead of a fixed conversation. */
   readonly scroll?: boolean;
-  /** Which drawers are open: where one lies over the main column, the composer gives up the strip it covers. */
+  /** Which drawers are open. */
   readonly startOpen?: boolean;
   readonly endOpen?: boolean;
   readonly bar: ReactNode;
@@ -106,7 +106,7 @@ function useViewportHeight(): number | null {
   return height;
 }
 
-/** A desktop rail or one phone disclosure. Its destinations are ordinary links in both layouts. */
+/** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
 export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
   readonly label: string;
   readonly compactLabel?: string | undefined;

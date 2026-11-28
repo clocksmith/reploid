@@ -10,11 +10,11 @@ export function rectanglesOverlap(first, second) {
     && first.top < second.bottom && second.top < first.bottom;
 }
 
-/** The desktop rail clears the content on the left. On phones, the Menu button occupies a header above it. */
+/** Navigation is a header above the content: destination links on desktop, the Menu button on phones. */
 export function workspaceNavigationIssue({ navigation, content, menu, viewport }) {
   if (rectanglesOverlap(navigation, content)) return 'navigation overlaps the main column';
-  if (viewport.width > 760) return navigation.right <= content.left + 1 ? null : 'desktop navigation is not beside the main column';
-  if (navigation.bottom > content.top + 1) return 'phone header is not above the main column';
+  if (navigation.bottom > content.top + 1) return `${viewport.width > 760 ? 'desktop' : 'phone'} header is not above the main column`;
+  if (viewport.width > 760) return navigation.top < viewport.height / 4 ? null : 'desktop header is not at the top';
   if (!menu || !rectanglesOverlap(navigation, menu)) return 'phone Menu button is missing from the header';
   const width = menu.right - menu.left, height = menu.bottom - menu.top;
   if (menu.left < 0 || menu.top < 0 || menu.right > viewport.width + 1 || menu.bottom > viewport.height + 1

@@ -1,4 +1,4 @@
-import { Button, Dialog, Disclosure, Field, MultiChoice, Section, SingleChoice, Stack, Text, Toggle } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Dialog, Disclosure, Field, MultiChoice, Section, SingleChoice, Stack, Text, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 
@@ -105,22 +105,21 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
 /** The reviewed download: its size is checked and shown before anything downloads, and the sharing choices apply with it. */
 export function DownloadDialog({ download, commands, presentation = 'modal' }: { readonly download: DownloadView | null; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
   return (
-    <Dialog
+    <ApprovalDialog
       title={download?.title ?? ''}
       open={!!download?.open}
-      onClose={commands.closeDownload}
+      onCancel={commands.closeDownload}
       closeLabel={t.close}
+      cancelLabel={t.cancel}
+      confirmLabel={download?.confirm ?? ''}
+      onConfirm={download?.ready ? commands.confirmDownload : undefined}
       presentation={presentation}
       headingData={{ 'data-download-title': true }}
+      cancelData={{ 'data-download-cancel': true }}
+      confirmData={{ 'data-download-confirm': true }}
       data={{ 'data-model-dialog': true }}
-      footerStatus={<Text as="span" variant="small" muted data={{ 'data-download-size': true }}>{download?.size ?? ''}</Text>}
-      footer={
-        <>
-          {download?.retry && <Button variant="quiet" label={t.download.retry} onPress={commands.retryDownloadCheck} data={{ 'data-retry-download-check': true }} />}
-          <Button variant="quiet" label={t.cancel} onPress={commands.closeDownload} data={{ 'data-download-cancel': true }} />
-          <Button variant="primary" label={download?.confirm ?? ''} onPress={download?.ready ? commands.confirmDownload : undefined} data={{ 'data-download-confirm': true }} />
-        </>
-      }
+      status={<Text as="span" variant="small" muted data={{ 'data-download-size': true }}>{download?.size ?? ''}</Text>}
+      extraAction={download?.retry && <Button variant="quiet" label={t.download.retry} onPress={commands.retryDownloadCheck} data={{ 'data-retry-download-check': true }} />}
     >
       {download && (
         <Stack gap="md">
@@ -150,7 +149,7 @@ export function DownloadDialog({ download, commands, presentation = 'modal' }: {
           )}
         </Stack>
       )}
-    </Dialog>
+    </ApprovalDialog>
   );
 }
 
@@ -180,19 +179,18 @@ export function RenameDialog({ rename, commands, presentation = 'modal' }: { rea
 export function RemotePermissionDialog({ permission, commands, presentation = 'modal' }: { readonly permission: ConversationSnapshot['remotePermission']; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
   const decline = () => { if (permission) commands.declineRemote(permission.key); };
   return (
-    <Dialog
+    <ApprovalDialog
       title={permission?.title ?? ''}
       open={!!permission}
-      onClose={decline}
+      onCancel={decline}
       closeLabel={t.cancel}
+      cancelLabel={t.cancel}
+      confirmLabel={t.remote.allow}
+      onConfirm={() => { if (permission) commands.allowRemote(permission.key); }}
       presentation={presentation}
+      cancelData={{ 'data-remote-permission-decline': true }}
+      confirmData={{ 'data-remote-permission-allow': true }}
       data={{ 'data-remote-permission': true }}
-      footer={
-        <>
-          <Button variant="quiet" label={t.cancel} onPress={decline} data={{ 'data-remote-permission-decline': true }} />
-          <Button variant="primary" label={t.remote.allow} onPress={() => { if (permission) commands.allowRemote(permission.key); }} data={{ 'data-remote-permission-allow': true }} />
-        </>
-      }
     >
       {permission && (
         <Stack gap="sm">
@@ -205,6 +203,6 @@ export function RemotePermissionDialog({ permission, commands, presentation = 'm
           </Text>
         </Stack>
       )}
-    </Dialog>
+    </ApprovalDialog>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Row, Sheet, Stack, Text, Workspace } from '@reploid/poolday-ui';
+import { Button, Drawer, Page, Row, Sheet, Workspace } from '@reploid/poolday-ui';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { ConversationProvider } from '../features/chat/presentation/ConversationProvider';
 import { ChatWorkspace } from '../features/chat/presentation/ChatWorkspace';
@@ -34,7 +34,7 @@ const primaryOf = (view: WorkspaceView): PrimaryDestination => {
 
 /**
  * The open product: three real full-page destinations (Chat, Computers, Settings) driven by the
- * navigation rail on desktop and the Menu on phones. Threads lives inside Chat, and Details
+ * header on desktop and the Menu on phones. Threads lives inside Chat, and Details
  * is a contextual inspector (side pane on desktop, bounded sheet on mobile) that closes whenever
  * the user switches destinations.
  */
@@ -214,10 +214,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
         </>
       )}
       {page === 'computers' && (
-        <Stack gap="lg" data={{ 'data-inspector-pane': 'participants', 'data-network-workspace': true }}>
-          <Text as="h1" variant="title">
-            {t.computers}
-          </Text>
+        <Page title={t.computers} data={{ 'data-inspector-pane': 'participants', 'data-network-workspace': true }}>
           <ComputersPanel
             services={computers}
             filter={computersFilter}
@@ -225,15 +222,12 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
             onClearFilter={() => setComputersFilter(null)}
             onStartSharing={port.startSharing}
           />
-        </Stack>
+        </Page>
       )}
       {page === 'settings' && (
-        <Stack gap="lg" data={{ 'data-inspector-pane': 'settings' }}>
-          <Text as="h1" variant="title">
-            {t.settings}
-          </Text>
+        <Page title={t.settings} data={{ 'data-inspector-pane': 'settings' }}>
           <SettingsPanel services={settings} appearance={services.appearance} />
-        </Stack>
+        </Page>
       )}
     </Workspace>
   );
