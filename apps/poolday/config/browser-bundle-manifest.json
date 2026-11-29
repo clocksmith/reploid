@@ -55,8 +55,8 @@
     },
     {
       "path": "blueprints/0x000007-api-client-and-communication.md",
-      "byteLength": 4723,
-      "sha256": "sha256:e5cddd555b0f089015ce9bc059c4a4298a25dc644ffd261558e4692b1cfa0797"
+      "byteLength": 4707,
+      "sha256": "sha256:e4243ec5c48f84ba3506fca2a8e36339cc9ca78cfcba3ed45f10e4eb756ea34d"
     },
     {
       "path": "blueprints/0x000008-agent-cognitive-cycle.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.md",
-      "byteLength": 4323,
-      "sha256": "sha256:83cc887dedb26eb9cf6f64bf163672e7f20684e2f63b0c0b1edeb03c3536b40f"
+      "byteLength": 4272,
+      "sha256": "sha256:9e4023f831a7d5590e0316ba13004a6ee013861c1b1b50bb23cb84a3333fdd9d"
     },
     {
       "path": "blueprints/0x000012-structured-self-evaluation.md",
@@ -270,8 +270,8 @@
     },
     {
       "path": "blueprints/0x000032-reflection-store-architecture.md",
-      "byteLength": 6138,
-      "sha256": "sha256:3c1a1f4ebf92df753121e4e0c1ca7f2b9297c956e5f64c465d83d5e1e6e2996a"
+      "byteLength": 6193,
+      "sha256": "sha256:2e1da9ee92925f60380205332ea9cf0ea1397b093c6fe895e1af6da77a3aa639"
     },
     {
       "path": "blueprints/0x000033-tool-usage-analytics.md",
@@ -320,8 +320,8 @@
     },
     {
       "path": "blueprints/0x00003C-genesis-snapshot-system.md",
-      "byteLength": 6506,
-      "sha256": "sha256:6338220e9a65a12577435c161a040d392bb4ce70c8b2d04f8b5e55ef76d502df"
+      "byteLength": 6543,
+      "sha256": "sha256:bf9d9049c8c7b001045262c7a4fb1bb5582f16f5f63f96ee60f7bcab2a048100"
     },
     {
       "path": "blueprints/0x00003D-deja-vu-pattern-detection.md",
@@ -525,18 +525,18 @@
     },
     {
       "path": "blueprints/0x000065-arena-metrics.md",
-      "byteLength": 2787,
-      "sha256": "sha256:40c9fdda5ade6c88a9d33f939a0052406df1bbd3d9451e3e8f98b7edf0c86bed"
+      "byteLength": 2743,
+      "sha256": "sha256:2f25c4a9894e0030ce78a3d4ded69f00879369e5011e34c52dddb3edd59233fd"
     },
     {
       "path": "blueprints/0x000066-arena-harness.md",
-      "byteLength": 5079,
-      "sha256": "sha256:68e9e8f8400c59246ac6015b3fc997d438142a97598071c68c081221ceadb25c"
+      "byteLength": 5180,
+      "sha256": "sha256:064a8157a41f64b3e5ed851edc7a1b1acf93a9932c6d943956abefbfbcc5b6d7"
     },
     {
       "path": "blueprints/0x000067-gepa-prompt-evolution.md",
-      "byteLength": 26058,
-      "sha256": "sha256:747721974b05fba798323e6571dc425a30aca657064c7c2a074a774a398ad2eb"
+      "byteLength": 26013,
+      "sha256": "sha256:e90ed30450a9ae647fe3917647bab213e511b00c9df4aa32a34388e997b2fec8"
     },
     {
       "path": "blueprints/0x000068-hierarchical-memory-architecture.md",
@@ -665,8 +665,8 @@
     },
     {
       "path": "blueprints/0x000081-pool-doppler-runtime.md",
-      "byteLength": 6104,
-      "sha256": "sha256:658134a6d058c7c3144b853b6886356a0fc10f669eaa85396636cd849866b3e7"
+      "byteLength": 6152,
+      "sha256": "sha256:780573727e1ea6b2840f011758d929479be1d78c670bd480461cb7081b7bb90c"
     },
     {
       "path": "blueprints/0x000082-pool-firebase-auth.md",
@@ -891,7 +891,7 @@
     {
       "path": "blueprints/canonical-inventory.md",
       "byteLength": 18524,
-      "sha256": "sha256:31ac5ac2d3e664bd6f7962b8aa1901574563c06fbad54aeea97de972d9d89f2e"
+      "sha256": "sha256:0ba476b085d56e53bb51e3fd76f4f114b7feba4d875331e4e501a969424df792"
     },
     {
       "path": "blueprints/deduplication-audit.md",
@@ -12704,5 +12704,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:15fe94291aee67c4b1feb1e9f7628ad59ca13a24f8f8880483994515e33f2102"
+  "bundleHash": "sha256:d6e9b5f3c422c2b0f8783ca9ff07ba0ae799054e706e56c890506f09c8285ae7"
 }
