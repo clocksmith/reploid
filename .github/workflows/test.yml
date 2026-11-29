@@ -42,6 +42,10 @@ jobs:
           ROLLUP_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@rollup/rollup-linux-x64-gnu'].version")
           npm install --no-save --ignore-scripts --omit=optional --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION"
           git diff --exit-code -- package.json package-lock.json
+      - name: Test changed-code reporting and component charters
+        run: |
+          node --test tests/scripts/quality-ratchet.test.js
+          npx --no-install vitest run --config tests/vitest.config.js tests/unit/catscan.test.js
       - run: npm run verify:fleet-receipts
       - name: Check changed code and source boundaries
         env:

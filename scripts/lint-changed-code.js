@@ -89,12 +89,11 @@ export async function lintChangedCode(options = {}) {
   if (qualityReport && (findings.length > 0 || qualityOnly)) {
     process.stdout.write(`${formatQualityReport(qualityReport)}\n`);
   }
-  return {
+  const counts = {
     errors: eslintResult.errors + (qualityMode === 'enforce' ? findings.length : 0),
     warnings: eslintResult.warnings + (qualityMode === 'report' ? findings.length : 0),
-    qualityFindings: findings,
-    qualityReport,
   };
+  return qualityOnly ? { ...counts, qualityFindings: findings, qualityReport } : counts;
 }
 
 export function parseLintChangedArgs(argv) {
