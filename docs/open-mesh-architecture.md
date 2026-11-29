@@ -288,9 +288,21 @@ eviction are normal lifecycle events, not exceptional promises to keep a tab ali
 
 The Node and Cloudflare signaling rooms send each public client up to eight neighbor IDs. The browser targets six neighbors and caps open and pending peer connections at sixteen per transport. It keeps ring neighbors and rotates longer links. Established application channels can occupy slots until their work ends or the connection closes. Private rooms retain their invitation and admission rules. [Neighbor policy](../packages/reploid/src/transport/public-mesh-policy.json)
 
-A provider publishes a signed, expiring capability for an exact model identity. The directory tries to keep three copies among the contacts it can reach. A requester can use a surviving neighbor to introduce it to a provider, then checks the provider’s current readiness on the direct connection. The ordinary answer path still checks the selected model, recipient and permission before sending conversation text. [Directory limits](../packages/reploid/src/transport/capability-directory-policy.json) · [Host discovery](../apps/poolday/host/work-capability-discovery.js)
+A provider publishes a signed, expiring capability for an exact model identity. The directory tries to keep three copies among the contacts it can reach. A surviving neighbor can introduce a requester to a new provider. On the direct connection, that same provider must have a free slot, serve the selected model and adapters, and satisfy any named-recipient restriction. The requester checks adapters and recipients locally. Sending conversation text still requires approval for the selected destination. [Directory limits](../packages/reploid/src/transport/capability-directory-policy.json) · [Host discovery](../apps/poolday/host/work-capability-discovery.js)
 
-The Chromium regression exercises separate browser contexts and real WebRTC channels on one host. With one bridge gone, the requester can obtain a scripted answer through a provider it first contacts over the surviving route. Closing the only bridge leaves the requester without a provider; denying consent results in zero prompt deliveries. The test pins the initial topology. Production bootstrap availability, physical-device failover and inference quality require separate evidence. [Browser failover test](../tests/e2e/public-mesh-failover.spec.js)
+The failover test closes the first bridge's browser context before the requester has a direct connection to the provider. The surviving bridge introduces the two computers. Denying approval delivers zero prompts. Approving sends the prompt directly to the named provider. A separate control closes the only bridge and checks that the requester reports the provider unavailable. [Browser failover test](../tests/e2e/public-mesh-failover.spec.js)
+
+The November 29 desktop run used two Linux computers as requester and first bridge. An Apple M3 hosted the surviving bridge and model provider in separate browser contexts. After the first bridge disconnected, the requester reached the M3 over direct WebRTC. Qwen 3.5 0.8B answered `42` to `17 + 25`. Both execution receipt signatures verified. Initial contacts were supplied by the test, and the primary bridge's operating system stayed online. The retained observation for runtime `23c069162` and harness `a99a0ee34` has SHA-256 `adcafa09afca92aba3fb44a4360ed215422d5ee09068eff7292ba91c7d3a9e10`.
+
+To repeat the inference check, export `DOPPLER_CHAT_MODEL_DIR` with the path to the existing Qwen 3.5 0.8B catalog model on a WebGPU computer. Run the test from the repository root.
+
+```sh
+REPLOID_PUBLIC_MESH_REAL=1 REPLOID_E2E_SKIP_LOCAL_SERVER=1 \
+  npx playwright test --config tests/playwright.config.js --project chromium \
+  public-mesh-failover.spec.js --grep 'real Doppler'
+```
+
+By default the four roles use isolated browser contexts on that computer. To use separate desktops, supply `REPLOID_MESH_REQUESTER_WS` and `REPLOID_MESH_PRIMARY_BRIDGE_WS` for disposable Playwright Chromium servers. Set `REPLOID_MESH_FIXTURE_PORT` to a free port and forward that loopback port on each remote desktop to the fixture on the provider. The requester and both bridges need only a browser. Initial introductions are supplied by the test. WebRTC carries the discovery messages and the approved request.
 
 ## 6. Contribution, custody and replication
 
