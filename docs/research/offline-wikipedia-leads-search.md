@@ -48,9 +48,8 @@ Arms 2 and 3 use the same corpus, passage count and context budget, and may tune
 - Answerability is labelled against the exact lead text shipped. An answer found elsewhere in the
   article does not count as covered.
 - Questions the leads cannot answer stay in every overall result.
-- Natural Questions is several years old. The snapshot matches its 2018-19 period if one is available;
-  otherwise a current snapshot is pinned and time-dependent questions are dropped by a rule written
-  before any scoring.
+- Natural Questions is several years old, so the snapshot is from the same period. Answers are judged as
+  of that snapshot.
 
 Sample size: if two arms disagree on 20% of questions, detecting a 5-point difference with 80% power
 needs about 620 pairs; at 30%, about 930. With 1,000 pairs and 25% disagreement, a true gain of 5 points
@@ -117,7 +116,8 @@ Opening the site while offline is not part of this test.
 
 | Item | Choice |
 | --- | --- |
-| Snapshot | The 2018-19 period if available; otherwise a pinned current one with the rule above |
+| Snapshot | `enwiki-20181220-pages-articles.xml.bz2` from archive.org, 15.71 GB, SHA-1 `23a1328c9adf4a624fdc61ad4ea060de96fd7d3f` |
+| Article rule | Main-namespace articles that are not redirects or disambiguation pages and have lead prose, ordered by how many articles link to them in that dump, counting links to their redirects, then by lowest page id; the longest prefix whose whole index is at most 150 MB, to within 100 articles |
 | Speed-test device | The owner's Android phone in Chrome; record exact model, memory, Chrome version, cold and warm runs |
 | Grading | Reference match, then two blind graders and a tie-breaker for the rest |
 | Numbers | 1,000 held-out questions, 5-point accuracy gain, 90% citation support, 2-point wrong-answer cap, 30% coverage stop rule |
@@ -125,11 +125,6 @@ Opening the site while offline is not part of this test.
 
 ## Remaining before freezing
 
-- The exact snapshot. Proposed: `enwiki-20181220-pages-articles.xml.bz2` from archive.org, 15.71 GB, SHA-1
-  `23a1328c9adf4a624fdc61ad4ea060de96fd7d3f`.
-- The article rule. Proposed: main-namespace articles that are not redirects or disambiguation pages and have
-  lead prose, ordered by how many articles link to them in that dump, counting links to their redirects, then
-  by lowest page id; take the longest prefix whose whole index is at most 150 MB, to within 100 articles.
 - The exact phone, entered from the device.
 
 Passage count and context budget are set on the tuning set, then fixed for both retrieval arms. The
