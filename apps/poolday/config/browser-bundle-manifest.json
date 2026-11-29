@@ -1420,8 +1420,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 691350,
-      "sha256": "sha256:722f30c4914c3a38411bc7a81b5380481d3cb4ce7bc893d4e0aa41f2fb6e0bd6"
+      "byteLength": 691871,
+      "sha256": "sha256:cf83e3c26c659bc6f73eb19539bd0c3fc22eed7cbb48b2c78831b75ad22263fc"
     },
     {
       "path": "config/module-registry.json",
@@ -1515,8 +1515,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 148494,
-      "sha256": "sha256:29af6c9c51ae7f108bb97964a384a99d96a3f748de0b7d00da547d97e88ff93c"
+      "byteLength": 148540,
+      "sha256": "sha256:7431d280329e953199840aba44e67e294c8386b54499dca2fccd1adfc2d9100c"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1525,8 +1525,8 @@
     },
     {
       "path": "config/web-settings.js",
-      "byteLength": 10723,
-      "sha256": "sha256:86c39bc13dfa31f6730de8b9eadbc2c9af7557b669a0160f3d024908cc8e9a3c"
+      "byteLength": 11229,
+      "sha256": "sha256:3f9d37585c93c2d825050efa160df43a0ef28bb264082c8df89386a02c0f6604"
     },
     {
       "path": "config/work-evolution.json",
@@ -1885,8 +1885,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 58379,
-      "sha256": "sha256:a895501f4b2b54ecce117c902f0727c43d80dfbcd667a9f8dd14f4aa29e408dc"
+      "byteLength": 60724,
+      "sha256": "sha256:61d7748780e93f3b7c11ccdb47aed40c1c95772f6ceae9a5cea9c0245bbb896a"
     },
     {
       "path": "host/chat-view.js",
@@ -1954,6 +1954,11 @@
       "sha256": "sha256:47623daf82d0b40252acba7025c02ef31ddde968a66db1999aaedbc6f1a46970"
     },
     {
+      "path": "host/decisions/automatic-model.js",
+      "byteLength": 4407,
+      "sha256": "sha256:7a4bf7658e0b170a790386d907c03577df543f32e978fb88c12fc7386d26377a"
+    },
+    {
       "path": "host/decisions/byte-size.js",
       "byteLength": 758,
       "sha256": "sha256:5f7af09d0f26e4ff6583d608cbce35b0195019afbdca3fb6ab92dec513589a42"
@@ -1970,8 +1975,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 86551,
-      "sha256": "sha256:22c8dddb8d4aa2b9843c838092c9cf0621de87d2879dffb74492bdf8f09807ee"
+      "byteLength": 86881,
+      "sha256": "sha256:9c3738b23b2bb992f654a3ea50471ba036504965f5d5aa14686080d405feceb3"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2165,8 +2170,8 @@
     },
     {
       "path": "host/model-acquisition.js",
-      "byteLength": 6871,
-      "sha256": "sha256:d99d226cf61e3afe7ce45eba5d18325ea0661108189f1ee6e2cbad632d31f802"
+      "byteLength": 7888,
+      "sha256": "sha256:1a2373abdf9c19101a43c76bda4118ccb1b7a1cf7de2d030e9619ed3e6755957"
     },
     {
       "path": "host/model-artifact-probe.js",
@@ -2385,8 +2390,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 52992,
-      "sha256": "sha256:3c7fe932110b0a988a4fa02e94f0adbfe989d3bb3240c907ca586ed759b61848"
+      "byteLength": 53014,
+      "sha256": "sha256:47bd9e4df71cd7279884584e25f730328cc7c86351434703f2b9920e9352f3ee"
     },
     {
       "path": "host/work-task.js",
@@ -4185,13 +4190,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3092969,
-      "sha256": "sha256:5a9ef46bda3e58d2349ec56551f39839b4040ed91e69384497283b421e843959"
+      "byteLength": 3097328,
+      "sha256": "sha256:695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2140472,
-      "sha256": "sha256:0f99fab982f6f64761c4858223a49e2c7d7dde86ad94a442705e4ffa999884e2"
+      "byteLength": 2141599,
+      "sha256": "sha256:f502aed77068bebb3a8dde3af9cac0a1eb2211948fccbccd3d791496866fd284"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12649,5 +12654,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:9407f36163fc1d5a894f9dd982db62a1a7862eee7ffb9462444bb8f981b255c7"
+  "bundleHash": "sha256:50dae68613294b8e46d54a4c4536cbeafad4df2766328431e803ae5e94e7e2bc"
 }

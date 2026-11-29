@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 356 |
+| apps/poolday | 357 |
 | self | 457 |
 | shared | 2542 |
-| total | 3355 |
+| total | 3356 |
 
 Every file lives in its owner's root.
 
@@ -432,6 +432,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/credits/browser.js` | `apps/poolday/host/credits/browser.js` | apps/poolday | Reached only from product entries. |
 | `host/credits/local-sign-in.js` | `apps/poolday/host/credits/local-sign-in.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/ask.js` | `apps/poolday/host/decisions/ask.js` | apps/poolday | Reached only from product entries. |
+| `host/decisions/automatic-model.js` | `apps/poolday/host/decisions/automatic-model.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/byte-size.d.ts` | `apps/poolday/host/decisions/byte-size.d.ts` | apps/poolday | Describes host/decisions/byte-size.js. Reached only from product entries. |
 | `host/decisions/byte-size.js` | `apps/poolday/host/decisions/byte-size.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/compute.js` | `apps/poolday/host/decisions/compute.js` | apps/poolday | Reached only from product entries. |
