@@ -125,7 +125,11 @@ Opening the site while offline is not part of this test.
 
 ## Remaining before freezing
 
-- The exact snapshot and the written article rule.
+- The exact snapshot. Proposed: `enwiki-20181220-pages-articles.xml.bz2` from archive.org, 15.71 GB, SHA-1
+  `23a1328c9adf4a624fdc61ad4ea060de96fd7d3f`.
+- The article rule. Proposed: main-namespace articles that are not redirects or disambiguation pages and have
+  lead prose, ordered by how many articles link to them in that dump, counting links to their redirects, then
+  by lowest page id; take the longest prefix whose whole index is at most 150 MB, to within 100 articles.
 - The exact phone, entered from the device.
 
 Passage count and context budget are set on the tuning set, then fixed for both retrieval arms. The
