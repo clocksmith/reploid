@@ -64,3 +64,31 @@ it('coalesces matching requests, lets one caller cancel, and aborts directory wo
   expect(await shared).toBe(false);
   expect(signal.aborted).toBe(true);
 });
+
+it('can retry as soon as the last caller cancels, even while the previous lookup settles', async () => {
+  const first = Promise.withResolvers(), second = Promise.withResolvers();
+  const directory = { lookupCapabilities: vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise),
+    connectCapability: async () => true };
+  const host = requester(directory, (_model, peerId) => peerId === 'serving');
+  const caller = new AbortController();
+  const cancelled = host.discover(model.identity, { signal: caller.signal });
+  caller.abort();
+  await expect(cancelled).rejects.toThrow();
+  const retry = host.discover(model.identity);
+  expect(directory.lookupCapabilities).toHaveBeenCalledTimes(2);
+  first.resolve({ candidates: [], nextCursor: null });
+  second.resolve({ candidates: [candidate('serving')], nextCursor: null });
+  expect(await retry).toBe(true);
+});
+
+it('keeps the requested adapter local and tries the next computer when the first serves only the base model', async () => {
+  const directory = { lookupCapabilities: vi.fn(async () => ({
+    candidates: [candidate('base'), candidate('adapted')], nextCursor: null
+  })), connectCapability: vi.fn(async () => true) };
+  const adapterIdentities = ['sha256:' + 'c'.repeat(64)];
+  const host = requester(directory, (_model, peerId, options) =>
+    peerId === 'adapted' && options?.adapterIdentities?.[0] === adapterIdentities[0]);
+  expect(await host.discover(model.identity, { adapterIdentities })).toBe(true);
+  expect(directory.lookupCapabilities.mock.calls[0][0]).toEqual(selector);
+  expect(directory.connectCapability.mock.calls.map(([row]) => row.peerId)).toEqual(['base', 'adapted']);
+});

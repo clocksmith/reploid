@@ -277,6 +277,32 @@ it('expires a request with a matching remote cancellation and ignores a late res
   } finally { await f.mesh.close(); vi.useRealTimers(); }
 });
 
+it('requires a single eligible provider to match the discovered model, free slot and named recipient', async () => {
+  const f = fixture(); await f.mesh.connect();
+  try {
+    const exact = { modelIdentity: artifactA, includeBusy: false };
+    f.advertise('other-revision', 'qwen', { modelIdentity: artifactB });
+    f.advertise('wanted', 'qwen', { admissionProtocol: 1 });
+    expect(f.mesh.hasAvailableProvider('qwen')).toBe(true);
+    expect(f.mesh.hasAvailableProvider('qwen', exact)).toBe(false);
+
+    f.advertise('wanted', 'qwen', { availableSlots: 0 });
+    expect(f.mesh.hasAvailableProvider('qwen', exact)).toBe(false);
+    f.advertise('wanted', 'qwen');
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, peerId: 'other-revision' })).toBe(false);
+    const wanted = await f.mesh.verifyPeerIdentity('wanted');
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, recipientIds: [wanted] })).toBe(true);
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, recipientIds: [] })).toBe(false);
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, adapterIdentities: [artifactB] })).toBe(false);
+    f.advertise('wanted', 'qwen', { adapterIdentities: [artifactB] });
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, adapterIdentities: [artifactB] })).toBe(true);
+    const other = await f.mesh.verifyPeerIdentity('other-revision');
+    expect(f.mesh.hasAvailableProvider('qwen', { ...exact, recipientIds: [other] })).toBe(false);
+    f.events.emit('swarm:peer-unresponsive', { peerId: 'wanted' });
+    expect(f.mesh.hasAvailableProvider('qwen', exact)).toBe(false);
+  } finally { await f.mesh.close(); }
+});
+
 it('retires disconnected and departed advertisements from counts and placement', async () => {
   const f = fixture(); await f.mesh.connect();
   try {

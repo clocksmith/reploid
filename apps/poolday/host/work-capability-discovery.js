@@ -26,48 +26,55 @@ export function localCapabilitySelectors(catalog, { supplierModel, ready, stage,
 export function createWorkCapabilityDiscovery({ catalog, directory, hasPeers, available, blocked }) {
   const lifetime = new AbortController(), pending = new Map(), cursors = new Map();
   let next = 0, timer;
-  async function search(model, allowed, signal) {
+  async function search(model, selection, signal) {
     let cursor = cursors.get(model.identity) ?? null;
     for (let page = 0; page < maxPagesPerLookup; page++) {
       const shortlist = await directory.lookupCapabilities({ kind: 'whole-model', modelIdentity: model.identity }, { signal, cursor });
+      signal.throwIfAborted();
       cursor = shortlist.nextCursor;
       if (cursor) cursors.set(model.identity, cursor);
       else cursors.delete(model.identity);
       for (const candidate of shortlist.candidates) {
         signal.throwIfAborted();
         if (candidate.modelIdentity !== model.identity || blocked(candidate.peerId) || blocked(candidate.participantId)
-          || allowed && !allowed.includes(candidate.participantId)) continue;
-        if (await directory.connectCapability(candidate, { signal }) && available(model, candidate.peerId, allowed)) {
+          || selection.recipientIds && !selection.recipientIds.includes(candidate.participantId)) continue;
+        if (await directory.connectCapability(candidate, { signal }) && available(model, candidate.peerId, selection)) {
           cursors.delete(model.identity);
           return true;
         }
       }
       if (!cursor) break;
     }
-    return available(model, null, allowed);
+    return available(model, null, selection);
   }
-  async function discover(modelIdentity, { signal, recipientIds = null } = {}) {
+  async function discover(modelIdentity, { signal, recipientIds = null, adapterIdentities = [] } = {}) {
     signal?.throwIfAborted();
     const model = catalog.find(row => row.identity === modelIdentity);
     if (!model || lifetime.signal.aborted) return false;
-    if (available(model, null, recipientIds)) return true;
+    const selection = { recipientIds, adapterIdentities };
+    if (available(model, null, selection)) return true;
     if (!hasPeers()) return false;
-    const key = JSON.stringify([modelIdentity, recipientIds]);
+    const key = JSON.stringify([modelIdentity, recipientIds, adapterIdentities]);
     let work = pending.get(key);
     if (!work) {
       // A background lookup cannot occupy both slots needed for on-demand discovery.
       if (pending.size >= 2) return false;
       const controller = new AbortController();
       const scope = AbortSignal.any([controller.signal, lifetime.signal, AbortSignal.timeout(requestDeadlineMs)]);
-      work = { controller, waiters: 0, result: search(model, recipientIds, scope).catch(error => {
+      work = { controller, waiters: 0, result: search(model, selection, scope).catch(error => {
         if (!scope.aborted) throw error;
         return false;
-      }).finally(() => pending.delete(key)) };
+      }) };
       pending.set(key, work);
     }
     work.waiters++;
     try { return signal ? await untilAborted(work.result, signal) : await work.result; }
-    finally { if (--work.waiters === 0) work.controller.abort(); }
+    finally {
+      if (--work.waiters === 0) {
+        pending.delete(key);
+        work.controller.abort();
+      }
+    }
   }
   async function tick() {
     try {

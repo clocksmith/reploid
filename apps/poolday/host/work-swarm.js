@@ -367,10 +367,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         if (capabilityPublications.has(consumerTransport) && directory?.lookupCapabilities) {
           discovery = createWorkCapabilityDiscovery({ catalog: LOCAL_DOPPLER_MODELS, directory, blocked,
             hasPeers: () => consumerTransport.getConnectedPeers().length > 0,
-            available: (model, id, allowed) => active.hasAvailableProvider(model.id) && active.getSwarmSnapshot().peers.some(peer =>
-              (!id || peer.peerId === id) && !blocked(peer.peerId) && !blocked(active.getVerifiedPeerIdentity(peer.peerId))
-              && (!allowed || allowed.includes(active.getVerifiedPeerIdentity(peer.peerId)))
-              && peer.model === model.id && peer.modelIdentity === model.identity && peer.readiness === 'ready' && peer.availableSlots > 0) });
+            available: (model, peerId, selection) => active.hasAvailableProvider(model.id, {
+              ...selection, modelIdentity: model.identity, peerId, includeBusy: false
+            }) });
         }
         webNetwork = createWebAccessNetwork({ transport: consumerTransport, worker: webWorker, enabled: () => !closed && !paused && webWorker !== null,
           verifyPeer: (peer, signal) => active.verifyPeerIdentity(peer, signal), onChange: notify });
@@ -504,6 +503,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         const pinned = LOCAL_DOPPLER_MODELS.find(model => model.id === controls.modelId
           && (!controls.modelIdentity || model.identity === controls.modelIdentity));
         if (pinned) await discovery.discover(pinned.identity, { signal: controls.signal,
+          adapterIdentities: controls.adapterIdentities,
           recipientIds: controls.privacy.recipients?.kind === 'named' ? controls.privacy.recipients.ids : null });
       }
       if (active !== consumer || closed || paused) throw new Error('Peer discovery is stopped');
