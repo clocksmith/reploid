@@ -1332,7 +1332,7 @@
     {
       "path": "pool/config.js",
       "owner": "pool",
-      "sha256": "sha256:2151d08b9f43a8b7f2af81ab8c01de79ada91ba5488cfd7abe06c04b222fb760",
+      "sha256": "sha256:86eb86f36d945549b01f17888d174ac66856e9cb22766aaf8f2b4aa79f3aeb50",
       "imports": [
         "./config-contract.js",
         "./pool-config.json"
@@ -5245,13 +5245,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:45df009f9f30fa25b0de03f0a679f62af519f8626ded9f688013c5248ec464b5",
+      "sha256": "sha256:70281a1022133c6f008520f5de2fed65d7ef3bda7b6e00a043e4976778fd1fe6",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:04e8b85b1f2329693f9bad5e9452e19f846ddac772ccd48fc546a48caac76984",
+      "sha256": "sha256:815e6dd6675b65a1d39939fd7f23c956f1de7468dad8b1100ed187b2d6d92785",
       "imports": []
     },
     {

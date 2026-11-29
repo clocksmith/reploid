@@ -7,8 +7,22 @@ import {
   validatePoolConfigValue
 } from '../../shared/pool/config-contract.js';
 import poolConfig from '../../shared/pool/pool-config.json' with { type: 'json' };
+import * as browser from '../../shared/pool/config.js';
+import * as server from '../../server/pool/config.js';
+import { hashJson } from '../../server/pool/hash.js';
 
 describe('Poolday configuration contract', () => {
+  it('uses one configuration instance and retains the server-only receipt hash', () => {
+    expect(server.POOL_CONFIG).toBe(browser.POOL_CONFIG);
+    expect(server.getPolicy).toBe(browser.getPolicy);
+    expect(server.POLICIES).toBe(browser.LAUNCH_POLICIES);
+    expect(server.POOL_CONFIG_HASH).toBe(hashJson(browser.POOL_CONFIG));
+    expect(browser).not.toHaveProperty('POOL_CONFIG_HASH');
+    expect(browser.default).not.toHaveProperty('BROWSER_RUNTIME_CONFIG');
+    const { FASTEST_RECEIPT_POLICY_ID, LAUNCH_POLICIES, ...common } = browser.default;
+    expect(server.default).toEqual({ ...common, POLICIES: LAUNCH_POLICIES, POOL_CONFIG_HASH: server.POOL_CONFIG_HASH });
+  });
+
   it.each([0, -1, 1.5, null, undefined, Number.MAX_SAFE_INTEGER + 1])('rejects invalid admission budgets: %s', value => {
     const invalid = structuredClone(poolConfig);
     invalid.admission.rateLimits.address.control.maxRequests = value;

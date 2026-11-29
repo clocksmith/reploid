@@ -5,9 +5,7 @@
 import poolConfig from './pool-config.json' with { type: 'json' };
 import { createPoolConfigContract } from './config-contract.js';
 
-const contract = createPoolConfigContract(poolConfig);
-
-
+const { POOL_CONFIG_HASH, POLICIES, ...browserConfig } = createPoolConfigContract(poolConfig);
 export const {
   POOL_CONFIG,
   POOL_CONFIG_VERSION,
@@ -35,32 +33,7 @@ export const {
   effectiveTrustTierForRingSize,
   quorumForRingSize,
   validatePoolConfig
-} = contract;
+} = browserConfig;
 
-export default {
-  POOL_CONFIG,
-  POOL_CONFIG_VERSION,
-  POLICY_IDS,
-  FASTEST_RECEIPT_POLICY_ID,
-  LAUNCH_MODEL,
-  MODEL_CATALOG,
-  DETERMINISTIC_GENERATION_CONFIG,
-  LAUNCH_POLICIES,
-  DETERMINISM_PROFILES,
-  RING_PHASE_PROTOCOLS,
-  PROVIDER_ADMISSION_POLICIES,
-  STATE_MODES,
-  getPoolConfig,
-  getPolicy,
-  listPolicies,
-  getTrustTier,
-  getActiveTransportMode,
-  getDeterminismProfile,
-  getRingPhaseProtocol,
-  getProviderAdmissionPolicy,
-  getStateMode,
-  getLedgerReasons,
-  effectiveTrustTierForRingSize,
-  quorumForRingSize,
-  validatePoolConfig
-};
+const { BROWSER_RUNTIME_CONFIG: ignoredRuntimeConfig, ...browserDefault } = browserConfig;
+export default browserDefault;

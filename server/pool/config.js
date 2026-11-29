@@ -1,23 +1,16 @@
-/**
- * @fileoverview Server adapter for the canonical Poolday configuration.
- */
-
-import { createPoolConfigContract } from '../../shared/pool/config-contract.js';
+/** @fileoverview Server additions to the shared Poolday configuration. */
+import browserConfig from '../../shared/pool/config.js';
 import { hashJson } from './hash.js';
-import poolConfig from '../../shared/pool/pool-config.json' with { type: 'json' };
-const contract = createPoolConfigContract(poolConfig, { hashJson });
 
-
-export const {
+export {
   POOL_CONFIG,
   POOL_CONFIG_VERSION,
-  POOL_CONFIG_HASH,
   POLICY_IDS,
   LAUNCH_MODEL,
   MODEL_CATALOG,
   DETERMINISTIC_GENERATION_CONFIG,
   BROWSER_RUNTIME_CONFIG,
-  POLICIES,
+  LAUNCH_POLICIES as POLICIES,
   DETERMINISM_PROFILES,
   RING_PHASE_PROTOCOLS,
   PROVIDER_ADMISSION_POLICIES,
@@ -35,32 +28,8 @@ export const {
   effectiveTrustTierForRingSize,
   quorumForRingSize,
   validatePoolConfig
-} = contract;
+} from '../../shared/pool/config.js';
 
-export default {
-  POOL_CONFIG,
-  POOL_CONFIG_VERSION,
-  POOL_CONFIG_HASH,
-  POLICY_IDS,
-  LAUNCH_MODEL,
-  MODEL_CATALOG,
-  DETERMINISTIC_GENERATION_CONFIG,
-  POLICIES,
-  DETERMINISM_PROFILES,
-  RING_PHASE_PROTOCOLS,
-  PROVIDER_ADMISSION_POLICIES,
-  STATE_MODES,
-  getPoolConfig,
-  getPolicy,
-  listPolicies,
-  getTrustTier,
-  getActiveTransportMode,
-  getDeterminismProfile,
-  getRingPhaseProtocol,
-  getProviderAdmissionPolicy,
-  getStateMode,
-  getLedgerReasons,
-  effectiveTrustTierForRingSize,
-  quorumForRingSize,
-  validatePoolConfig
-};
+const { FASTEST_RECEIPT_POLICY_ID, LAUNCH_POLICIES: POLICIES, ...sharedConfig } = browserConfig;
+export const POOL_CONFIG_HASH = hashJson(sharedConfig.POOL_CONFIG);
+export default { ...sharedConfig, POOL_CONFIG_HASH, POLICIES };

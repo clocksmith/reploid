@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 694692,
-      "sha256": "sha256:99132b87b5b39a3fd072e207e77602bc0356a0bbc0fa26963e46808b10fae8b9"
+      "sha256": "sha256:beceb00b066c12ae1e0f948a9d224d9abea2524c68b7a5de561b8d571522673d"
     },
     {
       "path": "config/module-registry.json",
@@ -2426,7 +2426,7 @@
     {
       "path": "index.html",
       "byteLength": 10203,
-      "sha256": "sha256:b465ed3d59a0a8e7fcb90902581fffa24cf2c125f3ea064cf6b70926ed3bd6a8"
+      "sha256": "sha256:def2817096d50ccac89fa3511c9716f4ba4aaeb5504b4014a9bc12f873146f3d"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2666,7 +2666,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:38a81e1c47402cfaa25b1a98991a347f18ce33babdcf70ed9f2c881914a752a5"
+      "sha256": "sha256:5b069384a54118a8a49002a55f16874f92d184940083f37238b3ea37b684410c"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -2755,8 +2755,8 @@
     },
     {
       "path": "pool/config.js",
-      "byteLength": 1429,
-      "sha256": "sha256:2151d08b9f43a8b7f2af81ab8c01de79ada91ba5488cfd7abe06c04b222fb760"
+      "byteLength": 1034,
+      "sha256": "sha256:86eb86f36d945549b01f17888d174ac66856e9cb22766aaf8f2b4aa79f3aeb50"
     },
     {
       "path": "pool/device-identity.js",
@@ -4205,13 +4205,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3138286,
-      "sha256": "sha256:45df009f9f30fa25b0de03f0a679f62af519f8626ded9f688013c5248ec464b5"
+      "byteLength": 3138363,
+      "sha256": "sha256:70281a1022133c6f008520f5de2fed65d7ef3bda7b6e00a043e4976778fd1fe6"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2148168,
-      "sha256": "sha256:04e8b85b1f2329693f9bad5e9452e19f846ddac772ccd48fc546a48caac76984"
+      "byteLength": 2148245,
+      "sha256": "sha256:815e6dd6675b65a1d39939fd7f23c956f1de7468dad8b1100ed187b2d6d92785"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12704,5 +12704,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:ef67ed9e634184160d2bbd248205e0ba61fba4db6f635576d0024314634ff5da"
+  "bundleHash": "sha256:94de5aad1dabee1aaf146da3be9133d4bcdb10a5b36ada8ba25b5761e8a52650"
 }
