@@ -74,6 +74,7 @@ describe('ChatWorkspace', () => {
   it('reviews a download: its size is shown before anything downloads', async () => {
     const demo = mount();
     const picker = await openSheet();
+    await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
     await userEvent.click(within(picker).getByRole('radio', { name: 'Qwen 3.5 0.8B' }));
     const primary = within(sheet()).getByRole('button', { name: 'Download Qwen 3.5 0.8B' });
     await userEvent.click(primary);
