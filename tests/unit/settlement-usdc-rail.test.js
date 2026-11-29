@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { Keypair, PublicKey, SystemProgram, Transaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID } from '@solana/spl-token';
@@ -6,6 +7,9 @@ import bs58 from 'bs58';
 import {
   assertUsdcTransaction, buildUsdcTransaction, resolveUsdcNetwork, SOLANA_USDC_NETWORKS, verifyUsdcPayment,
 } from '../../packages/reploid-payments/solana.js';
+
+import { verifyUsdcQuote } from '@reploid/payments';
+import { checkChosenPurchase } from '../../scripts/settlement/solana-rehearsal-choice.js';
 
 const stringKey = () => Keypair.generate().publicKey.toBase58();
 
@@ -109,4 +113,26 @@ describe('direct native USDC settlement', () => {
     record.transaction.signatures[1] = altered;
     await expect(verifyUsdcPayment(input)).rejects.toThrow(/signatures/);
   });
+});
+
+it('rechecks the signed purchase choice and all three exact transactions in the retained rehearsal offline', async () => {
+  const receipt = JSON.parse(await readFile(new URL('../../scripts/settlement/receipts/solana-usdc-earned-purchase-v2.json', import.meta.url), 'utf8'));
+  const [earn, spend] = receipt.transfers;
+  const control = receipt.feeOnlyControl;
+  await checkChosenPurchase(receipt.jobs, receipt.wallets, earn.envelope, spend.envelope);
+  for (const transfer of [earn, spend, control]) {
+    const quote = await verifyUsdcQuote(transfer.envelope, { now: null });
+    const transaction = Transaction.from(Buffer.from(transfer.transactionBase64, 'base64'));
+    const feePayer = transfer === earn ? receipt.wallets.a : receipt.wallets.c;
+    assertUsdcTransaction({ transaction, quote, feePayer });
+    expect(transaction.verifySignatures()).toBe(true);
+    expect(bs58.encode(transaction.signature)).toBe(transfer.payment.signature);
+    expect(transfer.payment.reference).toBe(quote.reference);
+  }
+  expect(earn.payment.slot).toBeLessThan(spend.payment.slot);
+  expect(spend.payment.slot).toBeLessThan(control.payment.slot);
+  expect(control.fees.receivingAccount).toBe(receipt.firstUse.receivingAccount);
+  expect(control.fees.preAccountLamports).toBe(receipt.firstUse.postAccountLamports);
+  expect(control.fees.preAccountLamports).toBeGreaterThan(0);
+  expect(control.fees.accountFundingLamports).toBe(0);
 });

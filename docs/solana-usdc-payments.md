@@ -93,3 +93,41 @@ own evidence.
 SOLANA_TEST_VALIDATOR=/path/to/solana-test-validator \
   node scripts/settlement/solana-usdc-rehearsal.js --out /tmp/new-usdc-receipt.json
 ```
+
+## Earn first, spend with a different provider
+
+In the [second rehearsal](../scripts/settlement/receipts/solana-usdc-earned-purchase-v2.json),
+C signs the $1 purchase quote first. B signs the $5 earning quote for A with a
+job ID derived from both the earning job and C's quote digest. A's finalized
+payment binds that commitment. A different purchase, price or provider breaks
+the link. These linked IDs are specific to the rehearsal. The ordinary payment
+format lets people keep unrelated jobs private.
+
+The two-job balance is sampled before the fee control. A separate $1
+transfer then uses the same payer, sponsor and receiving token account after
+that account is already open. The receipt reports the actual transaction fee,
+the lamports added to the receiving account, and C's total SOL debit for each
+transfer. C paid 10,000 lamports in network fees both times. The first transfer
+also funded the new token account with 2,039,280 lamports. The control measures
+recurring cost and counts as zero jobs. These values are specific to this run.
+
+The receipt includes all three public signed transactions. To recheck the
+quote linkage, transaction contents and wallet signatures offline after installing
+dependencies, run:
+
+```sh
+npx --no-install vitest run --config tests/vitest.config.js tests/unit/settlement-usdc-rail.test.js
+```
+
+Confirmation slots and balance observations come from the disposable validator
+during the run. Use a fresh rehearsal for an independent observation.
+
+For the field trial, use three independent operators and two real inference
+jobs. Before either job runs, B picks work they want from C, agrees to its
+price and acceptance check, and records the signed choice. Verify B starts with
+zero USDC across accounts for this mint. Keep the accepted output and signed
+quote for each job. After A pays B for the first output, take A and Reploid's
+settlement service offline. B must buy the chosen job using only those earnings.
+C verifies the finalized payment on its own RPC and B checks the second output.
+Report the two accepted jobs, balance history and fees separately. A one-operator
+validator rehearsal establishes the payment mechanics only.
