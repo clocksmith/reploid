@@ -36,7 +36,7 @@ abstract final class PooldayTokens {
 
 abstract final class PooldayDarkTokens {
   static const page = Color(0xff141619);
-  static const raised = Color(0xff1c1e22);
+  static const raised = Color(0xff1b1d20);
   static const inset = Color(0xff101215);
   static const line = Color(0xff292b2e);
   static const ink = Color(0xfff8fafc);
@@ -51,7 +51,7 @@ abstract final class PooldayDarkTokens {
 
 abstract final class PooldayLightTokens {
   static const page = Color(0xffeef2f9);
-  static const raised = Color(0xffffffff);
+  static const raised = Color(0xfffafbfd);
   static const inset = Color(0xfff7f9fd);
   static const line = Color(0xffdadee6);
   static const ink = Color(0xff0f172a);
