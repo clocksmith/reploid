@@ -19,7 +19,7 @@ import { close, navigate, restore, threadsOpen, type WorkspaceLocation, type Wor
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { hrefFor, isWide, readLocation, subscribeLocation, subscribeWidth, writeLocation } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
-import { WorkspaceNavigation, useCompactWorkspace } from './WorkspaceNavigation';
+import { DrawerDestinations, PhoneHeader, WorkspaceNavigation, useCompactWorkspace } from './WorkspaceNavigation';
 import { HistoryHandoverNotice } from './HandedOver';
 import type { AppServices } from './services';
 
@@ -34,7 +34,7 @@ const primaryOf = (view: WorkspaceView): PrimaryDestination => {
 
 /**
  * The open product: three real full-page destinations (Chat, Computers, Settings) driven by the
- * header on desktop and the Menu on phones. Threads lives inside Chat, and Details
+ * header on desktop and one drawer on phones, which also holds Threads. Details
  * is a contextual inspector (side pane on desktop, bounded sheet on mobile) that closes whenever
  * the user switches destinations.
  */
@@ -128,9 +128,11 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
 
   const page = primaryOf(location.view);
   const inChat = page === 'chat';
-  const threads = inChat && threadsOpen(location);
+  const threads = (inChat || isPhone) && threadsOpen(location);
   const detailsOpen = inChat && location.view === 'conversation';
   const hrefOf = (view: WorkspaceView) => hrefFor(navigate(location, view, isWide()));
+  // Leaving the phone's drawer replaces it in history, so Back returns to the page and not to an open drawer.
+  const leaveDrawer = (view: WorkspaceView) => go({ view, threads: false }, { replace: threads });
 
   const detailsBody = (
     <ConversationDetailsPanel
@@ -147,20 +149,34 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
       startOpen={threads}
       endOpen={detailsOpen && !isPhone}
       data={{ 'data-chat-workspace': true, 'data-destination': page, 'data-threads-open': threads, 'data-end-view': detailsOpen ? 'conversation' : undefined }}
-      bar={<WorkspaceNavigation phone={isPhone} current={page} threads={threads} hrefOf={hrefOf} press={press} />}
+      bar={isPhone ? (
+        <PhoneHeader
+          current={page}
+          open={threads}
+          onMenu={() => press('threads')}
+          onChat={() => leaveDrawer('chat')}
+          onNewThread={() => {
+            port.newThread();
+            leaveDrawer('chat');
+          }}
+        />
+      ) : (
+        <WorkspaceNavigation phone={false} current={page} hrefOf={hrefOf} press={press} />
+      )}
       start={
-        inChat ? (
+        inChat || isPhone ? (
           <Drawer
             id="workspace-threads"
             side="start"
-            title={t.threads}
+            title={isPhone ? t.menu : t.threads}
             open={threads}
             onClose={() => go(close(location, 'threads'))}
             closeLabel={strings.common.close}
             closeData={{ 'data-close-threads': true }}
             data={{ 'data-threads-dialog': true }}
+            footer={isPhone ? <DrawerDestinations current={page} hrefOf={hrefOf} press={leaveDrawer} /> : undefined}
           >
-            <ThreadsPanel onDone={() => (isWide() ? undefined : go(close(location, 'threads')))} />
+            <ThreadsPanel historyLast={isPhone} onDone={() => (isPhone ? leaveDrawer('chat') : isWide() ? undefined : go(close(location, 'threads')))} />
           </Drawer>
         ) : undefined
       }

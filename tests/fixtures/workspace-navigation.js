@@ -2,8 +2,13 @@
 export async function workspaceControl(page, destination) {
   const selector = `[data-workspace-view="${destination}"]:visible`;
   if (!await page.evaluate(() => window.matchMedia('(max-width: 760px)').matches)) return page.locator(selector);
-  // Threads is in the Chat header; from another page, Chat comes first.
-  if (destination === 'threads') return page.locator(selector);
+  // The workspace has one drawer: threads, then Computers and Settings. A specialist page has only a menu.
+  if (!await page.locator('[data-route-page]').count()) {
+    const drawer = page.locator('[data-threads-dialog]');
+    const inDrawer = destination === 'computers' || destination === 'settings';
+    if (inDrawer && !await drawer.isVisible()) await page.locator('[data-workspace-menu]').click();
+    return inDrawer ? drawer.locator(selector) : page.locator(selector);
+  }
   const panel = page.locator('[popover]:popover-open').filter({ has: page.locator('[data-workspace-view="chat"]') });
   if (!await panel.isVisible()) await page.getByRole('button', { name: 'Menu', exact: true }).click();
   return panel.locator(selector);

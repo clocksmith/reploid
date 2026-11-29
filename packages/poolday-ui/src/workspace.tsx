@@ -107,12 +107,10 @@ function useViewportHeight(): number | null {
 }
 
 /** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
-export function WorkspaceBar({ label, compactLabel, lead, action, children, data }: {
+export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
   readonly label: string;
   readonly compactLabel?: string | undefined;
   readonly lead?: ReactNode;
-  /** On a phone: the page's own action, at the end of the header beside Menu. */
-  readonly action?: ReactNode;
   readonly children: ReactNode;
   readonly data?: DataAttributes;
 }) {
@@ -148,8 +146,22 @@ export function WorkspaceBar({ label, compactLabel, lead, action, children, data
           }}>
           {destinations}
         </div>
-        {action}
       </> : destinations}
+    </nav>
+  );
+}
+
+/** A phone page's header: the drawer's button and any way back at the start, one action at the end. */
+export function WorkspaceHeader({ label, start, end, data }: {
+  readonly label: string;
+  readonly start: ReactNode;
+  readonly end?: ReactNode;
+  readonly data?: DataAttributes;
+}) {
+  return (
+    <nav className="pool-workspace-bar pool-workspace-header" aria-label={label} {...dataProps(data)}>
+      <div className="pool-workspace-header-start">{start}</div>
+      {end}
     </nav>
   );
 }
@@ -210,6 +222,7 @@ export function Drawer({
   onClose,
   closeLabel,
   children,
+  footer,
   closeData,
   data,
 }: {
@@ -222,6 +235,8 @@ export function Drawer({
   readonly onClose: () => void;
   readonly closeLabel: string;
   readonly children: ReactNode;
+  /** Stays below the scrolling body: where else this drawer leads. */
+  readonly footer?: ReactNode;
   readonly data?: DataAttributes;
 }) {
   const titleId = useId();
@@ -282,6 +297,7 @@ export function Drawer({
         <IconButton label={closeLabel} icon="close" onPress={onClose} data={{ 'data-drawer-close': true, ...closeData }} />
       </header>
       <div className="pool-drawer-body">{children}</div>
+      {footer !== undefined && <div className="pool-drawer-footer">{footer}</div>}
     </section>
   );
 }

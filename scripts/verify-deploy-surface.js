@@ -223,15 +223,15 @@ const checkRouteLayout = async () => {
               const navigation = page.locator(`${frameSelector(route)} > nav`);
               const menu = navigation.locator('[data-workspace-menu]');
               await expect(menu).toHaveAccessibleName('Menu');
-              await expect(navigation.getByRole('link')).toHaveCount(route === '/' ? 1 : 0);
+              await expect(navigation.getByRole('link')).toHaveCount(0);
               await menu.click();
-              const panel = navigation.locator('[popover]:popover-open');
-              for (const name of ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
-              // Threads is in the Chat header, not the menu.
-              await expect(panel.locator('[data-toggle-thread-rail]')).toHaveCount(0);
-              await expect(navigation.locator('[data-toggle-thread-rail]')).toHaveCount(route === '/' ? 1 : 0);
+              // The workspace opens one drawer with threads, Computers and Settings; a specialist page has only a menu.
+              const workspace = await page.locator('[data-chat-workspace]').count() > 0;
+              const panel = workspace ? page.locator('[data-threads-dialog]') : navigation.locator('[popover]:popover-open');
+              for (const name of workspace ? ['Computers', 'Settings'] : ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
+              await expect(panel.locator('[data-new-thread]')).toHaveCount(workspace ? 1 : 0);
               await page.keyboard.press('Escape');
-              await expect(panel).toHaveCount(0);
+              if (workspace) await expect(panel).toBeHidden(); else await expect(panel).toHaveCount(0);
               await expect(menu).toBeFocused();
             }
           }

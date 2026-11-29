@@ -122,7 +122,7 @@ async function installConversation(page, theme, { network = true } = {}) {
 
 const animation = (locator, pseudo = '::after') => locator.evaluate((node, pseudo) => getComputedStyle(node, pseudo).animationName, pseudo);
 
-test('phone chat gives the composer the bottom edge and keeps Menu and Threads above it', async ({ page }, info) => {
+test('phone chat gives the composer the bottom edge and keeps one header above it', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();

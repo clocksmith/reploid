@@ -14,6 +14,8 @@ const PATHS = {
   ),
   chevron: <path d="m7 10 5 5 5-5" />,
   next: <path d="m10 7 5 5-5 5" />,
+  back: <path d="M19 12H5m6-6-6 6 6 6" />,
+  compose: <path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M17.5 3.5a2 2 0 0 1 3 3L13 14l-4 1 1-4 7.5-7.5Z" />,
   download: <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />,
   upload: <path d="M12 16V5m-5 5 5-5 5 5M5 20h14" />,
   link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,

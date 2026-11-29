@@ -70,19 +70,17 @@ const checkWorkspaceAtLoad = async (routePage) => {
   const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
   if (phone) {
     await expect(menu).toBeVisible();
-    // Threads is in the Chat header beside Menu; the destinations wait in the menu.
-    await expect(toolbar.getByRole('link')).toHaveCount(1);
+    // One drawer holds threads, Computers and Settings; the header keeps only it and New thread.
+    await expect(toolbar.getByRole('link')).toHaveCount(0);
+    await expect(toolbar.getByRole('button', { name: 'New thread', exact: true })).toBeVisible();
     await menu.click();
-  } else await expect(menu).toBeHidden();
-  const destinations = phone ? toolbar.locator('[popover]:popover-open') : toolbar;
-  for (const selector of Object.values(workspaceToolbarControls)) await expect(destinations.locator(`${selector}:visible`)).toBeVisible();
-  const threads = routePage.locator('[data-toggle-thread-rail]:visible');
-  await expect(threads).toBeVisible();
-  if (phone) {
-    await threads.click();
-    await expect(destinations).toHaveCount(0);
-    await expect(routePage.locator('[data-threads-dialog]')).toBeVisible();
+    const drawer = routePage.locator('[data-threads-dialog]');
+    for (const name of ['computers', 'settings']) await expect(drawer.locator(workspaceToolbarControls[name])).toBeVisible();
     await routePage.locator('[data-close-threads]:visible').click();
+  } else {
+    await expect(menu).toBeHidden();
+    for (const selector of Object.values(workspaceToolbarControls)) await expect(toolbar.locator(`${selector}:visible`)).toBeVisible();
+    await expect(routePage.locator('[data-toggle-thread-rail]:visible')).toBeVisible();
   }
   await expect(toolbar.locator('[data-new-thread]')).toHaveCount(0);
   await expect(routePage.locator('[data-new-thread]')).toHaveCount(1);

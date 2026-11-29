@@ -91,6 +91,17 @@
   overscroll-behavior: contain;
 }
 
+.pool-home .pool-drawer-footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding-block-start: var(--pool-size-8);
+  border-block-start: var(--pool-border-hairline) solid var(--pool-color-line);
+}
+.pool-home .pool-drawer-footer .pool-bar-button:has(> .pool-icon-box) { display: flex; justify-content: flex-start; padding-inline: var(--pool-size-8); }
+.pool-home .pool-workspace-header { justify-content: space-between; }
+.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-4); }
+
 @media (max-width: 760px) {
   .pool-home .pool-workspace {
     --pool-param-workspace-gutter: var(--pool-size-8);

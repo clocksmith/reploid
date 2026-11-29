@@ -16,6 +16,7 @@ import {
   Transcript,
   Workspace,
   WorkspaceBar,
+  WorkspaceHeader,
   Card,
   Chip,
   CodeBlock,
@@ -350,6 +351,13 @@ const SPECIMENS: Record<string, () => ReactNode> = {
     >
       <BarButton icon="settings" label="Settings" href="#settings" onPress={() => undefined} />
     </WorkspaceBar>
+  ),
+  WorkspaceHeader: () => (
+    <WorkspaceHeader
+      label="Workspace"
+      start={<><IconButton label="Menu" icon="menu" onPress={() => undefined} /><IconButton label="Chat" icon="back" onPress={() => undefined} /></>}
+      end={<IconButton label="New thread" icon="compose" onPress={() => undefined} />}
+    />
   ),
   Drawer: () => <DrawerSpecimen />,
   Workspace: () => <WorkspaceSpecimen />,

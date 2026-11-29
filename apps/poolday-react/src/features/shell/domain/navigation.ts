@@ -35,6 +35,8 @@ export function navigate(current: WorkspaceLocation, pressed: WorkspaceView, wid
   const threads = threadsOpen(current);
   if (pressed === 'threads') {
     if (wide && current.view === 'conversation') return { view: 'conversation', threads: !threads };
+    // Computers and Settings stay beneath the phone's drawer.
+    if (current.view === 'computers' || current.view === 'settings') return { view: current.view, threads: !threads };
     return { view: threads ? 'chat' : 'threads', threads: false };
   }
   if (pressed === 'conversation') {
@@ -46,7 +48,7 @@ export function navigate(current: WorkspaceLocation, pressed: WorkspaceView, wid
 
 /** A location restored from the address bar keeps both drawers only where both fit. */
 export const restore = (location: WorkspaceLocation, wide: boolean): WorkspaceLocation =>
-  !wide && location.threads && location.view !== 'threads' ? { view: location.view, threads: false } : location;
+  !wide && location.threads && location.view === 'conversation' ? { view: location.view, threads: false } : location;
 
 /** Closing one drawer leaves the other as it was. */
 export function close(current: WorkspaceLocation, drawer: 'threads' | 'end'): WorkspaceLocation {

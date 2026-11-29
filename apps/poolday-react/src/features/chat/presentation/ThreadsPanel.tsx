@@ -6,9 +6,21 @@ import { useConversation } from './conversationContext';
  * The Threads drawer: New thread, active or archived history, one row per conversation with its state and its
  * Rename and Archive actions. Selecting a thread never cancels work in another.
  */
-export function ThreadsPanel({ onDone }: { readonly onDone: () => void }) {
+export function ThreadsPanel({ onDone, historyLast = false }: { readonly onDone: () => void; readonly historyLast?: boolean }) {
   const [snapshot, port] = useConversation();
   const { threads } = snapshot;
+  const history = (
+    <SingleChoice<'active' | 'archived'>
+      layout="segmented"
+      label={t.threads.history}
+      value={threads.archived ? 'archived' : 'active'}
+      onChange={(view) => port.showArchived(view === 'archived')}
+      options={[
+        { value: 'active', title: t.threads.active, data: { 'data-show-active': true } },
+        { value: 'archived', title: t.threads.archived, data: { 'data-show-archived': true } },
+      ]}
+    />
+  );
   return (
     <Stack gap="md" data={{ 'data-thread-panel': true }}>
       <Row>
@@ -23,16 +35,7 @@ export function ThreadsPanel({ onDone }: { readonly onDone: () => void }) {
           data={{ 'data-new-thread': true }}
         />
       </Row>
-      <SingleChoice<'active' | 'archived'>
-        layout="segmented"
-        label={t.threads.history}
-        value={threads.archived ? 'archived' : 'active'}
-        onChange={(view) => port.showArchived(view === 'archived')}
-        options={[
-          { value: 'active', title: t.threads.active, data: { 'data-show-active': true } },
-          { value: 'archived', title: t.threads.archived, data: { 'data-show-archived': true } },
-        ]}
-      />
+      {!historyLast && history}
       {threads.items.length === 0 && (
         <EmptyState title={threads.empty} data={{ 'data-thread-empty': true }} />
       )}
@@ -70,6 +73,7 @@ export function ThreadsPanel({ onDone }: { readonly onDone: () => void }) {
           />
         ))}
       </Stack>
+      {historyLast && history}
     </Stack>
   );
 }

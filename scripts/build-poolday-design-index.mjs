@@ -28,7 +28,7 @@ export const PRIMITIVE_ORDER = [
   'Readout', 'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Log', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'Chip', 'SelectorButton', 'Menu',
   'Field', 'RangeField', 'FilePicker', 'TextArea', 'InputGroup', 'Toggle', 'SingleChoice', 'MultiChoice', 'ListItem', 'List', 'Section',
   'Disclosure', 'Notice', 'MessageText', 'MessageRow', 'Transcript', 'ConversationLayout', 'ThreadItem', 'Navigator', 'SidebarLayout',
-  'BarButton', 'BrandLink', 'WorkspaceBar', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
+  'BarButton', 'BrandLink', 'WorkspaceBar', 'WorkspaceHeader', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
   'DetailSheet', 'EmptyState', 'Page', 'ApprovalDialog', 'TokenSwatch',
 ];
 /** Small pieces first, whole screens last. */
