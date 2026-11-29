@@ -201,3 +201,12 @@ it('can finish a full-model seed from its remaining allowance after a partial or
     expect(limits.reservedBytes).toBe(limits.maxBytes);
   } finally { await files.close(); }
 });
+
+it('does not request external artifacts when enrolled peers do not have the file', async () => {
+  const fetchImpl = vi.fn();
+  const files = createWorkModelFiles({ getTransport: () => null, fetchImpl, allowOrigin: false, metadataOrigin: 'https://replo.id' });
+  try {
+    await expect(files.acquireAdapter(artifact, {})).rejects.toThrow(/origin fallback is disabled/);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  } finally { await files.close(); }
+});

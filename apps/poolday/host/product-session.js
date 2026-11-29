@@ -81,7 +81,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   const service = createReploidDopplerRuntimeService();
   // Local execution uses the same pinned, verified artifacts as contribution.
   // This owner never attaches a transport or offers cached files to peers.
-  const localFiles = createWorkModelFiles({ getTransport: () => null });
+  const localFiles = createWorkModelFiles({ getTransport: () => null, allowOrigin: !globalThis.REPLOID_SWARM_BOOTSTRAP,
+    metadataOrigin: globalThis.REPLOID_SWARM_BOOTSTRAP ? eventTarget.location?.origin : null });
   const evolution = createWorkEvolution({ storage, isBusy: () => work?.getState().anyBusy === true, onChange: onChanges });
   // Bootstrap and ICE belong to the swarm host, independently of signed job routing.
   // A host with an earning account requests as its registered participant (credits/browser.js); canonical

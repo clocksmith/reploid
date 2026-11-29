@@ -470,12 +470,14 @@ export function createConversationController(session, {
       }
     }
   }
-  function projectSheet(snapshotState, finding) {
+  function projectSheet(snapshotState) {
     const state = snapshotState.computerLabels ? snapshotState : withComputerLabels(snapshotState, session);
     const block = blockFor(state), locked = lockedDestination(state);
     const models = [...(state.models || [])];
     const selected = (state.models || []).find(model => modelKey(model) === modelKey(pickerModel));
     if (pickerModel && !models.some(model => modelKey(model) === modelKey(pickerModel))) models.push(selected || unavailableModelChoice(pickerModel));
+    // Other models may appear before the selected model's discovery window closes.
+    const discovering = state.discoveryPhase === 'searching' || (state.discoveryPhase === 'observed' && !state.peerDiscoveryTimedOut);
     const side = pickerLocation === 'local' ? 'local' : 'network';
     const pressed = side === 'local' ? 'local' : pickerChoice === 'desktop' && locked ? 'desktop' : 'network';
     const runsHere = model => modelExecutionState(model, 'local').usable, runsOnNetwork = model => modelExecutionState(model, 'network').usable;
@@ -485,8 +487,8 @@ export function createConversationController(session, {
       if (computer === 'local') return runsHere(selected) ? 'Ready' : selected && canDownloadModelHere(selected, state, canDownload) ? 'Download needed' : 'Runs stored models';
       if (block === 'own-devices') return 'Off · Only your devices';
       if (runsOnNetwork(selected)) return 'Ready';
-      if ((state.models || []).some(runsOnNetwork)) return 'Not serving this model';
-      return finding ? 'Finding computers…' : 'None available';
+      if (discovering) return 'Finding computers…';
+      return (state.models || []).some(runsOnNetwork) ? 'Not serving this model' : 'None available';
     };
     const computers = [
       { choice: 'local', title: 'This device' },
@@ -495,13 +497,12 @@ export function createConversationController(session, {
     ].map(row => ({ ...row, status: computerState(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
     const alternative = !locked && !block ? recoverySharedModel(state, modelKey(pickerModel), side, explicitPrivacy(state)) : null;
     const outcome = describeAnswerChoice(selected || (pickerModel ? unavailableModelChoice(pickerModel) : null), side,
-      { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: finding });
+      { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: discovering });
     const keep = { local: 'No model is stored on this device.',
-      shared: finding ? 'Finding computers…' : 'No contributor shares a model right now.' };
+      shared: discovering ? 'Finding computers…' : 'No contributor shares a model right now.' };
     const sections = projectModelChoices(models, { value: modelKey(pickerModel), grouped: true, preferNetwork: false, variants: true, compact: true,
       location: side === 'local' ? 'local' : 'auto', describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
-      // Discovery runs until the bounded wait is over, even after the first computer settled it (chat-session.js).
-      discovering: state.discoveryPhase === 'searching' || state.discoveryPhase === 'observed' && !state.peerDiscoveryTimedOut });
+      discovering });
     const detailModel = selected || pickerModel;
     const disclosure = promptDisclosure({ site: 'sheet', local: pickerLocation === 'local',
       operator: pickerChoice === 'desktop' && locked ? locked.label : null, blocked: !!block,
@@ -798,7 +799,7 @@ export function createConversationController(session, {
     return Object.freeze({
       selectedId: state.selectedId, threadClosed: !!thread?.closed, busy, hasMessages: !!thread?.messages.length,
       composer,
-      sheet: sheet.open ? projectSheet(state, finding) : { open: false },
+      sheet: sheet.open ? projectSheet(state) : { open: false },
       privacy: privacyChoice.project(state, disclosure),
       rename: threadList.renameView(),
       download: downloads.view(),

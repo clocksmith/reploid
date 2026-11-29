@@ -205,7 +205,7 @@
     {
       "path": "capabilities/communication/library-adapter.js",
       "owner": "capabilities",
-      "sha256": "sha256:6776286ea94bd27c8190bcbcf0389bad1c6a400b56f3aee7d980141110d3f4b9",
+      "sha256": "sha256:077fc163be2a13dea84c665f133c32e66f0d77045a145199e88155b4f6174425",
       "imports": [
         "../../config/reploid-library.json",
         "../../config/swarm-bootstrap.json",
@@ -213,6 +213,7 @@
         "../../pool/p2p-transport.js",
         "../../pool/rtc-config.js",
         "../../vendor/reploid/config/index.js",
+        "../../vendor/reploid/contracts/identifiers.js",
         "./swarm-join-policy.js"
       ]
     },
@@ -1439,6 +1440,24 @@
         "./runtime-profile.js",
         "./sequence-result.js",
         "./sequence-workload.js"
+      ]
+    },
+    {
+      "path": "pool/enrolled-relay-proof.js",
+      "owner": "pool",
+      "sha256": "sha256:54fe0ecede7f46b9ebabde8dd4d4e731a1bd0b29718f657fc7b1d351e564b9fc",
+      "imports": [
+        "../vendor/reploid/artifacts/identity.js",
+        "../vendor/reploid/transport/introduction-records.js"
+      ]
+    },
+    {
+      "path": "pool/enrolled-rtc-config.js",
+      "owner": "pool",
+      "sha256": "sha256:d807c72c656e3cda35fef1d283e0ea9bd8f4243ded55967d3c2db9c25c1b8543",
+      "imports": [
+        "./enrolled-relay-proof.js",
+        "./p2p-transport.js"
       ]
     },
     {
@@ -3117,7 +3136,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:e6fac81bea27c23d32e0b3d0c71a6996b30f4f9d218ce89695c3c5c69c4866b2",
+      "sha256": "sha256:c1695025e1df13a47c061f063786364daa2e641668745fd55d0913b48d745dff",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3559,7 +3578,7 @@
     {
       "path": "self/host/open-product-host.js",
       "owner": "self",
-      "sha256": "sha256:a0cc8461723ca3da9133093f4b89c93349d3ab20dfb48ceefdef9ca6d3f0640f",
+      "sha256": "sha256:0e86747e565ea2883fc61970785fc9ed6342c097e6f8eecc94e8692ed78b73ad",
       "imports": [
         "../instance.js",
         "../pool/p2p-transport.js",
@@ -3641,7 +3660,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:b168be4431a7e845bc9c94cecbe2b128a5a224072b87adc8086b86208801cc29",
+      "sha256": "sha256:072f9c76333c67da270cfb209a1b03c744a35b980facd9748d7166cf4523b8c3",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -3904,7 +3923,7 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:06f96d628fd19759e0569ebf82946ed859cb5b8cc24fd484ba2aa97fc1afefe5",
+      "sha256": "sha256:f9b41ce67a0f94e8cd9d58657d9adcb917e34bc95657da6e2adc7394e22bc712",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -4048,7 +4067,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:eb839ae8601c3d5616881fc1ed134d00d555619b00109dc128cdbbe45781dd59",
+      "sha256": "sha256:6c94870108b5a4a1c6f0c7294fd2b994e75afbf00ca90dd65c6cc7fdc64cbd7d",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4061,6 +4080,7 @@
         "../infrastructure/doppler-runtime-service.js",
         "../infrastructure/event-bus.js",
         "../instance.js",
+        "../pool/enrolled-rtc-config.js",
         "../providers/work-adapter.js",
         "../providers/work-resident-provider.js",
         "../vendor/reploid/config/index.js",
@@ -4812,7 +4832,7 @@
     {
       "path": "ui/pool-home/conversation-model-picker.js",
       "owner": "ui",
-      "sha256": "sha256:8a4f3594428e74ec7c781854ff284a45957da337cf4f0b317fc32404a0285987",
+      "sha256": "sha256:910b1a9dd590a544b54a7889aab96fac2ce13aae0a8dbcb7504003e5eb6c7b0d",
       "imports": [
         "../../host/decisions/byte-size.js",
         "../../host/decisions/model-state.js",
@@ -5225,13 +5245,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:645ca1c94908284e1c62f320b1ba42e87271be8465a0ab92c676978bd544b092",
+      "sha256": "sha256:45df009f9f30fa25b0de03f0a679f62af519f8626ded9f688013c5248ec464b5",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:42a045c13aaba72d9fd8f2ba2bfd9e5870032685f597f4409761474e0a62da0d",
+      "sha256": "sha256:04e8b85b1f2329693f9bad5e9452e19f846ddac772ccd48fc546a48caac76984",
       "imports": []
     },
     {

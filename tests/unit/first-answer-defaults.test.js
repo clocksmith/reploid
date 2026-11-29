@@ -547,6 +547,9 @@ it('lists a model nobody serves yet as Finding computers in the "Answer on" shee
       "Unavailable",
     ]
   `);
+  f.c.pickModel('large');
+  expect(f.view.sheet().outcome.action).toBe('use-available');
+  expect(f.created).toHaveLength(0);
   // Its computer arrives.
   f.publish({ ...observed, models: [served(SMALL), served(LARGE)] });
   expect([section('large'), row('large').status]).toMatchInlineSnapshot(`

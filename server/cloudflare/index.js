@@ -11,11 +11,15 @@ export default {
       return Response.json({ service: 'reploid-swarm', release: env.RELEASE_ID, discoveryOnly: true }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const origin = request.headers.get('Origin');
-    if (!allowsSwarmOrigin(origin, bootstrap)) return new Response('Origin not allowed', { status: 403 });
+    const enrolled = url.pathname === '/rtc-config/enrolled';
+    const privateSignal = url.pathname === bootstrap.path && discoveryNamespace(url.searchParams, bootstrap)?.scope === 'private';
+    const enrollmentOrigin = (enrolled || privateSignal) && !!origin && origin === env.REPLOID_ENROLLED_BROWSER_ORIGIN
+      && /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(origin);
+    if (!enrollmentOrigin && !allowsSwarmOrigin(origin, bootstrap)) return new Response('Origin not allowed', { status: 403 });
     const headers = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Cache-Control': 'no-store',
       'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, X-Reploid-Client-Id',
       'Access-Control-Expose-Headers': 'Retry-After' };
-    if (url.pathname === '/rtc-config' && request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if ((url.pathname === '/rtc-config' || enrolled) && request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers });
     try {
       if (url.pathname === bootstrap.path) {
@@ -24,8 +28,8 @@ export default {
         // WebSocket upgrade uses fetch; actor admission uses RPC. Tokens never enter URLs.
         return await env.ROOMS.getByName(`${join.scope}:${join.roomId}`).fetch(request);
       }
-      if (url.pathname === '/rtc-config') {
-        const response = await handleTurn(request, env);
+      if (url.pathname === '/rtc-config' || enrolled) {
+        const response = await handleTurn(request, env, { enrolled });
         for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
         return response;
       }

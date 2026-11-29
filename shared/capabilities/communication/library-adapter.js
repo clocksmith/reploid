@@ -4,6 +4,7 @@ import { getCurrentReploidStorage } from '../../instance.js';
 import policy from '../../config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveSwarmJoin, resolveSwarmSignalingUrl } from './swarm-join-policy.js';
 import { resolveRtcConfig } from '../../pool/p2p-transport.js';
+import { isParticipantId } from '../../vendor/reploid/contracts/identifiers.js';
 import { getPoolRtcConfig } from '../../pool/rtc-config.js';
 
 let relayUnavailable = null;
@@ -22,17 +23,33 @@ export function createLegacyNetworkOptions(deps = {}, { enabled } = {}) {
   const randomId = () => globalThis.crypto.randomUUID();
   const location = win?.location || { href: 'http://localhost:8000/' };
   const join = resolveSwarmJoin({ location, storage, policy, randomId });
-  const signalingUrl = resolveSwarmSignalingUrl({ location, policy, join, privateOverride: params.get('signaling') });
+  const bootstrap = globalThis.REPLOID_SWARM_BOOTSTRAP;
+  if (bootstrap && (join.scope !== 'private' || join.roomId !== bootstrap.roomId
+    || typeof bootstrap.signalingUrl !== 'string' || new URL(bootstrap.signalingUrl).protocol !== 'wss:'
+    || !Array.isArray(bootstrap.participants) || !bootstrap.participants.length || bootstrap.participants.length > 256
+    || !bootstrap.participants.every(isParticipantId) || deps.config)) {
+    throw new Error('Enrolled bootstrap requires its configured private invitation and WSS rendezvous');
+  }
+  const signalingUrl = resolveSwarmSignalingUrl({ location, policy, join, privateOverride: bootstrap?.signalingUrl || params.get('signaling') });
+  if (bootstrap && typeof bootstrap.relayEndpoint !== 'string') throw new Error('Enrolled bootstrap requires an explicit enrolled HTTPS relay endpoint');
+  const relayEndpoint = bootstrap && new URL(bootstrap.relayEndpoint);
+  if (relayEndpoint && (relayEndpoint.protocol !== 'https:' || relayEndpoint.pathname !== '/rtc-config/enrolled'
+    || relayEndpoint.username || relayEndpoint.password || relayEndpoint.search || relayEndpoint.hash)) {
+    throw new Error('Enrolled bootstrap requires an explicit enrolled HTTPS relay endpoint');
+  }
+  const enrolledRelay = bootstrap ? { endpoint: relayEndpoint.href, forceRelay: bootstrap.forceRelay === true,
+    participants: new Set(bootstrap.participants), metadataOrigin: new URL(location.href).origin } : null;
   const config = deps.config || resolveConfig({ profile: profile.profile, overrides: {
     mesh: { enabled: enabled === undefined ? true : enabled, roomId: join.roomId },
     webrtc: { signalingUrl, broadcastRoomId: join.roomId, transportOrder: ['webrtc'] }
   } });
   return {
-    ...deps, config, rtcConfig: deps.rtcConfig || resolveRtcConfig(),
+    ...deps, config, ...(enrolledRelay ? { enrolledRelay } : {}), rtcConfig: deps.rtcConfig || resolveRtcConfig(),
     // Fetch expiring credentials at negotiation, not import or discovery time.
     // Public localhost nodes use the same credential service as hosted nodes.
     // Explicit RTC configuration and private local test networks remain independent.
     getRtcConfig: deps.getRtcConfig || (() => {
+      if (enrolledRelay) throw new Error('Enrolled relay must be bound to the transport identity');
       if (deps.rtcConfig || globalThis.REPLOID_POOL_RTC_CONFIG
         || join.scope === 'private' && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(signalingUrl).hostname)) {
         return deps.rtcConfig || resolveRtcConfig();
@@ -52,7 +69,7 @@ export function createLegacyNetworkOptions(deps = {}, { enabled } = {}) {
       url.searchParams.set('swarm', join.scope === 'public' ? 'public' : join.roomId);
       if (join.scope === 'private') {
         url.searchParams.set('swarmToken', join.token);
-        if (params.get('signaling')) url.searchParams.set('signaling', params.get('signaling'));
+        if (!bootstrap && params.get('signaling')) url.searchParams.set('signaling', params.get('signaling'));
       }
       return url.href;
     },

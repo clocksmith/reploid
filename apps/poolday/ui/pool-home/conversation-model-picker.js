@@ -113,10 +113,10 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   if (block && there) return fix(blockText(model), 'use-contributors', useRemote);
   if (there || choice === 'desktop') return ready;
   if (here) return fix('No contributor serves this model now. It is on this device.', 'use-device', 'Use this device');
-  if (!block && alternative) return fix('No contributor serves this model now. Another model is ready.',
-    'use-available', `Review ${alternative.name || alternative.id}`);
   if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model. It becomes Ready here when it can answer.');
   if (searching) return stuck('Finding computers… This model becomes Ready here when one shares it.');
+  if (!block && alternative) return fix('No contributor serves this model now. Another model is ready.',
+    'use-available', `Review ${alternative.name || alternative.id}`);
   if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now. Download it to run it here; you see its size first.', 'download', downloadLabel);
   return stuck('No shared computer can answer with this model right now. Choose a model marked Ready.');
 }

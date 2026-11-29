@@ -14,7 +14,7 @@ export const resolveOrderedParticipation = () => getOrderedParticipation(getCurr
 
 export function openProductHost({ operationNetwork = null, canonical = null, ordered, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {} } = {}) {
   const storage = getCurrentReploidStorage();
-  const earningOpening = openBrowserEarning({ storage }).catch(error => {
+  const earningOpening = (globalThis.REPLOID_SWARM_BOOTSTRAP ? Promise.resolve(null) : openBrowserEarning({ storage })).catch(error => {
     console.warn('[Reploid] Credits are unavailable', error);
     return null;
   });

@@ -18,11 +18,11 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 358,
+    "apps/poolday": 359,
     "self": 457,
-    "shared": 2549
+    "shared": 2550
   },
-  "pendingMoves": 0,
+  "pendingMoves": 1,
   "violations": [],
   "packageMirrors": {
     "prefix": "vendor/",
@@ -3537,6 +3537,18 @@
     {
       "served": "pool/doppler-runtime.js",
       "source": "apps/poolday/pool/doppler-runtime.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
+      "served": "pool/enrolled-relay-proof.js",
+      "source": "shared/pool/enrolled-relay-proof.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
+    },
+    {
+      "served": "pool/enrolled-rtc-config.js",
+      "source": "shared/pool/enrolled-rtc-config.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
     },

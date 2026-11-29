@@ -8,11 +8,13 @@ export class SwarmAdmission extends DurableObject {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS leases (id TEXT PRIMARY KEY, room TEXT NOT NULL, expires INTEGER NOT NULL, joined INTEGER NOT NULL)');
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS windows (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS turn_proofs (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)');
   }
 
   prune() {
     this.ctx.storage.sql.exec('DELETE FROM leases WHERE expires <= ?', Date.now());
     this.ctx.storage.sql.exec('DELETE FROM windows WHERE expires <= ?', Date.now());
+    this.ctx.storage.sql.exec('DELETE FROM turn_proofs WHERE expires <= ?', Date.now());
   }
 
   consume(id, maximum, duration) {
@@ -66,15 +68,18 @@ export class SwarmAdmission extends DurableObject {
 
   release(id) { this.ctx.storage.sql.exec('DELETE FROM leases WHERE id = ?', id); }
 
-  async allowTurn(subject) {
+  async allowTurn(subject, proof = null) {
     const key = `turn:${subject}`;
     const sql = this.ctx.storage.sql;
     const allowed = this.ctx.storage.transactionSync(() => {
       this.prune();
+      const proofId = proof ? `${subject}:${proof.nonce}` : null;
+      if (proofId && (proof.expiresAt <= Date.now() || sql.exec('SELECT id FROM turn_proofs WHERE id = ?', proofId).toArray().length)) return false;
       const windows = new Map(sql.exec('SELECT id, count FROM windows WHERE id IN (?, ?)', key, 'turn-total')
         .toArray().map(row => [row.id, row.count]));
       if (windows.get(key) >= policy.turnPerSubject || windows.get('turn-total') >= policy.turnTotalPerWindow) return false;
       if (!windows.has(key) && sql.exec("SELECT COUNT(*) AS count FROM windows WHERE id LIKE 'turn:%'").one().count >= policy.turnMaxSubjects) return false;
+      if (proofId) sql.exec('INSERT INTO turn_proofs VALUES (?, ?)', proofId, proof.expiresAt);
       const expires = Date.now() + policy.turnWindowMs;
       sql.exec('INSERT INTO windows (id, count, expires) VALUES (?, 1, ?), (?, 1, ?) ON CONFLICT(id) DO UPDATE SET count=count+1',
         key, expires, 'turn-total', expires);
