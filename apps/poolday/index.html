@@ -90,7 +90,7 @@
           document.head.appendChild(link);
         }
       };
-      const ROOT_SW_RELEASE_RELOAD_KEY = 'REPLOID_ROOT_SW_RELEASE_RELOAD';
+      const ROOT_SW_RELEASE_PARAMETER = 'reploidWorkerReleased';
       const PRODUCT_BOOT_RECOVERY_KEY = `REPLOID_PRODUCT_BOOT_RECOVERY:${window.REPLOID_BUILD_VERSION}`;
       const PRODUCT_BOOT_TIMEOUT_MS = 10000;
       const readProductBootRecovery = () => {
@@ -124,12 +124,13 @@
       };
       const clearProductBootRecoveryUrl = () => {
         const currentUrl = new URL(window.location.href);
-        if (!currentUrl.searchParams.has('reploidBootRetry')) return;
+        if (!currentUrl.searchParams.has('reploidBootRetry') && !currentUrl.searchParams.has(ROOT_SW_RELEASE_PARAMETER)) return;
         currentUrl.searchParams.delete('reploidBootRetry');
+        currentUrl.searchParams.delete(ROOT_SW_RELEASE_PARAMETER);
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is the React product (apps/poolday-react).
-      const productBundle = '/ui/react/app.js';
+      const productBundle = '/ui/react/app.js?v=645ca1c94908284e1c62f320b1ba42e87271be8465a0ab92c676978bd544b092';
       const loadProductRoute = async (appRoot) => {
         let timeoutId;
         const controller = new AbortController();
@@ -138,7 +139,7 @@
             (async () => {
               await releaseGlobalReploidServiceWorker(controller.signal);
               controller.signal.throwIfAborted();
-              const { initPoolHome } = await import(productBundle);
+              const { initPoolHome } = await import(`${productBundle}${readProductBootRecovery() ? '&retry=1' : ''}`);
               controller.signal.throwIfAborted();
               return initPoolHome(appRoot, { signal: controller.signal });
             })(),
@@ -179,19 +180,16 @@
             const scopeUrl = new URL(registration.scope);
             return scopeUrl.origin === window.location.origin && scopeUrl.pathname === '/';
           });
-          if (rootRegistrations.length === 0) {
-            sessionStorage.removeItem(ROOT_SW_RELEASE_RELOAD_KEY);
-            return false;
-          }
+          if (rootRegistrations.length === 0) return false;
           const controlsCurrentPage = !!navigator.serviceWorker.controller;
           await Promise.all(rootRegistrations.map((registration) => registration.unregister()));
           signal.throwIfAborted();
-          if (controlsCurrentPage && sessionStorage.getItem(ROOT_SW_RELEASE_RELOAD_KEY) !== 'true') {
-            sessionStorage.setItem(ROOT_SW_RELEASE_RELOAD_KEY, 'true');
-            window.location.reload();
+          const fresh = new URL(window.location.href);
+          if (controlsCurrentPage && !fresh.searchParams.has(ROOT_SW_RELEASE_PARAMETER)) {
+            fresh.searchParams.set(ROOT_SW_RELEASE_PARAMETER, '1');
+            window.location.replace(fresh.toString());
             return new Promise(() => {});
           }
-          sessionStorage.removeItem(ROOT_SW_RELEASE_RELOAD_KEY);
           return true;
         } catch {
           return false;

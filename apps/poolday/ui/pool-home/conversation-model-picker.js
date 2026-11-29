@@ -77,14 +77,13 @@ const blockText = model => promptDisclosure({ site: 'outcome', blocked: true, po
 
 /**
  * What the sheet's selection means, as one sentence beside the chosen model and the one action that fixes it.
- * `action` is 'commit', 'use-contributors', 'use-device', 'download' or null (nothing on this sheet can fix it).
+ * `action` is 'commit', 'use-contributors', 'use-device', 'use-available', 'download' or null (nothing on this sheet can fix it).
  * The primary button always says what it does; it is disabled only while nothing can.
- * `implied` marks a model that came with a Contributors tap rather than a model tap: while discovery runs it waits
- * for a contributor instead of offering its download, since absence is not yet known. `searching` says computers
- * are still being found (the session's phase, unless the caller knows a pick is still waiting for its computer).
+ * While discovery runs, wait rather than treating the absence of a provider as final.
+ * A verified alternative is reviewed, not silently substituted or dispatched.
  */
 export function describeAnswerChoice(model, location, { state = {}, block = null, canDownload = false, choice = null,
-  locked = null, sending = false, implied = false, searching = state.discoveryPhase === 'searching' } = {}) {
+  locked = null, sending = false, alternative = null, searching = state.discoveryPhase === 'searching' } = {}) {
   const side = sheetSide(location);
   const here = runsHere(model), there = runsOnNetwork(model);
   const downloadable = !!model && canDownloadModelHere(model, state, canDownload);
@@ -114,13 +113,11 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   if (block && there) return fix(blockText(model), 'use-contributors', useRemote);
   if (there || choice === 'desktop') return ready;
   if (here) return fix('No contributor serves this model now. It is on this device.', 'use-device', 'Use this device');
-  // Discovery is bounded (about 8 s); until it settles, absence is not yet known, so the sheet waits calmly.
-  if (implied && searching && !preparingStatus(model.networkAvailability)) {
-    return stuck('Finding computers… This model becomes Ready here when one shares it.');
-  }
-  if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now. Download it to run it here; you see its size first.', 'download', downloadLabel);
+  if (!block && alternative) return fix('No contributor serves this model now. Another model is ready.',
+    'use-available', `Review ${alternative.name || alternative.id}`);
   if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model. It becomes Ready here when it can answer.');
   if (searching) return stuck('Finding computers… This model becomes Ready here when one shares it.');
+  if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now. Download it to run it here; you see its size first.', 'download', downloadLabel);
   return stuck('No shared computer can answer with this model right now. Choose a model marked Ready.');
 }
 

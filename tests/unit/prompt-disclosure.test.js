@@ -74,7 +74,7 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
       },
       "finding": {
         "composer": "A network provider could read your prompt.",
-        "outcome": "No contributor serves this model now. Download it to run it here; you see its size first.",
+        "outcome": "Finding computers… This model becomes Ready here when one shares it.",
         "sheet": "The answering computer can read your prompt.",
       },
       "invite": {

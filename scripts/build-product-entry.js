@@ -1,5 +1,6 @@
 /** Bundle the React product UI and the /design page; Doppler remains a separately pinned, lazily loaded runtime. */
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -65,5 +66,16 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
       define: { 'process.env.NODE_ENV': '"production"' }
     });
     await emit(react.outputFiles[0], checkOnly, `React entry ${entry.served}`);
+    if (entry.served === 'ui/react/app.js') {
+      const digest = createHash('sha256').update(react.outputFiles[0].contents).digest('hex');
+      for (const shell of ['index.html', 'pool-entry.html']) {
+        const filename = path.join(root, 'apps/poolday', shell);
+        const html = await readFile(filename, 'utf8');
+        const entrySpecifier = /const productBundle = '\/ui\/react\/app\.js(?:\?v=[0-9a-f]+)?';/g;
+        if ([...html.matchAll(entrySpecifier)].length !== 1) throw new Error(`Missing unique product entry in ${shell}`);
+        const stamped = html.replace(entrySpecifier, `const productBundle = '/ui/react/app.js?v=${digest}';`);
+        if (stamped !== html) await emit({ path: filename, contents: stamped }, checkOnly, `Product shell ${shell}`);
+      }
+    }
   }
 }

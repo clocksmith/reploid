@@ -476,7 +476,7 @@ export function projectComputers(state, { filter = null, names, selected = null 
       phase('failed') ? `${phase('failed')} unavailable` : ''].filter(Boolean).join(' · '),
     peers,
     empty: peers.length ? '' : filter ? 'No computer offers this model right now. Show all computers to choose another.'
-      : 'No computers are connected yet. They appear here as they join; this device can still answer.',
+      : 'No computers are connected yet. They appear here as they join.',
     quiet: quiet ? { show: `Show ${plural(quiet, 'other')} (connecting or idle)`, hide: `Hide ${plural(quiet, 'other')}` } : null,
     networkIssue: network.discoveryScope !== 'private' && /invit/i.test(network.error || '') ? 'Public discovery could not connect. Retry the connection.' : network.error || '',
     privateComputers: projectPrivateComputers(state.privateComputers),

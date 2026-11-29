@@ -493,8 +493,9 @@ export function createConversationController(session, {
       ...(locked ? [{ choice: 'desktop', title: locked.guest ? locked.label : OWN_DESKTOP_TITLE }] : []),
       ...(locked?.guest ? [] : [{ choice: 'network', title: 'Contributors' }])
     ].map(row => ({ ...row, status: computerState(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
+    const alternative = !locked && !block ? recoverySharedModel(state, modelKey(pickerModel), side, explicitPrivacy(state)) : null;
     const outcome = describeAnswerChoice(selected || (pickerModel ? unavailableModelChoice(pickerModel) : null), side,
-      { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, implied: pickerModelImplied, searching: finding });
+      { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: finding });
     const keep = { local: 'No model is stored on this device.',
       shared: finding ? 'Finding computers…' : 'No contributor shares a model right now.' };
     const sections = projectModelChoices(models, { value: modelKey(pickerModel), grouped: true, preferNetwork: false, variants: true, compact: true,
@@ -1020,6 +1021,14 @@ export function createConversationController(session, {
     const state = sessionState;
     if (action === 'commit') { commitPickerChoice(); return; }
     if (action === 'download') { downloadHere(); return; }
+    if (action === 'use-available') {
+      const alternative = !lockedDestination(state) && !blockFor(state)
+        ? recoverySharedModel(state, modelKey(pickerModel), pickerLocation, explicitPrivacy(state)) : null;
+      if (alternative) {
+        pickerRevision++; pickerTouched = true; pickerPicked = true; pickerModelImplied = false; pickerModel = alternative;
+      }
+      notify(); return;
+    }
     if (action !== 'use-contributors' && action !== 'use-device') { notify(); return; }
     pickerRevision++; pickerTouched = true;
     if (action === 'use-device') { pickerLocation = 'local'; pickerChoice = 'device'; stagedDestination = null; }

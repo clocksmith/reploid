@@ -10,7 +10,7 @@ export type FocusTarget = 'composer' | 'answer-on' | 'sheet' | 'sheet-commit' | 
 /** A destination the composer offers when the chosen one cannot answer. */
 export type RouteAlternativeKey = 'device' | 'desktop' | 'contributors';
 /** What the sheet's primary button does; empty when nothing on the sheet can fix the outcome. */
-export type OutcomeAction = 'commit' | 'download' | 'use-contributors' | 'use-device';
+export type OutcomeAction = 'commit' | 'download' | 'use-contributors' | 'use-device' | 'use-available';
 /** How data is processed (`execution.protection`). */
 export type Protection = 'plaintext' | 'secret-sharing' | 'homomorphic' | 'attested';
 /** Where it runs (`execution.route`), or let it choose. */

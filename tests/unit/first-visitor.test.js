@@ -338,3 +338,21 @@ for (const [preset, viewState, expected] of [
     expect(f.view.composer().chip.source).toBe(expected.chip);
   });
 }
+
+it('lets a returning draft review an available build without downloading or sending', () => {
+  const [ready, unavailable] = CANONICAL_CHAT_MODELS;
+  const served = { ...ready, availability: 'ready', networkAvailability: 'ready',
+    providerIds: ['peer'], reachableProviderIds: ['peer'] };
+  const f = fixture({ viewState: { chosenModel: unavailable, executionLocation: 'network' } });
+  f.c.setDraft('Keep my existing draft');
+  f.publish({ ...observedDiscovery, models: [served, unavailable] });
+  f.c.openSheet();
+  expect(f.view.sheet().selectedKey).toBe(unavailable.id);
+  expect(f.view.sheet().outcome.action).toBe('use-available');
+  f.c.runSheetAction();
+  expect(f.view.sheet().open).toBe(true);
+  expect(f.view.sheet().selectedKey).toBe(ready.id);
+  expect(f.view.sheet().outcome.action).toBe('commit');
+  expect(f.view.composer().draft).toBe('Keep my existing draft');
+  expect(f.api.downloadLocalModel).not.toHaveBeenCalled();
+});

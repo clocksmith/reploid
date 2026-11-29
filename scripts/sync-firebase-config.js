@@ -18,6 +18,13 @@ for (const [name, output] of [['reploid', 'firebase.json'], ['simulatte', 'fireb
       if (Object.keys(entry).length !== 1 || !Object.hasOwn(common.rewrites, entry.sharedRewrite)) throw new Error('Unknown or ambiguous shared rewrite');
       return { source: entry.sharedRewrite, ...common.rewrites[entry.sharedRewrite] };
     });
+    // Firebase matches response headers against the requested path, not the rewritten HTML filename.
+    const existingHeaders = new Set(hosting.headers.map(({ source }) => source));
+    for (const { source, destination } of hosting.rewrites) {
+      if (name !== 'reploid' || !destination?.endsWith('.html') || existingHeaders.has(source)) continue;
+      hosting.headers.push({ source, headers: common.headers.uncached });
+      existingHeaders.add(source);
+    }
   }
   const bytes = JSON.stringify(config, null, 2) + '\n', target = path.join(REPOSITORY_ROOT, output);
   if (process.argv.includes('--check')) {

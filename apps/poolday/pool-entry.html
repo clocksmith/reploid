@@ -84,12 +84,12 @@
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is the React product (apps/poolday-react).
-      const productBundle = '/ui/react/app.js';
+      const productBundle = '/ui/react/app.js?v=645ca1c94908284e1c62f320b1ba42e87271be8465a0ab92c676978bd544b092';
       let timeoutId;
       const controller = new AbortController();
       try {
         await Promise.race([
-          import(productBundle).then(({ initPoolHome }) => {
+          import(`${productBundle}${readProductBootRecovery() ? '&retry=1' : ''}`).then(({ initPoolHome }) => {
             controller.signal.throwIfAborted();
             return initPoolHome(appRoot, { signal: controller.signal });
           }),

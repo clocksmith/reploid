@@ -32,11 +32,11 @@ describe('self-first boot shell', () => {
     // Every product route loads the React product.
     for (const html of [sourceIndexHtml, poolEntryHtml]) {
       expect(html).not.toContain('/ui/pool-home/');
-      expect(html).toContain("'/ui/react/app.js'");
-      expect(html).toContain('import(productBundle)');
+      expect(html).toMatch(/\/ui\/react\/app\.js\?v=[a-f0-9]{64}/);
+      expect(html).toContain('import(`${productBundle}');
     }
-    expect(sourceIndexHtml).toContain('const bootPath = `/kernel/boot.js?v=${window.REPLOID_BUILD_VERSION}`;');
-    expect(sourceIndexHtml).toContain('await import(bootPath);');
+    expect(sourceIndexHtml).toContain('const bootLegacyKernel = () => import(`/kernel/boot.js?v=${window.REPLOID_BUILD_VERSION}`);');
+    expect(sourceIndexHtml).toContain('await bootLegacyKernel();');
   });
 
   describe.each([
@@ -83,7 +83,7 @@ describe('self-first boot shell', () => {
     it('retries a failed product bundle once with the build-bound retry marker', async () => {
       const page = bootPage({ importFails: true });
       await page.run;
-      expect(page.imports).toEqual(['/ui/react/app.js']);
+      expect(page.imports).toEqual([expect.stringMatching(/^\/ui\/react\/app\.js\?v=[a-f0-9]{64}$/)]);
       expect(page.location.replace).toHaveBeenCalledTimes(1);
       expect(retryUrlOf(page).searchParams.get('reploidBootRetry')).toBe(page.buildVersion);
       expect(page.appRoot.querySelector('[role="alert"]')).toBeNull();
@@ -95,6 +95,7 @@ describe('self-first boot shell', () => {
       const page = bootPage({ url: retryUrlOf(firstPage).href, importFails: true, storageDenied: true });
       await expect(page.run).rejects.toThrow();
       expect(page.location.replace).not.toHaveBeenCalled();
+      expect(page.imports).toEqual([expect.stringMatching(/\?v=[a-f0-9]{64}&retry=1$/)]);
       const alerts = page.appRoot.querySelectorAll('[role="alert"]');
       expect(alerts).toHaveLength(1);
       expect(alerts[0].classList.contains('pool-boot-failure')).toBe(true);

@@ -390,7 +390,9 @@ describe('Conversation workspace', () => {
     session = createChatSession({ storage: null, service, models: [small, medium], swarm: { getState: () => ({ consumer: { peers } }) } });
     const downloadLocalModel = vi.fn();
     const viewState = { chosenModel: medium, executionLocation: 'network' };
-    open(withoutIssue(session, { downloadLocalModel, getModelDownload: async id => ({ id, sizeBytes: 1200000000 }) }), { viewState });
+    const observed = () => ({ ...session.getState(), localDownloadIssue: null, peerDiscoveryTimedOut: true, discoveryPhase: 'observed' });
+    open(withoutIssue(session, { getState: observed, subscribe: fn => session.subscribe(() => fn(observed())),
+      downloadLocalModel, getModelDownload: async id => ({ id, sizeBytes: 1200000000 }) }), { viewState });
     c().setDraft('Keep this draft');
     c().openSheet();
     const group = id => sheet().sections.find(section => section.rows.some(row => row.value === id))?.id;
@@ -404,7 +406,7 @@ describe('Conversation workspace', () => {
     expect(checked()).toBe('network');
     expect(sheet().outcome.disabled).toBe(false);
     expect(sheet().outcome.label).toBe('Answer with contributors');
-    peers = [peerFor(medium)]; session.refreshNetwork();
+    peers = []; session.refreshNetwork();
     c().runSheetAction();
     expect(view.snapshot().download?.open).toBe(true);
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
@@ -444,7 +446,9 @@ describe('Conversation workspace', () => {
     const origin = session.createThread({ model: medium, sharingScope: 'mesh', executionLocation: 'network', privacy: openPolicy });
     let finish;
     const downloadLocalModel = vi.fn(() => new Promise(resolve => { finish = resolve; }));
-    open(withoutIssue(session, { downloadLocalModel, getModelDownload: async id => ({ id, sizeBytes: 1200000000 }) }));
+    const observed = () => ({ ...session.getState(), localDownloadIssue: null, peerDiscoveryTimedOut: true, discoveryPhase: 'observed' });
+    open(withoutIssue(session, { getState: observed, subscribe: fn => session.subscribe(() => fn(observed())),
+      downloadLocalModel, getModelDownload: async id => ({ id, sizeBytes: 1200000000 }) }));
     c().openSheet();
     c().pickModel(small.id);
     c().runSheetAction();
