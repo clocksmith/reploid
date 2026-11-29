@@ -129,6 +129,7 @@ export function ApprovalDialog({
   cancelLabel,
   confirmLabel,
   onConfirm,
+  confirmPending = false,
   status,
   extraAction,
   presentation = 'modal',
@@ -146,6 +147,7 @@ export function ApprovalDialog({
   readonly cancelLabel: string;
   readonly confirmLabel: string;
   readonly onConfirm?: (() => void) | undefined;
+  readonly confirmPending?: boolean;
   readonly status?: ReactNode;
   readonly extraAction?: ReactNode;
   readonly presentation?: 'modal' | 'inline';
@@ -169,7 +171,7 @@ export function ApprovalDialog({
         <>
           {extraAction}
           <Button variant="quiet" label={cancelLabel} onPress={onCancel} data={cancelData} />
-          <Button variant="primary" label={confirmLabel} onPress={onConfirm} data={confirmData} />
+          <Button variant="primary" label={confirmLabel} pending={confirmPending} onPress={onConfirm} data={confirmData} />
         </>
       }
     >

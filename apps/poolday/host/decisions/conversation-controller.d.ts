@@ -129,6 +129,8 @@ export type PrivacyView = {
   readonly open: boolean;
   readonly editable: boolean;
   readonly error: string;
+  /** Who can read the next message under the choice shown. */
+  readonly answer: string;
   readonly applying: boolean;
   readonly protection: Protection | null;
   readonly route: PrivacyRoute | null;
@@ -303,6 +305,8 @@ export type ConversationOptions = {
   readonly webSearch?: object | null;
   readonly search?: object | null;
   readonly historyHandover?: object | null;
+  /** Keeps a typed draft for this tab across the reload that gives it the history; `take` returns it once. */
+  readonly carry?: { readonly keep: (draft: { readonly text: string }) => void; readonly take: () => { readonly text: string } | null } | null;
   readonly canDownload?: boolean;
   /** What the person has staged, kept by the caller across remounts. */
   readonly viewState?: object;

@@ -100,7 +100,7 @@
   }
   .pool-home .pool-workspace-bar {
     grid-area: 1 / 1;
-    inline-size: fit-content;
+    justify-content: space-between;
     margin: 0;
     padding: 0;
   }

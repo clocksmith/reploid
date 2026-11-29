@@ -7,7 +7,7 @@ export { Text, Wordmark, VisuallyHidden, Facts, type TextVariant, type TextEleme
 export { Icon, ICON_NAMES, type IconName } from './icon.js';
 export { Badge, Notice, StatusLine, Spinner, Progress, type Tone } from './feedback.js';
 export { Surface, Card } from './surfaces.js';
-export { Stack, Row, Columns, Grow, Divider, SidebarLayout, Frame, Log } from './layout.js';
+export { Stack, Row, Columns, Grow, Swap, Divider, SidebarLayout, Frame, Log } from './layout.js';
 export { Button, IconButton, Chip, type ButtonVariant } from './buttons.js';
 export { Field, TextArea, InputGroup } from './fields.js';
 export { SingleChoice, MultiChoice, Toggle, type ChoiceOption, type ChoiceGroup, type ChoiceInput } from './choices.js';

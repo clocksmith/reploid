@@ -127,7 +127,7 @@ for (const width of [1440, 320]) for (const theme of ['light', 'dark']) {
     await expect(page.locator('[data-threads-dialog] h2')).toBeFocused();
     expect(await page.locator('[data-threads-dialog]').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
     await page.keyboard.press('Escape');
-    await expect(width <= 760 ? navigation : threads).toBeFocused();
+    await expect(threads).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });
 }

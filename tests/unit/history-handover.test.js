@@ -88,3 +88,96 @@ describe('history handover', () => {
     expect(createHistoryHandover({ name: 'h', owner: true, release: () => {}, locks: null, Channel: channels() })).toBeNull();
   });
 });
+
+/** A lock with ifAvailable, taken by key like the browser's. */
+function sharedLock() {
+  let holder = null; const queue = [];
+  const next = () => { if (holder || !queue.length) return; queue.shift()(); };
+  return {
+    hold() { holder = {}; const mine = holder; return () => { if (holder === mine) { holder = null; next(); } }; },
+    get held() { return !!holder; },
+    async request(_name, options, callback) {
+      if (holder && options?.ifAvailable) return callback(null);
+      if (holder) await new Promise((resolve, reject) => {
+        queue.push(resolve);
+        options?.signal?.addEventListener('abort', () => { const at = queue.indexOf(resolve); if (at >= 0) queue.splice(at, 1); reject(options.signal.reason); }, { once: true });
+      });
+      const mine = {}; holder = mine;
+      try { return await callback({}); } finally { if (holder === mine) { holder = null; next(); } }
+    }
+  };
+}
+function page(visibilityState = 'visible') {
+  const listeners = new Set();
+  return { visibilityState, addEventListener: (_type, fn) => listeners.add(fn), removeEventListener: (_type, fn) => listeners.delete(fn),
+    show(next) { this.visibilityState = next ? 'visible' : 'hidden'; for (const fn of listeners) fn(); } };
+}
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+describe('history handover without a press', () => {
+  it('takes over once the owner is gone, after keeping what was typed, and not while the owner only reloads', async () => {
+    const locks = sharedLock(), Channel = channels(), calls = [];
+    const free = locks.hold();
+    const waiting = createHistoryHandover({ name: 'h', owner: false, release: async () => {}, locks, Channel, document: page(), settleMs: 30, reload: () => calls.push('reload') });
+    waiting.onBeforeReload(() => calls.push('keep'));
+    await wait(5); free();
+    await wait(10); const again = locks.hold();   // the owner reloaded and is back
+    await wait(60); expect(calls).toEqual([]);
+    again(); await wait(60);
+    expect(calls).toEqual(['keep', 'reload']);
+    waiting.close();
+  });
+
+  it('never takes over while hidden', async () => {
+    const locks = sharedLock(), reload = vi.fn(), free = locks.hold();
+    const hidden = createHistoryHandover({ name: 'h', owner: false, release: async () => {}, locks, Channel: channels(), document: page('hidden'), settleMs: 5, reload });
+    free(); await wait(30);
+    expect(reload).not.toHaveBeenCalled();
+    hidden.close();
+  });
+
+  it('stays out of the way while another tab asks for the history', async () => {
+    const locks = sharedLock(), Channel = channels(), free = locks.hold(), bystanderReload = vi.fn(), askerReload = vi.fn();
+    const bystander = createHistoryHandover({ name: 'h', owner: false, release: async () => {}, locks, Channel, document: page(), settleMs: 5, timeoutMs: 80, reload: bystanderReload });
+    const asker = createHistoryHandover({ name: 'h', owner: false, release: async () => {}, locks, Channel, document: null, timeoutMs: 80, reload: askerReload });
+    await wait(5);
+    const asked = asker.request(); await wait(5); free();
+    await expect(asked).resolves.toBe(true); await wait(30);
+    expect(askerReload).toHaveBeenCalledOnce(); expect(bystanderReload).not.toHaveBeenCalled();
+    bystander.close(); asker.close();
+  });
+
+  it('an idle owner lets go in the background and takes the history back when shown', async () => {
+    const doc = page(), reload = vi.fn(), ownership = { suspend: vi.fn(async () => false), resume: vi.fn(async () => true) };
+    const owner = createHistoryHandover({ name: 'h', owner: true, release: async () => {}, locks: sharedLock(), Channel: channels(), document: doc, ownership, isIdle: () => true, reload });
+    doc.show(false); await wait(5); expect(owner.state().state).toBe('suspended');
+    doc.show(true); await wait(5); expect(owner.state().state).toBe('owner');
+    expect(reload).not.toHaveBeenCalled();
+    owner.close();
+  });
+
+  it('a busy owner keeps the history in the background, and work that starts meanwhile keeps it too', async () => {
+    const doc = page(), ownership = { suspend: vi.fn(async ({ stillIdle }) => !stillIdle()), resume: vi.fn() };
+    let idle = false;
+    const owner = createHistoryHandover({ name: 'h', owner: true, release: async () => {}, locks: sharedLock(), Channel: channels(), document: doc, ownership, isIdle: () => idle, reload: () => {} });
+    doc.show(false); await wait(5);
+    expect(ownership.suspend).not.toHaveBeenCalled(); expect(owner.state().state).toBe('owner');
+    doc.show(true); idle = true;
+    ownership.suspend.mockImplementation(async ({ stillIdle }) => { idle = false; return !stillIdle(); });
+    doc.show(false); await wait(5);
+    expect(owner.state().state).toBe('owner');
+    owner.close();
+  });
+
+  it('reloads an idle tab whose history was opened elsewhere, but never over its own work', async () => {
+    for (const busy of [false, true]) {
+      const doc = page(), reload = vi.fn(); let idle = true;
+      const owner = createHistoryHandover({ name: 'h', owner: true, release: async () => {}, locks: sharedLock(), Channel: channels(), document: doc,
+        ownership: { suspend: async () => false, resume: async () => { idle = !busy; return false; } }, isIdle: () => idle, reload, settleMs: 1000 });
+      doc.show(false); await wait(5); doc.show(true); await wait(5);
+      expect(reload).toHaveBeenCalledTimes(busy ? 0 : 1);
+      expect(owner.state().state).toBe('elsewhere');
+      owner.close();
+    }
+  });
+});

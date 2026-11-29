@@ -70,12 +70,13 @@ const checkWorkspaceAtLoad = async (routePage) => {
   const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
   if (phone) {
     await expect(menu).toBeVisible();
-    await expect(toolbar.getByRole('link')).toHaveCount(0);
+    // Threads is in the Chat header beside Menu; the destinations wait in the menu.
+    await expect(toolbar.getByRole('link')).toHaveCount(1);
     await menu.click();
   } else await expect(menu).toBeHidden();
   const destinations = phone ? toolbar.locator('[popover]:popover-open') : toolbar;
   for (const selector of Object.values(workspaceToolbarControls)) await expect(destinations.locator(`${selector}:visible`)).toBeVisible();
-  const threads = (phone ? destinations : routePage).locator('[data-toggle-thread-rail]:visible');
+  const threads = routePage.locator('[data-toggle-thread-rail]:visible');
   await expect(threads).toBeVisible();
   if (phone) {
     await threads.click();

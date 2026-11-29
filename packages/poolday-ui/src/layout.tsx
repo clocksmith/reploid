@@ -43,6 +43,19 @@ export function Columns({ gap = 'md', children, data }: LayoutProps) {
   );
 }
 
+/** Alternatives that share one place, sized for the largest, so changing which one shows moves nothing around it. */
+export function Swap<T extends string>({ shown, options }: { readonly shown: T; readonly options: Readonly<Record<T, ReactNode>> }) {
+  return (
+    <div className="pool-swap">
+      {(Object.keys(options) as T[]).map((key) => (
+        <div key={key} className={cx(key !== shown && 'pool-concealed')} aria-hidden={key !== shown || undefined}>
+          {options[key]}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Takes the remaining space in a Row. */
 export function Grow({ children }: { readonly children?: ReactNode }) {
   return <div className="pool-grow">{children}</div>;

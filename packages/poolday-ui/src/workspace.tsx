@@ -107,10 +107,12 @@ function useViewportHeight(): number | null {
 }
 
 /** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
-export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
+export function WorkspaceBar({ label, compactLabel, lead, action, children, data }: {
   readonly label: string;
   readonly compactLabel?: string | undefined;
   readonly lead?: ReactNode;
+  /** On a phone: the page's own action, at the end of the header beside Menu. */
+  readonly action?: ReactNode;
   readonly children: ReactNode;
   readonly data?: DataAttributes;
 }) {
@@ -146,6 +148,7 @@ export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
           }}>
           {destinations}
         </div>
+        {action}
       </> : destinations}
     </nav>
   );

@@ -15,7 +15,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 740]]
 
     const mobile = width <= 760;
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
-    const links = page.locator('[data-workspace-view]:visible');
+    const links = page.locator('[data-workspace-view]:not([data-toggle-thread-rail]):visible');
     if (mobile) {
       await expect(menu).toBeVisible();
       await expect(links).toHaveCount(0);
@@ -35,7 +35,8 @@ for (const [width, height] of [[1440, 900], [1280, 720], [390, 844], [320, 740]]
       await page.keyboard.press('Tab');
       await expect(page.locator('[data-workspace-view]:focus')).toBeVisible();
       const options = await links.evaluateAll(items => items.map(item => item.dataset.workspaceView));
-      expect(options.sort()).toEqual(['chat', 'computers', 'settings', 'threads']);
+      expect(options.sort()).toEqual(['chat', 'computers', 'settings']);
+      await expect(page.getByRole('link', { name: 'Threads', exact: true })).toBeVisible();
       const current = page.getByRole('link', { name: 'Chat', exact: true });
       await expect(current).toHaveAttribute('aria-current', 'page');
       await expect(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', /view=settings/);

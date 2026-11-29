@@ -94,7 +94,7 @@ function projectAdapterDetails(state, model) {
 }
 
 export function createConversationController(session, {
-  storage = null, webSearch = null, search = null, historyHandover = null, canDownload = typeof session?.downloadLocalModel === 'function',
+  storage = null, webSearch = null, search = null, historyHandover = null, carry = null, canDownload = typeof session?.downloadLocalModel === 'function',
   viewState = {}, href = () => globalThis.location?.href || '', forgetInvite = () => {}, now = () => Date.now(),
   random = Math.random, clipboard = text => globalThis.navigator?.clipboard?.writeText(text), onProjectMessage = null
 } = {}) {
@@ -364,10 +364,21 @@ export function createConversationController(session, {
     drafts.set(selectedId, structuredClone(value)); return session.saveDraft?.(selectedId, value);
   };
   const history = sessionState.history;
+  // A tab without the history cannot save a draft; it carries what was typed across the reload that gives it the history.
+  if (carry && history?.mode !== 'refused') {
+    const kept = carry.take();
+    if (kept?.text && !draftText.includes(kept.text)) {
+      draftText = draftText.trim() ? `${draftText}\n\n${kept.text}` : kept.text;
+      Promise.resolve(saveDraft()).catch(() => {});
+    }
+  }
   const refusal = history?.mode === 'refused' && historyHandover ? history.reason : null;
+  const unsubscribeReload = refusal && carry ? historyHandover.onBeforeReload?.(() => { if (draftText.trim()) carry.keep({ text: draftText }); }) : null;
+  // The handover notice says where the history is and offers the switch, so the refusal is not repeated as an error.
+  const unrefused = text => (refusal && text.includes(refusal) ? '' : text);
   const error = cause => {
     const text = String(cause?.message || cause || '');
-    errorText = refusal && text.includes(refusal) ? '' : text;
+    errorText = unrefused(text);
     notify();
   };
   const act = operation => Promise.resolve().then(operation).catch(error);
@@ -779,7 +790,7 @@ export function createConversationController(session, {
       executionSettingsReset: thread?.executionSettingsReset === true,
       startingPrompt: startingHidden || !startingPrompt ? null
         : { text: startingPrompt, texts: startingPrompts, inert: !!(draftText.trim() || files.length) },
-      error: errorText || state.storageError || '',
+      error: errorText || unrefused(state.storageError || ''),
       answerLimit
     };
     const messageRows = transcript.update(thread, { usable: usable && !thread?.closed, busy, state, getSources: session.getDocumentSources });
@@ -787,7 +798,7 @@ export function createConversationController(session, {
       selectedId: state.selectedId, threadClosed: !!thread?.closed, busy, hasMessages: !!thread?.messages.length,
       composer,
       sheet: sheet.open ? projectSheet(state, finding) : { open: false },
-      privacy: privacyChoice.project(state),
+      privacy: privacyChoice.project(state, disclosure),
       rename: threadList.renameView(),
       download: downloads.view(),
       remotePermission: remotePermissionView(thread),
@@ -1241,7 +1252,7 @@ export function createConversationController(session, {
       disposed = true;
       clearTimeout(retryDeadline);
       fitRequest?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
-      unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); listeners.clear();
+      unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); listeners.clear();
     }
   };
   return api;

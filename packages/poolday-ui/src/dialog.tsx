@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { IconButton } from './buttons.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
@@ -111,11 +111,39 @@ function revealInBody(dialog: HTMLDialogElement, control: HTMLElement) {
   else if (box.top < area.top) body.scrollTop -= area.top - box.top;
 }
 
+/**
+ * The part of the page a dialog can use: the visual viewport's height, and how far its bottom edge is above the
+ * layout viewport's (a phone keyboard or browser bar). A pinch-zoomed page is left alone: zooming must not shrink it.
+ */
+function useVisibleArea(open: boolean): { readonly height: number; readonly below: number } | null {
+  const [area, setArea] = useState<{ readonly height: number; readonly below: number } | null>(null);
+  useEffect(() => {
+    const viewport = open ? window.visualViewport : null;
+    if (!viewport) return undefined;
+    const measure = () => {
+      if (viewport.scale > 1.01) return;
+      const height = Math.round(viewport.height);
+      const below = Math.max(0, Math.round(window.innerHeight - viewport.offsetTop - viewport.height));
+      setArea((current) => (current?.height === height && current.below === below ? current : { height, below }));
+    };
+    measure();
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, [open]);
+  return open && area?.height ? area : null;
+}
+
 function ModalShell({ open, ...props }: ShellParts & { readonly open: boolean }) {
   const { onClose, data } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
+  const area = useVisibleArea(open);
+  const style = { '--pool-param-visible-height': area ? `${area.height}px` : undefined, '--pool-param-visible-below': area ? `${area.below}px` : undefined } as CSSProperties;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -160,7 +188,7 @@ function ModalShell({ open, ...props }: ShellParts & { readonly open: boolean })
   }, []);
 
   return (
-    <dialog ref={ref} className={shellClass(props, false)} aria-labelledby={titleId} {...dataProps(data)}>
+    <dialog ref={ref} className={shellClass(props, false)} style={style} aria-labelledby={titleId} {...dataProps(data)}>
       {/* A closed dialog renders nothing inside, so its controls are not in the page while it is closed. */}
       {open ? (
         <ShellContent {...props} titleId={titleId}>

@@ -15,7 +15,8 @@ const requirementsOf = policy => { try { return executionRequirementsFor(policy)
 const stageCount = model => new Set(model?.partition?.route?.stages?.map(stage => stage.participantId)
   ?? [model?.partition?.participantA, model?.partition?.participantB].filter(Boolean)).size;
 const option = ({ value, title, status, disabled }) => ({ value, title, status, disabled });
-const CLOSED = Object.freeze({ open: false, protection: null, route: null, ownDevices: false, editable: true, error: '' });
+const CLOSED = Object.freeze({ open: false, protection: null, route: null, ownDevices: false, editable: true, error: '', opened: null });
+const stagedKey = ({ protection, route, ownDevices }) => JSON.stringify([protection, route, ownDevices]);
 
 /**
  * `presetContext(state)` names the paired desktop, the conversation's model and its execution location;
@@ -27,16 +28,22 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
   blocked, beforeOpen, setDraftLocation }) {
   let dialog = CLOSED, applying = false, editingThread;
   return {
-    /** The dialog's rows, lines and notes for what is staged (privacy-controls.js showPrivacyChoices, without markup). */
-    project(state) {
+    /**
+     * The dialog's rows, lines and notes for what is staged (privacy-controls.js showPrivacyChoices, without markup).
+     * `current` is the composer's own sentence for the next message: the answer until a choice is staged.
+     */
+    project(state, current = '') {
       const context = presetContext(state), { editable } = dialog;
       const protection = dialog.protection ?? 'plaintext', route = dialog.route ?? 'auto';
       const own = ownDevicesChoice({ desktop: context.desktop?.label ?? null, route, editable, checked: dialog.ownDevices });
       const split = protection === 'plaintext' && (route === 'split' || route === 'split-local-edges');
       const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
       const desktop = route === 'local' ? null : context.desktop?.label ?? null;
+      const changed = dialog.opened !== null && stagedKey(dialog) !== dialog.opened;
+      const answer = !changed && current ? current : own.checked ? own.status
+        : promptDisclosure({ site: 'composer', local: route === 'local', stages: route !== 'local' && !!context.model?.partition, pool: !!context.model?.fleet });
       return {
-        open: dialog.open, editable, error: dialog.error, applying,
+        open: dialog.open, editable, error: dialog.error, applying, answer,
         protection: dialog.protection, route: dialog.route, ownDevices: own.checked,
         protections: protectionChoices({ editable, value: protection }).map(option),
         routes: routeChoices({ model: context.model, canRunHere: true, editable, value: route }).map(option),
@@ -61,7 +68,8 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
       try { requirements = executionRequirementsFor(validateExecutionPolicy(policy)); preset = presetForPolicy(policy, ownDevicesOf(context)); } catch { /* read-only below */ }
       const route = requirements ? conversationRoute(policy, context) : null;
       const editable = preset === 'standard' || preset === 'own-devices';
-      dialog = { open: true, protection: requirements?.protection ?? null, route, ownDevices: route !== 'local' && preset === 'own-devices', editable,
+      const staged = { protection: requirements?.protection ?? null, route, ownDevices: route !== 'local' && preset === 'own-devices' };
+      dialog = { open: true, ...staged, opened: stagedKey(staged), editable,
         error: editable ? '' : 'This conversation has requirements these choices cannot express. It is read-only here.' };
       notify();
     },

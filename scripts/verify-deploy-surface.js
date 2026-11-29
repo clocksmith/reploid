@@ -223,12 +223,13 @@ const checkRouteLayout = async () => {
               const navigation = page.locator(`${frameSelector(route)} > nav`);
               const menu = navigation.locator('[data-workspace-menu]');
               await expect(menu).toHaveAccessibleName('Menu');
-              await expect(navigation.getByRole('link')).toHaveCount(0);
+              await expect(navigation.getByRole('link')).toHaveCount(route === '/' ? 1 : 0);
               await menu.click();
               const panel = navigation.locator('[popover]:popover-open');
               for (const name of ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
-              if (route === '/') await expect(panel.locator('[data-toggle-thread-rail]')).toBeVisible();
-              else await expect(panel.locator('[data-toggle-thread-rail]')).toHaveCount(0);
+              // Threads is in the Chat header, not the menu.
+              await expect(panel.locator('[data-toggle-thread-rail]')).toHaveCount(0);
+              await expect(navigation.locator('[data-toggle-thread-rail]')).toHaveCount(route === '/' ? 1 : 0);
               await page.keyboard.press('Escape');
               await expect(panel).toHaveCount(0);
               await expect(menu).toBeFocused();

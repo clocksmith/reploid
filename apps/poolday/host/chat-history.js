@@ -105,6 +105,24 @@ export async function acquireChatHistoryOwner({ name, locks, waitMs = 2000 }) {
   return acquired ? () => release() : null;
 }
 
+/** The owner's hold on the profile's history, which an idle background tab lets go of and takes back. `release` ends it. */
+export function createHistoryHold({ name, locks, release }) {
+  let drop = release, ended = false;
+  const letGo = () => { const held = drop; drop = null; held?.(); };
+  return Object.freeze({
+    release() { ended = true; letGo(); },
+    letGo,
+    async takeBack() {
+      if (ended || drop) return !ended;
+      const next = await acquireChatHistoryOwner({ name, locks, waitMs: 0 });
+      if (!next) return false;
+      if (ended) { next(); return false; }
+      drop = next;
+      return true;
+    }
+  });
+}
+
 /** History of a tab that does not own the profile: it reports the refusal as
  * its storage error and never reads or writes the owner's records. */
 export function refusedChatHistory({ meshId, participantId, reason }) {

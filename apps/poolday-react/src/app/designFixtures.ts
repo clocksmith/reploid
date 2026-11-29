@@ -82,6 +82,7 @@ export const privacyFixed: PrivacyView = {
   editable: false,
   error: 'This conversation has requirements these choices cannot express. It is read-only here.',
   applying: false,
+  answer: 'The answering computer can read your prompt.',
   protection: 'plaintext',
   route: 'auto',
   ownDevices: false,

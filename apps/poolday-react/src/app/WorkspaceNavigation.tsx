@@ -23,12 +23,12 @@ export function WorkspaceNavigation({ phone, current, threads = false, hrefOf, p
   return (
     <WorkspaceBar label={t.destinations} compactLabel={phone ? t.menu : undefined}
       data={current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true }}
+      action={phone && current === 'chat' ? (
+        <BarButton icon="threads" {...destination('threads')} controls="workspace-threads" current={threads}
+          data={{ 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true }} />
+      ) : undefined}
       lead={<>
         <BarButton icon="chat" {...destination('chat')} data={{ 'data-workspace-view': 'chat', 'data-pool-route-link': current ? undefined : '/' }} />
-        {phone && current === 'chat' && (
-          <BarButton icon="threads" {...destination('threads')} controls="workspace-threads" current={threads}
-            data={{ 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true }} />
-        )}
         <BarButton icon="peers" {...destination('computers')}
           data={{ 'data-workspace-view': 'computers', 'data-inspector-section': current ? 'participants' : undefined,
             'data-open-network': current ? undefined : true }} />

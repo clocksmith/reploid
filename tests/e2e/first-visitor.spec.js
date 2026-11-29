@@ -20,12 +20,13 @@ async function chooseComputer(page, choice) {
   await expect(page.locator('[data-model-picker]')).toBeHidden();
 }
 
-// "Who can read it" is the composer's privacy chip; Standard with "Let it choose" keeps automatic placement.
+// "Who can read it" is the composer's privacy chip; "Let it choose", under Advanced, keeps automatic placement.
 async function allowOpenNetwork(page) {
   await page.locator('[data-composer-field] [data-open-privacy]').click();
   await expect(page.locator('[data-model-picker]')).toBeHidden();
   const policy = page.locator('[data-privacy-dialog]');
   await expect(policy).toBeVisible();
+  await policy.locator('[data-privacy-detail] > summary').click();
   await policy.locator('[data-privacy-route][value=auto]').check();
   await policy.locator('[data-privacy-apply]').click();
   await expect(policy).toBeHidden();

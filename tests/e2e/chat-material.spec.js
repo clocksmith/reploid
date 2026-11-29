@@ -122,41 +122,25 @@ async function installConversation(page, theme, { network = true } = {}) {
 
 const animation = (locator, pseudo = '::after') => locator.evaluate((node, pseudo) => getComputedStyle(node, pseudo).animationName, pseudo);
 
-test('mobile bottom navigation preserves chat width and composer clearance', async ({ page }, info) => {
+test('phone chat gives the composer the bottom edge and keeps Menu and Threads above it', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   await installConversation(page, 'light');
   await page.evaluate(() => { window.setVisualState('completed'); window.setVisualThreads(20); });
-  const rail = page.locator('[data-thread-sidebar]');
-  const composer = page.locator('[data-composer-area]');
   for (const height of [844, 460]) {
     await page.setViewportSize({ width: 390, height });
-    await expect.poll(async () => { const bar = await rail.boundingBox(); return bar.y + bar.height; }).toBeLessThanOrEqual(height);
-    await expect.poll(async () => (await composer.boundingBox()).y + (await composer.boundingBox()).height)
-      .toBeLessThan((await rail.boundingBox()).y);
-    const area = await page.locator('[data-conversation-area]').boundingBox();
-    expect(area.width).toBeGreaterThan(350);
-    const bar = await rail.boundingBox();
-    expect(bar.y + bar.height).toBeLessThanOrEqual(height);
-    expect(bar.height).toBeLessThan(80);
+    await expect.poll(async () => { const box = await page.locator('[data-composer-area]').boundingBox(); return height - (box.y + box.height); }).toBeLessThanOrEqual(16);
+    const header = await page.locator('[data-thread-sidebar]').boundingBox();
+    expect(header.y + header.height).toBeLessThanOrEqual((await page.locator('[data-conversation-area]').boundingBox()).y + 1);
+    expect((await page.locator('[data-conversation-area]').boundingBox()).width).toBeGreaterThan(350);
     await navigateWorkspace(page, 'threads');
-    await expect(page.locator('[data-thread-panel]')).toBeVisible();
-    expect((await rail.boundingBox()).y).toBeGreaterThanOrEqual(0);
     const threads = page.locator('[data-threads-dialog] .pool-drawer-body');
     expect(await threads.evaluate(e => e.scrollHeight > e.clientHeight)).toBe(true);
     await page.locator('[data-thread-item-id]').nth(1).click();
     await expect(page.locator('[data-thread-panel]')).toBeHidden();
-    await navigateWorkspace(page, 'settings');
-    await expect(page.locator('[data-contextual-inspector]:visible')).toBeVisible();
-    await page.locator('[data-close-inspector]:visible').click();
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: info.outputPath('mobile-bottom-navigation.png') });
-  // On a desktop the same controls form one slim top bar.
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  expect((await rail.boundingBox()).height).toBeLessThan(80);
-  expect((await rail.boundingBox()).width).toBeGreaterThan(900);
+  await page.screenshot({ path: info.outputPath('phone-chat.png') });
 });
 
 test('compact chat keeps attempt status reachable and composer visible', async ({ page, baseURL }, info) => {
@@ -1058,16 +1042,16 @@ test('model preview and inference privacy commit independently', async ({ page }
   await expect(picker).toBeHidden();
   await page.locator('[data-composer-field] [data-open-privacy]').click();
   const privacy = page.locator('[data-privacy-dialog]');
-  // Four protections with their lines; those this browser cannot run are disabled with their reasons.
-  await expect(privacy.locator('[data-privacy-protection][value=plaintext]')).toBeChecked();
-  await expect(privacy.locator('[data-protection-status=plaintext]')).toHaveText('Computers that process your request can read the data they receive.');
-  await expect(privacy.locator('[data-privacy-protection][value=attested]')).toBeDisabled();
-  await expect(privacy.locator('[data-protection-status=attested]')).toContainText('Unavailable');
+  // The answer comes first; a protection with no alternative is not a choice.
+  await expect(privacy.locator('[data-privacy-answer]')).toHaveText('Nothing leaves this device.');
+  await expect(privacy.locator('[data-privacy-protection]')).toHaveCount(0);
+  await privacy.locator('[data-privacy-detail] > summary').click();
   // Where it runs: a local conversation runs on this device; "Only your devices" is a separate participants choice.
   await expect(privacy.locator('[data-privacy-route][value=local]')).toBeChecked();
   await expect(privacy.locator('[data-privacy-own-devices]')).toBeDisabled();
-  await expect(privacy.locator('[data-preset-note=standard]')).toContainText('model identity, timing and message sizes');
+  await expect(privacy.locator('[data-preset-note=own-devices]')).toContainText('Nothing leaves this device');
   await privacy.locator('[data-privacy-route][value=auto]').check();
+  await expect(privacy.locator('[data-preset-note=standard]')).toContainText('model identity, timing and message sizes');
   await privacy.screenshot({ path: info.outputPath('privacy-picker.png') });
   await privacy.locator('[data-privacy-cancel]').click();
   await expect(picker).toBeHidden();

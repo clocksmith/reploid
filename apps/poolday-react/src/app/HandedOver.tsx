@@ -12,9 +12,9 @@ export function HistoryHandoverNotice({ handover }: { readonly handover: Handove
   return (
     <Notice
       data={{ 'data-history-handover': true }}
-      action={away ? <Button variant="primary" label={t.take} onPress={state.state === 'waiting' ? undefined : handover.request} data={{ 'data-history-handover-take': true }} /> : undefined}
+      action={away ? <Button variant="primary" label={t.take} pending={state.state === 'waiting'} onPress={state.state === 'waiting' ? undefined : handover.request} data={{ 'data-history-handover-take': true }} /> : undefined}
     >
-      {away ? (state.failed ? t.failed : state.state === 'moved' ? t.moved : t.elsewhere) : null}
+      {away ? (state.state === 'waiting' ? t.waiting : state.failed ? t.failed : state.state === 'moved' ? t.moved : t.elsewhere) : null}
     </Notice>
   );
 }

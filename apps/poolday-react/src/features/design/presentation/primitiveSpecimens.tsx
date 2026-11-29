@@ -31,6 +31,7 @@ import {
   RangeField,
   Frame,
   Grow,
+  Swap,
   Icon,
   IconButton,
   InputGroup,
@@ -629,6 +630,9 @@ const SPECIMENS: Record<string, () => ReactNode> = {
         </Stack>
       </DetailSheet>
     </List>
+  ),
+  Swap: () => (
+    <Swap<'short' | 'long'> shown="short" options={{ short: <Text variant="small">Short</Text>, long: <Text variant="small">A longer alternative that decides how much room both take.</Text> }} />
   ),
   Page: () => (
     <Page title="Settings">

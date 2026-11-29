@@ -1,104 +1,78 @@
-import { ApprovalDialog, Button, Dialog, Disclosure, Field, MultiChoice, Section, SingleChoice, Stack, Text, Toggle } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Dialog, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 
 /**
- * "Who can read it?": shows the working route and participant choices up front with concise labels,
- * and folds unavailable/research-gated options and extended notes into disclosures so the dialog
- * stays scannable. Nothing changes until Apply.
+ * "Who can read it?": the answer for the next message, the one audience choice, and everything about where it runs
+ * and what else can be seen behind Advanced. A choice with no alternative is not shown. Nothing changes until Apply.
  */
 export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { readonly privacy: PrivacyView; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
-  const availableProtections = privacy.protections.filter((option) => !option.disabled || option.value === privacy.protection);
-  const unavailableProtections = privacy.protections.filter((option) => option.disabled && option.value !== privacy.protection);
-  const availableRoutes = privacy.routes.filter((option) => !option.disabled || option.value === privacy.route);
-  const unavailableRoutes = privacy.routes.filter((option) => option.disabled && option.value !== privacy.route);
-  const unavailableCount = unavailableProtections.length + unavailableRoutes.length;
-
+  const local = privacy.route === 'local';
+  const protections = privacy.protections.filter((option) => !option.disabled || option.value === privacy.protection);
   return (
-    <Dialog
+    <ApprovalDialog
       title={t.privacy.title}
       open={privacy.open}
       presentation={presentation}
-      onClose={commands.closePrivacy}
+      onCancel={commands.closePrivacy}
       closeLabel={t.close}
+      cancelLabel={t.cancel}
+      confirmLabel={t.privacy.apply}
+      confirmPending={privacy.applying}
+      onConfirm={privacy.editable && !privacy.applying ? commands.applyPrivacy : undefined}
+      cancelData={{ 'data-privacy-cancel': true }}
+      confirmData={{ 'data-privacy-apply': true }}
       data={{ 'data-privacy-dialog': true }}
-      footerStatus={privacy.error ? <Text as="span" variant="small" data={{ 'data-privacy-error': true }}>{privacy.error}</Text> : undefined}
-      footer={
-        <>
-          <Button variant="quiet" label={t.cancel} onPress={commands.closePrivacy} data={{ 'data-privacy-cancel': true }} />
-          <Button
-            variant="primary"
-            label={t.privacy.apply}
-            pending={privacy.applying}
-            onPress={privacy.editable && !privacy.applying ? commands.applyPrivacy : undefined}
-            data={{ 'data-privacy-apply': true }}
-          />
-        </>
-      }
+      status={privacy.error ? <Text as="span" variant="small" data={{ 'data-privacy-error': true }}>{privacy.error}</Text> : undefined}
     >
       <Stack gap="md">
-        <SingleChoice
-          label={t.privacy.route}
-          value={privacy.route}
-          onChange={(value) => commands.pickRoute(value)}
-          options={availableRoutes.map((option) => ({ ...option, inputData: { 'data-privacy-route': true }, statusData: { 'data-route-status': option.value } }))}
-          data={{ 'data-privacy-controls': true, 'data-route-choices': true }}
+        <Text data={{ 'data-privacy-answer': true }}>{privacy.answer}</Text>
+        <Toggle
+          title={privacy.ownDevicesOption.title}
+          status={local ? privacy.routes.find((option) => option.value === 'local')?.status : privacy.ownDevicesOption.status}
+          checked={local || privacy.ownDevices}
+          disabled={privacy.ownDevicesOption.disabled}
+          onChange={commands.setOwnDevices}
+          controlData={{ 'data-privacy-own-devices': true }}
+          data={{ 'data-participant-choices': true }}
         />
-        <Section title={t.privacy.participants}>
-          <Toggle
-            title={privacy.ownDevicesOption.title}
-            status={privacy.ownDevicesOption.status}
-            checked={privacy.ownDevices}
-            disabled={privacy.ownDevicesOption.disabled}
-            onChange={commands.setOwnDevices}
-            controlData={{ 'data-privacy-own-devices': true }}
-            data={{ 'data-participant-choices': true }}
-          />
-        </Section>
-        <SingleChoice
-          label={t.privacy.protection}
-          value={privacy.protection}
-          onChange={(value) => commands.pickProtection(value)}
-          options={availableProtections.map((option) => ({
-            ...option,
-            inputData: { 'data-privacy-protection': true },
-            statusData: { 'data-protection-status': option.value },
-          }))}
-          data={{ 'data-privacy-controls': true, 'data-protection-choices': true }}
-        />
-        {privacy.splitNote !== '' && (
-          <Text variant="caption" muted data={{ 'data-split-note': true }}>
-            {privacy.splitNote}
-          </Text>
-        )}
-        <Text variant="caption" muted>
-          {t.privacy.newOnly}
-        </Text>
-        {unavailableCount > 0 && (
-          <Disclosure quiet summary="Unavailable options" status={String(unavailableCount)} data={{ 'data-privacy-unavailable': true }}>
-            <Stack gap="xs">
-              {unavailableProtections.map((option) => (
-                <Text key={option.value} variant="caption" muted data={{ 'data-protection-status': option.value }}>
-                  {`${option.title} — ${option.status}`}
-                </Text>
-              ))}
-              {unavailableRoutes.map((option) => (
-                <Text key={option.value} variant="caption" muted data={{ 'data-route-status': option.value }}>
-                  {`${option.title} — ${option.status}`}
-                </Text>
-              ))}
-            </Stack>
-          </Disclosure>
-        )}
-        <Disclosure quiet summary={t.privacy.whatElse} data={{ 'data-privacy-detail': true }}>
-          {(['standard', 'own-devices'] as const).map((name) => (
-            <Text key={name} variant="small" muted hidden={name !== privacy.preset} data={{ 'data-preset-note': name }}>
-              {privacy.notes[name]}
+        <Disclosure quiet summary={t.privacy.advanced} data={{ 'data-privacy-detail': true }}>
+          <Stack gap="md">
+            <SingleChoice
+              label={t.privacy.route}
+              value={privacy.route}
+              onChange={(value) => commands.pickRoute(value)}
+              options={privacy.routes.map((option) => ({ ...option, inputData: { 'data-privacy-route': true }, statusData: { 'data-route-status': option.value } }))}
+              data={{ 'data-privacy-controls': true, 'data-route-choices': true }}
+            />
+            {protections.length > 1 && (
+              <SingleChoice
+                label={t.privacy.protection}
+                value={privacy.protection}
+                onChange={(value) => commands.pickProtection(value)}
+                options={protections.map((option) => ({ ...option, inputData: { 'data-privacy-protection': true }, statusData: { 'data-protection-status': option.value } }))}
+                data={{ 'data-privacy-controls': true, 'data-protection-choices': true }}
+              />
+            )}
+            {privacy.splitNote !== '' && (
+              <Text variant="small" muted data={{ 'data-split-note': true }}>
+                {privacy.splitNote}
+              </Text>
+            )}
+            <Swap
+              shown={privacy.preset}
+              options={{
+                standard: <Text variant="small" muted data={{ 'data-preset-note': 'standard' }}>{privacy.notes.standard}</Text>,
+                'own-devices': <Text variant="small" muted data={{ 'data-preset-note': 'own-devices' }}>{privacy.notes['own-devices']}</Text>,
+              }}
+            />
+            <Text variant="small" muted>
+              {t.privacy.newOnly}
             </Text>
-          ))}
+          </Stack>
         </Disclosure>
       </Stack>
-    </Dialog>
+    </ApprovalDialog>
   );
 }
 

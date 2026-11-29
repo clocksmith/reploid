@@ -137,19 +137,16 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       expect(floating).toBe(0);
     });
 
-    test('"Who can read it" keeps its box while routes are compared, and says why each unavailable protection is unavailable', async ({ page, baseURL }) => {
+    test('"Who can read it" keeps its box while routes are compared, and shows no protection choice without an alternative', async ({ page, baseURL }) => {
       await open(page, baseURL);
       await page.locator('[data-composer-field] [data-open-privacy]').click();
       const dialog = page.locator('[data-privacy-dialog]');
       await expect(dialog).toBeVisible();
-      // The exposure statement waits collapsed; opened, it keeps one height whichever preset is chosen.
+      // Routing and what else can be seen wait collapsed; opened, the sheet keeps one height whichever route is chosen.
       await expect(dialog.locator('[data-privacy-detail]')).not.toHaveAttribute('open', '');
       await dialog.locator('[data-privacy-detail] > summary').click();
       await watchBox(dialog);
-      for (const protection of ['secret-sharing', 'homomorphic', 'attested']) {
-        await expect(dialog.locator(`[data-protection-status=${protection}]`)).toHaveText(/\. Unavailable: \S/);
-        await expect(dialog.locator(`[data-privacy-protection][value=${protection}]`)).toBeDisabled();
-      }
+      await expect(dialog.locator('[data-privacy-protection]')).toHaveCount(0);
       // Let it choose names what the approved computers see; This device names what stays here.
       for (const [route, note] of [['auto', 'standard'], ['local', 'own-devices'], ['auto', 'standard']]) {
         await dialog.locator(`[data-privacy-route][value=${route}]`).check();
@@ -183,19 +180,20 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     });
 
     test('confirmation dialogs keep their box when an error appears', async ({ page, baseURL }) => {
-      // Every dialog shares one shell whose footer reserves the line an error takes. A real refusal shows it: a
-      // protection this browser cannot run is refused on Apply, and nothing moves.
+      // Every dialog shares one shell whose footer reserves the line an error takes. Text in that
+      // line moves nothing.
       await open(page, baseURL);
       await page.locator('[data-composer-field] [data-open-privacy]').click();
       const dialog = page.locator('[data-privacy-dialog]');
       await expect(dialog).toBeVisible();
       await dialog.evaluate(node => {
-        const input = node.querySelector('[data-privacy-protection][value=homomorphic]');
-        input.disabled = false; input.click();
+        node.querySelector('[data-privacy-detail] > summary').click();
+        const input = node.querySelector('[data-privacy-route][value=auto]');
+        input.click();
       });
+      await page.waitForTimeout(200);
       await watchBox(dialog);
-      await dialog.locator('[data-privacy-apply]').click();
-      await expect(dialog.locator('[data-privacy-error]')).toContainText('unavailable here');
+      await dialog.locator('.pool-dialog-footer > .pool-status-line').evaluate(node => { node.textContent = 'An error.'; });
       await page.waitForTimeout(200);
       expect(await boxChange(page)).toBe(0);
       await dialog.locator('[data-dialog-close]').click();

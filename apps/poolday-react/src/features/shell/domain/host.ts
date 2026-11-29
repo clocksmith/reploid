@@ -6,7 +6,7 @@
 export type HostHandle = { readonly host: object; readonly earning: Promise<unknown> };
 
 /** Where conversation history is held, when another tab of this browser holds it. */
-export type HandoverState = { readonly state: 'owner' | 'elsewhere' | 'moving' | 'moved' | 'waiting'; readonly failed: boolean };
+export type HandoverState = { readonly state: 'owner' | 'elsewhere' | 'moving' | 'moved' | 'waiting' | 'suspended'; readonly failed: boolean };
 
 export type HandoverPort = {
   readonly getState: () => HandoverState | null;

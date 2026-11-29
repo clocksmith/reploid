@@ -327,11 +327,17 @@ export function createChatSession({
   // The held Send and the selection it was pressed under (send-intents.js): host state beside thread selection; the
   // conversation controller renders it and asks it right before dispatch.
   const sendIntents = createSendIntentStore({ now, id });
+  let historyHeld = true;
   const allowances = workspace.getState().limits;
   const drafts = createChatDrafts({ storage: canonicalHistory ? { getItem: () => canonicalHistory.drafts } : storage,
     persist: canonicalHistory ? raw => canonicalHistory.saveDrafts(raw) : null, key: `${STORAGE_KEY}:drafts`, maxThreads: allowances.maxThreads,
     // Only the owning tab journals drafts; a refused tab never writes the owner's records.
-    journal: canonicalHistory && historyState.mode === 'transactional' ? storage : null,
+    // A tab that let go of history stops journaling too: its drafts may be older than the tab that has history now.
+    journal: canonicalHistory && historyState.mode === 'transactional' && storage ? {
+      getItem: key => storage.getItem(key),
+      setItem: (key, value) => { if (historyHeld) storage.setItem(key, value); },
+      removeItem: key => { if (historyHeld) storage.removeItem(key); }
+    } : null,
     maxCharacters: allowances.maxMessageCharacters, maxFiles: profile.files.maxInputs,
     maxFileBytes: profile.files.maxFileBytes, maxInputBytes: profile.files.maxInputBytes });
 
@@ -607,6 +613,10 @@ export function createChatSession({
     sendIntents,
     getDraft: drafts.get,
     saveDraft(threadId, value) { assertOpen(); return drafts.save(threadId, value); },
+    /** Whether this tab holds the profile's history lock; without it, drafts are not journaled. */
+    setHistoryHeld(held) { historyHeld = held === true; },
+    /** Resolves once this session is still the store's writer; rejects when another tab has opened the history. */
+    async confirmHistoryWriter() { assertOpen(); await canonicalHistory?.assertCurrentWriter(); },
     getDocumentSources: comparisonSources,
     exportConversation(threadId) {
       assertOpen();

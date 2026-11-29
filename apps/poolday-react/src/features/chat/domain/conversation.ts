@@ -121,6 +121,8 @@ export type PrivacyView = {
   readonly open: boolean;
   readonly editable: boolean;
   readonly error: string;
+  /** Who can read the next message under the choice shown. */
+  readonly answer: string;
   readonly applying: boolean;
   readonly protection: Protection | null;
   readonly route: PrivacyRoute | null;

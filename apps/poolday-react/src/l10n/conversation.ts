@@ -49,10 +49,9 @@ export const conversation = {
     title: 'Who can read it?',
     protection: 'How your data is processed',
     route: 'Where it runs',
-    participants: 'Who may run it',
+    advanced: 'Advanced',
     open: 'Who can read it',
     newOnly: 'Applies to new messages only.',
-    whatElse: 'What else can be seen',
     apply: 'Apply',
   },
   download: {

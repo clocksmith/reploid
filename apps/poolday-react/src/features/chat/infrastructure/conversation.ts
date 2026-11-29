@@ -15,6 +15,29 @@ function safeStorage(): Storage | null {
   }
 }
 
+// Session storage belongs to this tab alone and survives its reload.
+const CARRY_KEY = 'reploid.history-handover.draft.v1';
+const carry = {
+  keep(draft: { readonly text: string }) {
+    try {
+      window.sessionStorage.setItem(CARRY_KEY, JSON.stringify(draft));
+    } catch {
+      /* Without session storage the reload keeps no draft, as before. */
+    }
+  },
+  take(): { readonly text: string } | null {
+    try {
+      const raw = window.sessionStorage.getItem(CARRY_KEY);
+      window.sessionStorage.removeItem(CARRY_KEY);
+      const value: unknown = raw ? JSON.parse(raw) : null;
+      const text = value && typeof value === 'object' ? (value as { text?: unknown }).text : null;
+      return typeof text === 'string' ? { text } : null;
+    } catch {
+      return null;
+    }
+  },
+};
+
 // What the person has staged in the conversation belongs to the product, not to one mount of its screens: a
 // remount (React StrictMode mounts twice in development) gets the same state, so an invite link the first mount
 // read from the address bar, and removed from it, is not lost to the second.
@@ -34,6 +57,7 @@ export function createConversation(product: { readonly host: object }, viewState
     webSearch: host.webSearch ?? null,
     search: host.search ?? null,
     historyHandover: host.historyHandover ?? null,
+    carry,
     href: () => window.location.href,
     // An invite token leaves the address bar once read, so a reload or a shared tab cannot reuse it.
     forgetInvite: () => window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search),

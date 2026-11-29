@@ -16,7 +16,7 @@ import { createServerSearch } from './server-search.js';
 import { HOSTED_API_ORIGIN } from '../../../shared/config/hosted-api.js';
 import { getPoolAuthToken } from '../../../shared/pool/identity.js';
 import { createDeviceSearch } from './device-search.js';
-import { acquireChatHistoryOwner, refusedChatHistory } from './chat-history.js';
+import { acquireChatHistoryOwner, createHistoryHold, refusedChatHistory } from './chat-history.js';
 import { createHistoryHandover } from './history-handover.js';
 import { metadataDigest } from '../config/doppler-metadata-contract.js';
 import orderedPolicy from '../config/ordered-participation.json' with { type: 'json' };
@@ -36,12 +36,19 @@ import { createCoalescedRefresh } from './coalesced-refresh.js';
 const HISTORY_OWNED_ELSEWHERE = 'Another tab owns this conversation history';
 // Shortest spacing between swarm-driven chat refreshes.
 const NETWORK_REFRESH_MS = 100;
+/** Nothing here is answering, held to send, comparing, downloading or serving, so a background tab can let history go. */
+const historyIdle = chat => {
+  const state = chat.getState(), contribution = state.network?.contribution;
+  return !state.runningIds?.length && !state.comparisonPhase && !state.storageError && !chat.sendIntents?.state().intent
+    && state.acquisition?.phase !== 'downloading' && !state.network?.stopping
+    && !['loading', 'executing'].includes(contribution?.phase);
+};
 const ordinaryReason = cause => `History stays ordinary: ${cause}; ordered answers are not published to requester-owned storage.`;
 
 /** Requester-owned history for ordered sessions. Ordered publication needs only
  * Doppler's metadataDigest; without it, or without Web Locks to keep one history
  * owner per browser profile, history stays ordinary and says so in state. */
-async function openOrderedRequesterChat({ chatOptions, requesterIdentity, ports }) {
+async function openOrderedRequesterChat({ chatOptions, requesterIdentity, ports, onHold = () => {} }) {
   const { loadRuntime = () => ({ metadataDigest }), locks = globalThis.navigator?.locks, openStore } = ports;
   const ordinary = reason => createChatSession({ ...chatOptions, requesterIdentity,
     history: { mode: 'ordinary', publication: null, reason: ordinaryReason(reason) } });
@@ -55,11 +62,13 @@ async function openOrderedRequesterChat({ chatOptions, requesterIdentity, ports 
   if (!release) return createChatSession({ ...chatOptions, requesterIdentity,
     canonicalHistory: refusedChatHistory({ ...LOCAL_HISTORY_IDENTITY, reason: HISTORY_OWNED_ELSEWHERE }),
     history: { mode: 'refused', publication: 'ordered', reason: HISTORY_OWNED_ELSEWHERE } });
+  const hold = createHistoryHold({ name: database, locks, release });
+  onHold(hold);
   // The existing localStorage workspace and drafts migrate once through the legacy import.
   return openCanonicalChatSession({ ...chatOptions, ...LOCAL_HISTORY_IDENTITY, requesterIdentity,
     history: { mode: 'transactional', publication: 'ordered',
       reason: 'Split answers retain verified publication records; whole-model answers retain their own request and response records.' },
-    canonical: { name: database, ...bounds, runtime, publication: 'ordered', expectedWriterEpoch: 'stored', release,
+    canonical: { name: database, ...bounds, runtime, publication: 'ordered', expectedWriterEpoch: 'stored', release: hold.release,
       ...(openStore ? { openStore } : {}) } });
 }
 
@@ -141,7 +150,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   // Canonical participants are the authenticated swarm peer (work-swarm.js refuses another). Local
   // history keeps its stable owner; ordered disclosure binds the identity the swarm's partition owner uses.
   const requesterIdentity = () => swarm.partitions.requesterIdentity();
-  if (ordered) return openOrderedRequesterChat({ chatOptions, requesterIdentity, ports: historyPorts }).then(finish).catch(failOpening);
+  let historyHold = null;
+  if (ordered) return openOrderedRequesterChat({ chatOptions, requesterIdentity, ports: historyPorts, onHold: hold => { historyHold = hold; } }).then(finish).catch(failOpening);
   return finish(createChatSession({ ...chatOptions, requesterIdentity }));
   function finish(openedChat) {
     chat = openedChat;
@@ -163,7 +173,21 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     const historyMode = chat.getState?.().history?.mode;
     const historyHandover = ordered && ['transactional', 'refused'].includes(historyMode)
       ? createHistoryHandover({ name: orderedPolicy.requesterHistory.database, owner: historyMode === 'transactional',
-        release: () => host.close(), ...(historyPorts.locks ? { locks: historyPorts.locks } : {}),
+        release: () => host.close(), isIdle: () => historyIdle(chat), ownership: historyHold && chat.confirmHistoryWriter ? {
+          // Saves started before now finish first. True when the tab kept the history after all.
+          async suspend({ stillIdle }) {
+            await chat.confirmHistoryWriter().catch(() => {});
+            if (!stillIdle()) return true;
+            chat.setHistoryHeld(false); historyHold.letGo();
+            return false;
+          },
+          async resume() {
+            if (!await historyHold.takeBack()) return false;
+            try { await chat.confirmHistoryWriter(); } catch { historyHold.letGo(); return false; }
+            chat.setHistoryHeld(true);
+            return true;
+          }
+        } : null, ...(historyPorts.locks ? { locks: historyPorts.locks } : {}),
         ...(historyPorts.Channel ? { Channel: historyPorts.Channel } : {}), ...(historyPorts.reload ? { reload: historyPorts.reload } : {}) })
       : null;
     const host = {

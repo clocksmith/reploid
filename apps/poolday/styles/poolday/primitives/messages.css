@@ -149,6 +149,9 @@
 .pool-home .pool-workspace[data-compact] .pool-conversation { gap: var(--pool-size-8); }
 /* pool-concealed keeps an element's space while it is not shown. */
 .pool-home .pool-concealed { visibility: hidden; }
+/* pool-swap holds alternatives in one place, sized for the largest. */
+.pool-home .pool-swap { display: grid; }
+.pool-home .pool-swap > * { grid-area: 1 / 1; min-inline-size: 0; }
 /* On phones an answer's measurements fold into its execution details. */
 @media (max-width: 760px) {
   .pool-home .pool-message-footer .pool-readouts { display: none; }

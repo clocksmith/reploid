@@ -33,10 +33,11 @@ export const strings = {
     } as Record<string, string>,
   },
   handover: {
-    elsewhere: 'Active in another tab.',
+    elsewhere: 'Open in another tab.',
     moved: 'Moved to another tab.',
-    failed: "The other tab didn't respond.",
-    take: 'Use this tab',
+    waiting: 'Switching to this tab…',
+    failed: "The other tab didn't respond. Close it, then try again.",
+    take: 'Use here',
   },
   design: {
     title: 'Poolday design system',

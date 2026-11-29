@@ -173,3 +173,31 @@ test('scripted Send grants no future sharing and Stop preserves the partial answ
   await page.locator('[data-composer-input]').focus();
   await expect(page.locator('[data-composer-input]')).toBeInViewport();
 });
+
+test('phone journey: open a thread, visit Settings, return to the same unsent draft and send with the keyboard open', async ({ page }) => {
+  await mount(page);
+  await send(page, 'First question'); await approve(page); await emit(page, 'First answer.');
+  await newThread(page);
+  await send(page, 'Second question'); await expect.poll(() => page.evaluate(() => window.journey.jobs.size)).toBeGreaterThan(0); await emit(page, 'Second answer.');
+  await expect(page.locator('[data-message-role=assistant]')).toContainText('Second answer.');
+  const first = await page.evaluate(() => window.journey.session.getState().threads.find(thread => thread.messages[0]?.content === 'First question').id);
+  await select(page, first);
+  await expect(page.locator('[data-message-role=assistant]')).toContainText('First answer.');
+  const input = page.locator('[data-composer-input]');
+  await input.fill('Unsent follow-up');
+  await navigateWorkspace(page, 'settings');
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await navigateWorkspace(page, 'chat');
+  await expect(input).toHaveValue('Unsent follow-up');
+  expect(await page.evaluate(() => window.journey.session.getState().selectedId)).toBe(first);
+  // The keyboard takes the lower part of the screen.
+  await input.focus();
+  await page.setViewportSize({ width: 390, height: 440 });
+  const button = page.locator('[data-composer-send]');
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.journey.jobs.size)).toBeGreaterThan(0);
+  await emit(page, 'Follow-up answer.');
+  await expect(page.locator('[data-message-role=assistant]').last()).toContainText('Follow-up answer.');
+  await expect(input).toHaveValue('');
+});
