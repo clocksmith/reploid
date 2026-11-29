@@ -22,7 +22,7 @@
     "self": 457,
     "shared": 2550
   },
-  "pendingMoves": 1,
+  "pendingMoves": 0,
   "violations": [],
   "packageMirrors": {
     "prefix": "vendor/",
@@ -3548,7 +3548,7 @@
     },
     {
       "served": "pool/enrolled-rtc-config.js",
-      "source": "shared/pool/enrolled-rtc-config.js",
+      "source": "apps/poolday/pool/enrolled-rtc-config.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
     },

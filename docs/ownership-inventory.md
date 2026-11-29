@@ -23,7 +23,7 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | shared | 2550 |
 | total | 3366 |
 
-1 files still live outside their owner's root; the Source column shows where.
+Every file lives in its owner's root.
 
 ## Package mirrors
 
@@ -624,7 +624,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/doppler-browser-observation.js` | `apps/poolday/pool/doppler-browser-observation.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/doppler-runtime.js` | `apps/poolday/pool/doppler-runtime.js` | apps/poolday | Reached only from product entries. |
 | `pool/enrolled-relay-proof.js` | `shared/pool/enrolled-relay-proof.js` | shared | Reached from native hosts and browser entries. |
-| `pool/enrolled-rtc-config.js` | `shared/pool/enrolled-rtc-config.js` | apps/poolday | Reached only from product entries. |
+| `pool/enrolled-rtc-config.js` | `apps/poolday/pool/enrolled-rtc-config.js` | apps/poolday | Reached only from product entries. |
 | `pool/evidence-admission.js` | `apps/poolday/pool/evidence-admission.js` | apps/poolday | Reached only from product entries. |
 | `pool/evidence-network.js` | `apps/poolday/pool/evidence-network.js` | apps/poolday | Reached only from product entries. |
 | `pool/evidence-normalization.js` | `apps/poolday/pool/evidence-normalization.js` | apps/poolday | Reached only from product entries. |
