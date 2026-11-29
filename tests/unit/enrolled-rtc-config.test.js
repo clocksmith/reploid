@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createEnrolledRtcConfigProvider } from '../../shared/pool/enrolled-rtc-config.js';
+import { createEnrolledRtcConfigProvider } from '../../apps/poolday/pool/enrolled-rtc-config.js';
 import { verifyEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
 import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
 

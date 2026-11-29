@@ -1,5 +1,5 @@
-import { createEnrolledRelayProof } from './enrolled-relay-proof.js';
-import { normalizeRtcConfig } from './p2p-transport.js';
+import { createEnrolledRelayProof } from '../../../shared/pool/enrolled-relay-proof.js';
+import { normalizeRtcConfig } from '../../../shared/pool/p2p-transport.js';
 
 /** Each configured transport retains only its own short-lived relay credentials. */
 export function createEnrolledRtcConfigProvider({ endpoint, getIdentity, forceRelay = false,

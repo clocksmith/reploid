@@ -12,7 +12,7 @@ import {
 } from '../../../shared/vendor/reploid/transport/index.js';
 import swarmBootstrap from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
-import { createEnrolledRtcConfigProvider } from '../../../shared/pool/enrolled-rtc-config.js';
+import { createEnrolledRtcConfigProvider } from '../pool/enrolled-rtc-config.js';
 import { createLegacyNetworkOptions } from '../../../shared/capabilities/communication/library-adapter.js';
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../../../shared/identity.js';
 import Utils from '../../../shared/core/utils.js';
