@@ -120,7 +120,7 @@ export const computers = {
   },
   device: {
     title: 'This computer',
-    contribute: 'Contribute this computer',
+    contribute: 'Activity',
     thisComputer: 'This computer',
     usage: 'Recorded output tokens',
     supplied: 'Tokens supplied',

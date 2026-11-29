@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { chooseDownloadModel, confirmFileDownload, privateRoom } from '../fixtures/current-contribution.js';
 
 /**
- * INTERIM piece-supply acceptance check for weight supply (the "Contribute this computer" weight-supply block).
+ * INTERIM piece-supply acceptance check for weight supply (the "Activity" weight-supply block).
  *
  * It is not the full-model acceptance test. Only "Download within a limit" (bounded piece acquisition) and the split
  * path fetch individual pieces from peers; a full model load fetches whole files, which a new device's pieces cannot

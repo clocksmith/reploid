@@ -52,7 +52,7 @@ export async function expectCachedSharingDefault(page) {
 }
 
 /**
- * Computers → Contribute this computer → a model (or adapter variant) → Download & share.
+ * Computers → Activity → a model (or adapter variant) → Download & share.
  * A whole model is downloaded from its catalog origin first; an adapter variant
  * prepares from verified pieces the mesh supplies. Returns the dialog's size line.
  */

@@ -51,6 +51,8 @@ const baseModels = CANONICAL_CHAT_MODELS.slice(0, 3).map((model, index) => ({
   networkAvailability: index < 2 ? 'ready' : 'busy',
 }));
 
+// One stored model by default; ?empty=1 starts with none, to review the download approval.
+const storedModels = new URL(location.href).searchParams.has('empty') ? [] : baseModels.slice(0, 1);
 const modelListeners = new Set();
 const notifyModels = () => {
   for (const listener of modelListeners) listener();
@@ -129,6 +131,40 @@ const streamReply = async (promptText, request, controls) => {
   };
 };
 
+const localService = {
+  isSupported: () => true,
+  async open({ source }) {
+    const model = baseModels.find((item) => item.id === source);
+    if (!model) throw new Error('The mock preview has no such model.');
+    return {
+      loaded: true,
+      modelId: source,
+      manifestHash: model.identity.slice(7),
+      resetGenerationState() {},
+      async *stream(messages, { signal } = {}) {
+        const last = messages?.[messages.length - 1]?.content || '';
+        const queue = [];
+        let wake = () => undefined;
+        let done = false;
+        let failure = null;
+        const run = streamReply(last, {}, { signal, onState: () => undefined, onDelta: ({ text }) => { queue.push(text); wake(); } })
+          .catch((cause) => { failure = cause; }).finally(() => { done = true; wake(); });
+        let outputText = '';
+        while (!done || queue.length) {
+          if (!queue.length) { await new Promise((resolve) => { wake = resolve; }); continue; }
+          const text = queue.shift();
+          outputText += text;
+          yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text };
+        }
+        await run;
+        if (failure) throw failure;
+        yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText };
+      },
+    };
+  },
+  async close() {},
+};
+
 const partitions = {
   getModels: () => baseModels.map((model, index) => ({
     ...model,
@@ -205,6 +241,18 @@ const swarm = {
     mockState.filesEnabled = Boolean(enabled);
     notifyModels();
   },
+  // The contribution switches act on stored models only; neither starts a download.
+  async allowCachedCompute(enabled) {
+    await delay(150);
+    mockState.computeEnabled = Boolean(enabled);
+    mockState.sharing = Boolean(enabled) && storedModels.length > 0;
+    notifyModels();
+  },
+  async allowCachedFiles(enabled) {
+    await delay(150);
+    mockState.filesEnabled = Boolean(enabled);
+    notifyModels();
+  },
   async setIntroductions(enabled) {
     await delay(150);
     mockState.introductions = Boolean(enabled);
@@ -212,30 +260,24 @@ const swarm = {
   },
 };
 
-const session = createChatSession({
-  partitions,
-  swarm,
-  storage: localStorage,
-  localRunner: {
-    isAvailable: () => true,
-    async generate(request, controls) {
-      const lastMessage = request.messages?.[request.messages.length - 1]?.content || '';
-      return streamReply(lastMessage, request, controls);
-    },
-  },
-});
+const session = createChatSession({ partitions, swarm, storage: localStorage, service: localService });
+session.setCachedModels(storedModels);
+// Nothing here may fetch a real model: a confirmed download stops with a message instead.
+const refuseDownload = async () => { throw new Error('The mock preview does not download models.'); };
 
 const rawGetState = session.getState.bind(session);
 const withMockModels = (state) => ({
   ...state,
   models: (state.models || []).map((model, index) => ({
     ...model,
-    localCached: index === 0,
     networkAvailability: index < 2 ? 'ready' : 'busy',
   })),
 });
 const mockSession = {
   ...session,
+  downloadLocalModel: refuseDownload,
+  setSharing: (enabled, ...rest) => (enabled ? refuseDownload() : session.setSharing(enabled, ...rest)),
+  setFileSharing: refuseDownload,
   getState: () => withMockModels(rawGetState()),
   subscribe: (listener) => session.subscribe((state) => listener(withMockModels(state))),
 };
@@ -249,7 +291,7 @@ mountPoolday(root, {
   },
   viewState: {
     privacy,
-    chosenModel: partitions.getModels()[0],
+    chosenModel: baseModels[0],
     executionLocation: 'local',
   },
 });

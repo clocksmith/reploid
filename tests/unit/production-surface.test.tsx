@@ -1,4 +1,4 @@
-// "Contribute this computer" and the composer's one model picker, as the React product shows them: the Computers pane
+// "Activity" and the composer's one model picker, as the React product shows them: the Computers pane
 // (apps/poolday-react/src/features/computers) over the host's decisions (host/decisions/computers.js,
 // contribution-models.js), and the conversation controller (host/decisions/conversation-controller.js).
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -29,7 +29,7 @@ function mount(session: object, onStartSharing = vi.fn()) {
   render(<PooldayRoot><ComputersPanel services={services} filter={null} onClearFilter={() => undefined} onStartSharing={onStartSharing} /></PooldayRoot>);
   return { services, onStartSharing };
 }
-const openDevice = () => userEvent.click(within(document.querySelector('[data-production-device]') as HTMLElement).getByText('Contribute this computer'));
+const openDevice = () => userEvent.click(within(document.querySelector('[data-production-device]') as HTMLElement).getByText('Activity'));
 
 it('does not confuse a ready network model with local preparation', () => {
   const view = projectProduction({ models: [model], network: {} });

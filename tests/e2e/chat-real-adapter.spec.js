@@ -9,7 +9,7 @@ import { resolveServedFile } from '../../server/browser-roots.js';
 
 // Three browser contexts in one private discovery room: C seeds the base model and
 // the catalog adapter (Settings → Storage), B contributes the adapter variant
-// (Computers → Contribute this computer) from pieces C supplies with its own
+// (Computers → Activity) from pieces C supplies with its own
 // origins blocked, and A asks the adapted and the base model in separate threads.
 const directory = process.env.DOPPLER_CHAT_MODEL_DIR;
 test('three Chrome tabs supply files, execute Doppler and receive independent adapted and base conversations', async ({ browser }, testInfo) => {

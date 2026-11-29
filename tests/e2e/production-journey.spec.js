@@ -25,7 +25,7 @@ for (const width of [1440, 390]) test(`production opens chat without prepared mo
   const pane = page.locator('[data-inspector-pane="participants"]');
   await expect(pane.locator('[data-insp-device-list]')).toHaveCount(1);
   await expect(pane.locator('[data-device-supplied]')).toBeHidden();
-  await expect(page.locator('[data-production-device] > summary')).toHaveText('Contribute this computer');
+  await expect(page.locator('[data-production-device] > summary')).toHaveText('Activity');
   await page.locator('[data-production-device] > summary').click();
   await expect(page.locator('[data-production-history]')).toBeVisible();
   await navigateWorkspace(page, 'chat');

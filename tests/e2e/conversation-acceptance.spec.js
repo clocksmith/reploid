@@ -111,7 +111,7 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await expect(page.locator('[data-message-role="assistant"]')).toContainText('Scripted answer');
   await expect(page.locator('[data-composer-stop]')).toBeHidden();
   await navigateWorkspace(page, 'computers');
-  await page.locator('[data-production-device]').getByText('Contribute this computer').click();
+  await page.locator('[data-production-device]').getByText('Activity').click();
   await expect(page.locator('[data-toggle-contribution]:visible')).toHaveAttribute('aria-checked', 'true');
 });
 

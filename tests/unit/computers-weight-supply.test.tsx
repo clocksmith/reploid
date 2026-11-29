@@ -1,4 +1,4 @@
-// The weight-supply block of "Contribute this computer" in the React Computers pane, over the session's five
+// The weight-supply block of "Activity" in the React Computers pane, over the session's five
 // weight-supply commands (apps/poolday/host/chat-session.js) and its projection (host/weight-supply-host.js getState).
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';

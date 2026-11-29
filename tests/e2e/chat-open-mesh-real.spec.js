@@ -8,7 +8,7 @@ import path from 'node:path';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 // The current contributor journey downloads a whole model from its catalog origin
-// (Computers → Contribute this computer → Download & share). The origin is served
+// (Computers → Activity → Download & share). The origin is served
 // here from exact local catalog bytes; requesters, real WebRTC, signed custody and
 // installed WebGPU are the ordinary application. Discovery uses a private room on
 // the local signaling server so no public computer can answer or see a prompt.

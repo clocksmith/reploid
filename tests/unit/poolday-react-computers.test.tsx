@@ -161,7 +161,7 @@ describe('Computers pane', () => {
   it('turns compute contribution and peer introductions on through the host', async () => {
     const fixture = fixtureHost();
     mount(fixture.host);
-    await userEvent.click(screen.getByText('Contribute this computer'));
+    await userEvent.click(screen.getByText('Activity'));
     await userEvent.click(screen.getByRole('switch', { name: 'Answer requests' }));
     expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(true);
     await userEvent.click(screen.getByRole('switch', { name: 'Help peers connect' }));
@@ -171,7 +171,7 @@ describe('Computers pane', () => {
   it('controls model files and compute for this device in one place, and pauses both at once', async () => {
     const fixture = fixtureHost({ network: { consumer: { connectionState: 'connected', peers: [] }, files: { enabled: false } } });
     mount(fixture.host);
-    await userEvent.click(screen.getByText('Contribute this computer'));
+    await userEvent.click(screen.getByText('Activity'));
     expect(screen.queryByRole('button', { name: 'Pause all' })).toBeNull();
     await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
     expect(fixture.chat.setCachedFileContribution).toHaveBeenCalledWith(true);
