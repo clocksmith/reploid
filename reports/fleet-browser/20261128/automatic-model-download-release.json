@@ -1,0 +1,42 @@
+{
+  "commit": "06c6d756018af3e787e6651c28524812d877fd19",
+  "bundleSha256": "695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f",
+  "method": "Normal page and bundled JS as served by the local Reploid host, with a real isolated public/private room broker. The opt-out case used an unscoped Off and stale named-instance On. The positive control blocked binary requests at their first browser route and downloaded zero model shards.",
+  "browser": "Google Chrome 158.0.8127.37",
+  "cases": [
+    {
+      "mode": "profile-off",
+      "servedHash": "695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f",
+      "scope": "public",
+      "joined": 1,
+      "gpu": true,
+      "reservation": null,
+      "shardRequests": 0,
+      "weightBytes": 0
+    },
+    {
+      "mode": "private-room",
+      "servedHash": "695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f",
+      "scope": "private",
+      "joined": 1,
+      "gpu": true,
+      "reservation": null,
+      "shardRequests": 0,
+      "weightBytes": 0
+    },
+    {
+      "mode": "default-on",
+      "servedHash": "695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f",
+      "scope": "public",
+      "joined": 1,
+      "gpu": true,
+      "reservation": {
+        "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+        "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+        "sizeBytes": 1155400230
+      },
+      "shardRequests": 9,
+      "weightBytes": 0
+    }
+  ]
+}

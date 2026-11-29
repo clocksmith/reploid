@@ -1,0 +1,42 @@
+{
+  "method": "Normal Poolday page and production model origin with public WebSocket discovery redirected to an isolated, empty local broker. Separate fresh and opted-out Chrome profiles. No Send and no manual download.",
+  "platform": "macOS Apple M3",
+  "browser": "Google Chrome 158.0.8127.37",
+  "model": {
+    "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+    "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d"
+  },
+  "declaredCatalogBytes": 1155400230,
+  "cache": {
+    "shards": 18,
+    "shardBytes": 1146048704,
+    "tokenizer": 9088480,
+    "manifestBytes": 213030,
+    "digest": "cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d"
+  },
+  "opfsIndependentHashes": {
+    "shards": 18,
+    "tokenizerAndManifestVerified": true,
+    "verifiedBytes": 1155350214
+  },
+  "initialShardRequests": 18,
+  "uniqueInitialShardRequests": 18,
+  "optedOut": {
+    "shardRequests": 0,
+    "reservation": null
+  },
+  "reloaded": {
+    "shardRequests": 0,
+    "cache": [
+      {
+        "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+        "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d"
+      }
+    ]
+  },
+  "excludedFromVerifiedModelBytes": {
+    "bytes": 50016,
+    "description": "The separately hosted model-piece index included in the reservation, outside the Doppler runtime model cache."
+  },
+  "source": "Pre-release working tree functional check. The complete first transfer began before the profile-global and public-scope guard bundle was rebuilt. No served JavaScript hash was captured in that run."
+}
