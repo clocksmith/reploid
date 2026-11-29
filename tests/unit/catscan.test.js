@@ -123,6 +123,21 @@ describe('CATSCAN component charters', () => {
     }
   });
 
+  it('allows charters over 250 words when structural, owner, contract, and evidence checks pass', async () => {
+    const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-catscan-long-'));
+    try {
+      await fs.writeFile(path.join(fixtureRoot, 'evidence.test.js'), 'export {}\n');
+      const longDetails = Array.from({ length: 280 }, (_, idx) => `detail${idx}`).join(' ');
+      const longCharter = validCharter({ component: 'Long Valid Root' })
+        .replace('Produce one bounded observable outcome.', `Produce one bounded observable outcome. ${longDetails}`);
+      await fs.writeFile(path.join(fixtureRoot, 'CATSCAN.md'), longCharter);
+      const { errors } = await validateCatscanRepository({ root: fixtureRoot, checkIndex: false });
+      expect(errors).toEqual([]);
+    } finally {
+      await fs.rm(fixtureRoot, { recursive: true, force: true });
+    }
+  });
+
   it.each(['file', 'directory'])('keeps a nested Git %s boundary separate from ordinary hidden components', async (gitKind) => {
     const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-catscan-boundary-'));
     try {

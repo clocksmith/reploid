@@ -185,8 +185,7 @@ export async function loadCatscans(root = PROJECT_ROOT) {
 export async function validateCatscanRepository({
   root = PROJECT_ROOT,
   indexPath = path.join(root, 'docs', 'component-index.md'),
-  checkIndex = true,
-  maxWords = MAX_CATSCAN_WORDS
+  checkIndex = true
 } = {}) {
   const errors = [];
   const charters = await loadCatscans(root);
@@ -208,9 +207,6 @@ export async function validateCatscanRepository({
 
     for (const field of REQUIRED_FIELDS) {
       if (!String(charter.fields[field] || '').trim()) errors.push(`${relative}: missing ${field} field`);
-    }
-    if (charter.words > maxWords) {
-      errors.push(`${relative}: ${charter.words} words exceeds the ${maxWords}-word charter limit`);
     }
 
     const isRoot = path.resolve(charter.filePath) === rootCatscan;
