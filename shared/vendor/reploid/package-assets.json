@@ -1874,6 +1874,26 @@
       "sha256": "059424cb0a89301b8357ee45fc1c8d901fe087a4611c968a399e10c5d07702da"
     },
     {
+      "path": "transport/capability-directory-policy.json",
+      "bytes": 495,
+      "sha256": "23bfc572890cf21a4bd614931377d1ca026aa59faf88abffd9f1c6d0a768ddbc"
+    },
+    {
+      "path": "transport/capability-directory-wire.js",
+      "bytes": 8641,
+      "sha256": "b1f8b61235390bb21678f51d7b509fab75f7725efb54e212024e389a265439a9"
+    },
+    {
+      "path": "transport/capability-directory.js",
+      "bytes": 19427,
+      "sha256": "97513e7985083783e840a59ecd9104bd8ec5f6520092a6d81d7d14f3edc3933b"
+    },
+    {
+      "path": "transport/capability-leases.js",
+      "bytes": 4663,
+      "sha256": "31a68a2f2271abd2dbd381c73c220e71ceb49d0db530b7be19a9a119c5232f9e"
+    },
+    {
       "path": "transport/circle-join.d.ts",
       "bytes": 860,
       "sha256": "ae17ff4b1655a2f7b3da7f477b7dcc6cc5f791fcb76521b02d93c2d69a6f9b29"
@@ -1920,28 +1940,28 @@
     },
     {
       "path": "transport/introduction-policy.json",
-      "bytes": 274,
-      "sha256": "f6d9da9b942fb7c5ed9fede2c36066f213f7637f9cb90bc3952880671bb8144b"
+      "bytes": 353,
+      "sha256": "9bd1ecc771f78ac21e64339c952321be4c585be269ffe9cf3f58643bd6dac79f"
     },
     {
       "path": "transport/introduction-records.js",
-      "bytes": 6229,
-      "sha256": "6a850b815a3ba441eecf175a016c72a1e1ae6ad9069aa22a372751139a436993"
+      "bytes": 6354,
+      "sha256": "938d8497491800b47a2f15f114d53c3c0c4a5ce1e35025af0c272ef6896b97a6"
     },
     {
       "path": "transport/introductions.d.ts",
-      "bytes": 3263,
-      "sha256": "367151ecf56d36855035090274906a162ab24517cacf64bb756841b3e52d169e"
+      "bytes": 5003,
+      "sha256": "85525bfac0a5b69a086c8695db3fbd82f2044e4830d9d7d828bdeacd6d48aeaa"
     },
     {
       "path": "transport/introductions.js",
-      "bytes": 12390,
-      "sha256": "78c1b1aec1bfbb3a9533dfc889acb8877acf2e9f14fa9f07fbfcee4e1b3f446a"
+      "bytes": 16953,
+      "sha256": "d6339b05481b95e007a45867ce8223f34d3d5f5e17b2ca1d547793c3fb7bcd69"
     },
     {
       "path": "transport/message-types.js",
-      "bytes": 2883,
-      "sha256": "a1131fdda993bd63d6b9cae4e5944852eb38b3f292bccb81ab69ed135ebe522a"
+      "bytes": 2992,
+      "sha256": "45c057054d90225e7745a293d9d3b9eeb70a6114a566b33b6be7827a93e306d8"
     },
     {
       "path": "transport/owner-pairing.d.ts",
@@ -1969,6 +1989,21 @@
       "sha256": "be1822b99cc7d11c8c7217d09b7f3be1c3dafd1a45f5a6bfd0d865b98fba9f8d"
     },
     {
+      "path": "transport/public-mesh-policy.json",
+      "bytes": 220,
+      "sha256": "2b0451e8a86178aebd54ba557a49981d38370715960300be1296ef54966a9623"
+    },
+    {
+      "path": "transport/public-neighbors.js",
+      "bytes": 975,
+      "sha256": "48c5ec0531fe62b7b29e2b4e4a34ffc6358f7578f46a6e6abce94410d042b5cc"
+    },
+    {
+      "path": "transport/public-peer-dials.js",
+      "bytes": 1868,
+      "sha256": "b21d6f22ca04c1c6391ee38b0d06c7b52ad38e0f5b628159710819ca3db43e10"
+    },
+    {
       "path": "transport/retry-policy.d.ts",
       "bytes": 392,
       "sha256": "2971d1532b3a1200b6cd18df559ef4ea6b8c59ea75a95b24976e43f9a8257f24"
@@ -1985,8 +2020,8 @@
     },
     {
       "path": "transport/room.js",
-      "bytes": 16031,
-      "sha256": "f7fb2d11f6373e3baf9e51fafde2626bed0c9c856c1b791dbbf9d424170babcb"
+      "bytes": 16141,
+      "sha256": "a2f34c6da56f17ecf191811cad353ebf300f9ed3443588331530c0d825c9afdc"
     },
     {
       "path": "transport/sdp-fingerprint.js",
@@ -2005,13 +2040,13 @@
     },
     {
       "path": "transport/swarm.d.ts",
-      "bytes": 3497,
-      "sha256": "4737b938878d427409b0e6e1d27a091a15d7241eb42a1536adae3dd7c9104ee4"
+      "bytes": 3737,
+      "sha256": "6f28007d88a2b59f444857ab9cb41550c74736a66b45434819c0fd26c5f4d00c"
     },
     {
       "path": "transport/swarm.js",
-      "bytes": 67475,
-      "sha256": "4c450598d2139f5ac2a763eab1da2164145246acca8bbd9eb1c876ad7fdde40a"
+      "bytes": 75598,
+      "sha256": "ebfe8c472f70f028b2676b2b03edcfbcfe918bf9158600ec1c3c8749c09ca39b"
     },
     {
       "path": "transport/tool-offer-channel.d.ts",

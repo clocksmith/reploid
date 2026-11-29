@@ -215,6 +215,9 @@ var AUTO_ROUTES = Object.freeze({
 });
 var plaintextBackends = Object.keys(EXECUTION_BACKENDS);
 
+// shared/vendor/reploid/transport/capability-directory-wire.js
+var CAPABILITY_DIRECTORY_MESSAGE = "reploid:capability-directory";
+
 // shared/vendor/reploid/transport/introductions.js
 var INTRODUCTION_CONTACT = "reploid:introduction-contact";
 var INTRODUCTION_SIGNAL = "reploid:introduction-signal";
@@ -292,6 +295,7 @@ var RTC_MESSAGE_TYPES = Object.freeze([
   ...APPLICATION_MESSAGE_TYPES,
   INTRODUCTION_CONTACT,
   INTRODUCTION_SIGNAL,
+  CAPABILITY_DIRECTORY_MESSAGE,
   OWNER_PAIRING_REQUEST,
   OWNER_PAIRING_RESULT,
   CIRCLE_JOIN_REQUEST,

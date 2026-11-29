@@ -3856,6 +3856,14 @@
       ]
     },
     {
+      "path": "self/host/work-capability-discovery.js",
+      "owner": "self",
+      "sha256": "sha256:f5fd51103383d522f9386503577104ab11928305bc9a2ed2dabe8e98c815ec6b",
+      "imports": [
+        "../vendor/reploid/cancellation.js"
+      ]
+    },
+    {
       "path": "self/host/work-evolution.js",
       "owner": "self",
       "sha256": "sha256:d79c32cae1203759c9fd4dcf31d4ec35d2607991dea757eb68696d2e3423b231",
@@ -4040,7 +4048,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:47bd9e4df71cd7279884584e25f730328cc7c86351434703f2b9920e9352f3ee",
+      "sha256": "sha256:d5e47d2f1552dbb389f1117ba3d6e3d6d34cbaa1269fb1989ed18754e11307cd",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4067,6 +4075,7 @@
         "./contributor-identity.js",
         "./decisions/model-state.js",
         "./weight-supply-host.js",
+        "./work-capability-discovery.js",
         "./work-model-files.js",
         "./work-partition-networks.js",
         "./work-partition-plan.js",
@@ -5216,13 +5225,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:264593a7138565bf6a1b2a04e29ae50cc586a27e0cdd265ca604af7801685d1e",
+      "sha256": "sha256:a0e882efb14ef9c160f023463c91aa3c1fd42aabd50c776ef7aed6a2931d4e5b",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:6bb5491d24a6985ceaffdc2bdefca30d4fc01eee6635d876a2915c58d37c3b98",
+      "sha256": "sha256:8b81c5a2a3665a71acf0f6217c6c4028cb9e882be84710d3c53041a5faf21aa9",
       "imports": []
     },
     {
@@ -19865,6 +19874,39 @@
       "imports": []
     },
     {
+      "path": "vendor/reploid/transport/capability-directory-wire.js",
+      "owner": "vendor",
+      "sha256": "sha256:b1f8b61235390bb21678f51d7b509fab75f7725efb54e212024e389a265439a9",
+      "imports": [
+        "../cancellation.js",
+        "./capability-directory-policy.json",
+        "./capability-leases.js",
+        "./introduction-records.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/transport/capability-directory.js",
+      "owner": "vendor",
+      "sha256": "sha256:97513e7985083783e840a59ecd9104bd8ec5f6520092a6d81d7d14f3edc3933b",
+      "imports": [
+        "../cancellation.js",
+        "./capability-directory-policy.json",
+        "./capability-directory-wire.js",
+        "./capability-leases.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/transport/capability-leases.js",
+      "owner": "vendor",
+      "sha256": "sha256:31a68a2f2271abd2dbd381c73c220e71ceb49d0db530b7be19a9a119c5232f9e",
+      "imports": [
+        "../contracts/identifiers.js",
+        "../hashing.js",
+        "./capability-directory-policy.json",
+        "./introduction-records.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/transport/circle-join.js",
       "owner": "vendor",
       "sha256": "sha256:592f77ec7bd993f53d6f94102825b04349d8952f096955e787f9f0a1e12eb38a",
@@ -19919,7 +19961,7 @@
     {
       "path": "vendor/reploid/transport/introduction-records.js",
       "owner": "vendor",
-      "sha256": "sha256:6a850b815a3ba441eecf175a016c72a1e1ae6ad9069aa22a372751139a436993",
+      "sha256": "sha256:938d8497491800b47a2f15f114d53c3c0c4a5ce1e35025af0c272ef6896b97a6",
       "imports": [
         "../artifacts/canonical-json.js",
         "../artifacts/identity.js"
@@ -19928,9 +19970,12 @@
     {
       "path": "vendor/reploid/transport/introductions.js",
       "owner": "vendor",
-      "sha256": "sha256:78c1b1aec1bfbb3a9533dfc889acb8877acf2e9f14fa9f07fbfcee4e1b3f446a",
+      "sha256": "sha256:d6339b05481b95e007a45867ce8223f34d3d5f5e17b2ca1d547793c3fb7bcd69",
       "imports": [
         "../config/index.js",
+        "./capability-directory-policy.json",
+        "./capability-directory-wire.js",
+        "./capability-directory.js",
         "./introduction-policy.json",
         "./introduction-records.js",
         "./sdp-fingerprint.js"
@@ -19939,8 +19984,9 @@
     {
       "path": "vendor/reploid/transport/message-types.js",
       "owner": "vendor",
-      "sha256": "sha256:a1131fdda993bd63d6b9cae4e5944852eb38b3f292bccb81ab69ed135ebe522a",
+      "sha256": "sha256:45c057054d90225e7745a293d9d3b9eeb70a6114a566b33b6be7827a93e306d8",
       "imports": [
+        "./capability-directory-wire.js",
         "./circle-join.js",
         "./introductions.js",
         "./owner-pairing.js"
@@ -19964,6 +20010,20 @@
       ]
     },
     {
+      "path": "vendor/reploid/transport/public-neighbors.js",
+      "owner": "vendor",
+      "sha256": "sha256:48c5ec0531fe62b7b29e2b4e4a34ffc6358f7578f46a6e6abce94410d042b5cc",
+      "imports": [
+        "./public-mesh-policy.json"
+      ]
+    },
+    {
+      "path": "vendor/reploid/transport/public-peer-dials.js",
+      "owner": "vendor",
+      "sha256": "sha256:b21d6f22ca04c1c6391ee38b0d06c7b52ad38e0f5b628159710819ca3db43e10",
+      "imports": []
+    },
+    {
       "path": "vendor/reploid/transport/retry-policy.js",
       "owner": "vendor",
       "sha256": "sha256:635a4fc46e997934e2ad6810dae726dab9e917a156b6a3e23b20fb67ce5fd7bf",
@@ -19972,7 +20032,7 @@
     {
       "path": "vendor/reploid/transport/room.js",
       "owner": "vendor",
-      "sha256": "sha256:f7fb2d11f6373e3baf9e51fafde2626bed0c9c856c1b791dbbf9d424170babcb",
+      "sha256": "sha256:a2f34c6da56f17ecf191811cad353ebf300f9ed3443588331530c0d825c9afdc",
       "imports": [
         "../config/index.js",
         "./message-types.js",
@@ -19998,13 +20058,16 @@
     {
       "path": "vendor/reploid/transport/swarm.js",
       "owner": "vendor",
-      "sha256": "sha256:4c450598d2139f5ac2a763eab1da2164145246acca8bbd9eb1c876ad7fdde40a",
+      "sha256": "sha256:ebfe8c472f70f028b2676b2b03edcfbcfe918bf9158600ec1c3c8749c09ca39b",
       "imports": [
         "../config/index.js",
         "./connection-path.js",
         "./introduction-bootstrap.js",
         "./introductions.js",
         "./message-types.js",
+        "./public-mesh-policy.json",
+        "./public-neighbors.js",
+        "./public-peer-dials.js",
         "./sdp-fingerprint.js"
       ]
     },

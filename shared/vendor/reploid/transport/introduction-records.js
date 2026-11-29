@@ -13,12 +13,12 @@ export function boundedSnapshot(value, limit) {
   return JSON.parse(text);
 }
 
-async function sign(body, identity) {
+export async function signIntroductionBody(body, identity) {
   return { body, publicJwk: identity.publicJwk,
     signature: toBase64Url(await crypto.subtle.sign(getIdentitySignAlgorithm(identity),
       await importSigningKey(identity), encode(body))) };
 }
-async function verify(record, participantId) {
+export async function verifyIntroductionSignature(record, participantId) {
   assert(record?.publicJwk && !record.publicJwk.d && typeof record.signature === 'string', 'Invalid introduction signature shape');
   assert(await createPeerIdFromPublicJwk(record.publicJwk) === participantId, 'Introduction identity mismatch');
   assert(await crypto.subtle.verify(getIdentitySignAlgorithm(record.publicJwk),
@@ -37,7 +37,7 @@ export async function createContact({ identity, peerId, roomId, sequence, policy
     createdAt: now, expiresAt: now + policy.contactTtlMs,
     encryptionKey: await crypto.subtle.exportKey('jwk', keys.publicKey) };
   if (createAdmission) body.admission = await createAdmission(structuredClone(body));
-  return { record: await sign(body, identity), privateKey: keys.privateKey };
+  return { record: await signIntroductionBody(body, identity), privateKey: keys.privateKey };
 }
 export async function verifyContact(input, { roomId, policy, now = Date.now() }) {
   const record = boundedSnapshot(input, policy.maxMessageBytes), body = record.body;
@@ -48,7 +48,7 @@ export async function verifyContact(input, { roomId, policy, now = Date.now() })
   assert(body.encryptionKey?.kty === 'EC' && body.encryptionKey.crv === 'P-256' && !body.encryptionKey.d,
     'Invalid introduction encryption key');
   await crypto.subtle.importKey('jwk', body.encryptionKey, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-  await verify(record, body.participantId);
+  await verifyIntroductionSignature(record, body.participantId);
   return record;
 }
 async function sharedKey(privateKey, publicJwk) {
@@ -64,7 +64,7 @@ export async function sealIntroduction({ identity, contact, recipient, payload, 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await sharedKey(contact.privateKey, recipient.body.encryptionKey);
   const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: encode(header) }, key, encode(payload));
-  const record = await sign({ ...header, iv: toBase64Url(iv), ciphertext: toBase64Url(ciphertext), contact: contact.record }, identity);
+  const record = await signIntroductionBody({ ...header, iv: toBase64Url(iv), ciphertext: toBase64Url(ciphertext), contact: contact.record }, identity);
   return boundedSnapshot(record, policy.maxMessageBytes);
 }
 export async function verifyIntroduction(input, { roomId, policy, now = Date.now() }) {
@@ -76,7 +76,7 @@ export async function verifyIntroduction(input, { roomId, policy, now = Date.now
   const contact = await verifyContact(body.contact, { roomId, policy, now });
   assert(contact.body.peerId === body.from && contact.body.participantId === body.participantId,
     'Introduction sender does not match contact');
-  await verify(record, body.participantId);
+  await verifyIntroductionSignature(record, body.participantId);
   return record;
 }
 export async function openIntroduction(record, contact) {

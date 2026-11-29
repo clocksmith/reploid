@@ -3,6 +3,7 @@
  * embedding application through onMessage(); admission never grants execution.
  */
 import { INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL } from './introductions.js';
+import { CAPABILITY_DIRECTORY_MESSAGE } from './capability-directory-wire.js';
 import { OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT } from './owner-pairing.js';
 import { CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT } from './circle-join.js';
 export const PROTOCOL_VERSION = 1;
@@ -37,6 +38,6 @@ export const APPLICATION_MESSAGE_TYPES = Object.freeze([
   'raft:client-request', 'raft:client-response',
   'fl:hello', 'fl:round-start', 'fl:update', 'fl:round-commit', 'fl:round-failed'
 ]);
-export const RTC_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL,
+export const RTC_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL, CAPABILITY_DIRECTORY_MESSAGE,
   OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT, CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT]);
 export const ROOM_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, 'peer-announce', 'peer-leave']);

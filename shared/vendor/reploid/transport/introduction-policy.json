@@ -8,5 +8,8 @@
   "maxMessagesPerWindow": 256,
   "windowMs": 30000,
   "maxBootstrapRoutes": 8,
-  "maxClockSkewMs": 5000
+  "maxClockSkewMs": 5000,
+  "maxRoutingContacts": 512,
+  "contactFanout": 2,
+  "directoryWarmupMs": 200
 }

@@ -8,6 +8,9 @@ import { fingerprint } from './sdp-fingerprint.js';
 import { requireResolvedConfig } from '../config/index.js';
 import { bootstrapIntroductions } from './introduction-bootstrap.js';
 import { createPeerIntroductions } from './introductions.js';
+import meshLimits from './public-mesh-policy.json' with { type: 'json' };
+import { publicNeighborSample } from './public-neighbors.js';
+import { createPublicPeerDials } from './public-peer-dials.js';
 import { observeConnectionPath } from './connection-path.js';
 
 const AUXILIARY_CHANNELS = Object.freeze(['reploid-custody', 'reploid-partitions',
@@ -26,6 +29,10 @@ import { PROTOCOL_VERSION, RTC_MESSAGE_TYPES } from './message-types.js';
 
 // Valid message types
 const MESSAGE_TYPES = new Set(RTC_MESSAGE_TYPES);
+// These ordinary discovery exchanges finish without establishing application work on the link.
+const NEIGHBOR_CONTROL = new Set(['sync-request', 'sync-response', 'ping', 'pong', 'reploid:identity-challenge',
+  'reploid:identity-proof', 'reploid:peer-advertisement', 'reploid:introduction-contact',
+  'reploid:web-offer', 'reploid:custody-demand', 'reploid:tool-offer', 'reploid:tool-offer-ack', 'reploid:custody-offer', 'artifact-announce']);
 
 const WebRTCSwarm = {
   metadata: {
@@ -43,6 +50,7 @@ const WebRTCSwarm = {
     const policy = requireResolvedConfig(deps.config);
     const WebSocket = deps.WebSocket || globalThis.WebSocket;
     const RTCPeerConnection = deps.RTCPeerConnection || globalThis.RTCPeerConnection;
+    const publicMesh = policy.mesh.roomId === meshLimits.publicRoomId;
     const MAX_PAYLOAD_SIZE = policy.webrtc.maxMessageBytes;
     const MAX_BACKOFF_MS = policy.webrtc.maxBackoffMs;
     const HEARTBEAT_INTERVAL = policy.webrtc.heartbeatIntervalMs;
@@ -118,6 +126,51 @@ const WebRTCSwarm = {
     let _logicalClock = 0;
     const _pendingIceCandidates = new Map();
     const _latencyByPeer = new Map();
+    let nextSampleAt = 0, spareNeighbors = [];
+    const slots = () => new Set([..._peers.keys(), ..._pendingIceCandidates.keys(), ...requestedDials.keys()]);
+    const canConnectPeer = (remote, neighbor = false) => {
+      if (!publicMesh) return true;
+      const used = slots();
+      return used.has(remote) || used.size < meshLimits.maxConnections - (neighbor ? meshLimits.onDemandReserve : 0);
+    };
+    const requestedDials = createPublicPeerDials({
+      timeoutMs: policy.webrtc.connectTimeoutMs,
+      async start(remote, signal) {
+        if (signal.aborted || _manualStop) return false;
+        if (_peers.has(remote)) return isDirectPeer(_peers.get(remote));
+        if (await introductions?.connectKnownPeer?.(remote, signal)) return true;
+        if (signal.aborted || !signalingHealthy()) return false;
+        await connectToPeer(remote);
+        return _peers.has(remote);
+      },
+      cancel(remote) {
+        const peer = _peers.get(remote);
+        if (peer?.demandOnly && peer.status === 'connecting') removePeer(remote);
+      }
+    });
+    const ensurePeer = (remote, options = {}) => {
+      if (!publicMesh || !_peerId || _manualStop || typeof remote !== 'string' || !/^[a-z0-9][a-z0-9_-]{2,127}$/i.test(remote)
+        || remote === _peerId || options.signal?.aborted) return Promise.resolve(false);
+      const peer = _peers.get(remote);
+      if (peer?.dataChannel?.readyState === 'open') {
+        peer.keepUntil = Date.now() + meshLimits.rotationMs;
+        return Promise.resolve(true);
+      }
+      if (!canConnectPeer(remote)) return Promise.resolve(false);
+      return requestedDials.open(remote, options);
+    };
+    const recordTraffic = (peer, type, payload) => {
+      if (!publicMesh || !peer || NEIGHBOR_CONTROL.has(type)) return;
+      // Keep the route while a one-hop negotiation or directory query can still return.
+      if (type === 'reploid:introduction-signal' || type === 'reploid:capability-directory') {
+        const deadline = payload?.body?.deadline || Date.now() + policy.webrtc.connectTimeoutMs;
+        peer.keepUntil = Math.max(peer.keepUntil, Math.min(deadline, Date.now() + policy.webrtc.connectTimeoutMs));
+        return;
+      }
+      // Work on the main channel can be silent for an arbitrary period (for example, model load).
+      // Only discovery-only links are eligible for rotation; applications own their work lifetime.
+      peer.usedForWork = true;
+    };
 
     // Bandwidth tracking
     const _stats = {
@@ -182,9 +235,11 @@ const WebRTCSwarm = {
       }, UNANSWERED_PROBE_MS);
       sendToPeer(peer.id, 'ping', { ts: Date.now() });
     };
-    const preparePeer = async (remote, exchange) => {
+    const preparePeer = async (remote, exchange, neighbor = false, initiator = false) => {
+      if (!canConnectPeer(remote, neighbor)) return null;
       const peer = { id: remote, attemptId: `${_peerId}:${_generation}:${++attemptSequence}`,
-        authenticated: false, exchange, connection: null, dataChannel: null, paths: new Map(), pathsSeen: new Set(),
+        authenticated: false, exchange, initiator, keepUntil: Date.now() + meshLimits.rotationMs,
+        demandOnly: requestedDials.has(remote) && !neighbor, connection: null, dataChannel: null, paths: new Map(), pathsSeen: new Set(),
         pathSequence: 0, restart: null, pathRecovery: false, metadata: {}, status: 'connecting', lastSeen: Date.now() };
       retiredPeerStates.delete(remote);
       _peers.set(remote, peer);
@@ -558,6 +613,38 @@ const WebRTCSwarm = {
     /**
      * Handle incoming signaling messages
      */
+    const applyPublicSample = async members => {
+      const peers = members.length > meshLimits.sampleLimit ? publicNeighborSample(_peerId, members) : members;
+      const preferred = peers.slice(0, meshLimits.neighborTarget);
+      spareNeighbors = peers.slice(meshLimits.neighborTarget, meshLimits.sampleLimit);
+      _roomPeers.clear();
+      for (const id of preferred) if (id !== _peerId) _roomPeers.add(id);
+      for (const id of _directRetries.keys()) if (!_roomPeers.has(id)) cancelDirectRetries(id);
+      // Steady peers replace idle obsolete links after their dwell time. Never rotate an auxiliary channel,
+      // an active negotiation, or a link handed to application work, even when this prevents a new dial.
+      const now = Date.now();
+      for (const [id, peer] of _peers) {
+        if (_peers.size < meshLimits.neighborTarget || _roomPeers.has(id) || requestedDials.has(id)
+          || !isDirectPeer(peer) || peer.status !== 'connected' || peer.usedForWork || peer.keepUntil > now
+          || auxiliaryChannels.get(peer)?.size || peer.paths.size || peer.restart || peer.dataChannel.bufferedAmount) continue;
+        removePeer(id);
+      }
+      for (const id of _roomPeers) {
+        if (_manualStop || _directRetries.get(id)?.timer) continue;
+        // A local RTC preparation error belongs to the signaling retry lifecycle (including the issuer's deadline).
+        await connectToPeer(id, null, true);
+      }
+    };
+
+    const replaceNeighbor = id => {
+      if (!publicMesh || !_roomPeers.has(id) || !spareNeighbors.length || !signalingHealthy()) return false;
+      _roomPeers.delete(id); cancelDirectRetries(id);
+      const replacement = spareNeighbors.shift();
+      _roomPeers.add(replacement);
+      void connectToPeer(replacement, null, true).catch(error => logger.warn('[WebRTCSwarm] Replacement offer failed:', error));
+      return true;
+    };
+
     const handleSignalingMessage = async (message) => {
       const { type } = message;
       if (['offer', 'answer', 'ice-candidate'].includes(type) && _peers.get(message.peerId)?.exchange) return;
@@ -570,6 +657,11 @@ const WebRTCSwarm = {
         case 'joined':
           logger.info(`[WebRTCSwarm] Joined room ${message.roomId}, existing peers: ${message.peers?.length || 0}`);
           _roomPeers.clear(); cancelDirectRetries();
+          if (publicMesh) {
+            nextSampleAt = Date.now() + meshLimits.refreshMs;
+            await applyPublicSample(message.peers);
+            break;
+          }
           for (const remotePeerId of (message.peers || [])) _roomPeers.add(remotePeerId);
           // Connect to existing peers. Their negotiations count as opening until each has started.
           _joiningRoom = true;
@@ -582,10 +674,26 @@ const WebRTCSwarm = {
           announceContact();
           break;
 
+        case 'neighbor-sample':
+          if (publicMesh && Array.isArray(message.peers) && message.peers.length <= meshLimits.sampleLimit
+            && message.peers.every(id => typeof id === 'string')) await applyPublicSample(message.peers);
+          break;
+
+        case 'peer-unavailable':
+          if (publicMesh) {
+            const id = message.targetPeer, peer = _peers.get(id);
+            if (peer?.status === 'connecting' && !peer.exchange) {
+              removePeer(id);
+              requestedDials.settle(id, false); replaceNeighbor(id);
+            }
+          }
+          break;
+
         case 'peer-joined':
           logger.info(`[WebRTCSwarm] Peer joined: ${message.peerId}`);
           // A peer that joins offers to the room itself, so any pending reconnection to it gives way.
-          _roomPeers.add(message.peerId); cancelDirectRetries(message.peerId);
+          if (!publicMesh || _roomPeers.size < meshLimits.neighborTarget) _roomPeers.add(message.peerId);
+          cancelDirectRetries(message.peerId);
           if (message.metadata?.transport === 'signaling-relay') {
             registerRelayPeer(message.peerId, message.metadata);
           }
@@ -594,6 +702,8 @@ const WebRTCSwarm = {
 
         case 'peer-left':
           logger.info(`[WebRTCSwarm] Peer left: ${message.peerId}`);
+          spareNeighbors = spareNeighbors.filter(id => id !== message.peerId);
+          replaceNeighbor(message.peerId);
           _roomPeers.delete(message.peerId); cancelDirectRetries(message.peerId);
           // Directory presence does not determine direct channel liveness.
           if (_peers.get(message.peerId)?.transport === 'signaling-relay') {
@@ -623,7 +733,7 @@ const WebRTCSwarm = {
           // A direct peer speaks only on its own authenticated channel, including while that channel is closing.
           if (isDirectPeer(_peers.get(message.peerId))) return;
           if (!_peers.has(message.peerId)) {
-            registerRelayPeer(message.peerId, { transport: 'signaling-relay' });
+            if (!registerRelayPeer(message.peerId, { transport: 'signaling-relay' })) return;
           }
           handlePeerEnvelope(message.peerId, message.envelope);
           break;
@@ -655,7 +765,7 @@ const WebRTCSwarm = {
     /**
      * Connect to a remote peer
      */
-    const connectToPeer = async (remotePeerId, exchange = null) => {
+    const connectToPeer = async (remotePeerId, exchange = null, neighbor = false) => {
       if (_manualStop) return;
       // Skip if already connected or connecting
       const existingPeer = _peers.get(remotePeerId);
@@ -673,7 +783,7 @@ const WebRTCSwarm = {
 
       logger.info(`[WebRTCSwarm] Connecting to peer: ${remotePeerId}`);
 
-      const peer = await preparePeer(remotePeerId, exchange);
+      const peer = await preparePeer(remotePeerId, exchange, neighbor, true);
       if (!peer) return;
       const connection = peer.connection;
       let dataChannel;
@@ -722,7 +832,7 @@ const WebRTCSwarm = {
         type: 'offer',
         peerId: _peerId,
         targetPeer: remotePeerId,
-        offer
+        offer: publicMesh && neighbor ? { type: offer.type, sdp: offer.sdp, reploidPublicNeighbor: 1 } : offer
       });
     };
 
@@ -736,11 +846,12 @@ const WebRTCSwarm = {
       if (_peers.get(remotePeerId)?.dataChannel?.readyState === 'open') return;
       // Crossing offers on a reconnection: the lower peer ID keeps its own and the other side accepts it.
       const pendingOffer = _peers.get(remotePeerId);
-      if (!exchange && !pendingOffer?.exchange && pendingOffer?.connection?.signalingState === 'have-local-offer' && _peerId < remotePeerId) return;
+      if (!exchange && !pendingOffer?.exchange && _peerId < remotePeerId
+        && (pendingOffer?.connection?.signalingState === 'have-local-offer' || publicMesh && pendingOffer?.initiator)) return;
       if (_peers.has(remotePeerId)) removePeer(remotePeerId, Boolean(exchange));
       logger.info(`[WebRTCSwarm] Received offer from: ${remotePeerId}`);
 
-      const peer = await preparePeer(remotePeerId, exchange);
+      const peer = await preparePeer(remotePeerId, exchange, publicMesh && offer?.reploidPublicNeighbor === 1);
       if (!peer) return;
       const connection = peer.connection;
 
@@ -795,7 +906,7 @@ const WebRTCSwarm = {
       const peer = _peers.get(remotePeerId);
       // An answer to an offer this side already withdrew is stale, not a signaling failure.
       if (peer?.connection?.signalingState && peer.connection.signalingState !== 'have-local-offer') return;
-      if (peer) {
+      if (peer?.connection) {
         await peer.connection.setRemoteDescription(answer);
         await flushPendingIceCandidates(remotePeerId, peer.connection);
         reportPeerProgress(peer, peer.status === 'connected' ? 'connected' : 'opening-channel');
@@ -890,6 +1001,7 @@ const WebRTCSwarm = {
     };
 
     const queuePendingIceCandidate = (remotePeerId, candidate) => {
+      if (!canConnectPeer(remotePeerId)) return;
       const now = Date.now();
       const pending = (_pendingIceCandidates.get(remotePeerId) || [])
         .filter((entry) => now - entry.receivedAt <= PENDING_ICE_TTL_MS);
@@ -931,6 +1043,7 @@ const WebRTCSwarm = {
         if (_manualStop || _peers.get(remotePeerId) !== peer) { dataChannel.close(); return; }
         logger.info(`[WebRTCSwarm] Data channel opened with ${remotePeerId}`);
         peer.status = 'connected';
+        requestedDials.settle(remotePeerId, true);
         reportPeerProgress(peer, 'connected');
         refreshPeerPath(peer);
         clearTimeout(negotiationTimers.get(remotePeerId)); negotiationTimers.delete(remotePeerId);
@@ -1019,6 +1132,7 @@ const WebRTCSwarm = {
         return existingPeer;
       }
 
+      if (!canConnectPeer(remotePeerId)) return null;
       const peer = {
         id: remotePeerId, attemptId: `${_peerId}:${_generation}:${++attemptSequence}`,
         connection: null,
@@ -1106,7 +1220,7 @@ const WebRTCSwarm = {
       entry.timer = setTimeout(() => {
         entry.timer = null;
         if (_manualStop || !_roomPeers.has(remotePeerId) || _peers.has(remotePeerId) || !signalingHealthy()) return;
-        connectToPeer(remotePeerId).catch(error => logger.warn('[WebRTCSwarm] Direct reconnection failed:', error));
+        connectToPeer(remotePeerId, null, publicMesh).catch(error => logger.warn('[WebRTCSwarm] Direct reconnection failed:', error));
       }, delay);
       _directRetries.set(remotePeerId, entry);
     };
@@ -1120,7 +1234,14 @@ const WebRTCSwarm = {
       if (_peers.get(remotePeerId) !== peer) return;
       peer.phase = phase; peer.failure = failure;
       removePeer(remotePeerId);
-      if (peer.transport === 'signaling-relay') return;
+      if (requestedDials.has(remotePeerId)) {
+        if (peer.connection && peer.exchange && signalingHealthy()) {
+          void connectToPeer(remotePeerId).catch(() => requestedDials.settle(remotePeerId, false));
+        } else requestedDials.settle(remotePeerId, false);
+        return;
+      }
+      // A spare helps when a remote fails. Every spare needs the same local RTC configuration.
+      if (peer.transport === 'signaling-relay' || peer.connection && replaceNeighbor(remotePeerId)) return;
       // An introduced connection to a peer that is still in the directory falls back to a direct offer; without
       // it, a fresh page that lost the introduction (an introducer's rate limit, a peer that ignored it) never
       // reaches that peer while both stay up.
@@ -1187,6 +1308,7 @@ const WebRTCSwarm = {
       const peer = _peers.get(remotePeerId);
       if (peer) {
         peer.lastSeen = Date.now();
+        recordTraffic(peer, envelope.type, envelope.payload);
         settlePeerProbe(peer);
       }
 
@@ -1257,6 +1379,7 @@ const WebRTCSwarm = {
 
         if ((channel.bufferedAmount || 0) + new TextEncoder().encode(data).length > policy.webrtc.maxBufferedBytes) return false;
         channel.send(data);
+        recordTraffic(peer, type, payload);
 
         _stats.messagesSent++;
         _stats.bytesSent += data.length;
@@ -1316,14 +1439,15 @@ const WebRTCSwarm = {
     };
 
     const startHeartbeat = () => {
+      if (publicMesh && _heartbeatTimer) return;
       stopHeartbeat();
       _heartbeatTimer = setInterval(() => {
         // Send heartbeat to signaling
-        if (adapter || _signalingWs?.readyState === WebSocket.OPEN) sendSignaling({
-          type: 'heartbeat',
-          peerId: _peerId,
-          roomId: _roomId
-        });
+        if (adapter || _signalingWs?.readyState === WebSocket.OPEN) {
+          const sampleNeighbors = publicMesh && Date.now() >= nextSampleAt;
+          sendSignaling({ type: 'heartbeat', peerId: _peerId, roomId: _roomId, ...(sampleNeighbors ? { sampleNeighbors: true } : {}) });
+          if (sampleNeighbors) nextSampleAt = Date.now() + meshLimits.refreshMs;
+        }
 
         void refreshRtcConfiguration();
 
@@ -1367,6 +1491,7 @@ const WebRTCSwarm = {
       _manualStop = true;
       _generation++;
       bootstrapLifetime?.abort(); bootstrapLifetime = null;
+      requestedDials.close();
       introductions?.close(); introductions = null;
       unsubscribeAdapter?.(); unsubscribeAdapter = null; adapter = null;
       _cancelConnect?.();
@@ -1374,7 +1499,7 @@ const WebRTCSwarm = {
         clearTimeout(_reconnectTimer);
         _reconnectTimer = null;
       }
-      cancelDirectRetries(); _roomPeers.clear(); _unannounced.clear();
+      cancelDirectRetries(); _roomPeers.clear(); _unannounced.clear(); spareNeighbors = [];
       setConnectionState('stopping');
       stopHeartbeat();
 
@@ -1422,6 +1547,7 @@ const WebRTCSwarm = {
       introductionState: _connectionState,
       connectedPeers: getConnectedPeers().length,
       totalPeers: _peers.size,
+      ...(publicMesh ? { connectionSlots: slots().size, neighborCandidates: _roomPeers.size } : {}),
       ..._stats,
       latencyByPeer: Object.fromEntries(_latencyByPeer),
       pendingIceCandidateCount: Array.from(_pendingIceCandidates.values())
@@ -1449,10 +1575,24 @@ const WebRTCSwarm = {
       logger.debug(`[WebRTCSwarm] Latency to ${peerId}: ${latency}ms`);
     });
 
+    const getPeerBinding = (remotePeerId) => {
+      const peer = _peers.get(remotePeerId);
+      if (peer?.dataChannel?.readyState !== 'open') return null;
+
+      const local = fingerprint(peer.connection?.localDescription), remote = fingerprint(peer.connection?.remoteDescription);
+      return local && remote ? { local, remote } : null;
+    };
+
     const introductionTransport = {
+      getPeerBinding,
+      getPeerAttempt: id => _peers.get(id)?.attemptId || null,
       getPeerId: () => _peerId,
       _getPeerId: () => _peerId, getConnectedPeers, onMessage, sendToPeer,
-      connectIntroducedPeer: connectToPeer,
+      async connectIntroducedPeer(remote, exchange) {
+        if (!canConnectPeer(remote)) throw new Error('Public connection limit reached');
+        await connectToPeer(remote, exchange);
+      },
+      ...(publicMesh ? { canConnectPeer } : {}), isPublicMesh: () => publicMesh, isDirectPeer: id => _peers.get(id)?.dataChannel?.readyState === 'open',
       // A direct negotiation through healthy discovery is still opening: an introduction would only replace it.
       isOpeningDirectly: remote => directOpening(_peers.get(remote)) && signalingHealthy(),
       cancelIntroduction(remote, attemptId) {
@@ -1460,6 +1600,7 @@ const WebRTCSwarm = {
         if (_peers.get(remote)?.exchange?.attemptId === attemptId) removePeer(remote);
       },
       async acceptIntroductionSignal(remote, message, exchange) {
+        if (!canConnectPeer(remote)) throw new Error('Public connection limit reached');
         if (message.type === 'offer') return handleOffer(remote, message.offer, exchange);
         const peer = _peers.get(remote);
         if (peer && peer.exchange?.attemptId !== exchange.attemptId) throw new Error('Stale introduction attempt');
@@ -1469,6 +1610,7 @@ const WebRTCSwarm = {
     };
     return {
       getIntroductions: () => introductions,
+      ensurePeer,
       init,
       disconnect,
       sendToPeer,
@@ -1504,13 +1646,7 @@ const WebRTCSwarm = {
         const peer = _peers.get(remotePeerId);
         if (isDirectPeer(peer)) peer.pathRecovery = true;
       },
-      getPeerBinding(remotePeerId) {
-        const peer = _peers.get(remotePeerId);
-        if (peer?.dataChannel?.readyState !== 'open') return null;
-
-        const local = fingerprint(peer.connection?.localDescription), remote = fingerprint(peer.connection?.remoteDescription);
-        return local && remote ? { local, remote } : null;
-      },
+      getPeerBinding,
       getStats,
       getClock,
       tick, // Expose for SwarmSync to increment clock on local writes
