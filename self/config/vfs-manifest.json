@@ -434,6 +434,8 @@
     "pool/document-search.js",
     "pool/doppler-browser-observation.js",
     "pool/doppler-runtime.js",
+    "pool/enrolled-relay-proof.js",
+    "pool/enrolled-rtc-config.js",
     "pool/evidence-admission.js",
     "pool/evidence-network.js",
     "pool/evidence-normalization.js",

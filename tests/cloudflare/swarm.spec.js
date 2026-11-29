@@ -6,6 +6,8 @@ import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.
 import policy from '../../server/cloudflare/policy.json';
 import { generateKeyPair, SignJWT } from 'jose';
 import { handleTurn, normalizeIceServers, verifyFirebase } from '../../server/cloudflare/turn.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { createEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
 
 const sockets = [];
 afterEach(async () => { for (const ws of sockets.splice(0)) ws.close(); await reset(); });
@@ -331,4 +333,23 @@ it('keeps sender membership when late negotiation races a peer departure', async
   expect((await b.wait('offer')).offer.sdp).toBe('still-connected');
   expect(b.messages.filter(message => message.type === 'peer-left').map(message => message.peerId)).not.toContain('race-a');
   expect(a.ws.readyState).toBe(1);
+});
+
+
+it('issues enrolled TURN credentials without Firebase and rejects replay, expiry, wrong audience and revoked devices', async () => {
+  const identity = await createSigningIdentity({ algorithm: 'ECDSA' });
+  const endpoint = 'https://worker.test/rtc-config/enrolled';
+  const deployed = { ...turnEnv(), REPLOID_ENROLLED_RELAY_PARTICIPANTS: JSON.stringify([identity.peerId]) };
+  let upstreamCalls = 0;
+  const ports = { enrolled: true, verify: () => { throw new Error('Firebase must not execute'); },
+    fetcher: async () => { upstreamCalls++; return Response.json({ iceServers }, { status: 201 }); } };
+  const makeRequest = token => new Request(endpoint, { headers: { Authorization: `Reploid ${token}` } });
+  const now = Date.now(), token = await createEnrolledRelayProof(identity, 'https://worker.test', now);
+  expect((await handleTurn(makeRequest(token), deployed, ports)).status).toBe(200);
+  expect((await handleTurn(makeRequest(token), deployed, ports)).status).toBe(429);
+  for (const [audience, issuedAt] of [['https://different.test', now], ['https://worker.test', now - 30000]]) {
+    expect((await handleTurn(makeRequest(await createEnrolledRelayProof(identity, audience, issuedAt)), deployed, ports)).status).toBe(401);
+  }
+  expect((await handleTurn(makeRequest(await createEnrolledRelayProof(identity, 'https://worker.test')), turnEnv(), ports)).status).toBe(401);
+  expect(upstreamCalls).toBe(1);
 });

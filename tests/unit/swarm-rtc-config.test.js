@@ -51,3 +51,16 @@ it('uses shared authenticated RTC credentials for public localhost nodes', async
     expect((await options.getRtcConfig()).iceServers[0].urls).toBe('turn:shared.invalid');
   }
 });
+
+it('pins a Deco profile to its private room and refuses Firebase relay fallback', () => {
+  vi.stubGlobal('REPLOID_DECO_PROFILE', { roomId: 'reploid-swarm-deco-test', signalingUrl: 'wss://deco.example/swarm', forceRelay: true, participants: ['peer:' + 'a'.repeat(24)] });
+  expect(() => createLegacyNetworkOptions()).toThrow(/private invitation/);
+  window.location = new URL('https://deco.example/?swarm=deco-test&swarmToken=' + 'a'.repeat(32)
+    + '&signaling=wss%3A%2F%2Funtrusted.example%2Fswarm');
+  const options = createLegacyNetworkOptions();
+  expect(options.discoveryScope).toBe('private');
+  expect(new URL(options.config.value.webrtc.signalingUrl).origin).toBe('wss://deco.example');
+  expect(options.decoRelay).toMatchObject({ endpoint: expect.stringContaining('/rtc-config/enrolled'), forceRelay: true });
+  expect(() => options.getRtcConfig()).toThrow(/transport identity/);
+  expect(ports.getPoolRtcConfig).not.toHaveBeenCalled();
+});

@@ -12,6 +12,7 @@ import {
 } from '../../../shared/vendor/reploid/transport/index.js';
 import swarmBootstrap from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
+import { createEnrolledRtcConfigProvider } from '../../../shared/pool/enrolled-rtc-config.js';
 import { createLegacyNetworkOptions } from '../../../shared/capabilities/communication/library-adapter.js';
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../../../shared/identity.js';
 import Utils from '../../../shared/core/utils.js';
@@ -58,8 +59,10 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   const utils = Utils.factory({}), eventBus = EventBus.factory({ Utils: utils });
   const options = networkOptions({ Utils: utils, EventBus: eventBus }, { enabled: true });
   let activeOptions = options;
+  const isEnrolled = participantId => !options.decoRelay || options.decoRelay.participants.has(participantId);
   function resolveRoomOptions(roomId) {
     if (!roomId || roomId === options.config.value.mesh.roomId) return options;
+    if (options.decoRelay) throw new Error('A Deco profile cannot switch to an external room');
     if (!ownerPairingRoomId(roomId)) throw new Error('Invalid desktop room hint');
     const isPublic = roomId === swarmBootstrap.publicRoomId;
     const baseSignaling = options.config.value.webrtc?.signalingUrl || swarmBootstrap.signalingUrl;
@@ -275,11 +278,15 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           authorize: async request => !closed && !paused && version === generation
             && request.roomId === config.value.mesh.roomId
             && (request.action !== 'forward' || introductionAssistance)
+            && (!(request.contact || request.from) || isEnrolled((request.contact || request.from)?.body?.participantId))
             && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from))
         } : undefined);
         const publicRoom = currentOptions.discoveryScope === 'public' && config.value.mesh.roomId === swarmBootstrap.publicRoomId;
         const read = () => version === generation ? capabilities(model, execution) : [];
-        const transport = createSwarmTransport({ ...currentOptions, config,
+        const getRtcConfig = currentOptions.decoRelay ? createEnrolledRtcConfigProvider({
+          ...currentOptions.decoRelay, getIdentity: () => consumerIdentity || signingIdentity
+        }) : currentOptions.getRtcConfig;
+        const transport = createSwarmTransport({ ...currentOptions, config, ...(getRtcConfig ? { getRtcConfig } : {}),
           introductions: publicRoom && introductions ? { ...introductions, directory: { getLocalCapabilities: read, isBlocked: blocked } } : introductions,
           ...(peerId ? { peerId } : {}) });
         if (publicRoom) capabilityPublications.set(transport, { read, last: null });
@@ -309,9 +316,11 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       async authorize(request) {
         if (closed) return false;
         if (request.action === 'mesh.connect') return true;
-        if (request.action === 'mesh.execute' || request.action === 'mesh.admit') return sharing && contributor === execution && execution?.getState().ready === true;
+        if (request.action === 'mesh.execute' || request.action === 'mesh.admit') {
+          return isEnrolled(request.request?.consumer) && sharing && contributor === execution && execution?.getState().ready === true;
+        }
         const pending = requests.get(request.requestContext?.id);
-        if (request.action !== 'mesh.dispatch' || !pending) return false;
+        if (request.action !== 'mesh.dispatch' || !pending || !isEnrolled(request.recipientIdentity)) return false;
         const peer = consumer.getSwarmSnapshot().peers.find(item => item.peerId === request.peerId);
         if (!peer) return false;
         const preview = { id: crypto.randomUUID(), operation: 'generate', modelId: peer.model || 'advertised text model',
@@ -375,6 +384,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           verifyPeer: (peer, signal) => active.verifyPeerIdentity(peer, signal), onChange: notify });
         await peerOffers?.attach();
         modelFiles = createModelFiles({ getTransport: () => consumerTransport, getIdentity: () => consumerIdentity,
+          allowOrigin: !options.decoRelay, metadataOrigin: options.decoRelay?.metadataOrigin,
+          ...(options.decoRelay ? { authorizeFilePeer: async (peer, signal) => isEnrolled(await active.verifyPeerIdentity(peer, signal)) } : {}),
           onChange() { refreshCapabilities(consumerTransport); notify(); },
           onServed: event => weightSupply?.recordServed(event) });
         await modelFiles.attach();

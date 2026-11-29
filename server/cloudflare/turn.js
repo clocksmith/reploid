@@ -1,5 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import policy from './policy.json';
+import { verifyEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
+import { isParticipantId } from '../../shared/vendor/reploid/artifacts/identity.js';
 
 // Public signing keys only. No Firebase administrator credential leaves Google.
 const firebaseKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
@@ -55,13 +57,26 @@ export function normalizeIceServers(value) {
   return servers;
 }
 
-export async function handleTurn(request, env, { verify = verifyFirebase, fetcher = fetch } = {}) {
+export async function handleTurn(request, env, { verify = verifyFirebase, fetcher = fetch, enrolled = false } = {}) {
   const authorization = request.headers.get('Authorization') || '';
-  if (authorization.length > 8192 || !authorization.startsWith('Bearer ')) return Response.json({ error: 'Firebase auth token required' }, { status: 401 });
-  let subject;
-  try { subject = await verify(authorization.slice(7), env.FIREBASE_PROJECT_ID); }
-  catch { return Response.json({ error: 'Firebase auth token invalid' }, { status: 401 }); }
-  if (!await env.ADMISSION.getByName('bounded-admission-v1').allowTurn(subject)) {
+  const scheme = enrolled ? 'Reploid ' : 'Bearer ';
+  if (authorization.length > 8192 || !authorization.startsWith(scheme)) {
+    return Response.json({ error: enrolled ? 'Enrolled relay proof required' : 'Firebase auth token required' }, { status: 401 });
+  }
+  let subject, proof;
+  try {
+    if (enrolled) {
+      const list = JSON.parse(env.REPLOID_ENROLLED_RELAY_PARTICIPANTS || '[]');
+      if (!Array.isArray(list) || list.length > policy.turnMaxSubjects || !list.every(isParticipantId)) throw new Error('Invalid enrollment');
+      proof = await verifyEnrolledRelayProof(authorization.slice(scheme.length), {
+        audience: new URL(request.url).origin, participants: new Set(list)
+      });
+      subject = proof.subject;
+    } else subject = await verify(authorization.slice(scheme.length), env.FIREBASE_PROJECT_ID);
+  } catch {
+    return Response.json({ error: enrolled ? 'Enrolled relay proof invalid' : 'Firebase auth token invalid' }, { status: 401 });
+  }
+  if (!await env.ADMISSION.getByName('bounded-admission-v1').allowTurn(subject, proof)) {
     return Response.json({ error: 'TURN credential rate limit exceeded', retryAfter: policy.turnWindowMs / 1000 },
       { status: 429, headers: { 'Retry-After': String(policy.turnWindowMs / 1000) } });
   }

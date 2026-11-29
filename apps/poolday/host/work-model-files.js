@@ -46,7 +46,7 @@ export const catalogModelForFile = (file, models = LOCAL_DOPPLER_MODELS) => mode
   || !!model.source?.baseUrl && file.url === new URL(file.path, model.source.baseUrl).href) || null;
 
 /** `onServed` receives each transfer a requester confirmed as completed and verified (exchange.js observeServed). */
-export function createWorkModelFiles({ getTransport, getIdentity = () => null, onChange = () => {}, onServed = () => {}, fetchImpl = globalThis.fetch }) {
+export function createWorkModelFiles({ getTransport, getIdentity = () => null, onChange = () => {}, onServed = () => {}, fetchImpl = globalThis.fetch, allowOrigin = true, metadataOrigin = null, authorizeFilePeer = null }) {
   // One inventory for everything this device shares: the cached-model path below and weight supply (weight-supply-host.js).
   let sharedInventory = null;
   // Pieces weight supply holds: never evicted to make room for another file.
@@ -237,6 +237,9 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
   // returns a release for what never arrived.
   const origin = async (file, signal, onProgress, reserve, range) => {
     signal.throwIfAborted();
+    const localMetadata = !range && metadataOrigin && file.url && ['model-manifest', 'model-piece-index'].includes(file.role)
+      && new URL(file.url, metadataOrigin).origin === metadataOrigin && !!catalogModelForFile(file);
+    if (!allowOrigin && !localMetadata) throw new Error('Model file is not available from enrolled peers; origin fallback is disabled');
     const key = fileKey(file), partial = partials.get(key);
     partials.delete(key);
     const resumed = partial?.bytes.byteLength === file.sizeBytes ? partial : null;
@@ -255,7 +258,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       touch();
       const base = range?.offset ?? 0, first = base + start, last = base + file.sizeBytes - 1;
       const ranged = !!range || start > 0;
-      const response = await fetchImpl(file.url, { signal: transfer, ...(ranged ? { headers: { Range: `bytes=${first}-${last}` } } : {}) });
+      const response = await fetchImpl(file.url, { signal: transfer, ...(!allowOrigin ? { redirect: 'error', credentials: 'omit' } : {}), ...(ranged ? { headers: { Range: `bytes=${first}-${last}` } } : {}) });
       try {
         assert(response.ok, `Model file acquisition HTTP ${response.status}`);
         if (ranged) assert(response.status === 206 && response.headers.get('content-range') ===
@@ -409,6 +412,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       custodyCertificate = async () => certifier ? certifier.certify({ custodyPeerId: identity.peerId, custodyPublicKey: identity.publicKey }) : null;
       lifetime.signal.throwIfAborted();
       exchange = createCustodyExchange({ transport, identity, policy, ports: { supplyBudget,
+        ...(authorizeFilePeer ? { authorizeRequester: authorizeFilePeer, authorizePeer: authorizeFilePeer } : {}),
         createSupplier: createPeerPackSupplier, createStore: createPeerPackArtifactStore, createChannel: createPeerPackDataChannel,
         readArtifact: (file, controls) => ownStorage((async () => {
           assert(sharedInventory?.isServing(file), 'File supply is stopped');

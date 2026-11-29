@@ -205,7 +205,7 @@
     {
       "path": "capabilities/communication/library-adapter.js",
       "owner": "capabilities",
-      "sha256": "sha256:6776286ea94bd27c8190bcbcf0389bad1c6a400b56f3aee7d980141110d3f4b9",
+      "sha256": "sha256:220c4ca0013f5e85c2963761216a76407bb02dad60b5b3979cd20f36efef5292",
       "imports": [
         "../../config/reploid-library.json",
         "../../config/swarm-bootstrap.json",
@@ -213,6 +213,7 @@
         "../../pool/p2p-transport.js",
         "../../pool/rtc-config.js",
         "../../vendor/reploid/config/index.js",
+        "../../vendor/reploid/contracts/identifiers.js",
         "./swarm-join-policy.js"
       ]
     },
@@ -1439,6 +1440,24 @@
         "./runtime-profile.js",
         "./sequence-result.js",
         "./sequence-workload.js"
+      ]
+    },
+    {
+      "path": "pool/enrolled-relay-proof.js",
+      "owner": "pool",
+      "sha256": "sha256:4ffc64cb2870d93a9c9e98b20ab6dd8feebe349f88dbdaf0824683f511e01b65",
+      "imports": [
+        "../vendor/reploid/artifacts/identity.js",
+        "../vendor/reploid/transport/introduction-records.js"
+      ]
+    },
+    {
+      "path": "pool/enrolled-rtc-config.js",
+      "owner": "pool",
+      "sha256": "sha256:d807c72c656e3cda35fef1d283e0ea9bd8f4243ded55967d3c2db9c25c1b8543",
+      "imports": [
+        "./enrolled-relay-proof.js",
+        "./p2p-transport.js"
       ]
     },
     {
@@ -3559,7 +3578,7 @@
     {
       "path": "self/host/open-product-host.js",
       "owner": "self",
-      "sha256": "sha256:a0cc8461723ca3da9133093f4b89c93349d3ab20dfb48ceefdef9ca6d3f0640f",
+      "sha256": "sha256:89730b98d590af6c7b21f3c7ef5da349c300a6fcf13c9806aef1a2cd15fc99fa",
       "imports": [
         "../instance.js",
         "../pool/p2p-transport.js",
@@ -3641,7 +3660,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:b168be4431a7e845bc9c94cecbe2b128a5a224072b87adc8086b86208801cc29",
+      "sha256": "sha256:a3c1f164896766dc4c5ced59dd69f9a352496ac62086a11eb534415892baa218",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -3904,7 +3923,7 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:06f96d628fd19759e0569ebf82946ed859cb5b8cc24fd484ba2aa97fc1afefe5",
+      "sha256": "sha256:f9b41ce67a0f94e8cd9d58657d9adcb917e34bc95657da6e2adc7394e22bc712",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -4048,7 +4067,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:eb839ae8601c3d5616881fc1ed134d00d555619b00109dc128cdbbe45781dd59",
+      "sha256": "sha256:d509a7141a2ad63bf44f26f4f5d71cffa24abce98421b2572ebec256b99e44b8",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4061,6 +4080,7 @@
         "../infrastructure/doppler-runtime-service.js",
         "../infrastructure/event-bus.js",
         "../instance.js",
+        "../pool/enrolled-rtc-config.js",
         "../providers/work-adapter.js",
         "../providers/work-resident-provider.js",
         "../vendor/reploid/config/index.js",
@@ -5225,13 +5245,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:645ca1c94908284e1c62f320b1ba42e87271be8465a0ab92c676978bd544b092",
+      "sha256": "sha256:e0c650647f51615a405b03b3468343a726a26b8c9bbe626bd14679d80f701770",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:42a045c13aaba72d9fd8f2ba2bfd9e5870032685f597f4409761474e0a62da0d",
+      "sha256": "sha256:6a527f4b776817b8bc927b0b97925dbd9d85e2ae6a12b7d6d483f85f85ae6fee",
       "imports": []
     },
     {
