@@ -1,6 +1,7 @@
 # Offline Wikipedia-leads search: experiment contract
 
-**Status:** draft for owner sign-off. Not frozen. No corpus, question set, code or result exists.
+**Status:** choices recorded; not frozen until the remaining items below are filled in. No corpus, question set,
+code or result exists.
 
 ## Question
 
@@ -47,8 +48,9 @@ Arms 2 and 3 use the same corpus, passage count and context budget, and may tune
 - Answerability is labelled against the exact lead text shipped. An answer found elsewhere in the
   article does not count as covered.
 - Questions the leads cannot answer stay in every overall result.
-- Natural Questions is several years old. Either the snapshot matches its period, or stale answers are
-  removed by a rule written before any model output is seen.
+- Natural Questions is several years old. The snapshot matches its 2018-19 period if one is available;
+  otherwise a current snapshot is pinned and time-dependent questions are dropped by a rule written
+  before any scoring.
 
 Sample size: if two arms disagree on 20% of questions, detecting a 5-point difference with 80% power
 needs about 620 pairs; at 30%, about 930. With 1,000 pairs and 25% disagreement, a true gain of 5 points
@@ -87,7 +89,7 @@ version instead of adjusting a gate.
 
 ## Order
 
-1. Fill in the open items below. The owner signs this version; it is then frozen.
+1. Fill in the remaining items below. The owner signs this version; it is then frozen.
 2. Build and hash the corpus.
 3. Sample, label, split and hash the questions.
 4. Report coverage and apply the stop rule.
@@ -111,14 +113,20 @@ Opening the site while offline is not part of this test.
 - Anything about peers. A signed passage can show that it belongs to a pinned index; it cannot show that
   a peer returned the best matches.
 
-## Open items before sign-off
+## Choices
 
-| Item | Proposed |
+| Item | Choice |
 | --- | --- |
-| Snapshot and article rule | Owner to choose; a period-matched snapshot is simplest if one is available |
-| Named phone and browser | Owner to choose |
-| Grading | Reference match, then two blind graders for the rest; a third settles disagreements |
-| Passage count and context budget | Set on the tuning set, then fixed for both retrieval arms |
-| Proposed ranker | Described in writing before step 5 |
-| Licence review | Before publishing any corpus or index |
-| Numbers marked as proposals: 1,000, 90%, 30% | Owner to confirm |
+| Snapshot | The 2018-19 period if available; otherwise a pinned current one with the rule above |
+| Speed-test device | The owner's Android phone in Chrome; record exact model, memory, Chrome version, cold and warm runs |
+| Grading | Reference match, then two blind graders and a tie-breaker for the rest |
+| Numbers | 1,000 held-out questions, 5-point accuracy gain, 90% citation support, 2-point wrong-answer cap, 30% coverage stop rule |
+| Licence review | Required before publishing any corpus or index |
+
+## Remaining before freezing
+
+- The exact snapshot and the written article rule.
+- The exact phone, entered from the device.
+
+Passage count and context budget are set on the tuning set, then fixed for both retrieval arms. The
+proposed ranker is described in writing before step 5.
