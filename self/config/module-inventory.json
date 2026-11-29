@@ -2874,7 +2874,7 @@
     {
       "path": "self/host/chat-history.js",
       "owner": "self",
-      "sha256": "sha256:5f0d5945f1aec80e40fc5a6fa70dd46f7b8029dceede39949d94da1be23eb8ca",
+      "sha256": "sha256:92c7ff81ad42374af99b5f1bab2a3663003e4135c2aa827640a612b3328754da",
       "imports": [
         "../vendor/reploid/adapters/browser.js",
         "../vendor/reploid/chat/index.js",
@@ -2893,7 +2893,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:61d7748780e93f3b7c11ccdb47aed40c1c95772f6ceae9a5cea9c0245bbb896a",
+      "sha256": "sha256:a9e0381c7fec21a50fa9312e0d906c9cb79272932a1e185766af2bd4e3375c86",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3117,7 +3117,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:9c3738b23b2bb992f654a3ea50471ba036504965f5d5aa14686080d405feceb3",
+      "sha256": "sha256:617e0d85d27578a1895770289624e6b373dde8013298ac3e39a80c9f9c23146f",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3236,7 +3236,7 @@
     {
       "path": "self/host/decisions/privacy-dialog.js",
       "owner": "self",
-      "sha256": "sha256:4ed257dd285c9105327e80ca50730d29b5929151ff7ded3d2cd8c7e500bbefcc",
+      "sha256": "sha256:68ec30957b50ac16fc62a36f442efa124c364e50ea1291817b3f2967a23b2e77",
       "imports": [
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/privacy-controls.js",
@@ -3483,7 +3483,7 @@
     {
       "path": "self/host/history-handover.js",
       "owner": "self",
-      "sha256": "sha256:21d83d17937e522d6daadcd1ad71c3809baab5eb1da1cb5b090e5290272f155a",
+      "sha256": "sha256:f40d7867e4272ef9b20051e4af0cb212bab4427cd7901fc7a8e23f45c607c3bb",
       "imports": []
     },
     {
@@ -3641,7 +3641,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:29066c0154fba8c746800ed7c689d0fc4b463fd1008a41c6c70785b1e10204fa",
+      "sha256": "sha256:b168be4431a7e845bc9c94cecbe2b128a5a224072b87adc8086b86208801cc29",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -5216,13 +5216,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:695514de447baba60d0e3b52ea2c680af197f1523a12139884767ed36b693c3f",
+      "sha256": "sha256:3a85160670a4a8e0aac93fa01323a070ca6103a57bae8da111b498ea324dc654",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:e3f5196d4d47dac407ef881c68fe2b78f6a4b70abc720ed5c34651fe4a4e819c",
+      "sha256": "sha256:764374defb4721e3cc27c3b487878c99be42d47767908671cd315f6bdcdf80c7",
       "imports": []
     },
     {
