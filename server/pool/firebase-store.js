@@ -2,7 +2,11 @@
  * @fileoverview Firestore-backed pool store for Firebase deployment.
  */
 
-import crypto from 'crypto';
+import {
+  assignmentRecord, auditChallengeRecord, commitmentRecord, defaultReputation,
+  makeId, nowIso, providerRegistration, revealRecord, toEpochMs
+} from './store-records.js';
+import { poolStoreMetrics } from './store-metrics.js';
 import { prepareReceiptSettlement, validateSettlementSnapshot } from './services/acceptance-settlement.js';
 import { hashJson } from './hash.js';
 import { sha256Hex } from '../hashing.js';
@@ -31,13 +35,6 @@ import {
   normalizeRelayCursor
 } from './relay.js';
 
-const makeId = (prefix) => `${prefix}_${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
-const nowIso = () => new Date().toISOString();
-const toEpochMs = (value) => {
-  if (typeof value === 'number') return value;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
 
 const COLLECTIONS = Object.freeze({
   providers: 'providers',
@@ -70,14 +67,6 @@ const stripUndefined = (value) => {
   );
 };
 
-const defaultReputation = (providerId) => ({
-  providerId,
-  acceptedReceipts: 0,
-  rejectedReceipts: 0,
-  timeouts: 0,
-  points: 0,
-  updatedAt: nowIso()
-});
 export function createFirestorePoolStore({ firestore, collectionPrefix = '', kind = 'firestore' } = {}) {
   if (!firestore?.collection) {
     throw new Error('Firestore instance with collection() is required');
@@ -194,22 +183,8 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
       return consume();
     },
     async registerProvider(input = {}) {
-      const providerId = input.providerId || makeId('provider');
-      const sessionId = input.sessionId || makeId('session');
-      const record = {
-        ...input,
-        providerId,
-        sessionId,
-        status: 'available',
-        registeredAt: nowIso(),
-        heartbeatAt: input.timestamp || nowIso()
-      };
-      const session = {
-        providerId,
-        sessionId,
-        heartbeatAt: record.heartbeatAt,
-        status: 'available'
-      };
+      const { record, session } = providerRegistration(input);
+      const { providerId, sessionId } = record;
       await Promise.all([
         writeDoc(COLLECTIONS.providers, providerId, record),
         writeDoc(COLLECTIONS.providerSessions, sessionId, session)
@@ -299,15 +274,8 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
       return structuredClone(await readDoc(COLLECTIONS.jobs, jobId));
     },
     async createAssignment(input = {}) {
-      const assignmentId = input.assignmentId || makeId('assignment');
-      const record = {
-        ...input,
-        assignmentId,
-        status: 'assigned',
-        createdAt: nowIso(),
-        updatedAt: nowIso()
-      };
-      await writeDoc(COLLECTIONS.assignments, assignmentId, record);
+      const record = assignmentRecord(input);
+      await writeDoc(COLLECTIONS.assignments, record.assignmentId, record);
       if (record.providerId) await api.setProviderStatus(record.providerId, 'busy');
       return record;
     },
@@ -484,13 +452,7 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
       return structuredClone(snapshot.docs.map((entry) => entry.data()));
     },
     async saveAssignmentCommitment(assignmentId, commitment = {}) {
-      const saved = {
-        ...commitment,
-        assignmentId,
-        commitmentId: commitment.commitmentId || makeId('commitment'),
-        createdAt: commitment.createdAt || nowIso(),
-        updatedAt: nowIso()
-      };
+      const saved = commitmentRecord(assignmentId, commitment);
       return writeDoc(COLLECTIONS.commitmentEvents, assignmentId, saved, { merge: true });
     },
     async getAssignmentCommitment(assignmentId) {
@@ -503,13 +465,7 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
       return snapshot.docs.map((entry) => entry.data());
     },
     async saveAssignmentReveal(assignmentId, reveal = {}) {
-      const saved = {
-        ...reveal,
-        assignmentId,
-        revealId: reveal.revealId || makeId('reveal'),
-        createdAt: reveal.createdAt || nowIso(),
-        updatedAt: nowIso()
-      };
+      const saved = revealRecord(assignmentId, reveal);
       return writeDoc(COLLECTIONS.revealEvents, assignmentId, saved, { merge: true });
     },
     async getAssignmentReveal(assignmentId) {
@@ -799,15 +755,8 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
       });
     },
     async createAuditChallenge(input = {}) {
-      const auditId = input.auditId || makeId('audit');
-      const record = {
-        ...input,
-        auditId,
-        status: input.status || 'pending',
-        createdAt: nowIso(),
-        updatedAt: nowIso()
-      };
-      return writeDoc(COLLECTIONS.auditChallenges, auditId, record);
+      const record = auditChallengeRecord(input);
+      return writeDoc(COLLECTIONS.auditChallenges, record.auditId, record);
     },
     async getAuditChallenge(auditId) {
       return readDoc(COLLECTIONS.auditChallenges, auditId);
@@ -859,32 +808,13 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         listDocs(COLLECTIONS.adapterCanaryPublications),
         listDocs(COLLECTIONS.researchRecords)
       ]);
-      const countBy = (values, field) => values.reduce((acc, item) => {
-        const key = item[field] || 'unknown';
-        acc[key] = Number(acc[key] || 0) + 1;
-        return acc;
-      }, {});
-      return {
-        providers: providers.length,
-        providerStatus: countBy(providers, 'status'),
-        jobs: jobs.length,
-        jobStatus: countBy(jobs, 'status'),
-        assignments: assignments.length,
-        assignmentStatus: countBy(assignments, 'status'),
-        receipts: receipts.length,
-        researchRecords: researchRecords.length,
-        researchRecordKinds: countBy(researchRecords, 'kind'),
+      return poolStoreMetrics({
+        providers, jobs, assignments, receipts, reputations, researchRecords,
         adapterPublications: adapterPublications.length,
         adapterCanaryPublications: adapterCanaryPublications.length,
-        commitments: commitments.length,
-        reveals: reveals.length,
-        poolEvents: poolEvents.length,
-        verifierAcceptedReceipts: receipts.filter((receipt) => receipt.verifierDecision?.accepted).length,
-        pointsEvents: ledger.length,
-        auditChallenges: audits.length,
-        routingBlockedProviders: reputations.filter((reputation) => reputation.routingBlocked).length,
-        generatedAt: nowIso()
-      };
+        commitments: commitments.length, reveals: reveals.length, poolEvents: poolEvents.length,
+        pointsEvents: ledger.length, auditChallenges: audits.length
+      });
     }
   };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createFirestorePoolStore } from '../../server/pool/firebase-store.js';
+import { createPoolStore } from '../../server/pool/store.js';
 import { validatePoolStoreContract } from '../../server/pool/store-contract.js';
 import { createFirestoreChangeControlStore } from '../../server/change-control/firestore-store.js';
 import { buildAcceptanceSummary } from '../../server/pool/services/acceptance.js';
@@ -93,6 +94,32 @@ describe('SQLite Firestore subset (Cloudflare coordinator storage)', () => {
 describe('Pool coordinator store on SQLite matches the memory store', () => {
   it('keeps the full coordinator operation contract', () => {
     expect(validatePoolStoreContract(sqliteStore().store)).toEqual({ ok: true, missing: [] });
+  });
+
+  it.each([
+    ['memory', createPoolStore],
+    ['SQLite', () => sqliteStore().store]
+  ])('reports the persisted coordinator records in %s', async (_backend, createStore) => {
+    const store = createStore();
+    await store.registerProvider({ providerId: 'worker' });
+    await store.createJob({ jobId: 'j' });
+    await store.createAssignment({ jobId: 'j', providerId: 'worker', assignmentId: 'a' });
+    await store.saveAssignmentCommitment('a', {});
+    await store.saveReceipt('r', { verifierDecision: { accepted: true } });
+    await store.createAuditChallenge({ auditId: 'audit' });
+    await store.appendLedger({ userId: 'worker' });
+    await store.saveResearchRecord({ recordHash: 'record1', kind: 'observation' });
+    await store.saveResearchRecord({ recordHash: 'record2' });
+    await store.saveAdapterPublication({ packHash: 'pack' });
+
+    expect(await store.getMetrics()).toEqual({
+      providers: 1, providerStatus: { busy: 1 }, jobs: 1, jobStatus: { queued: 1 },
+      assignments: 1, assignmentStatus: { assigned: 1 }, receipts: 1, verifierAcceptedReceipts: 1,
+      researchRecords: 2, researchRecordKinds: { observation: 1, unknown: 1 },
+      adapterPublications: 1, adapterCanaryPublications: 0, commitments: 1, reveals: 0,
+      poolEvents: 0, pointsEvents: 1, auditChallenges: 1, routingBlockedProviders: 0,
+      generatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/)
+    });
   });
 
   it('claims a provider\'s assignments oldest first, once each, as the Firestore query orders them', async () => {

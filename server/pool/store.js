@@ -2,7 +2,11 @@
  * @fileoverview In-memory store for the Reploid pool coordinator.
  */
 
-import crypto from 'crypto';
+import {
+  assignmentRecord, auditChallengeRecord, commitmentRecord, defaultReputation,
+  makeId, nowIso, providerRegistration, revealRecord, toEpochMs
+} from './store-records.js';
+import { poolStoreMetrics } from './store-metrics.js';
 import { prepareReceiptSettlement, validateSettlementSnapshot } from './services/acceptance-settlement.js';
 import { hashJson } from './hash.js';
 import { assertPoolStoreContract } from './store-contract.js';
@@ -32,13 +36,6 @@ import {
   normalizeRelayCursor
 } from './relay.js';
 
-const makeId = (prefix) => `${prefix}_${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
-const nowIso = () => new Date().toISOString();
-const toEpochMs = (value) => {
-  if (typeof value === 'number') return value;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
 export function createPoolStore() {
   const providers = new Map();
   const providerSessions = new Map();
@@ -129,33 +126,11 @@ export function createPoolStore() {
       };
     },
     registerProvider(input = {}) {
-      const providerId = input.providerId || makeId('provider');
-      const sessionId = input.sessionId || makeId('session');
-      const record = {
-        ...input,
-        providerId,
-        sessionId,
-        status: 'available',
-        registeredAt: nowIso(),
-        heartbeatAt: input.timestamp || nowIso()
-      };
+      const { record, session } = providerRegistration(input);
+      const { providerId, sessionId } = record;
       providers.set(providerId, record);
-      providerSessions.set(sessionId, {
-        providerId,
-        sessionId,
-        heartbeatAt: record.heartbeatAt,
-        status: 'available'
-      });
-      if (!reputationState.has(providerId)) {
-        reputationState.set(providerId, {
-          providerId,
-          acceptedReceipts: 0,
-          rejectedReceipts: 0,
-          timeouts: 0,
-          points: 0,
-          updatedAt: nowIso()
-        });
-      }
+      providerSessions.set(sessionId, session);
+      if (!reputationState.has(providerId)) reputationState.set(providerId, defaultReputation(providerId));
       return record;
     },
     heartbeat({ providerId, sessionId, timestamp = nowIso() } = {}) {
@@ -215,15 +190,8 @@ export function createPoolStore() {
       return structuredClone(jobs.get(jobId) || null);
     },
     createAssignment(input = {}) {
-      const assignmentId = input.assignmentId || makeId('assignment');
-      const record = {
-        ...input,
-        assignmentId,
-        status: 'assigned',
-        createdAt: nowIso(),
-        updatedAt: nowIso()
-      };
-      assignments.set(assignmentId, record);
+      const record = assignmentRecord(input);
+      assignments.set(record.assignmentId, record);
       if (record.providerId && providers.has(record.providerId)) {
         providers.get(record.providerId).status = 'busy';
       }
@@ -320,13 +288,7 @@ export function createPoolStore() {
       return structuredClone(Array.from(receipts.values()).filter(receipt => receipt.jobId === jobId));
     },
     saveAssignmentCommitment(assignmentId, commitment = {}) {
-      const saved = {
-        ...commitment,
-        assignmentId,
-        commitmentId: commitment.commitmentId || makeId('commitment'),
-        createdAt: commitment.createdAt || nowIso(),
-        updatedAt: nowIso()
-      };
+      const saved = commitmentRecord(assignmentId, commitment);
       commitmentEvents.set(assignmentId, saved);
       return saved;
     },
@@ -337,13 +299,7 @@ export function createPoolStore() {
       return Array.from(commitmentEvents.values()).filter((commitment) => commitment.jobId === jobId);
     },
     saveAssignmentReveal(assignmentId, reveal = {}) {
-      const saved = {
-        ...reveal,
-        assignmentId,
-        revealId: reveal.revealId || makeId('reveal'),
-        createdAt: reveal.createdAt || nowIso(),
-        updatedAt: nowIso()
-      };
+      const saved = revealRecord(assignmentId, reveal);
       revealEvents.set(assignmentId, saved);
       return saved;
     },
@@ -542,14 +498,7 @@ export function createPoolStore() {
       return pointsLedger.filter((event) => event.userId === userId || event.providerId === userId || event.requesterId === userId);
     },
     getReputation(providerId) {
-      const current = reputationState.get(providerId) || {
-        providerId,
-        acceptedReceipts: 0,
-        rejectedReceipts: 0,
-        timeouts: 0,
-        points: 0,
-        updatedAt: nowIso()
-      };
+      const current = reputationState.get(providerId) || defaultReputation(providerId);
       const events = this.listPoolEventsForProvider(providerId);
       return structuredClone(events.length > 0
         ? projectProviderReputation(providerId, events, current)
@@ -568,15 +517,8 @@ export function createPoolStore() {
       return structuredClone(next);
     },
     createAuditChallenge(input = {}) {
-      const auditId = input.auditId || makeId('audit');
-      const record = {
-        ...input,
-        auditId,
-        status: input.status || 'pending',
-        createdAt: nowIso(),
-        updatedAt: nowIso()
-      };
-      auditChallenges.set(auditId, record);
+      const record = auditChallengeRecord(input);
+      auditChallenges.set(record.auditId, record);
       return record;
     },
     getAuditChallenge(auditId) {
@@ -594,37 +536,14 @@ export function createPoolStore() {
       ));
     },
     getMetrics() {
-      const countBy = (values, field) => values.reduce((acc, item) => {
-        const key = item[field] || 'unknown';
-        acc[key] = Number(acc[key] || 0) + 1;
-        return acc;
-      }, {});
-      const providerValues = Array.from(providers.values());
-      const jobValues = Array.from(jobs.values());
-      const assignmentValues = Array.from(assignments.values());
-      const receiptValues = Array.from(receipts.values());
-      const reputationValues = Array.from(reputationState.values());
-      return {
-        providers: providerValues.length,
-        providerStatus: countBy(providerValues, 'status'),
-        jobs: jobValues.length,
-        jobStatus: countBy(jobValues, 'status'),
-        assignments: assignmentValues.length,
-        assignmentStatus: countBy(assignmentValues, 'status'),
-        receipts: receiptValues.length,
-        researchRecords: researchRecords.size,
-        researchRecordKinds: countBy(Array.from(researchRecords.values()), 'kind'),
-        adapterPublications: adapterPublications.size,
-        adapterCanaryPublications: adapterCanaryPublications.size,
-        commitments: commitmentEvents.size,
-        reveals: revealEvents.size,
-        poolEvents: poolEvents.length,
-        verifierAcceptedReceipts: receiptValues.filter((receipt) => receipt.verifierDecision?.accepted).length,
-        pointsEvents: pointsLedger.length,
-        auditChallenges: auditChallenges.size,
-        routingBlockedProviders: reputationValues.filter((reputation) => reputation.routingBlocked).length,
-        generatedAt: nowIso()
-      };
+      return poolStoreMetrics({
+        providers: Array.from(providers.values()), jobs: Array.from(jobs.values()),
+        assignments: Array.from(assignments.values()), receipts: Array.from(receipts.values()),
+        reputations: Array.from(reputationState.values()), researchRecords: Array.from(researchRecords.values()),
+        adapterPublications: adapterPublications.size, adapterCanaryPublications: adapterCanaryPublications.size,
+        commitments: commitmentEvents.size, reveals: revealEvents.size, poolEvents: poolEvents.length,
+        pointsEvents: pointsLedger.length, auditChallenges: auditChallenges.size
+      });
     }
   };
   return assertPoolStoreContract(api);
