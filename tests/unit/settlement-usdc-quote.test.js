@@ -7,6 +7,7 @@ import nacl from 'tweetnacl';
 import { describe, it, expect } from 'vitest';
 import { createUsdcQuote, verifyUsdcQuote } from '@reploid/payments';
 import { rememberPaymentAuthorization } from '../../scripts/settlement/solana-authorization.js';
+import { checkChosenPurchase, rehearsalJobId } from '../../scripts/settlement/solana-rehearsal-choice.js';
 
 const provider = Keypair.generate();
 const sign = bytes => nacl.sign.detached(bytes, provider.secretKey);
@@ -64,4 +65,22 @@ it('persists one payer authorization across racing preparations and identical-me
     await expect(rememberPaymentAuthorization({ quote: revised, messageBytes: messages[won], directory })).rejects.toThrow(/already authorized/);
     expect(await readdir(directory)).toHaveLength(1);
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+describe('rehearsal purchase chosen before earning', () => {
+  it('binds both job descriptions and rejects a second valid offer signed after the earning quote', async () => {
+    const b = Keypair.generate();
+    const wallets = { a: terms.payer, b: b.publicKey.toBase58(), c: terms.payee };
+    const jobs = { earning: 'label a ticket', purchase: 'summarize a release note' };
+    const offer = { ...terms, jobId: rehearsalJobId('purchase', jobs.purchase), payer: wallets.b };
+    const purchase = await createUsdcQuote(offer, sign);
+    const { reference } = await verifyUsdcQuote(purchase);
+    const earning = await createUsdcQuote({ ...terms, payee: wallets.b, jobId: rehearsalJobId('earn', jobs.earning, reference) },
+      bytes => nacl.sign.detached(bytes, b.secretKey));
+    await checkChosenPurchase(jobs, wallets, earning, purchase);
+    await expect(checkChosenPurchase({ ...jobs, purchase: 'replace the job' }, wallets, earning, purchase)).rejects.toThrow(/chosen work/);
+    await expect(checkChosenPurchase({ ...jobs, earning: 'unrelated earning' }, wallets, earning, purchase)).rejects.toThrow(/chosen purchase/);
+    const changedPrice = await createUsdcQuote({ ...offer, usd: '1.29' }, sign);
+    await expect(checkChosenPurchase(jobs, wallets, earning, changedPrice)).rejects.toThrow(/chosen purchase/);
+  });
 });
