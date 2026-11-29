@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 691871,
-      "sha256": "sha256:4733f95ea50df6644e632693fb7fbebcd357f81bb88990486fc5b61cee9c5144"
+      "sha256": "sha256:8e11bd9e773181210b602782866050761c075b6b784631c6211b1eb777a1ad1e"
     },
     {
       "path": "config/module-registry.json",
@@ -1525,8 +1525,8 @@
     },
     {
       "path": "config/web-settings.js",
-      "byteLength": 11229,
-      "sha256": "sha256:3f9d37585c93c2d825050efa160df43a0ef28bb264082c8df89386a02c0f6604"
+      "byteLength": 11230,
+      "sha256": "sha256:27e22d2068ba17f32d118dad4e2b90cbb02ab32435182116380ebfe02b2f3175"
     },
     {
       "path": "config/work-evolution.json",
@@ -2025,8 +2025,8 @@
     },
     {
       "path": "host/decisions/prompt-disclosure.js",
-      "byteLength": 7287,
-      "sha256": "sha256:cd652faf889d53a91455a042bc607f3b32f93b5b834b792f59b1e5478ddce4e9"
+      "byteLength": 7243,
+      "sha256": "sha256:a8fc033fe528dfa2d7a9abb1df08b25eca6da7bef823db634059b7efa21cdc1e"
     },
     {
       "path": "host/decisions/records.js",
@@ -4190,13 +4190,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3101385,
-      "sha256": "sha256:3a85160670a4a8e0aac93fa01323a070ca6103a57bae8da111b498ea324dc654"
+      "byteLength": 3101341,
+      "sha256": "sha256:5592018cdb5c5483fd0814b2c6d67a382a8912a853c099a6d65fca676885d380"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2142613,
-      "sha256": "sha256:764374defb4721e3cc27c3b487878c99be42d47767908671cd315f6bdcdf80c7"
+      "byteLength": 2142569,
+      "sha256": "sha256:27d661ddf122fab0fec0318aa00d3a7418e756a8ecc63e2d7235181949548325"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12654,5 +12654,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:82c8c1ab39cc5f780fb34952818eeea3fc42373b743da1dd5fbab19428eaafab"
+  "bundleHash": "sha256:3c0605d04aa6bb391aa56ebceda18a102aab7a4eaa92b669b08809c3f00c7206"
 }
