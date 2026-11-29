@@ -1,0 +1,155 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
+import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
+import { publicNeighborSample } from '../../packages/reploid/src/transport/public-neighbors.js';
+import limits from '../../packages/reploid/src/transport/public-mesh-policy.json' with { type: 'json' };
+
+afterEach(() => vi.useRealTimers());
+const ids = n => Array.from({ length: n }, (_, i) => 'computer-' + String(i).padStart(3, '0'));
+
+async function fixture(members, roomId = limits.publicRoomId, getRtcConfig) {
+  const peers = [], sent = [], frames = [];
+  let receive;
+  class Connection {
+    constructor() { peers.push(this); }
+    close = vi.fn();
+    createDataChannel(label) {
+      if (label === 'reploid') this.channel = { label, send: vi.fn(), close: vi.fn(), readyState: 'connecting' };
+      return this.channel;
+    }
+    async createOffer() { return { type: 'offer', sdp: 'sdp' }; }
+    async createAnswer() { return { type: 'answer', sdp: 'sdp' }; }
+    async setLocalDescription() {}
+    async setRemoteDescription(description) { this.remoteDescription = description; }
+    async addIceCandidate() {}
+  }
+  const config = resolveConfig({ overrides: { mesh: { enabled: true, roomId },
+    webrtc: { connectTimeoutMs: 30000, heartbeatIntervalMs: 30000, peerTimeoutMs: 600000 } } });
+  const peerId = 'local-page';
+  const swarm = createWebRTCSwarm({ config, peerId, getRtcConfig, getSessionId: () => 'session',
+    RTCPeerConnection: Connection, signalingAdapter: {
+      subscribe(callback) { receive = callback; return () => {}; },
+      publish(message) { sent.push(message); return true; }
+    },
+    Utils: { generateId: () => peerId, logger: { info() {}, debug() {}, warn() {}, error() {} } },
+    EventBus: { emit: (...args) => frames.push(args) } });
+  const started = swarm.init();
+  await receive({ type: 'joined', roomId, peerId, peers: members });
+  expect(await started).toBe(true);
+  const offered = () => sent.filter(message => message.type === 'offer').map(message => message.targetPeer);
+  function open(id) {
+    const peer = peers[offered().indexOf(id)];
+    peer.channel.readyState = 'open'; peer.channel.onopen();
+    return peer;
+  }
+  return { swarm, receive, peers, sent, frames, offered, open };
+}
+
+it('bounds a legacy roster, incoming offers, virtual relays, early ICE and concurrent on-demand lookups together', async () => {
+  const f = await fixture(ids(128));
+  const controls = [];
+  try {
+    expect(f.offered()).toHaveLength(limits.neighborTarget);
+    const healthy = f.open(f.offered()[0]);
+    const relay = 'relay-control';
+    await f.receive({ type: 'peer-joined', peerId: relay, metadata: { transport: 'signaling-relay' } });
+    const savedIce = 'pre-offer';
+    await f.receive({ type: 'ice-candidate', peerId: savedIce, candidate: { candidate: 'early' } });
+    // Reserve three provider dials before any of their asynchronous negotiations prepares a connection.
+    const requested = ['provider-one', 'provider-two', 'provider-three'];
+    const pending = requested.map(id => {
+      const controller = new AbortController(); controls.push(controller);
+      return f.swarm.ensurePeer(id, { signal: controller.signal });
+    });
+    const duplicate = f.swarm.ensurePeer(requested[0], { signal: controls[0].signal });
+    await Promise.all(ids(100).map((id, i) => f.receive({ type: 'offer', peerId: 'legacy-' + id,
+      offer: { type: 'offer', sdp: String(i) } })));
+    for (const peerId of ids(100)) {
+      await f.receive({ type: 'ice-candidate', peerId: 'ice-' + peerId, candidate: { candidate: 'ice' } });
+      await f.receive({ type: 'relay-message', peerId: 'relay-' + peerId, envelope: {
+        protocolVersion: 1, type: 'ping', peerId: 'relay-' + peerId, timestamp: 1, payload: {}, payloadSize: 2 } });
+    }
+    expect(f.swarm.getStats()).toMatchObject({ connectionSlots: limits.maxConnections, totalPeers: limits.maxConnections - 1,
+      pendingIceCandidateCount: 1, neighborCandidates: limits.neighborTarget });
+    expect(f.offered().filter(id => id === requested[0])).toHaveLength(1);
+    expect(await f.swarm.ensurePeer('one-too-many')).toBe(false);
+    expect(healthy.close).not.toHaveBeenCalled();
+    expect(f.swarm.getStats().relayMessagesSent).toBe(0);
+    for (const controller of controls) controller.abort();
+    expect(await Promise.all([...pending, duplicate])).toEqual([false, false, false, false]);
+    expect(f.swarm.getStats().connectionSlots).toBe(limits.maxConnections - requested.length);
+  } finally { f.swarm.disconnect(); }
+});
+
+it('keeps redundant neighbors, rotates idle links, protects active work and repairs a failed sampled peer with a spare', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+  const members = ids(64), sample = publicNeighborSample('local-page', members, 0);
+  const f = await fixture(sample);
+  try {
+    const connected = new Map(f.offered().map(id => [id, f.open(id)]));
+    const [right, left, , , active, idle] = f.offered();
+    expect(right).not.toBe(left);
+    expect(f.swarm.sendToPeer(active, 'reploid:generation-request', { requestId: 'running' })).toBe(true);
+    await vi.advanceTimersByTimeAsync(limits.rotationMs);
+    expect(f.sent.some(message => message.type === 'heartbeat' && message.sampleNeighbors)).toBe(true);
+    const next = publicNeighborSample('local-page', members, Date.now());
+    expect(next.slice(0, 4)).toEqual(sample.slice(0, 4));
+    expect(next.slice(4, 6)).not.toEqual(sample.slice(4, 6));
+    await f.receive({ type: 'neighbor-sample', peers: next });
+    expect(connected.get(active).close).not.toHaveBeenCalled();
+    expect(connected.get(idle).close).toHaveBeenCalledOnce();
+    expect(connected.get(right).close).not.toHaveBeenCalled();
+    expect(connected.get(left).close).not.toHaveBeenCalled();
+    const alternate = 'replacement-peer';
+    await f.receive({ type: 'neighbor-sample', peers: [...next.slice(0, 6), alternate] });
+    const unavailable = next[4];
+    expect(f.offered()).not.toContain(alternate);
+    await f.receive({ type: 'peer-unavailable', targetPeer: unavailable });
+    await vi.waitFor(() => expect(f.offered()).toContain(alternate));
+    expect(f.swarm.getStats().connectionSlots).toBeLessThanOrEqual(limits.maxConnections);
+  } finally { f.swarm.disconnect(); }
+});
+
+it('connects a selected provider outside the sample and keeps independent deadlines on a shared dial', async () => {
+  vi.useFakeTimers();
+  const f = await fixture(ids(48));
+  try {
+    const provider = 'selected-provider';
+    const first = f.swarm.ensurePeer(provider, { timeoutMs: 20 });
+    const second = f.swarm.ensurePeer(provider, { timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(await first).toBe(false);
+    expect(f.offered().filter(id => id === provider)).toHaveLength(1);
+    f.open(provider);
+    expect(await second).toBe(true);
+    expect(await f.swarm.ensurePeer(provider)).toBe(true);
+    expect(f.swarm.getStats().totalPeers).toBe(limits.neighborTarget + 1);
+  } finally { f.swarm.disconnect(); }
+});
+
+it('keeps private room membership and connection behavior intact', async () => {
+  const members = ids(24), f = await fixture(members, 'private-pairing');
+  try {
+    expect(f.offered()).toEqual(members);
+    expect(f.swarm.getStats().totalPeers).toBe(members.length);
+    expect(await f.swarm.ensurePeer('outside-private-room')).toBe(false);
+  } finally { f.swarm.disconnect(); }
+});
+
+it('backs off the whole sample on a local credential failure without trying each spare', async () => {
+  vi.useFakeTimers();
+  const failure = Object.assign(new Error('Credential issuer rate limited'), { retryAfterMs: 5000 });
+  const getRtcConfig = vi.fn().mockRejectedValue(failure);
+  const f = await fixture(ids(24), limits.publicRoomId, getRtcConfig);
+  try {
+    expect(f.swarm.getConnectionState()).toBe('retrying');
+    expect(getRtcConfig).toHaveBeenCalledTimes(1);
+    expect(f.peers).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(f.sent.filter(message => message.type === 'join')).toHaveLength(1);
+    expect(getRtcConfig).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(f.sent.filter(message => message.type === 'join')).toHaveLength(2);
+  } finally { f.swarm.disconnect(); }
+});

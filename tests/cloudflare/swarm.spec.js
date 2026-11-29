@@ -2,6 +2,7 @@ import { env, exports } from 'cloudflare:workers';
 import { reset, evictDurableObject, runInDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
 import { afterEach, expect, it } from 'vitest';
 import bootstrap from '../../shared/config/swarm-bootstrap.json';
+import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.json';
 import policy from '../../server/cloudflare/policy.json';
 import { generateKeyPair, SignJWT } from 'jose';
 import { handleTurn, normalizeIceServers, verifyFirebase } from '../../server/cloudflare/turn.js';
@@ -33,6 +34,30 @@ it('joins public discovery and forwards only same-namespace negotiation', async 
   a.send({ type: 'relay-message', peerId: 'peer-a', targetPeer: 'peer-b', envelope: { prompt: 'never-forward' } });
   expect((await a.wait('error')).error).toContain('does not relay');
   expect(b.messages.some(message => message.type === 'relay-message')).toBe(false);
+});
+
+it('bounds public join and leave announcements and refreshes the sample after hibernation', async () => {
+  const members = [];
+  for (let i = 0; i < 15; i++) {
+    const peer = await connect(), id = 'participant-' + i;
+    peer.send(join(id));
+    expect((await peer.wait('joined')).peers.length).toBeLessThanOrEqual(meshLimits.sampleLimit);
+    members.push({ ...peer, id });
+  }
+  const newcomer = await connect(), id = 'last-participant';
+  newcomer.send(join(id));
+  const sample = (await newcomer.wait('joined')).peers;
+  expect(new Set(sample).size).toBe(meshLimits.sampleLimit);
+  const observed = type => members.filter(p => p.messages.some(m => m.type === type && m.peerId === id)).map(p => p.id).sort();
+  await expect.poll(() => observed('peer-joined')).toEqual([...sample].sort());
+  await evictDurableObject(env.ROOMS.getByName(`public:${bootstrap.publicRoomId}`));
+  newcomer.ws.close();
+  await expect.poll(() => observed('peer-left').length).toBe(meshLimits.sampleLimit);
+  members[0].send({ type: 'heartbeat', peerId: members[0].id, sampleNeighbors: true });
+  const refreshed = (await members[0].wait('neighbor-sample')).peers;
+  expect(refreshed).toHaveLength(meshLimits.sampleLimit);
+  expect(refreshed).not.toContain(id);
+  expect(refreshed).not.toContain(members[0].id);
 });
 
 it('preserves connected membership across hibernation and retires departure', async () => {

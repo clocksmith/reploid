@@ -3,6 +3,7 @@ import http from 'node:http';
 import { once } from 'node:events';
 import WebSocket from 'ws';
 import { PublicSwarmServer } from '../../server/public-swarm-server.js';
+import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.json' with { type: 'json' };
 import policy from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 
 async function fixture(limits = {}, localPort) {
@@ -57,6 +58,32 @@ describe('public discovery signaling, not application relay', () => {
     } finally { await f.close(); }
   });
 
+  it('joins through a sparse sample and sends churn notices only to its bounded recipients', async () => {
+    const f = await fixture();
+    try {
+      const members = [];
+      for (let i = 0; i < 24; i++) {
+        const peer = await f.open(), id = 'member-' + i;
+        peer.send(publicJoin(id));
+        expect((await wait(peer, 'joined')).peers.length).toBeLessThanOrEqual(meshLimits.sampleLimit);
+        members.push({ ...peer, id });
+      }
+      const newcomer = await f.open(), id = 'newcomer';
+      newcomer.send(publicJoin(id));
+      const sample = (await wait(newcomer, 'joined')).peers;
+      expect(new Set(sample).size).toBe(meshLimits.sampleLimit);
+      const observed = type => members.filter(p => p.messages.some(m => m.type === type && m.peerId === id)).map(p => p.id).sort();
+      await expect.poll(() => observed('peer-joined')).toEqual([...sample].sort());
+      newcomer.ws.terminate();
+      await expect.poll(() => observed('peer-left').length).toBe(meshLimits.sampleLimit);
+      members[0].send({ type: 'heartbeat', peerId: members[0].id, sampleNeighbors: true });
+      const refreshed = (await wait(members[0], 'neighbor-sample')).peers;
+      expect(refreshed).toHaveLength(meshLimits.sampleLimit);
+      expect(refreshed).not.toContain(id);
+      expect(refreshed).not.toContain(members[0].id);
+    } finally { await f.close(); }
+  });
+
   it('isolates private capabilities and denies public/private cross-scope joins and offers', async () => {
     const f = await fixture();
     try {
@@ -70,7 +97,7 @@ describe('public discovery signaling, not application relay', () => {
       publicPeer.send(publicJoin('public-a')); await wait(publicPeer, 'joined');
       publicPeer.messages.length = 0;
       publicPeer.send({ type: 'offer', peerId: 'public-a', targetPeer: 'private-a', offer: {} });
-      expect((await wait(publicPeer, 'error')).error).toContain('same room');
+      expect((await wait(publicPeer, 'peer-unavailable')).error).toContain('namespace');
       b.messages.length = 0; b.send(publicJoin('private-b'));
       expect((await wait(b, 'error')).error).toContain('Private invitation');
     } finally { await f.close(); }

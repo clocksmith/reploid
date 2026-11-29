@@ -1,0 +1,10 @@
+{
+  "schema": "reploid.public-mesh/v1",
+  "publicRoomId": "reploid-swarm-public",
+  "maxConnections": 16,
+  "neighborTarget": 6,
+  "sampleLimit": 8,
+  "onDemandReserve": 4,
+  "refreshMs": 30000,
+  "rotationMs": 120000
+}

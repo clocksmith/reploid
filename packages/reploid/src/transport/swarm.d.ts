@@ -7,6 +7,8 @@ export declare const SWARM_AUXILIARY_CHANNELS: readonly SwarmDataChannelLabel[];
 export interface SwarmTransport {
   getPeerStates?(): Array<{ id: string; attemptId?: string; authenticated?: boolean; failure?: string | null; phase: string; transport: string; updatedAt: number; iceState: string | null; channelState: string | null }>;
   observePeerAuthentication?(peerId: string, attemptId: string): void;
+  /** Open a public direct channel within the shared pending/live budget. Callers verify remote identity and capability separately. */
+  ensurePeer?(peerId: string, options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<boolean>;
   getIntroductions(): PeerIntroductions | null;
   /** `options.path` sends on that open fresh path; otherwise, or once it closes, on the connection's own channel. */
   init(): Promise<boolean>; disconnect(): void; sendToPeer(peerId: string, type: string, payload: unknown, options?: { path?: number }): boolean;

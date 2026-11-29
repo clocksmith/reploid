@@ -24,6 +24,8 @@
     "src/retrieval/page-fetch.json",
     "src/retrieval/page-text.js",
     "src/retrieval/passage.js",
-    "src/transport/partition-errors.json"
+    "src/transport/partition-errors.json",
+    "src/transport/public-mesh-policy.json",
+    "src/transport/public-neighbors.js"
   ]
 }

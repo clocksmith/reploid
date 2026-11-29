@@ -2,6 +2,7 @@ import type { SigningIdentity } from '../artifacts/identity.js';
 export interface IntroductionPolicy {
   schema: 'reploid.introductions-policy/v1'; contactTtlMs: number; messageTtlMs: number;
   maxContacts: number; maxPending: number; maxMessageBytes: number; maxMessagesPerWindow: number;
+  maxRoutingContacts?: number; contactFanout?: number; directoryWarmupMs?: number;
   windowMs: number; maxBootstrapRoutes: number; maxClockSkewMs: number;
 }
 export interface PeerContact {
@@ -13,7 +14,24 @@ export interface IntroductionEnvelope { record: { body: Record<string, unknown>;
 export type IntroductionRoute = (envelope: IntroductionEnvelope) => boolean | void | Promise<boolean | void>;
 export interface IntroductionGrant { action: 'admit' | 'connect' | 'forward' | 'announce'; roomId: string;
   contact?: PeerContact; from?: PeerContact; to?: string }
+export interface DirectoryCapability {
+  modelIdentity: string; kind: 'whole-model' | 'model-stage' | 'model-files'; planId?: string | null;
+}
+export interface DirectoryCandidate extends DirectoryCapability { peerId: string; participantId: string; ticket: string }
+export interface DirectoryCursor { bucket: number; after: string }
+export interface CapabilityDirectoryOptions {
+  getLocalCapabilities(): DirectoryCapability[] | Promise<DirectoryCapability[]>;
+  isBlocked?(id: string): boolean;
+}
 export interface PeerIntroductions {
+  /** Searches reachable directory contacts with bounded coverage. The cursor continues a page of provider buckets. */
+  lookupCapabilities(selector: DirectoryCapability, options?: { signal?: AbortSignal; cursor?: DirectoryCursor | null }):
+    Promise<{ candidates: DirectoryCandidate[]; nextCursor: DirectoryCursor | null; coverage: 'bounded'; exhausted: boolean }>;
+  /** Consumes one lookup ticket; verifies current readiness and the publisher's signature on a live direct channel. */
+  connectCapability(candidate: DirectoryCandidate, options?: { signal?: AbortSignal }): Promise<boolean>;
+  refreshCapabilities(): Promise<void>;
+  getDirectoryState(): { leases: number; candidates: number; publications: (DirectoryCapability & { replicas: number })[] } | null;
+  connectKnownPeer(peerId: string, signal?: AbortSignal): Promise<boolean>;
   exportContact(): PeerContact;
   announce(peerId: string): Promise<void>;
   connect(contact: PeerContact, route: IntroductionRoute, signal?: AbortSignal): Promise<void>;
@@ -32,16 +50,19 @@ export interface IntroductionTransport {
   cancelIntroduction?(peerId: string, attemptId: string): void;
   /** True while a direct negotiation with the peer through healthy discovery is still opening. */
   isOpeningDirectly?(peerId: string): boolean;
+  getPeerAttempt?(peerId: string): string | null;
+  getPeerBinding?(peerId: string): { local: string; remote: string } | null;
+  canConnectPeer?(peerId: string): boolean; isDirectPeer?(peerId: string): boolean; isPublicMesh?(): boolean;
 }
 export interface IntroductionOptions {
   getIdentity(): SigningIdentity | Promise<SigningIdentity>;
   createAdmission?: (body: Omit<PeerContact['body'], 'admission'>) => Promise<NonNullable<PeerContact['body']['admission']>>;
   authorize(request: IntroductionGrant): boolean | Promise<boolean>;
-  policy?: IntroductionPolicy;
+  directory?: CapabilityDirectoryOptions; policy?: IntroductionPolicy;
 }
 export const INTRODUCTION_CONTACT: 'reploid:introduction-contact', INTRODUCTION_SIGNAL: 'reploid:introduction-signal';
 export function createPeerIntroductions(options: {
   transport: IntroductionTransport; identity: SigningIdentity; roomId: string;
-  authorize: IntroductionOptions['authorize']; createAdmission?: IntroductionOptions['createAdmission']; policy?: IntroductionPolicy;
+  authorize: IntroductionOptions['authorize']; createAdmission?: IntroductionOptions['createAdmission']; directory?: CapabilityDirectoryOptions; policy?: IntroductionPolicy;
   now?: () => number; onError?: (error: Error) => void;
 }): Promise<PeerIntroductions>;

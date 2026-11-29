@@ -284,6 +284,14 @@ can still use reachable intelligence. Deployment must provide a secure browser
 context and working signaling/relay configuration. Browser suspension and quota
 eviction are normal lifecycle events, not exceptional promises to keep a tab alive.
 
+### Implemented public discovery
+
+The Node and Cloudflare signaling rooms send each public client up to eight neighbor IDs. The browser targets six neighbors and caps open and pending peer connections at sixteen per transport. It keeps ring neighbors and rotates longer links. Established application channels can occupy slots until their work ends or the connection closes. Private rooms retain their invitation and admission rules. [Neighbor policy](../packages/reploid/src/transport/public-mesh-policy.json)
+
+A provider publishes a signed, expiring capability for an exact model identity. The directory tries to keep three copies among the contacts it can reach. A requester can use a surviving neighbor to introduce it to a provider, then checks the provider’s current readiness on the direct connection. The ordinary answer path still checks the selected model, recipient and permission before sending conversation text. [Directory limits](../packages/reploid/src/transport/capability-directory-policy.json) · [Host discovery](../apps/poolday/host/work-capability-discovery.js)
+
+The Chromium regression exercises separate browser contexts and real WebRTC channels on one host. With one bridge gone, the requester can obtain a scripted answer through a provider it first contacts over the surviving route. Closing the only bridge leaves the requester without a provider; denying consent results in zero prompt deliveries. The test pins the initial topology. Production bootstrap availability, physical-device failover and inference quality require separate evidence. [Browser failover test](../tests/e2e/public-mesh-failover.spec.js)
+
 ## 6. Contribution, custody and replication
 
 Storage permission, compute permission and disclosure are distinct grants.

@@ -7,6 +7,7 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createPeerIntroductions, INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL } from '../../packages/reploid/src/transport/introductions.js';
 import { createContact } from '../../packages/reploid/src/transport/introduction-records.js';
+import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.json' with { type: 'json' };
 import policy from '../../packages/reploid/src/transport/introduction-policy.json' with { type: 'json' };
 
 vi.stubGlobal('crypto', webcrypto);
@@ -16,7 +17,7 @@ const SDP = 'v=0\r\na=fingerprint:sha-256 ' + Array(32).fill('ab').join(':') + '
 // The page's ID sorts below the computers' IDs, so it is the side that would introduce them.
 const PAGE = 'page-1', BROWSER = 'browser-0', COMPUTERS = ['peer-a', 'peer-b'];
 
-async function freshPage({ peerId = PAGE } = {}) {
+async function freshPage({ peerId = PAGE, roomId = 'test' } = {}) {
   const sockets = [], connections = [], warnings = [];
   class Socket {
     static OPEN = 1;
@@ -40,11 +41,11 @@ async function freshPage({ peerId = PAGE } = {}) {
     async addIceCandidate() {}
   }
   const identity = await createSigningIdentity({ algorithm: 'ECDSA' });
-  const config = resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'test' },
+  const config = resolveConfig({ overrides: { mesh: { enabled: true, roomId },
     webrtc: { signalingUrl: 'wss://fixture.invalid', heartbeatIntervalMs: 30000, peerTimeoutMs: 60000,
       reconnectBaseMs: 1000, connectTimeoutMs: 30000 } } });
   const swarm = createWebRTCSwarm({ config, peerId, getSessionId: () => 'session',
-    getRoomCredentials: () => ({ roomId: 'test', token: 'x'.repeat(32) }),
+    getRoomCredentials: () => ({ roomId, token: 'x'.repeat(32) }),
     WebSocket: Socket, RTCPeerConnection: Connection,
     introductions: { getIdentity: () => identity, authorize: async () => true },
     Utils: { generateId: () => peerId, logger: { info() {}, debug() {}, error() {}, warn: (...args) => warnings.push(args.join(' ')) } },
@@ -54,7 +55,7 @@ async function freshPage({ peerId = PAGE } = {}) {
   sockets[0].onopen();
   const byPeer = new Map();
   const join = async peers => {
-    await sockets[0].receive({ type: 'joined', peerId, roomId: 'test', peers });
+    await sockets[0].receive({ type: 'joined', peerId, roomId, peers });
     peers.forEach((remote, index) => byPeer.set(remote, connections[index]));
     expect(await pending).toBe(true);
   };
@@ -66,9 +67,9 @@ async function freshPage({ peerId = PAGE } = {}) {
 }
 
 // A contact record for a computer, as the introducer forwards it.
-async function computerContact(peerId) {
+async function computerContact(peerId, roomId = 'test') {
   const identity = await createSigningIdentity({ algorithm: 'ECDSA' });
-  const { record } = await createContact({ identity, peerId, roomId: 'test', sequence: Date.now(), policy, now: Date.now() });
+  const { record } = await createContact({ identity, peerId, roomId, sequence: Date.now(), policy, now: Date.now() });
   return { identity, record };
 }
 
@@ -77,7 +78,7 @@ it('a contact forwarded by the first open browser does not replace the direct ne
   try {
     await page.join([BROWSER, ...COMPUTERS]);
     page.open(BROWSER);
-    const contacts = await Promise.all(COMPUTERS.map(computerContact));
+    const contacts = await Promise.all(COMPUTERS.map(id => computerContact(id)));
     const introductions = page.swarm.getIntroductions();
     for (const { record } of contacts) await introductions.receive(BROWSER, INTRODUCTION_CONTACT, { contact: record, forwarded: true });
     // Before the fix each computer's opening connection was closed and an introduced one opened in its place.
@@ -163,4 +164,36 @@ it('a computer whose introduction never completes is offered again directly, eve
     expect(page.connections).toHaveLength(4);
     remote.close();
   } finally { page.swarm.disconnect(); }
+});
+
+it('retains a forwarded public contact without dialing and rejects inbound and outbound introductions at capacity', async () => {
+  const roomId = meshLimits.publicRoomId, computer = 'new-computer';
+  const page = await freshPage({ roomId });
+  let remote;
+  try {
+    await page.join([BROWSER]); page.open(BROWSER);
+    const { identity, record } = await computerContact(computer, roomId);
+    const local = page.swarm.getIntroductions();
+    await local.receive(BROWSER, INTRODUCTION_CONTACT, { contact: record, forwarded: true });
+    expect(local.getState()).toMatchObject({ contacts: 1, pending: 0 });
+    const relayCount = meshLimits.maxConnections - 1;
+    for (let i = 0; i < relayCount; i++) await page.sockets[0].receive({ type: 'peer-joined', peerId: 'relay-' + i,
+      metadata: { transport: 'signaling-relay' } });
+    expect(page.swarm.getStats().connectionSlots).toBe(meshLimits.maxConnections);
+    await expect(local.connectKnownPeer(computer)).rejects.toThrow(/allocation|limit/i);
+    const packets = [];
+    const transport = { getPeerId: () => computer, getConnectedPeers: () => [], onMessage() {}, sendToPeer: () => true,
+      connectIntroducedPeer: async (target, exchange) => exchange.publish({ type: 'offer', offer: { type: 'offer', sdp: SDP } }),
+      acceptIntroductionSignal: async () => {} };
+    remote = await createPeerIntroductions({ transport, identity, roomId, authorize: async () => true });
+    await remote.connect(local.exportContact(), packet => { packets.push(packet); return true; });
+    await expect(local.receive(BROWSER, INTRODUCTION_SIGNAL, { ...packets[0], forwarded: true })).rejects.toThrow(/allocation|limit/i);
+    expect(page.connections).toHaveLength(1);
+    expect(page.byPeer.get(BROWSER).close).not.toHaveBeenCalled();
+    expect(local.getState().pending).toBe(0);
+    await page.sockets[0].receive({ type: 'peer-left', peerId: 'relay-0' });
+    expect(await local.connectKnownPeer(computer)).toBe(true);
+    expect(page.connections).toHaveLength(2);
+    expect(page.swarm.getStats().connectionSlots).toBe(meshLimits.maxConnections);
+  } finally { remote?.close(); page.swarm.disconnect(); }
 });

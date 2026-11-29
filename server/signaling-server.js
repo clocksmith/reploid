@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { publicNeighborSample } from '../shared/vendor/reploid/transport/public-neighbors.js';
+import meshPolicy from '../shared/vendor/reploid/transport/public-mesh-policy.json' with { type: 'json' };
 import { tokensEqual } from './token-auth.js';
 
 /**
@@ -332,7 +334,7 @@ class SignalingServer extends EventEmitter {
         });
         break;
       case 'heartbeat':
-        this.handleHeartbeat(meta);
+        this.handleHeartbeat(meta, message);
         break;
       case 'offer':
       case 'answer':
@@ -429,6 +431,8 @@ class SignalingServer extends EventEmitter {
     return { valid: true };
   }
 
+  isPublicRoom(roomId) { return roomId === (this.bootstrap?.publicRoomId || meshPolicy.publicRoomId); }
+
   handleJoin(ws, message, meta) {
     const { peerId, roomId, token, metadata } = message;
 
@@ -453,7 +457,7 @@ class SignalingServer extends EventEmitter {
     if (!this.roomCapabilities.has(roomId)) {
       this.roomCapabilities.set(roomId, roomCapabilityHash(token));
     }
-    const peers = Array.from(room).filter((id) => id !== peerId);
+    const peers = this.isPublicRoom(roomId) ? publicNeighborSample(peerId, room) : Array.from(room).filter(id => id !== peerId);
     room.add(peerId);
     this.rooms.set(roomId, room);
 
@@ -482,16 +486,21 @@ class SignalingServer extends EventEmitter {
       peerId,
       metadata: sanitizedMetadata,
       timestamp: Date.now()
-    }, peerId);
+    }, peerId, this.isPublicRoom(roomId) ? peers : null);
 
     this.emit('peer-joined', { peerId, roomId, metadata: sanitizedMetadata });
     this.syncVirtualPeers(ws, roomId, peerId);
   }
 
-  handleHeartbeat(meta) {
+  handleHeartbeat(meta, message) {
     const peer = this.peers.get(meta.peerId);
     if (peer) {
       peer.lastSeen = Date.now();
+      if (message.sampleNeighbors === true && this.isPublicRoom(meta.roomId) && !(meta.nextSampleAt > peer.lastSeen)) {
+        meta.nextSampleAt = peer.lastSeen + meshPolicy.refreshMs;
+        const peers = publicNeighborSample(meta.peerId, this.rooms.get(meta.roomId));
+        this.sendMessage(peer.ws, { type: 'neighbor-sample', peers });
+      }
     }
   }
 
@@ -502,6 +511,10 @@ class SignalingServer extends EventEmitter {
       return;
     }
 
+    if (this.isPublicRoom(meta.roomId) && targetPeer?.roomId !== meta.roomId) {
+      this.sendMessage(sourcePeer.ws, { type: 'peer-unavailable', targetPeer: message.targetPeer, error: 'Target peer is not in this namespace' });
+      return;
+    }
     if (!targetPeer) {
       this.sendError(sourcePeer.ws, 'Target peer is not available');
       return;
@@ -570,7 +583,8 @@ class SignalingServer extends EventEmitter {
   }
 
   syncVirtualPeers(ws, roomId, targetPeerId) {
-    const virtualPeers = this.getVirtualPeersForRoom(roomId);
+    const available = this.getVirtualPeersForRoom(roomId);
+    const virtualPeers = this.isPublicRoom(roomId) ? available.slice(0, meshPolicy.onDemandReserve) : available;
     virtualPeers.forEach((peer) => {
       const metadata = sanitizeMetadata(
         typeof peer.getMetadata === 'function' ? peer.getMetadata(roomId) : peer.metadata
@@ -696,7 +710,7 @@ class SignalingServer extends EventEmitter {
           type: 'peer-left',
           peerId,
           timestamp: Date.now()
-        });
+        }, null, this.isPublicRoom(targetRoomId) ? publicNeighborSample(peerId, room) : null);
       }
     }
 
@@ -717,8 +731,8 @@ class SignalingServer extends EventEmitter {
     this.emit('peer-left', { peerId, roomId: targetRoomId, reason: options.reason || null });
   }
 
-  broadcastToRoom(roomId, message, excludePeerId = null) {
-    const room = this.rooms.get(roomId);
+  broadcastToRoom(roomId, message, excludePeerId = null, recipients = null) {
+    const room = recipients || this.rooms.get(roomId);
     if (!room) return 0;
 
     let sent = 0;

@@ -468,6 +468,7 @@ const SwarmTransport = {
         if (!_webrtcSwarm) throw new Error('WebRTC transport is not initialized');
         return _webrtcSwarm.openDataChannel(peerId, label);
       },
+      ensurePeer: (peerId, options) => _webrtcSwarm?.ensurePeer?.(peerId, options) ?? Promise.resolve(false),
       getIntroductions: () => _webrtcSwarm?.getIntroductions?.() || null,
       getPeerBinding: peerId => _webrtcSwarm?.getPeerBinding?.(peerId) || null,
       // Fresh-path recovery exists only on a WebRTC connection; BroadcastChannel has no paths to change.

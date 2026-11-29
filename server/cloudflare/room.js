@@ -1,5 +1,7 @@
 /* global WebSocketPair */
 import { DurableObject } from 'cloudflare:workers';
+import meshLimits from '../../shared/vendor/reploid/transport/public-mesh-policy.json';
+import { publicNeighborSample } from '../../shared/vendor/reploid/transport/public-neighbors.js';
 import bootstrap from '../../shared/config/swarm-bootstrap.json';
 import { sha256Bytes as digest } from '../../shared/vendor/reploid/artifacts/signatures.js';
 import {
@@ -20,9 +22,12 @@ export class SwarmRoom extends DurableObject {
   admission() { return this.env.ADMISSION.getByName('bounded-admission-v1'); }
   sockets() { return this.ctx.getWebSockets().filter(ws => !ws.deserializeAttachment()?.closed); }
   send(ws, message) { ws.send(JSON.stringify({ ...message, timestamp: Date.now() })); }
-  broadcast(message, exclude) {
+  members() { return this.sockets().map(ws => ws.deserializeAttachment()).filter(meta => meta.peerId && !meta.joining).map(meta => meta.peerId); }
+  sample(meta) { return publicNeighborSample(meta.peerId, this.members()); }
+  broadcast(message, exclude, recipients = null) {
     for (const socket of this.sockets()) {
-      if (socket !== exclude && socket.deserializeAttachment()?.peerId && !socket.deserializeAttachment()?.joining) {
+      const meta = socket.deserializeAttachment();
+      if (socket !== exclude && meta.peerId && !meta.joining && (!recipients || recipients.includes(meta.peerId))) {
         try { this.send(socket, message); } catch { this.ctx.waitUntil(this.retire(socket)); }
       }
     }
@@ -70,6 +75,10 @@ export class SwarmRoom extends DurableObject {
       ws.serializeAttachment(meta);
       if (message.type === 'leave') return await this.retire(ws);
       if (message.type === 'heartbeat') {
+        if (meta.scope === 'public' && message.sampleNeighbors === true && !(meta.nextSampleAt > now)) {
+          meta.nextSampleAt = now + meshLimits.refreshMs; ws.serializeAttachment(meta);
+          this.send(ws, { type: 'neighbor-sample', peers: this.sample(meta) });
+        }
         await this.arm(limits.heartbeatInterval);
         return;
       }
@@ -82,7 +91,7 @@ export class SwarmRoom extends DurableObject {
         // negotiation, not the sender's membership and every other live peer.
         // Use a separate frame: existing clients treat every error frame as fatal.
         // Do not distinguish a departed peer from a different namespace.
-        this.send(ws, { type: 'peer-unavailable', error: 'Target peer is not in this namespace', code: 'peer_unavailable' });
+        this.send(ws, { type: 'peer-unavailable', targetPeer: message.targetPeer, error: 'Target peer is not in this namespace', code: 'peer_unavailable' });
         return;
       }
       this.send(target, forwardedNegotiation(message, meta.peerId));
@@ -112,10 +121,10 @@ export class SwarmRoom extends DurableObject {
     meta = ws.deserializeAttachment();
     if (meta.closed) { await this.admission().release(meta.lease); return; }
     meta.joining = false; meta.lastSeen = Date.now(); ws.serializeAttachment(meta);
-    const peers = this.sockets().filter(socket => socket !== ws).map(socket => socket.deserializeAttachment()).filter(peer => peer.peerId && !peer.joining).map(peer => peer.peerId);
+    const peers = meta.scope === 'public' ? this.sample(meta) : this.members().filter(id => id !== meta.peerId);
     this.send(ws, { type: 'joined', peerId: meta.peerId, roomId: meta.roomId, peers });
     // No arbitrary metadata or application payload is distributed by discovery.
-    this.broadcast({ type: 'peer-joined', peerId: meta.peerId, metadata: { capabilities: [] } }, ws);
+    this.broadcast({ type: 'peer-joined', peerId: meta.peerId, metadata: { capabilities: [] } }, ws, meta.scope === 'public' ? peers : null);
   }
 
   async reject(ws, message, code = 1008) {
@@ -128,7 +137,7 @@ export class SwarmRoom extends DurableObject {
     if (!meta || meta.closed) return;
     meta.closed = true; ws.serializeAttachment(meta);
     try { ws.close(code, reason); } catch { /* Already closed. */ }
-    if (meta.peerId && !meta.joining) this.broadcast({ type: 'peer-left', peerId: meta.peerId }, ws);
+    if (meta.peerId && !meta.joining) this.broadcast({ type: 'peer-left', peerId: meta.peerId }, ws, meta.scope === 'public' ? this.sample(meta) : null);
     await this.admission().release(meta.lease);
   }
   async webSocketClose(ws) { await this.retire(ws); }

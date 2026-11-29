@@ -22,6 +22,7 @@ import { createReploidDopplerRuntimeService } from '../../../shared/infrastructu
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
+import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
 import { createWorkModelFiles, getFileContributionLimits } from './work-model-files.js';
 import { loadWorkPartition } from './work-partitions.js';
 import { createAttemptEvidenceSigner } from '../../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
@@ -116,7 +117,24 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     if (failures.length) throw new AggregateError(failures, 'Contribution cleanup remains unsettled');
   };
   let partitionNetworks = null;
-  let consumerTransport = null, webNetwork = null;
+  let consumerTransport = null, supplierTransport = null, discovery = null, webNetwork = null;
+  const capabilityPublications = new WeakMap();
+  const blocked = id => (getBlockedComputers() || []).includes(id);
+  function capabilities(model = null, execution = null) {
+    if (closed || paused) return [];
+    return localCapabilitySelectors(LOCAL_DOPPLER_MODELS, { supplierModel: model,
+      ready: !stopping && computeEnabled && sharing && contributor === execution && execution?.getState().ready === true,
+      stage: !model && !stopping && computeEnabled && partitionMesh?.getState?.(), files: !model && filesEnabled && modelFiles?.getState?.() });
+  }
+  function refreshCapabilities(transport) {
+    const publication = transport && capabilityPublications.get(transport);
+    const directory = transport?.getIntroductions?.();
+    if (!publication || !directory?.refreshCapabilities) return;
+    const summary = JSON.stringify(publication.read());
+    if (summary === publication.last) return;
+    publication.last = summary;
+    directory.refreshCapabilities().catch(() => { if (publication.last === summary) publication.last = null; });
+  }
   // Readiness spans and admissions of the stages this connection's partition owner prepares.
   const readinessStore = typeof storage?.getItem === 'function' && typeof storage.setItem === 'function'
     ? createReadinessRecordStore({ storage, key: READINESS_RECORDS_KEY }) : null;
@@ -259,8 +277,14 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
             && (request.action !== 'forward' || introductionAssistance)
             && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from))
         } : undefined);
-        const transport = createSwarmTransport({ ...currentOptions, config, introductions, ...(peerId ? { peerId } : {}) });
-        if (!model) consumerTransport = transport;
+        const publicRoom = currentOptions.discoveryScope === 'public' && config.value.mesh.roomId === swarmBootstrap.publicRoomId;
+        const read = () => version === generation ? capabilities(model, execution) : [];
+        const transport = createSwarmTransport({ ...currentOptions, config,
+          introductions: publicRoom && introductions ? { ...introductions, directory: { getLocalCapabilities: read, isBlocked: blocked } } : introductions,
+          ...(peerId ? { peerId } : {}) });
+        if (publicRoom) capabilityPublications.set(transport, { read, last: null });
+        if (model) supplierTransport = transport;
+        else consumerTransport = transport;
         return transport;
       },
       identity: { ensure: async input => {
@@ -339,10 +363,20 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         const active = consumer;
         await active.connect();
         if (closed || paused || version !== generation) { await active.close(); throw new Error('Text swarm connection stopped'); }
+        const directory = consumerTransport?.getIntroductions?.();
+        if (capabilityPublications.has(consumerTransport) && directory?.lookupCapabilities) {
+          discovery = createWorkCapabilityDiscovery({ catalog: LOCAL_DOPPLER_MODELS, directory, blocked,
+            hasPeers: () => consumerTransport.getConnectedPeers().length > 0,
+            available: (model, id, allowed) => active.hasAvailableProvider(model.id) && active.getSwarmSnapshot().peers.some(peer =>
+              (!id || peer.peerId === id) && !blocked(peer.peerId) && !blocked(active.getVerifiedPeerIdentity(peer.peerId))
+              && (!allowed || allowed.includes(active.getVerifiedPeerIdentity(peer.peerId)))
+              && peer.model === model.id && peer.modelIdentity === model.identity && peer.readiness === 'ready' && peer.availableSlots > 0) });
+        }
         webNetwork = createWebAccessNetwork({ transport: consumerTransport, worker: webWorker, enabled: () => !closed && !paused && webWorker !== null,
           verifyPeer: (peer, signal) => active.verifyPeerIdentity(peer, signal), onChange: notify });
         await peerOffers?.attach();
-        modelFiles = createModelFiles({ getTransport: () => consumerTransport, getIdentity: () => consumerIdentity, onChange: notify,
+        modelFiles = createModelFiles({ getTransport: () => consumerTransport, getIdentity: () => consumerIdentity,
+          onChange() { refreshCapabilities(consumerTransport); notify(); },
           onServed: event => weightSupply?.recordServed(event) });
         await modelFiles.attach();
         await startWeightSupply(active);
@@ -369,6 +403,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           },
           onChange(state) {
             recorder?.observe(state);
+            refreshCapabilities(consumerTransport);
             if (state.offering || contribution.partition) {
               sharing = state.offering;
               const previousError = contribution.error;
@@ -387,6 +422,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       return getState();
     }
     catch (cause) {
+      discovery?.close(); discovery = null;
       const owners = [weightSupply, webNetwork, partitionMesh, partitionNetworks, modelFiles, consumer];
       weightSupply = null; webNetwork = null; partitionMesh = null; partitionRequester = null; partitionNetworks = null; modelFiles = null; consumer = null; consumerTransport = null;
       peerOffers?.close();
@@ -462,8 +498,16 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     requests.set(id, pending);
     try {
       await connect({ automatic: true });
-      if (!consumer) throw new Error('Peer discovery is stopped');
-      const result = await consumer.generate(messages, controls.onPartial, {
+      const active = consumer;
+      if (!active) throw new Error('Peer discovery is stopped');
+      if (discovery && controls.privacy?.placement === 'network-allowed' && controls.privacy.computation === 'plaintext') {
+        const pinned = LOCAL_DOPPLER_MODELS.find(model => model.id === controls.modelId
+          && (!controls.modelIdentity || model.identity === controls.modelIdentity));
+        if (pinned) await discovery.discover(pinned.identity, { signal: controls.signal,
+          recipientIds: controls.privacy.recipients?.kind === 'named' ? controls.privacy.recipients.ids : null });
+      }
+      if (active !== consumer || closed || paused) throw new Error('Peer discovery is stopped');
+      const result = await active.generate(messages, controls.onPartial, {
         signal: controls.signal, modelId: controls.modelId, modelIdentity: controls.modelIdentity,
         adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null, requestContext: { id, contextId: controls.contextId || null }
       });
@@ -488,6 +532,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     contributionKey = null;
     if (stoppingContribution) return stoppingContribution;
     sharing = false; stopping = true;
+    refreshCapabilities(supplierTransport); refreshCapabilities(consumerTransport);
+    supplierTransport = null;
     contribution = { ...contribution, phase: 'stopping' };
     const previous = supplier, execution = contributor, pending = sharingConnection, previousPartition = partitionMesh;
     supplier = null; contributor = null;
@@ -505,6 +551,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     if (!automatic) { paused = true; storage?.setItem(WEB_SETTINGS.publicNetwork.storageKey, 'false'); }
     if (disconnecting) return disconnecting;
     generation++;
+    discovery?.close(); discovery = null;
     connectionFailure = null;
     const finishReadiness = retireReadiness('disconnected');
     const webStop = closeOwner(webNetwork); webNetwork = null;
@@ -567,6 +614,10 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         introductions.announce(peer.id).catch(cause => { error = cause.message; notify(); });
       }
       notify();
+    },
+    async discoverProvider(modelIdentity, { signal } = {}) {
+      signal?.throwIfAborted();
+      return discovery ? discovery.discover(modelIdentity, { signal }) : false;
     },
     getIntroductions: () => consumerTransport?.getIntroductions?.() || null,
     getPartitionState: () => partitionMesh?.getState() || null,
@@ -681,7 +732,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
               if (contributor !== execution || version !== generation) return;
               contribution = state;
               if (state.phase === 'failed') error = state.error;
-              supplier?.refreshAdvertisement(); notify();
+              supplier?.refreshAdvertisement(); refreshCapabilities(supplierTransport); notify();
             } });
           contributor = execution; sharing = true; error = '';
           contribution = { ...execution.getState(), phase: 'loading' };
