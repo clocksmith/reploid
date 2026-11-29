@@ -125,7 +125,8 @@
     "verify:self-source": "node scripts/build-self-source.js --check",
     "build:hosting-config": "node scripts/sync-firebase-config.js",
     "verify:hosting-config": "node scripts/sync-firebase-config.js --check",
-    "test:scripts": "node --test tests/scripts/*.test.js"
+    "test:scripts": "node --test tests/scripts/*.test.js",
+    "payment": "node scripts/settlement/solana-usdc.js"
   },
   "keywords": [
     "reploid",
@@ -138,12 +139,17 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@reploid/payments": "file:packages/reploid-payments",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.98.4",
     "acorn": "^8.15.0",
+    "bs58": "4.0.1",
     "dopplerx": "0.2.0",
     "dotenv": "^16.3.1",
     "express": "^4.22.2",
     "jose": "6.2.12",
     "node-fetch": "^3.3.2",
+    "tweetnacl": "1.0.3",
     "ws": "^8.21.0"
   },
   "optionalDependencies": {

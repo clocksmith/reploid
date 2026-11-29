@@ -6,6 +6,9 @@ with its own client. Free inference, contribution preferences and the service
 credit ledger have separate terms. Enabling downloads or serving a free
 request never authorizes a purchase or accepts a paid job.
 
+For direct wallet payments, use the [Solana USDC layer](solana-usdc-payments.md).
+The Bitcoin examples below are historical, test-fund escrow rehearsals.
+
 ## Agreement and delivery
 
 1. Share the service record and agree on its digest, model build, completion

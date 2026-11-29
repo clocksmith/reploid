@@ -9,6 +9,7 @@
  *   test [suite]     Run tests (unit, integration, e2e, full)
  *   debug [options]  Interactive debug mode
  *   start            Start dev server
+ *   payment          Quote, pay or verify a Solana USDC job
  *   signal           Start standalone signaling server
  *
  * Examples:
@@ -194,6 +195,9 @@ ${colors.cyan}DEBUG - Interactive Debugging${colors.reset}
 ${colors.cyan}START - Development Server${colors.reset}
   reploid start                 Start dev server
 
+${colors.cyan}PAYMENT - Direct USD-quoted USDC jobs${colors.reset}
+  reploid payment --help        Use your own wallet and Solana RPC
+
 ${colors.cyan}SIGNAL - Local WebRTC Signaling${colors.reset}
   reploid signal                Start standalone signaling server
 
@@ -321,6 +325,10 @@ async function runSignal(): Promise<number> {
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
+  if (argv[0] === 'payment') {
+    process.exitCode = await runCommand(process.execPath, [join(PROJECT_ROOT, 'scripts/settlement/solana-usdc.js'), ...argv.slice(1)], { cwd: process.cwd() });
+    return;
+  }
   if (argv[0] === 'proof') {
     if (argv.includes('--help') || argv.includes('-h')) { printHelp(); return; }
     const args = buildProofCommand(argv.slice(1));

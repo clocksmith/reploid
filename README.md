@@ -88,6 +88,8 @@ A contributor advertises a prepared model or stage. Reploid selects an eligible 
 
 Configured fleet services can quote a request and reserve non-cash service credits. This ordinary exchange is executor-readable: the serving computer can read the request and its answer, the recipients are shown before anything is sent, and it is not confidential pooling. Settlement is bound to accepted terms and verified evidence, with distinct rules for completed, cancelled, and interrupted work. What counts as an independent trade, and the north star beyond launch, are defined in [GOALS.md](GOALS.md). A tested cancellation does not establish that every interruption route settles. Public token sales, cash payouts, and open marketplace settlement are not established features. [Product contract](docs/product-specification.md) · [Fleet service](docs/fleet-service.md) · [Goals](GOALS.md)
 
+For direct payments between participants, the CLI can quote jobs in USD, send native USDC and verify the finalized transfer through the recipient’s own Solana RPC. [Wallet commands and earn-and-spend rehearsal](docs/solana-usdc-payments.md)
+
 ## Read next
 
 [Documentation](docs/INDEX.md) · [Governance](GOVERNANCE.md) · [Hash-verified historical evidence](docs/evidence-catalog/README.md) · [Goals](GOALS.md) · [Contributing](AGENTS.md)
