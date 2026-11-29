@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/capabilities/reflection/reflection-store.js`, `/self/capabilities/reflection/reflection-analyzer.js`, `/tests/integration/reflection-system.test.js`
+**Verified Artifacts:** `/self/capabilities/reflection/reflection-store.js`, `/self/capabilities/reflection/reflection-analyzer.js`
 
 **Planned Artifacts:** None
 
@@ -67,7 +67,7 @@ The FunctionGemma orchestrator uses these at `functiongemma-orchestrator.js:429-
 
 ## Verification
 
-`tests/integration/reflection-system.test.js` covers metadata, `init`, `add`, `query`, `getReflections` and `detectFailurePatterns`.
+The retired integration suite exercised metadata, `init`, `add`, `query`, `getReflections` and `detectFailurePatterns`. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/reflection-system.test.js)
 
 ## Related blueprints
 

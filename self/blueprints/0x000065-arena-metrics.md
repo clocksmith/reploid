@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/testing/arena/arena-metrics.js`, `/tests/integration/arena-harness.test.js`
+**Verified Artifacts:** `/self/testing/arena/arena-metrics.js`
 
 **Planned Artifacts:** None
 

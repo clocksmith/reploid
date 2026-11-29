@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/infrastructure/genesis-snapshot.js`, `/tests/integration/genesis-snapshot.test.js`, `/tests/integration/genesis-publication-baseline.test.js`
+**Verified Artifacts:** `/self/infrastructure/genesis-snapshot.js`, `/tests/unit/boot-services.test.js`
 
 **Planned Artifacts:** None
 
@@ -64,7 +64,7 @@ Invariants:
 - The baseline is read back from storage and validated before the pin is written, and the pin is reread after.
 - Writers are serialized in the page and, where `navigator.locks` exists, across tabs with the lock `reploid:genesis-publication`.
 - Immutability holds only through this service. Code with direct storage access, or a hostile host, can still change the bytes.
-- No runtime caller creates a publication baseline yet; it is exercised by `tests/integration/genesis-publication-baseline.test.js`. The source comment states it is for publication and never for `CreateTool` or a per-tool activation path.
+- `tests/unit/boot-services.test.js` checks ordinary boot snapshot creation against an injected service. The publication baseline has no runtime caller. Its retired integration suite exercised pinning and restoration. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/genesis-publication-baseline.test.js)
 
 ## Lifeboat
 

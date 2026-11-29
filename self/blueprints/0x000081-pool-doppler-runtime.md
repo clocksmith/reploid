@@ -100,7 +100,7 @@ passages. Documents, names and the local question remain outside peer requests.
 
 The [operation tests](../../tests/unit/pool-pack-operation.test.js) cover four
 adapters, a fifth without networking edits, stale attempts, tampered receipts,
-cancellation, and policy binding. The [paired handoff](../../tests/integration/doppler-pack-handoff.test.js)
-checks public Doppler interoperability with injected outputs, not model qualification.
+cancellation, and policy binding. The retired paired handoff used injected
+outputs to check public Doppler interoperability. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/doppler-pack-handoff.test.js)
 
 *Last updated: September 2026*

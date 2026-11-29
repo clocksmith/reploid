@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/testing/arena/arena-harness.js`, `/tests/integration/arena-harness.test.js`, `/tests/e2e/x-one-safe-candidate.spec.js`
+**Verified Artifacts:** `/self/testing/arena/arena-harness.js`, `/tests/e2e/x-one-safe-candidate.spec.js`
 
 **Planned Artifacts:** None
 
@@ -55,7 +55,7 @@ Repeats the last `runCompetition` with the same config.
 | Observability | Listens to `arena:complete` and counts a pass rate of 80 % or more as passed | `self/infrastructure/observability.js:367-380` |
 | `/x` end-to-end test | `verifySolution` evidence, then `Promote` | `tests/e2e/x-one-safe-candidate.spec.js` |
 
-No code in `self/` calls `runCompetition` or `rerunLast` today; the integration test exercises them.
+The retired integration suite exercised `runCompetition`. The `runCompetition` and `rerunLast` entry points lack a caller in `self/`. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/arena-harness.test.js)
 
 ## Authority
 

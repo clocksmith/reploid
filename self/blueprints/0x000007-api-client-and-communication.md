@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/core/llm-client.js`, `/self/core/provider-registry.js`, `/tests/integration/llm-client.test.js`
+**Verified Artifacts:** `/self/core/llm-client.js`, `/self/core/provider-registry.js`, `/tests/unit/external-brain-provider.test.js`
 
 **Planned Artifacts:** None
 
@@ -58,4 +58,4 @@ A model reply is input to the agent loop. It grants no tool, write or adoption p
 
 ### 7. Verification
 
-`tests/integration/llm-client.test.js` covers rate limiting, proxy requests and streaming, transient retries, WebLLM context forwarding, thought stripping and Transformers.js routing.
+`tests/unit/external-brain-provider.test.js` verifies provider registration, context forwarding, cancellation through `LLMClient`, and refusal of late responses.

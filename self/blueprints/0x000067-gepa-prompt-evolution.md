@@ -4,7 +4,7 @@
 
 **Implementation Status:** In-Progress
 
-**Verified Artifacts:** `/self/capabilities/cognition/gepa-optimizer.js`, `/self/core/agent-loop.js`, `/self/tools/RunGEPA.js`, `/tests/integration/gepa-optimizer.test.js`, `/tests/unit/gepa-engines.test.js`
+**Verified Artifacts:** `/self/capabilities/cognition/gepa-optimizer.js`, `/self/core/agent-loop.js`, `/self/tools/RunGEPA.js`, `/tests/unit/gepa-engines.test.js`
 
 **Planned Artifacts:** None
 
