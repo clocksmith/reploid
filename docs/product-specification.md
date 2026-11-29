@@ -115,6 +115,20 @@ review; it is not required for the first product.
 
 Nominal credit balances are not guaranteed dollar-redemption liabilities.
 
+### Direct paid jobs
+
+Paid providers opt in and set their own terms. A buyer and each contributor
+must agree to the service, price, fees, payout destinations, expiration and
+refund terms before work begins. Admission requires confirmed funding on the
+chosen rail. For pooled work, freeze each participant's share and failure terms
+up front. Each payee receives its share directly. Reploid's protocol requires
+neither platform custody nor a platform fee. Participants may agree to a fee
+for a particular directory, relay or dispute service. Publishing or redeeming
+an earned service credit follows the existing credit agreement.
+
+The [whole-model settlement pilot](direct-paid-jobs.md) exercises the direct
+agreement and payout/refund paths on a private test chain.
+
 ## 4. Consumer utility
 
 The complete initial consumer product MUST support asking questions, comparing

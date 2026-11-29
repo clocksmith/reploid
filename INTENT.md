@@ -16,6 +16,12 @@ theirs supplies, over routes their participants can see and control (see
 network remains the product. The interface follows the
 [Poolday design system](docs/style-guide.md#poolday-design-system).
 
+Participants can trade work for service credits. A separate, voluntary paid job
+lets a provider quote its own terms and a buyer fund the work directly. The
+protocol must work between independently operated clients with portable keys
+and receipts. A directory, relay or settlement service can compete on its own
+price. Serving free requests gives it no authority to enroll a device in paid work.
+
 The service target is dependable access to an exact model through a stable network
 address while prepared providers and routes change. Conversations remain independent;
 contributors authorize participation without manually operating layers or rooms.

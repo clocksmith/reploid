@@ -120,6 +120,8 @@ Native computer identity, non-cash credits and placement: [Fleet service](fleet-
 ## Settlement replay
 
 Recomputing split charges and stage credits from signed records: [Settlement replay](settlement-replay.md).
+
+Testing a buyer-funded whole-model job with portable receipts: [Direct paid jobs](direct-paid-jobs.md).
 Checking one published trade receipt from outside the project: [Verify a trade](verify-a-trade.md).
 
 ---
