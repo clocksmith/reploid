@@ -636,8 +636,7 @@ export function createConversationController(session, {
     const exhausted = phase === 'observed' || phase === 'interrupted' || phase === 'paused';
     const publicCanAnswer = freshVisitor && (modelExecutionState(selectedModel, 'network').usable
       || catalogModels.some(publicAnswers));
-    // The reviewed download of this model to this device: the next action only when the person chose this device; on
-    // any other route an optional recovery once nothing answered. It never starts by itself.
+    // A manual download remains available if automatic preparation hasn't acquired a model for this device.
     const localEligible = !!session.downloadLocalModel && !state.localDownloadIssue && !usable && !localPreparing && !busyAcquisition(state)
       && !requestedModel?.fleet && isDownloadableBaseModel(requestedModel) && !publicCanAnswer && !blocked;
     const canAcquire = localEligible && location === 'local' && (phase === 'observed' || !freshVisitor || exhausted);
@@ -686,6 +685,10 @@ export function createConversationController(session, {
     if (expiredShown) statusText = 'No computer answered in 30 seconds. Nothing was sent.';
     if (held()) statusText = usable && !ready ? 'Waiting for capacity.'
       : waitsForAnyModel(state) ? 'Finding computers…' : `Waiting for a computer running ${modelVariantLabel(selectedModel)}…`;
+    if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this device.';
+    if (acquisition?.automatic && acquisition.phase === 'complete' && expired && expired.intentId !== dismissedExpiry
+      && freshVisitor && !held() && draftText.trim() && usable && execution.source === 'local')
+      statusText = 'Model ready here. Send your draft to use this device.';
     const detailModel = sheet.open ? sheetModel : requestedModel;
     const cells = state.answerLimits?.find(entry => entry.selectionId === modelKey(detailModel || {}))?.cells || [];
     const bounds = [...new Map(cells.map(cell => [cell.maxPromptTokens + '/' + cell.maxAnswerTokens, cell])).values()].sort((a, b) => a.maxPromptTokens - b.maxPromptTokens);
@@ -722,8 +725,8 @@ export function createConversationController(session, {
     }
     const nextActions = [
       ['join', !!invite && !inviteJoined && !joiningHost],
-      ['cancel-download', acquiring],
       ['cancel-queued', !!held()],
+      ['cancel-download', acquiring],
       ['review-shared', !!shared],
       ['network-opt-in', !busy && !usable && !preparing && !acquiring && !thread?.closed
         && (publicCanAnswer || (!!thread && (privacy.placement === 'local-only' || privacy.recipients.kind === 'none')))],

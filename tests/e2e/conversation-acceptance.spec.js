@@ -18,6 +18,7 @@ async function mount(page, { available = true } = {}) {
   await page.evaluate(async ({ available, partition }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
+    const { createWorkSwarm } = await import('/host/work-swarm.js');
     const { mountPoolday } = await import('/ui/react/app.js');
     const { partitionPrivacyBinding } = await import('/vendor/reploid/chat/execution-policy.js');
     const listeners = new Set(), jobs = new Map();
@@ -55,15 +56,17 @@ async function mount(page, { available = true } = {}) {
       }
     };
     const arrive = () => { available = true; listeners.forEach(fn => fn()); };
-    const swarm = { getState: () => ({ sharing: false, consumer: { peers: [] } }), async connect() {} };
-    const session = createChatSession({ partitions, swarm, storage: localStorage });
+    // Script discovery and execution. The real swarm owns this browser's contribution preferences.
+    const swarm = createWorkSwarm({ storage: localStorage });
+    const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {} }, storage: localStorage });
     // The React product over this session, in place of the page's own.
     const root = document.createElement('div'); document.body.replaceChildren(root);
-    // These journeys have already opted into contributors; a first visitor's default is "Your devices".
+    // Pin the scripted partition route and its two recipients for these journeys.
     const { createExecutionPolicy } = await import('/vendor/reploid/chat/execution-policy.js');
     const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
     // The scripted route is the conversation's model, as if chosen in Answer on.
-    mountPoolday(root, { host: { chat: session, close: async () => {} }, viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
+    mountPoolday(root, { host: { chat: session, async close() { await session.close(); await swarm.close(); } },
+      viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
     window.journey = { session, jobs, arrive };
   }, { available, partition: fixturePartition });
 }
@@ -112,7 +115,11 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await expect(page.locator('[data-composer-stop]')).toBeHidden();
   await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device]').getByText('Activity').click();
-  await expect(page.locator('[data-toggle-contribution]:visible')).toHaveAttribute('aria-checked', 'true');
+  const contribution = page.getByRole('switch', { name: 'Answer requests' });
+  await expect(contribution).toBeChecked();
+  await expect(page.locator('[data-compute-sharing-row]')).toContainText('waiting for a downloaded model');
+  await contribution.click();
+  await expect(contribution).not.toBeChecked();
 });
 
 test('scripted attachment: disclosed text, usable citation and copying', async ({ page }) => {

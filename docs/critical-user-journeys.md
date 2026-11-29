@@ -9,36 +9,32 @@ are here, in public, and nowhere else. The [chat contract](chat-mvp.md) and
 neither advances acceptance by itself.
 
 It opens with [the public-page bar](#the-public-page-bar): the owner's four journeys for a
-first-time visitor, in the owner's words. The [catalogue](#catalogue) below them holds every
+first-time visitor, under the owner's policy. The [catalogue](#catalogue) below them holds every
 outcome Reploid supports, and each of the four names the catalogue journeys it covers.
 
 ## The public-page bar
 
-These four journeys are the owner's statement of what a first-time visitor to
-[replo.id](https://replo.id) must be able to do. The owner calls them critical. The text of
-each journey and of the acceptance line is the owner's and is kept unchanged; change it only
-on the owner's word (a test compares it byte for byte with a pinned copy). Journey *n* in the
-list has the stable ID FIRST-0*n*.
+These four journeys describe the owner's requirements for a first visit to
+[replo.id](https://replo.id). A test pins their wording and the acceptance line.
+Amend them on the owner's direction. Journey *n* has the stable ID FIRST-0*n*.
 
 <!-- owner-text:start -->
 1. **First visit → join the mesh.** When replo.id opens, the browser automatically joins the
    peer network and discovers available model storage and compute. No Join button or network
-   setup. Joining lets the visitor use the mesh. It does not make their device a contributor.
+   setup. Reploid honors a saved choice to stay off the public network.
 2. **Join → ask → get an answer.** The visitor types and sends. Reploid picks defaults
    automatically using what the browser can detect or infer about the device and what's
    available on the mesh. The visitor can change the model or request settings, but neither is
    a prerequisite for sending. Do not infer a privacy preference or budget. The answer appears
    in the conversation, where the visitor can continue chatting.
-3. **Use the mesh → contribute.** A visitor can find and start contribution from the same
-   experience. They explicitly choose to offer model storage, compute, or both. The journey is
-   complete when they can tell what their device is offering and whether it's available to the
-   mesh.
+3. **Use the mesh → contribute.** Serving requests, sharing available model files and automatic
+   model downloads are on by default. People can see what their device actually offers, turn
+   each activity off independently, and keep those choices when they return.
 4. **Inspect the mesh.** When curious or troubleshooting, a visitor can see which devices are
    ready and what each offers. This is optional; it never gates Ask.
 
 **Acceptance:** A first-time visitor can open replo.id and get an answer without configuring
-anything. If they want to contribute, they can find that path without leaving the experience
-to figure out how the network works.
+anything. They can see what their device contributes and change its settings from the same page.
 <!-- owner-text:end -->
 
 ### FIRST-01 — First visit → join the mesh
@@ -48,8 +44,8 @@ to figure out how the network works.
 - **Acceptance criteria:** Passes when, in a fresh browser profile:
   1. Opening the page joins the peer network with no Join button, network choice or other press.
   2. Without any press, the page lists the computers that are ready and the models they serve, and finds peers that supply model files.
-  3. Joining enables contribution from existing model files. An empty cache leaves the device idle, and joining never authorizes a download (FIRST-03).
-- **Evidence status:** not shown. Criteria 1 and 3, and criterion 2 for computers serving models, hold on the deployed page: the public-answer walk at 9aa668035 and the scored fresh-profile batches on the deployed build at bbc49a7ec (every session found its model listed Ready within 60 s, on the tested network, sequentially). Nothing on the page shows that it found peers supplying model files, so criterion 2 is not shown for storage. No catalogue journey states that joining is not contributing; that criterion lives here and in MESH-03.
+  3. The browser applies saved settings before offering cached resources. An empty cache alone cannot make the device ready. See FIRST-03 for downloads and serving.
+- **Evidence status:** not shown. The retained deployed runs demonstrate automatic entry and discovery of compute: the public-answer walk at 9aa668035 and the scored fresh-profile batches on the deployed build at bbc49a7ec (every session found its model listed Ready within 60 s, on the tested network, sequentially). Nothing on the page shows that it found peers supplying model files, so criterion 2 is not shown for storage. The revised opt-out policy requires a fresh and a returning-profile check.
 
 ### FIRST-02 — Join → ask → get an answer
 
@@ -70,11 +66,11 @@ to figure out how the network works.
 - **Covers:** CONTRIB-01, CONTRIB-02, CONTRIB-05
 - **Acceptance criteria:** Passes when, on desktop and on mobile, a fresh visitor on the same page:
   1. Finds the path to contribute without leaving the experience.
-  2. Explicitly chooses to offer model storage, compute or both.
-  3. Sees the device report ready for exactly that choice; storage-only never starts compute.
+  2. Sees serving, sharing files and automatic downloads enabled on a fresh profile. Turning any one off and reopening the page preserves that choice.
+  3. Sees each offer become ready only when its resources are available. File sharing with compute off serves files alone.
   4. Is seen by another peer as offering it.
   5. Presses Pause; the device stops, and the other peer sees it stop.
-- **Evidence status:** source integration. All five criteria hold in the local contribution journey check ([tests/e2e/contribution-journey.spec.js](../tests/e2e/contribution-journey.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport): all six combinations of desktop or mobile with storage, compute or both pass (mobile with both on its second attempt; the first stopped on "Insufficient browser storage" in the headless profile). A fresh device reports Not sharing and the download dialog ticks no sharing choice; the device reports ready for exactly the chosen offer and storage alone never starts compute; another peer lists the offer and, for compute, gets an answer from it, and for storage, fetches verified pieces from it with no catalog weight request; Pause all in Computers stops both and the other peer then lists the device offering nothing. Criterion 1 also holds in the public-answer walk on the deployed page. Not shown: the deployed page, a physical phone, and peers on separate machines or networks.
+- **Evidence status:** not shown for the revised defaults. The previous explicit-choice flow passed the local contribution journey check ([tests/e2e/contribution-journey.spec.js](../tests/e2e/contribution-journey.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport): all six combinations of desktop or mobile with storage, compute or both pass (mobile with both on its second attempt; the first stopped on "Insufficient browser storage" in the headless profile). A fresh device reports Not sharing and the download dialog ticks no sharing choice; the device reports ready for exactly the chosen offer and storage alone never starts compute; another peer lists the offer and, for compute, gets an answer from it, and for storage, fetches verified pieces from it with no catalog weight request; Pause all in Computers stops both and the other peer then lists the device offering nothing. Criterion 1 also holds in the public-answer walk on the deployed page. Not shown: the deployed page, a physical phone, and peers on separate machines or networks.
 
 ### FIRST-04 — Inspect the mesh
 
@@ -106,7 +102,7 @@ them is the conversation controller
   who chose nothing, on a device that stores no model, asks a public computer; the composer
   names that computer kind, the model and "The answering computer can read your prompt."
   That sentence is shown on the line above the message field, not kept for a screen reader.
-  With nobody to answer, nothing leaves the device.
+  With nobody to answer, the draft stays on the device.
 
 ### Checking them
 
@@ -116,14 +112,11 @@ them is the conversation controller
   prompt to a public computer (two with `--follow-up`). It checks that who can read the prompt
   is visible beside the message field before Send, that one press produced the answer, that the composer, the answer row, the conversation and the stored execution record
   name one model, that a provider-signed receipt verifies when one was sent, and that the
-  Computers view lists ready computers, shows where to contribute, and distinguishes enabled cached contribution from an active offer. It never starts a contribution. `npm run deploy` runs it after each deploy. For
+  Computers view lists ready computers, shows where to contribute, and distinguishes enabled cached contribution from an active offer. The checker makes no changes to contribution settings. `npm run deploy` runs it after each deploy. For
   journey 3 (FIRST-03) it checks **discoverability only**: that the path to contribute is
   visible, not that a visitor can start contributing and become ready.
 - **Contribution acceptance (separate check, desktop and mobile).** Journey 3 (FIRST-03) passes
-  only when, on each viewport, a fresh visitor opts in to storage, compute or both from the same
-  page; the device reports ready for exactly that choice; another peer sees the device offering
-  it; and Pause stops it and the other peer sees it stop. Storage-only must never start compute.
-  It is automated as an opt-in browser check,
+  when a fresh visitor can contribute under the defaults, narrow or pause the offer, and retain those choices after reload. A second peer must observe readiness and withdrawal. Historical coverage of the explicit controls is available as a separate browser check,
   [`tests/e2e/contribution-journey.spec.js`](../tests/e2e/contribution-journey.spec.js)
   (`REPLOID_E2E_CONTRIBUTION=1`): real page, private room on the local signaling server, the
   smallest catalog model (Qwen 3.5 0.8B) and real WebGPU inference, desktop and mobile, storage,
@@ -230,7 +223,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Main flow:** 1. Open replo.id; the page joins the mesh and names the automatically chosen model, the computer kind and that the answering computer can read the prompt → 2. Type and press Send once; Send authorizes the disclosed attempt → 3. Read the streamed, durably accepted answer. Picking a model is optional; a pick stays pinned and is never replaced ([first-visit rules](#rules-that-follow-from-them)).
 - **Successful outcome:** A useful, complete answer addresses the question accurately, or explicitly identifies insufficient knowledge instead of inventing facts. It remains in history; the requester acquires no weights. Prepared contributors reuse resident weights without downloading them again per request. Basic-chat acceptance does not depend on attachment qualification.
 - **Interruption and recovery:** Unavailable capacity is explicit. Interrupted published output remains; retry is a new authorized attempt.
-- **Variants:** Phone/desktop requester; browser/native contributors; 1/2/N stages; prepared service or waiting for cold acquisition through MESH-04; unfamiliar first use without coaching. Record the separate readiness and service phases above. A requester who downloads a model in Settings can run it on their own device; that is an explicit choice, never automatic, and the first run can need a large download (carried over from the archived Poolday local-inference journey).
+- **Variants:** Phone/desktop requester; browser/native contributors; 1/2/N stages; prepared service or waiting for cold acquisition through MESH-04; unfamiliar first use without coaching. Record the separate readiness and service phases above. An eligible local model can also be prepared under the browser download policy. The zero-weight check uses a ready remote model.
 - **Acceptance evidence:** [ordered chat/entry source tests](../tests/unit/ordered-partition-chat-entry.test.js); [retained short physical conversation/recovery](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/live-conversation-20261012/README.md). These cover different scopes/packages; signed N-stage release and transactional publication milestones (DR-5) remain open.
 - **Acceptance criteria:**
   1. A fresh requester on desktop and on phone discovers ready capacity, sees who receives the input, asks and follows up with no operator coaching, invitation, manual placement or model download.
@@ -392,24 +385,24 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 
 - **Actor and trigger:** A device owner chooses to help answer questions.
 - **Starting conditions:** An eligible browser/native executor has explicit limits and a compatible model plan.
-- **Main flow:** 1. Enable compute contribution → 2. Observe authorized preparation → 3. See readiness only after required execution preparation completes.
+- **Main flow:** 1. Open a supported browser with compute enabled (the default) or enable a native host → 2. Observe preparation within its limits → 3. Check readiness when preparation completes.
 - **Successful outcome:** The device serves admitted work within its permissions and limits.
 - **Interruption and recovery:** Show missing supply and failed preparation; retain cleanup ownership rather than advertising false readiness.
 - **Variants:** Browser/native; assigned entry/middle/final stage; resident/cold model. Whole-model browser contributor: one tab loads one complete model, advertises it, answers compatible requests, signs receipts and stops; keeping a tab open is voluntary and promises no uptime (carried over from the archived Poolday browser-compute journey).
 - **Acceptance evidence:** [host preparation](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-host-preparation-20261013/README.md); [host lifecycle tests](../tests/unit/work-swarm-lifecycle.test.js). Physical N-stage host qualification remains open.
 - **Acceptance criteria:**
-  1. Contribution starts only on the owner's explicit choice, within explicit allowances and permissions.
+  1. An eligible browser can serve by default within its limits. A saved compute opt-out prevents it from advertising or starting compute after reload.
   2. The device reports ready only after execution preparation completes, and other peers see it offering exactly what was chosen.
   3. It serves admitted work within its limits and idles when no work needs it.
   4. Failed preparation and missing supply are shown; readiness is never advertised falsely, and a rejected offer is withdrawn.
   5. Stop is responsive and does not cancel the owner's own conversations.
-- **Evidence status:** source integration ([host lifecycle tests](../tests/unit/work-swarm-lifecycle.test.js)). Physical acceptance on an older package: bounded contribution 7/7 in the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md). On the current page, the local contribution journey check ([tests/e2e/contribution-journey.spec.js](../tests/e2e/contribution-journey.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport) shows criteria 1 and 2 and Stop from criterion 5 for a browser whole-model contributor on desktop and mobile, and it served one admitted answer; idling, failed preparation and stopping during work are not exercised. Not shown: the deployed page, a physical phone, and peers on separate machines or networks.
+- **Evidence status:** source integration ([host lifecycle tests](../tests/unit/work-swarm-lifecycle.test.js)). Physical acceptance on an older package: bounded contribution 7/7 in the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md). Under the previous explicit-choice policy, the local contribution journey check ([tests/e2e/contribution-journey.spec.js](../tests/e2e/contribution-journey.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport) showed readiness and Stop for a browser whole-model contributor on desktop and mobile, and it served one admitted answer; idling, failed preparation and stopping during work are not exercised. Not shown: the deployed page, a physical phone, and peers on separate machines or networks.
 
 ### CONTRIB-02 — Offer verified model files
 
 - **Actor and trigger:** A device owner permits supplying cached model pieces.
 - **Starting conditions:** Verified pieces exist; a separate bounded file-sharing grant is available.
-- **Main flow:** 1. Select the model and transfer allowance → 2. Enable file sharing → 3. Inspect supplied bytes and remaining allowance.
+- **Main flow:** 1. Open a browser with verified files and sharing enabled (the default) or enable a native host → 2. See the available files → 3. Inspect supplied bytes and remaining allowance.
 - **Successful outcome:** Only permitted verified pieces are supplied and transfers consume the persistent allowance.
 - **Interruption and recovery:** Restart does not silently renew the allowance. Resume interrupted acquisition within renewed or still-valid grants; retain and verify committed pieces across restarts rather than reacquiring them. Supply withdrawal preserves already verified recipient pieces within retention policy.
 - **Variants:** Storage-only or compute+storage; replacement supplier; interrupted/resumed transfer; process restart; contended or slow supply. Record actual throughput, transferred/verified bytes and avoided reacquisition.
@@ -513,11 +506,11 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Variants:** Fresh requester; expired offers; all replicas busy; bootstrap alternative.
 - **Acceptance evidence:** [discovery controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-discovery-20261013/README.md); [automatic network source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md). Sustained independent-network acceptance remains open.
 - **Acceptance criteria:**
-  1. Opening the page joins the network without a Join step, and joining alone does not make the device a contributor.
+  1. Opening the page joins the network without a Join step. The browser applies saved opt-outs before reconnecting or offering resources.
   2. The page shows actual compatible availability: busy, preparing and unavailable are distinguishable, and peer count is not presented as available compute.
   3. Stale advertisements never turn into silent dispatch or replacement.
   4. A request is admitted, waits in a bounded queue, or is refused with a stated reason.
-- **Evidence status:** source integration ([discovery controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-discovery-20261013/README.md)). Criterion 1 holds on the deployed page (FIRST-01). Sustained independent-network acceptance is not shown.
+- **Evidence status:** source integration ([discovery controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-discovery-20261013/README.md)). The automatic join in criterion 1 was observed on the deployed page (FIRST-01). Sustained independent-network acceptance is not shown.
 
 ### MESH-04 — Help make a missing model available
 
@@ -866,7 +859,7 @@ What was still true and user-facing moved here:
 
 | Archived Poolday journey | Where it went |
 | --- | --- |
-| Recover with local inference | CHAT-01 variants: running a downloaded model on this device is an explicit choice |
+| Recover with local inference | CHAT-01 variants: local answering uses a ready model and respects the chosen route |
 | Contribute browser compute | CONTRIB-01 variants: whole-model browser contributor, no uptime promise |
 | Verify receipt agreement | CHAT-05 variants: the signed receipt and what a signature does not show |
 | Inspect records | KEEP-01 variants (history stays in this browser); TRUST-03 variants (contribution records are not earnings) |

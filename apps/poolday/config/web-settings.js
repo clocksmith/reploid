@@ -40,9 +40,14 @@ const choices = {
     type: 'boolean', defaultValue: true
   },
   shareModelFiles: {
-    label: 'Share model files', help: 'Offer files already on this device. Downloads require a separate confirmation.',
+    label: 'Share model files', help: 'Offer cached model files to other computers while Reploid is open.',
     location: contribution, mirrors: [storage], owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
     type: 'boolean', defaultValue: true
+  },
+  automaticDownloads: {
+    label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1024 ** 3} GiB if no computer can answer.`,
+    location: storage, owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
+    type: 'boolean', defaultValue: true, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
   },
   helpPeersConnect: {
     label: 'Help peers connect', help: 'Introduce reachable computers to each other while connected.',
@@ -168,6 +173,7 @@ export function isSearchUrl(value) {
 export function readBrowserToggle(storage, setting) {
   try {
     const raw = storage?.getItem?.(setting.storageKey);
+    if (setting === WEB_SETTINGS.automaticDownloads && (raw === 'on' || raw === 'off')) return raw === 'on';
     if (raw != null && raw !== 'true' && raw !== 'false') return false;
     return resolveWebSetting(setting.id, raw == null ? undefined : raw === 'true').requested;
   } catch { return false; }

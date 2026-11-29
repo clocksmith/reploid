@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { ApprovalDialog, Button, List, ListItem, Section, Stack, StatusLine, Text } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, List, ListItem, Section, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import type { SettingsServices, Store, StoredDownload } from '../../domain/services';
 import { settingsStrings as t } from '../../../../l10n/settings';
 import { FileSharingOptions } from './SettingsFileSharingOptions';
@@ -12,6 +12,7 @@ export function StorageSection({ services }: { readonly services: SettingsServic
   const storage = services.storage;
   const [rows, setRows] = useState<ReadonlyArray<StoredDownload>>([]);
   const [status, setStatus] = useState('');
+  const [downloadError, setDownloadError] = useState('');
   const [revision, setRevision] = useState(0);
   const [removing, setRemoving] = useState<StoredDownload | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -50,6 +51,14 @@ export function StorageSection({ services }: { readonly services: SettingsServic
   return (
     <Section title={t.storage} help={t.storageHelp} data={{ 'data-settings-storage': true }}>
       <List>
+        {snapshot.automaticDownloads !== null && (
+          <Toggle icon="download" title={services.choices.automaticDownloads.label} help={services.choices.automaticDownloads.help}
+            checked={snapshot.automaticDownloads} onChange={(enabled) => {
+              setDownloadError('');
+              void services.setAutomaticDownloads(enabled).catch(cause => setDownloadError(message(cause)));
+            }} controlData={{ 'data-automatic-downloads': true }} />
+        )}
+        {downloadError && <StatusLine muted={false}>{downloadError}</StatusLine>}
         {storage ? (
           <Stack gap="sm" data={{ 'data-model-storage': true }}>
             {rows.length > 0 && (

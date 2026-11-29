@@ -60,7 +60,7 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
     for (const status of statuses) expect(EVIDENCE_STATUSES.some(value => status.startsWith(value))).toBe(true);
     expect(catalogue.match(/^- \*\*Acceptance criteria:\*\*/gm)).toHaveLength(headings.length);
 
-    expect(await validate(catalogue.replace('- **Evidence status:** not shown. Criteria 1 and 3', '- **Evidence status:** mostly fine. Criteria 1 and 3')))
+    expect(await validate(catalogue.replace(/^(### FIRST-01[^]*?)- \*\*Evidence status:\*\* .*$/m, '$1- **Evidence status:** mostly fine.')))
       .toContain('FIRST-01: evidence status must start with one of: not shown, source integration, physical acceptance, release qualified');
     expect(await validate(catalogue.replace(/^(### TRUST-06[^]*?)- \*\*Acceptance criteria:\*\*\n(?: {2}\d+\. .*\n)+/m, '$1')))
       .toContain('TRUST-06: require one nonempty Acceptance criteria field');

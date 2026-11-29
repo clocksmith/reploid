@@ -242,16 +242,18 @@ Stopping contribution MUST preserve history and MUST NOT directly cancel
 unrelated requests. Loss of indispensable capacity may require waiting or explicit
 retry. Saved history MUST NOT be represented as recovered inference state.
 
-**Local download (updated 2026-11-26).** Send/Retry never authorize a download, and no
-setting turns a Send into one; an older automatic-download setting saved in the
-browser has no effect. Visiting, waiting or discovery alone MUST NOT start a download.
-When no computer can answer for the selected model, Send is disabled, the message
-stays in the composer, and the page offers "Review local download". That opens a
-dialog that names the model and its download size. The download starts only when the
-person confirms it there. It MUST show progress, offer Cancel and stay inside the
-device's storage limit; a failed or cancelled download offers "Retry download". The
-download sends no conversation input, and existing sharing settings apply to the
-stored model as to any downloaded model.
+**Browser resource defaults (updated 2026-11-28).** Network discovery, network answers,
+serving eligible cached models, sharing verified files, and bounded automatic model
+downloads default on. Saved opt-outs take precedence on every visit. Requesters can
+use a ready peer without waiting for or downloading its weights. The browser honors
+the selected model and audience when supply changes. After the cache inventory and public
+discovery window settle without an eligible ready peer or a cached model, a capable
+browser may fetch one pinned local model within its automatic download allowance.
+The browser records the attempt across reloads and model eviction. Turning off
+automatic downloads cancels an automatic transfer. Downloads expose progress and
+cancellation and carry no conversation input. A manual download remains available under reviewed limits. Automatic download
+and sharing choices confer no authority to spend credits, search, or widen a recipient
+set. The [web settings contract](poolday-web-settings.md) defines these browser choices.
 
 **Search tools (updated 2026-10-17).** Sending with search enabled, or explicitly
 retrying a search answer, starts the selected search tool without a permission popup.

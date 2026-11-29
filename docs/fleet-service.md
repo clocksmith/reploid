@@ -540,8 +540,8 @@ the native owners reconcile. There is no automatic resend after interruption.
 Browser history, drafts and reload use the existing conversation store; the bridge
 does not retain prompt text. Signing keys and durable accounting remain native.
 
-Local model downloads remain a separate reviewed action. Send does not acquire
-weights, even if an older automatic-download preference was stored.
+Paired native execution needs no requester weights. The browser honors a paired
+destination even when its local [automatic download setting](poolday-web-settings.md) is on.
 
 ### Invited chat through the circle HTTP gateway
 

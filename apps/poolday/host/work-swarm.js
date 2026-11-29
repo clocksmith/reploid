@@ -86,7 +86,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   let consumer = null, supplier = null, closed = false, sharing = false, stopping = false, connecting = false, error = '';
   let connection = null, introductionAssistance = readBrowserToggle(storage, WEB_SETTINGS.helpPeersConnect);
   // Connection, introductions, cached compute, and cached file sharing are opt-out by default.
-  // Downloads still require explicit approval; only already-cached models/shards are shared.
+  // Contribution only shares cached models and shards. The automatic-download setting belongs to chat acquisition.
   let computeEnabled = readBrowserToggle(storage, WEB_SETTINGS.answerRequests);
   let filesEnabled = readBrowserToggle(storage, WEB_SETTINGS.shareModelFiles);
   let cachedSharing = null, cachedModels = [], startingFileDownload = false, fileEpoch = 0;

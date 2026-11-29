@@ -56,6 +56,7 @@ export type SettingsSnapshot = {
   readonly routePreference: RoutePreferenceView;
   /** The catalog's downloaded models, where this page has no storage port. */
   readonly storageSummary: string;
+  readonly automaticDownloads: boolean | null;
   /** Network answers, where the session offers them. */
   readonly remoteAnswers: { readonly enabled: boolean; readonly status: string } | null;
   /** The file-sharing switch and options for the staged selection, where the session offers file sharing. */
@@ -143,7 +144,7 @@ export type AppShortcut = { readonly id: 'improve' | 'examples' | 'experiments';
 export type SettingCopy = { readonly label: string; readonly help: string };
 export type SettingsChoices = Readonly<Record<
   'appearance' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit' |
-  'shareModelFiles' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
+  'shareModelFiles' | 'automaticDownloads' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
 >>;
 
 export type SettingsServices = {
@@ -154,6 +155,7 @@ export type SettingsServices = {
   readonly setRoutePreference: (value: string) => void;
   readonly setRemoteAnswersEnabled: (enabled: boolean) => Promise<unknown>;
   readonly setFileSharing: (enabled: boolean) => Promise<unknown>;
+  readonly setAutomaticDownloads: (enabled: boolean) => Promise<unknown>;
   readonly downloadFiles: (approval: FileDownload) => Promise<unknown>;
   readonly storage: StoragePort | null;
   readonly localData: LocalDataPort | null;

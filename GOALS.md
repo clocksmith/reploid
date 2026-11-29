@@ -101,14 +101,14 @@ stated explicitly. Evidence is in the
 - **Models first.** Visitors see the available shared models first and can use them
   before downloading anything. Model selection prioritizes mesh capacity, with the
   same presentation on desktop and mobile. Local downloads and contribution are
-  separate, secondary choices. Selecting a model does not authorize a download or
-  disclose a message.
+  enabled by default within browser resource limits. A ready remote model can answer
+  without a local download. Sending authorizes disclosure to the named audience.
 - **Contribution.** A computer's page shows what it can run and what it has
   produced.
   - Setup and history live under Computers, separate from chat, and preferences
     live in Settings.
-  - After reviewed initial setup, sharing stays on while the site is open, and Pause
-    is secondary.
+  - While the site is open, eligible devices offer cached files and compute by
+    default. A saved opt-out for either takes precedence on every visit.
   - Resource limits and technical detail stay in disclosures.
   - Earnings appear only when accounting records support them.
 - **Interface.** It follows the [Poolday design system](docs/style-guide.md#poolday-design-system):

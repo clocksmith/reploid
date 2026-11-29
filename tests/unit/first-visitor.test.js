@@ -10,7 +10,7 @@ const observedDiscovery = {
   network: { consumer: { connectionState: 'connected', peers: [] } }
 };
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); vi.useRealTimers(); localStorage.removeItem(AUTO_DOWNLOAD_STORAGE_KEY); });
-// Legacy automatic-download preferences cannot bypass the explicit size-and-consent path.
+// The composer handles reviewed manual downloads. The host evaluates automatic preparation independently of Send.
 const openPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 // The first-visit decisions of the conversation controller (host/decisions/conversation-controller.js), which the
 // React composer and "Answer on" sheet render.
@@ -229,7 +229,7 @@ it.each([
   expect(f.view.composer().nextAction).not.toBe('review-shared');
 });
 
-it('never turns Send into download or queues an automatic answer, even with an old automatic preference', async () => {
+it('keeps explicit Send separate from a manual model download, including with a saved automatic preference', async () => {
   const f = fixture({ automatic: true }), model = CANONICAL_CHAT_MODELS[0];
   f.api.send = vi.fn(() => Object.assign(Promise.resolve(), { admitted: Promise.resolve() }));
   f.publish(observedDiscovery);
@@ -257,7 +257,7 @@ it('cancels an explicitly confirmed download while preserving the unsent draft',
   expect(f.api.downloadLocalModel).toHaveBeenCalledOnce(); expect(f.api.send).not.toHaveBeenCalled();
   expect(f.view.composer().nextLabels.downloadLocal).toBe('Retry download');
 });
-it('offers local download only as an optional recovery after no usable peers, through the size-and-consent dialog', async () => {
+it('offers a reviewed manual download for recovery when no peer or automatic preparation is available', async () => {
   const f = fixture(); expect(f.view.composer().nextAction).not.toBe('download-local');
   expect(f.view.composer().optionalAction).toBeNull();
   f.publish(observedDiscovery);

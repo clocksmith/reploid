@@ -22,22 +22,20 @@ const OWNER_TEXT_END = '<!-- owner-text:end -->';
 // The owner's words, byte for byte. Change this copy, and the catalogue, only on the owner's word.
 export const OWNER_FIRST_VISIT_TEXT = `1. **First visit → join the mesh.** When replo.id opens, the browser automatically joins the
    peer network and discovers available model storage and compute. No Join button or network
-   setup. Joining lets the visitor use the mesh. It does not make their device a contributor.
+   setup. Reploid honors a saved choice to stay off the public network.
 2. **Join → ask → get an answer.** The visitor types and sends. Reploid picks defaults
    automatically using what the browser can detect or infer about the device and what's
    available on the mesh. The visitor can change the model or request settings, but neither is
    a prerequisite for sending. Do not infer a privacy preference or budget. The answer appears
    in the conversation, where the visitor can continue chatting.
-3. **Use the mesh → contribute.** A visitor can find and start contribution from the same
-   experience. They explicitly choose to offer model storage, compute, or both. The journey is
-   complete when they can tell what their device is offering and whether it's available to the
-   mesh.
+3. **Use the mesh → contribute.** Serving requests, sharing available model files and automatic
+   model downloads are on by default. People can see what their device actually offers, turn
+   each activity off independently, and keep those choices when they return.
 4. **Inspect the mesh.** When curious or troubleshooting, a visitor can see which devices are
    ready and what each offers. This is optional; it never gates Ask.
 
 **Acceptance:** A first-time visitor can open replo.id and get an answer without configuring
-anything. If they want to contribute, they can find that path without leaving the experience
-to figure out how the network works.
+anything. They can see what their device contributes and change its settings from the same page.
 `;
 const links = (text) => [...text.matchAll(/\[[^\]\n]+\]\(([^)\n]+)\)/g)].map(match => match[1]);
 

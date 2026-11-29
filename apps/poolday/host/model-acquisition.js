@@ -6,6 +6,7 @@ import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
 import { formatByteSize } from './decisions/byte-size.js';
 import { announceModelCacheChange } from './work-model-cache.js';
 import policy from '../config/chat-files.json' with { type: 'json' };
+import { WEB_SETTINGS } from '../config/web-settings.js';
 
 export const loadModelCache = () => import(new URL('./storage/model-cache.js',
   new URL(globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL, location.href)).href);
@@ -41,11 +42,11 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
   };
   const snapshot = () => structuredClone(state);
   const publish = update => { state = { ...state, ...update }; if (!closed) onChange(); };
-  const start = (model, approved, sizeBytes) => {
+  const transfer = (model, sizeBytes, automatic = null) => {
     if (closed) return Promise.reject(Error('Model acquisition is closed'));
-    if (approved !== true) return Promise.reject(Error('Approve the model download first'));
-    if (active) return active.modelId === model.id && active.identity === model.identity && active.sizeBytes === sizeBytes ? active.promise : Promise.reject(Error('Another model is downloading'));
-    const controller = new AbortController(), operation = { controller, modelId: model.id, identity: model.identity, sizeBytes };
+    if (active) return active.modelId === model.id && active.identity === model.identity && active.sizeBytes === sizeBytes && !automatic && !active.automatic
+      ? active.promise : Promise.reject(Error('Another model is downloading'));
+    const controller = new AbortController(), operation = { controller, modelId: model.id, identity: model.identity, sizeBytes, automatic: !!automatic };
     active = operation;
     let idle;
     const abort = message => { if (!controller.signal.aborted) controller.abort(Error(message)); };
@@ -57,11 +58,23 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
       const unsupported = supportError(); if (unsupported) throw Error(unsupported);
       if (support.checkGpu && !await untilAborted(support.checkGpu(), controller.signal)) throw Error('No WebGPU adapter is available. Reconnect to network capacity or try another browser.');
       controller.signal.throwIfAborted();
-      if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0 || sizeBytes > policy.maxStoredBytes) throw Error('Model exceeds this device’s approved storage limit. Choose a smaller model.');
+      const validateSize = (size, maximum) => {
+        if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this device’s approved storage limit. Choose a smaller model.');
+      };
+      if (!automatic) validateSize(sizeBytes, policy.maxStoredBytes);
       const run = async lock => {
         if (!lock) throw Error('Another tab is downloading a model. Wait for it to finish, then retry.');
         controller.signal.throwIfAborted();
+        if (automatic) {
+          const size = await automatic.getSize(controller.signal);
+          validateSize(size, WEB_SETTINGS.automaticDownloads.maximum);
+          const space = await untilAborted(globalThis.navigator?.storage?.estimate?.() ?? Promise.resolve(null), controller.signal);
+          if (Number.isFinite(space?.quota) && Number.isFinite(space?.usage) && size > space.quota - space.usage)
+            throw Error('Too little browser storage for this model.');
+          sizeBytes = size;
+        }
         const cache = await untilAborted(load(), controller.signal); controller.signal.throwIfAborted();
+        automatic?.reserve(sizeBytes);
         let source;
         try {
           source = await cache.ensureModelCachedSource(model.id, model.source.baseUrl.replace(/\/+$/, ''), value => {
@@ -83,11 +96,14 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
         error: message || String(cause), progress: null });
       throw cause;
     }).finally(() => { clearTimeout(idle); clearTimeout(deadline); if (active === operation) active = null; });
-    publish({ phase: 'downloading', modelId: model.id, error: null, progress: acquisitionProgress(null) });
+    publish({ phase: 'downloading', modelId: model.id, automatic: !!automatic, error: null, progress: acquisitionProgress(null) });
     return operation.promise;
   };
-  return { start, getState: snapshot, supportError,
-    cancel() {
+  return { getState: snapshot, supportError,
+    start: (model, approved, sizeBytes) => approved === true ? transfer(model, sizeBytes) : Promise.reject(Error('Approve the model download first')),
+    startAutomatic: (model, controls) => transfer(model, null, controls),
+    cancel(automaticOnly = false) {
+      if (automaticOnly && !active?.automatic) return;
       if (!active || active.controller.signal.aborted) return;
       active.controller.abort(new DOMException('Download cancelled.', 'AbortError'));
       publish({ progress: { message: 'Stopping download. Waiting for storage to finish.' } });

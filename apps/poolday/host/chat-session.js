@@ -19,6 +19,8 @@ import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/parti
 import { createModelAcquisition } from './model-acquisition.js';
 import { createChatExecution } from './chat-execution.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
+import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
+  reserveAutomaticDownload, setAutomaticDownloadsEnabled } from './decisions/automatic-model.js';
 import { createRemoteAccessPreference } from './chat-remote-permission.js';
 import { projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
 import { createChatDrafts } from './chat-drafts.js';
@@ -136,7 +138,8 @@ export function createChatSession({
 
   let peerModels = [];
   const adapterEvidence = createAdapterEvidence({ models, fetchImpl: fetchEvidence, onChange: () => notifyAll() });
-  let cachedModels = [], failedLocalModel = null;
+  let cachedModels = [], failedLocalModel = null, cacheInventoryReady = false, triedAutomaticDownload = false;
+  let unsavedDownloadOptOut = false;
   const downloadSizes = new Map();
   let fitRegistry;
   const isCached = model => !zeroRequesterWeights && failedLocalModel !== model.id && !model.partition && !model.adapters?.length
@@ -178,14 +181,17 @@ export function createChatSession({
     return stage === 'connected' ? 'observed' : 'interrupted';
   };
   const acquisition = createModelAcquisition({ onChange: () => notifyAll() });
+  const recordAcquired = async (model, cached) => {
+    if (closed) return;
+    failedLocalModel = null;
+    cachedModels = [...cachedModels.filter(item => item.id !== cached.id), cached];
+    notifyAll();
+    await swarm?.retainModelMetadata?.(model).catch(() => {});
+  };
   const acquireApprovedModel = model => {
     assert(!zeroRequesterWeights, ZERO_WEIGHT_NOTICE);
     assert(downloadSizes.has(modelDownloadKey(model)), 'Check the model download size first');
-    return acquisition.start(model, true, downloadSizes.get(modelDownloadKey(model))).then(async cached => {
-      if (!closed) { failedLocalModel = null; cachedModels = [...cachedModels.filter(item => item.id !== cached.id), cached]; notifyAll(); }
-      // Part of the same approved download; a failure here leaves the model usable and file sharing explains itself.
-      await swarm?.retainModelMetadata?.(model).catch(() => {});
-    });
+    return acquisition.start(model, true, downloadSizes.get(modelDownloadKey(model))).then(cached => recordAcquired(model, cached));
   };
   let remotePermissions = loadPermissions(storage);
   // The room this session's swarm joins; without a swarm, the history mesh.
@@ -380,9 +386,34 @@ export function createChatSession({
   }).concat(fleet.models()));
 
   const resolvingModels = new Set();
+  const considerAutomaticDownload = state => {
+    if (!cacheInventoryReady || !swarm || canonicalHistory && !canonicalHistory.supportsWholeModel) return;
+    const active = state.acquisition.phase === 'downloading' && state.acquisition.automatic;
+    if (!active && (triedAutomaticDownload || state.acquisition.phase !== 'idle' || !automaticDownloadAvailable(storage))) return;
+    const model = automaticDownloadModel(state, models, storage);
+    if (active) {
+      if (model?.id !== state.acquisition.modelId) acquisition.cancel(true);
+      return;
+    }
+    if (!model) return;
+    triedAutomaticDownload = true;
+    const stillEligible = () => automaticDownloadModel(getSessionState(), models, storage)?.identity === model.identity;
+    // Finish publishing this snapshot before the downloader publishes its first progress update.
+    queueMicrotask(() => {
+      if (closed || !stillEligible() || !automaticDownloadAvailable(storage)) return;
+      acquisition.startAutomatic(model, {
+        getSize: async signal => (await getModelDownload(modelKey(model), { signal })).sizeBytes,
+        reserve(size) {
+          assert(stillEligible(), 'Automatic download is no longer needed.');
+          reserveAutomaticDownload(storage, model, size);
+        }
+      }).then(cached => recordAcquired(model, cached)).catch(() => {}); // The acquisition owner publishes failure and retry.
+    });
+  };
   const notifyAll = () => {
     if (closed) return;
     const st = getSessionState();
+    considerAutomaticDownload(st);
     for (const thread of st.threads) {
       if (st.storageError || thread.automaticModel !== true || thread.privacy?.recipients?.kind === 'named' || thread.closed || thread.messages.length || thread.attempts.length || thread.grants.length || resolvingModels.has(thread.id)) continue;
       const location = thread.permissions.executionLocation ?? (thread.permissions.sharingScope === 'local' ? 'local' : 'auto');
@@ -440,7 +471,7 @@ export function createChatSession({
       defaultModels,
       defaultModel: defaultModels.auto || preferred(catalog) || null,
       discoveryPhase: discoveryPhase(network, catalog), discovering, peerDiscoveryTimedOut, acquisition: acquisition.getState(), localDownloadIssue: zeroRequesterWeights ? ZERO_WEIGHT_NOTICE : acquisition.supportError(), zeroRequesterWeights,
-      localModel: execution.getLocalState(),
+      automaticDownloads: !unsavedDownloadOptOut && automaticDownloadsEnabled(storage), localModel: execution.getLocalState(),
       network,
       computerUsage: projectComputerUsage({ threads: wsState.threads, network,
         historyUnavailable: wsState.storageError || (historyState.mode === 'refused' ? 'Conversation usage is unavailable while another tab owns its history' : null) }),
@@ -459,8 +490,10 @@ export function createChatSession({
 
   const unsubscribePartitions = partitions?.subscribe(notifyAll);
   const refreshRemoteSettings = event => {
-    if (![PERMISSION_KEY, WEB_SETTINGS.networkAnswers.storageKey].some(key => storageEventAffectsKey(storage, event, key))) return;
-    remotePermissions = loadPermissions(storage);
+    const changed = key => storageEventAffectsKey(storage, event, key);
+    if (changed(PERMISSION_KEY)) remotePermissions = loadPermissions(storage);
+    else if (!automaticDownloadsChanged(storage, event)
+      && ![WEB_SETTINGS.networkAnswers, WEB_SETTINGS.publicNetwork, WEB_SETTINGS.answerChoice].some(setting => changed(setting.storageKey))) return;
     notifyAll();
   };
   eventTarget?.addEventListener?.('storage', refreshRemoteSettings);
@@ -498,6 +531,7 @@ export function createChatSession({
     refreshNetwork: notifyAll,
     setCachedModels(available) {
       if (closed) return;
+      cacheInventoryReady = true;
       cachedModels = models.filter(model => available.some(item => item.id === model.id && item.identity === model.identity))
         .map(({ id, identity }) => ({ id, identity }));
       notifyAll();
@@ -529,6 +563,15 @@ export function createChatSession({
       return acquireApprovedModel(model);
     },
     cancelModelDownload: () => acquisition.cancel(),
+    setAutomaticDownloads(enabled) {
+      assertOpen();
+      assert(typeof enabled === 'boolean', 'Choose on or off for automatic downloads.');
+      if (!enabled) unsavedDownloadOptOut = true;
+      try {
+        setAutomaticDownloadsEnabled(storage, enabled);
+        unsavedDownloadOptOut = false;
+      } finally { notifyAll(); }
+    },
     async getLocalModelFit(model, { signal } = {}) {
       assertOpen();
       if (!fitRegistry) fitRegistry = fetch(new URL('config/quickstart-registry.json', new URL(DOPPLER_MODULE_URL, location.href)),

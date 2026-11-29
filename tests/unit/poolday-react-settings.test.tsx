@@ -32,6 +32,7 @@ function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<S
       defaultFileMode: 'cached-only',
       routePreference: projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'balanced' }),
       storageSummary: 'No downloaded models',
+      automaticDownloads: true,
       remoteAnswers: { enabled: false, status: remoteAnswersText({ remoteAnswersEnabled: false }) },
       fileSharing: (selection) => projectFileSharing({ models: [{ id: 'a', name: 'Model A', identity: 'id-a' }], network: {files: {enabled: true}} }, selection),
       ...snapshot,
@@ -39,6 +40,7 @@ function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<S
     setRoutePreference: vi.fn(),
     setRemoteAnswersEnabled: vi.fn(async () => undefined),
     setFileSharing: vi.fn(async () => undefined),
+    setAutomaticDownloads: vi.fn(async () => undefined),
     downloadFiles: vi.fn(async () => undefined),
     storage: null,
     localData: null,
@@ -137,6 +139,18 @@ describe('Settings drawer', () => {
     expect((container.querySelector('[data-settings-advanced]') as HTMLDetailsElement).open).toBe(true);
     await userEvent.click(screen.getByRole('switch', { name: WEB_SETTINGS.networkAnswers.label }));
     expect(svc.setRemoteAnswersEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('changes automatic downloads in Storage independently of sharing or manual transfers', async () => {
+    const svc = services();
+    const { container } = renderPanel(svc);
+    const storage = within(container.querySelector('[data-settings-storage]') as HTMLElement);
+    const toggle = storage.getByRole('switch', { name: WEB_SETTINGS.automaticDownloads.label });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(toggle);
+    expect(svc.setAutomaticDownloads).toHaveBeenCalledWith(false);
+    expect(svc.setFileSharing).not.toHaveBeenCalled();
+    expect(svc.downloadFiles).not.toHaveBeenCalled();
   });
 
   it('shares only cached files on toggle and downloads only the reviewed model and allowance', async () => {

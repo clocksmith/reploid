@@ -48,9 +48,7 @@ Choosing a model is optional:
   and for new threads. When nothing serves it, the page says so, keeps the
   draft and sends to no other model; wait or pick another model yourself.
 
-If nothing eligible is ready, the draft stays intact. Local model download is an optional,
-separate action; failure must not silently move your request to a cloud provider,
-a different model or another recipient.
+If nothing eligible is ready, the draft stays intact. The browser's automatic download setting governs local preparation within its allowance. A failed route keeps the selected model and audience.
 
 ## Conversations and recovery
 
@@ -64,22 +62,14 @@ not assumed to survive contributor disconnection, reload or replacement.
 
 ## Your computer
 
-Open **Computers**. **This computer** appears first. Contribution has three
-separate actions, and downloading alone does not opt in:
+Open **Computers → This computer** to see what the device can offer right now.
+**Answer requests** and **Share model files** are on by default. With a compatible
+model ready, the device can answer while the page is open. With verified files
+available, it can supply those files to another computer. Turn off either activity
+independently. The browser remembers the choice when you return.
 
-1. **Download weights.** A reviewed download stores a model on this device. It
-   does not make the device answer requests or share files.
-2. **Opt in.** Choose to share model storage, compute, or both. Both switches
-   start off. Storage only shares verified model files and never starts compute;
-   compute answers other people's requests while the page is open. The confirm
-   button names the choice (for example *Share model files* or *Download &
-   share*).
-3. **Resume.** A contribution you authorized earlier resumes under that choice.
-   Cached weights or an old automatic-sharing flag never count as that choice,
-   and an explicit off choice persists.
-
-Cached sharing does not approve new downloads. Pause contribution here;
-unrelated conversations keep running.
+**Settings → Storage** controls automatic model downloads. Turning those downloads
+off leaves already cached models available under your serving and sharing choices.
 
 ## What the evidence establishes
 

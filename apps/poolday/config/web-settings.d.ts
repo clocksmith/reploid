@@ -22,6 +22,7 @@ export const WEB_SETTINGS: {
   readonly publicNetwork: Stored<boolean>;
   readonly answerRequests: Stored<boolean>;
   readonly shareModelFiles: Stored<boolean>;
+  readonly automaticDownloads: Stored<boolean> & { readonly maximum: number };
   readonly helpPeersConnect: Stored<boolean>;
   readonly filesToShare: Entry<FileMode> & { readonly options: readonly { readonly value: FileMode; readonly label: string; readonly allowsDownload: boolean }[] };
   readonly downloadModel: Entry<string | null>;

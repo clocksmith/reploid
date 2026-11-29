@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
+import { WEB_SETTINGS } from '../../apps/poolday/config/web-settings.js';
 import { createComputerPreferences } from '../../apps/poolday/host/computer-preferences.js';
 import { LOCAL_DATA_SCHEMA } from '../../apps/poolday/host/local-data.js';
 import { createSettingsServices } from '../../apps/poolday-react/src/features/settings/infrastructure/hostSettings';
@@ -124,6 +125,34 @@ describe('data controls', () => {
     const computers = createComputerPreferences({ storage, verifyPeer: async () => key('a') });
     return { session, computers, ids, close: async () => { await computers.close(); await session.close(); } };
   }
+
+  it('keeps automatic downloads off after reopening Settings and follows changes from another tab', async () => {
+    const storage = memory();
+    const events = new EventTarget();
+    const open = () => createChatSession({ storage, eventTarget: events, service: createChatTestService() });
+    let session = open();
+    try {
+      const first = mount({ host: { chat: session } });
+      const toggle = first.query('[data-automatic-downloads]');
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+      await userEvent.click(toggle);
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      first.unmount();
+      await session.close();
+
+      session = open();
+      const reopened = mount({ host: { chat: session } });
+      const restored = reopened.query('[data-automatic-downloads]');
+      expect(restored.getAttribute('aria-checked')).toBe('false');
+      const key = WEB_SETTINGS.automaticDownloads.storageKey;
+      storage.setItem(key, 'on');
+      act(() => { events.dispatchEvent(Object.assign(new Event('storage'), { key, storageArea: storage })); });
+      expect(restored.getAttribute('aria-checked')).toBe('true');
+      reopened.unmount();
+    } finally {
+      await session.close();
+    }
+  });
 
   it('exports a file, previews an import with its counts in a dialog, and imports only on confirmation', async () => {
     const source = await profile(2), target = await profile(0);

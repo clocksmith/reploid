@@ -124,6 +124,26 @@ it('keeps a first visitor on contributors when nobody can answer, says nothing w
   expect(f.view.composer().status.text).toBe('');
 });
 
+it('keeps a held public Send separate from local preparation and offers the preserved draft on the ready device', async () => {
+  vi.useFakeTimers({ now: 1_000_000 });
+  const f = fixture(), question = 'Is it ready?';
+  f.view.send(question);
+  f.publish({ ...observed, acquisition: { phase: 'downloading', automatic: true, modelId: SMALL.id } });
+  expect(f.view.composer().status.text).toContain('Waiting for a network computer');
+  expect(f.view.composer().nextAction).toBe('cancel-queued');
+  f.publish({ models: [{ ...SMALL, availability: 'cached', networkAvailability: 'unavailable', localCached: true }, MEDIUM],
+    acquisition: { phase: 'complete', automatic: true, modelId: SMALL.id } });
+  expect(f.sent).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(f.view.composer().route.destination).toBe('device');
+  expect(f.view.composer().draft).toBe(question);
+  expect(f.view.composer().status.text).toContain('Send your draft to use this device');
+  f.c.send();
+  await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+  expect(f.created[0]).toMatchObject({ model: { identity: SMALL.identity }, privacy: { placement: 'local-only' } });
+  expect(f.api.downloadLocalModel).not.toHaveBeenCalled();
+});
+
 it('moves the automatic choice when its computer leaves, also under a typed draft, and back to none when all leave', () => {
   const f = fixture();
   f.publish({ ...observed, models: [served(SMALL), MEDIUM] });
