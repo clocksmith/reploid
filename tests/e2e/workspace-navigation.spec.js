@@ -198,6 +198,92 @@ test('a phone menu closes across the desktop breakpoint and stays closed when th
   await expect(page.getByRole('link', { name: 'Chat', exact: true })).toHaveCount(0);
 });
 
+test('phone with keyboard open: open Details and return via Close and Back with draft intact and pinch-zoom stable', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    let vvHeight = window.innerHeight;
+    let vvScale = 1;
+    const listeners = { resize: new Set(), scroll: new Set() };
+    const fakeVV = {
+      get width() { return window.innerWidth; },
+      get height() { return vvHeight; },
+      get offsetTop() { return 0; },
+      get offsetLeft() { return 0; },
+      get pageTop() { return 0; },
+      get pageLeft() { return 0; },
+      get scale() { return vvScale; },
+      addEventListener(type, fn) { listeners[type]?.add(fn); },
+      removeEventListener(type, fn) { listeners[type]?.delete(fn); },
+    };
+    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => fakeVV });
+    window.__setPhoneViewport = ({ height, scale = 1, event = 'resize' }) => {
+      vvHeight = height;
+      vvScale = scale;
+      for (const fn of listeners[event] ?? []) fn(new Event(event));
+    };
+  });
+  const origin = new URL(baseURL).origin;
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await page.routeWebSocket('**/*', socket => socket.close());
+  await page.goto(privateRoom('phone-details-keyboard'));
+
+  const input = page.locator('[data-composer-input]');
+  await expect(input).toBeVisible();
+  await input.click();
+  await page.evaluate(() => window.__setPhoneViewport({ height: 440, event: 'scroll' }));
+  await expect(page.locator('.pool-workspace')).toHaveAttribute('data-compact', '');
+  await input.fill('Follow-up draft with keyboard open');
+
+  const composerFits = await page.evaluate(() => {
+    const r = document.querySelector('[data-composer-field]').getBoundingClientRect();
+    return { bottom: Math.round(r.bottom), overflowX: document.documentElement.scrollWidth > window.innerWidth };
+  });
+  expect(composerFits.bottom).toBeLessThanOrEqual(440);
+  expect(composerFits.overflowX).toBe(false);
+
+  // Pinch-zoom must not shrink the workspace frame.
+  await page.evaluate(() => window.__setPhoneViewport({ height: 220, scale: 2, event: 'resize' }));
+  const frameHeightAfterZoom = await page.evaluate(() => Math.round(document.querySelector('.pool-workspace').getBoundingClientRect().height));
+  expect(frameHeightAfterZoom).toBe(440);
+  await page.evaluate(() => window.__setPhoneViewport({ height: 440, scale: 1, event: 'resize' }));
+
+  // Open Details while keyboard is open; header, Close button, and body stay inside the 440px viewport.
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'conversation');
+    window.history.pushState(null, '', url.pathname + url.search);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  const detailsDialog = page.locator('dialog[open][data-inspector-pane="conversation"]');
+  await expect(detailsDialog).toBeVisible();
+  const sheetBounds = await page.evaluate(() => {
+    const d = document.querySelector('dialog[open][data-inspector-pane="conversation"]').getBoundingClientRect();
+    const close = document.querySelector('dialog[open] [data-dialog-close]').getBoundingClientRect();
+    return { top: Math.round(d.top), bottom: Math.round(d.bottom), closeBottom: Math.round(close.bottom), overflowX: document.documentElement.scrollWidth > window.innerWidth };
+  });
+  expect(sheetBounds.top).toBeGreaterThanOrEqual(0);
+  expect(sheetBounds.bottom).toBeLessThanOrEqual(440);
+  expect(sheetBounds.closeBottom).toBeLessThanOrEqual(440);
+  expect(sheetBounds.overflowX).toBe(false);
+
+  // Closing Details returns to Chat with the draft intact.
+  await detailsDialog.locator('[data-dialog-close]').click();
+  await expect(detailsDialog).toHaveCount(0);
+  await expect(input).toHaveValue('Follow-up draft with keyboard open');
+
+  // Re-opening Details and pressing browser Back also returns cleanly with the draft intact.
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', 'conversation');
+    window.history.pushState(null, '', url.pathname + url.search);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(detailsDialog).toBeVisible();
+  await page.goBack();
+  await expect(detailsDialog).toHaveCount(0);
+  await expect(input).toHaveValue('Follow-up draft with keyboard open');
+});
+
 test('changed workspace modules pass the Verification Worker', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();

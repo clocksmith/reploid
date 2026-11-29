@@ -94,13 +94,19 @@ function useViewportHeight(): number | null {
   const [height, setHeight] = useState<number | null>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
-    const measure = () => setHeight(Math.round(viewport?.height || window.innerHeight));
+    const measure = () => {
+      if (viewport && viewport.scale > 1.01) return;
+      const next = Math.round(viewport?.height || window.innerHeight);
+      setHeight((current) => (current === next ? current : next));
+    };
     measure();
     window.addEventListener('resize', measure);
     viewport?.addEventListener('resize', measure);
+    viewport?.addEventListener('scroll', measure);
     return () => {
       window.removeEventListener('resize', measure);
       viewport?.removeEventListener('resize', measure);
+      viewport?.removeEventListener('scroll', measure);
     };
   }, []);
   return height;
