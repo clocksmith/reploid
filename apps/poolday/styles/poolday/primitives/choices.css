@@ -104,17 +104,13 @@
 /* A row can also be a role="radio" button with aria-checked, where a caller owns the choice logic. */
 .pool-home button.pool-option { inline-size: 100%; background: transparent; font: inherit; cursor: pointer; }
 .pool-home button.pool-option[aria-checked='true'] .pool-option-mark > svg { visibility: visible; }
-.pool-home button.pool-option:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
-.pool-home button.pool-option:disabled { cursor: not-allowed; }
-.pool-home button.pool-option:disabled .pool-row-title { color: var(--pool-color-muted); }
 .pool-home .pool-option:is(:has(> input:checked), button[aria-checked='true']) {
   border-color: var(--pool-color-line);
   background: var(--pool-color-inset);
   box-shadow: var(--pool-shadow-inset);
 }
-.pool-home .pool-option:has(> input:focus-visible) { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
-.pool-home .pool-option:has(> input:disabled) { cursor: not-allowed; }
-.pool-home .pool-option:has(> input:disabled) .pool-row-title { color: var(--pool-color-muted); }
+.pool-home .pool-option:is(:disabled, :has(> input:disabled)) { cursor: not-allowed; }
+.pool-home .pool-option:is(:disabled, :has(> input:disabled)) .pool-row-title { color: var(--pool-color-muted); }
 .pool-home .pool-option-mark {
   display: inline-grid;
   place-items: center;
@@ -159,26 +155,12 @@
   color: var(--pool-color-ink);
   box-shadow: var(--pool-shadow-raised);
 }
-.pool-home label.pool-segment:has(> input:focus-visible) { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home label.pool-segment:has(> input:disabled) { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 .pool-home .pool-segmented:has(input:disabled):not(:has(input:enabled)) { opacity: var(--pool-alpha-64); }
 
-/* Toggle rows: the switch shares the row's centre line with the title. */
+/* Toggle rows: the switch shares the row's centre line with the title (switch track/thumb live in controls.css). */
 .pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
 .pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
-
-/* A native checkbox drawn as the switch, for a toggle whose state a form reads as `checked`. */
-.pool-home input.pool-switch[type='checkbox'] { appearance: none; inline-size: calc(var(--pool-size-48) + var(--pool-size-4)); block-size: var(--pool-size-48); margin: 0; }
-.pool-home input.pool-switch::after {
-  content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
-  width: var(--pool-size-20); height: var(--pool-size-20); transform: translateY(-50%);
-  border-radius: 50%; background: var(--pool-color-muted);
-  box-shadow: var(--pool-shadow-switch-thumb);
-  transition: left var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
-}
-.pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
-.pool-home input.pool-switch:checked::after { left: calc(100% - var(--pool-size-4) - var(--pool-size-20)); background: var(--pool-color-page); }
-@media (prefers-reduced-motion: reduce) { .pool-home input.pool-switch::after { transition: none; } }
 .pool-home label.pool-toggle-row { cursor: pointer; }
 
 /* Action rows: a whole-row button or link; destinations end in a chevron. */
@@ -214,7 +196,6 @@
 .pool-home .pool-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(100dvh - var(--pool-space-page-gap) * 2)); }
 .pool-home .pool-dialog.pool-dialog-fixed[open] { animation-name: pool-dialog-fade; }
-@media (prefers-reduced-motion: reduce) { .pool-home .pool-dialog.pool-dialog-fixed[open] { animation: none; } }
 .pool-home .pool-dialog.pool-dialog-tall { --pool-param-dialog-height: var(--pool-size-720); }
 .pool-home .pool-dialog.pool-dialog-wide { inline-size: min(var(--pool-size-640), calc(100vw - var(--pool-space-page-gutter) * 2)); }
 .pool-home .pool-dialog-header {
@@ -264,7 +245,6 @@
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(100dvh - var(--pool-space-page-gap))); }
 }
-@media (prefers-reduced-motion: reduce) { .pool-home .pool-option { transition: none; } }
 @media (forced-colors: active) {
   .pool-home .pool-option:has(> input:checked), .pool-home label.pool-segment:has(> input:checked) { outline: var(--pool-border-thick) solid Highlight; }
 }

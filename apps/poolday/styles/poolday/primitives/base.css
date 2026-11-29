@@ -109,7 +109,7 @@
 }
 :where(.pool-home) :is(input, textarea, select):-webkit-autofill {
   -webkit-text-fill-color: var(--pool-color-ink);
-  box-shadow: 0 0 0 var(--pool-size-1120) var(--pool-color-inset) inset;
+  box-shadow: 0 0 0 var(--pool-size-1280) var(--pool-color-inset) inset;
 }
 :where(.pool-home) :is(input, textarea, select):disabled {
   opacity: var(--pool-alpha-48);
@@ -124,7 +124,6 @@
 @keyframes pool-dialog-enter { from { opacity: 0; transform: translateY(var(--pool-size-4)); } to { opacity: 1; transform: translateY(0); } }
 /* For a dialog whose box must stay put from its first frame: it fades in without travel. */
 @keyframes pool-dialog-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pool-home dialog[open] { animation: none; } }
 :where(.pool-home) select { cursor: pointer; padding-right: var(--pool-size-24); }
 :where(.pool-home) input:is([type='checkbox'], [type='radio']) {
   appearance: auto;
@@ -185,17 +184,8 @@
   box-shadow: var(--pool-shadow-inset);
 }
 
-.pool-home input:focus,
-.pool-home select:focus,
-.pool-home textarea:focus {
+.pool-home :is(input, select, textarea):focus:not(:focus-visible) {
   outline: var(--pool-border-thick) solid color-mix(in srgb, var(--pool-color-muted) var(--pool-alpha-32), transparent);
-  outline-offset: var(--pool-border-thick);
-}
-
-.pool-home input:focus-visible,
-.pool-home select:focus-visible,
-.pool-home textarea:focus-visible {
-  outline: var(--pool-border-thick) solid var(--pool-color-focus);
   outline-offset: var(--pool-border-thick);
 }
 @media (forced-colors: active) { .pool-home { background-image: none; } }

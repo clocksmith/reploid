@@ -68,10 +68,6 @@
   50% { transform: translate(15%, -65%); opacity: 1; }
 }
 @keyframes pool-inspector-enter { from { opacity: 0; transform: translateX(var(--pool-size-16)); } to { opacity: 1; transform: translateX(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .pool-home .pool-dot.pool-dot-pulse::before { animation: none; }
-}
-
 /* Progress, spinner and token swatches.
    pool-progress-line  a full-width measured bar on the native progress element
    pool-spinner        work of unknown length; still under reduced motion
@@ -87,8 +83,7 @@
   border-radius: 50%;
   animation: pool-spin var(--pool-duration-loop) linear infinite;
 }
-@media (prefers-reduced-motion: reduce) { .pool-home .pool-spinner { animation: none; } }
-.pool-home .pool-swatch { display: inline-grid; place-items: center; flex: none; inline-size: var(--pool-size-40); block-size: var(--pool-size-40); border-radius: var(--pool-radius-control); color: var(--pool-color-ink); }
+.pool-home .pool-swatch { display: inline-grid; place-items: center; flex: none; inline-size: var(--pool-size-44); block-size: var(--pool-size-44); border-radius: var(--pool-radius-control); color: var(--pool-color-ink); }
 .pool-home :is(.pool-swatch-color, .pool-swatch-image) { background: var(--pool-param-swatch); box-shadow: inset 0 0 0 var(--pool-border-thin) var(--pool-color-line); }
 .pool-home .pool-swatch-shadow { background: var(--pool-color-raised); box-shadow: var(--pool-param-swatch); }
 .pool-home .pool-swatch-length { justify-items: start; inline-size: var(--pool-size-128); }

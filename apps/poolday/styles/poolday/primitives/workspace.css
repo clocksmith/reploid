@@ -129,9 +129,7 @@
 /* Buttons that carry an icon box keep the icon and the label on one centre line. */
 .pool-home .pool-button:has(> .pool-icon-box) { display: inline-flex; align-items: center; justify-content: center; gap: var(--pool-size-8); }
 /* For anyone who prefers reduced motion, the header and the drawers change state without any transition. */
-@media (prefers-reduced-motion: reduce) {
-  .pool-home :is(.pool-workspace-bar, .pool-bar-button, .pool-bar-label, .pool-drawer) { transition: none !important; animation: none !important; }
-}
+
 /* A page's main column scrolls (pool-workspace-scroll); pool-bar-brand is the product mark linking home. */
 .pool-home .pool-workspace-scroll { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .pool-home .pool-workspace-scroll > * { inline-size: min(100%, var(--pool-size-720)); margin-inline: auto; padding-block: var(--pool-size-16); }

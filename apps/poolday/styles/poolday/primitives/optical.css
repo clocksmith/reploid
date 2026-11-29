@@ -38,10 +38,6 @@
   from { background-position: 100% 0; }
   to { background-position: 0 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pool-activity-edge[data-activity='ready']::after,
-  .pool-activity-edge[data-activity='executing']::after { animation: none; }
-}
 @media (forced-colors: active) {
   .pool-home .pool-glass,
   .pool-home .pool-glass-focus:focus { border-color: ButtonText; }
