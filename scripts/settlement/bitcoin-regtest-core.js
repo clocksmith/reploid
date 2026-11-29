@@ -90,26 +90,89 @@ function keyOrigin(key) {
   return field(Buffer.concat([Buffer.from([6]), Buffer.from(key.pubkey, 'hex')]), bytes);
 }
 
-export async function signEscrow(rpc, coins, outputs, signers, locktime = 0) {
+export async function escrowPsbt(rpc, coins, outputs, locktime = 0) {
   const input = { txid: coins.txid, vout: coins.vout, sequence: 0xfffffffe };
   const raw = Buffer.from(await rpc('createrawtransaction', [[input], outputs, locktime]), 'hex');
   const script = Buffer.from(coins.scriptPubKey, 'hex');
   const value = Buffer.alloc(8);
   value.writeBigUInt64LE(BigInt(coins.amountSats));
-  let psbt = Buffer.concat([
+  return Buffer.concat([
     Buffer.from('70736274ff', 'hex'), field(Buffer.from([0]), raw), Buffer.from([0]),
     field(Buffer.from([1]), Buffer.concat([value, Buffer.from([script.length]), script])),
     field(Buffer.from([5]), Buffer.from(coins.witnessScript, 'hex')), ...coins.keys.map(keyOrigin),
     Buffer.from([0, 0]),
   ]).toString('base64');
-  for (const [index, wallet] of signers.entries()) {
-    const signed = await rpc('walletprocesspsbt', [psbt, true, 'ALL', false, false], wallet);
-    psbt = signed.psbt;
-    const decoded = await rpc('decodepsbt', [psbt]);
-    assert.equal(Object.keys(decoded.inputs[0].partial_signatures ?? {}).length, index + 1,
-      'each wallet must contribute exactly one escrow signature');
-  }
+}
+
+export async function addEscrowSignature(rpc, psbt, wallet, expectedCount) {
+  const signed = await rpc('walletprocesspsbt', [psbt, true, 'ALL', false, false], wallet);
+  const decoded = await rpc('decodepsbt', [signed.psbt]);
+  assert.equal(Object.keys(decoded.inputs[0].partial_signatures ?? {}).length, expectedCount,
+    'each wallet must contribute exactly one escrow signature');
+  return signed.psbt;
+}
+
+export async function finalizeEscrow(rpc, psbt) {
   const final = await rpc('finalizepsbt', [psbt]);
   assert.ok(final.complete, 'a second escrow wallet signature is required');
   return final.hex;
+}
+
+export async function signEscrow(rpc, coins, outputs, signers, locktime = 0) {
+  let psbt = await escrowPsbt(rpc, coins, outputs, locktime);
+  for (const [index, wallet] of signers.entries()) {
+    psbt = await addEscrowSignature(rpc, psbt, wallet, index + 1);
+  }
+  return finalizeEscrow(rpc, psbt);
+}
+
+// Prepare both transactions off-chain. Funding only becomes publishable after the dated refund is signed.
+export async function prepareEscrowFunding(rpc, rail, amount, digest, keys) {
+  assert.match(digest, /^[a-f0-9]{64}$/);
+  const script = await rpc('createmultisig', [2, [rail.buyerKey, rail.providerKey, rail.arbiterKey], 'bech32']);
+  assert.equal(script.address, rail.escrowAddress);
+  const amountSats = amount + rail.spendFee;
+  const template = await rpc('walletcreatefundedpsbt', [[], [
+    { [script.address]: btc(amountSats) }, { data: digest },
+  ], 0, { fee_rate: 2, replaceable: false, change_type: 'bech32' }], 'buyer');
+  const signed = await rpc('walletprocesspsbt', [template.psbt], 'buyer');
+  const finalized = await rpc('finalizepsbt', [signed.psbt]);
+  assert.ok(finalized.complete);
+  const transaction = await rpc('decoderawtransaction', [finalized.hex]);
+  assert.equal((await rpc('decodepsbt', [template.psbt])).tx.txid, transaction.txid);
+  for (const input of transaction.vin) {
+    const prev = await rpc('gettxout', [input.txid, input.vout]);
+    assert.equal(prev.scriptPubKey.type, 'witness_v0_keyhash');
+    assert.ok(prev.confirmations > 0 && input.scriptSig.hex === '' && input.txinwitness.length === 2);
+    assert.ok(input.sequence >= 0xfffffffe, 'wallet requested replaceable funding');
+  }
+  const outputs = transaction.vout.filter(output => output.scriptPubKey.address === script.address);
+  assert.equal(outputs.length, 1);
+  assert.equal(sats(outputs[0].value), amountSats);
+  const coins = { txid: transaction.txid, vout: outputs[0].n, keys, amountSats,
+    scriptPubKey: outputs[0].scriptPubKey.hex, witnessScript: script.redeemScript };
+  const refund = await signEscrow(rpc, coins, [{ [rail.refundAddress]: btc(amount) }], ['buyer', 'provider'], rail.refundHeight);
+  const decoded = await rpc('decoderawtransaction', [refund]);
+  assert.equal(decoded.locktime, rail.refundHeight);
+  assert.equal(decoded.vin.length, 1);
+  assert.equal(decoded.vin[0].txid, coins.txid);
+  assert.equal(decoded.vin[0].vout, coins.vout);
+  assert.equal(decoded.vin[0].sequence, 0xfffffffe);
+  assert.equal(decoded.vout.length, 1);
+  assert.equal(decoded.vout[0].scriptPubKey.address, rail.refundAddress);
+  assert.equal(sats(decoded.vout[0].value), amount);
+  return { coins, hex: finalized.hex, refund, fundingFeeSats: sats(template.fee) };
+}
+
+export async function checkEscrowFunding(rpc, rail, amount, digest, coins) {
+  const unspent = await rpc('gettxout', [coins.txid, coins.vout]);
+  assert.ok(unspent?.confirmations >= 1, 'confirmed unspent funding is required');
+  assert.equal(unspent.scriptPubKey.address, rail.escrowAddress);
+  assert.equal(sats(unspent.value), amount + rail.spendFee);
+  assert.ok(await rpc('getblockcount') < rail.refundHeight, 'refund already available');
+  const transaction = await rpc('getrawtransaction', [coins.txid, true]);
+  const commitment = transaction.vout.filter(out => out.scriptPubKey.type === 'nulldata');
+  assert.equal(commitment.length, 1);
+  assert.equal(commitment[0].scriptPubKey.hex, '6a20' + digest);
+  assert.equal(sats(commitment[0].value), 0);
 }

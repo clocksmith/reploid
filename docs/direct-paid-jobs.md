@@ -74,3 +74,49 @@ outpoint across restarts, confirmation/reorg policy, enough time before refund
 for delivery and settlement, and a working dispute procedure. For pooled jobs
 each participant must accept its exact share and the consequences of partial
 delivery before starting. This implementation accepts one provider per job.
+
+## Silent buyer on a delivered patch
+
+The K=1 patch rehearsal uses one disposable Bitcoin Core 29 regtest per job.
+Both sides sign for the same delivery witness and referee. The referee
+receives the salted hidden cases privately, checks them against the commitment,
+and signs for custody and the quoted escrow terms before the parties sign the
+lease. The provider pre-signs payment to its quoted address. The buyer and
+provider pre-sign a delayed refund. The referee stores both authorizations on
+disk before the buyer broadcasts funding. Once funded, the rehearsal unloads
+both trading wallets. Only the referee wallet remains available.
+
+The four records are the buyer's job, the countersigned lease, the witnessed
+submission when one exists, and the referee's resolution. The witness retains
+the actual patch and signs a closing statement for its agreed inbox. A timely
+submission and a missed buyer verdict at that inbox establish buyer default.
+The referee retrieves the patch and reruns the deposited tests to decide payment.
+A public-passing patch that fails the hidden check receives a reproducible
+rejection, including the original cases, salt, and failure log. A successful
+review keeps its opening private. The confirmed Bitcoin transaction records
+who received the funds.
+
+| Case | Witnessed delivery | Referee decision at block 119 | Confirmed transfer |
+| --- | --- | --- | --- |
+| Correct patch | Last eligible block, 114 | Accept | Provider, 100,000 test sats at 120 |
+| Incorrect upper bound, public tests pass | Last eligible block, 114 | Reject on the 10-gram case | Buyer, 100,000 at 123 |
+| No delivery | Witness closed an empty inbox | Expired | Buyer, 100,000 at 123 |
+
+The buyer verdict was due at block 118. The dated refund first entered the
+mempool at tip 122. Each settlement request ran twice before confirmation.
+The replay imports the retained blocks into new walletless nodes and checks
+the signatures, rejection evidence, spent escrow output, confirmed recipient
+and competing spend. Run the following command to verify the retained receipt.
+
+```sh
+node scripts/settlement/patch-rehearsal.js replay scripts/settlement/receipts/silent-buyer-patches-regtest.json
+```
+
+To generate new cases, use `run` in place of `replay` with a new output path.
+The retained run restricted network access to loopback and started only local
+Bitcoin daemons. One operator supplied the four identities. Opening the test
+on rejection lets another reader reproduce the result for this deliberately
+bounded data-only patch. In a real job, both sides must accept the witness's
+clock and inbox, the referee's judgment and the time allowed for confirmation.
+Block intervals vary. A funded trial with independent operators is the next
+test of the deadline and demand at an agreed price.

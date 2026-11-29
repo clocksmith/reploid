@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createReceiptDraft, countersignReceipt, signReceiptDraft } from '../../packages/reploid/src/artifacts/receipt.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
-import { btc, sats, newKey, signEscrow, withRegtest } from './bitcoin-regtest-core.js';
+import { btc, sats, newKey, signEscrow, withRegtest, prepareEscrowFunding, checkEscrowFunding } from './bitcoin-regtest-core.js';
 import { paidJobDigest, signPaidJob, verifyPaidJobAgreement, verifyPaidJobDelivery } from './paid-job.js';
 
 const wallets = ['buyer', 'provider', 'arbiter'];
@@ -32,54 +32,13 @@ async function offer(rpc, buyer, provider) {
 async function fund(rpc, agreement, keys) {
   const digest = await verifyPaidJobAgreement(agreement, { at: now() });
   const { rail, providers: [provider] } = agreement.terms;
-  const script = await rpc('createmultisig', [2, [rail.buyerKey, rail.providerKey, rail.arbiterKey], 'bech32']);
-  assert.equal(script.address, rail.escrowAddress);
-  const amountSats = provider.amount + rail.spendFee;
-  const template = await rpc('walletcreatefundedpsbt', [[], [
-    { [script.address]: btc(amountSats) }, { data: digest },
-  ], 0, { fee_rate: 2, replaceable: false, change_type: 'bech32' }], 'buyer');
-  const signed = await rpc('walletprocesspsbt', [template.psbt], 'buyer');
-  const finalized = await rpc('finalizepsbt', [signed.psbt]);
-  assert.ok(finalized.complete);
-  const transaction = await rpc('decoderawtransaction', [finalized.hex]);
-  assert.equal((await rpc('decodepsbt', [template.psbt])).tx.txid, transaction.txid);
-  for (const input of transaction.vin) {
-    const prev = await rpc('gettxout', [input.txid, input.vout]);
-    assert.equal(prev.scriptPubKey.type, 'witness_v0_keyhash');
-    assert.ok(prev.confirmations > 0 && input.scriptSig.hex === '' && input.txinwitness.length === 2);
-    assert.ok(input.sequence >= 0xfffffffe, 'wallet requested replaceable funding');
-  }
-  const outputs = transaction.vout.filter(output => output.scriptPubKey.address === script.address);
-  assert.equal(outputs.length, 1);
-  assert.equal(sats(outputs[0].value), amountSats);
-  const coins = { txid: transaction.txid, vout: outputs[0].n, keys, amountSats,
-    scriptPubKey: outputs[0].scriptPubKey.hex, witnessScript: script.redeemScript };
-  const refund = await signEscrow(rpc, coins, [{ [rail.refundAddress]: btc(provider.amount) }], ['buyer', 'provider'], rail.refundHeight);
-  const decoded = await rpc('decoderawtransaction', [refund]);
-  assert.equal(decoded.locktime, rail.refundHeight);
-  assert.equal(decoded.vin.length, 1);
-  assert.equal(decoded.vin[0].txid, coins.txid);
-  assert.equal(decoded.vin[0].vout, coins.vout);
-  assert.equal(decoded.vin[0].sequence, 0xfffffffe);
-  assert.equal(decoded.vout.length, 1);
-  assert.equal(decoded.vout[0].scriptPubKey.address, rail.refundAddress);
-  assert.equal(sats(decoded.vout[0].value), provider.amount);
-  return { coins, hex: finalized.hex, refund, fundingFeeSats: sats(template.fee) };
+  return prepareEscrowFunding(rpc, rail, provider.amount, digest, keys);
 }
 
 async function admit(rpc, agreement, coins) {
   const digest = await verifyPaidJobAgreement(agreement, { at: now() });
   const { rail, providers: [provider] } = agreement.terms;
-  const unspent = await rpc('gettxout', [coins.txid, coins.vout]);
-  assert.ok(unspent?.confirmations >= 1, 'confirmed unspent funding is required');
-  assert.equal(unspent.scriptPubKey.address, rail.escrowAddress);
-  assert.equal(sats(unspent.value), provider.amount + rail.spendFee);
-  assert.ok(await rpc('getblockcount') < rail.refundHeight, 'refund already available');
-  const transaction = await rpc('getrawtransaction', [coins.txid, true]);
-  const commitment = transaction.vout.filter(out => out.scriptPubKey.type === 'nulldata');
-  assert.equal(commitment.length, 1);
-  assert.equal(commitment[0].scriptPubKey.hex, '6a20' + digest);
-  assert.equal(sats(commitment[0].value), 0);
+  await checkEscrowFunding(rpc, rail, provider.amount, digest, coins);
 }
 
 async function acceptedDelivery(agreement, buyer, provider) {
