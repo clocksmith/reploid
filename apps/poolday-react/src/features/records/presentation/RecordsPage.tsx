@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Button, CodeBlock, DataTable, Disclosure, Field, List, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
+import { Button, CodeBlock, DataTable, Disclosure, Field, List, Page, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { RecordFacet, RecordsServices, RecordsSnapshot } from '../domain/records';
 import { records as t } from '../../../l10n/records';
 
@@ -130,13 +130,7 @@ function RecordTools({ view, services }: { readonly view: RecordsSnapshot; reado
 export function RecordsPage({ services }: { readonly services: RecordsServices }) {
   const view = useSyncExternalStore(services.subscribe, services.getSnapshot);
   return (
-    <Stack gap="lg" data={{ 'data-route-page-content': 'records', 'data-pool-record-room': view.roomId }}>
-      <Stack gap="xs" data={{ 'data-pool-page-heading': true }}>
-        <Text variant="title" as="h1">
-          {view.title}
-        </Text>
-        <Text muted>{view.body}</Text>
-      </Stack>
+    <Page title={view.title} description={view.body} headingData={{ 'data-pool-page-heading': true }} data={{ 'data-route-page-content': 'records', 'data-pool-record-room': view.roomId }}>
       <RecordLedger view={view} services={services} />
       {view.documentHistory.length > 0 && (
         <Stack gap="sm" data={{ 'data-pool-document-history': true }}>
@@ -154,6 +148,6 @@ export function RecordsPage({ services }: { readonly services: RecordsServices }
         </Stack>
       )}
       <RecordTools view={view} services={services} />
-    </Stack>
+    </Page>
   );
 }

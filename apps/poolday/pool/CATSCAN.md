@@ -48,7 +48,7 @@ Outputs:
 - Value requires approved actions/outcomes/causality/acceptance.
 
 ## Acceptance
-- [Operations](../../../tests/unit/pool-pack-operation.test.js), [jobs](../../../tests/unit/pool-peer-pack-job.test.js), [WebRTC](../../../tests/e2e/peer-pack-jobs.spec.js) pass.
+- [Operations](../../../tests/unit/pool-pack-operation.test.js) and [jobs](../../../tests/unit/pool-peer-pack-job.test.js) pass.
 - Evidence: [custody](../../../tests/unit/pool-peer-pack-custody.test.js), [pool](../../../tests/unit/pool-contract.test.js), [cycle](../../../tests/unit/pool-research-cycle.test.js), [action](../../../tests/unit/pool-discovery-candidate-action.test.js), [replay](../../../tests/unit/pool-discovery-contract.test.js), [adjudication](../../../tests/unit/pool-adjudication-experiment.test.js), [promotion](../../../tests/unit/pool-scientific-policy-promotion.test.js), [value](../../../tests/unit/pool-realized-action-value.test.js) pass.
 
 ## Non-goals

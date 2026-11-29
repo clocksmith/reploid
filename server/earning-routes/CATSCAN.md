@@ -32,7 +32,7 @@ Outputs:
 - Production refuses missing or test-only sign-in, test-only payments, memory stores.
 
 ## Acceptance
-- Evidence: [route](../../tests/integration/earning-routes.test.js), [execution](../../tests/integration/earning-execution.test.js), [provider](../../tests/integration/provider-routes.test.js) and [composition](../../tests/integration/earning-composition.test.js) tests on memory and Firestore.
+- Evidence: [route](../../tests/integration/earning-routes.test.js) and [execution](../../tests/integration/earning-execution.test.js) tests on memory and Firestore.
 - Limits: live providers, shared rate limiting, installed hosts await acceptance.
 
 ## Non-goals

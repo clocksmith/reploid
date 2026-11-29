@@ -33,7 +33,7 @@ Outputs:
 
 ## Acceptance
 - Optimization engines preserve their declared contracts and gates.
-- Evidence: [reflection integration tests](../../tests/integration/reflection-system.test.js), [GEPA engine tests](../../tests/unit/gepa-engines.test.js), and [optimizer tests](../../tests/unit/doppler-optimizer.test.js).
+- Evidence: [GEPA engine tests](../../tests/unit/gepa-engines.test.js) and [optimizer tests](../../tests/unit/doppler-optimizer.test.js).
 
 ## Non-goals
 - Making every capability part of the Research Room or claiming autonomous self-improvement.

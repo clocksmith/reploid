@@ -33,7 +33,7 @@ Outputs:
 - Conversation text never travels.
 
 ## Acceptance
-- Evidence: [composition](../../../../tests/integration/earning-browser.test.js), [identity](../../../../tests/unit/product-session-registered-identity.test.js), [deadline](../../../../tests/unit/earning-first-output.test.js) and [panel](../../../../tests/unit/settings-account-data.test.tsx) tests.
+- Evidence: [identity](../../../../tests/unit/product-session-registered-identity.test.js), [deadline](../../../../tests/unit/earning-first-output.test.js) and [panel](../../../../tests/unit/settings-account-data.test.tsx) tests.
 - Limits: live Supabase and Stripe, installed browsers and physical devices await acceptance.
 
 ## Non-goals

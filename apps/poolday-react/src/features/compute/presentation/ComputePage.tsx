@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Button, CodeBlock, DataTable, Disclosure, Facts, Field, Notice, Row, Section, SingleChoice, Stack, Stats, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
+import { Button, CodeBlock, DataTable, Disclosure, Facts, Field, Notice, Page, Row, Section, SingleChoice, Stack, Stats, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import { computeStrings as t } from '../../../l10n/compute';
 import type { ComputeServices, ComputeSnapshot, HealthRow, LimitKey } from '../domain/compute';
 
@@ -57,11 +57,7 @@ export function ComputePage({ services }: { readonly services: ComputeServices }
     ),
   );
   return (
-    <Stack gap="lg" data={{ 'data-pool-provider': true, 'data-pool-room-id': snapshot.room.id, 'data-pool-relay-mode': snapshot.room.relay }}>
-      <Stack gap="xs">
-        <Text variant="title" as="h1">{t.title}</Text>
-        <Text variant="caption">{t.body}</Text>
-      </Stack>
+    <Page title={t.title} description={t.body} data={{ 'data-pool-provider': true, 'data-pool-room-id': snapshot.room.id, 'data-pool-relay-mode': snapshot.room.relay }}>
       <Section title={t.model}>
         <Stack gap="md">
           <Text variant="label" data={{ 'data-pool-provider-status': true, 'data-provider-state': snapshot.state }}>{snapshot.status}</Text>
@@ -120,6 +116,6 @@ export function ComputePage({ services }: { readonly services: ComputeServices }
         </Section>
         <DebugEvent result={snapshot.result} />
       </Disclosure>
-    </Stack>
+    </Page>
   );
 }

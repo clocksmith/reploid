@@ -1,4 +1,4 @@
-import { ApprovalDialog, Button, Dialog, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, Toggle } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 
@@ -130,22 +130,21 @@ export function DownloadDialog({ download, commands, presentation = 'modal' }: {
 /** Rename a thread: one field, Save or Cancel. */
 export function RenameDialog({ rename, commands, presentation = 'modal' }: { readonly rename: ConversationSnapshot['rename']; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
   return (
-    <Dialog
+    <ApprovalDialog
       title={t.rename.title}
       open={rename.open}
-      onClose={commands.closeRename}
+      onCancel={commands.closeRename}
       closeLabel={t.close}
+      cancelLabel={t.cancel}
+      confirmLabel={t.rename.save}
+      onConfirm={rename.value.trim() ? commands.saveRename : undefined}
       presentation={presentation}
+      cancelData={{ 'data-rename-cancel': true }}
+      confirmData={{ 'data-rename-save': true }}
       data={{ 'data-rename-dialog': true }}
-      footer={
-        <>
-          <Button variant="quiet" label={t.cancel} onPress={commands.closeRename} data={{ 'data-rename-cancel': true }} />
-          <Button variant="primary" label={t.rename.save} onPress={rename.value.trim() ? commands.saveRename : undefined} data={{ 'data-rename-save': true }} />
-        </>
-      }
     >
       <Field label={t.rename.name} value={rename.value} onChange={commands.setRenameValue} required maxLength={256} autoFocus={presentation !== 'inline'} data={{ 'data-thread-name': true }} />
-    </Dialog>
+    </ApprovalDialog>
   );
 }
 

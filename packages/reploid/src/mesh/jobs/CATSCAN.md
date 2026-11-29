@@ -21,8 +21,8 @@ Outputs: bounded operations, state, failures and retained evidence.
 - Batch subdivision requires Doppler-defined independent-input semantics and an explicitly approved application/reference. Aggregation commits at most one outcome per unit, rejects superseded attempts, and preserves original input positions; it does not promise exactly-once execution.
 
 ## Acceptance
-Evidence: [contract tests](../../../../../tests/e2e/peer-pack-jobs.spec.js).
-Run tests/unit/pool-peer-pack-job.test.js, tests/e2e/peer-pack-jobs.spec.js from the repository root.
+Evidence: [job unit tests](../../../../../tests/unit/pool-peer-pack-job.test.js).
+Run tests/unit/pool-peer-pack-job.test.js from the repository root.
 
 ## Non-goals
 Application catalogs, credentials, product UI, scientific truth and deployment claims.

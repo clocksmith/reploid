@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon, IconGlyph, type IconName } from './icon.js';
-import { cx, dataProps, type DataAttributes } from './internal.js';
+import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 import { RowText, SettingHelp } from './rows.js';
 
 /**
@@ -313,7 +313,7 @@ export function Toggle({
 }) {
   const id = useId();
   const control = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (focusSignal) control.current?.focus(); }, [focusSignal]);
+  useFocusSignal(control, focusSignal);
   const rowText = <RowText title={title} titleId={`${id}-title`} status={status} statusId={`${id}-status`} alwaysStatus={!help} />;
   return (
     <div className="pool-toggle-row" {...dataProps(data)}>

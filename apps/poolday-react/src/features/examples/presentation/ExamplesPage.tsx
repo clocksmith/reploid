@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Button, Prism, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
+import { Button, Page, Prism, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { ExamplesServices } from '../domain/examples';
 import { examples as t } from '../../../l10n/examples';
 import { DocumentSearch } from './sections/ExamplesDocumentSearch';
@@ -18,17 +18,13 @@ export function ExamplesPage({ services }: { readonly services: ExamplesServices
   const workflow: Workflow = docs?.workflow ?? 'sequence';
   const working = run.visual.state === 'running' || run.visual.state === 'submitting';
   return (
-    <Stack gap="lg" data={{ 'data-route-page-content': 'examples', 'data-pool-run-surface': 'examples', 'data-run-state': run.visual.state, 'data-run-phase': run.visual.phase }}>
-      <Row gap="md">
-        <Stack gap="xs">
-          <Text variant="title" as="h1">
-            {services.copy.name}
-          </Text>
-          <Text variant="caption">{services.copy.body}</Text>
-          {working && <StatusLine data={{ 'data-pool-brand-status': true }}>{run.visual.message}</StatusLine>}
-        </Stack>
-        <Prism enhance={services.enhancePrism} />
-      </Row>
+    <Page
+      title={services.copy.name}
+      description={services.copy.body}
+      headerExtra={working ? <StatusLine data={{ 'data-pool-brand-status': true }}>{run.visual.message}</StatusLine> : undefined}
+      trailing={<Prism enhance={services.enhancePrism} />}
+      data={{ 'data-route-page-content': 'examples', 'data-pool-run-surface': 'examples', 'data-run-state': run.visual.state, 'data-run-phase': run.visual.phase }}
+    >
       <Stack gap="sm">
         <Text variant="heading" as="h2">
           {t.heading}
@@ -61,6 +57,6 @@ export function ExamplesPage({ services }: { readonly services: ExamplesServices
           <Button key={surface.id} variant="quiet" label={surface.label} href={surface.href} data={{ 'data-pool-substrate-route': surface.id }} />
         ))}
       </Row>
-    </Stack>
+    </Page>
   );
 }

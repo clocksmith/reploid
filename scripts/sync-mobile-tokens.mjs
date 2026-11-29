@@ -137,6 +137,7 @@ export function generateDartTokens(cssText) {
   const lightColor = (name) => parseColor(requireToken(light, name, 'light'), name);
 
   const darkPage = darkColor('--pool-color-page');
+  const darkRaised = compositeOver(darkColor('--pool-color-raised'), darkPage);
   const darkLine = compositeOver(darkColor('--pool-color-line'), darkPage);
   const darkSecondary = extractGradientStop(
     requireToken(dark, '--pool-surface-primary', 'dark'),
@@ -145,6 +146,7 @@ export function generateDartTokens(cssText) {
   );
 
   const lightPage = lightColor('--pool-color-page');
+  const lightRaised = compositeOver(lightColor('--pool-color-raised'), lightPage);
   const lightLine = compositeOver(lightColor('--pool-color-line'), lightPage);
 
   return `// GENERATED CODE - DO NOT MODIFY BY HAND.
@@ -185,7 +187,7 @@ abstract final class PooldayTokens {
 
 abstract final class PooldayDarkTokens {
   static const page = ${toDartColor(darkPage)};
-  static const raised = ${toDartColor(darkColor('--pool-color-raised'))};
+  static const raised = ${toDartColor(darkRaised)};
   static const inset = ${toDartColor(darkColor('--pool-color-inset'))};
   static const line = ${toDartColor(darkLine)};
   static const ink = ${toDartColor(darkColor('--pool-color-ink'))};
@@ -200,7 +202,7 @@ abstract final class PooldayDarkTokens {
 
 abstract final class PooldayLightTokens {
   static const page = ${toDartColor(lightPage)};
-  static const raised = ${toDartColor(lightColor('--pool-color-raised'))};
+  static const raised = ${toDartColor(lightRaised)};
   static const inset = ${toDartColor(lightColor('--pool-color-inset'))};
   static const line = ${toDartColor(lightLine)};
   static const ink = ${toDartColor(lightColor('--pool-color-ink'))};

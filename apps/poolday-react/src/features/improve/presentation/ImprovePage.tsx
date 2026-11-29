@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Badge, Button, Card, CodeBlock, Disclosure, Notice, Row, Section, Stack, Text } from '@reploid/poolday-ui';
+import { Badge, Button, Card, CodeBlock, Disclosure, Notice, Page, Row, Section, Stack, Text } from '@reploid/poolday-ui';
 import type { ImproveServices } from '../domain/improve';
 import { improve as t } from '../../../l10n/improve';
 import { AttemptResult } from './sections/ImproveAttemptResult';
@@ -15,13 +15,10 @@ export function ImprovePage({ services }: { readonly services: ImproveServices }
   const view = useSyncExternalStore(services.subscribe, services.getSnapshot);
   const { history, inspection } = view;
   return (
-    <Stack gap="lg" data={{ 'data-work-surface': true, 'data-route-page-content': 'improve' }}>
+    <Page title={t.title} data={{ 'data-work-surface': true, 'data-route-page-content': 'improve' }}>
       <Notice tone="error" data={{ 'data-work-error': true }}>
         {view.error || null}
       </Notice>
-      <Text variant="title" as="h1">
-        {t.title}
-      </Text>
       {view.training && <TrainingPanel training={view.training} services={services} />}
       {view.tools && <ToolUpdates tools={view.tools} services={services} />}
       {history?.visible && (
@@ -67,6 +64,6 @@ export function ImprovePage({ services }: { readonly services: ImproveServices }
           <AttemptResult result={inspection.result} status={inspection.status} services={services} />
         </Disclosure>
       )}
-    </Stack>
+    </Page>
   );
 }

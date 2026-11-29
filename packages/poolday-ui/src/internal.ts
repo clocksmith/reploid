@@ -1,3 +1,5 @@
+import { useEffect, type RefObject } from 'react';
+
 /** Helpers shared by the components. Not exported from the package entry. */
 
 /** Stable `data-*` attributes callers attach for tests and routing; never styling. */
@@ -19,3 +21,10 @@ export function dataProps(data: DataAttributes | undefined): Record<string, stri
 
 export type Gap = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export const gapClass = (gap: Gap | undefined): string | undefined => (gap ? `pool-gap-${gap}` : undefined);
+
+/** Focuses a control without scrolling each time `focusSignal` increments. */
+export function useFocusSignal(ref: RefObject<HTMLElement | null>, focusSignal: number | undefined): void {
+  useEffect(() => {
+    if (focusSignal) ref.current?.focus({ preventScroll: true });
+  }, [ref, focusSignal]);
+}

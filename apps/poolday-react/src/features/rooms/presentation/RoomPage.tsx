@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Stack, Text } from '@reploid/poolday-ui';
+import { Page, Stack, Text } from '@reploid/poolday-ui';
 import type { RoomServices } from '../domain/rooms';
 import { rooms as t } from '../../../l10n/rooms';
 import { ResearchRoom } from './sections/ResearchRoom';
@@ -10,13 +10,12 @@ import { RoomRequest } from './sections/RoomRequest';
 export function RoomPage({ services }: { readonly services: RoomServices }) {
   const view = useSyncExternalStore(services.subscribe, services.getSnapshot);
   return (
-    <Stack gap="lg" data={{ 'data-route-page-content': 'room-1' }}>
-      <Stack gap="xs" data={{ 'data-pool-page-heading': true }}>
-        <Text variant="title" as="h1">
-          {view.title}
-        </Text>
-        <Text muted>{view.body}</Text>
-      </Stack>
+    <Page
+      title={view.title}
+      description={view.body}
+      headingData={{ 'data-pool-page-heading': true }}
+      data={{ 'data-route-page-content': 'room-1' }}
+    >
       <RoomRequest view={view} services={services} />
       <ResearchRoom room={view.room} view={view} services={services} />
       {view.contextual && (
@@ -33,6 +32,6 @@ export function RoomPage({ services }: { readonly services: RoomServices }) {
         </Text>
         <ResearchWorkspace view={view} services={services} />
       </Stack>
-    </Stack>
+    </Page>
   );
 }

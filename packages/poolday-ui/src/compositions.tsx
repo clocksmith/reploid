@@ -3,7 +3,7 @@ import { Button } from './buttons.js';
 import { Dialog, Sheet } from './dialog.js';
 import { Icon, type IconName } from './icon.js';
 import { dataProps, type DataAttributes } from './internal.js';
-import { Stack } from './layout.js';
+import { Row, Stack } from './layout.js';
 import { ListItem } from './rows.js';
 import { Text } from './text.js';
 
@@ -105,13 +105,47 @@ export function EmptyState({
   );
 }
 
-/** A destination's page: its one h1, then its sections, in the same order and rhythm on every page. */
-export function Page({ title, children, data }: { readonly title: string; readonly children: ReactNode; readonly data?: DataAttributes }) {
-  return (
-    <Stack gap="lg" data={data}>
+/** A destination's page: its one h1 (with optional eyebrow, description, and trailing artwork), then its sections, in the same order and rhythm on every page. */
+export function Page({
+  title,
+  eyebrow,
+  description,
+  headerExtra,
+  trailing,
+  headingData,
+  children,
+  data,
+}: {
+  readonly title: string;
+  readonly eyebrow?: ReactNode;
+  readonly description?: ReactNode;
+  readonly headerExtra?: ReactNode;
+  readonly trailing?: ReactNode;
+  readonly headingData?: DataAttributes;
+  readonly children: ReactNode;
+  readonly data?: DataAttributes;
+}) {
+  const heading = (
+    <Stack gap="xs" data={headingData}>
+      {eyebrow !== undefined && eyebrow !== null && eyebrow !== '' && (
+        <Text variant="small" muted>
+          {eyebrow}
+        </Text>
+      )}
       <Text as="h1" variant="title">
         {title}
       </Text>
+      {description !== undefined && description !== null && description !== '' && (
+        <Text variant="caption" muted>
+          {description}
+        </Text>
+      )}
+      {headerExtra}
+    </Stack>
+  );
+  return (
+    <Stack gap="lg" data={data}>
+      {trailing !== undefined ? <Row gap="md">{heading}{trailing}</Row> : eyebrow || description || headerExtra || headingData ? heading : <Text as="h1" variant="title">{title}</Text>}
       {children}
     </Stack>
   );

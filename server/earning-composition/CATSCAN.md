@@ -34,7 +34,7 @@ Outputs:
 - Operator tokens match by SHA-256 digest; the file holds none.
 
 ## Acceptance
-- Evidence: [composition](../../tests/integration/earning-composition.test.js) and [scheduler](../../tests/integration/earning-scheduler.test.js) tests.
+- Evidence: [execution](../../tests/integration/earning-execution.test.js) and [evidence](../../tests/integration/earning-evidence.test.js) tests.
 - Limits: operator-declared capacity evidence; live providers await acceptance.
 
 ## Non-goals

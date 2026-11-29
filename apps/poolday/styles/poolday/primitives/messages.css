@@ -47,10 +47,6 @@
 .pool-home .pool-message-user .pool-message-footer { justify-content: flex-end; }
 .pool-home .pool-message-text { padding: var(--pool-size-16) var(--pool-size-24); white-space: pre-wrap; }
 .pool-home .pool-message-footer { flex-wrap: wrap; min-block-size: var(--pool-size-44); }
-.pool-home .pool-message .pool-prose pre { overflow-x: auto; white-space: pre; max-inline-size: 100%; padding: var(--pool-size-8); }
-.pool-home .pool-message .pool-prose :is(ul, ol) { padding-inline-start: var(--pool-size-24); }
-.pool-home .pool-message .pool-prose table { border-collapse: collapse; }
-.pool-home .pool-message .pool-prose :is(th, td) { padding: var(--pool-size-8); text-align: start; }
 
 .pool-home .pool-selector {
   display: flex;
@@ -132,14 +128,14 @@
 @media (max-width: 760px) {
   .pool-home .pool-conversation { gap: var(--pool-size-16); }
   .pool-home .pool-message { max-inline-size: 100%; }
-}
-@media (max-width: 480px) {
-  .pool-home .pool-selector .pool-selector-chevron { display: none; }
+  /* On phones an answer's measurements fold into its execution details. */
+  .pool-home .pool-message-footer .pool-readouts { display: none; }
 }
 /* On a phone, and at any width where enlarged text leaves the same room (the query is in em, so it follows the
    browser's text size), "Answer on" takes its own line above the other controls and its computer and model wrap
    rather than truncate. */
 @media (max-width: 30em) {
+  .pool-home .pool-selector .pool-selector-chevron { display: none; }
   .pool-home .pool-toolbar:not(.pool-toolbar-compact):has(> .pool-selector) { flex-wrap: wrap; row-gap: var(--pool-size-4); }
   .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector { order: -1; flex: 1 0 100%; }
   .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-parts { flex-wrap: wrap; white-space: normal; text-align: start; }
@@ -152,10 +148,6 @@
 /* pool-swap holds alternatives in one place, sized for the largest. */
 .pool-home .pool-swap { display: grid; }
 .pool-home .pool-swap > * { grid-area: 1 / 1; min-inline-size: 0; }
-/* On phones an answer's measurements fold into its execution details. */
-@media (max-width: 760px) {
-  .pool-home .pool-message-footer .pool-readouts { display: none; }
-}
 /* The compact toolbar keeps its tap targets in one row without clipping the fixed controls. */
 .pool-home .pool-toolbar-compact > .pool-selector { overflow: hidden; white-space: nowrap; }
 .pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part:first-of-type { flex: 0 1 auto; }

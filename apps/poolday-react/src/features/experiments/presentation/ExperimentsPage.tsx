@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Button, Card, Columns, DataTable, Dialog, Disclosure, Notice, RangeField, Row, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Card, Columns, DataTable, Disclosure, Notice, Page, RangeField, Row, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
 import type { ExperimentsServices, ExperimentsSnapshot, Judgment } from '../domain/experiments';
 import { experiments as t } from '../../../l10n/experiments';
 
@@ -127,15 +127,7 @@ export function ExperimentsPage({ services }: { readonly services: ExperimentsSe
   const [confirming, setConfirming] = useState(false);
   const exportRecord = () => (services.exportNeedsConfirmation() ? setConfirming(true) : services.exportRecord());
   return (
-    <Stack gap="lg" data={{ 'data-plugin-root': true, 'data-route-page-content': 'experiments' }}>
-      <Stack gap="xs">
-        <Text variant="small" muted>
-          {t.eyebrow}
-        </Text>
-        <Text variant="title" as="h1">
-          {t.title}
-        </Text>
-      </Stack>
+    <Page title={t.title} eyebrow={t.eyebrow} data={{ 'data-plugin-root': true, 'data-route-page-content': 'experiments' }}>
       <StudyBody view={view} services={services} />
       <Notice tone="error" data={{ 'data-study-error': true }}>
         {view.error || null}
@@ -151,28 +143,21 @@ export function ExperimentsPage({ services }: { readonly services: ExperimentsSe
           {t.what}
         </Text>
       </Disclosure>
-      <Dialog
+      <ApprovalDialog
         title={t.confirmTitle}
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onCancel={() => setConfirming(false)}
         closeLabel={t.close}
+        cancelLabel={t.cancel}
+        confirmLabel={t.confirm}
+        onConfirm={() => {
+          setConfirming(false);
+          services.exportRecord();
+        }}
         data={{ 'data-study-export-confirm': true }}
-        footer={
-          <>
-            <Button variant="quiet" label={t.cancel} onPress={() => setConfirming(false)} />
-            <Button
-              variant="primary"
-              label={t.confirm}
-              onPress={() => {
-                setConfirming(false);
-                services.exportRecord();
-              }}
-            />
-          </>
-        }
       >
         <Text>{t.confirmBody}</Text>
-      </Dialog>
-    </Stack>
+      </ApprovalDialog>
+    </Page>
   );
 }

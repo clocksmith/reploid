@@ -33,8 +33,7 @@ Outputs:
 
 ## Acceptance
 - Event, audit, and snapshot lifecycle behavior passes focused tests.
-- [Native job recovery tests](../../tests/e2e/peer-pack-jobs.spec.js) verify restart, writer fencing, cancellation, corruption, and bounds.
-- Evidence: [event-bus tests](../../tests/unit/event-bus.test.js), [audit tests](../../tests/unit/audit-logger.test.js), and [genesis snapshot tests](../../tests/integration/genesis-snapshot.test.js).
+- Evidence: [event-bus tests](../../tests/unit/event-bus.test.js) and [audit tests](../../tests/unit/audit-logger.test.js).
 
 ## Non-goals
 - Interpreting operational telemetry as proof of scientific or algorithmic improvement.

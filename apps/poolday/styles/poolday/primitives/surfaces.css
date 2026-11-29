@@ -45,29 +45,10 @@
 .pool-home .pool-dot.pool-dot-pulse::before { animation: pool-dot-pulse var(--pool-duration-loop) ease-in-out infinite; }
 @keyframes pool-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pool-alpha-32); } }
 /* Motion looks used by compositions; compositions reference them by name only. */
-@keyframes pool-pulse-gold {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: var(--pool-alpha-32);
-    transform: scale(0.85);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
 @keyframes pool-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-@keyframes pool-power-rise {
-  0%, 100% { transform: translateY(-35%); opacity: var(--pool-alpha-48); }
-  50% { transform: translate(15%, -65%); opacity: 1; }
-}
-@keyframes pool-inspector-enter { from { opacity: 0; transform: translateX(var(--pool-size-16)); } to { opacity: 1; transform: translateX(0); } }
 /* Progress, spinner and token swatches.
    pool-progress-line  a full-width measured bar on the native progress element
    pool-spinner        work of unknown length; still under reduced motion

@@ -49,7 +49,7 @@
 /* Single source of truth for keyboard focus rings across direct controls and focus-proxy containers. */
 .pool-home :focus-visible,
 .pool-home .pool-focus-within:focus-within,
-.pool-home :is(.pool-option, label.pool-segment, .pool-choice):has(input:focus-visible) {
+.pool-home :is(.pool-option, label.pool-segment):has(input:focus-visible) {
   outline: var(--pool-border-thick) solid var(--pool-color-focus);
   outline-offset: var(--pool-border-thick);
 }
@@ -80,7 +80,6 @@
 .pool-home :is(.pool-button, :where(.btn)):not(.pool-icon) { text-align: start; }
 .pool-home .pool-button.btn-ghost { background: transparent; box-shadow: none; }
 .pool-home .pool-button.btn-ghost:is([aria-pressed='true'], [aria-current='true']) { background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
-.pool-home .pool-choice:is(:has(input:checked), [aria-pressed='true']) { background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
 /* A field inside another field's material (the composer) carries no material of its own;
    the container shows focus with pool-focus-within. */
 .pool-home .pool-bare { border: 0; border-radius: 0; background: transparent; box-shadow: none; }

@@ -32,7 +32,7 @@ Outputs:
 - Test and live modes use distinct variables, keys, processor ids and livemode checks.
 
 ## Acceptance
-- Evidence: [Supabase](../../tests/unit/supabase-sign-in.test.js), [Stripe](../../tests/unit/stripe-processor.test.js) and [route](../../tests/integration/provider-routes.test.js) tests; [live smoke](../../tests/integration/provider-live-smoke.test.js) runs only with test-mode credentials.
+- Evidence: [Supabase](../../tests/unit/supabase-sign-in.test.js) and [Stripe](../../tests/unit/stripe-processor.test.js) tests; [live smoke](../../tests/integration/provider-live-smoke.test.js) runs only with test-mode credentials.
 
 ## Non-goals
 - Taxes, dispute representation, subscriptions, password or OAuth sign-in.

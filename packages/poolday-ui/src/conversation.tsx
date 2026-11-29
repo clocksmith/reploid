@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Icon, IconGlyph, type IconName } from './icon.js';
-import { cx, dataProps, type DataAttributes } from './internal.js';
+import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 
 /**
  * The scrolling transcript. It keeps a reader at the bottom while new output arrives, leaves one
@@ -242,9 +242,7 @@ export function SelectorButton({
   readonly data?: DataAttributes;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (focusSignal) button.current?.focus({ preventScroll: true });
-  }, [focusSignal]);
+  useFocusSignal(button, focusSignal);
   return (
     <button
       ref={button}

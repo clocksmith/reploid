@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { SettingHelp } from './rows.js';
-import { cx, dataProps, type DataAttributes } from './internal.js';
+import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 
 type FieldProps = {
   readonly label: string;
@@ -151,9 +151,7 @@ export function TextArea({
 }) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (focusSignal) field.current?.focus({ preventScroll: true });
-  }, [focusSignal]);
+  useFocusSignal(field, focusSignal);
   const onKeyDown = onSubmit
     ? (event: KeyboardEvent<HTMLTextAreaElement>) => {
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {

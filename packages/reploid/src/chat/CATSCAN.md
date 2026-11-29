@@ -29,7 +29,7 @@ Compose custody/whole-request jobs/[retrieval](../retrieval/CATSCAN.md); file po
 - Bind queue/load/execution/failure/supply observations to attempts; unrecognized executors fail closed; files/adapters/whole-requests/Doppler-splits stay distinct.
 
 ## Acceptance
-Evidence: [workspace](../../../../tests/unit/chat-workspace.test.js), [scheduler](../../../../tests/unit/chat-scheduler.test.js), [tabs](../../../../tests/e2e/chat-three-tab.spec.js), [publication](../../../../tests/unit/ordered-publication.test.js), [retrieval](../../../../tests/unit/chat-retrieval.test.js), [search](../../../../tests/unit/search-answer-permission.test.js), [provenance](../../../../tests/unit/supply-provenance.test.js). Physical qualification separate.
+Evidence: [workspace](../../../../tests/unit/chat-workspace.test.js), [scheduler](../../../../tests/unit/chat-scheduler.test.js), [publication](../../../../tests/unit/ordered-publication.test.js), [retrieval](../../../../tests/unit/chat-retrieval.test.js), [search](../../../../tests/unit/search-answer-permission.test.js), [provenance](../../../../tests/unit/supply-provenance.test.js). Physical qualification separate.
 
 ## Non-goals
 Agent loops, model mathematics, transport reimplementation, UI admission/qualification.

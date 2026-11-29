@@ -40,7 +40,7 @@ export const PRIMITIVE_ORDER = [
 /** Small pieces first, whole screens last. */
 export const COMPOSITION_ORDER = [
   'ComposerBar', 'AnswerOnSheet', 'PrivacyDialog', 'DownloadDialog', 'RenameDialog', 'RemotePermissionDialog', 'ThreadsPanel', 'ChatWorkspace',
-  'ConversationProvider', 'ActivityList', 'FleetAccount', 'YourComputers', 'PublicNetwork', 'ThisComputer', 'PairingLinkDialog', 'ComputersPanel',
+  'ActivityList', 'FleetAccount', 'YourComputers', 'PublicNetwork', 'ThisComputer', 'PairingLinkDialog', 'ComputersPanel',
   'ConversationDetailsPanel', 'SettingsPanel', 'ImprovePage', 'ExperimentsPage', 'ExamplesPage', 'RecordsPage', 'RoomPage', 'ResearchWorkspace', 'RoomEvidence', 'RoomProposals',
   'AdjudicationCanvas', 'RoomTimeline', 'AskPage', 'ComputePage',
 ];
@@ -361,7 +361,7 @@ export function buildDesignIndex() {
   for (const [file, module] of screenModules) {
     if (!module.topLevel) continue;
     for (const name of module.exported) {
-      if (!/^[A-Z]/.test(name)) continue;
+      if (!/^[A-Z]/.test(name) || /Provider$/.test(name)) continue;
       const used = new Set(usedPrimitives(file, name));
       for (const direct of [...used]) for (const inner of renders.get(direct) ?? []) used.add(inner);
       compositions.push({ name, feature: module.feature, primitives: [...used].sort((a, b) => PRIMITIVE_ORDER.indexOf(a) - PRIMITIVE_ORDER.indexOf(b)) });

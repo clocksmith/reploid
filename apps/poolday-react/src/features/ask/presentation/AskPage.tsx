@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { ActionList, Badge, Button, CodeBlock, DataTable, Disclosure, Facts, Row, Section, SingleChoice, Stack, Stats, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
+import { ActionList, Badge, Button, CodeBlock, DataTable, Disclosure, Facts, Page, Row, Section, SingleChoice, Stack, Stats, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import { askStrings as t } from '../../../l10n/ask';
 import type { AskServices, AskSnapshot, ContributionView, RunRecovery, RunResultView } from '../domain/ask';
 
@@ -111,8 +111,9 @@ export function AskPage({ services }: { readonly services: AskServices }) {
   const { form, run, result } = snapshot;
   const locked = !snapshot.canRequest;
   return (
-    <Stack
-      gap="lg"
+    <Page
+      title={t.title}
+      description={t.body}
       data={{
         'data-pool-run': true,
         'data-pool-run-surface': 'run',
@@ -122,10 +123,6 @@ export function AskPage({ services }: { readonly services: AskServices }) {
         'data-pool-relay-mode': snapshot.room.relay,
       }}
     >
-      <Stack gap="xs">
-        <Text variant="title" as="h1">{t.title}</Text>
-        <Text variant="caption">{t.body}</Text>
-      </Stack>
       <Text variant="caption" muted mono data={{ 'data-pool-participation': true, 'data-pool-device-identity': true, 'data-identity-protection': snapshot.identity.protection ?? undefined }}>
         {snapshot.identity.label}
       </Text>
@@ -154,6 +151,6 @@ export function AskPage({ services }: { readonly services: AskServices }) {
         </Stack>
       </Section>
       {snapshot.outputVisible && <RunOutput result={result} snapshot={snapshot} services={services} />}
-    </Stack>
+    </Page>
   );
 }

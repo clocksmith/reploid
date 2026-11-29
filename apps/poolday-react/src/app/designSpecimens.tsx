@@ -200,10 +200,6 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
     ],
   },
   {
-    name: 'ConversationProvider',
-    states: [{ id: 'live', label: 'A live conversation', render: () => <Live><Part render={(snapshot, port) => <ComposerBar composer={snapshot.composer} commands={port} focusSignal={0} answerOnFocus={0} />} /></Live> }],
-  },
-  {
     name: 'ActivityList',
     states: [
       { id: 'rows', label: 'Recent activity', render: () => <ActivityList rows={fixtures.activity} empty="No service-credit activity yet." /> },
