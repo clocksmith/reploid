@@ -1,0 +1,145 @@
+{
+  "schema": "reploid.solana-usdc-rehearsal/v1",
+  "validator": "solana-test-validator 4.4.2 (src:1def29ed; feat:9fd5a0b5, client:Agave)",
+  "generatedAt": "2026-11-29T02:26:30.868Z",
+  "network": "disposable local validator",
+  "asset": "six-decimal SPL fixture at the devnet mint address",
+  "operators": 1,
+  "runtime": "v22.20.0",
+  "revision": "1a2b03b6541a5dc35baee955e0132c85cd191632",
+  "sourceSha256": {
+    "solana-usdc.js": "d4a07c94c3e485824cff7552cb75286775e2176e23b382af23455843b02d992a",
+    "solana-authorization.js": "ba12ce86ff616d310e1e909c0a68a87cc6201a826489d1b55831e7d801f4f729",
+    "solana-local-validator.js": "f750774ac90cc109ad15a1ca2f05b9641a68671f4eedc0c23713305fb59fadd9",
+    "solana-usdc-rehearsal.js": "a57e1c08804c6e3694b2a9f216b07c5a119b5d1b60582013e3bdf0b496b2a8a8",
+    "../../packages/reploid-payments/index.js": "2df57b7f903260548339ba08d3c5389267e3964394a2ee61ca99160a77dda46e",
+    "../../packages/reploid-payments/solana.js": "cd04a28e577465985910d11ef600c63590bb85410b6fb1960b6d7cb1880eea63",
+    "../../packages/reploid-payments/quote.js": "70bc9efcff5aea76e29052f44760e86e55f2d0fdd10918189e2ef08ddca42612",
+    "../../package-lock.json": "59445b9609a20b5a8390b11b13ed87c2700a9cd488514631cbfea9c2d888cdfc"
+  },
+  "wallets": {
+    "a": "4RxFEcbPGdSoSEJEHTf1NCaFJeWsx9bPzMoHpvXUbJrT",
+    "b": "9WuMY9ma4sE8gBu7P2Q5S8JY2aLvoYaUZcDZdGxtJaiV",
+    "c": "AEgcZmNiiAeCuTp3wezCaEkNqMvQ3QQJZRrSNkwEzvBq"
+  },
+  "initialFunding": {
+    "aTokenMicros": "10000000",
+    "cFeeBudgetLamports": 1000000000
+  },
+  "balances": {
+    "start": {
+      "a": {
+        "amountMicros": "10000000",
+        "lamports": 1000000000
+      },
+      "b": {
+        "amountMicros": "0",
+        "lamports": 0
+      },
+      "c": {
+        "amountMicros": "0",
+        "lamports": 1000000000
+      }
+    },
+    "earned": {
+      "a": {
+        "amountMicros": "5000000",
+        "lamports": 997955720
+      },
+      "b": {
+        "amountMicros": "5000000",
+        "lamports": 0
+      },
+      "c": {
+        "amountMicros": "0",
+        "lamports": 1000000000
+      }
+    },
+    "spent": {
+      "a": {
+        "amountMicros": "5000000",
+        "lamports": 997955720
+      },
+      "b": {
+        "amountMicros": "4000000",
+        "lamports": 0
+      },
+      "c": {
+        "amountMicros": "1000000",
+        "lamports": 997950720
+      }
+    }
+  },
+  "bTokenAccountSignatures": [
+    "4wwG7DbD7PMn8NsM3rXn32cXHBqEgnQSH5kCoNgrTqLj4FVBNqyDks96Noq446LzimZ4kix9yrWytcH3UUWbRV9G",
+    "3JFVWgCZQuiFoyjwsJhVfXDDVyDL33ozqgTo7By7tmp1JNDbTYN4oorUSx8NXSDWzkdBsLFobJkjQ7BzsF1XVs6Q"
+  ],
+  "bWalletSignatures": [
+    "4wwG7DbD7PMn8NsM3rXn32cXHBqEgnQSH5kCoNgrTqLj4FVBNqyDks96Noq446LzimZ4kix9yrWytcH3UUWbRV9G",
+    "3JFVWgCZQuiFoyjwsJhVfXDDVyDL33ozqgTo7By7tmp1JNDbTYN4oorUSx8NXSDWzkdBsLFobJkjQ7BzsF1XVs6Q"
+  ],
+  "transfers": [
+    {
+      "envelope": {
+        "terms": {
+          "format": "reploid.usdc-quote/v1",
+          "jobId": "61fed88cb2dcfcb536428a99c651e8b8",
+          "network": "localnet",
+          "genesisHash": "E3qhRUUoGSy4cDsnxMT69Xix7QXgCBKz5ondBg3xj9Ka",
+          "mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "payer": "4RxFEcbPGdSoSEJEHTf1NCaFJeWsx9bPzMoHpvXUbJrT",
+          "payee": "9WuMY9ma4sE8gBu7P2Q5S8JY2aLvoYaUZcDZdGxtJaiV",
+          "usd": "5.00",
+          "expiresAt": 1795919776
+        },
+        "signature": "34gmw2FsKjCNKErarKELwmBsSgRHjoPr3eYUxEhfdZkTsJHZf1GNiun2BJ45iyFiajZH43LEBsLT5G9aRNiDvgxq"
+      },
+      "payment": {
+        "network": "localnet",
+        "genesisHash": "E3qhRUUoGSy4cDsnxMT69Xix7QXgCBKz5ondBg3xj9Ka",
+        "mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        "reference": "sha256:3d94ccb65ae4511d9774bd8732ca06587f694198a5d1c45b28671e7ab3a80670",
+        "payer": "4RxFEcbPGdSoSEJEHTf1NCaFJeWsx9bPzMoHpvXUbJrT",
+        "payee": "9WuMY9ma4sE8gBu7P2Q5S8JY2aLvoYaUZcDZdGxtJaiV",
+        "amountMicros": "5000000",
+        "feePayer": "4RxFEcbPGdSoSEJEHTf1NCaFJeWsx9bPzMoHpvXUbJrT",
+        "signature": "3JFVWgCZQuiFoyjwsJhVfXDDVyDL33ozqgTo7By7tmp1JNDbTYN4oorUSx8NXSDWzkdBsLFobJkjQ7BzsF1XVs6Q",
+        "slot": 10,
+        "blockTime": 1795919178,
+        "quoteTiming": "on-time",
+        "feeLamports": 5000
+      }
+    },
+    {
+      "envelope": {
+        "terms": {
+          "format": "reploid.usdc-quote/v1",
+          "jobId": "148211afeb7bd3003198e815e6e85bb8",
+          "network": "localnet",
+          "genesisHash": "E3qhRUUoGSy4cDsnxMT69Xix7QXgCBKz5ondBg3xj9Ka",
+          "mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "payer": "9WuMY9ma4sE8gBu7P2Q5S8JY2aLvoYaUZcDZdGxtJaiV",
+          "payee": "AEgcZmNiiAeCuTp3wezCaEkNqMvQ3QQJZRrSNkwEzvBq",
+          "usd": "1.00",
+          "expiresAt": 1795919783
+        },
+        "signature": "62A2oRwGE76tbWBmAkZnGsUBDDqrug7tKt4ioxPfa9T8CUjbhAu6oAgRG1CdUsb3rf7ThfmuJFtADMETBfdjsvPo"
+      },
+      "payment": {
+        "network": "localnet",
+        "genesisHash": "E3qhRUUoGSy4cDsnxMT69Xix7QXgCBKz5ondBg3xj9Ka",
+        "mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+        "reference": "sha256:85b601bb7d0925e7e8fb07618cf0ee456ecb64254250cca2bef09a391ba49353",
+        "payer": "9WuMY9ma4sE8gBu7P2Q5S8JY2aLvoYaUZcDZdGxtJaiV",
+        "payee": "AEgcZmNiiAeCuTp3wezCaEkNqMvQ3QQJZRrSNkwEzvBq",
+        "amountMicros": "1000000",
+        "feePayer": "AEgcZmNiiAeCuTp3wezCaEkNqMvQ3QQJZRrSNkwEzvBq",
+        "signature": "4wwG7DbD7PMn8NsM3rXn32cXHBqEgnQSH5kCoNgrTqLj4FVBNqyDks96Noq446LzimZ4kix9yrWytcH3UUWbRV9G",
+        "slot": 58,
+        "blockTime": 1795919185,
+        "quoteTiming": "on-time",
+        "feeLamports": 10000
+      }
+    }
+  ]
+}
