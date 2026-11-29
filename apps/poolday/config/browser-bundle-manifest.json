@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 691871,
-      "sha256": "sha256:cf83e3c26c659bc6f73eb19539bd0c3fc22eed7cbb48b2c78831b75ad22263fc"
+      "sha256": "sha256:0fd1815a6d3b005268f355edc591715a9dca1235b3b8af9683d303fff8101d92"
     },
     {
       "path": "config/module-registry.json",
@@ -3475,23 +3475,23 @@
     },
     {
       "path": "styles/poolday/primitives/base.css",
-      "byteLength": 8692,
-      "sha256": "sha256:31f073153d4d18e8513cc08fa308c82050ccabb71e1266c01b71a0cb2e7c96d9"
+      "byteLength": 8379,
+      "sha256": "sha256:da99eefd1a767f29743eb8999b9f11e96ba9557d37c9c80658e05743193f19d9"
     },
     {
       "path": "styles/poolday/primitives/choices.css",
-      "byteLength": 22432,
-      "sha256": "sha256:9f4cbeec17e756ed702a5e0e4d2366d61a9cb2d1122d9bf4feb7235d2c9131bc"
+      "byteLength": 20604,
+      "sha256": "sha256:ecd94c8fed5e0a95be42376cdb5094e31e81d262d03b114b0f62d43d05c6ade4"
     },
     {
       "path": "styles/poolday/primitives/controls.css",
-      "byteLength": 13224,
-      "sha256": "sha256:02cdc1407fadf35633cd4b4745e5017ff2354b4d5829f236d5c8da874c974a46"
+      "byteLength": 12979,
+      "sha256": "sha256:6096f7eaa87eea146e2d29385c4952c8919feecc4a03753081a2500b9f69174c"
     },
     {
       "path": "styles/poolday/primitives/layout.css",
-      "byteLength": 5444,
-      "sha256": "sha256:e8821d3847850f108b878ce1245ca93aa89c588c720fdc872b930934a8ad9397"
+      "byteLength": 5454,
+      "sha256": "sha256:75d70d9e667b4a312383baba2f7ff9f3b02843c0bf5e62d6cd602bfa78cbb62b"
     },
     {
       "path": "styles/poolday/primitives/messages.css",
@@ -3500,8 +3500,8 @@
     },
     {
       "path": "styles/poolday/primitives/optical.css",
-      "byteLength": 1935,
-      "sha256": "sha256:661cff7e7ec9b0aea4bede5353f8e1b77cac78175b35b5dc5bb2c2840191869b"
+      "byteLength": 1761,
+      "sha256": "sha256:5c2466785e220eaafdb8617b7659d908a7de0e6d67ee87219c2a2905fd16d33c"
     },
     {
       "path": "styles/poolday/primitives/prism.css",
@@ -3515,23 +3515,23 @@
     },
     {
       "path": "styles/poolday/primitives/surfaces.css",
-      "byteLength": 7158,
-      "sha256": "sha256:75a3d54945d672f802b1a05eca84ce3e259d8b39044724493e3f6b0622420720"
+      "byteLength": 6956,
+      "sha256": "sha256:62307332c3e3316d3f4c71cb59bc964ba048dbb1fe9c7dfdf0f27ee10e06424d"
     },
     {
       "path": "styles/poolday/primitives/text.css",
-      "byteLength": 4157,
-      "sha256": "sha256:5496353071f1dc3649065340fadb729ed7f176671180c3a2692fbdc2bbd081f0"
+      "byteLength": 4131,
+      "sha256": "sha256:dee127c49749672047f4d4ba7c30464b7c8bbbfe267996f1db60331f2b2b2be3"
     },
     {
       "path": "styles/poolday/primitives/workspace.css",
-      "byteLength": 6873,
-      "sha256": "sha256:15660b7d75f3d00a1c5b82a98b7fafa001d145373ff0b1f4f08d771a6a516b1e"
+      "byteLength": 6682,
+      "sha256": "sha256:0aee6626d97a0fc7aefdbbebf4f718a8abeeaa4a522fdb360a247085b0d64ff2"
     },
     {
       "path": "styles/poolday/tokens.css",
-      "byteLength": 9561,
-      "sha256": "sha256:e553ae42f08acde7e63a91a4d6de66f050f8784a03ee81456bd591a3ff77de53"
+      "byteLength": 9227,
+      "sha256": "sha256:af3fc453e3a0b87b29ca8df82cdad7622f392d87919e9610e26b302b8e0a2e43"
     },
     {
       "path": "styles/proto/components.css",
@@ -4195,8 +4195,8 @@
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2141599,
-      "sha256": "sha256:f502aed77068bebb3a8dde3af9cac0a1eb2211948fccbccd3d791496866fd284"
+      "byteLength": 2140857,
+      "sha256": "sha256:e3f5196d4d47dac407ef881c68fe2b78f6a4b70abc720ed5c34651fe4a4e819c"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12654,5 +12654,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:50dae68613294b8e46d54a4c4536cbeafad4df2766328431e803ae5e94e7e2bc"
+  "bundleHash": "sha256:8529b63beb68c37dfd865ce67143f1feecf8622ea8657690b34014fdfa055c63"
 }
