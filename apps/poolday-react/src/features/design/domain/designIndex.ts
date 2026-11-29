@@ -25,6 +25,11 @@ export type DesignPrimitive = {
   readonly classes: ReadonlyArray<string>;
   readonly tokens: ReadonlyArray<string>;
   readonly compositions: ReadonlyArray<string>;
+  readonly usage: {
+    readonly production: number;
+    readonly internal: number;
+    readonly specimens: number;
+  };
 };
 
 /** Declared values, read from tokens.css when the page loads; light is null where it does not differ. */

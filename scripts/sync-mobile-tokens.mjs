@@ -170,6 +170,7 @@ abstract final class PooldayTokens {
   // Type scale and line heights
   static const double textXs = ${px('--pool-text-xs')};
   static const double textSm = ${px('--pool-text-sm')};
+  static const double textBase = ${px('--pool-text-base')};
   static const double textLg = ${px('--pool-text-lg')};
   static const double textXl = ${px('--pool-text-xl')};
   static const double textDisplay = ${px('--pool-text-display')};

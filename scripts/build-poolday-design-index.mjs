@@ -20,15 +20,21 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STYLES = path.join(ROOT, 'apps/poolday/styles/poolday');
 const UI_SRC = path.join(ROOT, 'packages/poolday-ui/src');
 const FEATURES = path.join(ROOT, 'apps/poolday-react/src/features');
+const APP_DIR = path.join(ROOT, 'apps/poolday-react/src/app');
+const SPECIMEN_FILES = new Set([
+  path.join(APP_DIR, 'designSpecimens.tsx'),
+  path.join(FEATURES, 'design/presentation/primitiveSpecimens.tsx'),
+]);
+const NON_PRODUCTION_APP = new Set(['designIndex.generated.ts', 'designSpecimens.tsx', 'designFixtures.ts', 'demoChat.ts']);
 export const OUTPUT = path.join(ROOT, 'apps/poolday-react/src/app/designIndex.generated.ts');
 
 /** Simplest to most complex. Every component the package exports appears exactly once. */
 export const PRIMITIVE_ORDER = [
   'PooldayRoot', 'Text', 'Prose', 'Wordmark', 'Prism', 'VisuallyHidden', 'Facts', 'Stats', 'CodeBlock', 'DataTable', 'ShareBar', 'Icon', 'Badge', 'StatusDot', 'StatusLine', 'Spinner', 'Progress',
-  'Readout', 'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Log', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'Chip', 'SelectorButton', 'Menu',
+  'Readout', 'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Log', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'ActionList', 'Chip', 'SelectorButton', 'Menu',
   'Field', 'RangeField', 'FilePicker', 'TextArea', 'InputGroup', 'Toggle', 'SingleChoice', 'MultiChoice', 'ListItem', 'List', 'Section',
   'Disclosure', 'Notice', 'MessageText', 'MessageRow', 'Transcript', 'ConversationLayout', 'ThreadItem', 'Navigator', 'SidebarLayout',
-  'BarButton', 'BrandLink', 'WorkspaceBar', 'WorkspaceHeader', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
+  'BarButton', 'WorkspaceBar', 'WorkspaceHeader', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
   'DetailSheet', 'EmptyState', 'Page', 'ApprovalDialog', 'TokenSwatch',
 ];
 /** Small pieces first, whole screens last. */
@@ -98,7 +104,7 @@ function readStyles() {
   const tokenCss = parseCss(readFileSync(path.join(STYLES, manifest.tokens), 'utf8'));
   const tokens = new Map();
   for (const { property, value, light, media } of tokenCss.declarations) {
-    if (!property.startsWith('--pool-') || media) continue;
+    if (!property.startsWith('--pool-') || property.startsWith('--pool-param-') || media) continue;
     const entry = tokens.get(property) ?? { name: property, dark: null, light: null, refs: new Set() };
     if (light) entry.light = value;
     else entry.dark ??= value;
@@ -134,6 +140,8 @@ function scriptSources() {
     }
   };
   for (const root of SCRIPT_ROOTS) visit(path.join(ROOT, root));
+  const mobileSync = path.join(ROOT, 'scripts/sync-mobile-tokens.mjs');
+  if (existsSync(mobileSync)) found.push(mobileSync);
   return found;
 }
 /** Token names a script names in a string literal, each counted once per file. */
@@ -362,9 +370,55 @@ export function buildDesignIndex() {
   const rank = (name) => (COMPOSITION_ORDER.includes(name) ? COMPOSITION_ORDER.indexOf(name) : COMPOSITION_ORDER.length);
   compositions.sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
 
+  const appModules = new Map();
+  for (const [file, module] of loadModules(APP_DIR, true)) {
+    if (NON_PRODUCTION_APP.has(path.basename(file))) continue;
+    appModules.set(file, module);
+  }
+  const productionUse = (name) => {
+    let count = 0;
+    for (const composition of compositions) {
+      if (composition.primitives.includes(name)) count += 1;
+    }
+    for (const module of appModules.values()) {
+      for (const imported of module.imports.values()) {
+        if (imported.source === '@reploid/poolday-ui' && imported.name === name) {
+          count += 1;
+          break;
+        }
+      }
+    }
+    return count;
+  };
+  const internalUse = (name) => {
+    let count = 0;
+    for (const [other, inner] of renders) {
+      if (other !== name && inner.has(name)) count += 1;
+    }
+    return count;
+  };
+  const specimenModules = [...SPECIMEN_FILES].filter((file) => existsSync(file)).map((file) => readModule(file));
+  const specimenUse = (name) => {
+    let count = 0;
+    for (const module of specimenModules) {
+      for (const imported of module.imports.values()) {
+        if (imported.source === '@reploid/poolday-ui' && imported.name === name) {
+          count += 1;
+          break;
+        }
+      }
+    }
+    return count;
+  };
+
   const primitiveRecords = primitives.map((primitive) => ({
     ...primitive,
     compositions: compositions.filter((composition) => composition.primitives.includes(primitive.name)).map((composition) => composition.name),
+    usage: {
+      production: productionUse(primitive.name),
+      internal: internalUse(primitive.name),
+      specimens: specimenUse(primitive.name),
+    },
   }));
   const tokenRecords = [...tokens.values()].map((token) => {
     const dark = token.dark ?? token.light ?? '';

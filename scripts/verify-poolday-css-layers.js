@@ -195,6 +195,8 @@ const checkIsolated = (file) => {
 
 /* Tokens attach to every .pool-home and to the Poolday page root, with a light-theme block. */
 const TOKEN_BLOCKS = new Set([':root.pool-page, .pool-home', ":root.pool-page[data-reploid-theme='light'], .pool-home[data-pool-theme='light']"]);
+/* Artwork-scoped palettes stay inside tokens.css as --pool-param-* so they do not pollute global tokens. */
+const ARTWORK_BLOCKS = new Set(['.pool-home .pool-prism-art']);
 /* In a converted composition these come from primitive classes in the markup. */
 const VISUAL_PROPERTY = /^(color|background(-color|-image)?|border(-(top|bottom|left|right|block|inline))?(-color|-style)?|border-radius|box-shadow|font(-size|-weight|-family)?|line-height|letter-spacing|text-transform|opacity|filter|backdrop-filter|-webkit-backdrop-filter|outline(-color)?|text-decoration|text-shadow|mask-image|-webkit-mask-image)$/;
 
@@ -290,6 +292,11 @@ const main = () => {
   const tokenNames = new Set();
   walkDeclarations(tokens.clean, ({ property, line, context }) => {
     const blocks = context.filter((entry) => !entry.startsWith('@media')).map((entry) => entry.replace(/\s+/g, ' '));
+    const isArtwork = blocks.length === 1 && ARTWORK_BLOCKS.has(blocks[0]);
+    if (isArtwork) {
+      if (!PARAMETER_VAR.test(property)) report(tokens.file, line, `${property} in artwork block must be a --pool-param-* variable`);
+      return;
+    }
     if (blocks.length !== 1 || !TOKEN_BLOCKS.has(blocks[0])) report(tokens.file, line, `declaration outside the token blocks (${context.join(' > ')})`);
     if (!property.startsWith('--pool-') || PARAMETER_VAR.test(property)) report(tokens.file, line, `${property} is not a token`);
     else tokenNames.add(property);

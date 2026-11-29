@@ -95,6 +95,7 @@ export function List({ children, gap, data }: { readonly children: ReactNode; re
  * a destination and ends in a chevron; with `onPress` it is an action; with neither it is static.
  */
 export function ListItem({
+  id,
   title,
   status,
   icon,
@@ -106,6 +107,7 @@ export function ListItem({
   label,
   data,
 }: {
+  readonly id?: string;
   readonly title: ReactNode;
   readonly status?: ReactNode;
   readonly icon?: IconName;
@@ -125,6 +127,7 @@ export function ListItem({
   if (href !== undefined) {
     return (
       <a
+        id={id}
         className="pool-action-row pool-plain"
         href={href}
         aria-current={current ? 'page' : undefined}
@@ -140,6 +143,7 @@ export function ListItem({
   if (onPress) {
     return (
       <button
+        id={id}
         type="button"
         className="pool-action-row"
         onClick={onPress}
@@ -155,7 +159,7 @@ export function ListItem({
     );
   }
   return (
-    <div className={cx('pool-action-row', 'pool-row-static')} aria-label={label} {...dataProps(data)}>
+    <div id={id} className={cx('pool-action-row', 'pool-row-static')} aria-label={label} {...dataProps(data)}>
       {leading}
       {text}
       <span className="pool-row-trailing">{trailing}</span>

@@ -123,36 +123,42 @@ function OptionRow<T extends string>({
   );
 }
 
-/** Exactly one of a set. With `groups`, the options sit under headings in one group of radios. */
-export function SingleChoice<T extends string>({
-  label,
-  labelHidden = false,
-  value,
-  onChange,
-  onCommit,
-  options = [],
-  groups,
-  layout = 'list',
-  disabled = false,
-  autoFocusChecked = false,
-  data,
-}: {
-  /** In a dialog: the chosen option takes focus when it opens, as a list picker should. */
-  readonly autoFocusChecked?: boolean;
+type SingleChoiceCommonProps<T extends string> = {
   readonly label: string;
-  readonly labelHidden?: boolean;
   readonly value: T | null;
   readonly onChange: (value: T, input: ChoiceInput) => void;
+  readonly disabled?: boolean;
+  readonly data?: DataAttributes;
+};
+
+type SingleChoiceListProps<T extends string> = SingleChoiceCommonProps<T> & {
+  readonly layout?: 'list';
+  readonly labelHidden?: boolean;
+  /** In a dialog: the chosen option takes focus when it opens, as a list picker should. */
+  readonly autoFocusChecked?: boolean;
   /** Enter on an option, or a click on the one already chosen: apply it. */
   readonly onCommit?: (value: T) => void;
   readonly options?: ReadonlyArray<ChoiceOption<T>>;
   readonly groups?: ReadonlyArray<ChoiceGroup<T>>;
-  readonly layout?: 'list' | 'segmented';
-  readonly disabled?: boolean;
-  readonly data?: DataAttributes;
-}) {
+};
+
+type SingleChoiceSegmentedProps<T extends string> = SingleChoiceCommonProps<T> & {
+  readonly layout: 'segmented';
+  readonly options: ReadonlyArray<ChoiceOption<T>>;
+  readonly labelHidden?: never;
+  readonly autoFocusChecked?: never;
+  readonly onCommit?: never;
+  readonly groups?: never;
+};
+
+export type SingleChoiceProps<T extends string> = SingleChoiceListProps<T> | SingleChoiceSegmentedProps<T>;
+
+/** Exactly one of a set. With `groups`, the options sit under headings in one group of radios. */
+export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
+  const { label, value, onChange, disabled = false, data } = props;
   const baseId = useId();
   const browsing = useRef(false);
+  const onCommit = props.layout === 'segmented' ? undefined : props.onCommit;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     browsing.current = event.key.startsWith('Arrow');
     const target = event.target as HTMLInputElement;
@@ -161,11 +167,21 @@ export function SingleChoice<T extends string>({
       onCommit(target.value as T);
     }
   };
+  const onPointerDown = () => {
+    browsing.current = false;
+  };
   const choose = (next: T) => onChange(next, { browsing: browsing.current });
-  if (layout === 'segmented') {
+  if (props.layout === 'segmented') {
     return (
-      <div className="pool-segmented" role="radiogroup" aria-label={label} {...dataProps(data)}>
-        {options.map((option) => (
+      <div
+        className="pool-segmented"
+        role="radiogroup"
+        aria-label={label}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        {...dataProps(data)}
+      >
+        {props.options.map((option) => (
           <label className="pool-segment" key={option.value} {...dataProps(option.data)}>
             <input
               type="radio"
@@ -181,6 +197,7 @@ export function SingleChoice<T extends string>({
       </div>
     );
   }
+  const { labelHidden = false, options = [], groups, autoFocusChecked = false } = props;
   const labelId = `${baseId}-label`;
   const row = (option: ChoiceOption<T>) => (
     <OptionRow
@@ -201,9 +218,7 @@ export function SingleChoice<T extends string>({
       role="radiogroup"
       aria-labelledby={labelId}
       onKeyDown={onKeyDown}
-      onPointerDown={() => {
-        browsing.current = false;
-      }}
+      onPointerDown={onPointerDown}
       {...dataProps(data)}
     >
       <p className={cx('pool-options-label', labelHidden && 'pool-visually-hidden')} id={labelId}>

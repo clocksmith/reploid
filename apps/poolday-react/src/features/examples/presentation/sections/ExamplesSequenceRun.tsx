@@ -1,5 +1,5 @@
 import { useId, useState, useSyncExternalStore } from 'react';
-import { Button, Card, CodeBlock, DataTable, Disclosure, Facts, Row, SingleChoice, Stack, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
+import { ActionList, Button, Card, CodeBlock, DataTable, Disclosure, Facts, Row, SingleChoice, Stack, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import type { RunResultView, RunServices } from '../../domain/examples';
 import { examples as t } from '../../../../l10n/examples';
 
@@ -84,21 +84,13 @@ function RunResult({ result, recordsHref, onRecover, onCopy }: {
               {line}
             </Text>
           ))}
-          <Row gap="sm">
-            {result.recovery.actions.map((action) =>
-              action.href ? (
-                <Button key={action.id} variant="quiet" label={action.label} href={action.href} data={{ 'data-pool-recovery-action': action.id }} />
-              ) : (
-                <Button
-                  key={action.id}
-                  variant={action.primary ? 'primary' : 'quiet'}
-                  label={action.label}
-                  onPress={() => onRecover(action.id)}
-                  data={{ 'data-pool-recovery-action': action.id }}
-                />
-              ),
-            )}
-          </Row>
+          <ActionList
+            actions={result.recovery.actions.map((action) => ({
+              ...action,
+              data: { 'data-pool-recovery-action': action.id },
+            }))}
+            onAction={onRecover}
+          />
         </Card>
       )}
       {result.contributors && (

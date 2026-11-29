@@ -141,6 +141,41 @@ export function IconButton({
   );
 }
 
+/** One ordered action in an ActionList: a link when `href` is given, otherwise a button. */
+export type ActionItem = {
+  readonly id: string;
+  readonly label: string;
+  readonly href?: string | null | undefined;
+  readonly primary?: boolean | undefined;
+  readonly data?: DataAttributes;
+};
+
+/** An ordered row of host-prioritized actions: renders `primary` consistently for links and buttons alike. */
+export function ActionList({
+  actions,
+  onAction,
+  gap = 'sm',
+  data,
+}: {
+  readonly actions: ReadonlyArray<ActionItem>;
+  readonly onAction: (id: string) => void;
+  readonly gap?: 'xs' | 'sm' | 'md';
+  readonly data?: DataAttributes;
+}) {
+  if (actions.length === 0) return null;
+  return (
+    <div className={cx('pool-row', `pool-gap-${gap}`)} {...dataProps(data)}>
+      {actions.map((action) =>
+        action.href ? (
+          <Button key={action.id} label={action.label} href={action.href} variant={action.primary ? 'primary' : 'quiet'} data={action.data} />
+        ) : (
+          <Button key={action.id} label={action.label} variant={action.primary ? 'primary' : 'quiet'} onPress={() => onAction(action.id)} data={action.data} />
+        ),
+      )}
+    </div>
+  );
+}
+
 /** A suggestion the user can tap to fill the composer; lighter than a button. */
 export function Chip({
   label,

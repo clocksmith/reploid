@@ -128,11 +128,9 @@ export function ComposerBar({
             )}
           </FilePicker>
           {composer.search.visible && (
-            <Button
-              variant="quiet"
+            <IconButton
+              label={composer.searchLabel}
               icon="search"
-              label={''}
-              accessibleLabel={composer.searchLabel}
               pressed={composer.search.pressed}
               onPress={commands.toggleSearch}
               data={{ 'data-search-toggle': true }}

@@ -301,15 +301,3 @@ export function Drawer({
     </section>
   );
 }
-
-/** The product mark linking home, at the start of the bar. */
-export function BrandLink({ href, label, data }: { readonly href: string; readonly label: string; readonly data?: DataAttributes }) {
-  return (
-    <a className="pool-button btn-ghost pool-plain pool-bar-button pool-bar-brand" href={href} aria-label={label} {...dataProps(data)}>
-      <span className="pool-mark" aria-hidden="true">
-        7<sup>7</sup>
-      </span>
-      <span className="pool-wordmark pool-bar-label">{label}</span>
-    </a>
-  );
-}

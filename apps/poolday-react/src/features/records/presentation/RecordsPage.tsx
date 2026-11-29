@@ -10,7 +10,6 @@ function RecordLedger({ view, services }: { readonly view: RecordsSnapshot; read
       {view.hasRecords && (
         <SingleChoice<RecordFacet>
           label={t.facets}
-          labelHidden
           layout="segmented"
           value={view.facet}
           onChange={services.setFacet}

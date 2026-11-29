@@ -46,9 +46,9 @@ export function Card({
 }) {
   return (
     <div className="pool-card pool-stack pool-gap-md" {...dataProps(data)}>
-      {title !== undefined && (
+      {(title !== undefined || status !== undefined) && (
         <div className="pool-row-text">
-          <h3 className="pool-subheading">{title}</h3>
+          {title !== undefined && <h3 className="pool-subheading">{title}</h3>}
           {status !== undefined && <p className="pool-row-status">{status}</p>}
         </div>
       )}

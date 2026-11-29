@@ -56,7 +56,7 @@ export const Message = memo(function Message({ message, actions }: { readonly me
         <Disclosure quiet summary={t.sourcesSearched(message.sources.length)}>
           <List>
             {message.sources.map((source) => (
-              <ListItem key={source.number} title={`[${source.number}] ${source.title}`} href={source.url} data={{ 'data-source': source.anchor }} />
+              <ListItem key={source.number} id={source.anchor} title={`[${source.number}] ${source.title}`} href={source.url} data={{ 'data-source': source.anchor }} />
             ))}
           </List>
         </Disclosure>

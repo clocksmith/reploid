@@ -96,6 +96,7 @@ export const strings = {
       Frame: 'A specimen frame; narrow holds a composition at phone width.',
       Button: 'An action in one of three weights, or a destination with a link.',
       IconButton: 'A square icon action at the touch-target size.',
+      ActionList: 'An ordered row of actions honoring primary weight on both links and buttons.',
       Chip: 'A suggestion that fills the composer.',
       Field: 'A labelled single-line field with hint and error.',
       TextArea: 'A labelled multi-line field; Enter can submit.',

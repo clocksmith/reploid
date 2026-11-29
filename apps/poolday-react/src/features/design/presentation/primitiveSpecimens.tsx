@@ -61,6 +61,7 @@ import {
   TokenSwatch,
   VisuallyHidden,
   Wordmark,
+  ActionList,
   ApprovalDialog,
   DetailSheet,
   EmptyState,
@@ -546,6 +547,15 @@ const SPECIMENS: Record<string, () => ReactNode> = {
       <IconButton variant="primary" label="Send" icon="send" onPress={() => undefined} />
       <IconButton variant="primary" label="Send (disabled)" icon="send" />
     </Row>
+  ),
+  ActionList: () => (
+    <ActionList
+      actions={[
+        { id: 'open', label: 'Open Computers', href: '#computers', primary: true },
+        { id: 'retry', label: 'Try again' },
+      ]}
+      onAction={() => undefined}
+    />
   ),
   Chip: () => (
     <Row>

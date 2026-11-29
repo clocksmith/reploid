@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Badge, Button, CodeBlock, DataTable, Disclosure, Facts, Row, Section, SingleChoice, Stack, Stats, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
+import { ActionList, Badge, Button, CodeBlock, DataTable, Disclosure, Facts, Row, Section, SingleChoice, Stack, Stats, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import { askStrings as t } from '../../../l10n/ask';
 import type { AskServices, AskSnapshot, ContributionView, RunRecovery, RunResultView } from '../domain/ask';
 
@@ -15,17 +15,13 @@ function Recovery({ recovery, onAction }: { readonly recovery: RunRecovery; read
             {detail}
           </Text>
         ))}
-        {recovery.actions.length > 0 && (
-          <Row>
-            {recovery.actions.map((action) =>
-              action.href ? (
-                <Button key={action.id} label={action.label} href={action.href} variant={action.primary ? 'primary' : 'quiet'} data={{ 'data-pool-run-recovery-action': action.id }} />
-              ) : (
-                <Button key={action.id} label={action.label} variant={action.primary ? 'primary' : 'quiet'} onPress={() => onAction(action.id)} data={{ 'data-pool-run-recovery-action': action.id }} />
-              ),
-            )}
-          </Row>
-        )}
+        <ActionList
+          actions={recovery.actions.map((action) => ({
+            ...action,
+            data: { 'data-pool-run-recovery-action': action.id },
+          }))}
+          onAction={onAction}
+        />
       </Stack>
     </Surface>
   );

@@ -6,19 +6,19 @@
 .pool-home .pool-prism-art .pool-prism-canvas { visibility: hidden; }
 .pool-home .pool-prism-art[data-prism-state='ready'] .pool-prism-canvas { visibility: visible; }
 .pool-home .pool-prism-art[data-prism-state='ready'] .pool-prism-still { visibility: hidden; }
-.pool-home .pool-prism-stop-light { stop-color: var(--pool-prism-glass-light); }
-.pool-home .pool-prism-stop-mid { stop-color: var(--pool-prism-glass-mid); }
-.pool-home .pool-prism-stop-cool { stop-color: var(--pool-prism-glass-cool); }
-.pool-home .pool-prism-stop-warm { stop-color: var(--pool-prism-glass-warm); }
-.pool-home .pool-prism-stop-green { stop-color: var(--pool-prism-edge-green); }
-.pool-home .pool-prism-stop-cyan { stop-color: var(--pool-prism-edge-cyan); }
-.pool-home .pool-prism-stop-violet { stop-color: var(--pool-prism-edge-violet); }
-.pool-home .pool-prism-shadow { fill: var(--pool-prism-shadow); }
+.pool-home .pool-prism-stop-light { stop-color: var(--pool-param-prism-glass-light); }
+.pool-home .pool-prism-stop-mid { stop-color: var(--pool-param-prism-glass-mid); }
+.pool-home .pool-prism-stop-cool { stop-color: var(--pool-param-prism-glass-cool); }
+.pool-home .pool-prism-stop-warm { stop-color: var(--pool-param-prism-glass-warm); }
+.pool-home .pool-prism-stop-green { stop-color: var(--pool-param-prism-edge-green); }
+.pool-home .pool-prism-stop-cyan { stop-color: var(--pool-param-prism-edge-cyan); }
+.pool-home .pool-prism-stop-violet { stop-color: var(--pool-param-prism-edge-violet); }
+.pool-home .pool-prism-shadow { fill: var(--pool-param-prism-shadow); }
 .pool-home .pool-prism-facets { stroke-width: var(--pool-border-thick); stroke-linejoin: round; }
-.pool-home .pool-prism-facet-light { fill: var(--pool-prism-glass-light); fill-opacity: var(--pool-alpha-64); }
-.pool-home .pool-prism-facet-mid { fill: var(--pool-prism-glass-mid); fill-opacity: var(--pool-alpha-48); }
-.pool-home .pool-prism-facet-cool { fill: var(--pool-prism-glass-cool); fill-opacity: var(--pool-alpha-48); }
-.pool-home .pool-prism-facet-warm { fill: var(--pool-prism-glass-warm); fill-opacity: var(--pool-alpha-48); }
+.pool-home .pool-prism-facet-light { fill: var(--pool-param-prism-glass-light); fill-opacity: var(--pool-alpha-64); }
+.pool-home .pool-prism-facet-mid { fill: var(--pool-param-prism-glass-mid); fill-opacity: var(--pool-alpha-48); }
+.pool-home .pool-prism-facet-cool { fill: var(--pool-param-prism-glass-cool); fill-opacity: var(--pool-alpha-48); }
+.pool-home .pool-prism-facet-warm { fill: var(--pool-param-prism-glass-warm); fill-opacity: var(--pool-alpha-48); }
 @media (max-width: 760px) { .pool-home .pool-prism-art { inline-size: var(--pool-size-80); } }
 @media (forced-colors: active) {
   .pool-home .pool-prism-art .pool-prism-canvas { display: none; }

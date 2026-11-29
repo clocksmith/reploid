@@ -34,7 +34,6 @@ export function SettingsPanel({
           <SingleChoice
             layout="segmented"
             label={choices.answerPreference.label}
-            labelHidden
             value={snapshot.routePreference.options.find((option) => option.checked)?.value ?? null}
             onChange={(value) => services.setRoutePreference(value)}
             options={snapshot.routePreference.options.map((option) => ({
@@ -97,7 +96,6 @@ function AppearanceSection({ appearance, setting }: { readonly appearance: Appea
       <SingleChoice
         layout="segmented"
         label={setting.label}
-        labelHidden
         value={choice}
         onChange={(value) => appearance.setChoice(value)}
         options={appearance.choices.map((value) => ({ value, title: t[value], data: { 'data-pool-theme-choice': value } }))}

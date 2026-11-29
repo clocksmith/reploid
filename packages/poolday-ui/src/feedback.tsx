@@ -29,13 +29,14 @@ export function Notice({
   readonly action?: ReactNode;
   readonly data?: DataAttributes;
 }) {
-  const empty = children === undefined || children === null || children === false || children === '';
+  const hasMessage = children !== undefined && children !== null && children !== false && children !== '';
+  const hasAction = action !== undefined && action !== null && action !== false;
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} {...dataProps(data)}>
-      {!empty && (
+      {(hasMessage || hasAction) && (
         <div className="pool-well pool-row pool-row-between pool-gap-sm">
-          <p className={cx('pool-small', toneClass(tone))}>{children}</p>
-          {action}
+          {hasMessage && <p className={cx('pool-small', toneClass(tone))}>{children}</p>}
+          {hasAction && action}
         </div>
       )}
     </div>

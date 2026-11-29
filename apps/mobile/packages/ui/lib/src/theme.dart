@@ -63,9 +63,9 @@ ThemeData createUiTheme({
   UiSpacing spacing = const UiSpacing(),
   String? fontFamily,
   ColorScheme? colorScheme,
-  double controlRadius = 10,
-  double panelRadius = 16,
-  double pillRadius = 999,
+  double? controlRadius,
+  double? panelRadius,
+  double? pillRadius,
   double borderThin = 1,
   double borderThick = 2,
   double displaySize = 32,
@@ -78,6 +78,9 @@ ThemeData createUiTheme({
   double leadingRead = 1.6,
   int durationFastMs = 160,
 }) {
+  final effectiveControlRadius = controlRadius ?? spacing.controlRadius;
+  final effectivePanelRadius = panelRadius ?? spacing.panelRadius;
+  final effectivePillRadius = pillRadius ?? spacing.pillRadius;
   final colors =
       colorScheme ??
       ColorScheme.fromSeed(
@@ -88,9 +91,9 @@ ThemeData createUiTheme({
             : const Color(0xff151917),
       );
   final resolvedSpacing = spacing.copyWith(
-    controlRadius: controlRadius,
-    panelRadius: panelRadius,
-    pillRadius: pillRadius,
+    controlRadius: effectiveControlRadius,
+    panelRadius: effectivePanelRadius,
+    pillRadius: effectivePillRadius,
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -99,7 +102,7 @@ ThemeData createUiTheme({
     extensions: [resolvedSpacing],
   );
   final shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(controlRadius),
+    borderRadius: BorderRadius.circular(effectiveControlRadius),
   );
   WidgetStateProperty<Color?> overlay(Color color) =>
       WidgetStateProperty.resolveWith((states) {
@@ -193,7 +196,7 @@ ThemeData createUiTheme({
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(panelRadius),
+        borderRadius: BorderRadius.circular(effectivePanelRadius),
         side: BorderSide(
           color: colors.outlineVariant.withValues(alpha: .6),
           width: borderThin,
@@ -249,14 +252,14 @@ ThemeData createUiTheme({
       hoverColor: colors.primary.withValues(alpha: .03),
       contentPadding: const EdgeInsets.all(20),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(effectiveControlRadius),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(effectiveControlRadius),
         borderSide: BorderSide(color: colors.outlineVariant, width: borderThin),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(effectiveControlRadius),
         borderSide: BorderSide(color: colors.primary, width: borderThick),
       ),
       alignLabelWithHint: true,
