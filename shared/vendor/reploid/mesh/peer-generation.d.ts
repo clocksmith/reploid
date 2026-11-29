@@ -28,7 +28,12 @@ export interface PeerGenerationMesh extends GenerationProvider {
        * countersigned or its closing record acknowledged. Throwing or returning false fails the request with nothing
        * countersigned, so a caller never refuses an answer it was already charged for. */
       acceptResult?: (response: GenerationResult) => boolean | void | Promise<boolean | void> }): Promise<GenerationResult>;
-  rotateIdentity(input?: object): Promise<unknown>; getSwarmSnapshot(): Record<string, unknown>; hasAvailableProvider(modelId?: string): boolean;
+  rotateIdentity(input?: object): Promise<unknown>; getSwarmSnapshot(): Record<string, unknown>;
+  hasAvailableProvider(modelId?: string, options?: {
+    modelIdentity?: string | null; peerId?: string | null; recipientIds?: readonly string[] | null; adapterIdentities?: readonly string[];
+    /** Defaults to true. Set false to require a free, unreserved slot now. */
+    includeBusy?: boolean;
+  }): boolean;
   on(event: string, handler: (event: unknown) => void): () => void;
 }
 export interface PlacementCandidate { peerId: string; verifiedIdentity: string | null; contributionScore: number; availableSlots: number | null }

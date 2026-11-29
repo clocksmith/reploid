@@ -1750,5 +1750,13 @@ export function createPeerGenerationMesh({ config, ports }) {
       return peerIdentity.verify(peerId, signal);
     },
     refreshAdvertisement: () => { advertiseSelf(); return emitSwarmState(); },
-    hasAvailableProvider: modelId => !closed && !!chooseCompatibleProvider(modelId, true), close, on: bridgeEvents.on });
+    hasAvailableProvider(modelId, { modelIdentity = null, peerId = null, recipientIds = null, adapterIdentities = [], includeBusy = true } = {}) {
+      if (closed) return false;
+      return compatibleProviders(modelId, includeBusy, modelIdentity, adapterIdentities).some(peer => {
+        if (peerId !== null && peer.peerId !== peerId) return false;
+        if (recipientIds === null) return true;
+        const identity = peerIdentity?.getVerified(peer.peerId);
+        return !!identity && recipientIds.includes(identity);
+      });
+    }, close, on: bridgeEvents.on });
 }

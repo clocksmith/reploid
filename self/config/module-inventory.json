@@ -3858,7 +3858,7 @@
     {
       "path": "self/host/work-capability-discovery.js",
       "owner": "self",
-      "sha256": "sha256:f5fd51103383d522f9386503577104ab11928305bc9a2ed2dabe8e98c815ec6b",
+      "sha256": "sha256:1e94efc7fd27ab1a8c7f1b25c44d2373607852dad2b635aa4c6c967cc31ba61d",
       "imports": [
         "../vendor/reploid/cancellation.js"
       ]
@@ -4048,7 +4048,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:d5e47d2f1552dbb389f1117ba3d6e3d6d34cbaa1269fb1989ed18754e11307cd",
+      "sha256": "sha256:eb839ae8601c3d5616881fc1ed134d00d555619b00109dc128cdbbe45781dd59",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5225,7 +5225,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a0e882efb14ef9c160f023463c91aa3c1fd42aabd50c776ef7aed6a2931d4e5b",
+      "sha256": "sha256:d02e735648521af07de610aefbafb1e5d150b57c61de3833606ec00a8a9959bc",
       "imports": []
     },
     {
@@ -19539,7 +19539,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:2d28fd811ddc0e364876f537bd1ae0bfd040f53eb8c7c42b739f82b096f3c8d6",
+      "sha256": "sha256:491bad99d3fc7f390b7e828df5548c087cec21315ce61d61c7bc0fa17544183d",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",

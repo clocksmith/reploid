@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 694015,
-      "sha256": "sha256:7caeaff50bdf55de190b7e9986b3f48ca583928f216c0eeebbdcfa7388ea1f8f"
+      "sha256": "sha256:4cba77ed0c5050fad933700567c88c4cf0956e4a46fcd08641239ca25bb40bc0"
     },
     {
       "path": "config/module-registry.json",
@@ -2315,8 +2315,8 @@
     },
     {
       "path": "host/work-capability-discovery.js",
-      "byteLength": 4197,
-      "sha256": "sha256:f5fd51103383d522f9386503577104ab11928305bc9a2ed2dabe8e98c815ec6b"
+      "byteLength": 4382,
+      "sha256": "sha256:1e94efc7fd27ab1a8c7f1b25c44d2373607852dad2b635aa4c6c967cc31ba61d"
     },
     {
       "path": "host/work-evolution.js",
@@ -2395,8 +2395,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 56730,
-      "sha256": "sha256:d5e47d2f1552dbb389f1117ba3d6e3d6d34cbaa1269fb1989ed18754e11307cd"
+      "byteLength": 56491,
+      "sha256": "sha256:eb839ae8601c3d5616881fc1ed134d00d555619b00109dc128cdbbe45781dd59"
     },
     {
       "path": "host/work-task.js",
@@ -4195,8 +4195,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3134200,
-      "sha256": "sha256:a0e882efb14ef9c160f023463c91aa3c1fd42aabd50c776ef7aed6a2931d4e5b"
+      "byteLength": 3134374,
+      "sha256": "sha256:d02e735648521af07de610aefbafb1e5d150b57c61de3833606ec00a8a9959bc"
     },
     {
       "path": "ui/react/design.js",
@@ -12295,8 +12295,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "byteLength": 112908,
-      "sha256": "sha256:2d28fd811ddc0e364876f537bd1ae0bfd040f53eb8c7c42b739f82b096f3c8d6"
+      "byteLength": 113361,
+      "sha256": "sha256:491bad99d3fc7f390b7e828df5548c087cec21315ce61d61c7bc0fa17544183d"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -12366,7 +12366,7 @@
     {
       "path": "vendor/reploid/package-assets.json",
       "byteLength": 67335,
-      "sha256": "sha256:b3d7ca3c7632cc283b172b2b502768a9ec731a328e34115fa691f8321e987532"
+      "sha256": "sha256:cb30607ad8b9c3e7e199804ae97d7e3616c9919c79e96aa954575bb975095bdc"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -12694,5 +12694,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:2fd7a9c598c6b36d171ae449073a98deb91850dec3220e07559434f8a9b25607"
+  "bundleHash": "sha256:399ab9556e8295ce52c8145104e263591e7fe7c7bb524e7375c1bae9ac228c1b"
 }
