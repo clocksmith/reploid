@@ -21,6 +21,7 @@ abstract final class PooldayTokens {
   // Type scale and line heights
   static const double textXs = 12;
   static const double textSm = 14;
+  static const double textBase = 16;
   static const double textLg = 18;
   static const double textXl = 24;
   static const double textDisplay = 32;
