@@ -31,10 +31,10 @@ describe('web settings contract', () => {
     expect(WEB_SETTINGS.webSearch.scope).toBe('recipient');
   });
 
-  it('defaults automatic downloads on and retains the existing browser choice', () => {
+  it('defaults automatic downloads off and retains the existing browser choice', () => {
     const setting = WEB_SETTINGS.automaticDownloads;
     expect(setting).toMatchObject({ location: 'settings.storage', scope: 'browser', storageKey: 'reploid.auto-download.v1' });
-    for (const [raw, enabled] of [[null, true], ['off', false], ['on', true], ['false', false], ['true', true], ['invalid', false]]) {
+    for (const [raw, enabled] of [[null, false], ['off', false], ['on', true], ['false', false], ['true', true], ['invalid', false]]) {
       expect(readBrowserToggle({ getItem: () => raw }, setting)).toBe(enabled);
     }
     expect(readBrowserToggle({ getItem() { throw Error('Storage denied'); } }, setting)).toBe(false);

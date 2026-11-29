@@ -48,7 +48,17 @@ afterEach(async () => {
   vi.unstubAllGlobals(); vi.useRealTimers(); vi.resetAllMocks();
 });
 
-it('waits for connected discovery and cache inventory then verifies and stores one model without a prompt', async () => {
+it('defaults automatic downloads off on a fresh browser profile until opted in', async () => {
+  const session = open();
+  await settle(session);
+  expect(session.getState().automaticDownloads).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(ports.acquire).not.toHaveBeenCalled();
+  session.setAutomaticDownloads(true);
+  await vi.waitFor(() => expect(ports.acquire).toHaveBeenCalledOnce());
+});
+it('when opted in, waits for connected discovery and cache inventory then verifies and stores one model without a prompt', async () => {
+  storage.setItem(auto, 'on');
   const session = open();
   await vi.advanceTimersByTimeAsync(8001);
   expect(fetch).not.toHaveBeenCalled();
@@ -93,12 +103,14 @@ it.each(['cached', 'ready peer', 'paused', 'pending', 'private room', 'deployed 
     expect(ports.acquire).not.toHaveBeenCalled();
   });
 it('refuses an oversized pinned manifest before starting Doppler', async () => {
+  storage.setItem(auto, 'on');
   await installManifest(WEB_SETTINGS.automaticDownloads.maximum);
   const session = open(); await settle(session);
   await vi.waitFor(() => expect(session.getState().acquisition.error).toContain('storage limit'));
   expect(ports.acquire).not.toHaveBeenCalled();
 });
 it.each(['same tab', 'other tab', 'paused network', 'ready peer', 'storage write failure'])('stops an active automatic transfer (%s)', async reason => {
+  storage.setItem(auto, 'on');
   let transferSignal;
   ports.acquire.mockImplementation((_id, _url, _progress, { signal }) => new Promise((_resolve, reject) => {
     transferSignal = signal;
@@ -132,6 +144,7 @@ it('keeps manual downloads available when automatic preparation is off', async (
   expect(session.getState().acquisition.automatic).toBe(false);
 });
 it('shares the reservation across named page instances that share device storage', async () => {
+  storage.setItem(auto, 'on');
   await settle(open({ storage: createScopedReploidStorage(storage, 'one') }));
   await vi.waitFor(() => expect(ports.acquire).toHaveBeenCalledOnce());
   await settle(open({ storage: createScopedReploidStorage(storage, 'two') }));
@@ -166,6 +179,7 @@ it('applies a profile opt-out to all instances, honors legacy instance opt-outs,
   expect(second.getState().automaticDownloads).toBe(false);
 });
 it('lets only one tab reserve automatic transfer even if two tabs discovered an empty cache together', async () => {
+  storage.setItem(auto, 'on');
   let inUse = false;
   const manifest = fetch.getMockImplementation();
   const gate = Promise.withResolvers();

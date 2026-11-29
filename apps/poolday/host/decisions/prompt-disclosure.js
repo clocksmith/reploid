@@ -74,7 +74,7 @@ const WORDING = Object.freeze({
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,
-    preset: `The computer that answers reads your content in plaintext and can see its access patterns, and you approve it before anything is sent. The request's ${sentence(NETWORK_METADATA)} can also be visible to the coordinators, credit ledgers and relays that carry the request.`
+    preset: `The computer that answers reads your content in plaintext and can see its access patterns. The request's ${sentence(NETWORK_METADATA)} can also be visible to the coordinators, credit ledgers and relays that carry the request.`
   }
 });
 // A case a site has no wording of its own for is stated as the broader case (the composer names no private pool).

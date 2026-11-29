@@ -47,7 +47,7 @@ const choices = {
   automaticDownloads: {
     label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1024 ** 3} GiB if no computer can answer.`,
     location: storage, owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
-    type: 'boolean', defaultValue: true, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
+    type: 'boolean', defaultValue: false, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
   },
   helpPeersConnect: {
     label: 'Help peers connect', help: 'Introduce reachable computers to each other while connected.',

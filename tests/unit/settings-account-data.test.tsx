@@ -126,7 +126,7 @@ describe('data controls', () => {
     return { session, computers, ids, close: async () => { await computers.close(); await session.close(); } };
   }
 
-  it('keeps automatic downloads off after reopening Settings and follows changes from another tab', async () => {
+  it('defaults automatic downloads off, persists opting in across reopening Settings, and follows changes from another tab', async () => {
     const storage = memory();
     const events = new EventTarget();
     const open = () => createChatSession({ storage, eventTarget: events, service: createChatTestService() });
@@ -134,20 +134,20 @@ describe('data controls', () => {
     try {
       const first = mount({ host: { chat: session } });
       const toggle = first.query('[data-automatic-downloads]');
-      expect(toggle.getAttribute('aria-checked')).toBe('true');
-      await userEvent.click(toggle);
       expect(toggle.getAttribute('aria-checked')).toBe('false');
+      await userEvent.click(toggle);
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
       first.unmount();
       await session.close();
 
       session = open();
       const reopened = mount({ host: { chat: session } });
       const restored = reopened.query('[data-automatic-downloads]');
-      expect(restored.getAttribute('aria-checked')).toBe('false');
-      const key = WEB_SETTINGS.automaticDownloads.storageKey;
-      storage.setItem(key, 'on');
-      act(() => { events.dispatchEvent(Object.assign(new Event('storage'), { key, storageArea: storage })); });
       expect(restored.getAttribute('aria-checked')).toBe('true');
+      const key = WEB_SETTINGS.automaticDownloads.storageKey;
+      storage.setItem(key, 'off');
+      act(() => { events.dispatchEvent(Object.assign(new Event('storage'), { key, storageArea: storage })); });
+      expect(restored.getAttribute('aria-checked')).toBe('false');
       reopened.unmount();
     } finally {
       await session.close();

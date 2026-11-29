@@ -139,7 +139,7 @@ it('states who can read it in "Who can read it?": the Standard row, the notes, t
       "ownDevicesWithDesktopNote": "This device and Studio run the model and read your content in plaintext, so they can also see its access patterns; no other computer can read it. When Studio answers, a relay that carries the connection can see its timing and message sizes. Studio counts as yours because you approved its pairing code.",
       "splitEdgesNote": "Your devices handle the prompt and answer. Other computers see intermediate data that may reveal both.",
       "splitNote": "2 computers can read your message.",
-      "standardNote": "The computer that answers reads your content in plaintext and can see its access patterns, and you approve it before anything is sent. The request's model identity, timing and message sizes can also be visible to the coordinators, credit ledgers and relays that carry the request.",
+      "standardNote": "The computer that answers reads your content in plaintext and can see its access patterns. The request's model identity, timing and message sizes can also be visible to the coordinators, credit ledgers and relays that carry the request.",
       "standardRow": "Computers that process your request can read the data they receive.",
     }
   `);
