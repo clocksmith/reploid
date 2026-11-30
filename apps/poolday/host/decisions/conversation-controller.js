@@ -97,6 +97,26 @@ function projectAdapterDetails(state, model) {
 const CONTEXT_PREVIEW_DELAY_MS = 200;
 const CARRY_EXCERPT = 280;
 /** The draft a reviewed carry-forward starts a new thread with: the chosen messages, labelled, then what was typed. */
+/**
+ * The search grant a Retry uses. A dropped answer whose sources were already retrieved is recovered on the computer
+ * that received them, so its grant keeps only the recipients the person approved before and must still include that
+ * computer; another computer that is ready now is left out rather than refusing the Retry. Any other retry searches
+ * again and needs every listed recipient to be one approved before.
+ */
+export function searchRetryGrant(failed, previous, allowed) {
+  const original = failed?.authorization?.recipientIdentity;
+  const recovering = ['failed', 'interrupted'].includes(failed?.status) && failed?.retrieval?.outcome === 'retrieved' && typeof original === 'string';
+  if (!recovering) {
+    if (!allowed.recipients.every(recipient => previous.recipients.includes(recipient))) throw new Error('Search destination changed. Send a new message to review it.');
+    return allowed;
+  }
+  const recipients = allowed.recipients.filter(recipient => previous.recipients.includes(recipient));
+  if (!recipients.includes(original)) {
+    throw new Error('The computer that started this answer is not available. Nothing was sent. Start a fresh search to use another computer.');
+  }
+  return { ...allowed, recipients };
+}
+
 export function carryForwardDraft(thread, ids, draft = '') {
   const picked = (thread?.messages || []).filter(message => ids.includes(message.id) && message.status === 'completed' && message.content);
   const body = picked.map(message => `${message.role === 'user' ? 'Me' : 'Answer'}: ${message.content}`).join('\n\n');
@@ -1333,11 +1353,10 @@ export function createConversationController(session, {
         const allowed = await prepareSearch(current.model, failed.request?.permissions?.sharingScope ?? current.permissions?.sharingScope,
           failed.request?.retrieval?.route, failed.request?.permissions?.executionLocation ?? 'auto', failed.request?.retrieval?.query || '');
         const previous = failed.searchPermission;
-        if (!previous || ['networkId', 'searchProvider', 'searchPeer', 'searchServer'].some(key => (previous[key] ?? null) !== (allowed[key] ?? null))
-          || !allowed.recipients.every(recipient => previous.recipients.includes(recipient))) {
+        if (!previous || ['networkId', 'searchProvider', 'searchPeer', 'searchServer'].some(key => (previous[key] ?? null) !== (allowed[key] ?? null))) {
           throw new Error('Search destination changed. Send a new message to review it.');
         }
-        return session.retry(current.id, attemptId, { search: allowed });
+        return session.retry(current.id, attemptId, { search: searchRetryGrant(failed, previous, allowed) });
       });
     },
     async copyMessage(messageId) {

@@ -238,7 +238,9 @@ export function createChatSession({
     resolveRoute: (request, { context }) => execution.resolveRoute(context.request, request),
     async execute({ policy, request }, controls, context) {
       try {
-        const value = await execution.execute({ ...context.request, privacy: policy, messages: request.messages }, controls);
+        const pinned = context.controls?.expectedRecipient;
+        const value = await execution.execute({ ...context.request, privacy: policy, messages: request.messages },
+          pinned ? { ...controls, expectedRecipient: pinned } : controls);
         context.raw = value;
         return value;
       } catch (error) { context.failure = error; throw error; }

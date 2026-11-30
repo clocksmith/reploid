@@ -640,7 +640,8 @@ describe('Poolday client binding: interrupted search recovery, Stop races, live 
     // Replacement peer PEER_B appears before Retry: rejected before any passage is sent.
     p.setPeer('conn-peer-b', PEER_B);
     p.view.controller.retryAttempt(failed.id);
-    await vi.waitFor(() => expect(p.view.composer().error).toContain('Search destination changed'));
+    // Only a computer outside the approved recipients is ready: Retry refuses before dispatch, naming the original computer's absence.
+    await vi.waitFor(() => expect(p.view.composer().error).toContain('The computer that started this answer is not available'));
     expect(p.wire.filter(entry => entry.recipient === PEER_B)).toEqual([]);
     expect(p.log.filter(entry => entry.startsWith('search:'))).toHaveLength(1);
 

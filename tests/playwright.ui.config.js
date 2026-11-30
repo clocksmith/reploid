@@ -25,6 +25,7 @@ export default defineConfig({
         'answer-choice.spec.js',
         'conversation-acceptance.spec.js',
         'context-recovery.spec.js',
+        'search-recovery.spec.js',
         'poolday-react-computers.spec.js',
         'poolday-react-settings.spec.js',
       ],

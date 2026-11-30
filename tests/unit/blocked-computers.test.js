@@ -48,7 +48,7 @@ async function fixture({ providers = 2, blocked = () => [] } = {}) {
   const requester = meshes[0];
   await vi.waitFor(() => expect(requester.getSwarmSnapshot().peers.filter(peer => peer.readiness === 'ready')).toHaveLength(providers));
   const requestsTo = () => wire.filter(message => message.type === 'reploid:generation-request').map(message => message.to);
-  const ask = () => requester.generate([{ role: 'user', content: 'prompt' }], null, { privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }), modelId: 'model', modelIdentity });
+  const ask = (extra = {}) => requester.generate([{ role: 'user', content: 'prompt' }], null, { privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }), modelId: 'model', modelIdentity, ...extra });
   const readvertise = () => { for (const mesh of meshes.slice(1)) mesh.refreshAdvertisement(); };
   return { identities, requester, wire, requestsTo, ask, readvertise, close: () => Promise.all(meshes.map(mesh => mesh.close())) };
 }
@@ -157,5 +157,40 @@ describe('blocked computers in local preferences', () => {
     const preferences = createComputerPreferences({ storage: null });
     await expect(preferences.block('wire-a')).rejects.toThrow('not saved');
     expect(preferences.getBlocked()).toEqual([]);
+  });
+});
+
+describe('a request pinned to one verified computer', () => {
+  it('goes only to the pinned identity while another computer is ready, whether or not it was proven first', async () => {
+    const f = await fixture();
+    try {
+      for (const target of [1, 2, 1]) {
+        const before = f.requestsTo().length;
+        expect((await f.ask({ requiredRecipient: f.identities[target].peerId })).content).toBe('answer from ' + target);
+        expect(f.requestsTo().slice(before)).toEqual([target]);
+      }
+    } finally { await f.close(); }
+  });
+
+  it('fails closed with nothing sent when the pinned identity is not serving', async () => {
+    const f = await fixture();
+    try {
+      const stranger = (await createSigningIdentity({ algorithm: 'Ed25519' })).peerId;
+      await expect(f.ask({ requiredRecipient: stranger })).rejects.toMatchObject({ code: 'PINNED_RECIPIENT_UNAVAILABLE' });
+      expect(f.requestsTo()).toEqual([]);
+      // Nothing stays reserved: an ordinary request still finds a computer.
+      expect((await f.ask()).content).toMatch(/answer from [12]/);
+    } finally { await f.close(); }
+  });
+
+  it('prefers the verified identity that answered this conversation before', async () => {
+    const f = await fixture();
+    try {
+      const context = { requestContext: { contextId: 'thread-1' } };
+      await vi.waitFor(() => { f.readvertise(); expect(f.requester.getSwarmSnapshot().peers.every(peer => peer.identityVerified)).toBe(true); });
+      const first = await f.ask({ requiredRecipient: f.identities[2].peerId, ...context });
+      expect(first.content).toBe('answer from 2');
+      expect((await f.ask(context)).content).toBe('answer from 2');
+    } finally { await f.close(); }
   });
 });

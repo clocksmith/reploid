@@ -270,7 +270,8 @@ export function createPeerGenerationMesh({ config, ports }) {
       const place = peer => { const at = order.findIndex(id => id === peer.peerId || id === peerIdentity?.getVerified(peer.peerId)); return at < 0 ? order.length : at; };
       eligible = eligible.map((peer, index) => ({ peer, index })).sort((a, b) => place(a.peer) - place(b.peer) || a.index - b.index).map(row => row.peer);
     }
-    const affinity = eligible.find(peer => peer.peerId === preferred);
+    // Affinity names a connection or a verified identity, so a computer that reconnected on a new socket is still preferred.
+    const affinity = preferred ? eligible.find(peer => peer.peerId === preferred || peerIdentity?.getVerified(peer.peerId) === preferred) : undefined;
     const chosen = affinity || eligible[0] || null;
     if (chosen) placementChoices.set(chosen, { reason: affinity ? 'conversation-affinity' : ranked ? 'host-ranking' : 'default-order',
       candidates: eligible.map(placementCandidate) });
@@ -1437,7 +1438,34 @@ export function createPeerGenerationMesh({ config, ports }) {
    * before the provider's receipt is countersigned or its close acknowledged; throwing or returning false fails the
    * request with nothing countersigned, so a caller never refuses an answer it has already been charged for.
    */
-  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined } = {}) => {
+  const recipientUnavailable = identity => Object.assign(new Error(`The computer that started this answer (${identity}) is not available. Nothing was sent. Start a fresh search to use another computer.`),
+    { code: 'PINNED_RECIPIENT_UNAVAILABLE', recipientIdentity: identity });
+  /** The provider whose identity, proven on its current connection, is `identity`; never another computer. */
+  const pinnedProvider = async (provider, identity, pick, signal) => {
+    if (typeof identity !== 'string' || !identity || !peerIdentity) throw recipientUnavailable(identity);
+    const passed = [];
+    try {
+      for (let passes = 0; provider?.peerId && passes < 8; passes++) {
+        let proven = peerIdentity.getVerified(provider.peerId);
+        if (!proven && provider.identityProtocol === 1) {
+          try { proven = await peerIdentity.verify(provider.peerId, signal); } catch { proven = null; }
+        }
+        signal?.throwIfAborted();
+        if (proven === identity) return provider;
+        // Held as reserved while choosing again, so the same other computer is not offered twice.
+        passed.push(provider.peerId);
+        const others = compatibleProviders(provider.model, true, provider.modelIdentity || null).filter(peer => !reservedProviders.has(peer.peerId));
+        if (!others.length) break;
+        provider = await pick();
+      }
+      if (provider?.peerId) reservedProviders.delete(provider.peerId);
+      throw recipientUnavailable(identity);
+    } finally {
+      for (const peerId of passed) reservedProviders.delete(peerId);
+    }
+  };
+
+  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined, requiredRecipient = null } = {}) => {
     if (closed) throw new Error('Mesh is closed');
     privacy = assertAvailableExecutionPolicy(privacy === null && modelConfig
       ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
@@ -1492,8 +1520,12 @@ export function createPeerGenerationMesh({ config, ports }) {
           + ' Nothing was held or sent.'), { code: 'NO_PERMITTED_PROVIDER', providerIdentities: named });
       }
     }
-    const pick = () => chooseProvider(modelId, signal, modelIdentity, adapterIdentities, contextProviders.get(affinityKey), privacy, offerId, settings, signedSettlement);
+    const pick = () => chooseProvider(modelId, signal, modelIdentity, adapterIdentities, requiredRecipient || contextProviders.get(affinityKey), privacy, offerId, settings, signedSettlement);
     let provider = await pick();
+    // A request pinned to one verified computer (a recovered answer that may carry its original sources) goes only to
+    // that identity, on whichever connection it now uses. Others are asked only to prove who they are, which
+    // discloses nothing; if the identity is not serving, the request fails here with nothing sent.
+    if (requiredRecipient) provider = await pinnedProvider(provider, requiredRecipient, pick, signal);
     // With a block list, a candidate whose identity is not yet known is asked to prove it before it is
     // chosen; one that proves to be blocked is passed over for the next. Nothing is disclosed meanwhile.
     for (let passes = 0; passes < 8 && provider?.peerId && peerIdentity && provider.identityProtocol === 1
@@ -1654,7 +1686,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       });
       if (affinityKey) {
         contextProviders.delete(affinityKey);
-        contextProviders.set(affinityKey, provider.peerId);
+        contextProviders.set(affinityKey, recipientIdentity || provider.peerId);
         while (contextProviders.size > policy.mesh.maxRetainedJobs) contextProviders.delete(contextProviders.keys().next().value);
       }
       return result;

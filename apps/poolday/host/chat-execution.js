@@ -93,6 +93,9 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     const staysHere = !model.fleet && !model.partition && (request.privacy.placement === 'local-only'
       || runsHere(model, request.permissions?.sharingScope, request.permissions?.executionLocation));
     assert(request.maxOutputTokens === undefined || staysHere, 'This route cannot apply an output limit. Nothing was sent.');
+    // A pinned recovery reaches its one verified computer only through the whole-request peer route.
+    assert(!controls.expectedRecipient || (!model.fleet && !model.partition && !staysHere),
+      'This route cannot reach the computer that started this answer. Nothing was sent. Start a fresh search.');
     if (model.fleet) { assert(fleet, 'Private computers are not connected'); return fleet.execute(request, controls); }
     const catalogModel = getModels().find(m => m.id === model.id && m.identity === model.identity);
     assert(catalogModel, 'Selected model is not in the verified catalog');
@@ -145,6 +148,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     // This port runs inside the conversation's reploid/inference run, so it calls the internal peer binding directly.
     const result = await generateOnPeer({
       swarm, model, privacy: request.privacy, messages: request.messages, signal: controls.signal, contextId: threadId,
+      ...(controls.expectedRecipient ? { requiredRecipient: controls.expectedRecipient } : {}),
       async approve(preview) {
         const approved = await controls.requestApproval({ ...preview, peerId: preview.providerId, threadId, attemptId });
         if (approved === true) approvedProviderId = preview.providerId;
