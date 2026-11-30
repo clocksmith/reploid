@@ -16,22 +16,24 @@ export async function main({ store, mount, source, config, query = '', host = nu
   ]);
   const settings = selectZeroConfig(config);
   const tools = await createZeroTools({ VFS: store, source });
+  const provider = createZeroProvider();
   let agent, ui;
   try {
     const restored = await tools.restore();
     agent = await agentModule.createZeroAgent({ store, tools, config: settings,
-      provider: createZeroProvider(), onChange: state => ui?.render(state) });
+      provider, onChange: state => ui?.render(state) });
     ui = uiModule.mountZero(mount, {
       agent, config: settings, source, restored,
       exportSource: () => exportZeroImage(store, { includeTools: true }),
       ...(host ? { host } : {})
     });
     ui.render(agent.snapshot());
-    const dispose = async () => { await agent.dispose(); ui.dispose(); store.close(); };
+    const dispose = async () => { await agent.dispose(); await provider.dispose(); ui.dispose(); store.close(); };
     host?.onReady?.({ agent, tools, ui, store, dispose });
     return { agent, tools, dispose };
   } catch (error) {
     await agent?.dispose();
+    await provider.dispose();
     await tools.dispose();
     ui?.dispose();
     throw error;

@@ -96,7 +96,7 @@ export async function buildZeroSource(read = readSource) {
       sha256: createHash('sha256').update(content).digest('hex') })),
     boot: { main: 'zero/main.js', agent: 'zero/agent.js', ui: 'zero/ui.js', config: 'zero/config.json' },
     prerequisites: ['A browser with IndexedDB, Web Workers and ES modules on an HTTPS or localhost static host.',
-      'Hosted inference requires the existing /zero/gemini backend, Firebase Auth and App Check, and their external gstatic Firebase 10.14.1 SDKs; these are not exported browser source.',
+      'Mesh inference requires the Reploid signaling service and a ready computer serving a configured model; neither is exported browser source.',
       'Local inference requires the existing external-brain mailbox server and a separately connected reasoning controller; these are not exported browser source.',
       'Imported tool sources require fresh verification and activation before execution.']
   };

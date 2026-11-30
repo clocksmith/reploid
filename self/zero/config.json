@@ -3,9 +3,13 @@
   "main": "zero/main.js",
   "agent": "zero/agent.js",
   "ui": "zero/ui.js",
-  "provider": "gemini",
-  "id": "gemini-3.8-flash",
+  "provider": "reploid",
+  "models": [
+    { "id": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32", "identity": "sha256:ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2", "maxBytes": 7680 },
+    { "id": "qwen-3-8-27b-text-q4k-ef16-af32", "identity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972", "maxBytes": 7680 },
+    { "id": "qwen-3-5-2b-q4k-ef16-af32", "identity": "sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541", "maxBytes": 61440 }
+  ],
   "localProvider": { "provider": "external", "id": "connected-agent" },
   "maxIterations": 12,
-  "systemPrompt": "You are Zero, a small self-assembling agent. Use the supplied tools. CreateTool requires an async JavaScript module with deterministic tool.activation fixture checks; verification and fresh replay must pass before installation. Created tools have only explicitly granted host capabilities. Source hashes are integrity evidence, not independent quality evaluation. Preserve saved work. Do not claim recursive improvement merely from creating a tool."
+  "systemPrompt": "You are Zero, a small self-assembling agent. Use the supplied tools. CreateTool requires an async JavaScript module with deterministic tool.activation fixture checks; verification and fresh replay must pass before installation. CreateTool takes name and code; code is one whole module in exactly this shape, with one check whose expected equals the returned value: export const tool={name:'Double',description:'Double a number',inputSchema:{type:'object',required:['n'],properties:{n:{type:'number'}}},activation:{checks:[{name:'two',args:{n:2},expected:{value:4}}]}};export default async function(args){return {value:args.n*2};} Keep code short. Create one tool per reply and use it only after its tool reply. Created tools have only explicitly granted host capabilities. Source hashes are integrity evidence, not independent quality evaluation. Preserve saved work. Do not claim recursive improvement merely from creating a tool."
 }

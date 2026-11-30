@@ -12,7 +12,19 @@ const required = ['zero/index.html', 'zero/boot.js', 'zero/store.js', 'zero/imag
 const sourceAssets = new Set(['instance.js', 'sw.js', 'zero/config.json', 'zero/source.json',
   'config/file-tool-schemas.json', 'config/hosted-api.json', 'vendor/reploid/config/defaults.json',
   'vendor/reploid/config/request-overrides.json', 'vendor/reploid/config/schema.json',
-  'vendor/reploid/rules/routing.rules.json', 'core/vendor/ACORN-LICENSE.txt']);
+  'vendor/reploid/rules/routing.rules.json', 'core/vendor/ACORN-LICENSE.txt',
+  'capabilities/communication/swarm-join-policy.js', 'config/reploid-library.json', 'config/swarm-bootstrap.json',
+  'vendor/reploid/mesh/computer-identity.policy.json',
+  'vendor/reploid/mesh/partitions/partition-receiver-policy.json', 'vendor/reploid/rules/contribution.rules.json',
+  'vendor/reploid/transport/capability-directory-policy.json', 'vendor/reploid/transport/introduction-policy.json',
+  'vendor/reploid/transport/partition-errors.json', 'vendor/reploid/transport/public-mesh-policy.json']);
+// Fixed mesh library code whose folder or file name only resembles private state. Named one by one, so no other
+// file under such a name becomes exportable.
+const libraryCode = new Set([
+  'vendor/reploid/artifacts/binary.js', 'vendor/reploid/artifacts/canonical-json.js',
+  'vendor/reploid/artifacts/generation-terminal.js', 'vendor/reploid/artifacts/identity.js',
+  'vendor/reploid/artifacts/participant-proofs.js', 'vendor/reploid/artifacts/receipt.js',
+  'vendor/reploid/artifacts/signatures.js', 'vendor/reploid/artifacts/whole-model-receipt.js']);
 const codePath = /^(?:zero|core|config|host|providers|vendor\/reploid)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.m?js$/;
 const presentationPath = /^zero\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:html|css|svg)$/;
 const installedPath = /^self\/tools\/[A-Z][A-Za-z0-9]*\.js$/;
@@ -23,7 +35,7 @@ function sourcePath(path) {
     || path.split('/').some(part => !part || part === '.' || part === '..')) {
     throw new Error(`Invalid Zero source path: ${path}`);
   }
-  if (!installedPath.test(path) && (privatePath.test(path)
+  if (!installedPath.test(path) && (privatePath.test(path) && !libraryCode.has(path)
     || !(sourceAssets.has(path) || codePath.test(path) || presentationPath.test(path)))) {
     throw new Error(`Not exportable Zero source: ${path}`);
   }
