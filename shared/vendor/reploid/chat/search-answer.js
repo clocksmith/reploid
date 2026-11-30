@@ -20,7 +20,7 @@ export const TOOL_CALL_SCHEMA = 'reploid.chat-tool-call/v1';
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
 /** The pending record of the one call a retrieval request makes. Until the model names it, the request itself is the call. */
-export const pendingToolCall = (query, transport) => ({ schema: TOOL_CALL_SCHEMA, name: WEB_SEARCH_TOOL, choice: 'required', origin: 'request',
+export const pendingToolCall = (query, transport, mode = 'required') => ({ schema: TOOL_CALL_SCHEMA, name: WEB_SEARCH_TOOL, choice: mode, origin: 'request',
   transport, proposedQuery: null, query, status: 'pending', events: [] });
 
 /**
@@ -37,8 +37,9 @@ export const pendingToolCall = (query, transport) => ({ schema: TOOL_CALL_SCHEMA
  */
 export async function answerWithSearch({ attempt, input, sourced, transport, signal, dispatch, authorize, search, save, refusalOf, provider, now, reuseSources = false, sourceCallId = null }) {
   const call = attempt.toolCall, pinned = attempt.retrieval.query, callId = sourceCallId ?? `${attempt.id}.search`;
+  const automatic = call.choice === 'auto';
   let refusal = null, answer = null;
-  const registry = createToolRegistry([createWebSearchTool({
+  const searchTool = createWebSearchTool({
     authorize: reuseSources ? () => false : async query => {
       signal.throwIfAborted();
       // Consent pins one exact query. Any changed model query is refused before reaching the search service.
@@ -49,7 +50,10 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       return false;
     },
     search: reuseSources ? () => { throw new Error('Synthesis recovery cannot execute a second search'); } : search
-  })]);
+  });
+  const registry = createToolRegistry([automatic ? { ...searchTool,
+    description: `${searchTool.description} Call only if useful for the latest message. Copy that message exactly into query. Otherwise answer normally.`
+  } : searchTool]);
   const verifyStoredSources = async () => {
     signal.throwIfAborted();
     assert(attempt.retrieval?.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));
@@ -99,6 +103,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     let proposed = null;
     try { proposed = asked ? webSearchQuery(asked.args) : null; } catch { /* An unusable call is no call. */ }
     if (proposed === null) {
+      if (automatic) return [];
       // The person's explicit Search request stands when the model's turn carries no usable call; record actual origin.
       call.origin = 'request';
       call.proposedQuery = null;
@@ -120,7 +125,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       return runToolTurns(engine, { registry, messages, choice: { name: WEB_SEARCH_TOOL }, maxToolTurns: 0,
         callId: () => callId, generate });
     }
-    return runToolTurns(engine, { registry, messages: input.messages, choice: { name: WEB_SEARCH_TOOL }, maxToolTurns: 1,
+    return runToolTurns(engine, { registry, messages: input.messages, choice: automatic ? 'auto' : { name: WEB_SEARCH_TOOL }, maxToolTurns: 1,
       callId: () => callId, onExchange: settle, generate, resolveCalls });
   };
   const stop = () => engine.cancel(signal.reason);
@@ -128,6 +133,12 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   try {
     signal.throwIfAborted();
     const result = await engine.start(() => transport ? turns() : direct());
+    if (automatic && !reuseSources && result.exchanges.length === 0) {
+      // This was a regular answer. The model's text was buffered while the host checked for tool syntax.
+      delete attempt.retrieval;
+      delete attempt.toolCall;
+      return { ...result.response, content: result.content };
+    }
     return transport ? answer : result;
   } finally {
     signal.removeEventListener('abort', stop);

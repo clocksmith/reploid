@@ -467,7 +467,7 @@
     {
       "path": "config/web-settings.js",
       "owner": "config",
-      "sha256": "sha256:3f9d37585c93c2d825050efa160df43a0ef28bb264082c8df89386a02c0f6604",
+      "sha256": "sha256:e43aca70bb8a51bc4db2d0a1d94206d1d5fe847eadc8539b461b968c43443e45",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "./chat-context-policy.json",
@@ -2924,7 +2924,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:9c88ebe8eb9d6e8b812d0b6dc9e57dfbdd67e5a9a22b0ed1d010b32074e3b5d8",
+      "sha256": "sha256:875d2b7f1d81f621ed2ad64697966dc62575b6061e8993b7261e772911222841",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3157,7 +3157,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:fa2b0e17a1335c92dae72a0778a7b982482f38c2feb55149ba24fdbdc0b07b6c",
+      "sha256": "sha256:f7eaab4564e5353937b69570ac8d4ffa272b76a7a59da6bc48d406cd75b84c98",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3683,7 +3683,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:072f9c76333c67da270cfb209a1b03c744a35b980facd9748d7166cf4523b8c3",
+      "sha256": "sha256:77bca5f62ab97543ebef2538065afe14b081fb79630426d38ea9c036c029e806",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -4904,7 +4904,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:0b486510f7071183d7220741d92c59153c18fe3a4dc933b8a29c16cbca40cf7e",
+      "sha256": "sha256:ddac238fe13e5545819fab6afee3242214e918fd0538729344fa0b62b5d846f2",
       "imports": []
     },
     {
@@ -5203,7 +5203,7 @@
     {
       "path": "ui/pool-home/web-search-settings.js",
       "owner": "ui",
-      "sha256": "sha256:91626a4965fb636c7a48611b65ec8e5698749adfe6f3055bdf7489bb5e743c6c",
+      "sha256": "sha256:01d275f2cdabeaa8f60314dc170a528c37e0dee615a20ec19c48784c2cfb10b9",
       "imports": []
     },
     {
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:767a10eb68f9899978b8f0ec844beeaf96cf8ee8ddcb3ba27b46f6c438f5ae10",
+      "sha256": "sha256:eb3bf6ff6dabf47c36623eac860447247cb0337d9ca040ba862412448bc81aee",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:c9dd6274d03da87034c54d7292f8612c08ae1d7456a3d0ebad0a68e067a9f446",
+      "sha256": "sha256:7f748d9610f96d365941b768039831e07c8664fe24431272e3be98f47d3c03f3",
       "imports": []
     },
     {
@@ -18920,7 +18920,7 @@
     {
       "path": "vendor/reploid/chat/search-answer.js",
       "owner": "vendor",
-      "sha256": "sha256:66592037fb25109dc0a63ff4f0d0760a4bdb72d5d3514008bcaab4bf2a64d80c",
+      "sha256": "sha256:ff143dcc998ea69e26e8aaece354addb993e3d86fe4bcb4ccf55f37ca3a904a4",
       "imports": [
         "../agent/engine.js",
         "../agent/tool-exchange.js",
@@ -18989,7 +18989,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:6695509fde4b964ce39f77cac9cfd92e965aaafc93343457d9af9d1c1113a5a5",
+      "sha256": "sha256:9c77b3b8b7bd948cb6fe1f9eea9ba7c4bf9944714089b893b5a9aec4e598e73a",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
