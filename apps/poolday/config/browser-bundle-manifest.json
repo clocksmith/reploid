@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 703171,
-      "sha256": "sha256:71c5c577130a9c8415896535acda813cbf85bb54e4288a403db84f586ebc310a"
+      "sha256": "sha256:7449198af536a23f214929bc149d975485bee1d437993cdd1216ca25adf8c064"
     },
     {
       "path": "config/module-registry.json",
@@ -1535,8 +1535,8 @@
     },
     {
       "path": "config/web-settings.js",
-      "byteLength": 11230,
-      "sha256": "sha256:27e22d2068ba17f32d118dad4e2b90cbb02ab32435182116380ebfe02b2f3175"
+      "byteLength": 11229,
+      "sha256": "sha256:3f9d37585c93c2d825050efa160df43a0ef28bb264082c8df89386a02c0f6604"
     },
     {
       "path": "config/work-evolution.json",
@@ -2446,7 +2446,7 @@
     {
       "path": "index.html",
       "byteLength": 10203,
-      "sha256": "sha256:cb276e4489e19555441e53c5c2b5d84e5b21a8356a736b0efadea59d423b3a50"
+      "sha256": "sha256:091e821815188b8f3f99c3bf81253ec61f07013159ab858b31deaa563e77381b"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2686,7 +2686,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:0feed27e87a89061cdaffdb486b6157fff2faf39e2b6a48f04815241f5e08760"
+      "sha256": "sha256:176911d22ff5231f8cbaf54915fdccff803ed30adda7e85dfb3042587632a87f"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4231,12 +4231,12 @@
     {
       "path": "ui/react/app.js",
       "byteLength": 3228106,
-      "sha256": "sha256:a5106fc22f2208cc701711f7fb0d631db6b81128c4c77c5a733d6464fd7f1eef"
+      "sha256": "sha256:ab16ee696ebb82315e3d93fdaf2337ca7d44f09639191d562c269fa6da824668"
     },
     {
       "path": "ui/react/design.js",
       "byteLength": 2216821,
-      "sha256": "sha256:9cb858c9b14469e71982196d024beb71869f432cd9c18ddcc579ef6eb725d756"
+      "sha256": "sha256:a4ae42ee5f7c0063ae63eb042c0b913d10d38d31b902f405a70a4d624089fa6a"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12949,5 +12949,5 @@
       "sha256": "sha256:eb6ec3afc1311c7deef07e30ca473148ed5640e88799effcd811c3d446653c7d"
     }
   ],
-  "bundleHash": "sha256:4ee20cdfafce6502c406e9ece27592d2cf811d3b58724be260a4d1f3e6cbbbb2"
+  "bundleHash": "sha256:e8929306870797593327255f2b982e7c6f3dc5cab3b4f758ee5917226b0417e4"
 }

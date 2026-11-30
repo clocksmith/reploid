@@ -467,7 +467,7 @@
     {
       "path": "config/web-settings.js",
       "owner": "config",
-      "sha256": "sha256:27e22d2068ba17f32d118dad4e2b90cbb02ab32435182116380ebfe02b2f3175",
+      "sha256": "sha256:3f9d37585c93c2d825050efa160df43a0ef28bb264082c8df89386a02c0f6604",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "./chat-context-policy.json",
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a5106fc22f2208cc701711f7fb0d631db6b81128c4c77c5a733d6464fd7f1eef",
+      "sha256": "sha256:ab16ee696ebb82315e3d93fdaf2337ca7d44f09639191d562c269fa6da824668",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:9cb858c9b14469e71982196d024beb71869f432cd9c18ddcc579ef6eb725d756",
+      "sha256": "sha256:a4ae42ee5f7c0063ae63eb042c0b913d10d38d31b902f405a70a4d624089fa6a",
       "imports": []
     },
     {
