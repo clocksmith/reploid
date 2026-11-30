@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 360 |
+| apps/poolday | 361 |
 | self | 457 |
-| shared | 2600 |
-| total | 3417 |
+| shared | 2603 |
+| total | 3421 |
 
 Every file lives in its owner's root.
 
@@ -32,7 +32,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | Served tree | Files | Owner |
 | --- | ---: | --- |
 | `vendor/doppler/` | 2117 | shared |
-| `vendor/reploid/` | 392 | shared |
+| `vendor/reploid/` | 395 | shared |
 
 ## Files
 
@@ -510,6 +510,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/supabase-sign-in.js` | `apps/poolday/host/supabase-sign-in.js` | apps/poolday | Reached only from product entries. |
 | `host/sw-module-loader.js` | `self/host/sw-module-loader.js` | self | Reached only from substrate entries. |
 | `host/swarm-autoconnect.js` | `apps/poolday/host/swarm-autoconnect.js` | apps/poolday | Reached only from product entries. |
+| `host/tool-transport.js` | `apps/poolday/host/tool-transport.js` | apps/poolday | Reached only from product entries. |
 | `host/verified-host-peer.js` | `apps/poolday/host/verified-host-peer.js` | apps/poolday | Reached only from product entries. |
 | `host/vfs-bootstrap.js` | `self/host/vfs-bootstrap.js` | self | Reached only from substrate entries. |
 | `host/web-access.d.ts` | `apps/poolday/host/web-access.d.ts` | apps/poolday | Describes host/web-access.js. Reached only from product entries. |

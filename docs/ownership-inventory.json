@@ -18,9 +18,9 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 360,
+    "apps/poolday": 361,
     "self": 457,
-    "shared": 2600
+    "shared": 2603
   },
   "pendingMoves": 0,
   "violations": [],
@@ -2859,6 +2859,12 @@
     {
       "served": "host/swarm-autoconnect.js",
       "source": "apps/poolday/host/swarm-autoconnect.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/tool-transport.js",
+      "source": "apps/poolday/host/tool-transport.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
     },
@@ -16216,6 +16222,11 @@
       "owner": "shared"
     },
     {
+      "served": "vendor/reploid/agent/tool-exchange.js",
+      "source": "shared/vendor/reploid/agent/tool-exchange.js",
+      "owner": "shared"
+    },
+    {
       "served": "vendor/reploid/agent/tool-operation-retry.d.ts",
       "source": "shared/vendor/reploid/agent/tool-operation-retry.d.ts",
       "owner": "shared"
@@ -16518,6 +16529,11 @@
     {
       "served": "vendor/reploid/chat/scheduler.js",
       "source": "shared/vendor/reploid/chat/scheduler.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/search-answer.js",
+      "source": "shared/vendor/reploid/chat/search-answer.js",
       "owner": "shared"
     },
     {
@@ -17693,6 +17709,11 @@
     {
       "served": "vendor/reploid/retrieval/review-queue.js",
       "source": "shared/vendor/reploid/retrieval/review-queue.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/retrieval/search-tool.js",
+      "source": "shared/vendor/reploid/retrieval/search-tool.js",
       "owner": "shared"
     },
     {

@@ -1,6 +1,6 @@
 import { ReploidError } from '../contracts/error.js';
 export type RetrievalFailureCode = 'no-results' | 'timeout' | 'provider-error' | 'invalid-provider-result'
-  | 'extraction-failed' | 'context-limit' | 'cancelled' | 'interrupted';
+  | 'extraction-failed' | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
 export declare class RetrievalError extends ReploidError {
   code: RetrievalFailureCode;
   detail: unknown;
@@ -74,7 +74,7 @@ export interface RetrievalRequest { query: string; limits: RetrievalLimits }
 export interface RetrievalRequestInput { query?: string; limits?: Partial<RetrievalLimits> }
 export type RetrievalOutcome = 'pending' | 'retrieved' | 'empty' | 'failed' | 'cancelled' | 'interrupted';
 export type RetrievalErrorCode = 'no-results' | 'timeout' | 'provider-error' | 'invalid-provider-result' | 'extraction-failed'
-  | 'context-limit' | 'cancelled' | 'interrupted';
+  | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
 export interface RetrievedSource {
   /** The citation marker number in the context sent with the question. */
   number: number;
@@ -160,7 +160,8 @@ export interface EntailmentReviewer {
   id: string; version: string; kind: 'human-queue' | 'model';
   review(packet: SupportReviewPacket, context: { generator: GeneratorIdentity; claimSupport?: ClaimSupport; signal?: AbortSignal | null }): Promise<SupportJudgments | null>;
 }
-export interface RetrievalProgress { stage: 'search' | 'extraction' | 'context'; completed: number; total: number | null; available: number }
+/** `call`: the model is being asked to call search and nothing is searching yet. The other stages are the search's own. */
+export interface RetrievalProgress { stage: 'call' | 'search' | 'extraction' | 'context'; completed: number; total: number | null; available: number }
 export interface RetrievalRecord {
   schema: 'reploid.retrieval-record/v1';
   policy: { id: string; version: string };
@@ -232,6 +233,25 @@ export function withSourceContext<T extends { messages: Array<{ role: string; co
   policy?: RetrievalPolicy): Promise<Omit<T, 'retrieval'>>;
 export function retrievalFailureMessage(record: RetrievalRecord | null): string;
 export function interruptRetrievalRecord(record: RetrievalRecord, finishedAt: number): RetrievalRecord;
+/** Ends a pending record whose search never ran (refused, stopped or failed before the call): zero requests, nothing sent. */
+export function endUnsearchedRecord(record: RetrievalRecord, code: 'not-authorized' | 'not-run' | 'cancelled', finishedAt: number,
+  provider?: Pick<SearchProvider, 'costBearer' | 'searchProvider'> | null): RetrievalRecord;
+/** `web_search` as a registered tool (agent/tool-exchange.js): one declaration any host may register with its own
+ * authorization and search backend. Consent, routing, recipients and Stop stay with the registering host. */
+export const WEB_SEARCH_TOOL: 'web_search';
+export interface WebSearchToolSchema { name: 'web_search'; description: string; parameters: Record<string, import('../config/index.js').Json> }
+export function webSearchToolSchema(policy?: RetrievalPolicy): WebSearchToolSchema;
+/** The trimmed query of a call; throws unless the arguments are exactly one bounded query. */
+export function webSearchQuery(args: unknown, policy?: RetrievalPolicy): string;
+/** What the model reads for a finished search: the record's numbered sources, then the question when one is given. */
+export function renderSearchResult(record: RetrievalRecord | null, question?: string | null, policy?: RetrievalPolicy): string;
+export function createWebSearchTool(ports: {
+  /** The host's decision for one query; only exactly `true` allows it. */
+  authorize(query: string, request: import('../agent/engine-contracts.js').ToolAuthorization): boolean | Promise<boolean>;
+  /** Runs the host's search and returns its retrieval record. */
+  search(query: string, control: { signal: AbortSignal }): RetrievalRecord | Promise<RetrievalRecord>;
+  question?: string | null; policy?: RetrievalPolicy;
+}): WebSearchToolSchema & import('../agent/engine-contracts.js').ToolDefinition<{ query: string }, RetrievalRecord>;
 export function parseCitations(answer: string): {
   claims: Array<Omit<CitationClaim, 'cited' | 'citations'>>;
   references: Array<{ start: number; end: number; markers: number[]; text: string }>;

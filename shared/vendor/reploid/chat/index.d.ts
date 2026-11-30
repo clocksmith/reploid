@@ -66,6 +66,19 @@ export interface ChatRequest {
   members: string[];
   /** The requester's opt-in to retrieval for this request. Executors never receive it; they receive the sources in messages. */
   retrieval?: RetrievalRequest & { route?: string };
+  /** Present only on a route whose host declared a tool-call transport (`toolCalling`): the tools offered on this model
+   * turn and the choice asked of the model. Messages may then carry assistant `toolCalls` and `tool` results. */
+  tools?: import('../agent/engine-contracts.js').ToolSchema[];
+  toolChoice?: import('../agent/engine-contracts.js').ToolChoice | 'none';
+}
+/** The attempt's record of its tool call. `origin`: the model named the tool on its own turn, or the person's request
+ * stood as the call (the route carries no tool turn, or the model's turn carried no usable call). `proposedQuery` is
+ * recorded when a model proposes a query differing from the pinned one (which authorization refuses). */
+export interface ChatToolCall {
+  schema: 'reploid.chat-tool-call/v1'; name: string; choice: 'required'; origin: 'model' | 'request'; transport: string | null;
+  proposedQuery: string | null; query: string; status: 'pending' | 'completed' | 'denied' | 'failed' | 'cancelled' | 'interrupted';
+  /** Execution engine event types in order: bounded operational history, not verified evidence. */
+  events: string[]; execution?: { placement: string | null; peerId: string | null };
 }
 export interface ChatEnvelope { threadId: string; attemptId: string }
 export interface ChatApproval extends ChatEnvelope {
@@ -86,6 +99,8 @@ export interface ChatThreadGrant {
 export interface ChatResult extends ChatEnvelope {
   modelId: string; modelIdentity: string; adapterIdentities: string[];
   content: string; usage?:PartitionTokenUsage; execution?: Record<string, unknown>;
+  /** Calls read from a model turn that offered tools; ignored on any other turn. */
+  toolCalls?: import('../agent/engine-contracts.js').ToolCall[];
 }
 export interface ChatAttempt {
   auxiliaryBindings?: import('./execution-policy.js').AuxiliaryBinding[]; privacyBinding?: ExecutionBinding;
@@ -112,6 +127,8 @@ export interface ChatAttempt {
   /** Present when the request opted into retrieval: query, sources with provenance, failure and citation verification.
    * The sources were disclosed with the request's messages under `authorization`. */
   retrieval?: RetrievalRecord;
+  /** Present with `retrieval`: the web_search call this answer's search ran as. */
+  toolCall?: ChatToolCall;
   /** The per-answer search permission this attempt was sent under; its passages reached only the listed recipients. */
   searchPermission?: SearchPermission;
   /** Terminal attempts: execution supply (this attempt and its retry lineage) and retrieval supply, from execution and route records. */
@@ -168,6 +185,14 @@ export interface ChatWorkspaceOptions {
   networkId?: () => string;
   /** Search provider, optional passage extractor and support checker, or named routes of them. Without them, retrieval requests are refused. */
   retrieval?: RetrievalPorts | { routes: Record<string, ChatRetrievalRoute> } | null;
+  /** The tool-call transport `execute` carries for this request's route ('text', 'native', ...), or null. With one, a
+   * retrieval request asks the model first: `execute` receives `tools` and `toolChoice` on a turn with its own
+   * attemptId (`<attempt>.tool`), may return `toolCalls`, and then receives the result as a `tool` message. Without
+   * one the person's request is the call and the sources travel in the question. Published answers carry no tool turn. */
+  toolCalling?: ((request: ChatRequest) => string | null) | null;
+  /** The host's own decision on each tool call, made when the call arrives. Only exactly `true` allows it. */
+  authorizeTool?: ((call: { action: 'tool.execute'; name: string; args: Record<string, unknown>; threadId: string; attemptId: string;
+    route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null }) => boolean | Promise<boolean>) | null;
   store: { load(): unknown; save(state: unknown): void };
   execute(request: ChatRequest & ChatEnvelope & { meshId: string; participantId: string }, controls: ChatControls): Promise<ChatResult>;
   policy?: ChatPolicy; now?: () => number; id?: () => string;

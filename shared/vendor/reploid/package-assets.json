@@ -210,8 +210,8 @@
     },
     {
       "path": "agent/engine-contracts.d.ts",
-      "bytes": 1240,
-      "sha256": "ae521d37076e9d3f3514e4db4c0fc9d4cdf14fc562d3c4d4e6ee85b405c09fee"
+      "bytes": 3262,
+      "sha256": "ad90d4028590cb871be2fe85fe9a0e185d2f2f957e2c968dd03ebf7319ff1aa4"
     },
     {
       "path": "agent/engine.js",
@@ -332,6 +332,11 @@
       "path": "agent/tool-dispatch.js",
       "bytes": 980,
       "sha256": "5d6715a209e26493c3ff4aeb009f24304b249d211e5cb928d5be0be51a6113ec"
+    },
+    {
+      "path": "agent/tool-exchange.js",
+      "bytes": 10177,
+      "sha256": "616152763a6deea00fc7c9b0c81ad2bb22fe5d12376660310839484bf0a7c9f0"
     },
     {
       "path": "agent/tool-operation-retry.d.ts",
@@ -605,8 +610,8 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 17827,
-      "sha256": "bff20ce2658c7f52c650c10a0907690ebd8ed3f6e076912547e8b187fadd8892"
+      "bytes": 20197,
+      "sha256": "3b5739a574750cca6d48d76a2d9a1f47da7c896b20aa98864d4ec67f5dcb1659"
     },
     {
       "path": "chat/index.js",
@@ -637,6 +642,11 @@
       "path": "chat/scheduler.js",
       "bytes": 11345,
       "sha256": "94eb9ed7f5dc1a89ac330a42d8521dedacf2d02dcc0424fbf143197dc2ca10f1"
+    },
+    {
+      "path": "chat/search-answer.js",
+      "bytes": 7149,
+      "sha256": "06c2c433e93aede885fd2f5b5d89bbd9990159f8b00d59abb360bf139cd34e0c"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -700,8 +710,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 66455,
-      "sha256": "8cf5107f5bbb4748bc670fd0698275cee3e0786ccd601ecb5c1fbf57ad5fab54"
+      "bytes": 73261,
+      "sha256": "5f7c4c1e94247bac9fe0b0638142b1cabf2d73da2a58879ba42d18f7a930f21f"
     },
     {
       "path": "config/defaults.json",
@@ -1760,13 +1770,13 @@
     },
     {
       "path": "retrieval/index.d.ts",
-      "bytes": 23452,
-      "sha256": "4a73fbf638d0463f2e1fe663686be817b8ea99cc384c46ccd087862cc972391b"
+      "bytes": 25501,
+      "sha256": "f0ce16b642dee863619e98460b85f0032e8ae61a495fbb3d51008b304e200da4"
     },
     {
       "path": "retrieval/index.js",
-      "bytes": 1875,
-      "sha256": "eb83ff5d8d8f6b7b17f993d1aa971e28e0a5c85b3bcff345e83aa6b12e05251a"
+      "bytes": 2026,
+      "sha256": "ee9a92d4902ac91174fae303a117dbd8af404d66b75bfee141267462837a92f4"
     },
     {
       "path": "retrieval/lexical-support.js",
@@ -1809,9 +1819,14 @@
       "sha256": "1fd12b5bff3763b66edee576dbaa04d7465f33df2d6b367225581a4fd9b31336"
     },
     {
+      "path": "retrieval/search-tool.js",
+      "bytes": 3340,
+      "sha256": "a4de956e138a0d5a62bc8770db885376ed6e866a752815160a5389e6742b017d"
+    },
+    {
       "path": "retrieval/sources.js",
-      "bytes": 18545,
-      "sha256": "ce2158dd428dba1462a2f534fb0d75a57cdf6c919697aed42c084421e4946124"
+      "bytes": 19447,
+      "sha256": "61bb7658e423f3036198770b59233792d3d2dd9fa57658a07128ce64c92f2f21"
     },
     {
       "path": "retrieval/support-review.js",
