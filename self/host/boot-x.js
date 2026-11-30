@@ -5,6 +5,7 @@ import {
   LAB_UPGRADE_LEVELS,
   LAB_UPGRADE_STORAGE_KEY
 } from '../config/lab-upgrade-levels.js';
+import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
 import { bootZero, connectZeroWorker } from '../zero/boot.js';
 
 export async function bootX({
@@ -34,7 +35,7 @@ export async function bootX({
   });
 
   const host = {
-    title: 'X', webSearch,
+    title: 'X', extensions: webSearch ? [createWebSearchTool(webSearch)] : [],
     onReady(capsule) {
       activeCapsule = capsule;
     },

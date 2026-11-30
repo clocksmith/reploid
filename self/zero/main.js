@@ -1,4 +1,3 @@
-import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
 import { createZeroTools } from './tools.js';
 import { createZeroProvider } from './provider.js';
 import { exportZeroImage } from './image.js';
@@ -20,8 +19,7 @@ export async function main({ store, mount, source, config, query = '', host = nu
   let agent, ui;
   try {
     const restored = await tools.restore();
-    const extensions = host?.webSearch ? [createWebSearchTool(host.webSearch)] : [];
-    agent = await agentModule.createZeroAgent({ store, tools, config: settings, extensions,
+    agent = await agentModule.createZeroAgent({ store, tools, config: settings, extensions: host?.extensions,
       provider: createZeroProvider(), onChange: state => ui?.render(state) });
     ui = uiModule.mountZero(mount, {
       agent, config: settings, source, restored,

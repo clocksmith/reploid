@@ -167,7 +167,7 @@ export const boot = () => import('/zero/main.js');`)).toEqual([]);
 
     expect(win.getReploidMode()).toBe('x');
     expect(win.getReploidRouteMode()).toBe('x');
-    expect(mountedHost.webSearch).toBe(webSearch);
+    expect(mountedHost.extensions).toMatchObject([{ name: 'web_search' }]);
     expect(mountedHost.title).toBe('X');
     const select = document.getElementById('zero-upgrade-level');
     expect(select.value).toBe('spark');
