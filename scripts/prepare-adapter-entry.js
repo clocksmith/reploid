@@ -15,24 +15,47 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { loadLoRAFromManifest, parseLoRATensorName } from 'dopplerx/training';
 import { resolveServedFile } from '../server/browser-roots.js';
 
 const fail = message => { throw new Error(message); };
 
 /** Target modules named by PEFT tensor keys such as `...layers.3.self_attn.q_proj.lora_A.weight`. */
-export function safetensorsTargetModules(bytes) {
+export function safetensorsTargetModules(bytes, declaredTargets = []) {
   const view = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const size = Number(view.readBigUInt64LE(0));
   if (!Number.isSafeInteger(size) || size <= 0 || size + 8 > view.length) fail('Not a safetensors file');
   const header = JSON.parse(view.subarray(8, 8 + size).toString('utf8'));
   const modules = new Set();
+  const targetPattern = typeof declaredTargets === 'string'
+    ? new RegExp(`^(?:${declaredTargets})$`) : null;
   for (const name of Object.keys(header)) {
     if (name === '__metadata__') continue;
-    const match = name.match(/\.([A-Za-z0-9_]+)\.lora_[AB](?:\.[A-Za-z0-9_]+)?\.weight$/);
-    if (!match) fail(`Unrecognized LoRA tensor name: ${name}`);
-    modules.add(match[1]);
+    const target = parseLoRATensorName(name);
+    if (!target) fail(`Unrecognized LoRA tensor name: ${name}`);
+    const projectionPath = name.replace(/^base_model\.model\./, '').split(/\.lora_[AB]\b/i)[0];
+    if (targetPattern && !targetPattern.test(projectionPath)) {
+      fail(`adapter_config target_modules does not match ${projectionPath}`);
+    }
+    modules.add(target.module);
   }
-  return [...modules].sort();
+  const targets = [...modules].sort();
+  if (Array.isArray(declaredTargets) && declaredTargets.length
+    && JSON.stringify([...new Set(declaredTargets)].sort()) !== JSON.stringify(targets)) {
+    fail('adapter_config target_modules differ from the tensors');
+  }
+  return targets;
+}
+
+function assertPlainLoRA(config) {
+  if (!config) return;
+  const { use_dora: dora, use_rslora: rankStabilized, lora_bias: loraBias, modules_to_save: savedModules,
+    bias, rank_pattern: rankPattern, alpha_pattern: alphaPattern } = config;
+  const hasBias = bias && bias !== 'none';
+  const hasOverrides = Object.keys(rankPattern ?? {}).length + Object.keys(alphaPattern ?? {}).length;
+  if (dora || rankStabilized || loraBias || savedModules?.length || hasBias || hasOverrides) {
+    fail('Adapter must use plain LoRA with a uniform rank and alpha and no extra weights');
+  }
 }
 
 export async function prepareAdapterEntry({ models, base, bytes, weightsUrl, id, name, version, layout = 'peft', config = null, purpose = null }) {
@@ -44,18 +67,14 @@ export async function prepareAdapterEntry({ models, base, bytes, weightsUrl, id,
   const url = new URL(weightsUrl);
   if (url.protocol !== 'https:' || !/\/[a-f0-9]{40}\//.test(url.pathname)) fail('--weights-url must be https and pinned to a 40-hex revision');
   if ((model.availableAdapters || []).some(entry => entry.id === id)) fail(`Adapter ${id} is already in the catalog`);
-  const modules = safetensorsTargetModules(bytes);
-  if (config) {
-    const declared = [...new Set(config.target_modules || [])].sort();
-    if (declared.length && JSON.stringify(declared) !== JSON.stringify(modules)) fail('adapter_config target_modules differ from the tensors');
-  }
+  assertPlainLoRA(config);
+  const modules = safetensorsTargetModules(bytes, config?.target_modules);
   const rank = config?.r, alpha = config?.lora_alpha;
   if (!Number.isSafeInteger(rank) || rank <= 0 || !Number.isFinite(alpha) || alpha <= 0) fail('adapter_config.json must declare r and lora_alpha');
   const hex = createHash('sha256').update(bytes).digest('hex');
   const manifest = { id, name, version, baseModel: model.id, rank, alpha, targetModules: modules, weightsFormat: 'safetensors',
     weightsPath: url.href, weightsSize: bytes.byteLength, checksum: hex, checksumAlgorithm: 'sha256' };
   // The same loader the runtime uses computes the identity providers report as executed.
-  const { loadLoRAFromManifest } = await import('dopplerx/training');
   const loaded = await loadLoRAFromManifest(manifest, { weightsLayout: layout,
     fetchUrl: async requested => { if (requested !== url.href) fail('Doppler requested an undeclared file'); return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); } });
   return { id, name, identity: loaded.identity.digest, baseModelIdentity: model.identity, weightsLayout: layout,

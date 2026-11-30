@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { createNativeArtifactCache, createNativeModelFiles } from '../../server/native-model-files.js';
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
 const roots = [], hosts = [];
 afterEach(async () => { await Promise.allSettled(hosts.splice(0).map(host => host.close())); await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -370,6 +371,21 @@ it('shares verified adapter bytes separately from compute and reuses them after 
   expect(await f.owners[0].acquireAdapter(artifact, { signal: new AbortController().signal })).toEqual(bytes);
   const cancelled = new AbortController(); cancelled.abort(new Error('stopped'));
   await expect(f.owners[0].acquireAdapter(artifact, { signal: cancelled.signal })).rejects.toThrow('stopped');
+});
+it('fetches and caches a pinned adapter above the peer allowance without changing the peer limit', async () => {
+  const f = await fixture();
+  const bytes = new Uint8Array(policy.maxArtifactBytes + 1);
+  const artifact = { artifactId: 'adapter', role: 'adapter', path: 'adapter.safetensors',
+    sizeBytes: bytes.length, hash: 'sha256:' + hash(bytes), url: 'https://invalid.example/adapter' };
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(bytes));
+  const controls = { signal: new AbortController().signal };
+  try {
+    expect(hash(await f.owners[0].acquireAdapter(artifact, controls))).toBe(hash(bytes));
+    expect(hash(await f.owners[0].acquireAdapter(artifact, controls))).toBe(hash(bytes));
+    await expect(f.owners[0].acquireAdapter({ ...artifact, sizeBytes: policy.maxOriginAdapterBytes + 1 }, controls))
+      .rejects.toThrow('Adapter exceeds the file allowance');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  } finally { fetch.mockRestore(); }
 });
 it('fills a whole-model directory from an authorized peer and drops the duplicate cached pieces', async () => {
   const f = await fixture();

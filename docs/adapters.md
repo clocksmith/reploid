@@ -28,10 +28,15 @@ choice, and the highlighted adapter shows:
 
 A base model with no adapters says so. Both link this page.
 
-The catalog's only adapter, Qwen 3.5 0.8B NER JSON LoRA, has publisher-reported
+Qwen 3.5 0.8B NER JSON LoRA has publisher-reported
 scores and runtime lifecycle observations
 ([artifacts/lora-first-class-20261016](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/lora-first-class-20261016/README.md)).
 Neither is held-out evaluation, so it shows "No evaluation evidence".
+
+The [Inkling 2 Mini Grounded Writer adapter](https://huggingface.co/ian139/inkling-2-mini-grounded-writer-lora/tree/292526b40b3a532fce6ff8bf7e4eceb8eb73ed68)
+targets the text model and weighs 70 MB. Its publisher trained it to write
+from supplied reference material. The picker shows "No evaluation evidence"
+until a held-out receipt is available.
 
 ## Identity through an answer
 
@@ -54,7 +59,9 @@ Neither is held-out evaluation, so it shows "No evaluation evidence".
    base model (its manifest's `artifactIdentity.sourceRepo` and `sourceRevision`).
    Doppler applies LoRA to `q_proj`, `k_proj`, `v_proj`, `o_proj`, `in_proj_a`,
    `in_proj_b`, `in_proj_qkv`, `in_proj_z`, `out_proj`, `gate_proj`, `up_proj` and
-   `down_proj`; it applies none inside mixture-of-experts expert layers.
+   `down_proj` where supported by the base architecture. Fixed-loop Inkling supports
+   `q_proj`, `k_proj`, `v_proj`, `o_proj` and `o_gate_proj`. Doppler applies none
+   inside mixture-of-experts expert layers.
    The in-product Changes route trains only a bounded fixture-scale adapter
    (Qwen 3.5 0.8B, one `down_proj` layer); see
    [community LoRA](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/community-lora-20261017/README.md).

@@ -17,6 +17,11 @@ import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-sto
 import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
 import policy from '../config/chat-files.json' with { type: 'json' };
 
+const fileAllowance = file => file.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
+const peerTransferable = file => !(file?.sizeBytes > policy.maxArtifactBytes);
+const offeredPeerFile = (exchange, file) => peerTransferable(file) && exchange?.has(file);
+const offerableAdapters = model => (model.adapters || []).filter(adapter => peerTransferable(adapter.artifact));
+
 export const getFileContributionLimits = () => ({ storedBytes: policy.maxStoredBytes, supplyBytes: policy.maxSupplyBytes, downloadBytes: policy.defaultAcquisitionBytes, maxDownloadBytes: policy.maxAcquisitionBytes, subsetBytes: policy.maxSubsetBytes });
 
 /** Bytes a full-model seed stores and may download, from signed catalog metadata only: the pinned
@@ -25,7 +30,7 @@ export const getFileContributionLimits = () => ({ storedBytes: policy.maxStoredB
 export function fullModelSeedingBytes(model) {
   const files = model?.source?.files || [], shards = (model?.capsule?.artifacts || []).filter(item => item.role === 'weight-shard');
   if (!files.length || !shards.length) return null;
-  const sizes = [...files, ...shards, ...(model.adapters || []).map(adapter => adapter.artifact)].map(item => item?.sizeBytes);
+  const sizes = [...files, ...shards, ...offerableAdapters(model).map(adapter => adapter.artifact)].map(item => item?.sizeBytes);
   return sizes.every(size => Number.isSafeInteger(size) && size >= 0) ? sizes.reduce((total, size) => total + size, 0) : null;
 }
 const SEEDING_BYTES = Object.freeze(Object.fromEntries(LOCAL_DOPPLER_MODELS
@@ -129,7 +134,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
   };
   const check = async (file, bytes) => {
     assert(['sha256', 'blake3'].includes(file.hashAlgorithm) && /^[a-f0-9]{64}$/.test(file.hash), 'Exact file identity required');
-    assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= policy.maxArtifactBytes, 'Model file size mismatch');
+    assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= fileAllowance(file), 'Model file size mismatch');
     assert(await (await tools()).computeHash(bytes, file.hashAlgorithm) === file.hash, 'Model file integrity mismatch');
   };
   const root = async () => {
@@ -167,7 +172,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     finally { await reader?.close(); }
   };
   const cached = async file => {
-    assert(Number.isSafeInteger(file.sizeBytes) && file.sizeBytes > 0 && file.sizeBytes <= policy.maxArtifactBytes, 'Invalid cached file allowance');
+    assert(Number.isSafeInteger(file.sizeBytes) && file.sizeBytes > 0 && file.sizeBytes <= fileAllowance(file), 'Invalid cached file allowance');
     try {
       const handle = await (await root()).getFileHandle(fileKey(file));
       const blob = await handle.getFile();
@@ -187,7 +192,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     // plus the temporary copy made by an atomic artifact replacement.
     const staged = checkpoints ? (await checkpoints.getStats()).storedBytes : 0;
     const remaining = estimate.quota - Math.max(0, estimate.usage - used - staged)
-      - policy.maxCheckpointBytes - policy.maxArtifactBytes;
+      - policy.maxCheckpointBytes - fileAllowance(file);
     const budget = Math.min(policy.maxStoredBytes, Number.isFinite(remaining) ? Math.max(0, remaining) : policy.maxStoredBytes);
     const previous = entries.find(entry => entry.name === key)?.size || 0;
     const evictable = entries.filter(entry => entry.name !== key && !pinned.has(entry.name) && !weightPinned.has(entry.name))
@@ -363,13 +368,13 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
   };
   const readOwned = async (file, { signal, originOnly = false, onProgress, cacheOnly = false, reserveDownload: reserve } = {}) => {
     signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]); signal.throwIfAborted();
-    assert(Number.isSafeInteger(file.sizeBytes) && file.sizeBytes > 0 && file.sizeBytes <= policy.maxArtifactBytes, 'Invalid model file allowance');
+    assert(Number.isSafeInteger(file.sizeBytes) && file.sizeBytes > 0 && file.sizeBytes <= fileAllowance(file), 'Invalid model file allowance');
     const key = fileKey(file);
     if (!reserve && lastFile?.key === key) { lastUsed.set(key, Date.now()); return lastFile.bytes; }
     // Each loader owns its cancellation; it never borrows an unrelated transfer's signal.
     const existing = await cached(file);
     assert(existing || !cacheOnly, 'Verified cached model file unavailable');
-    const peer = exchange?.has(file) && !originOnly;
+    const peer = !originOnly && offeredPeerFile(exchange, file);
     onProgress?.({ stage: 'acquiring', path: file.path, message: `${existing ? 'Reusing' : peer ? 'Receiving from peers:' : 'Downloading'} ${file.path}` });
     // A weights file fetched for this device's own load: its pieces are announced to peers as demand meanwhile.
     const loading = !existing && file.role === 'model-weights' ? await piecesOf(file) : [];
@@ -595,7 +600,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
             assert(selectedBytes <= policy.maxStoredBytes, 'File contribution exceeds retained storage allowance');
             inventory.push(file); pinned.add(fileKey(file));
           };
-          files.push(...(model.adapters || []).map(adapterFile));
+          files.push(...offerableAdapters(model).map(adapterFile));
           if (mode === 'full-model') {
             assert(files.length <= policy.maxInventoryFiles && files.reduce((n, f) => n + f.sizeBytes, 0) <= policy.maxStoredBytes,
               'Full-model seeding exceeds storage allowance');

@@ -8,13 +8,15 @@ import {
   authorizeBundledAdapter,
 } from '../../config/revocation-policy.js';
 
-const parseTensorName = (name) => {
+export const parseLoRATensorName = (name) => {
   const text = String(name || '');
-  const match = text.match(/(?:^|\.)layers?\.?(\d+)\.(?:[A-Za-z0-9_]+\.)*([A-Za-z0-9_]+)\.lora_([ab])(?:\.[A-Za-z0-9_]+)?$/i);
+  const match = text.match(/(?:^|\.)layers?\.?(\d+)\.(?:[A-Za-z0-9_]+\.)*?((?:[qkvo]_proj\.linear|o_proj\.gate_proj)|[A-Za-z0-9_]+)\.lora_([ab])(?:\.[A-Za-z0-9_]+)?$/i);
   if (!match) return null;
   const layer = parseInt(match[1], 10);
   const rawModule = match[2].toLowerCase();
-  const module = LORA_MODULE_ALIASES[rawModule];
+  const module = rawModule === 'o_proj.gate_proj'
+    ? 'o_gate_proj'
+    : LORA_MODULE_ALIASES[rawModule.replace(/\.linear$/, '')];
   if (!module) return null;
   const kind = match[3].toLowerCase() === 'a' ? 'a' : 'b';
   return { layer, module, kind };
@@ -410,7 +412,7 @@ export async function loadLoRAFromManifest(manifest, options = {}) {
   let loaded = 0;
 
   for (const tensor of tensors) {
-    const parsed = parseTensorName(tensor.name);
+    const parsed = parseLoRATensorName(tensor.name);
     if (!parsed) {
       throw new Error(`Unrecognized LoRA tensor name: ${tensor.name}`);
     }
@@ -499,7 +501,7 @@ export async function loadLoRAFromSafetensors(data, manifest, sourceDigest = nul
   for (const [tensorName, tensorInfo] of Object.entries(header)) {
     if (tensorName === '__metadata__') continue;
 
-    const parsed = parseTensorName(tensorName);
+    const parsed = parseLoRATensorName(tensorName);
     if (!parsed) {
       throw new Error(`Unrecognized LoRA safetensors tensor name: ${tensorName}`);
     }

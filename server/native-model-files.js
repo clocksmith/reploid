@@ -27,8 +27,11 @@ const PEER_GRACE_MS = 15000;
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 const key = file => { assert(file.hashAlgorithm === 'sha256' && /^[a-f0-9]{64}$/.test(file.hash), 'Pinned SHA-256 file required'); return 'sha256-' + file.hash; };
+const fileAllowance = file => file?.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
+const offerableMetadata = file => /^[a-zA-Z0-9_.-]+$/.test(file.path)
+  && (file.role !== 'adapter' || file.sizeBytes <= policy.maxArtifactBytes);
 const verify = async (file, bytes) => {
-  assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= policy.maxArtifactBytes,
+  assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= fileAllowance(file),
     'Native artifact size mismatch');
   assert(sha256Hex(bytes) === file.hash, 'Native artifact integrity mismatch');
 };
@@ -45,7 +48,7 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
     try {
       handle = await fs.open(path.join(root, key(file)), constants.O_RDONLY | constants.O_NOFOLLOW);
       const stat = await handle.stat(); assert(stat.isFile(), 'Native cache entry must be a regular file');
-      if (stat.size !== file.sizeBytes || stat.size > policy.maxArtifactBytes) throw Object.assign(new Error('Native cache size mismatch'), { code: 'NATIVE_CACHE_CORRUPT' });
+      if (stat.size !== file.sizeBytes || stat.size > fileAllowance(file)) throw Object.assign(new Error('Native cache size mismatch'), { code: 'NATIVE_CACHE_CORRUPT' });
       const bytes = new Uint8Array(await handle.readFile());
       if (sha256Hex(bytes) !== file.hash) throw Object.assign(new Error('Native cache integrity mismatch'), { code: 'NATIVE_CACHE_CORRUPT' });
       return bytes;
@@ -115,7 +118,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
   const receipts = [], retained = new Map(), operations = new Set(), offeredFiles = new Map(), localPieces = new Map();
   let closed = false, shareController = null, closing = null, suppliedModel = null;
   const own = operation => { operations.add(operation); operation.finally(() => operations.delete(operation)).catch(() => {}); return operation; };
-  const readLocal = async (name, { offset, size, signal } = {}) => {
+  const readLocal = async (name, { offset, size, signal, file } = {}) => {
     signal?.throwIfAborted(); assert(/^[\w.-]+$/.test(name), 'Plain model filename required');
     if (offset !== undefined) {
       const mapped = await readMappedSource(name, { offset, size, signal, maxBytes: policy.maxArtifactBytes });
@@ -127,7 +130,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       assert(path.dirname(filename) === root, 'Model file escapes approved directory');
       handle = await fs.open(filename, constants.O_RDONLY | constants.O_NOFOLLOW);
       const stat = await handle.stat(); assert(stat.isFile(), 'Regular model file required');
-      if (offset === undefined) { assert(stat.size <= policy.maxArtifactBytes, 'Native file exceeds artifact budget'); return new Uint8Array(await handle.readFile()); }
+      if (offset === undefined) { assert(stat.size <= fileAllowance(file), 'Native file exceeds artifact budget'); return new Uint8Array(await handle.readFile()); }
       assert(Number.isSafeInteger(offset) && offset >= 0 && Number.isSafeInteger(size) && size > 0
         && size <= policy.maxArtifactBytes && offset + size <= stat.size, 'Invalid assigned model piece');
       const bytes = new Uint8Array(size); let received = 0;
@@ -172,7 +175,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
     if (!bytes && /^[a-zA-Z0-9_.-]+$/.test(file.path)) {
       // A folder kept across a model rename still holds the earlier name's metadata under the same file names.
       // Only bytes that are this pinned file count as available; anything else falls through to the pinned copy.
-      const local = await readLocal(file.path, { signal });
+      const local = await readLocal(file.path, { signal, file });
       if (local && local.byteLength === file.sizeBytes && sha256Hex(local) === file.hash) bytes = local;
     }
     if (!bytes && /^\/config\/model-(manifests|pieces|artifacts)\/[a-zA-Z0-9_.-]+$/.test(file.url || '')) {
@@ -227,10 +230,10 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         combined.throwIfAborted();
         assert(artifact.role === 'adapter', 'Adapter acquisition requires a pinned adapter artifact');
         assert(Number.isSafeInteger(artifact.sizeBytes) && artifact.sizeBytes > 0
-          && artifact.sizeBytes <= policy.maxArtifactBytes, 'Adapter exceeds the file allowance');
+          && artifact.sizeBytes <= fileAllowance(artifact), 'Adapter exceeds the file allowance');
         const file = { ...artifact, hash: artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' };
         let bytes = await readAvailableMetadata(file, combined);
-        if (!bytes) bytes = exchange.has(file) ? await exchange.acquire(file, { signal: combined })
+        if (!bytes) bytes = file.sizeBytes <= policy.maxArtifactBytes && exchange.has(file) ? await exchange.acquire(file, { signal: combined })
           : await fetchAdapterFile(artifact, { signal: combined });
         await verify(file, bytes); combined.throwIfAborted();
         await cache.put(file, bytes, { signal: combined }); retained.set(key(file), file);
@@ -434,7 +437,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         for (const file of [...model.source.files, ...(model.adapters || []).map(adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }))]) {
           // Program/evidence metadata ships in the application. Custody offers
           // manifest-local model files and verified pieces, never nested program paths.
-          if (!/^[a-zA-Z0-9_.-]+$/.test(file.path)) continue;
+          if (!offerableMetadata(file)) continue;
           const bytes = await readAvailableMetadata(file, signal);
           if (bytes) { await verify(file, bytes); await cache.put(file, bytes, { signal }); offered.push(file); }
         }
