@@ -54,7 +54,8 @@ export function createThreadList({ session, getState, notify, now, act, requestF
     project(state, catalogModels) {
       const time = now();
       const items = listed(state).sort((a, b) => recent(b) - recent(a)).map(item => {
-        const status = attemptRecovery(item.attempts.at(-1)) ?? item.attempts.at(-1)?.status ?? '', completion = completionOf(item);
+        const last = item.attempts.at(-1);
+        const status = attemptRecovery(last, item.messages.find(message => message.id === last?.responseId)?.content) ?? last?.status ?? '', completion = completionOf(item);
         const label = statusLabel(status, viewState.seen.get(item.id) === completion);
         const firstInput = item.messages.find(message => message.role === 'user')?.content;
         const sources = firstInput && session.getDocumentSources?.(firstInput);
@@ -62,7 +63,7 @@ export function createThreadList({ session, getState, notify, now, act, requestF
         const summary = label || item.model?.name || 'New thread';
         const timestamp = activityTime(item);
         return { id: item.id, title, summary, current: item.id === state.selectedId, monogram: Array.from(title.trim())[0]?.toUpperCase() || 'N',
-          working: status === 'executing' || status === 'reconnecting', unread: label === 'New answer', attention: ATTENTION.has(status),
+          working: ['executing', 'reconnecting'].includes(status) || status === 'retrying' && last?.status === 'executing', unread: label === 'New answer', attention: ATTENTION.has(status),
           time: Number.isFinite(timestamp) ? relativeTime(timestamp, time) : '', timestamp: Number.isFinite(timestamp) ? timestamp : null,
           // How much of the model's advertised context the last answer used, when the record says.
           context: (({ percent, text }) => percent === null ? null : { percent: Math.round(percent), text })(projectThreadContext(item, catalogModels)) };

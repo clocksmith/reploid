@@ -70,6 +70,15 @@ describe('Execution ribbon evidence projection', () => {
     state.activeThread.attempts[0].status = 'queued';
     state.network.consumer.connectionState = 'connected'; state.activeThread.attempts[0].retryOf = 'old';
     expect(projectExecutionRibbon(state).status).toBe('retrying');
+    // A retry is Retrying until its own text arrives, then reports its ordinary status.
+    const answered = structuredClone(state);
+    const retried = answered.activeThread.attempts.at(-1);
+    retried.responseId = 'retry-response';
+    answered.activeThread.attempts.at(-1).status = 'executing';
+    answered.activeThread.messages = [{ id: 'retry-response', role: 'assistant', content: 'Text', status: 'executing' }];
+    expect(projectExecutionRibbon(answered).status).toBe('executing');
+    answered.activeThread.attempts.at(-1).execution = { ...(retried.execution || {}), delivery: 'reconnecting' };
+    expect(projectExecutionRibbon(answered).status).toBe('reconnecting');
     state.activeThread.attempts[0].status = 'completed'; expect(projectExecutionRibbon(state).status).toBe('completed');
   });
 });

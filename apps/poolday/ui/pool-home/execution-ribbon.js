@@ -67,12 +67,12 @@ const orderedTiming = (execution, index) => {
 /**
  * How an active attempt is recovering, from its own lifecycle records: 'reconnecting' while this same attempt re-sends
  * to the computer that already accepted it (its execution reports delivery recovery), 'retrying' while a new attempt
- * that rebuilds from the saved conversation (retryOf) has not started executing, otherwise null.
+ * that rebuilds from the saved conversation (retryOf) has produced no text yet, otherwise null.
  */
-export function attemptRecovery(attempt) {
+export function attemptRecovery(attempt, responseText = '') {
   if (!attempt || !['queued', 'loading', 'executing'].includes(attempt.status)) return null;
   if (attempt.status === 'executing' && attempt.execution?.delivery === 'reconnecting') return 'reconnecting';
-  return attempt.retryOf && ['queued', 'loading'].includes(attempt.status) ? 'retrying' : null;
+  return attempt.retryOf && !responseText ? 'retrying' : null;
 }
 
 export function projectExecutionRibbon(state) {
@@ -100,7 +100,7 @@ export function projectExecutionRibbon(state) {
   const active = attempt && !terminal.has(attempt.status);
   let status = attempt?.status || 'idle';
   // Discovery reports availability, never the health of an assigned execution channel.
-  status = active ? attemptRecovery(attempt) ?? status : status;
+  status = active ? attemptRecovery(attempt, thread?.messages.find(message => message.id === attempt.responseId)?.content) ?? status : status;
   const ready = (state.models || []).filter(model => model.availability === 'ready');
   const downloading = state.localModel?.phase === 'loading';
   const progress = state.localModel?.progress?.progress;

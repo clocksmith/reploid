@@ -34,7 +34,7 @@ function attemptSignature(attempt) {
   if (!attempt) return '';
   const execution = attempt.execution, retrieval = attempt.retrieval;
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
-    execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
+    execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
@@ -56,7 +56,7 @@ function projectActivity(state) {
     && Number.isSafeInteger(admission?.queuedCount) && admission.queuedCount >= admission.queuePosition
     ? `Queued · ${admission.queuePosition} of ${admission.queuedCount}` : null;
   // A reconnecting attempt says so instead of its last generation phase; its text so far stays.
-  const phase = view.status === 'reconnecting' ? null : observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
+  const phase = ['reconnecting', 'retrying'].includes(view.status) ? null : observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
   const phaseLabel = phase ? PHASE_LABELS[phase] : null;
   const statusText = phaseLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel);
   const summary = [toolStatus || queueLabel || statusText,
