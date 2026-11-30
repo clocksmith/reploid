@@ -27,7 +27,7 @@ function NextActionButton({ action, composer, commands }: { readonly action: Nex
 }
 
 /**
- * The message field with task-specific feedback and its controls below: search,
+ * The message field with task-specific feedback and its controls below:
  * "Answer on" (where and with which model, and whether it can answer), "Who can read it", and Send or Stop. Every line of status and every
  * action comes from the host's decisions; the status line keeps at most one next action.
  */
@@ -126,15 +126,6 @@ export function ComposerBar({
           data={{ 'data-composer-input': true }}
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>
-          {composer.search.visible && (
-            <IconButton
-              label={composer.searchLabel}
-              icon="search"
-              pressed={composer.search.pressed}
-              onPress={commands.toggleSearch}
-              data={{ 'data-search-toggle': true }}
-            />
-          )}
           {chip.visible && (
             <SelectorButton
               label={chip.label}

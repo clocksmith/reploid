@@ -5,7 +5,7 @@ import type { ComputersView, CreditActivity, PairingTarget } from '../features/c
 
 export const composer: ComposerView = {
   draft: '',
-  answerOnLabel: 'Answer on', searchLabel: 'Search this answer',
+  answerOnLabel: 'Answer on',
   files: [],
   attachmentsPending: false,
   attachmentHelp: false,
@@ -16,7 +16,6 @@ export const composer: ComposerView = {
   stop: { visible: false },
   chip: { visible: true, caption: false, findingFirst: false, source: 'This device', name: 'Qwen 3.5 2B', availability: 'ready', label: 'Answer on This device · Qwen 3.5 2B, Ready', activity: 'ready', executionSource: 'local', selectionId: 'qwen-2b' },
   privacy: { label: 'Who can read it: Only your devices', caption: 'Device only', disabled: false },
-  search: { visible: false, pressed: false },
   status: { text: 'Model downloaded.' },
   acquisition: { text: '', progress: null },
   nextAction: null,

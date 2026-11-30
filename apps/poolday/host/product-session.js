@@ -124,19 +124,27 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
     available: () => contributorSearch.qualified() || search.available(),
-    state: () => contributorSearch.qualified() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, peer: contributorSearch.provider.searchPeer, message: 'A contributor can search the web and read public pages. Send runs the selected tools.' } : search.state(),
+    state: () => contributorSearch.qualified() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, peer: contributorSearch.provider.searchPeer, message: 'A contributor can search the web and read public pages when the model requests it.' } : search.state(),
     subscribe(listener) { searchListeners.add(listener); const stop = search.subscribe(() => listener(searchStatus.state()));
       return () => { stop(); searchListeners.delete(listener); }; }
   });
   notifySearch = () => { for (const listener of searchListeners) listener(searchStatus.state()); };
   // `earning` (earning/attempts.js) is off unless the embedding host composes an explicitly configured client.
   const chatOptions = { service, storage, eventTarget, swarm, routePreference, getCircleOwnerRequest,
+    automaticSearchAllowed(route) {
+      const setting = webSearch.state();
+      if (route === DEVICE_SEARCH_ROUTE) return deviceSearch.qualified();
+      if (!setting.enabled || setting.url) return false;
+      return route === CONTRIBUTOR_SEARCH_ROUTE
+        ? contributorSearch.qualified() && setting.builtInProvider === contributorSearch.provider.searchProvider
+        : route === SEARCH_ROUTE && search.available() && setting.builtInProvider === search.state().provider;
+    },
     resolveLocalSource: (model, controls) => localFiles.prepareSource(model, { ...controls, cacheOnly: true }),
     partitions: swarm.partitions, peers: createWorkPeerJobs({ getNetwork }),
     // Search-backed answers use the server's Brave route or the device-side route, each answer under its own
     // per-answer search permission; the device-side route's permission names the person's search server.
     retrieval: { routes: { [CONTRIBUTOR_SEARCH_ROUTE]: { ...contributorSearch, permission: 'search-answer', available: contributorSearch.qualified }, default: { provider: webSearch.provider },
-      [SEARCH_ROUTE]: { provider: search.provider, extractor: search.extractor, permission: 'search-answer' },
+      [SEARCH_ROUTE]: { provider: search.provider, extractor: search.extractor, permission: 'search-answer', available: () => search.available() },
       [DEVICE_SEARCH_ROUTE]: { provider: deviceSearch.provider, extractor: deviceSearch.extractor, permission: 'search-answer',
         available: deviceSearch.qualified } } }, earning };
   const failOpening = async error => {

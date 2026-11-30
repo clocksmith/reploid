@@ -99,6 +99,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     assert(transport === null || typeof transport === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(transport), 'Invalid tool-call transport');
     return transport;
   };
+  const supportsAutomaticSearch = request =>
+    (!transactional || store.supportsWholeModel === true && !request.model.partition) && !!toolTransport(request);
   const routes = new Map(Object.entries(retrieval === null ? {} : retrieval.routes ?? { default: retrieval }).map(([name, ports]) => {
     assert(/^[a-z][a-z0-9-]{0,31}$/.test(name) && ports && typeof ports === 'object'
       && [undefined, 'search-answer'].includes(ports.permission), 'Invalid retrieval route');
@@ -378,7 +380,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         recovery: { schema: SYNTHESIS_RECOVERY_SCHEMA, kind: 'synthesis-from-sources',
           sourceAttemptId: synthesisRecovery.sourceAttemptId, sourceContextDigest: synthesisRecovery.sourceContextDigest },
         retrieval: copy(synthesisRecovery.retrieval),
-        toolCall: { ...pendingToolCall(request.retrieval.query, transport), origin: synthesisRecovery.origin, status: 'completed' }
+        toolCall: { ...pendingToolCall(request.retrieval.query, transport, request.retrieval.mode), origin: synthesisRecovery.origin, status: 'completed' }
       };
     } else if (request.retrieval) {
       // The search is one web_search call: named by the model where the route carries a tool turn, else the person's request itself.
@@ -386,7 +388,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       retrievalFields = {
         retrieval: { ...retriever.pending(request.retrieval, now()),
           ...(transport ? { progress: { stage: 'call', completed: 0, total: null, available: 0 } } : {}) },
-        toolCall: pendingToolCall(request.retrieval.query, transport)
+        toolCall: pendingToolCall(request.retrieval.query, transport, request.retrieval.mode)
       };
     }
     // publicationMode 'canonical' is the persisted marker for requester-published output, from either
@@ -686,7 +688,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             if (route.provider.id !== expected.id || route.provider.version !== expected.version) return 'the search destination changed after Send';
             if (searchPermission && searchPermission.networkId !== networkId()) return 'the network changed after Send';
             return !authorizeTool || await authorizeTool(copy({ action: 'tool.execute', name: attempt.toolCall.name, args: { query }, threadId: thread.id,
-              attemptId: attempt.id, route: request.retrieval.route ?? 'default', origin, searchPermission: attempt.searchPermission ?? null })) === true;
+              attemptId: attempt.id, route: request.retrieval.route ?? 'default', origin, searchPermission: attempt.searchPermission ?? null,
+              ...(request.retrieval.mode ? { mode: request.retrieval.mode } : {}) })) === true;
           },
           // Provenance is durable before any source text can be disclosed; failure dispatches nothing.
           // The attempt id keys this answer's costs in provider usage logs; it is never part of the query.
@@ -881,19 +884,24 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     renameThread(threadId, title) { current(); assert(typeof title === 'string' && title.trim() && title.length <= limits.maxMessageCharacters, 'Invalid conversation title'); const thread = find(threadId); thread.title = title.trim(); return persist([thread]); },
     closeThread(threadId) { current(); const thread = find(threadId); thread.closed = true; if (selectedId === threadId) selectedId = null; return persist([thread]); },
     reopenThread(threadId) { current(); const thread = find(threadId); thread.closed = false; selectedId = threadId; return persist([thread]); },
-    /** `retrieval` opts this request into search-backed answering: `{ route?, query?, limits? }`, the query defaulting
+    supportsAutomaticSearch,
+    /** `retrieval` opts this request into search-backed answering: `{ route?, query?, limits?, mode? }`, the query defaulting
      * to the message. A search-answer route also needs `searchPermission` for this answer. */
     send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null } = {}) {
       current(); const thread = find(threadId);
       assert(!thread.closed && !runs.has(threadId), 'Open an idle conversation before sending');
       assert(runs.size < limits.maxConcurrentAttempts && thread.messages.length + 2 <= limits.maxMessagesPerThread, 'Conversation allowance reached');
       const route = retrieval === null ? null : routeFor(retrieval);
-      const { route: routeName = 'default', ...input } = retrieval ?? {};
-      const searched = route && { ...(routeName === 'default' ? {} : { route: routeName }), ...route.retriever.request(input, text(content)) };
+      const { route: routeName = 'default', mode, ...input } = retrieval ?? {};
+      assert(mode === undefined || mode === 'auto', 'Invalid search mode');
+      if (mode === 'auto') assert(supportsAutomaticSearch({ model: thread.model, permissions: thread.permissions, privacy: thread.privacy }),
+        'This execution route cannot offer model-driven search');
+      const searched = route && { ...(routeName === 'default' ? {} : { route: routeName }), ...(mode ? { mode } : {}),
+        ...route.retriever.request(input, text(content)) };
       const permission = searchGrant(thread, route, searched, searchPermission);
       const message = { id: id(), role: 'user', content: text(content), status: 'completed' };
       thread.messages.push(message);
-      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission);
+      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && mode !== 'auto');
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
         ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory); }
       catch (error) { thread.messages.pop(); throw error; }

@@ -39,7 +39,8 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
     let complete;
     const run = search => {
       const id = 'attempt-' + thread.attempts.length;
-      thread.attempts.push({ id, status: 'queued', request: { retrieval: { route: search.route, query: search.query } }, retrieval: { outcome: 'pending' } });
+      thread.attempts.push({ id, status: 'queued', request: { retrieval: { route: search.route, query: search.query } },
+        searchPermission: search, retrieval: { outcome: 'pending' } });
       thread.messages.push({ id: 'reply-' + id, role: 'assistant', attemptId: id, content: '' });
       state.runningIds = [thread.id]; notify();
       return new Promise(resolve => { complete = resolve; });
@@ -51,6 +52,7 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
     const session = {
       getState: () => state, subscribe(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); },
       preferredSearchRoute: () => 'contributor-search',
+      canOfferAutomaticSearch: () => true,
       searchPermissionRequest: async () => ({ route: 'contributor-search', recipients: ['fixture-peer'], wording: { id: 'fixture', version: '1', text: 'Fixture only' } }),
       send(id, content, attachments, { search }) { window.sent.push(search); thread.messages.push({ id: 'question', role: 'user', content }); return run(search); },
       searchRetryNeedsPermission: () => true,
@@ -59,11 +61,11 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
     };
     window.sent = []; window.finish = finish;
     window.progress = progress => { thread.attempts.at(-1).retrieval.progress = progress; notify(); };
-    const search = { available: () => true, state: () => ({ state: 'ready' }), subscribe(fn) { fn(); return () => {}; } };
+    const search = { available: () => true, state: () => ({ state: 'ready', provider: 'contributor-bing' }), subscribe(fn) { fn(); return () => {}; } };
     mountPoolday(document.querySelector('#fixture'), { host: { chat: session, search, close: async () => {} } });
   });
   await expect(page.locator(':is([data-search-permission], [data-remote-permission]):visible')).toHaveCount(0);
-  await page.locator('[data-search-toggle]').click();
+  await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('Find movie recommendations');
   await page.locator('[data-composer-send]').click();
   // The running answer's activity names the tool step; it leaves once the answer stops.
@@ -182,7 +184,7 @@ test('real Poolday chat session runs unified web_search exchange, distinguishes 
 
   // 1. Approved model web_search exchange: model Thinking during tool call -> observed Searching the web -> cited answer.
   await page.evaluate(() => { window.searchJourney.holdCall(); window.searchJourney.holdSearch(); });
-  await page.locator('[data-search-toggle]').click();
+  await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
   await page.locator('[data-composer-send]').click();
   const activeTrigger = page.locator('[data-message-role="assistant"] [data-execution-activity][data-active] [data-execution-trigger]').last();
@@ -200,7 +202,7 @@ test('real Poolday chat session runs unified web_search exchange, distinguishes 
 
   // 2. Model-proposed unapproved query is refused before searching.
   await page.evaluate(() => { window.searchJourney.log.length = 0; window.searchJourney.setMode('unapproved'); });
-  await page.locator('[data-search-toggle]').click();
+  await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
   await page.locator('[data-composer-send]').click();
   await expect(page.locator('[data-message-role="assistant"] [data-system-status]').last())

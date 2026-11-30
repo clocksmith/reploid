@@ -21,10 +21,10 @@ export const webSearchDisclosure = (state, search) => {
     const provider = search.state().provider;
     if (Object.hasOwn(contributors, provider)) {
       const browser = provider === 'contributor-google-browser' ? ' in a dedicated browser' : '';
-      return `A contributor searches ${contributors[provider]}${browser} and fetches public pages. Each answer names the contributor before sending your query.`;
+      return `A contributor searches ${contributors[provider]}${browser} and fetches public pages. If the model searches, the contributor receives the current message.`;
     }
-    return provider === 'brave' ? 'Use built-in web search. Each answer asks before sending your query to Brave.'
+    return provider === 'brave' ? 'If the model searches, Brave receives the current message.'
       : 'Built-in search recipient is not identified.';
   }
-  return `When enabled, each question goes to ${state.recipient} for search.`;
+  return `If the model searches, ${state.recipient} receives the current message.`;
 };

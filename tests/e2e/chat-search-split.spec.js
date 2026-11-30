@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 // One public question, existing contributors, no weight downloads or service changes.
-test('contributor search feeds a cited answer through the prepared 27B split', async ({ browser }, info) => {
+test('the prepared 27B split answers without an unsupported tool turn', async ({ browser }, info) => {
   const url = process.env.REPLOID_SEARCH_SPLIT_URL;
-  test.skip(!url, 'Set REPLOID_SEARCH_SPLIT_URL for prepared search and split contributors');
+  test.skip(!url, 'Set REPLOID_SEARCH_SPLIT_URL for prepared split contributors');
   test.setTimeout(240000);
   const model = JSON.parse(await readFile(resolveServedFile('config/chat-models.json'), 'utf8')).find(row => row.id === 'qwen-3-8-27b-text-q4k-ef16-af32');
   const context = await browser.newContext();
@@ -45,8 +45,7 @@ test('contributor search feeds a cited answer through the prepared 27B split', a
     }
     await expect(page.locator('[data-change-model]')).toBeEnabled({ timeout: 60000 });
     await page.locator('[data-change-model]').click();
-    await expect(page.locator('[data-search-toggle]')).toBeVisible({ timeout: 60000 });
-    await page.locator('[data-search-toggle]').click();
+    await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
     await page.locator('[data-composer-input]').fill(question);
     await expect(page.locator('[data-composer-send]')).toBeEnabled({ timeout: 60000 });
     sentAt = performance.now();
@@ -68,23 +67,13 @@ test('contributor search feeds a cited answer through the prepared 27B split', a
       return attempt?.status;
     }, { timeout: 150000, intervals: [250] }).toBe('completed');
     const attempt = final.attempts.at(-1);
-    expect(attempt.retrieval.outcome).toBe('retrieved');
-    expect(attempt.retrieval.sources.length).toBeGreaterThan(0);
-    expect(attempt.retrieval.provider.id).toContain('contributor');
-    const answer = final.messages.at(-1).content;
-    const citations = [...answer.matchAll(/\[(\d+)\]/g)].map(match => Number(match[1]));
-    expect(citations.length).toBeGreaterThan(0);
-    for (const number of citations) {
-      const source = attempt.retrieval.sources.find(row => row.number === number);
-      expect(source?.passage).toBeTruthy();
-      expect(source?.document?.sha256).toMatch(/^[a-f0-9]{64}$|^sha256:[a-f0-9]{64}$/);
-    }
+    expect(attempt).not.toHaveProperty('retrieval');
+    expect(final.messages.at(-1).content.trim()).not.toBe('');
     expect(attempt.execution.identity.route.planId).toBe(model.partitionPlanId);
     expect(new Set(attempt.execution.identity.route.stages.map(stage => stage.participantId)).size).toBe(2);
-    expect(permissions.some(row => row.kind === 'search')).toBe(true);
-    await expect(page.locator('.is-assistant [data-source-reference]').first()).toBeVisible();
+    expect(permissions.some(row => row.kind === 'search')).toBe(false);
     expect(weightRequests).toEqual([]);
-    await page.screenshot({ path: info.outputPath('cited-answer.png'), fullPage: true });
+    await page.screenshot({ path: info.outputPath('split-answer.png'), fullPage: true });
   } finally {
     await info.attach('search-split.json', { contentType: 'application/json', body: JSON.stringify({
       question, url, modelIdentity: model.identity, at: new Date().toISOString(), permissions, firstTextMs,

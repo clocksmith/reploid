@@ -125,24 +125,6 @@ describe('Conversation workspace', () => {
     localStorage.removeItem('reploid.auto-download.v1');
   });
 
-  it('keeps personal search in the composer and respects turning it off for a single answer', async () => {
-    session.setCachedModels([CANONICAL_CHAT_MODELS[1]]);
-    session.createThread({ sharingScope: 'local' });
-    const webState = { enabled: true, url: 'https://search.example.test/mcp', status: { message: '' } };
-    const webSearch = { enabled: () => true, state: () => webState, subscribe(fn) { fn(webState); return () => {}; } };
-    const send = vi.fn(async () => {});
-    open({ ...session, send }, { webSearch });
-    expect(composer().search).toEqual({ visible: true, pressed: true });
-    c().toggleSearch();
-    view.send('Without search');
-    await vi.waitFor(() => expect(send).toHaveBeenCalled());
-    expect(send.mock.calls[0]).toHaveLength(3);
-    await vi.waitFor(() => expect(composer().draft).toBe(''));
-    expect(composer().search.pressed).toBe(true);
-    view.send('With search');
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
-    expect(send.mock.calls[1][3]).toEqual({ retrieval: {} });
-  });
 
   it('keeps every configured model visible in the picker before discovery without offering an unavailable one', async () => {
     await session.close();

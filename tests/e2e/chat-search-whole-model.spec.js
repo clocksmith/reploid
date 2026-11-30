@@ -5,7 +5,7 @@ import { resolveServedFile } from '../../server/browser-roots.js';
 
 // One public query and one answer on an existing prepared whole-model provider.
 // No downloads, provider restarts or model-quality acceptance.
-test('movie search reaches a whole-model contributor without approval dialogs', async ({ browser, page }, info) => {
+test('model-selected movie search reaches a whole-model contributor without per-answer approval dialogs', async ({ browser, page }, info) => {
   const url = process.env.REPLOID_SEARCH_WHOLE_URL;
   test.skip(!url, 'Set REPLOID_SEARCH_WHOLE_URL for prepared search and whole-model contributors');
   test.setTimeout(240000);
@@ -25,8 +25,7 @@ test('movie search reaches a whole-model contributor without approval dialogs', 
     await choice.check();
     await expect(page.locator('[data-change-model]')).toBeEnabled({ timeout: 60000 });
     await page.locator('[data-change-model]').click();
-    await expect(page.locator('[data-search-toggle]')).toBeVisible({ timeout: 60000 });
-    await page.locator('[data-search-toggle]').click();
+    await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
     await expect(page.locator('[data-composer-send]')).toBeEnabled({ timeout: 90000 });
     await page.locator('[data-composer-input]').fill(receipt.question);
     start = performance.now();
@@ -44,6 +43,7 @@ test('movie search reaches a whole-model contributor without approval dialogs', 
     receipt.completeMs = performance.now() - start;
     const attempt = receipt.thread.attempts.at(-1);
     expect(attempt.execution).toMatchObject({ placement: 'peer-whole-request', modelIdentity: model.identity });
+    expect(attempt.toolCall).toMatchObject({ choice: 'auto', origin: 'model', status: 'completed' });
     expect(attempt.searchPermission.query).toBe(receipt.question);
     expect(attempt.searchPermission.recipients).toContain(attempt.authorization.recipientIdentity);
     expect(attempt.searchPermission.recipients).not.toContain(attempt.authorization.peerId);

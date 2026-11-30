@@ -40,7 +40,6 @@ export type ComposerView = {
   readonly attachmentHelp: boolean;
   readonly attachmentHelpText: string;
   readonly answerOnLabel: string;
-  readonly searchLabel: string;
   readonly placeholder: string;
   readonly send: { readonly visible: boolean; readonly disabled: boolean; readonly mode: SendMode };
   readonly route: AskRoute;
@@ -59,7 +58,6 @@ export type ComposerView = {
     readonly selectionId: string | null;
   };
   readonly privacy: { readonly label: string; readonly caption: string; readonly disabled: boolean };
-  readonly search: { readonly visible: boolean; readonly pressed: boolean };
   readonly status: { readonly text: string };
   readonly acquisition: { readonly text: string; readonly progress: { readonly value: number | null; readonly max: number | null } | null };
   readonly nextAction: NextAction | null;
@@ -244,7 +242,6 @@ export type ConversationCommands = {
   readonly attach: (files: ReadonlyArray<File>) => void;
   readonly showAttachmentHelp: () => void;
   readonly removeFile: (index: number) => void;
-  readonly toggleSearch: () => void;
   readonly send: () => void;
   readonly stop: () => void;
   readonly cancelQueuedSend: () => void;

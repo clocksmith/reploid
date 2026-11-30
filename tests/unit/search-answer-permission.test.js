@@ -304,18 +304,19 @@ describe('host session and conversation view', () => {
     await expect(unapproved.session.searchPermissionRequest({ model })).rejects.toThrow('Search is not available');
   });
 
-  it('Send and Retry run search without dialogs, bind fresh recipients, and exclude unrelated history', async () => {
+  it('Auto search is unavailable on split routes; an explicit caller can still request a search and Retry', async () => {
     const { session, partitions } = open();
     const generate = partitions.generate;
     let fail = true;
     partitions.generate = async (...args) => { if (fail) { fail = false; throw Error('Fixture generation failed; retry manually'); } return generate(...args); };
     const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave' }), subscribe: listener => { listener(); return () => {}; }, refresh() {} };
     const view = openConversation(session, { search }); cleanups.push(async () => view.dispose());
-    const submit = text => view.send(text);
+    const submit = async text => session.send(session.getState().selectedId, text, [],
+      { search: { ...await session.searchPermissionRequest({ model }), source: 'send' } });
     expect(view.snapshot().remotePermission).toBeNull();
     session.createThread({ model, privacy: openPolicy, executionLocation: 'network' });
-    expect(view.composer().search.visible).toBe(true);
-    view.controller.toggleSearch(); submit(QUESTION);
+    expect(session.canOfferAutomaticSearch({ model, content: QUESTION, route: SEARCH_ROUTE })).toBe(false);
+    await submit(QUESTION);
     await vi.waitFor(() => expect(session.getState().activeThread?.attempts.at(-1)?.status).toBe('failed'), { timeout: 10000 });
     const first = session.getState().activeThread.attempts[0];
     expect(first.searchPermission).toMatchObject({ source: 'send', query: QUESTION, recipients: STAGES });
@@ -328,12 +329,11 @@ describe('host session and conversation view', () => {
     expect(retried.searchPermission).toMatchObject({ source: 'send', query: QUESTION, recipients: STAGES });
     expect(retried.searchPermission.id).not.toBe(first.searchPermission.id);
     expect(session.getState().remotePermissions[0].wording.id).toBe('reploid.remote-contributor-setting');
-    expect(view.composer().search.pressed).toBe(false);
     // The answer's [1] marker links to its first retrieved source.
     await vi.waitFor(() => expect(view.snapshot().messages.at(-1).markdownTargets.map(([marker]) => marker)).toContain('1'));
     expect(view.snapshot().messages.at(-1).content).toContain('[1]');
     await session.send(session.getState().selectedId, 'Private notes', [{ name: 'private.txt', text: 'Private attachment contents' }]);
-    view.controller.toggleSearch(); submit('What year was the Eiffel Tower completed?');
+    await submit('What year was the Eiffel Tower completed?');
     await vi.waitFor(() => expect(session.getState().activeThread?.attempts.at(-1)?.searchPermission?.query).toBe('What year was the Eiffel Tower completed?'));
     await vi.waitFor(() => expect(session.getState().activeThread?.attempts.at(-1)?.status).toBe('completed'));
     expect(partitions.disclosed.at(-1)).toHaveLength(1);

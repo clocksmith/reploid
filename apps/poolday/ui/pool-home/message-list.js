@@ -21,9 +21,10 @@ function heldNote(attempt) {
 /** Why an attempt did not finish, as the transcript states it. */
 export function failureLabel(attempt) {
   // The paired host's ledger refused before any hold or disclosure (server/fleet/credits.js).
-  const short = /not enough service credits\. This answer can cost up to (\d+) and (\d+) can be spent now/.exec(attempt.error || '');
+  const error = attempt.error || '';
+  const short = error.match(/not enough service credits\. This answer can cost up to (\d+) and (\d+) can be spent now/);
   if (short) return `Not sent. Not enough service credits: this answer can cost up to ${short[1]} and your account can spend ${short[2]} now. Serving answers for others earns more.`;
-  const unfinished = /Service-credit admission limit reached: (\d+) unfinished answers/.exec(attempt.error || '');
+  const unfinished = error.match(/Service-credit admission limit reached: (\d+) unfinished answers/);
   if (unfinished) return `Not sent. ${unfinished[1]} answers on this account are still unfinished. Try again when one settles.`;
   const detail = attempt.status === 'failed'
     ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)

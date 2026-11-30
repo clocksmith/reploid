@@ -590,7 +590,7 @@ it('waits for a remembered public pick during the discovery wait: Finding comput
   expect([chip(g).selectionId, chip(g).availability]).toEqual([key(MEDIUM), 'ready']);
 });
 
-it('drops a held Send when the draft changes, the sheet opens, search changes or the thread changes', async () => {
+it('drops a held Send when the draft changes, the sheet opens or the thread changes', async () => {
   const held = () => { const f = fixture(); f.view.send('Held'); expect(f.view.composer().nextAction).toBe('cancel-queued'); return f; };
   const settle = async f => {
     f.publish({ ...observed, models: [served(SMALL), MEDIUM] });
@@ -603,8 +603,6 @@ it('drops a held Send when the draft changes, the sheet opens, search changes or
   f = held(); f.c.openSheet();
   expect(f.view.composer().nextAction).not.toBe('cancel-queued');
   f.c.closeSheet();
-  expect(await settle(f)).toBe(0);
-  f = held(); f.c.toggleSearch();
   expect(await settle(f)).toBe(0);
   f = held(); f.c.newThread();
   await new Promise(resolve => setTimeout(resolve, 0));

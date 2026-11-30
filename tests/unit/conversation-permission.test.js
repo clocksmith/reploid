@@ -23,7 +23,7 @@ describe('Conversation Send authorization', () => {
     expect(view.composer().send.visible).toBe(true);
     view.dispose();
   });
-  it('With web search on, Send opts the request into retrieval and shows that search is on', async () => {
+  it('With web search on, Send offers the search tool to the model', async () => {
     const model = { id: 'model', name: 'Model', availability: 'ready', localReady: true };
     const thread = { id: 'thread', model, messages: [], attempts: [], grants: [] };
     const state = { selectedId: thread.id, activeThread: thread, threads: [thread], models: [model], runningIds: [], network: {} };
@@ -31,10 +31,11 @@ describe('Conversation Send authorization', () => {
     const values = new Map();
     const webSearch = createWebSearch({ storage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } });
     webSearch.configure({ url: 'https://search.example/mcp' }); webSearch.setEnabled(true);
-    const view = openConversation({ getState: () => state, subscribe(fn) { fn(state); return () => {}; }, send }, { webSearch });
-    expect(view.composer().search).toEqual({ visible: true, pressed: true });
+    const view = openConversation({ getState: () => state, subscribe(fn) { fn(state); return () => {}; }, send,
+      preferredSearchRoute: () => 'device-search', canOfferAutomaticSearch: () => true,
+      searchPermissionRequest: async () => ({ route: 'device-search', searchServer: 'search.example' }) }, { webSearch });
     view.send('Hello');
-    await vi.waitFor(() => expect(send).toHaveBeenCalledWith('thread', 'Hello', [], { retrieval: {} }));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledWith('thread', 'Hello', [], { search: { mode: 'auto', query: 'Hello', route: 'device-search', searchServer: 'search.example', source: 'send' } }));
     view.dispose();
   });
 
@@ -50,12 +51,8 @@ describe('Conversation Send authorization', () => {
     const session = { getState: () => state, subscribe(fn) { fn(state); return () => {}; }, send, searchPermissionRequest,
       preferredSearchRoute: () => provider === 'brave' ? 'search' : 'contributor-search' };
     const view = openConversation(session, { search });
-    view.controller.toggleSearch();
-    expect(view.composer().search.pressed).toBe(true);
     provider = 'contributor-bing'; refresh();
-    expect(view.composer().search).toEqual({ visible: true, pressed: false });
     provider = 'unknown'; refresh();
-    expect(view.composer().search.visible).toBe(false);
     view.send('Keep my question here');
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('thread', 'Keep my question here', []));
     expect(searchPermissionRequest).not.toHaveBeenCalled();

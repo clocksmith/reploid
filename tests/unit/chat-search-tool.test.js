@@ -351,15 +351,14 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     return { session, log, disclosed };
   }
 
-  it('the Search toggle is a request for the same tool: model call, authorized query, search, sources back to that model, cited answer', async () => {
+  it('Send offers a model-selected search through the same tool: model call, authorized query, search, sources back to that model, cited answer', async () => {
     const f = open();
     const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave' }), subscribe: listener => { listener(); return () => {}; }, refresh() {} };
     const view = openConversation(f.session, { search }); cleanups.push(async () => view.dispose());
     const thread = f.session.createThread({ model, privacy: openPolicy, executionLocation: 'network' });
     await f.session.send(thread, 'Private notes', [{ name: 'private.txt', text: 'Private attachment contents' }]);
     f.log.length = 0; f.disclosed.length = 0;
-    expect(view.composer().search.visible).toBe(true);
-    view.controller.toggleSearch(); view.send(QUESTION);
+    view.send(QUESTION);
     await vi.waitFor(() => expect(f.session.getState().activeThread?.attempts.map(item => item.status)).toEqual(['completed', 'completed']), { timeout: 10000 });
     const attempt = f.session.getState().activeThread.attempts.at(-1);
     expect(f.log).toEqual(['model:call', `search:${QUESTION}`, 'model:answer']);
@@ -367,19 +366,16 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       searchPermission: { source: 'send', query: QUESTION, recipients: [PROVIDER] }, authorization: { kind: 'permission', recipients: [PROVIDER] },
       toolCall: { name: WEB_SEARCH_TOOL, origin: 'model', transport: 'text', query: QUESTION, status: 'completed' },
       retrieval: { outcome: 'retrieved', query: QUESTION } });
-    // Both model turns reached the one verified recipient, carried only this question, and the second carried the result.
+    // Both turns reached the verified answer computer. Only the current question reached search.
     const [call, answer] = f.disclosed;
-    expect(call.map(message => message.role)).toEqual(['system', 'user']);
-    expect(call[1]).toEqual({ role: 'user', content: QUESTION });
-    expect(answer.map(message => message.role)).toEqual(['user', 'assistant', 'user']);
-    expect(answer[1].content).toContain('<tool_call>');
-    expect(answer[2].content).toBe(`<tool_response>\n${renderSourceContext(attempt.retrieval.sources)}\n</tool_response>`);
-    expect(JSON.stringify(f.disclosed)).not.toContain('Private');
+    expect(call.at(-1)).toEqual({ role: 'user', content: QUESTION });
+    expect(call[0].content).not.toContain('Call web_search now');
+    expect(answer.at(-2).content).toContain('<tool_call>');
+    expect(answer.at(-1).content).toBe(`<tool_response>\n${renderSourceContext(attempt.retrieval.sources)}\n</tool_response>`);
     // The answer is the model's second turn, with its citation linked to the retrieved source.
     expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ content: ANSWER, status: 'completed' });
     await vi.waitFor(() => expect(view.snapshot().messages.at(-1).markdownTargets.map(([marker]) => marker)).toContain('1'));
     expect(attempt.retrieval.verification.summary).toMatchObject({ citedClaims: 1, supported: 1 });
-    expect(view.composer().search.pressed).toBe(false);
   }, 30000);
 
   it('refuses the call when the search route is withdrawn after Send, and Stop during the model call searches nothing', async () => {
@@ -408,6 +404,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     const noBackend = createChatSession({ storage: memory(), service: createChatTestService(), models: [model], retrieval: null });
     cleanups.push(() => noBackend.close());
     await expect(noBackend.searchPermissionRequest({ model })).rejects.toThrow('Search is not available');
+    expect(noBackend.canOfferAutomaticSearch({ model, content: QUESTION, route: SEARCH_ROUTE, privacy: openPolicy })).toBe(false);
 
     const modified = open({
       say: messages => messages[0].role === 'system' && messages[0].content.includes('<tools>')
@@ -415,8 +412,9 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
         : ANSWER
     });
     const thread = modified.session.createThread({ model, privacy: openPolicy });
+    expect(modified.session.canOfferAutomaticSearch({ model, content: QUESTION, route: SEARCH_ROUTE, privacy: createExecutionPolicy() })).toBe(false);
     const allowed = await modified.session.searchPermissionRequest({ model });
-    const refused = await modified.session.send(thread, QUESTION, [], { search: allowed });
+    const refused = await modified.session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } });
     expect(refused).toMatchObject({
       status: 'failed',
       error: 'Search was not authorized: the query differs from the one allowed for this answer. Nothing was sent to the search service.',

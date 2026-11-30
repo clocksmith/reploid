@@ -186,7 +186,7 @@ export function createConversationController(session, {
   };
   let contextPrompt = viewState.contextPrompt || null;
   let executionLocation = viewState.executionLocation || 'auto';
-  let errorText = '', answerSearch = null, retryPending = false, retryDeadline = null, dismissedExpiry = null;
+  let errorText = '', retryPending = false, retryDeadline = null, dismissedExpiry = null;
   /**
    * The held Send is the chat host's (host/send-intents.js, a reploid.send-intent/1 intent): it expires 30 s after
    * the press whatever discovery is doing, and the host checks its deadline, selection revision and pinned artifact
@@ -445,23 +445,15 @@ export function createConversationController(session, {
   const after = (pending, next) => pending?.then ? pending.then(next) : next();
   const observe = pending => pending?.catch?.(error);
   const searchRouteNow = () => session.preferredSearchRoute?.() ?? undefined;
-  const deviceSearchOn = () => session.preferredSearchRoute?.() === 'device-search';
-  // A draft's search choice is bound to its recipient; a new offer cannot inherit that choice.
   const searchDestination = () => {
-    const configured = webSearch?.state();
-    if (webSearch?.enabled() && configured?.url) return JSON.stringify(['personal', configured.url, configured.tool ?? '', configured.consentId ?? '', configured.credentialId ?? '', configured.enabledAt]);
-    const status = search?.state?.();
-    const route = searchRouteNow();
-    if (!(deviceSearchOn() || search?.available()) || !webSearchRecipient({ route, provider: status?.provider })) return null;
-    return JSON.stringify([route, status?.provider, status?.peer ?? null, configured?.recipient ?? null]);
-  };
-  const searchAvailable = () => !!searchDestination();
-  const searching = () => {
-    const destination = searchDestination();
-    if (!destination) return false;
-    if (answerSearch !== null) return answerSearch === destination;
-    const configured = webSearch?.state();
-    return configured?.enabled === true && (configured.url ? webSearch.enabled() : !!configured.builtInProvider && configured.builtInProvider === search?.state?.().provider);
+    const route = searchRouteNow(), configured = webSearch?.state(), status = search?.state?.();
+    if (!route) return null;
+    if (configured?.url) {
+      return route === 'device-search' && webSearch.enabled() ? JSON.stringify([route, configured.url, configured.tool, configured.consentId]) : null;
+    }
+    if (!search?.available() || !webSearchRecipient({ route, provider: status?.provider })) return null;
+    if (configured && (!configured.enabled || configured.builtInProvider !== status?.provider)) return null;
+    return JSON.stringify([route, status?.provider, status?.peer ?? null, configured?.consentId ?? null]);
   };
   const prepareSearch = async (model, sharingScope, route = searchRouteNow(), location = executionLocation, query = draftText) => {
     const request = await session.searchPermissionRequest({ model, sharingScope, executionLocation: location, ...(route ? { route } : {}) });
@@ -479,7 +471,7 @@ export function createConversationController(session, {
     const privacy = explicitPrivacy(state);
     return JSON.stringify([state.selectedId, waitsForAnyModel(state) ? 'automatic' : modelIdentity(model), effectiveLocation(state), privacy,
       state.remoteNetworkId, state.remoteAnswersEnabled, state.activeThread?.permissions, contextPrompt,
-      state.activeThread?.systemContext, searching(), composerRevision, draftText]);
+      state.activeThread?.systemContext, searchDestination(), composerRevision, draftText]);
   }
   /** Whether a Send pressed now may be held: a whole public model while computers are being found. */
   const canWaitForPublicModel = (state, model, location) => holdable(state, model, location)
@@ -490,7 +482,7 @@ export function createConversationController(session, {
     const pinned = state.activeThread?.model || (waitsForAnyModel(state) ? null : choice.model || viewState.draftModel);
     return !!model?.identity && (!pinned?.identity || modelIdentity(model) === modelIdentity(pinned)) && !model.partition && !model.fleet && location !== 'local'
       && (!state.activeThread || location === 'network') && allowsOpenPlaintext(privacy)
-      && !searching() && !attachmentReader.pending
+      && !attachmentReader.pending
       && !state.storageError && !state.activeThread?.closed && !state.comparisonPhase
       && !(state.runningIds || []).includes(state.selectedId) && !submitting();
   }
@@ -742,10 +734,12 @@ export function createConversationController(session, {
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = 'No eligible computer found for this model.';
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
-    if (!busy && searching() && !thread?.closed && !state.storageError) {
+    if (!busy && !files.length && searchDestination() && !thread?.closed && !state.storageError
+      && session.canOfferAutomaticSearch?.({ model: selectedModel, content: draftText.trim() || 'Search',
+        route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
       const personal = webSearch?.enabled() ? webSearch.state() : null;
       const recipient = webSearchRecipient({ personalRecipient: personal?.url ? personal.recipient : null, route: searchRouteNow(), provider: search?.state?.().provider });
-      statusText = [statusText, recipient ? `Web search sends your question to ${recipient}.` : 'Web search recipient is not confirmed.'].filter(Boolean).join(' ');
+      if (recipient) statusText = [statusText, `If the model searches, ${recipient} receives this message.`].filter(Boolean).join(' ');
     }
     const audienceFacts = { computation: privacy.computation,
       local: privacy.recipients.kind === 'none' && !usable || location === 'local' || execution.usable && execution.source === 'local' && !blocked,
@@ -810,9 +804,8 @@ export function createConversationController(session, {
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
     const { contextView, completedTurns } = projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel });
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
-    const searchVisible = searchAvailable();
     const composer = {
-      answerOnLabel: WEB_SETTINGS.answerChoice.label, searchLabel: WEB_SETTINGS.answerSearch.label,
+      answerOnLabel: WEB_SETTINGS.answerChoice.label,
       draft: draftText, files: files.map(file => ({ name: file.name, size: file.size ?? file.text?.length ?? 0 })), attachmentsPending: attachmentReader.pending,
       attachmentHelp: attachmentHelp || files.length > 0, attachmentHelpText: ATTACHMENT_HELP,
       placeholder: !activeModel || findingFirst || route.status !== 'ready' ? 'Message…' : computerName === 'Contributors' ? 'Message a contributor…'
@@ -835,7 +828,6 @@ export function createConversationController(session, {
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your devices" when it runs only there).
       privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }), disabled: privacyDisabled },
-      search: { visible: searchVisible, pressed: searching() },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },
       nextAction,
@@ -881,7 +873,7 @@ export function createConversationController(session, {
     const previewArgs = previewModel && !busy && !thread?.closed && (thread?.messages.length || draftText.trim() || files.length) ? {
       threadId: thread?.id ?? null, content: draftText.trim(), attachments: files.map(file => ({ name: file.name, text: file.text ?? '' })),
       model: previewModel, contextPrompt: contextPrompt || undefined, sharingScope: location === 'local' ? 'local' : 'mesh',
-      executionLocation: location, privacy, searched: searching() } : null;
+      executionLocation: location, privacy } : null;
     if (!busy) scheduleContextPreview(previewArgs && JSON.stringify([previewArgs.threadId, thread?.messages.length ?? 0, thread?.attempts.at(-1)?.status ?? null,
       previewModel.id, modelIdentity(previewModel), previewArgs.content, previewArgs.attachments.map(file => [file.name, file.text.length]),
       previewArgs.contextPrompt ?? null, location, previewArgs.searched, privacy, state.localModel?.phase ?? null, state.localModel?.modelIdentity ?? null]), previewArgs);
@@ -924,17 +916,21 @@ export function createConversationController(session, {
       if (refusal) { send = IDLE; notify(); return; }
     }
     const location = intent ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
-    const searched = searching(), searchTarget = searched ? searchDestination() : null;
-    if (searched && files.length) { error("Search-backed answers don't include files. Remove the files or turn off search for this answer."); return; }
+    const searchTarget = files.length ? null : searchDestination();
     send = SUBMITTING;
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
     const dispatch = async () => {
       try {
         const sharingScope = location === 'local' ? 'local' : 'mesh';
         const target = state.activeThread || { model, permissions: { sharingScope, executionLocation: location } };
-        const personalSearch = searched && webSearch?.enabled() && !!webSearch.state().url;
-        const allowed = searched && !personalSearch ? await prepareSearch(target.model, target.permissions?.sharingScope, searchRouteNow(), location, content) : null;
-        if (searched && (searchTarget !== searchDestination() || !searching() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
+        const searchRoute = searchRouteNow();
+        let allowed = null;
+        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content, route: searchRoute,
+          sharingScope: target.permissions?.sharingScope, executionLocation: location, privacy: reviewedPrivacy })) {
+          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, content); }
+          catch { /* Search is optional. A route that cannot be authorized is never offered. */ }
+        }
+        if (allowed && (searchTarget !== searchDestination() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
         const created = state.selectedId || session.createThread({ model, sharingScope, executionLocation: location, privacy: reviewedPrivacy, contextPrompt: contextPrompt || undefined });
         const threadId = typeof created?.then === 'function' ? await created : created;
         if (selectedId === threadId) {
@@ -946,7 +942,7 @@ export function createConversationController(session, {
           const current = latest.models?.find(item => modelKey(item) === modelKey(model));
           if (disposed || composerRevision !== revision || selectedId !== threadId
             || latest.remoteNetworkId !== state.remoteNetworkId || latest.remoteAnswersEnabled !== state.remoteAnswersEnabled
-            || latest.activeThread?.permissions?.executionLocation !== 'network' || searching()
+            || latest.activeThread?.permissions?.executionLocation !== 'network'
             || !allowsOpenPlaintext(latest.activeThread?.privacy)
             || modelIdentity(current) !== modelIdentity(model)
             || current?.networkAvailability !== 'ready' || !current.reachableProviderIds?.length) {
@@ -954,7 +950,7 @@ export function createConversationController(session, {
             return;
           }
         }
-        if (searched && (searchTarget !== searchDestination() || !searching() || state.remoteNetworkId !== sessionState.remoteNetworkId)) throw new Error('Search destination changed. Review it before sending.');
+        if (allowed && (searchTarget !== searchDestination() || state.remoteNetworkId !== sessionState.remoteNetworkId)) throw new Error('Search destination changed. Review it before sending.');
         const committed = sessionState.threads?.find(item => item.id === threadId);
         if (disposed || selectedId != null && selectedId !== threadId
           || location !== 'local' && (state.remoteNetworkId !== sessionState.remoteNetworkId || state.remoteAnswersEnabled !== sessionState.remoteAnswersEnabled)
@@ -962,9 +958,8 @@ export function createConversationController(session, {
           || committed?.privacy && JSON.stringify(committed.privacy) !== JSON.stringify(reviewedPrivacy)) {
           throw new Error('Answer destination changed. Review it before sending.');
         }
-        const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: allowed }] : personalSearch ? [{ retrieval: {} }]
+        const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: { ...allowed, mode: 'auto' } }]
           : state.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
-        answerSearch = null;
         completion.catch(() => {});
         if (completion.admitted) await completion.admitted;
         if (composerRevision === revision && selectedId === threadId) {
@@ -1191,7 +1186,6 @@ export function createConversationController(session, {
     },
     showAttachmentHelp() { if (!attachmentHelp) { attachmentHelp = true; notify(); } },
     removeFile(index) { files.splice(index, 1); composerRevision++; void act(async () => { await saveDraft(); notify(); }); },
-    toggleSearch() { dropHold(); answerSearch = searching() ? false : searchDestination(); notify(); },
     send() { submitDraft(); },
     stop() { void act(() => session.cancel(sessionState.selectedId)); },
     cancelQueuedSend() { dropHold(); notify(); },

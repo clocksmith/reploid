@@ -32,7 +32,7 @@ import { modelDownloadKey, modelKey } from './decisions/model-state.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
-import { WEB_SEARCH_TOOL } from '../../../shared/vendor/reploid/retrieval/search-tool.js';
+import { WEB_SEARCH_TOOL, webSearchQuery } from '../../../shared/vendor/reploid/retrieval/search-tool.js';
 
 /** The thread's requirements with the route its model and execution location stand for. */
 const withRoute = (requirements, request) => requirements.route === 'local' ? requirements
@@ -78,6 +78,7 @@ export const CONTRIBUTOR_SEARCH_ROUTE = 'contributor-search';
 const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, so no model is stored or run on this device.';
 
 export function createChatSession({
+  automaticSearchAllowed = () => true,
   zeroRequesterWeights = requesterWeights.zeroRequesterWeights === true,
   storage = globalThis.localStorage,
   eventTarget = globalThis.window,
@@ -370,8 +371,9 @@ export function createChatSession({
   /** This host's decision on one web_search call, made when the call arrives, not when the message was sent: the
    * search route must still be offered, and a search-answer call must still be covered by this answer's permission
    * on the current network and for the route's current service, server and contributor. */
-  function authorizeSearchCall({ name, route: routeName, searchPermission }) {
+  function authorizeSearchCall({ name, route: routeName, searchPermission, mode }) {
     if (closed || name !== WEB_SEARCH_TOOL) return false;
+    if (mode === 'auto' && !automaticSearchAllowed(routeName)) return false;
     if (!isSearchRoute(routeName)) return ((retrieval?.routes ? retrieval.routes[routeName] : retrieval)?.available?.() ?? true) === true;
     const route = searchRoute(routeName);
     return !!route && !!searchPermission && searchPermission.networkId === currentNetwork()
@@ -738,7 +740,8 @@ export function createChatSession({
         const route = search.route ?? SEARCH_ROUTE;
         const query = search.query ?? content;
         allowConfiguredRemote(threadId);
-        return workspace.send(threadId, content, { retrieval: { route, query },
+        assert(search.mode !== 'auto' || automaticSearchAllowed(route), 'Web search is off or its recipient changed');
+        return workspace.send(threadId, content, { retrieval: { route, query, ...(search.mode === 'auto' ? { mode: 'auto' } : {}) },
           searchPermission: searchGrant(threadId, query, search, route) });
       }
       allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);
@@ -795,6 +798,14 @@ export function createChatSession({
       'Search destination changed. Review it before sending.');
       return { route: name, networkId, searchProvider, searchServer, ...(searchPeer ? { searchPeer } : {}),
         wording: searchPermissionWording(searchProvider), recipients };
+    },
+    canOfferAutomaticSearch({ model, content, route, sharingScope, executionLocation, privacy }) {
+      // Every product search route can disclose a query or page selection to a named external service.
+      if (privacy && (privacy.placement === 'local-only' || privacy.recipients.kind !== 'open'
+        || privacy.computation !== 'plaintext' || !privacy.leakage.includes('plaintext'))) return false;
+      if (!model || !searchRoute(route) || !automaticSearchAllowed(route)
+        || !workspace.supportsAutomaticSearch({ model, permissions: { sharingScope, executionLocation }, privacy })) return false;
+      try { webSearchQuery({ query: content }); return true; } catch { return false; }
     },
     /** The search-answer route a new search-backed answer uses: the person's own search server when they set one up
      * in Settings and it is on, otherwise the server's Brave route; null when neither is offered. */

@@ -15,7 +15,6 @@ const baseCommands: ConversationCommands = {
   attach: noop,
   removeFile: noop,
   showAttachmentHelp: noop,
-  toggleSearch: noop,
   send: noop,
   stop: noop,
   openSheet: noop,
@@ -141,8 +140,7 @@ describe('Poolday design-system audit regressions', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it('renders Composer Search as an IconButton with tooltip and icon-button sizing', () => {
-    const toggleSearch = vi.fn();
+  it('keeps Search out of the composer', () => {
     const composer: ComposerView = {
       draft: '',
       placeholder: 'Ask anything',
@@ -154,8 +152,6 @@ describe('Poolday design-system audit regressions', () => {
       acquisition: { text: '', progress: null },
       nextAction: 'retry',
       nextLabels: { join: 'Join', reviewShared: 'Review', downloadLocal: 'Download', retry: 'Reconnect', retryPending: false },
-      search: { visible: true, pressed: true },
-      searchLabel: 'Search the web for this answer',
       answerOnLabel: 'Answer on',
       chip: { visible: false, label: '', source: '', name: '', availability: 'ready', caption: '', executionSource: 'network', activity: 'idle' },
       route: { status: 'ready' },
@@ -167,16 +163,11 @@ describe('Poolday design-system audit regressions', () => {
 
     render(
       <PooldayRoot>
-        <ComposerBar composer={composer} commands={{ ...baseCommands, toggleSearch }} focusSignal={0} answerOnFocus={0} />
+        <ComposerBar composer={composer} commands={baseCommands} focusSignal={0} answerOnFocus={0} />
       </PooldayRoot>,
     );
 
-    const searchBtn = screen.getByRole('button', { name: 'Search the web for this answer' });
-    expect(searchBtn.className).toContain('pool-icon');
-    expect(searchBtn.getAttribute('title')).toBe('Search the web for this answer');
-    expect(searchBtn.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(searchBtn);
-    expect(toggleSearch).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /search/i })).toBeNull();
     // Composer nextAction without status text is also visible in Notice.
     expect(screen.getByRole('button', { name: 'Reconnect' })).toBeTruthy();
   });

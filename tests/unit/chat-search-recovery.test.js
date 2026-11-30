@@ -630,7 +630,6 @@ describe('Poolday client binding: interrupted search recovery, Stop races, live 
     p.log.length = 0;
     p.wire.length = 0;
 
-    p.view.controller.toggleSearch();
     p.view.send(QUESTION);
     await vi.waitFor(() => expect(p.session.getState().activeThread?.attempts.at(-1)?.status).toBe('failed'), { timeout: 10000 });
     const failed = p.session.getState().activeThread.attempts.at(-1);

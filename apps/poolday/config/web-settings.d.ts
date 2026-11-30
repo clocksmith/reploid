@@ -32,7 +32,6 @@ export const WEB_SETTINGS: {
   readonly contextEnabled: Entry<boolean>;
   readonly contextWords: Entry<number> & { readonly options: readonly number[] };
   readonly webSearch: Stored<boolean>;
-  readonly answerSearch: Entry<boolean>;
   readonly searchServer: Stored<string>;
   readonly searchTool: Stored<string>;
   readonly spendingLimit: Stored<number | null>;

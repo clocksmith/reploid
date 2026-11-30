@@ -89,13 +89,9 @@ const choices = {
     location: details, owner: 'chat-context', scope: 'conversation', type: 'enum', options: context.wordLimits, defaultValue: context.defaultMaxWords
   },
   webSearch: {
-    label: 'Web search', help: 'Allow searches through the selected service. Changing the recipient requires a new choice.',
+    label: 'Web search', help: 'Let the model search through the selected service when it needs sources. Changing the recipient requires a new choice.',
     location: advanced, owner: 'web-search', scope: 'recipient', storageKey: searchKey,
     type: 'boolean', defaultValue: false, migration: 'Require a new choice when the saved recipient cannot be verified.'
-  },
-  answerSearch: {
-    label: 'Search this answer', help: 'Applies to the current message and uses its authorized search service.',
-    location: 'chat.composer', owner: 'conversation-controller', scope: 'answer', type: 'boolean', defaultValue: false
   },
   searchServer: {
     label: 'Search server URL', help: 'Use HTTPS, or HTTP for a local server.',

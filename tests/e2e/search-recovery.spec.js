@@ -11,10 +11,10 @@ const PARTIAL = 'It was completed ';
 const REST = 'in 1889 [1].';
 const PASSAGE = 'The Eiffel Tower in Paris was completed in 1889.';
 
-async function mount(page) {
+async function mount(page, { direct = false } = {}) {
   await page.goto('/');
   await page.locator('[data-chat-workspace]').waitFor();
-  await page.evaluate(async ({ PEER_A, PASSAGE }) => {
+  await page.evaluate(async ({ PEER_A, PASSAGE, direct }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, SEARCH_ROUTE } = await import('/host/chat-session.js');
     const { mountPoolday } = await import('/ui/react/app.js');
@@ -50,6 +50,10 @@ async function mount(page) {
         // What each model received, recorded after approval: the payload a real recipient would be sent.
         wire.push({ recipient: current.identity, connection: current.connection, kind, model: model.identity, pinned: controls.requiredRecipient ?? null, messages: structuredClone(messages) });
         const done = content => ({ model: model.id, modelIdentity: model.identity, provider: 'doppler', peerId: current.connection, adapterIdentities: [], content });
+        if (kind === 'call' && direct) {
+          controls.onPartial('I can answer without a search.');
+          return done('I can answer without a search.');
+        }
         if (kind === 'call') {
           const call = `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(messages.at(-1).content)}}}\n</tool_call>`;
           controls.onPartial(call);
@@ -74,7 +78,7 @@ async function mount(page) {
     mountPoolday(root, { host: { chat: session, search, async close() { await session.close(); } },
       viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
     window.journey = { session, searches, wire, jobs, computers };
-  }, { PEER_A, PASSAGE });
+  }, { PEER_A, PASSAGE, direct });
 }
 
 const journey = (page, read) => page.evaluate(read);
@@ -87,7 +91,7 @@ const payloads = page => journey(page, () => window.journey.wire.map(entry => ({
 
 /** Send a search-backed question, show part of the answer from the original computer, then drop its connection. */
 async function dropAfterPartial(page) {
-  await page.locator('[data-search-toggle]').click();
+  await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill(QUESTION);
   await page.locator('[data-composer-send]').click();
   await expect.poll(() => answerJobs(page)).toBe(1);
@@ -157,4 +161,18 @@ test('Retry fails closed with nothing sent when the original computer cannot ans
   expect((await payloads(page)).slice(before)).toEqual([]);
   expect(await journey(page, () => window.journey.searches)).toEqual([QUESTION]);
   expect((await attempts(page)).filter(state => state.status === 'completed')).toEqual([]);
+});
+
+test('A model can answer directly without sending a search or requiring a composer control', async ({ page }) => {
+  await mount(page, { direct: true });
+  await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
+  await page.locator('[data-composer-input]').fill('What is two plus two?');
+  await page.locator('[data-composer-send]').click();
+  await expect.poll(async () => (await attempts(page)).at(-1).status).toBe('completed');
+  await expect(page.locator('[data-message-role="assistant"]')).toContainText('I can answer without a search.');
+  expect(await journey(page, () => window.journey.searches)).toEqual([]);
+  const sent = await payloads(page);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].passages).toBe(false);
+  expect(await journey(page, () => window.journey.wire[0].messages[0].content)).toContain('web_search');
 });

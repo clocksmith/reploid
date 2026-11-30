@@ -65,7 +65,7 @@ export interface ChatRequest {
   permissions: Record<string, unknown>;
   members: string[];
   /** The requester's opt-in to retrieval for this request. Executors never receive it; they receive the sources in messages. */
-  retrieval?: RetrievalRequest & { route?: string };
+  retrieval?: RetrievalRequest & { route?: string; mode?: 'auto' };
   /** Present only on a route whose host declared a tool-call transport (`toolCalling`): the tools offered on this model
    * turn and the choice asked of the model. Messages may then carry assistant `toolCalls` and `tool` results. */
   tools?: import('../agent/engine-contracts.js').ToolSchema[];
@@ -75,7 +75,7 @@ export interface ChatRequest {
  * stood as the call (the route carries no tool turn, or the model's turn carried no usable call). `proposedQuery` is
  * recorded when a model proposes a query differing from the pinned one (which authorization refuses). */
 export interface ChatToolCall {
-  schema: 'reploid.chat-tool-call/v1'; name: string; choice: 'required'; origin: 'model' | 'request'; transport: string | null;
+  schema: 'reploid.chat-tool-call/v1'; name: string; choice: 'required' | 'auto'; origin: 'model' | 'request'; transport: string | null;
   proposedQuery: string | null; query: string; status: 'pending' | 'completed' | 'denied' | 'failed' | 'cancelled' | 'interrupted';
   /** Execution engine event types in order: bounded operational history, not verified evidence. */
   events: string[]; execution?: { placement: string | null; peerId: string | null };
@@ -170,7 +170,7 @@ export interface ChatSendOptions {
   authorizeDisclosure?: ((input: { request: Omit<ChatRequest, 'retrieval'> & ChatEnvelope & { retrieval?: RetrievalRecord };
     preview: ChatApproval }) => boolean) | null;
   /** Opts this request into retrieval-backed answering; requires the workspace `retrieval` ports. `route` names one of `retrieval.routes`. */
-  retrieval?: (RetrievalRequestInput & { route?: string }) | null;
+  retrieval?: (RetrievalRequestInput & { route?: string; mode?: 'auto' }) | null;
   /** Required by a search-answer route, for this answer only; refused anywhere else. */
   searchPermission?: SearchPermission | null;
 }
@@ -196,13 +196,14 @@ export interface ChatWorkspaceOptions {
   toolCalling?: ((request: ChatRequest) => string | null) | null;
   /** The host's own decision on each tool call, made when the call arrives. Only exactly `true` allows it. */
   authorizeTool?: ((call: { action: 'tool.execute'; name: string; args: Record<string, unknown>; threadId: string; attemptId: string;
-    route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null }) => boolean | Promise<boolean>) | null;
+    route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null; mode?: 'auto' }) => boolean | Promise<boolean>) | null;
   store: { load(): unknown; save(state: unknown): void };
   execute(request: ChatRequest & ChatEnvelope & { meshId: string; participantId: string }, controls: ChatControls): Promise<ChatResult>;
   policy?: ChatPolicy; now?: () => number; id?: () => string;
 }
 export interface ChatAttemptCompletion extends Promise<ChatAttempt> { readonly admitted?:Promise<void>; }
 export interface ChatWorkspace {
+  supportsAutomaticSearch(request: Pick<ChatRequest, 'model' | 'permissions' | 'privacy'>): boolean;
  authorizePublication(scope:{conversationId:string;writerEpoch:string;action:string;attempt: {attemptId:string;requesterId:string;
   schema?:string;threadId?:string;route?:PartitionRoute;stages?:readonly {participantId:string}[]} | null}):boolean;
   getState(): ChatState;
