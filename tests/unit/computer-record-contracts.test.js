@@ -152,4 +152,26 @@ describe('computer, offer and operation-role records across surfaces', () => {
       }, surfaceName).toEqual(row.current);
     }
   });
+
+  it('shows local tokens, verified shard pieces and ready adapters in the roster row', () => {
+    const identity = 'sha256:' + 'a'.repeat(64);
+    const state = {
+      models: [{ id: 'inkling', name: 'Inkling 2 Mini', availableAdapters: [{ identity, name: 'Grounded Writer' }] }],
+      computerUsage: { supplied: { available: true, requests: 2, outputTokens: 45 },
+        consumed: { available: true, requests: 3, outputTokens: 90 } },
+      network: { contribution: { modelId: 'inkling', phase: 'ready', ready: true },
+        files: { inventory: { sharing: true, files: [{ role: 'model-weights', offered: true }, { role: 'adapter', offered: false }] } },
+        weightSupply: { pieces: [{ state: 'queued' }, { state: 'verified' }], servedTransfers: 4 },
+        localOffers: [{ kind: 'inference', readiness: 'ready', adapterIdentities: [identity] }] }
+    };
+    const { localPeer, peers } = projectComputers(state);
+    expect(peers).toEqual([]);
+    expect(localPeer).toMatchObject({ id: 'this-computer', name: 'This computer', model: 'Inkling 2 Mini' });
+    expect(Object.fromEntries(localPeer.usage)).toMatchObject({
+      'Output tokens served': '45', 'Output tokens received': '90',
+      'Model weight files offered': '1', 'Verified shard pieces stored': '1',
+      'Shard piece transfers served': '4', 'Adapter files offered': '0',
+      'Adapters ready for inference': 'Grounded Writer'
+    });
+  });
 });

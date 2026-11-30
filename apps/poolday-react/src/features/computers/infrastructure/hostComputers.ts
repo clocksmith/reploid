@@ -241,9 +241,12 @@ export function createComputersServices(product: { readonly host: object; readon
   };
 
   const attach = () => {
+    let frame: number | null = null;
     const offSession = session.subscribe((state) => {
       rereadFleet(state);
-      changed();
+      if (frame !== null) return;
+      if (typeof window.requestAnimationFrame !== 'function') { changed(); return; }
+      frame = window.requestAnimationFrame(() => { frame = null; changed(); });
     });
     const offPreferences = preferences?.subscribe(changed) ?? (() => undefined);
     window.addEventListener('reploid:relay-state', changed);
@@ -252,6 +255,7 @@ export function createComputersServices(product: { readonly host: object; readon
       if (!document.hidden) void session.fleetAccount?.reread().catch(() => undefined);
     }, 5000);
     return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
       offSession();
       offPreferences();
       window.removeEventListener('reploid:relay-state', changed);

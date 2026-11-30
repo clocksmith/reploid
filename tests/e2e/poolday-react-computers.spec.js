@@ -42,6 +42,13 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.getByRole('switch', { name: 'Public network' })).toBeVisible();
     await expect(panel.locator('[data-peer-readiness]')).toHaveText('0 computers ready');
     await expect(panel.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
+    const self = panel.locator('[data-insp-device-list] [data-local-roster-computer]');
+    await expect(self.locator('[data-computer-name]')).toHaveText('This computer');
+    await self.locator('[data-computer-details] > summary').click();
+    await expect(self).toContainText('Output tokens served');
+    await expect(self).toContainText('Output tokens received');
+    await expect(self).toContainText('Verified shard pieces stored');
+    await expect(self).toContainText('Adapters ready for inference');
 
     // This computer: the contribution switches and the models this device could share.
     await panel.locator('[data-production-device] > summary').click();

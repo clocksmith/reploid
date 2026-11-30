@@ -64,15 +64,16 @@ function LocalPreferences({ peer, services, onError }: { readonly peer: PeerView
 }
 
 /** One computer on the network: its status, model and reported GPU, then its connection and contribution facts. */
-function PeerRow({ peer, model, preferences, services, onError }: {
+function PeerRow({ peer, model, preferences, services, onError, local = false }: {
   readonly peer: PeerView;
   readonly model: { readonly label: string; readonly value: string };
   readonly preferences: boolean;
   readonly services: ComputersServices;
   readonly onError: (message: string) => void;
+  readonly local?: boolean;
 }) {
   return (
-    <Stack gap="xs" data={{ 'data-computer-id': peer.id, 'data-computer-connections': peer.members.map((member) => member.id).join(' '), 'data-peer-phase': peer.phase, 'data-computer-state': peer.state, 'data-blocked': String(peer.blocked), 'data-quiet': String(peer.quiet), 'data-computer-reachable': String(peer.reachable), 'data-computer-eligibility': peer.eligibility }}>
+    <Stack gap="xs" data={{ 'data-computer-id': peer.id, 'data-local-roster-computer': local, 'data-computer-connections': peer.members.map((member) => member.id).join(' '), 'data-peer-phase': peer.phase, 'data-computer-state': peer.state, 'data-blocked': String(peer.blocked), 'data-quiet': String(peer.quiet), 'data-computer-reachable': String(peer.reachable), 'data-computer-eligibility': peer.eligibility }}>
       <Row justify="between">
         <Text variant="small" data={{ 'data-computer-name': true }}>
           {peer.name}
@@ -101,6 +102,18 @@ function PeerRow({ peer, model, preferences, services, onError }: {
   );
 }
 
+const rosterId = (peer: PeerView) => peer.rosterId ?? peer.id;
+
+/** Keep previously discovered computers in place as their activity or primary connection changes. */
+function useRosterOrder(peers: ComputersView['peers']) {
+  const order = useRef(new Map<string, number>());
+  const position = useRef(0);
+  const present = new Set(peers.map(rosterId));
+  for (const id of order.current.keys()) if (!present.has(id)) order.current.delete(id);
+  for (const id of present) if (!order.current.has(id)) order.current.set(id, position.current++);
+  return [...peers].sort((a, b) => (order.current.get(rosterId(a)) ?? 0) - (order.current.get(rosterId(b)) ?? 0));
+}
+
 /** Public network: the discovery connection, the computers it found and how many can answer now. */
 export function PublicNetwork({ view, services, onClearFilter, onError }: {
   readonly view: ComputersView;
@@ -112,14 +125,16 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
   // A computer whose status is pending keeps showing the model it last reported.
   const lastModels = useRef(new Map<string, string>());
   const modelOf = (peer: PeerView) => {
+    const id = rosterId(peer);
     if (peer.model !== PENDING_MODEL) {
-      lastModels.current.set(peer.id, peer.model);
+      lastModels.current.set(id, peer.model);
       return { label: t.network.model, value: peer.model };
     }
-    const last = lastModels.current.get(peer.id);
+    const last = lastModels.current.get(id);
     return last ? { label: t.network.lastModel, value: last } : { label: t.network.model, value: peer.model };
   };
-  const visible = view.peers.filter((peer) => showQuiet || !peer.quiet);
+  const visible = useRosterOrder(view.peers).filter((peer) => showQuiet || !peer.quiet);
+  const local = view.localPeer;
   return (
     <Section title={t.network.title}>
       <List>
@@ -143,13 +158,14 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
           {view.readiness}
         </Text>
         <Stack gap="md" data={{ 'data-insp-device-list': true }}>
+          {local && <PeerRow local peer={local} model={modelOf(local)} preferences={false} services={services} onError={onError} />}
           {view.empty ? (
             <Text variant="small" muted>
               {view.empty}
             </Text>
           ) : (
             visible.map((peer) => (
-              <PeerRow key={peer.id} peer={peer} model={modelOf(peer)} preferences={view.diagnostic.available} services={services} onError={onError} />
+              <PeerRow key={rosterId(peer)} peer={peer} model={modelOf(peer)} preferences={view.diagnostic.available} services={services} onError={onError} />
             ))
           )}
         </Stack>

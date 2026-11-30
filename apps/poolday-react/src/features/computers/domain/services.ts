@@ -49,6 +49,7 @@ export type PrivateComputersView =
 
 export type PeerView = {
   readonly id: string;
+  readonly rosterId?: string;
   readonly name: string;
   readonly status: string;
   readonly tone: Tone;
@@ -184,6 +185,7 @@ export type ComputersView = {
   readonly filterLabel: string;
   readonly readiness: string;
   readonly peers: ReadonlyArray<PeerView>;
+  readonly localPeer?: PeerView;
   readonly empty: string;
   readonly quiet: { readonly show: string; readonly hide: string } | null;
   /** The pane's network line: a discovery or action error, the relay notice, or empty. */

@@ -13,7 +13,7 @@ import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
-import { hasBrowserModelOrigin, modelVariantLabel } from '../../ui/components/model-select.js';
+import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
 import { modelKey } from './model-state.js';
@@ -190,7 +190,7 @@ function computerKeys(state) {
   return keys;
 }
 
-const SERVING = ['ready', 'executing', 'loading', 'preparing'];
+const SERVING = ['ready', 'executing', 'busy', 'loading', 'preparing'];
 
 // A roster connection's inference offer (reploid.offer/1), from the phase network-controls.js merges from its
 // advertisement and any split-model stage it reports. A connection that has advertised nothing offers nothing.
@@ -256,7 +256,7 @@ function peerRows(state, filter, names, selected) {
     if (!byLabel.has(label)) byLabel.set(label, []);
     byLabel.get(label).push(own.id);
   }
-  const views = computers.map(({ members, primary: peer, own, choices, record, offers, inference }) => {
+  const views = computers.map(({ key, members, primary: peer, own, choices, record, offers, inference }) => {
     const label = computerLabel(state, own.id), same = byLabel.get(label);
     let suffix = 6;
     while (suffix < own.id.length && same.some(id => id !== own.id && id.slice(-suffix) === own.id.slice(-suffix))) suffix++;
@@ -268,6 +268,7 @@ function peerRows(state, filter, names, selected) {
     const blocked = members.some(member => member.blocked === true);
     return {
       id: peer.id,
+      rosterId: key,
       reachable: chosen.reachable,
       eligibility: chosen.eligibility,
       selection: chosen.facts,
@@ -311,8 +312,50 @@ function peerRows(state, filter, names, selected) {
         ['Attempt ID', peer.attemptId || 'Not reported'], ['Model ID', peer.modelIdentity || 'Not reported']]
     };
   });
-  // Serving computers first; order within each group follows discovery.
+  // Serving computers lead on first display. The mounted roster keeps those positions on later updates.
   return [...views.filter(row => !row.quiet), ...views.filter(row => row.quiet)];
+}
+
+function localRosterUsage(state, device) {
+  const network = state.network || {};
+  const usage = state.computerUsage;
+  const supply = network.weightSupply;
+  const inventory = network.files?.inventory || supply?.inventory;
+  const offered = (inventory?.files || []).filter(file => inventory.sharing && file.offered);
+  const readyAdapters = new Set(network.localOffers?.filter(offer => offer.kind === 'inference' && offer.readiness === 'ready')
+    .flatMap(offer => offer.adapterIdentities || []) || []);
+  const names = new Map((state.models || []).flatMap(model => [...(model.availableAdapters || []), ...(model.adapters || [])])
+    .map(adapter => [adapter.identity, adapter.name || adapter.id]));
+  return [
+    ['Output tokens served', device.supplied],
+    ['Output tokens received', device.consumed],
+    ['Requests served', usage?.supplied?.available ? count(usage.supplied.requests) : 'Not recorded'],
+    ['Requests made', usage?.consumed?.available ? count(usage.consumed.requests) : 'Not recorded'],
+    ['Model weight files offered', inventory ? count(offered.filter(file => file.role === 'model-weights').length) : 'Not reported'],
+    ['Verified shard pieces stored', supply ? count((supply.pieces || []).filter(piece => piece.state === 'verified').length) : 'Not reported'],
+    ['Shard piece transfers served', supply ? count(supply.servedTransfers) : 'Not reported'],
+    ['Adapter files offered', inventory ? count(offered.filter(file => file.role === 'adapter').length) : 'Not reported'],
+    ['Adapters ready for inference', readyAdapters.size ? [...readyAdapters].map(identity => names.get(identity) || identity).join(', ') : 'None']
+  ];
+}
+
+function localRosterRow(state, network, device) {
+  const contribution = network.contribution || {};
+  const modelId = contribution.modelId || contribution.descriptor?.modelId;
+  const model = (state.models || []).find(row => row.id === modelId);
+  const connected = network.consumer?.peerId || network.supplier?.peerId;
+  return {
+    id: 'this-computer', name: 'This computer', status: device.summary.replace(/^· /, ''),
+    phase: contribution.phase || 'idle', state: contribution.phase || 'idle',
+    tone: contribution.ready ? 'ready' : contribution.phase === 'loading' ? 'pending' : 'unavailable',
+    model: model?.name || modelId || 'None sharing',
+    hardware: hardwareText(contribution.hardware || state.localModel?.hardware), detail: '', progress: null,
+    quiet: false, blocked: false, reachable: !!connected, eligibility: '', selection: [],
+    offers: device.offers, identity: '', members: [], localName: '', blockNote: '',
+    connection: [['Connection', connected ? 'Connected' : 'Not connected'], ['Usage window', device.usageScope]],
+    usage: localRosterUsage(state, device),
+    ids: [['Connection ID', connected || 'Not connected'], ['Model ID', model?.identity || contribution.modelIdentity || 'Not reported']]
+  };
 }
 
 /** "This computer": what it shares, what it recorded and how far its preparation got (network-controls.js). */
@@ -389,7 +432,7 @@ export const shareableModels = state => (state.models || []).filter(model => !mo
 function productionView(state) {
   const last = projectProduction(state);
   const preparing = ['loading', 'connecting'].includes(last.phase);
-  const models = shareableModels(state);
+  const models = modelFamilies(modelVariants(shareableModels(state))).map(family => family.base.model);
   const observed = state.discoveryPhase === 'observed', suggestion = suggestedModelId(models, { observed });
   const issue = state.localDownloadIssue || '';
   const rows = models.map(model => {
@@ -469,12 +512,14 @@ export function projectComputers(state, { filter = null, names, selected = null 
   const peers = peerRows(state, filter ? { model: filter.model ?? null, providers } : null, names, selected);
   const phase = state => peers.filter(peer => peer.phase === state).length;
   const quiet = peers.filter(peer => peer.quiet).length;
+  const device = deviceView(state, network);
   return {
     connection: connectionView(network, allPeers),
     filterLabel: filter ? 'Computers for ' + (filter.model ? modelVariantLabel(filter.model) : filter.label) : '',
     readiness: [`${plural(phase('ready') + phase('executing'), 'computer')} ready`, phase('executing') ? `${phase('executing')} working` : '',
       phase('failed') ? `${phase('failed')} unavailable` : ''].filter(Boolean).join(' · '),
     peers,
+    localPeer: localRosterRow(state, network, device),
     empty: peers.length ? '' : filter ? 'No computer offers this model right now. Show all computers to choose another.'
       : 'No computers are connected yet. They appear here as they join.',
     quiet: quiet ? { show: `Show ${plural(quiet, 'other')} (connecting or idle)`, hide: `Hide ${plural(quiet, 'other')}` } : null,
@@ -482,7 +527,7 @@ export function projectComputers(state, { filter = null, names, selected = null 
     privateComputers: projectPrivateComputers(state.privateComputers),
     ownerPairing: state.ownerPairing ? { status: ownerPairingStatus(state.ownerPairing), paired: !!state.ownerPairing.paired, busy: state.ownerPairing.status === 'pairing',
       error: state.ownerPairing.error || '' } : null,
-    device: deviceView(state, network),
+    device,
     production: productionView(state)
   };
 }

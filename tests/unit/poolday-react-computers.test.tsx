@@ -1,6 +1,6 @@
 // The React Computers pane on a fixture host: what it states comes from the host's decisions, and each
 // control calls the host command the vanilla pane called. No real network, pairing or model execution.
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
@@ -152,10 +152,26 @@ describe('Computers pane', () => {
     await userEvent.click(toggle);
     expect(fixture.chat.connect).toHaveBeenCalledOnce();
     act(() => fixture.set({ network: { consumer: { connectionState: 'connected', peers: [peer('peer-a', 'ready')] } } }));
+    expect(await screen.findByText('1 computer ready')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Public network' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByText('1 computer ready')).toBeTruthy();
     await userEvent.click(screen.getByRole('switch', { name: 'Public network' }));
     expect(fixture.chat.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the same rows and open details as discovery reorders peers', async () => {
+    const network = (peers: ReturnType<typeof peer>[]) => ({ consumer: { connectionState: 'connected', peers } });
+    const fixture = fixtureHost({ network: network([peer('peer-a', 'ready'), peer('peer-b', 'ready')]) });
+    mount(fixture.host);
+    const rows = () => [...document.querySelectorAll('[data-insp-device-list] [data-computer-id]')];
+    const initial = rows();
+    expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['this-computer', 'peer-a', 'peer-b']);
+    const details = initial[1]?.querySelector<HTMLDetailsElement>('[data-computer-details]');
+    if (!details) throw new Error('Peer details are missing');
+    details.open = true;
+    act(() => fixture.set({ network: network([peer('peer-b', 'ready'), peer('peer-a', 'executing')]) }));
+    await waitFor(() => expect(initial[1]?.getAttribute('data-peer-phase')).toBe('executing'));
+    expect(rows()).toEqual(initial);
+    expect(details.open).toBe(true);
   });
 
   it('turns compute contribution and peer introductions on through the host', async () => {
@@ -178,7 +194,7 @@ describe('Computers pane', () => {
     // Settings writes the same swarm state; this switch reads it back, so the two never disagree.
     act(() => fixture.set({ network: { consumer: { connectionState: 'connected', peers: [] }, localOffers: localOffers({ compute: true, files: true, filesReadiness: 'ready' }),
       files: { enabled: true, sharing: true } } }));
-    expect(screen.getByRole('switch', { name: 'Share model files' }).getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Share model files' }).getAttribute('aria-checked')).toBe('true'));
     await userEvent.click(screen.getByRole('button', { name: 'Pause all' }));
     expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(false);
     expect(fixture.chat.setCachedFileContribution).toHaveBeenCalledWith(false);
@@ -204,7 +220,8 @@ describe('Computers pane', () => {
     mount(fixture.host, { providerIds: ['peer-b'], label: 'Qwen 3.5 0.8B' });
     expect(screen.getByText('Computers for Qwen 3.5 0.8B')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show all computers' })).toBeTruthy();
-    expect(document.querySelectorAll('[data-computer-id]').length).toBe(1);
+    expect([...document.querySelectorAll('[data-computer-id]')].map(row => row.getAttribute('data-computer-id')))
+      .toEqual(['this-computer', 'peer-b']);
   });
 });
 
