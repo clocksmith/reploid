@@ -179,3 +179,35 @@ export function RemotePermissionDialog({ permission, commands, presentation = 'm
     </ApprovalDialog>
   );
 }
+
+/** Reviewed carry-forward: choose earlier messages to copy into a new thread's draft. Nothing is sent from here. */
+export function CarryForwardDialog({ carry, commands, presentation = 'modal' }: { readonly carry: ConversationSnapshot['carryForward']; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
+  return (
+    <ApprovalDialog
+      title={t.context.title}
+      open={carry.open}
+      onCancel={commands.closeCarryForward}
+      closeLabel={t.close}
+      cancelLabel={t.cancel}
+      confirmLabel={t.context.apply}
+      onConfirm={carry.open && carry.canApply ? commands.applyCarryForward : undefined}
+      presentation={presentation}
+      cancelData={{ 'data-carry-cancel': true }}
+      confirmData={{ 'data-carry-apply': true }}
+      data={{ 'data-carry-dialog': true }}
+    >
+      <Stack gap="md">
+        <Text variant="small" data={{ 'data-carry-note': true }}>{t.context.note}</Text>
+        {carry.open && (
+          <MultiChoice
+            label={t.context.choose}
+            values={carry.items.filter((item) => item.checked).map((item) => item.id)}
+            onChange={(ids) => commands.setCarrySelection(ids)}
+            options={carry.items.map((item) => ({ value: item.id, title: item.role, status: item.text, inputData: { 'data-carry-item': item.id } }))}
+            data={{ 'data-carry-items': true }}
+          />
+        )}
+      </Stack>
+    </ApprovalDialog>
+  );
+}

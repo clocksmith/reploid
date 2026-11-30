@@ -143,6 +143,21 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
       combined.throwIfAborted();
       return { ...result, modelIdentity: identity.modelIdentity };
     },
+    /**
+     * The prompt check `generate` applies, without generating or touching the device queue: the chat-template token
+     * count of `messages` and this session's sequence limit, plus the model's own default output budget. Null when
+     * the session cannot tokenize locally; the request's provider still makes the final check.
+     */
+    async measurePrompt(messages, { settings } = {}) {
+      const advanced = !session || !healthy || session.supports?.('advanced') === false ? null : session.advanced;
+      if (typeof advanced?.getGenerationGeometry !== 'function' || typeof advanced?.tokenizePrompt !== 'function') return null;
+      const maxSeqLen = advanced.getGenerationGeometry()?.maxSeqLen;
+      if (!Number.isSafeInteger(maxSeqLen) || maxSeqLen <= 0) return null;
+      const tooling = await toolCalls.prepare(structuredClone(messages), settings, { endTokenIds: () => sessionEndTokenIds(session) });
+      const useChatTemplate = { ...generation, ...tooling.generation }.useChatTemplate !== false;
+      return { promptTokens: advanced.tokenizePrompt(tooling.messages, { useChatTemplate }).length, maxSeqLen, useChatTemplate,
+        defaultOutputTokens: Number.isSafeInteger(generation.maxTokens) && generation.maxTokens > 0 ? generation.maxTokens : null };
+    },
     async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage, onPhase }) {
       const combined = AbortSignal.any([signal, attemptSignal]);
       combined.throwIfAborted();

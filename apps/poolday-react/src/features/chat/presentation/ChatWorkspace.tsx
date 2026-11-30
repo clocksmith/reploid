@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Chip, ConversationLayout, Notice, Row, Transcript } from '@reploid/poolday-ui';
 import { conversation as t } from '../../../l10n/conversation';
 import { AnswerOnSheet } from './AnswerOnSheet';
-import { DownloadDialog, PrivacyDialog, RemotePermissionDialog, RenameDialog } from './ChatDialogs';
+import { CarryForwardDialog, DownloadDialog, PrivacyDialog, RemotePermissionDialog, RenameDialog } from './ChatDialogs';
 import { ComposerBar } from './ComposerBar';
 import { useConversation } from './conversationContext';
 import { Message } from './MessagesView';
@@ -105,6 +105,7 @@ export function ChatWorkspace({
       <PrivacyDialog privacy={snapshot.privacy} commands={port} />
       <DownloadDialog download={snapshot.download} commands={port} />
       <RenameDialog rename={snapshot.rename} commands={port} />
+      <CarryForwardDialog carry={snapshot.carryForward} commands={port} />
       <RemotePermissionDialog permission={snapshot.remotePermission} commands={port} />
     </>
   );

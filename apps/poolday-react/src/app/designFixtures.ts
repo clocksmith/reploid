@@ -32,6 +32,7 @@ export const composer: ComposerView = {
   },
   error: '',
   answerLimit: '',
+  context: null,
 };
 
 export const composerFinding: ComposerView = {
@@ -141,6 +142,18 @@ export const downloadShare: DownloadView = {
   confirm: 'Download & share',
   fit: '',
 };
+
+export const composerNearLimit: ComposerView = {
+  ...composer,
+  draft: 'Summarize everything above in one table.',
+  context: { text: '≈ 7,240 of 8,192 tokens', detail: "Near Inkling 2 Mini's limit: the answer may be cut short. 256 tokens are reserved for the answer and shrink to the room left. Estimated from this conversation's last measured answer; the computer that answers makes the final check.",
+    state: 'near', basis: 'estimate', percent: 88, pending: false, carryForward: true },
+};
+
+export const carryForward = { open: true as const, canApply: true, items: [
+  { id: 'm1', role: 'Me', text: 'What drives ocean tides?', checked: false },
+  { id: 'm2', role: 'Answer', text: 'Mostly the Moon\u2019s gravity, with a smaller pull from the Sun…', checked: true },
+] };
 
 export const rename = { open: true, id: 'thread-1', value: 'Ocean tides' };
 

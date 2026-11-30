@@ -20,6 +20,7 @@ Compose custody/whole-request jobs/[retrieval](../retrieval/CATSCAN.md); file po
 ## Invariants
 - Selection/closure never cancels; cancellation affects one attempt and retains device slots until execution/cleanup settle.
 - Streams bind thread/attempt; retries create distinct attempts/generations; unfinished attempts restore as interrupted without resending.
+- Send and its context preview compose outbound messages with one function (`composeSendMessages`); a preview changes nothing and sends nothing. Same-recipient re-delivery reports `execution.delivery: 'reconnecting'` on the same attempt; only an explicit retry creates a new one.
 - One requester-owned transactional writer commits canonical/ordered records; known rejections never fence.
 - Permissions precede placement; model/adapter identity stays exact. Only marked automatic choices resolve before any message, attempt or grant; unmarked/explicit choices stay pinned.
 - Disclosure (including passages) requires covering per-send or stored permission binding wording/recipients and distinguishing setting authorization from dialog consent.

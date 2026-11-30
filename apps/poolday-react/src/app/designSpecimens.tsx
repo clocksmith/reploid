@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ConversationCommands, ConversationPort, ConversationSnapshot } from '../features/chat/domain/conversation';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { AnswerOnSheet } from '../features/chat/presentation/AnswerOnSheet';
-import { DownloadDialog, PrivacyDialog, RemotePermissionDialog, RenameDialog } from '../features/chat/presentation/ChatDialogs';
+import { CarryForwardDialog, DownloadDialog, PrivacyDialog, RemotePermissionDialog, RenameDialog } from '../features/chat/presentation/ChatDialogs';
 import { ChatWorkspace } from '../features/chat/presentation/ChatWorkspace';
 import { ComposerBar } from '../features/chat/presentation/ComposerBar';
 import { ConversationProvider } from '../features/chat/presentation/ConversationProvider';
@@ -124,6 +124,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
       { id: 'queued', label: 'Send waits for a computer', render: () => <ComposerBar composer={fixtures.composerQueued} commands={still} focusSignal={0} answerOnFocus={0} /> },
       { id: 'download', label: 'Downloading', render: () => <ComposerBar composer={fixtures.composerDownloading} commands={still} focusSignal={0} answerOnFocus={0} /> },
       { id: 'running', label: 'Generating', render: () => <ComposerBar composer={fixtures.composerRunning} commands={still} focusSignal={0} answerOnFocus={0} /> },
+      { id: 'near-limit', label: 'Near the context limit', render: () => <ComposerBar composer={fixtures.composerNearLimit} commands={still} focusSignal={0} answerOnFocus={0} /> },
     ],
   },
   {
@@ -279,6 +280,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
       { id: 'failed', label: 'Could not start', render: () => <ComputePage services={computeSpecimenServices('failed')} /> },
     ],
   },
+  { name: 'CarryForwardDialog', states: [{ id: 'open', label: 'Choosing messages', render: () => <CarryForwardDialog presentation="inline" carry={fixtures.carryForward} commands={still} /> }] },
 ];
 
 function LiveRecords({ seeded = false }: { readonly seeded?: boolean }) {

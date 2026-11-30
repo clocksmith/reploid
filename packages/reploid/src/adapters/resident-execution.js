@@ -153,5 +153,8 @@ export function createResidentExecution({ service, model, generation, maxOutcome
   };
   /** The receipt-bound target score (mesh/target-scoring.js): the same operation as the envelope's scoreTargetSequence. */
   const scoreTarget = ({ messages, target, signal }) => executeOperation({ operation: 'scoreTargetSequence', payload: { messages, target }, signal });
-  return Object.freeze({ getState, prepare, generate, supportedOperations, executeOperation, scoreTarget, close });
+  /** The loaded provider's local prompt measurement (chat template and sequence limit), or null; never queued or sent. */
+  const measurePrompt = async messages => (getState().ready && typeof adapter?.measurePrompt === 'function'
+    ? adapter.measurePrompt(structuredClone(messages)) : null);
+  return Object.freeze({ getState, prepare, generate, supportedOperations, executeOperation, scoreTarget, measurePrompt, close });
 }

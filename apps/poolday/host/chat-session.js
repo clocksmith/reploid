@@ -25,6 +25,7 @@ import { createRemoteAccessPreference } from './chat-remote-permission.js';
 import { projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
 import { createChatDrafts } from './chat-drafts.js';
 import { createChatContext } from './chat-context.js';
+import { calibrationOf, catalogContextLimit, projectContextBudget } from './decisions/context-budget.js';
 import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
 import { modelDownloadKey, modelKey } from './decisions/model-state.js';
@@ -710,6 +711,37 @@ export function createChatSession({
       allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);
       return workspace.send(threadId, attachmentInput(content, attachments),
         retrieval ? { retrieval: { ...retrieval, query: retrieval.query ?? content } } : undefined);
+    },
+    /**
+     * How much of the model's context Send would use for this draft, before anything is sent. The messages are the
+     * ones Send would dispatch; a ready local session of this exact model counts them with its chat template, and
+     * otherwise the count is a labelled estimate. Nothing leaves this device, so no recipient sees a draft.
+     */
+    async previewContext({ threadId = null, content = '', attachments = [], model = null, contextPrompt, sharingScope = 'mesh',
+      executionLocation = 'auto', privacy = null, searched = false } = {}, { signal } = {}) {
+      assertOpen();
+      const thread = threadId ? workspace.view().threads.find(item => item.id === threadId) : null;
+      const pinned = thread?.model ?? model;
+      if (!pinned) return null;
+      // The catalog entry carries the declared limits that thread selections leave out (chat/workspace.js modelSelection).
+      const entry = models.find(item => item.id === pinned.id && item.identity === pinned.identity) ?? pinned;
+      // A route's own declared limit (a partition or fleet selection) can be smaller than the catalog's.
+      const catalog = (catalogContextLimit(pinned) ?? Infinity) < (catalogContextLimit(entry) ?? Infinity) ? { ...entry, ...pinned } : entry;
+      const input = searched ? String(content) : attachmentInput(String(content), attachments);
+      const messages = thread ? workspace.previewMessages(thread.id, input, { searched })
+        : (() => {
+          const system = searched ? '' : createChatContext(contextPrompt, pinned, models)?.content || '';
+          return [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: input }];
+        })();
+      const permissions = thread?.permissions ?? { sharingScope: executionLocation === 'local' ? 'local' : sharingScope, executionLocation };
+      const request = { model: { ...pinned }, permissions, privacy: thread?.privacy ?? privacy ?? undefined, messages };
+      const route = pinned.fleet ? 'fleet' : pinned.partition ? 'split'
+        : execution.remoteDisclosure(pinned, permissions.sharingScope, permissions.executionLocation) ? 'remote' : 'local';
+      let measured = null;
+      try { measured = await execution.measureLocal(request); } catch { measured = null; }
+      signal?.throwIfAborted();
+      return projectContextBudget({ messages, model: catalog, measured, route, searched,
+        calibration: calibrationOf(thread, pinned), outputPolicy: execution.outputPolicy() });
     },
     /** Resolve the policy and verified contributors for a search-backed Send or Retry on `route`; throws when
      * that route is unavailable (no approved wording, or its configuration consent is not in force). */

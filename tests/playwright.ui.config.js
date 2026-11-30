@@ -24,6 +24,7 @@ export default defineConfig({
         'workspace-navigation.spec.js',
         'answer-choice.spec.js',
         'conversation-acceptance.spec.js',
+        'context-recovery.spec.js',
         'poolday-react-computers.spec.js',
         'poolday-react-settings.spec.js',
       ],

@@ -93,6 +93,17 @@ function projectAdapterDetails(state, model) {
   };
 }
 
+// The context preview waits this long after the last keystroke, so typing is never slowed by counting.
+const CONTEXT_PREVIEW_DELAY_MS = 200;
+const CARRY_EXCERPT = 280;
+/** The draft a reviewed carry-forward starts a new thread with: the chosen messages, labelled, then what was typed. */
+export function carryForwardDraft(thread, ids, draft = '') {
+  const picked = (thread?.messages || []).filter(message => ids.includes(message.id) && message.status === 'completed' && message.content);
+  const body = picked.map(message => `${message.role === 'user' ? 'Me' : 'Answer'}: ${message.content}`).join('\n\n');
+  const title = thread?.title || thread?.purpose || 'the earlier conversation';
+  return `Context carried from “${title}”:\n\n${body}\n\n---\n\n${draft}`;
+}
+
 export function createConversationController(session, {
   storage = null, webSearch = null, search = null, historyHandover = null, carry = null, canDownload = typeof session?.downloadLocalModel === 'function',
   viewState = {}, href = () => globalThis.location?.href || '', forgetInvite = () => {}, now = () => Date.now(),
@@ -124,6 +135,26 @@ export function createConversationController(session, {
     if (model) viewState.draftModel = null;
   };
   let files = [], composerRevision = 0, draftText = '', currentKey = '';
+  // The context preview of what Send would dispatch now (session.previewContext), keyed by every input it reads, so
+  // a result for an older draft, thread, model or route is dropped instead of shown.
+  let contextPreview = null, contextKey = null, contextTimer = null, contextAbort = null;
+  // Reviewed carry-forward: which completed messages of the open thread to copy into a new thread's draft.
+  let carryForward = { open: false, threadId: null, selected: [] };
+  const scheduleContextPreview = (key, args) => {
+    if (key === contextKey) return;
+    contextKey = key; clearTimeout(contextTimer); contextAbort?.abort();
+    if (!key || typeof session.previewContext !== 'function') { contextPreview = null; return; }
+    contextTimer = setTimeout(() => {
+      const controller = contextAbort = new AbortController();
+      Promise.resolve().then(() => session.previewContext(args, { signal: controller.signal })).then(view => {
+        if (disposed || controller.signal.aborted || contextKey !== key) return;
+        contextPreview = view ? { ...view, key } : null; notify();
+      }, () => {
+        if (disposed || controller.signal.aborted || contextKey !== key) return;
+        contextPreview = null; notify();
+      });
+    }, CONTEXT_PREVIEW_DELAY_MS);
+  };
   let contextPrompt = viewState.contextPrompt || null;
   let executionLocation = viewState.executionLocation || 'auto';
   let errorText = '', answerSearch = null, retryPending = false, retryDeadline = null, dismissedExpiry = null;
@@ -748,6 +779,18 @@ export function createConversationController(session, {
     ];
     const nextAction = nextActions.find(([, eligible]) => eligible)?.[0] ?? null;
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
+    const previewModel = thread?.model || requestedModel || activeModel || null;
+    const previewArgs = previewModel && !busy && !thread?.closed && (thread?.messages.length || draftText.trim() || files.length) ? {
+      threadId: thread?.id ?? null, content: draftText.trim(), attachments: files.map(file => ({ name: file.name, text: file.text ?? '' })),
+      model: previewModel, contextPrompt: contextPrompt || undefined, sharingScope: location === 'local' ? 'local' : 'mesh',
+      executionLocation: location, privacy, searched: searching() } : null;
+    if (!busy) scheduleContextPreview(previewArgs && JSON.stringify([previewArgs.threadId, thread?.messages.length ?? 0, thread?.attempts.at(-1)?.status ?? null,
+      previewModel.id, modelIdentity(previewModel), previewArgs.content, previewArgs.attachments.map(file => [file.name, file.text.length]),
+      previewArgs.contextPrompt ?? null, location, previewArgs.searched, privacy, state.localModel?.phase ?? null, state.localModel?.modelIdentity ?? null]), previewArgs);
+    const completedTurns = thread ? thread.messages.filter(message => message.status === 'completed' && ['user', 'assistant'].includes(message.role) && message.content) : [];
+    const contextView = contextPreview && (previewArgs || busy) ? Object.freeze({ text: contextPreview.text, detail: contextPreview.detail,
+      state: contextPreview.state, basis: contextPreview.basis, percent: contextPreview.percent, pending: contextPreview.key !== contextKey,
+      carryForward: contextPreview.carryForward && completedTurns.length > 0 && !busy }) : null;
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
     const searchVisible = searchAvailable();
     const composer = {
@@ -793,7 +836,8 @@ export function createConversationController(session, {
       startingPrompt: startingHidden || !startingPrompt ? null
         : { text: startingPrompt, texts: startingPrompts, inert: !!(draftText.trim() || files.length) },
       error: errorText || unrefused(state.storageError || ''),
-      answerLimit
+      answerLimit,
+      context: contextView
     };
     const messageRows = transcript.update(thread, { usable: usable && !thread?.closed, busy, state, getSources: session.getDocumentSources });
     return Object.freeze({
@@ -808,6 +852,11 @@ export function createConversationController(session, {
       messages: messageRows,
       canExport: !!thread?.messages.length,
       draftContext: contextPrompt,
+      carryForward: carryForward.open && thread?.id === carryForward.threadId ? Object.freeze({ open: true,
+        items: completedTurns.map(message => ({ id: message.id, role: message.role === 'user' ? 'Me' : 'Answer',
+          text: message.content.length > CARRY_EXCERPT ? message.content.slice(0, CARRY_EXCERPT) + '…' : message.content,
+          checked: carryForward.selected.includes(message.id) })),
+        canApply: carryForward.selected.length > 0 }) : { open: false },
       focus
     });
   }
@@ -1207,6 +1256,42 @@ export function createConversationController(session, {
     setDraftContext(selection) { contextPrompt = selection; viewState.contextPrompt = selection; notify(); },
     retryDownloadCheck() { void downloads.check(); },
     closeDownload: downloads.close, confirmDownload: downloads.confirm,
+    // Reviewed carry-forward: copy chosen messages into a new thread's draft. Nothing is sent and this thread is kept.
+    openCarryForward() {
+      const source = thread();
+      if (!source) return;
+      const turns = source.messages.filter(message => message.status === 'completed' && ['user', 'assistant'].includes(message.role) && message.content);
+      carryForward = { open: true, threadId: source.id, selected: turns.slice(-2).map(message => message.id) };
+      notify();
+    },
+    setCarrySelection(ids) {
+      const source = thread();
+      if (!carryForward.open || source?.id !== carryForward.threadId) return;
+      const known = new Set(source.messages.map(message => message.id));
+      carryForward = { ...carryForward, selected: [...new Set(ids)].filter(id => known.has(id)) };
+      notify();
+    },
+    closeCarryForward() { carryForward = { open: false, threadId: null, selected: [] }; requestFocus('composer'); notify(); },
+    applyCarryForward() {
+      const source = thread();
+      if (!carryForward.open || !source || source.id !== carryForward.threadId || !carryForward.selected.length) return;
+      const text = carryForwardDraft(source, carryForward.selected, draftText.trim());
+      const model = (sessionState.models || []).find(item => item.id === source.model?.id && modelIdentity(item) === modelIdentity(source.model)) || null;
+      carryForward = { open: false, threadId: null, selected: [] };
+      dropHold();
+      try {
+        observe(after(saveDraft(), () => after(session.select(null), () => {
+          // The new thread asks the same model with the same audience; it is created only when the person sends.
+          if (model) setChosen(model);
+          viewState.privacy = structuredClone(source.privacy); viewState.privacyTouched = true;
+          executionLocation = viewState.executionLocation = source.permissions?.executionLocation ?? 'auto';
+          draftText = text; files = []; composerRevision++;
+          threadList.showCurrent();
+          observe(saveDraft());
+          requestFocus('composer'); notify();
+        })));
+      } catch (cause) { error(cause); }
+    },
     // Threads.
     newThread() {
       dropHold();
@@ -1261,7 +1346,7 @@ export function createConversationController(session, {
       dropHold();
       disposed = true;
       clearTimeout(retryDeadline);
-      fitRequest?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
+      fitRequest?.abort(); clearTimeout(contextTimer); contextAbort?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
       unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); listeners.clear();
     }
   };

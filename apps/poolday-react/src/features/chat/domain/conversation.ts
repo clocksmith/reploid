@@ -72,6 +72,16 @@ export type ComposerView = {
   readonly startingPrompt: { readonly text: string; readonly texts: readonly string[]; readonly inert: boolean } | null;
   readonly error: string;
   readonly answerLimit: string;
+  /** How much of the model's context Send would use now; null until counted. 'exact' was counted on this device. */
+  readonly context: {
+    readonly text: string;
+    readonly detail: string;
+    readonly state: 'ok' | 'near' | 'over' | 'unknown';
+    readonly basis: 'exact' | 'estimate' | 'unavailable';
+    readonly percent: number | null;
+    readonly pending: boolean;
+    readonly carryForward: boolean;
+  } | null;
 };
 
 export type ModelRow = {
@@ -218,6 +228,9 @@ export type ConversationSnapshot = {
   readonly canExport: boolean;
   /** The context prompt a new thread starts with, when the person changed it before sending. */
   readonly draftContext: { readonly enabled: boolean; readonly maxWords: number } | null;
+  readonly carryForward:
+    | { readonly open: false }
+    | { readonly open: true; readonly canApply: boolean; readonly items: ReadonlyArray<{ readonly id: string; readonly role: string; readonly text: string; readonly checked: boolean }> };
   readonly focus: { readonly target: FocusTarget | null; readonly seq: number };
 };
 
@@ -233,6 +246,10 @@ export type ConversationCommands = {
   readonly stop: () => void;
   readonly cancelQueuedSend: () => void;
   readonly retryConnection: () => void;
+  readonly openCarryForward: () => void;
+  readonly setCarrySelection: (ids: ReadonlyArray<string>) => void;
+  readonly closeCarryForward: () => void;
+  readonly applyCarryForward: () => void;
   readonly cancelDownload: () => void;
   readonly downloadLocal: () => void;
   readonly reviewSharedModel: () => void;

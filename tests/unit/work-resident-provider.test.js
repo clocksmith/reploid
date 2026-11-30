@@ -1,4 +1,5 @@
 import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { projectContextBudget } from '../../apps/poolday/host/decisions/context-budget.js';
 import { describe, expect, it, vi } from 'vitest';
 import { createWorkResidentProvider as createBrowserResidentProvider } from '../../apps/poolday/providers/work-resident-provider.js';
 import { withWorkDevice as withBrowserDevice } from '../../apps/poolday/providers/work-device.js';
@@ -336,6 +337,14 @@ it('rejects requests whose prompt plus output budget exceed maxSeqLen without cl
   });
   await f.owner.prepare();
   expect(f.owner.getState().contextCache?.maxBytes).toBe(100000000);
+  // The context preview measures with the same chat-template count and limit, on this device, without generating.
+  const measured = await f.owner.measurePrompt([{ role: 'user', content: 'full envelope', tokenCount: 1645 }]);
+  expect(measured).toEqual({ promptTokens: 1645, maxSeqLen: 2048, useChatTemplate: true, defaultOutputTokens: 512 });
+  expect(projectContextBudget({ messages: [], model: { name: 'Fixture' }, route: 'local',
+    measured: { promptTokens: measured.promptTokens, limit: measured.maxSeqLen, outputTokens: 512 } }).state).toBe('over');
+  expect(projectContextBudget({ messages: [], model: { name: 'Fixture' }, route: 'local',
+    measured: { promptTokens: 1536, limit: measured.maxSeqLen, outputTokens: 512 } }).state).not.toBe('over');
+  expect(seenMaxTokens).toEqual([]);
 
   // Full-envelope request (1645 + 512 = 2157 > 2048) is rejected outright rather than silently clamping maxTokens.
   await expect(f.owner.generate([{ role: 'user', content: 'full envelope', tokenCount: 1645 }], () => {},

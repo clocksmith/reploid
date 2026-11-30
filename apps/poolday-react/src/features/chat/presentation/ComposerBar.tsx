@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import {
-  Button, FilePicker, IconButton, InputGroup, Notice, Progress, Row, SelectorButton, Stack, Text, TextArea, Toolbar,
+  Button, FilePicker, IconButton, InputGroup, Notice, Progress, Row, SelectorButton, Stack, Text, TextArea, Toolbar, VisuallyHidden,
 } from '@reploid/poolday-ui';
 import type { ComposerView, ConversationCommands, NextAction } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
@@ -48,6 +48,9 @@ export function ComposerBar({
   readonly answerOnFocus: number;
 }) {
   const statusId = useId();
+  const contextId = useId();
+  const contextDetailId = useId();
+  const contextIds = composer.context?.text ? [contextId, ...(composer.context.state !== 'ok' ? [contextDetailId] : [])] : [];
   const { chip, acquisition } = composer;
   const statusText = composer.status.text || acquisition.text;
   const showProgress = !composer.status.text && acquisition.progress !== null;
@@ -82,6 +85,22 @@ export function ComposerBar({
           )}
         </Stack>
       )}
+      {composer.context && composer.context.text !== '' && (
+        <Stack gap="xs" data={{ 'data-context-preview': true, 'data-context-state': composer.context.state, 'data-context-basis': composer.context.basis, 'data-context-pending': composer.context.pending }}>
+          <Row gap="sm">
+            <Text as="span" variant="small" muted={composer.context.state === 'ok' || composer.context.pending} id={contextId} data={{ 'data-context-text': true }}>
+              {t.context.label}: {composer.context.text}
+              {composer.context.state === 'ok' && <VisuallyHidden>{'. ' + composer.context.detail}</VisuallyHidden>}
+            </Text>
+            {composer.context.carryForward && (
+              <Button variant="quiet" label={t.context.carry} hasPopup="dialog" onPress={commands.openCarryForward} data={{ 'data-carry-open': true }} />
+            )}
+          </Row>
+          {composer.context.state !== 'ok' && (
+            <Text variant="small" muted id={contextDetailId} data={{ 'data-context-detail': true }}>{composer.context.detail}</Text>
+          )}
+        </Stack>
+      )}
       {composer.executionSettingsReset && (
         <Text variant="small" muted data={{ 'data-execution-settings-reset': true }}>
           {t.settingsReset}
@@ -110,7 +129,7 @@ export function ComposerBar({
           onChange={commands.setDraft}
           onSubmit={commands.send}
           focusSignal={focusSignal}
-          describedBy={statusText ? statusId : undefined}
+          describedBy={[...(statusText ? [statusId] : []), ...contextIds].join(' ') || undefined}
           data={{ 'data-composer-input': true }}
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>

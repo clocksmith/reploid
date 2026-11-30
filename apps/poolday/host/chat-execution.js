@@ -32,7 +32,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     && Number.isSafeInteger(limits.maxOutputTokens) && limits.maxOutputTokens >= limits.defaultOutputTokens,
   'Invalid chat execution token policy');
   Object.freeze(limits);
-  let local = null;
+  let local = null, residentOf = null;
   // The same routing execute() applies: partitions always leave this device; local scope or a ready local copy stays.
   const runsHere = (model, sharingScope, location = 'auto') => localExecution && !model.partition && location !== 'network'
     && (location === 'local' || sharingScope === 'local' || isCached(model) || (local?.ready && local.modelIdentity === model.identity));
@@ -49,6 +49,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         resolveAdapter, resolveSource: resolveLocalSource, generation: profile.generation, maxOutcomeCharacters: profile.maxOutcomeCharacters,
         onChange(state) { local = state; onChange(); } });
       await resident.prepare();
+      residentOf = resident;
       return {
         run: (req, { signal: runSignal, onDelta, onPhase }) => resident.generate(req.messages, onDelta,
           { signal: runSignal, adapters: req.model.adapters || [], maxOutputTokens: req.maxOutputTokens,
@@ -57,7 +58,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         reset: async () => assert(resident.getState().ready, 'Resident session requires replacement'),
         // The resident applies and removes adapters inside the same device lease as generation.
         setAdapters: async () => {},
-        close: resident.close
+        close: () => { if (residentOf === resident) residentOf = null; return resident.close(); }
       };
     },
     observe: () => {}
@@ -209,10 +210,35 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     return { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: { kind: 'free' } };
   };
 
+  /**
+   * The context a request would use on this device, measured by the loaded session with its chat template: prompt
+   * tokens, the session's sequence limit and the output budget execute() would reserve. Null unless this request
+   * would run here on a ready session of exactly this model; nothing is queued, sent or loaded.
+   */
+  const measureLocal = async (request) => {
+    const { model } = request;
+    const location = request.permissions?.executionLocation ?? 'auto', scope = request.permissions?.sharingScope;
+    if (!model || model.fleet || model.partition || model.adapters?.length) return null;
+    const placement = request.privacy ? requestExecutionPolicy(request).placement : null;
+    if (!(placement === 'local-only' || runsHere(model, scope, location)) || !localExecution) return null;
+    if (!local?.ready || local.modelIdentity !== model.identity || !residentOf?.measurePrompt) return null;
+    const measured = await residentOf.measurePrompt(request.messages);
+    if (!measured) return null;
+    const requestedTokens = profile.generation?.maxTokens ?? limits.defaultOutputTokens;
+    const ceiling = Math.min(requestedTokens, limits.maxOutputTokens);
+    // The provider takes the smaller of the model's own default and this request's limit (scoped-model-provider.js).
+    const outputTokens = Math.min(measured.defaultOutputTokens ?? ceiling, ceiling);
+    return { promptTokens: measured.promptTokens, limit: measured.maxSeqLen, outputTokens, outputShrinks: false,
+      chatTemplate: measured.useChatTemplate };
+  };
+
   let closing = null;
   return Object.freeze({
     execute,
     resolveRoute,
+    measureLocal,
+    /** The output limit this deployment applies on this device, for a context preview of a remote route. */
+    outputPolicy: () => ({ ...limits }),
     /** The disclosure a request for this model would make, or null when it runs on this device. */
     remoteDisclosure: (model, sharingScope, location) => model.fleet ? 'public' : runsHere(model, sharingScope, location) ? null : remoteDisclosureKind(model),
     prepareLocal: model => sessionScheduler.prepare(model),
