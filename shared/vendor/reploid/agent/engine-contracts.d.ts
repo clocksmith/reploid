@@ -14,3 +14,32 @@ export type ExecutionEventType = 'attempt.started' | 'attempt.settled' | 'attemp
   | 'tool.started' | 'tool.completed' | 'tool.failed' | 'tool.denied' | 'tool.cancelled'
   | 'response.interpreted' | 'retry.scheduled' | 'retry.ready';
 export interface ExecutionEvent { sequence: number; type: ExecutionEventType; [key: string]: Json }
+/** A tool one host registered (tool-exchange.js). `authorize` must return exactly true to allow one call. */
+export interface ToolDefinition<A extends Record<string, Json> = Record<string, Json>, V = unknown> {
+  name: string; description?: string; parameters: Record<string, Json>;
+  authorize(args: A, request: ToolAuthorization): boolean | Promise<boolean>;
+  execute(args: A, control: { signal: AbortSignal }): V | Promise<V>;
+  render?(value: V): string;
+}
+export interface ToolSchema { name: string; description: string; parameters: Record<string, Json> }
+export interface ToolRegistry {
+  names(): string[]; has(name: string): boolean; get(name: string): Required<ToolDefinition> | null; schemas(): ToolSchema[];
+  policy: { tools: { allowed: readonly string[]; allowDynamic: false } };
+}
+export type ToolChoice = 'auto' | 'required' | { name: string };
+/** One call → authorize → execute → return result. `content` is what the model reads. */
+export interface ToolExchange {
+  id: string | null; name: string; args: Record<string, Json>; status: 'completed' | 'denied' | 'failed';
+  duration: number; content: string; value?: unknown; error?: string;
+}
+export interface ToolMessage { role: string; content: string; toolCalls?: ToolCall[]; name?: string; tool_call_id?: string }
+export interface ToolTurnsRequest {
+  registry: ToolRegistry; messages: ToolMessage[];
+  generate(input: { messages: ToolMessage[]; tools: ToolSchema[]; choice: ToolChoice | 'none'; turn: number }): Promise<ProviderResponse>;
+  parse?(text: string): ToolCall[];
+  choice?: ToolChoice; maxToolTurns?: number; instanceId?: string;
+  resolveCalls?(input: { calls: ToolCall[]; content: string; choice: ToolChoice | 'none'; turn: number }): ToolCall[] | Promise<ToolCall[]>;
+  onExchange?(exchange: ToolExchange): void | Promise<void>;
+  callId?(turn: number, index: number): string;
+}
+export interface ToolTurnsResult { content: string; response: ProviderResponse; messages: ToolMessage[]; exchanges: ToolExchange[]; turns: number }

@@ -247,10 +247,15 @@ describe('host session and conversation view', () => {
     const done = await session.send(thread, QUESTION, [], { search: allowed });
     expect(done.status).toBe('completed');
     expect(done.authorization.recipients).toEqual([peer('5')]);
+    // A whole-model route carries a tool turn: the model is asked to call search, then answers from the result. Both
+    // turns go to the one verified recipient (tests/unit/chat-search-tool.test.js covers the exchange itself).
+    expect(done.toolCall).toMatchObject({ name: 'web_search', transport: 'text', status: 'completed' });
+    expect(disclosed).toHaveLength(2);
     recipient = peer('6');
     const failed = await session.send(thread, QUESTION, [], { search: allowed });
-    expect(failed).toMatchObject({ status: 'failed', error: SEARCH_RECIPIENTS_CHANGED });
-    expect(disclosed).toHaveLength(1);
+    expect(failed).toMatchObject({ status: 'failed', error: SEARCH_RECIPIENTS_CHANGED, toolCall: { status: 'failed' },
+      retrieval: { outcome: 'failed', error: { code: 'not-run' }, sources: [] } });
+    expect(disclosed).toHaveLength(2);
     verifyPeerIdentity.mockResolvedValue(null);
     await expect(session.searchPermissionRequest({ model: single })).rejects.toThrow('No execution contributors');
   });
@@ -267,6 +272,9 @@ describe('host session and conversation view', () => {
     expect(done).toMatchObject({ status: 'completed', request: { retrieval: { route: SEARCH_ROUTE, query: QUESTION } },
       searchPermission: { schema: 'reploid.remote-permission/v3', kind: 'search-answer', query: QUESTION, recipients: STAGES,
         wording: { text: APPROVED } }, authorization: { kind: 'permission', recipients: STAGES } });
+    // A split answer admits one generation per attempt, so the person's request is the web_search call: same exchange, one model turn.
+    expect(done.toolCall).toMatchObject({ name: 'web_search', origin: 'request', transport: null, query: QUESTION, status: 'completed' });
+    expect(partitions.disclosed).toHaveLength(1);
     expect(partitions.disclosed[0].at(-1).content).not.toContain('My private notes');
     // The remote-contributor permission and the search grant stay separate records.
     const remotePermissions = session.getState().remotePermissions;

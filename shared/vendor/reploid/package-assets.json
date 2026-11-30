@@ -210,8 +210,8 @@
     },
     {
       "path": "agent/engine-contracts.d.ts",
-      "bytes": 1240,
-      "sha256": "ae521d37076e9d3f3514e4db4c0fc9d4cdf14fc562d3c4d4e6ee85b405c09fee"
+      "bytes": 3262,
+      "sha256": "ad90d4028590cb871be2fe85fe9a0e185d2f2f957e2c968dd03ebf7319ff1aa4"
     },
     {
       "path": "agent/engine.js",
@@ -332,6 +332,11 @@
       "path": "agent/tool-dispatch.js",
       "bytes": 980,
       "sha256": "5d6715a209e26493c3ff4aeb009f24304b249d211e5cb928d5be0be51a6113ec"
+    },
+    {
+      "path": "agent/tool-exchange.js",
+      "bytes": 10177,
+      "sha256": "616152763a6deea00fc7c9b0c81ad2bb22fe5d12376660310839484bf0a7c9f0"
     },
     {
       "path": "agent/tool-operation-retry.d.ts",
@@ -700,8 +705,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 65449,
-      "sha256": "ef2a49e2b64ee540fdb479fda71294db4c215368dc8c053c2ee9c66a97807468"
+      "bytes": 75951,
+      "sha256": "545ee015c80a9bd304eeebb8bb5a06e278a53206a79a30feb5d0777534b14605"
     },
     {
       "path": "config/defaults.json",
@@ -1765,8 +1770,8 @@
     },
     {
       "path": "retrieval/index.js",
-      "bytes": 1875,
-      "sha256": "eb83ff5d8d8f6b7b17f993d1aa971e28e0a5c85b3bcff345e83aa6b12e05251a"
+      "bytes": 2026,
+      "sha256": "ee9a92d4902ac91174fae303a117dbd8af404d66b75bfee141267462837a92f4"
     },
     {
       "path": "retrieval/lexical-support.js",
@@ -1809,9 +1814,14 @@
       "sha256": "1fd12b5bff3763b66edee576dbaa04d7465f33df2d6b367225581a4fd9b31336"
     },
     {
+      "path": "retrieval/search-tool.js",
+      "bytes": 3340,
+      "sha256": "a4de956e138a0d5a62bc8770db885376ed6e866a752815160a5389e6742b017d"
+    },
+    {
       "path": "retrieval/sources.js",
-      "bytes": 18545,
-      "sha256": "ce2158dd428dba1462a2f534fb0d75a57cdf6c919697aed42c084421e4946124"
+      "bytes": 19447,
+      "sha256": "61bb7658e423f3036198770b59233792d3d2dd9fa57658a07128ce64c92f2f21"
     },
     {
       "path": "retrieval/support-review.js",

@@ -29,6 +29,9 @@ import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
 import { modelDownloadKey, modelKey } from './decisions/model-state.js';
 import { createSendIntentStore } from './send-intents.js';
+import { renderToolTurn, toolTransportFor } from './tool-transport.js';
+// The shared tool declaration this host registers for search.
+import { WEB_SEARCH_TOOL } from '../../../shared/vendor/reploid/retrieval/search-tool.js';
 
 /** The thread's requirements with the route its model and execution location stand for. */
 const withRoute = (requirements, request) => requirements.route === 'local' ? requirements
@@ -294,16 +297,23 @@ export function createChatSession({
     // Permissions are bound to the network (room) they were granted on.
     networkId: currentNetwork,
     retrieval,
+    // Search is the web_search tool. On a route that carries a tool turn the model is asked first and names it;
+    // this host decides each call, runs it on the search route chosen at Send, and Stop ends it (tool-transport.js).
+    toolCalling: toolTransportFor,
+    authorizeTool: call => authorizeSearchCall(call),
     store,
     execute: async (request, controls) => {
-      const { raw, result } = await runConversationRequest(request, controls);
+      // A tool turn travels as ordinary text messages; the route, its approval and its receipt are the same as any answer's.
+      const turn = renderToolTurn(request);
+      const { raw, result } = await runConversationRequest(turn ? turn.request : request, controls);
       // Retain the execution port's evidence with the saved attempt. Archiving it
       // neither verifies it again nor establishes a credit settlement.
-      return { ...raw, execution: { ...raw.execution, receipt: result.executionReceipt,
+      const value = { ...raw, execution: { ...raw.execution, receipt: result.executionReceipt,
         ...(raw.usage ? { usage: raw.usage } : {}),
         ...(raw.executionReceipt ? { executionReceipt: structuredClone(raw.executionReceipt) } : {}),
         // The answer's operation roles stay with its execution record, from the port's execution or its raw response.
         ...((raw.execution?.operationRoles ?? raw.operationRoles) ? { operationRoles: structuredClone(raw.execution?.operationRoles ?? raw.operationRoles) } : {}) } };
+      return turn ? { ...value, ...turn.read(raw.content) } : value;
     },
     now,
     id
@@ -348,6 +358,18 @@ export function createChatSession({
     const route = isSearchRoute(name) ? retrieval.routes[name] : null;
     return route && searchPermissionWording(route.provider?.searchProvider) && (route.available?.() ?? true) ? route : null;
   };
+  /** This host's decision on one web_search call, made when the call arrives, not when the message was sent: the
+   * search route must still be offered, and a search-answer call must still be covered by this answer's permission
+   * on the current network and for the route's current service, server and contributor. */
+  function authorizeSearchCall({ name, route: routeName, searchPermission }) {
+    if (closed || name !== WEB_SEARCH_TOOL) return false;
+    if (!isSearchRoute(routeName)) return ((retrieval?.routes ? retrieval.routes[routeName] : retrieval)?.available?.() ?? true) === true;
+    const route = searchRoute(routeName);
+    return !!route && !!searchPermission && searchPermission.networkId === currentNetwork()
+      && searchPermission.searchProvider === route.provider.searchProvider
+      && (searchPermission.searchServer ?? null) === (route.provider.searchServer ?? null)
+      && (searchPermission.searchPeer ?? null) === (route.provider.searchPeer ?? null);
+  }
   /** Contributors that may receive this answer: none when it runs here, else the verified route's stages or the
    * catalog's ready providers for this model. Execution must stay within them or the passages are not sent. */
   const listedContributors = async (model, sharingScope, executionLocation, signal) => {

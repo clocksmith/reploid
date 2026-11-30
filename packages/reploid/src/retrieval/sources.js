@@ -18,6 +18,8 @@ const FAILURES = Object.freeze({
   'invalid-provider-result': 'the search provider returned an invalid result',
   'extraction-failed': 'no source text could be extracted',
   'context-limit': 'no source fits the context limit',
+  'not-authorized': 'the search was not authorized',
+  'not-run': 'the answer ended before the search ran',
   cancelled: 'the request was stopped during retrieval',
   interrupted: 'the connection was interrupted during retrieval'
 });
@@ -87,6 +89,16 @@ export function interruptRetrievalRecord(record, finishedAt) {
   if (record?.outcome !== 'pending') return record;
   return { ...record, outcome: 'interrupted', error: { code: 'interrupted', message: FAILURES.interrupted }, finishedAt,
     costs: retrievalCostRecord({ retrieval: unknownRetrievalCosts() }) };
+}
+
+/** Ends a pending record whose search never ran (refused, stopped or failed before the call): nothing reached the
+ * search service, so its cost entry says zero requests rather than unknown. */
+export function endUnsearchedRecord(record, code, finishedAt, provider = null) {
+  if (record?.outcome !== 'pending') return record;
+  const { progress: _progress, ...pending } = record;
+  return { ...pending, outcome: code === 'cancelled' ? 'cancelled' : 'failed', error: { code, message: FAILURES[code], stage: 'call' }, finishedAt,
+    costs: retrievalCostRecord({ retrieval: retrievalCostEntry({ bearer: provider?.costBearer ?? null, service: provider?.searchProvider ?? null,
+      meter: { searched: false, usage: null, attempted: 0, documents: 0, failed: 0, bytes: 0, costs: [] } }) }) };
 }
 
 const webUrl = value => {

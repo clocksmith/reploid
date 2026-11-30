@@ -1,0 +1,312 @@
+// Poolday search as the web_search tool: model calls → Poolday authorizes the query → the existing search route runs it →
+// results return to the same model → the model answers with citations. The workspace runs it on the shared execution
+// engine (packages/reploid/src/agent/tool-exchange.js); the host session carries the tool turn as text over its ordinary
+// inference route. Search runs over fixed documents and model output is injected: contract checks, not answer quality.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
+import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
+import { createSearchPermission, searchPermissionWording } from '../../packages/reploid/src/chat/search-permission.js';
+import { WEB_SEARCH_TOOL, createFixedSearchProvider, createLexicalSupportChecker, renderSourceContext, webSearchToolSchema } from '../../packages/reploid/src/retrieval/index.js';
+import { createChatSession, SEARCH_ROUTE } from '../../apps/poolday/host/chat-session.js';
+import { renderToolTurn, toolTransportFor } from '../../apps/poolday/host/tool-transport.js';
+import { openConversation } from '../fixtures/conversation-view.js';
+import { createChatTestService } from '../fixtures/chat-service.js';
+
+const peer = c => 'peer:' + c.repeat(24), digest = c => 'sha256:' + c.repeat(64);
+const DOCUMENTS = [{ id: 'fixed:eiffel', url: 'https://fixed.example/eiffel', title: 'Eiffel Tower', text: 'The Eiffel Tower in Paris was completed in 1889.' }];
+const QUESTION = 'When was the Eiffel Tower completed?';
+const ANSWER = 'It was completed in 1889 [1].';
+const model = { id: 'single', name: 'Single', provider: 'doppler', identity: digest('c'), adapters: [] };
+const openPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+const wording = () => searchPermissionWording('brave');
+const result = (request, content) => ({ threadId: request.threadId, attemptId: request.attemptId, modelId: request.model.id,
+  modelIdentity: request.model.identity, adapterIdentities: [], content });
+const cleanups = [];
+afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); document.body.replaceChildren(); });
+
+/** A search-answer route over fixed documents that records each query it is sent. */
+function searchRoute(log, { hold = null, available } = {}) {
+  const fixed = createFixedSearchProvider({ documents: DOCUMENTS, now: () => 1760000000000 });
+  return { provider: { ...fixed, searchProvider: 'brave', async search(query, ...rest) { log.push(`search:${query}`); await hold?.(rest[1]); return fixed.search(query, ...rest); } },
+    extractor: fixed, supportChecker: createLexicalSupportChecker(), permission: 'search-answer', ...(available ? { available } : {}) };
+}
+
+describe('workspace: a search-backed answer is one web_search exchange', () => {
+  /** `model(request)` plays the model on a route that carries a tool turn: it returns the calls of a tool turn. */
+  function workspace({ toolCalling = () => 'text', authorizeTool = null, model: play = request => [{ name: WEB_SEARCH_TOOL, args: { query: request.messages.at(-1).content } }],
+    hold = null, searchHold = null, networkId } = {}) {
+    let data; const log = [], executed = [];
+    const execute = vi.fn(async (request, controls) => {
+      executed.push(structuredClone(request));
+      const asking = request.toolChoice !== undefined && request.toolChoice !== 'none';
+      log.push(asking ? 'model:call' : 'model:answer');
+      await hold?.(request, controls);
+      if (asking) return { ...result(request, ''), toolCalls: play(request) };
+      controls.onDelta({ threadId: request.threadId, attemptId: request.attemptId, sequence: 0, text: ANSWER });
+      return result(request, ANSWER);
+    });
+    const app = createChatWorkspace({ meshId: 'mesh', participantId: 'alice', store: { load: () => data, save: value => { data = structuredClone(value); } },
+      retrieval: { routes: { [SEARCH_ROUTE]: searchRoute(log, { hold: searchHold }) } }, execute, toolCalling,
+      ...(networkId ? { networkId } : {}),
+      ...(authorizeTool ? { authorizeTool: call => { log.push(`authorize:${call.args.query}`); return authorizeTool(call); } } : {}) });
+    cleanups.push(() => app.close());
+    const thread = app.createThread({ model, purpose: 'Private purpose', systemContext: { content: 'Private app context', metadata: {} } });
+    const grant = (overrides = {}) => createSearchPermission({ id: crypto.randomUUID(), networkId: 'mesh', threadId: thread, searchProvider: 'brave',
+      query: QUESTION, recipients: [], wording: wording(), source: 'send', grantedAt: Date.now(), ...overrides });
+    const send = (content = QUESTION, overrides = {}) => app.send(thread, content, { retrieval: { route: SEARCH_ROUTE }, searchPermission: grant({ query: content, ...overrides }) });
+    return { app, thread, log, executed, execute, grant, send, stored: () => data };
+  }
+
+  it('asks the model before it searches, then returns the sources to the same model, which answers with checked citations', async () => {
+    const f = workspace({ authorizeTool: () => true });
+    await f.app.send(f.thread, 'My earlier private question');
+    f.log.length = 0; f.executed.length = 0;
+    const attempt = await f.send();
+    expect(attempt.status).toBe('completed');
+    // Order: the model is asked, names the tool, the host authorizes the query, the route searches, the model answers.
+    expect(f.log).toEqual(['model:call', `authorize:${QUESTION}`, `search:${QUESTION}`, 'model:answer']);
+    const [call, answer] = f.executed;
+    // The tool turn carries only the current question and the tool offer: no history, purpose, context prompt or opt-in.
+    expect(call).toMatchObject({ attemptId: `${attempt.id}.tool`, toolChoice: { name: WEB_SEARCH_TOOL }, tools: [webSearchToolSchema()],
+      messages: [{ role: 'user', content: QUESTION }] });
+    expect(call).not.toHaveProperty('retrieval');
+    // The answer turn is the same conversation with the call and its result, for the same model, under the attempt's identity.
+    expect(answer).toMatchObject({ attemptId: attempt.id, toolChoice: 'none', tools: [], model: call.model });
+    expect(answer.messages).toEqual([{ role: 'user', content: QUESTION },
+      { role: 'assistant', content: '', toolCalls: [{ id: `${attempt.id}.search`, name: WEB_SEARCH_TOOL, args: { query: QUESTION } }] },
+      { role: 'tool', name: WEB_SEARCH_TOOL, tool_call_id: `${attempt.id}.search`, content: renderSourceContext(attempt.retrieval.sources) }]);
+    expect(JSON.stringify(f.executed)).not.toMatch(/Private|earlier private/);
+    expect(attempt.toolCall).toMatchObject({ schema: 'reploid.chat-tool-call/v1', name: WEB_SEARCH_TOOL, choice: 'required', origin: 'model', transport: 'text',
+      proposedQuery: null, query: QUESTION, status: 'completed' });
+    expect(attempt.toolCall.events.filter(type => /^(provider|tool)\./.test(type)))
+      .toEqual(['provider.started', 'provider.completed', 'tool.started', 'tool.completed', 'provider.started', 'provider.completed']);
+    // Existing records: provenance, context digest, verification and the answer text (never the call text).
+    expect(attempt.retrieval).toMatchObject({ outcome: 'retrieved', query: QUESTION, sources: [{ number: 1, sourceId: 'fixed:eiffel' }] });
+    expect(attempt.retrieval.verification.claims[0].citations.map(citation => [citation.sourceId, citation.support.verdict])).toEqual([['fixed:eiffel', 'supported']]);
+    expect(f.app.getState().threads[0].messages.at(-1)).toMatchObject({ role: 'assistant', content: ANSWER, status: 'completed' });
+    // A follow-up keeps the evidence with its earlier turn, as before.
+    await f.app.send(f.thread, 'Thanks');
+    expect(f.executed.at(-1).messages.find(message => message.content.includes('Question: ' + QUESTION)).content).toContain(DOCUMENTS[0].text);
+  });
+
+  it('constrains a reformulated query to the one consent pinned, and lets the request stand when the model names no tool', async () => {
+    const reworded = workspace({ model: () => [{ name: WEB_SEARCH_TOOL, args: { query: 'eiffel tower secret notes from my files' } }] });
+    const attempt = await reworded.send();
+    expect(attempt.status).toBe('completed');
+    expect(reworded.log.filter(entry => entry.startsWith('search:'))).toEqual([`search:${QUESTION}`]);
+    expect(attempt.toolCall).toMatchObject({ origin: 'model', proposedQuery: 'eiffel tower secret notes from my files', query: QUESTION, status: 'completed' });
+    expect(reworded.executed[1].messages[1].toolCalls).toEqual([{ id: `${attempt.id}.search`, name: WEB_SEARCH_TOOL, args: { query: QUESTION } }]);
+    expect(attempt.retrieval.query).toBe(QUESTION);
+
+    for (const play of [() => undefined, () => [{ name: WEB_SEARCH_TOOL, args: { q: 'x' } }]]) {
+      const silent = workspace({ model: play });
+      const stood = await silent.send();
+      expect(stood).toMatchObject({ status: 'completed', toolCall: { origin: 'request', transport: 'text', proposedQuery: null, status: 'completed' } });
+      expect(silent.log).toEqual(['model:call', `search:${QUESTION}`, 'model:answer']);
+    }
+  });
+
+  it('searches nothing when the query is not authorized, and a retry needs fresh permission', async () => {
+    let allow = false;
+    const f = workspace({ authorizeTool: () => allow });
+    const refused = await f.send();
+    expect(refused).toMatchObject({ status: 'failed', error: 'Search was not authorized: this device did not allow it. Nothing was sent to the search service.',
+      toolCall: { status: 'denied', origin: 'model' },
+      retrieval: { outcome: 'failed', error: { code: 'not-authorized', stage: 'call' }, sources: [], context: null,
+        costs: { retrieval: { search: { requests: 0, costMicroUsd: 0 } } } } });
+    expect(f.log).toEqual(['model:call', `authorize:${QUESTION}`]);
+    expect(f.app.getState().threads[0].messages.at(-1)).toMatchObject({ role: 'assistant', content: '', status: 'failed' });
+    expect(refused.toolCall.events).toContain('tool.denied');
+    // Fresh retry authorization: the refused answer's permission is spent and the retry is asked again.
+    expect(() => f.app.retry(f.thread, refused.id)).toThrow('need the per-answer search permission');
+    expect(() => f.app.retry(f.thread, refused.id, { searchPermission: refused.searchPermission })).toThrow('allows one answer');
+    allow = true;
+    const retried = await f.app.retry(f.thread, refused.id, { searchPermission: f.grant() });
+    expect(retried).toMatchObject({ status: 'completed', retryOf: refused.id, toolCall: { status: 'completed' } });
+    expect(f.log.slice(2)).toEqual(['model:call', `authorize:${QUESTION}`, `search:${QUESTION}`, 'model:answer']);
+
+    // The permission covers the network it was granted on: a change before the call refuses it without asking the host.
+    let network = 'mesh';
+    const moved = workspace({ authorizeTool: () => true, networkId: () => network, hold: request => { if (request.toolChoice !== 'none') network = 'other-room'; } });
+    const elsewhere = await moved.send();
+    expect(elsewhere).toMatchObject({ status: 'failed', error: 'Search was not authorized: the network changed after Send. Nothing was sent to the search service.' });
+    expect(moved.log).toEqual(['model:call']);
+  });
+
+  it.each(['model call', 'authorization', 'search', 'answer'])('Stop during the %s ends the attempt and later completions change nothing', async stage => {
+    const gate = Promise.withResolvers(), entered = Promise.withResolvers();
+    const waitAt = name => stage === name ? (entered.resolve(), gate.promise) : undefined;
+    const f = workspace({
+      hold: request => waitAt(request.toolChoice !== 'none' ? 'model call' : 'answer'),
+      authorizeTool: async () => { await waitAt('authorization'); return true; },
+      searchHold: () => waitAt('search') });
+    const pending = f.send();
+    await entered.promise;
+    const cancelling = f.app.cancel(f.thread);
+    gate.resolve();
+    await cancelling;
+    const attempt = await pending;
+    expect(attempt).toMatchObject({ status: 'cancelled', error: 'Response stopped' });
+    const searched = f.log.some(entry => entry.startsWith('search:'));
+    expect(searched).toBe(stage === 'search' || stage === 'answer');
+    expect(f.log.includes('model:answer')).toBe(stage === 'answer');
+    expect(attempt.retrieval.outcome).toBe(stage === 'answer' ? 'retrieved' : 'cancelled');
+    expect(attempt.toolCall.status).toBe(stage === 'answer' ? 'completed' : 'cancelled');
+    // Stale completion guard: nothing that settles after Stop reaches the conversation or its saved history.
+    const retained = structuredClone(f.stored());
+    await new Promise(resolve => setTimeout(resolve, 5));
+    expect(f.stored()).toEqual(retained);
+    expect(f.app.getState().runningIds).toEqual([]);
+    expect(f.app.getState().threads[0].messages.at(-1).status).toBe('cancelled');
+    expect(() => f.app.retry(f.thread, attempt.id)).toThrow('need the per-answer search permission');
+    const retried = await f.app.retry(f.thread, attempt.id, { searchPermission: f.grant() });
+    expect(retried).toMatchObject({ status: 'completed', retryOf: attempt.id, retrieval: { outcome: 'retrieved' } });
+  });
+
+  it('runs the same exchange where a route carries no tool turn: the request is the call and the sources travel in the question', async () => {
+    const f = workspace({ toolCalling: () => null, authorizeTool: () => true });
+    const attempt = await f.send();
+    expect(attempt).toMatchObject({ status: 'completed', toolCall: { origin: 'request', transport: null, status: 'completed' } });
+    expect(f.log).toEqual([`authorize:${QUESTION}`, `search:${QUESTION}`, 'model:answer']);
+    expect(f.executed).toHaveLength(1);
+    expect(f.executed[0].messages).toEqual([{ role: 'user', content: `${renderSourceContext(attempt.retrieval.sources)}\n\nQuestion: ${QUESTION}` }]);
+    expect(f.executed[0]).not.toHaveProperty('tools');
+    expect(attempt.toolCall.events.filter(type => /^(provider|tool)\./.test(type))).toEqual(['tool.started', 'tool.completed', 'provider.started', 'provider.completed']);
+    const refused = workspace({ toolCalling: () => null, authorizeTool: () => false });
+    expect(await refused.send()).toMatchObject({ status: 'failed', retrieval: { error: { code: 'not-authorized' } } });
+    expect(refused.execute).not.toHaveBeenCalled();
+    expect(() => workspace({ toolCalling: () => 'Not A Transport' }).send()).toThrow('Invalid tool-call transport');
+  });
+
+  it('marks a tool call left pending at reload as interrupted and never resends it', async () => {
+    const gate = Promise.withResolvers(), entered = Promise.withResolvers();
+    const f = workspace({ hold: () => { entered.resolve(); return gate.promise; } });
+    const pending = f.send();
+    await entered.promise;
+    await vi.waitFor(() => expect(f.stored().threads[0].attempts[0].toolCall.status).toBe('pending'));
+    const execute = vi.fn();
+    const restored = createChatWorkspace({ meshId: 'mesh', participantId: 'alice', execute, toolCalling: () => 'text',
+      retrieval: { routes: { [SEARCH_ROUTE]: searchRoute([]) } }, store: { load: () => structuredClone(f.stored()), save() {} } });
+    expect(restored.getState().threads[0].attempts[0]).toMatchObject({ status: 'interrupted', toolCall: { status: 'interrupted' },
+      retrieval: { outcome: 'interrupted' } });
+    expect(execute).not.toHaveBeenCalled();
+    await restored.close();
+    const cancelling = f.app.cancel(f.thread); gate.resolve(); await cancelling; await pending;
+  });
+});
+
+describe('text tool transport', () => {
+  const tools = [webSearchToolSchema()];
+  it('renders the offer and the result as ordinary messages and reads only whole, valid calls', () => {
+    expect(toolTransportFor({ model })).toBe('text');
+    expect(toolTransportFor({ model: { ...model, partition: { schema: 'reploid.partition-selection/v2' } } })).toBeNull();
+    expect(toolTransportFor({ model: { ...model, fleet: {} } })).toBeNull();
+    expect(renderToolTurn({ messages: [{ role: 'user', content: QUESTION }] })).toBeNull();
+    const asked = renderToolTurn({ model, messages: [{ role: 'user', content: QUESTION }], tools, toolChoice: { name: WEB_SEARCH_TOOL } });
+    expect(asked.request).not.toHaveProperty('tools'); expect(asked.request).not.toHaveProperty('toolChoice');
+    expect(asked.request.messages.map(message => message.role)).toEqual(['system', 'user']);
+    expect(asked.request.messages[0].content).toContain('"name": "web_search"');
+    expect(asked.request.messages[0].content.endsWith('Call web_search now for the latest message. Reply with the tool call only.')).toBe(true);
+    expect(asked.request.messages[1]).toEqual({ role: 'user', content: QUESTION });
+    expect(asked.read('<tool_call>\n{"name": "web_search", "arguments": {"query": "eiffel"}}\n</tool_call>'))
+      .toEqual({ content: '', toolCalls: [{ name: WEB_SEARCH_TOOL, args: { query: 'eiffel' } }] });
+    for (const output of ['It was 1889.', '<tool_call>\n{"name": "web_search", "arguments": {"query": "eif', '<tool_call>{"name": "read_file", "arguments": {}}</tool_call>',
+      '<tool_call>{"name": "web_search", "arguments": {"query": 5}}</tool_call>']) expect(asked.read(output).toolCalls).toEqual([]);
+    const answered = renderToolTurn({ model, tools: [], toolChoice: 'none', messages: [{ role: 'user', content: QUESTION },
+      { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: WEB_SEARCH_TOOL, args: { query: QUESTION } }] },
+      { role: 'tool', name: WEB_SEARCH_TOOL, tool_call_id: 'a', content: 'Sources:\n\n[1] Eiffel' }] });
+    expect(answered.request.messages).toEqual([{ role: 'user', content: QUESTION },
+      { role: 'assistant', content: `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(QUESTION)}}}\n</tool_call>` },
+      { role: 'user', content: '<tool_response>\nSources:\n\n[1] Eiffel\n</tool_response>' }]);
+    // The answer turn's text is returned exactly as streamed.
+    expect(answered.read('  It was 1889 [1]. ')).toEqual({});
+  });
+});
+
+describe('Poolday host: Search enters the tool path on a whole-model route', () => {
+  const PROVIDER = peer('5');
+  const binding = (request, recipients) => bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients }));
+  const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
+  /** A contributor's computer serving the whole model. `say(messages)` is the model: it sees exactly what was disclosed. */
+  function open({ say = null, available, onTurn = () => {} } = {}) {
+    const log = [], disclosed = [];
+    const reply = say ?? (messages => messages[0].role === 'system' && messages[0].content.includes('<tools>')
+      ? `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(messages.at(-1).content)}}}\n</tool_call>` : ANSWER);
+    const swarm = {
+      getState: () => ({ consumer: { peers: [{ peerId: 'connection', model: model.id, modelIdentity: model.identity, identityProtocol: 1, admissionProtocol: 2,
+        readiness: 'ready', hasInference: true, availableSlots: 1 }] } }),
+      verifyPeerIdentity: async () => PROVIDER, connect: async () => {}, hasProvider: () => true,
+      async generate(messages, controls) {
+        const preview = { id: 'preview-' + disclosed.length, operation: 'generate', disclosure: 'public', providerId: 'connection', recipientIdentity: PROVIDER,
+          modelId: model.id, modelIdentity: model.identity, adapterIdentities: [], privacyBinding: await binding({ model, privacy: controls.privacy }, [PROVIDER]),
+          expiresAt: Date.now() + 60000 };
+        if (!await controls.approve(preview)) throw Error('Declined');
+        disclosed.push(structuredClone(messages));
+        const content = reply(messages);
+        log.push(messages.some(message => message.content.includes('<tool_response>')) ? 'model:answer' : 'model:call');
+        await onTurn(messages, controls);
+        controls.signal.throwIfAborted();
+        controls.onPartial(content);
+        return { model: model.id, modelIdentity: model.identity, provider: 'doppler', peerId: 'connection', adapterIdentities: [], content };
+      }
+    };
+    const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [model], swarm,
+      retrieval: { routes: { [SEARCH_ROUTE]: searchRoute(log, { available }) } } });
+    cleanups.push(() => session.close());
+    session.setRemoteAnswersEnabled(true);
+    return { session, log, disclosed };
+  }
+
+  it('the Search toggle is a request for the same tool: model call, authorized query, search, sources back to that model, cited answer', async () => {
+    const f = open();
+    const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave' }), subscribe: listener => { listener(); return () => {}; }, refresh() {} };
+    const view = openConversation(f.session, { search }); cleanups.push(async () => view.dispose());
+    const thread = f.session.createThread({ model, privacy: openPolicy, executionLocation: 'network' });
+    await f.session.send(thread, 'Private notes', [{ name: 'private.txt', text: 'Private attachment contents' }]);
+    f.log.length = 0; f.disclosed.length = 0;
+    expect(view.composer().search.visible).toBe(true);
+    view.controller.toggleSearch(); view.send(QUESTION);
+    await vi.waitFor(() => expect(f.session.getState().activeThread?.attempts.map(item => item.status)).toEqual(['completed', 'completed']), { timeout: 10000 });
+    const attempt = f.session.getState().activeThread.attempts.at(-1);
+    expect(f.log).toEqual(['model:call', `search:${QUESTION}`, 'model:answer']);
+    expect(attempt).toMatchObject({ request: { retrieval: { route: SEARCH_ROUTE, query: QUESTION } },
+      searchPermission: { source: 'send', query: QUESTION, recipients: [PROVIDER] }, authorization: { kind: 'permission', recipients: [PROVIDER] },
+      toolCall: { name: WEB_SEARCH_TOOL, origin: 'model', transport: 'text', query: QUESTION, status: 'completed' },
+      retrieval: { outcome: 'retrieved', query: QUESTION } });
+    // Both model turns reached the one verified recipient, carried only this question, and the second carried the result.
+    const [call, answer] = f.disclosed;
+    expect(call.map(message => message.role)).toEqual(['system', 'user']);
+    expect(call[1]).toEqual({ role: 'user', content: QUESTION });
+    expect(answer.map(message => message.role)).toEqual(['user', 'assistant', 'user']);
+    expect(answer[1].content).toContain('<tool_call>');
+    expect(answer[2].content).toBe(`<tool_response>\n${renderSourceContext(attempt.retrieval.sources)}\n</tool_response>`);
+    expect(JSON.stringify(f.disclosed)).not.toContain('Private');
+    // The answer is the model's second turn, with its citation linked to the retrieved source.
+    expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ content: ANSWER, status: 'completed' });
+    await vi.waitFor(() => expect(view.snapshot().messages.at(-1).markdownTargets.map(([marker]) => marker)).toContain('1'));
+    expect(attempt.retrieval.verification.summary).toMatchObject({ citedClaims: 1, supported: 1 });
+    expect(view.composer().search.pressed).toBe(false);
+  }, 30000);
+
+  it('refuses the call when the search route is withdrawn after Send, and Stop during the model call searches nothing', async () => {
+    let offered = true;
+    const withdrawn = open({ available: () => offered, onTurn: messages => { if (!messages.some(message => message.content.includes('<tool_response>'))) offered = false; } });
+    const thread = withdrawn.session.createThread({ model, privacy: openPolicy });
+    const allowed = await withdrawn.session.searchPermissionRequest({ model });
+    const refused = await withdrawn.session.send(thread, QUESTION, [], { search: allowed });
+    expect(refused).toMatchObject({ status: 'failed', toolCall: { status: 'denied' }, retrieval: { outcome: 'failed', error: { code: 'not-authorized' } },
+      error: 'Search was not authorized: this device did not allow it. Nothing was sent to the search service.' });
+    expect(withdrawn.log).toEqual(['model:call']);
+
+    const entered = Promise.withResolvers(), gate = Promise.withResolvers();
+    const stopped = open({ onTurn: () => { entered.resolve(); return gate.promise; } });
+    const other = stopped.session.createThread({ model, privacy: openPolicy });
+    const pending = stopped.session.send(other, QUESTION, [], { search: await stopped.session.searchPermissionRequest({ model }) });
+    await entered.promise;
+    const cancelling = stopped.session.cancel(other);
+    gate.resolve(); await cancelling;
+    expect(await pending).toMatchObject({ status: 'cancelled', toolCall: { status: 'cancelled' }, retrieval: { outcome: 'cancelled', sources: [] } });
+    expect(stopped.log).toEqual(['model:call']);
+    expect(stopped.session.searchRetryNeedsPermission(stopped.session.getState().threads[0].attempts.at(-1))).toBe(true);
+  });
+});
