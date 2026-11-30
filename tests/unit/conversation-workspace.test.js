@@ -539,6 +539,25 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
   });
 
+  it('reviews an adapter download as an option of the model being shared', async () => {
+    const base = CANONICAL_CHAT_MODELS.find(model => model.availableAdapters?.length && model.source?.baseUrl);
+    const adapted = base.id + '/' + base.availableAdapters[0].id;
+    const getModelDownload = vi.fn(async id => ({ id, sizeBytes: 123000000 }));
+    const project = state => ({ ...state, models: [base, { ...base, selectionId: adapted, adapters: [base.availableAdapters[0]] }] });
+    open(withoutIssue(session, { getModelDownload, getState: () => project(session.getState()),
+      subscribe: fn => session.subscribe(state => fn(project(state))) }));
+    c().startSharing(base.id);
+    const selection = () => view.snapshot().download;
+    const rows = selection().models.filter(row => row.value === base.id || row.value === adapted);
+    expect(rows.map(row => row.value)).toEqual([base.id]);
+    expect(rows[0].adapterOptions.map(row => row.value)).toContain(adapted);
+    c().selectDownloadModel(adapted);
+    await vi.waitFor(() => expect(selection().ready).toBe(true));
+    expect(selection().modelId).toBe(adapted);
+    expect(getModelDownload.mock.calls.at(-1)[0]).toBe(adapted);
+    expect(service.calls).toHaveLength(0);
+  });
+
   it('shows declared answer limits before sending, including the history allowance', () => {
     const model = { ...CANONICAL_CHAT_MODELS[1], availability: 'ready' };
     const project = state => ({ ...state, models: [model], answerLimits: [{ selectionId: model.id,
@@ -596,7 +615,7 @@ describe('Conversation workspace', () => {
     stop();
   });
 
-  it('lists each exact model variant once, with its execution routes', async () => {
+  it('lists one base model with its adapter options and execution routes', async () => {
     const base = CANONICAL_CHAT_MODELS[1];
     const whole = { ...base, executionModes: ['whole-model', 'partition'], availability: 'ready', networkAvailability: 'ready', providerIds: ['peer-a'] };
     const route = { ...whole, selectionId: base.id + '/route', availability: 'ready', networkAvailability: 'ready', providerIds: [],
@@ -607,8 +626,8 @@ describe('Conversation workspace', () => {
     const project = state => ({ ...state, models: [whole, route, adapted], network: { consumer: { peers }, connections: [{ id: 'peer-a', phase: 'connected' }] } });
     open({ ...session, getState: () => project(session.getState()), subscribe: fn => session.subscribe(state => fn(project(state))) });
     c().openSheet();
-    // One choice per variant: the base model and its adapter, not one per route.
-    expect(view.modelRows().map(row => row.title)).toEqual([base.name, 'Named adapter']);
+    expect(view.modelRows().map(row => row.title)).toEqual([base.name]);
+    expect(view.modelRows()[0].adapterOptions.map(option => option.title)).toEqual(['No adapter', 'Named adapter']);
     expect(view.modelRows().find(row => row.checked).value).toBe(base.id);
     // Technical facts and routes wait in the sheet's details, not in the rows.
     expect(sheet().detailsOpen).toBe(false);
@@ -619,10 +638,10 @@ describe('Conversation workspace', () => {
     // Choosing the distributed route keeps the same variant entry and changes only the route.
     c().pickModel(route.selectionId, { browsing: true });
     expect(sheet().selectedKey).toBe(route.selectionId);
-    expect(view.modelRows()).toHaveLength(2);
+    expect(view.modelRows()).toHaveLength(1);
     expect(view.modelRows().find(row => row.checked).title).toBe(base.name);
     // Each adapter has its own readiness: computers are still being found for this one.
-    expect(view.modelRows().find(row => row.title === 'Named adapter').status).toBe('Finding computers…');
+    expect(view.modelRows()[0].adapterOptions.find(option => option.title === 'Named adapter').status).toBe('Finding computers…');
     if (sheet().open && !sheet().outcome.disabled) c().runSheetAction();
     await vi.waitFor(() => expect(digest()).toBe(`Contributors · ${base.name}`));
   });
@@ -724,7 +743,7 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
   });
 
-  it('labels an adapted model once without merging distinct selections', () => {
+  it('keeps distinct exact adapter selections under one base model', () => {
     const state = { ...session.getState(), models: [
       { id: 'base', name: 'Base model', availability: 'ready' },
       { id: 'base', selectionId: 'adapted', name: 'Named adapter', adapters: [{ name: 'Named adapter', identity: 'a' }], availability: 'ready' },
@@ -732,7 +751,13 @@ describe('Conversation workspace', () => {
     ] };
     open({ ...session, getState: () => state, subscribe(fn) { fn(state); return () => {}; } });
     c().openSheet();
-    expect(view.modelRows().map(row => [row.value, row.title])).toEqual([['base', 'Base model'], ['adapted', 'Named adapter'], ['other', 'Base model + Other adapter']]);
+    expect(view.modelRows().map(row => [row.value, row.title])).toEqual([['base', 'Base model']]);
+    expect(view.modelRows()[0].adapterOptions.map(option => [option.value, option.title])).toEqual([
+      ['base', 'No adapter'], ['adapted', 'Named adapter'], ['other', 'Other adapter']
+    ]);
+    c().pickModel('other', { browsing: true });
+    expect(sheet().selectedKey).toBe('other');
+    expect(view.modelRows().find(row => row.checked).value).toBe('base');
   });
 
   it('shows observed remote preparation without claiming readiness or asking to reconnect', async () => {

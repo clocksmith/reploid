@@ -1,8 +1,6 @@
 /**
- * The model list of the "Answer on" sheet as records: groups in their fixed order, one row per exact model and
- * adapter variant, each with its title, one status line and its serving-computer count. The same projection the
- * vanilla sheet renders (ui/components/model-select.js bindModelChoices), without markup, so the React sheet and
- * the vanilla one list, group and word every model identically. Selection and execution stay with the caller.
+ * The model list of the "Answer on" sheet. Each base artifact has one row and
+ * owns its adapter choices. Selection and execution stay with the caller.
  */
 import {
   modelVariants, modelFamilies, modelChoiceGroups, modelVariantLabel, modelSelectionLabel, modelFacts, modelServingComputers,
@@ -13,6 +11,13 @@ import { modelKey } from './model-state.js';
 
 const FINDING = 'Finding computers…';
 const unavailableSection = section => /unavailable$/.test(section.id);
+
+export function adapterOptionLabel(model) {
+  const adapter = model.adapters?.[0];
+  if (!adapter) return 'No adapter';
+  const title = adapter.name || adapter.id;
+  return title.startsWith(model.name + ' ') ? title.slice(model.name.length + 1) : title;
+}
 
 /**
  * While computers are still being found, a model listed as unavailable only because no computer has advertised it
@@ -42,34 +47,43 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
   compact = false, location = 'auto', keep = {}, inspectable = false, disabled = false, discovering = false } = {}) {
   const entries = variants ? modelVariants(models, { value, preferNetwork })
     : models.map(model => ({ key: modelKey(model), model, ids: [modelKey(model)], value: modelKey(model) }));
-  const families = variants && !compact ? modelFamilies(entries)
+  const families = variants ? modelFamilies(entries)
     : entries.map(entry => ({ base: entry, adapters: [], members: [entry], lead: entry.model }));
   const byLead = new Map(families.map(family => [family.lead, family]));
   const listed = grouped ? modelChoiceGroups(families.map(family => family.lead), { preferNetwork, location, keep: Object.keys(keep) })
     : [{ id: 'all', label: '', models: families.map(family => family.lead) }];
-  const { sections, finding } = grouped && discovering && location !== 'local' ? stillFinding(listed) : { sections: listed, finding: new Set() };
+  const searching = grouped && discovering && location !== 'local';
+  const { sections, finding } = searching ? stillFinding(listed) : { sections: listed, finding: new Set() };
+  function adapterChoice(member) {
+    const route = member.routes?.find(candidate => modelKey(candidate) === member.value) || member.model;
+    const waiting = searching && ownGroup(route, preferNetwork, location) === 'unavailable';
+    return { value: member.value, title: adapterOptionLabel(route),
+      status: waiting ? FINDING : describe?.(route)?.status ?? availabilityLabel(route) };
+  }
   return sections.map(section => {
     // Models nobody can run right now stay listed, folded under their count, so the usable ones lead.
     const folded = grouped && /unavailable$/.test(section.id);
-    const rows = section.models.flatMap(lead => byLead.get(lead).members.map(entry => {
-      const nested = byLead.get(lead).base !== entry;
+    const rows = section.models.map(function modelRow(lead) {
+      const family = byLead.get(lead), entry = family.base;
+      const hasAdapters = !!(family.adapters.length || entry.model.adapters?.length);
       const model = entry.routes?.find(route => modelKey(route) === entry.value) || entry.model;
       const described = describe?.(model) || {};
       const statusGroup = ownGroup(model, preferNetwork, location);
       const status = finding.has(lead) ? FINDING : described.status ?? (grouped ? choiceStatus(model, statusGroup, !inspectable) : availabilityLabel(model));
       const count = statusGroup === 'shared' && !model.fleet ? modelServingComputers(model) : 0;
       return {
-        key: entry.key, value: entry.value, ids: entry.ids, nested,
-        title: variants ? modelVariantLabel(model) : modelSelectionLabel(model),
+        key: entry.key, value: entry.value, ids: entry.ids,
+        title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,
         facts: compact ? '' : described.facts ?? modelFacts(model),
         note: compact ? '' : described.note || '',
-        checked: entry.ids.includes(value),
+        checked: family.members.some(member => member.ids.includes(value)),
+        adapterOptions: hasAdapters ? family.members.map(adapterChoice) : [],
         disabled,
         // The computers serving this whole model, when there are any to show.
         providers: inspectable && count ? { count, label: `View ${computerCountLabel(count)} serving ${modelVariantLabel(model)}` } : null
       };
-    }));
+    });
     return {
       id: section.id,
       label: folded ? `${section.label} · ${section.models.length}` : section.label,

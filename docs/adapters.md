@@ -16,8 +16,8 @@ it does not gate catalog adapters.
 Each base model in [`shared/config/chat-models.json`](../shared/config/chat-models.json)
 lists `availableAdapters`. An adapter is offered only under the base whose exact
 artifact identity it declares (`baseModelIdentity`); names never decide
-compatibility. In the picker each adapter sits beneath its base model as its own
-choice, and the highlighted adapter shows:
+compatibility. Choose a model first, then use its Adapter control to choose a
+compatible adapter or No adapter. The selected adapter shows:
 
 | Field | Source | Kind |
 | --- | --- | --- |
@@ -40,8 +40,8 @@ until a held-out receipt is available.
 
 ## Identity through an answer
 
-- Selection: an adapter choice is a distinct selection (`<base id>/<adapter id>`)
-  carrying the catalog adapter entry. Automatic defaults never choose an adapter.
+- Selection: the model and adapter choices together carry the exact base and
+  adapter identities. Automatic defaults choose the base model without an adapter.
 - Routing: a request names the adapter identity. Only a provider advertising that
   identity is eligible. With none, Send stays disabled ("No computer serves this
   adapter now"), and a request already sent fails with "No contributor serves the
@@ -83,8 +83,8 @@ until a held-out receipt is available.
 
 ## Serve an adapter
 
-- Browser: Run on this device lists each catalog adapter beside the whole models.
-  Choosing it reviews the download (base model and adapter) and shares it; the
+- Browser: in Start sharing, pick the model and choose its adapter. The dialog
+  reviews the download (base model and adapter) before sharing compute; the
   device prepares both, runs the readiness check, then advertises the adapter identity.
 - Native participant: add `--adapter <adapter id>` to
   `--contribute --execution-mode whole-model --model <base id>`. A readiness

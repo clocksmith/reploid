@@ -1,12 +1,13 @@
 import { Button, Disclosure, Section, Sheet, SingleChoice, Stack, Text, type ChoiceGroup } from '@reploid/poolday-ui';
 import type { ComposerView, ComputerChoice, ConversationCommands, SheetView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
+import { AdapterChoices } from './AdapterChoices';
 
 type OpenSheet = Extract<SheetView, { readonly open: true }>;
 
 /**
  * "Answer on": one computer and one model, judged together. A computer tap applies at once and keeps the sheet
- * open on that computer; a model tap that can answer applies and returns to the draft; arrow keys only browse.
+ * open on that computer; models with adapters stay open for the adapter choice.
  * The reason the selection cannot answer sits at the start of the footer and the primary says what it does.
  */
 export function AnswerOnSheet({
@@ -27,6 +28,8 @@ export function AnswerOnSheet({
   readonly routeAlternatives?: ComposerView['routeAlternatives'];
 }) {
   const open = sheet.open ? (sheet as OpenSheet) : null;
+  const rows = open?.sections.flatMap(section => section.rows) ?? [];
+  const selectedRow = rows.find(row => row.checked);
   const groups: ReadonlyArray<ChoiceGroup<string>> = open
     ? open.sections.map((section) => ({
         id: section.id,
@@ -39,7 +42,7 @@ export function AnswerOnSheet({
           title: row.title,
           status: row.status,
           disabled: row.disabled,
-          data: { 'data-model-choice': row.value, 'data-choice-key': row.key, 'data-choice-adapter': row.nested },
+          data: { 'data-model-choice': row.value, 'data-choice-key': row.key },
           ...(row.providers ? { action: { label: row.providers.label, icon: 'next' as const, onPress: () => onInspectProviders(row.value), data: { 'data-inspect-model-providers': row.value } } } : {}),
         })),
       }))
@@ -92,13 +95,18 @@ export function AnswerOnSheet({
             <SingleChoice<string>
               label={t.sheet.model}
               labelHidden
-              value={open.selectedKey}
-              onChange={(value, input) => commands.pickModel(value, input)}
-              onCommit={(value) => (value === open.selectedKey ? commands.commitSheet() : commands.pickModel(value))}
+              value={selectedRow?.value ?? null}
+              onChange={(value, input) => {
+                const row = rows.find(item => item.value === value);
+                commands.pickModel(value, row?.adapterOptions?.length ? { browsing: true } : input);
+              }}
+              onCommit={(value) => (value === selectedRow?.value ? commands.commitSheet() : commands.pickModel(value))}
               groups={groups}
               autoFocusChecked={presentation !== 'inline'}
               data={{ 'data-next-model': true }}
             />
+            <AdapterChoices options={selectedRow?.adapterOptions} value={open.selectedKey}
+              disabled={selectedRow?.disabled} onChange={(value) => commands.pickModel(value, { browsing: true })} />
             {localDownloadLabel && open.outcome.action !== 'download' && (
               <Button variant="quiet" label={localDownloadLabel} hasPopup="dialog" onPress={commands.downloadLocal} data={{ 'data-optional-download': true }} />
             )}

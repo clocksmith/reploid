@@ -1,6 +1,7 @@
 import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
+import { AdapterChoices } from './AdapterChoices';
 
 /**
  * "Who can read it?": the answer for the next message, the one audience choice, and everything about where it runs
@@ -78,6 +79,8 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
 
 /** The reviewed download: its size is checked and shown before anything downloads, and the sharing choices apply with it. */
 export function DownloadDialog({ download, commands, presentation = 'modal' }: { readonly download: DownloadView | null; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
+  const selectedModel = download?.models.find(model => model.value === download.modelId
+    || model.adapterOptions?.some(option => option.value === download.modelId));
   return (
     <ApprovalDialog
       title={download?.title ?? ''}
@@ -100,12 +103,14 @@ export function DownloadDialog({ download, commands, presentation = 'modal' }: {
           {download.choose && (
             <SingleChoice
               label={t.download.model}
-              value={download.modelId}
+              value={selectedModel?.value ?? null}
               onChange={(value) => commands.selectDownloadModel(value)}
               options={download.models.map((model) => ({ value: model.value, title: model.title }))}
               data={{ 'data-download-model': true }}
             />
           )}
+          <AdapterChoices download options={selectedModel?.adapterOptions} value={download.modelId}
+            onChange={commands.selectDownloadModel} />
           <MultiChoice
             label={t.download.sharing}
             values={download.sharingValues}

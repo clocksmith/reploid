@@ -47,6 +47,7 @@ export const conversation = {
   sheet: {
     computer: 'Computer',
     model: 'Model',
+    adapter: 'Adapter',
     threadNote: 'A new model starts a new thread.',
     details: 'Model details',
     routes: 'Execution routes',

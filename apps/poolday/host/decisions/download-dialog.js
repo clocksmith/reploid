@@ -5,11 +5,12 @@
  * requests). The button and explanation name what confirming does: answering requests (compute), sharing model
  * files only (storage), or neither. Storage alone never starts compute.
  */
-import { hasBrowserModelOrigin, modelVariantLabel } from '../../ui/components/model-select.js';
+import { hasBrowserModelOrigin, modelFamilies, modelVariants } from '../../ui/components/model-select.js';
 import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js';
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
 import { formatByteSize } from './byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
+import { adapterOptionLabel } from './model-choices.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
@@ -37,6 +38,16 @@ const reviewable = (model, mode) => !!model && !model.partition
   && (hasBrowserModelOrigin(model) || mode === 'contribute' && (model.localReady || model.localCached))
   && (mode !== 'local' || !model.adapters?.length);
 const sharingOf = (compute, files) => [...(compute ? ['compute'] : []), ...(files ? ['files'] : [])];
+
+function downloadChoices(models) {
+  return modelFamilies(modelVariants(models)).map(({ base, members }) => ({
+    value: base.value,
+    title: base.model.name || base.model.id,
+    adapterOptions: members.some(member => member.model.adapters?.length)
+      ? members.map(({ value, model }) => ({ value, title: adapterOptionLabel(model) }))
+      : [],
+  }));
+}
 
 /**
  * `getState` reads the session's current state; `notify` re-projects; `requestFocus` moves focus; `act` runs a
@@ -89,7 +100,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       const sharingValues = sharingOf(compute, filesShared);
       initialSharing = sharingOf(computeOn(network), filesShared);
       download = { open: true, mode, modelId: chosen ? modelKey(chosen) : modelId || modelKey(models[0]) || null, choose: !chosen,
-        models: models.map(model => ({ value: modelKey(model), title: modelVariantLabel(model) })),
+        models: downloadChoices(models),
         sharing: sharingOptionChoices({ canShareCompute: !!session.setComputeContribution, canShareFiles: !!session.setCachedFileContribution, compute, files: filesShared })
           .map(option => ({ value: option.value, title: option.title, status: option.status, disabled: !!option.disabled })),
         sharingValues };

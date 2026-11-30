@@ -150,7 +150,7 @@ test('phone thread drawer preserves drafts, streaming nodes, and isolated Stop',
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });
 
-test('picker lists the catalog adapter beneath its base with purpose, version, availability and evidence', async ({ page }) => {
+test('picker offers the catalog adapter as an option of its base model', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const adapter = await page.evaluate(async () => {
@@ -163,18 +163,18 @@ test('picker lists the catalog adapter beneath its base with purpose, version, a
     const dispose = mountPoolday(root, { host: { chat: session, close: () => session.close() } });
     window.adapterPickerFixture = {
       serve(on) { peers = on ? [{ peerId: 'fixture-adapter', model: base.id, modelIdentity: base.identity, readiness: 'ready', hasInference: true,
-        availableSlots: 1, adapterIdentities: [entry.identity] }] : []; session.refreshNetwork(); },
+        availableSlots: 1, identityProtocol: 1, admissionProtocol: 2, adapterIdentities: [entry.identity] }] : []; session.refreshNetwork(); },
       async close() { dispose(); await session.close(); }
     };
-    return { selectionId: base.id + '/' + entry.id, name: entry.name, version: entry.manifest.version, purpose: entry.purpose.statement };
+    return { baseId: base.id, selectionId: base.id + '/' + entry.id, name: entry.name, purpose: entry.purpose?.statement };
   });
   await page.locator('[data-open-model]').click();
-  const choice = page.locator(`[data-model-picker] [data-model-choice="${adapter.selectionId}"]`);
-  await expect(choice).toHaveAttribute('data-choice-adapter', '');
-  await expect(choice.locator('.pool-row-status')).toHaveText('No computer serves it now');
-  await expect(choice.locator('[data-choice-facts]')).toHaveText(`Adapter · v${adapter.version}`);
-  await expect(choice.locator('[data-choice-note]')).toHaveText('No evaluation evidence');
+  await page.locator(`[data-model-picker] [data-model-choice="${adapter.baseId}"] input`).check();
+  await expect(page.locator(`[data-model-picker] [data-model-choice="${adapter.selectionId}"]`)).toHaveCount(0);
+  const choice = page.locator(`[data-model-picker] [data-adapter-choice="${adapter.selectionId}"]`);
+  await expect(choice.locator('.pool-row-status')).toContainText('No computer serves');
   await choice.locator('input').check();
+  await page.locator('[data-model-picker] [data-model-details] > summary').click();
   const details = page.locator('[data-model-picker] [data-model-adapter-details]');
   await expect(details.locator('[data-adapter-purpose]')).toContainText(adapter.purpose);
   await expect(details.locator('[data-adapter-evidence]')).toHaveText('Evaluation: No evaluation evidence');
@@ -183,8 +183,6 @@ test('picker lists the catalog adapter beneath its base with purpose, version, a
   await page.evaluate(() => window.adapterPickerFixture.serve(true));
   await expect(choice.locator('.pool-row-status')).toHaveText('Ready');
   await expect(details.locator('[data-adapter-availability]')).toHaveText('Served now by 1 computer');
-  // The execution routes sit in Model details.
-  await page.locator('[data-model-picker] [data-model-details] > summary').click();
   await expect(page.locator('[data-model-picker] [data-model-details]')).toContainText('Whole model');
   await expect(page.locator('[data-change-model]')).toBeEnabled();
   await page.locator('[data-change-model]').click();
