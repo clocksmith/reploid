@@ -121,16 +121,29 @@ describe('Doppler termination through ordinary chat owners (injected execution)'
   });
 
   it('consumes the installed Doppler scoped API and forwards bounded generation options', async () => {
-    const calls = [], deltas = [], signal = new AbortController().signal;
+    const calls = [], deltas = [], phases = [], signal = new AbortController().signal;
     const handle = { loaded: true, modelId: model.id, manifestHash: model.identity.slice(7), resetGenerationState() {},
-      async *generate(messages, options) { calls.push({ messages, options }); yield 'Hello '; yield 'world'; }
+      async *generate(messages, options) {
+        calls.push({ messages, options });
+        options.onPhase?.('preparing');
+        options.onPhase?.('thinking');
+        options.onPhase?.('writing');
+        yield 'Hello ';
+        yield 'world';
+      }
     };
     const provider = await openWorkProvider({ model, service: { open: async () => createScopedModelSession(handle) },
       signal, generation: { maxTokens: 20, temperature: 0 }, maxOutcomeCharacters: 100 });
     const messages = [{ role: 'user', content: 'Question' }];
-    const result = await provider.generate(messages, text => deltas.push(text), { signal, maxOutputTokens: 7 });
+    const result = await provider.generate(messages, text => deltas.push(text), {
+      signal, maxOutputTokens: 7, onPhase: phase => phases.push(phase)
+    });
     expect(result.content).toBe('Hello world'); expect(deltas).toEqual(['Hello ', 'world']);
-    expect(calls[0]).toEqual({ messages, options: { maxTokens: 7, temperature: 0, signal: expect.any(AbortSignal) } });
+    expect(phases).toEqual(['preparing', 'thinking', 'writing']);
+    expect(calls[0]).toEqual({
+      messages,
+      options: { maxTokens: 7, temperature: 0, signal: expect.any(AbortSignal), onPhase: expect.any(Function) }
+    });
     await provider.generate(messages, () => {}, { signal, maxOutputTokens: 100 });
     expect(calls[1].options.maxTokens).toBe(20);
   });

@@ -1,7 +1,7 @@
 {
   "name": "dopplerx",
-  "version": "0.2.0",
-  "spec": "0.2.0",
-  "resolved": "https://registry.npmjs.org/dopplerx/-/dopplerx-0.2.0.tgz",
-  "integrity": "sha512-6JqPVFXrS+2Q6FFqHfV0QOZtz9hwlGJCPRviE+ElFZEnpUS2qHCq4GVUIFpIv5tELEXhVJrD7x5kIK+sgXHDpQ=="
+  "version": "0.2.1",
+  "spec": "file:deploy/artifacts/dopplerx-0.2.1.tgz",
+  "resolved": "file:deploy/artifacts/dopplerx-0.2.1.tgz",
+  "integrity": "sha512-OgPaYRukkJGcMKJC9jlfv0zcsP+qYwaOdJuSyPVrayGKmCVvM5vK0zq88R1lBw90pY95QHYPvs/nBraSSkJnig=="
 }

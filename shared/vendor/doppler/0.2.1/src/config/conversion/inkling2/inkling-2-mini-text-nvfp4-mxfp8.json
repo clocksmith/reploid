@@ -1,0 +1,341 @@
+{
+  "output": {
+    "baseDir": "models/local",
+    "modelBaseId": "inkling-2-mini-text-bf16-af32",
+    "textOnly": true,
+    "fast": false
+  },
+  "source": {
+    "checkpointId": "thinkingmachines/Inkling-2-Mini",
+    "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195",
+    "configSha256": "a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2",
+    "headerSha256": "4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2",
+    "preservePackedSourceWeights": true,
+    "topology": {
+      "loweredEntryPoints": ["text.generate"],
+      "unloweredEntryPoints": ["vision.encode", "drafter.speculate"]
+    }
+  },
+  "quantization": {
+    "weights": "bf16",
+    "embeddings": "bf16",
+    "lmHead": "bf16",
+    "computePrecision": "f32",
+    "experts": {
+      "preservePacked": true,
+      "layers0To19": "nvfp4",
+      "layers20To23": "mxfp8",
+      "w13RowLayout": "interleaved"
+    }
+  },
+  "manifest": {
+    "hashAlgorithm": "blake3"
+  },
+  "inference": {
+    "attention": {
+      "queryPreAttnScalar": 0.08838834764831845,
+      "attnLogitSoftcapping": null,
+      "slidingWindow": 1024,
+      "queryKeyNorm": false,
+      "valueNorm": true,
+      "causal": true,
+      "attentionBias": false,
+      "attentionOutputGate": true
+    },
+    "normalization": {
+      "rmsNormEps": 1e-06,
+      "rmsNormWeightOffset": false,
+      "postAttentionNorm": true,
+      "preFeedforwardNorm": false,
+      "postFeedforwardNorm": false
+    },
+    "ffn": {
+      "activation": "silu",
+      "gatedActivation": true,
+      "branchMode": "auto",
+      "useDoubleWideMlp": false,
+      "swigluLimit": null
+    },
+    "rope": {
+      "ropeTheta": 0,
+      "ropeLocalTheta": null,
+      "mropeInterleaved": false,
+      "mropeSection": null,
+      "partialRotaryFactor": null,
+      "ropeLocalPartialRotaryFactor": null,
+      "ropeFrequencyBaseDim": null,
+      "ropeLocalFrequencyBaseDim": null,
+      "ropeScalingType": null,
+      "ropeScalingFactor": 1,
+      "ropeLocalScalingType": null,
+      "ropeLocalScalingFactor": 1,
+      "yarnBetaFast": null,
+      "yarnBetaSlow": null,
+      "yarnOriginalMaxPos": null,
+      "ropeLocalYarnBetaFast": null,
+      "ropeLocalYarnBetaSlow": null,
+      "ropeLocalYarnOriginalMaxPos": null,
+      "longropeShortFactor": null,
+      "longropeLongFactor": null,
+      "longropeOriginalMaxPos": null
+    },
+    "output": {
+      "finalLogitSoftcapping": 30.0,
+      "tieWordEmbeddings": false,
+      "scaleEmbeddings": false,
+      "embeddingTranspose": false,
+      "embeddingVocabSize": 201024,
+      "vocabSize": 200058,
+      "embeddingScale": null,
+      "embeddingPostprocessor": null,
+      "logitInputScale": 1
+    },
+    "moe": {
+      "kernelProfileId": "inkling2-packed-moe-v1",
+      "numExperts": 128,
+      "topK": 8,
+      "routeScale": 8.0,
+      "gateSoftcap": 4.0,
+      "upSoftcap": 25.0,
+      "supportedActivationDtypes": ["f32"],
+      "preferredActivationDtype": "f32",
+      "w13RowLayout": "interleaved",
+      "shapeConstraints": {
+        "hiddenSizeDivisor": 32,
+        "intermediateSizeDivisor": 32,
+        "nvfp4GroupSize": 16,
+        "mxfp8GroupSize": 32
+      }
+    },
+    "layerPattern": {
+      "type": "custom",
+      "globalPattern": null,
+      "period": null,
+      "offset": null,
+      "layerTypes": [
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention",
+        "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "sliding_attention", "full_attention"
+      ],
+      "residualBranchScale": 1
+    },
+    "executionSchedule": {
+      "kind": "fixed-loop",
+      "weightLayers": 24,
+      "executionLayers": 48,
+      "coreStart": 6,
+      "coreEnd": 18,
+      "passes": 3,
+      "blockSize": 6,
+      "gateRank": 64,
+      "expectedSlotCounts": {
+        "sliding": 40,
+        "full": 8
+      }
+    },
+    "loopArchitecture": {
+      "sconvKernelSize": 4,
+      "dRel": 16,
+      "relExtent": 1024,
+      "qkL2ClipThreshold": 22.627416997969522,
+      "relL2ClipThreshold": 8.0,
+      "logScalingAlpha": 0.1,
+      "logScalingNFloor": 8192,
+      "mlpGateSoftcap": 4.0,
+      "mlpUpSoftcap": 25.0,
+      "routeScale": 8.0,
+      "useValueNormNoGamma": true
+    },
+    "chatTemplate": {
+      "type": "inkling2",
+      "enabled": true
+    }
+  },
+  "session": {
+    "compute": {
+      "defaults": {
+        "activationDtype": "f32",
+        "mathDtype": "f32",
+        "accumDtype": "f32",
+        "outputDtype": "f32"
+      }
+    },
+    "kvcache": {
+      "kvDtype": "f16",
+      "layout": "contiguous",
+      "pageSize": 256,
+      "maxSeqLen": 8192,
+      "tiering": {
+        "mode": "off",
+        "hotWindow": 1024,
+        "coldPageSize": 256,
+        "coldDtype": "f16",
+        "compression": {
+          "mode": "none",
+          "blockSize": 1,
+          "bitWidth": 4,
+          "prodMode": false
+        },
+        "gating": {
+          "mode": "auto",
+          "minAluBwRatio": 0
+        }
+      },
+      "quantization": {
+        "mode": "none",
+        "bitWidth": 4,
+        "prodMode": false
+      }
+    },
+    "decodeLoop": {
+      "batchSize": 1,
+      "stopCheckMode": "batch",
+      "readbackInterval": 1,
+      "readbackMode": "sequential",
+      "ringTokens": 1,
+      "ringStop": 1,
+      "ringStaging": 1,
+      "disableCommandBatching": false
+    },
+    "perLayerInputs": {
+      "materialization": "auto",
+      "rowCache": {
+        "mode": "lru",
+        "maxRows": 256,
+        "maxBytes": 134217728,
+        "decodedDtype": "f32"
+      },
+      "prefetch": {
+        "mode": "next-token",
+        "rowsAhead": 1
+      },
+      "gpuUpload": {
+        "mode": "per-step-slices",
+        "stagingRows": 2
+      },
+      "hotCache": {
+        "mode": "prepared-tokens",
+        "maxTokens": 1024,
+        "maxBytes": 134217728,
+        "outputDtype": "f32"
+      }
+    },
+    "prefillChunkSubmitMode": "sync",
+    "useFlashPrefillAttention": false,
+    "useWideTileQ4KPrefill": false,
+    "retainQ4KMaterialization": false
+  },
+  "execution": {
+    "kernels": {
+      "embed": {
+        "kernel": "gather.wgsl",
+        "entry": "main",
+        "digest": "sha256:07fa1796cbddf137054897c831cf10ac7845dc98bffa1a8637614ddb4b82d74d"
+      },
+      "rmsnorm": {
+        "kernel": "rmsnorm.wgsl",
+        "entry": "main",
+        "digest": "sha256:4f4d144735bdff86b8567346ba7ea7b82fe68a2ac9656ba1577106158af9bc7c"
+      },
+      "gemv": {
+        "kernel": "matmul_gemv_subgroup.wgsl",
+        "entry": "main_vec4",
+        "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
+      },
+      "tiled": {
+        "kernel": "matmul_f16w_f32a.wgsl",
+        "entry": "main",
+        "digest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc"
+      },
+      "inkling_attn": {
+        "kernel": "inkling_attention_f16kv.wgsl",
+        "entry": "main",
+        "digest": "sha256:fb056711f8c620c004c1ba18665eb7fbe55b42d2ed1a73bb2e96456905573b7e"
+      },
+      "inkling_depth": {
+        "kernel": "inkling_depth_mixer.wgsl",
+        "entry": "main",
+        "digest": "sha256:4e4ef9a4d2c161600483b2f1a0dbb06a58baead5afc9488e85f77fb86ed8590a"
+      },
+      "inkling_router": {
+        "kernel": "inkling_moe_router.wgsl",
+        "entry": "main",
+        "digest": "sha256:fdd7da99e7fe2392be900a915e4f79d5d3ef1b61c71ffad53c78e5533f161a1f"
+      },
+      "inkling_expert_nvfp4": {
+        "kernel": "inkling_expert_matmul_nvfp4.wgsl",
+        "entry": "main",
+        "digest": "sha256:71d0ce6da969d8b4013a6186237a1ac6e91c7ab69cfe326e493fdc3ad08c31ce"
+      },
+      "inkling_expert_mxfp8": {
+        "kernel": "inkling_expert_matmul_mxfp8.wgsl",
+        "entry": "main",
+        "digest": "sha256:7c8adad1690667c3f8f4855caa6fc0bcb268959dd8afd0c79bd4b4636b5d0d1a"
+      },
+      "residual": {
+        "kernel": "residual.wgsl",
+        "entry": "main",
+        "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+      },
+      "sample": {
+        "kernel": "sample.wgsl",
+        "entry": "sample_single_pass",
+        "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
+      }
+    },
+    "preLayer": [
+      ["embed", "embed", "embed_tokens"]
+    ],
+    "decode": [
+      ["input_norm", "rmsnorm"],
+      ["q_proj", "gemv", "layer.{L}.self_attn.q_proj"],
+      ["k_proj", "gemv", "layer.{L}.self_attn.k_proj"],
+      ["v_proj", "gemv", "layer.{L}.self_attn.v_proj"],
+      ["attention", "inkling_attn"],
+      ["o_proj", "gemv", "layer.{L}.self_attn.o_proj"],
+      ["attn_residual", "residual"],
+      ["post_attn_norm", "rmsnorm"],
+      ["ffn", "inkling_expert_nvfp4"],
+      ["ffn_residual", "residual"]
+    ],
+    "prefill": [
+      ["input_norm", "rmsnorm"],
+      ["q_proj", "tiled", "layer.{L}.self_attn.q_proj"],
+      ["k_proj", "tiled", "layer.{L}.self_attn.k_proj"],
+      ["v_proj", "tiled", "layer.{L}.self_attn.v_proj"],
+      ["attention", "inkling_attn"],
+      ["o_proj", "tiled", "layer.{L}.self_attn.o_proj"],
+      ["attn_residual", "residual"],
+      ["post_attn_norm", "rmsnorm"],
+      ["ffn", "inkling_expert_nvfp4"],
+      ["ffn_residual", "residual"]
+    ],
+    "postLayer": [
+      ["final_norm", "rmsnorm"],
+      ["lm_head", "gemv", "lm_head"],
+      ["lm_head_prefill", "tiled", "lm_head"],
+      ["sample", "sample"]
+    ],
+    "policies": {
+      "unsupportedPrecision": "error",
+      "dtypeTransition": "require-cast-step",
+      "unresolvedKernel": "error"
+    },
+    "schedule": {
+      "kind": "fixed-loop",
+      "weightLayers": 24,
+      "executionLayers": 48,
+      "coreStart": 6,
+      "coreEnd": 18,
+      "passes": 3,
+      "blockSize": 6,
+      "gateRank": 64,
+      "expectedSlotCounts": {
+        "sliding": 40,
+        "full": 8
+      }
+    }
+  },
+  "modelType": "transformer"
+}
