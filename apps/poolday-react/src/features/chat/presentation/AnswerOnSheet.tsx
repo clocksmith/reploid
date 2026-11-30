@@ -11,7 +11,7 @@ function answerModelGroups(
   onInspectProviders: (key: string) => void,
 ) {
   const families = modelFamilyGroups(rows.map(row => ({
-    family: row.family,
+    family: row.family, usageTier: row.usageTier,
     value: row.value,
     title: row.title,
     status: row.status,

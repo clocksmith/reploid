@@ -75,7 +75,7 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
       const count = statusGroup === 'shared' && !model.fleet ? modelServingComputers(model) : 0;
       return {
         key: entry.key, value: entry.value, ids: entry.ids,
-        family: modelFamilyLabel(model),
+        family: modelFamilyLabel(model), usageTier: model.usageTier,
         title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,
         facts: compact ? '' : described.facts ?? modelFacts(model),

@@ -32,6 +32,7 @@ export type ChoiceOption<T extends string> = {
 export type ChoiceGroup<T extends string> = {
   readonly id: string;
   readonly label: string;
+  readonly note?: string;
   readonly options: ReadonlyArray<ChoiceOption<T>>;
   readonly folded?: boolean;
   /** For a folded group: open now (it holds the chosen option, or it is the only group). */
@@ -228,12 +229,12 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
         ? groups.map((group) =>
             group.folded ? (
               <details key={group.id} className="pool-stack pool-gap-xs pool-option-group" open={group.open || undefined} role="group" aria-label={group.label} data-choice-group={group.id}>
-                <summary className="pool-options-label">{group.label}</summary>
+                <summary className="pool-options-label">{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</summary>
                 {group.options.map(row)}
               </details>
             ) : (
               <div key={group.id} className="pool-stack pool-gap-xs pool-option-group" role="group" aria-label={group.label} data-choice-group={group.id}>
-                <p className="pool-options-label">{group.label}</p>
+                <p className="pool-options-label">{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</p>
                 {group.options.length === 0 && group.empty ? <p className="pool-small pool-muted pool-option-empty">{group.empty}</p> : null}
                 {group.options.map(row)}
               </div>

@@ -35,7 +35,7 @@ for (const width of [1440, 390]) test(`model picker retains unavailable choices 
   // With its shared capacity gone, the choice stays listed under its download group; the sheet names the fix.
   await expect(choice.locator('.pool-row-status')).toHaveText('Download required');
   await expect(page.locator('[data-next-model-status]')).toBeVisible();
-  await expect(page.locator('[data-change-model]')).toHaveText('Download');
+  await expect(page.locator('[data-change-model]')).toHaveText(`Download ${secondName}`);
   await page.evaluate(() => window.modelPickerFixture.setCapacity(true));
   await expect(page.locator('[data-next-model] input:checked')).toHaveValue(second);
   // The thread is on "Only your devices"; using the shared model is the named preset change, never a silent one.
@@ -150,7 +150,7 @@ test('phone thread drawer preserves drafts, streaming nodes, and isolated Stop',
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });
 
-test('picker groups Qwen and Inkling and offers an adapter on the Inkling base model', async ({ page }) => {
+test('picker separates demo, medium and large models and offers a LoRA on the Inkling base model', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const adapter = await page.evaluate(async () => {
@@ -170,11 +170,16 @@ test('picker groups Qwen and Inkling and offers an adapter on the Inkling base m
   });
   await page.locator('[data-open-model]').click();
   const families = page.locator('[data-next-model]');
-  await expect(families.getByRole('group', { name: 'Qwen', exact: true })).toBeVisible();
-  const inkling = families.getByRole('group', { name: 'Inkling', exact: true });
-  if (await inkling.getAttribute('open') === null) await inkling.locator('summary').click();
-  await expect(inkling.locator('[data-model-choice]')).toHaveCount(1);
-  await inkling.locator(`[data-model-choice="${adapter.baseId}"] input`).check();
+  const demos = families.getByRole('group', { name: 'Demo and chat', exact: true });
+  await expect(demos).toContainText('Quick demos and lightweight chat.');
+  await expect(demos.locator('[data-model-choice]')).toHaveCount(2);
+  const medium = families.getByRole('group', { name: 'Medium models', exact: true });
+  await expect(medium).toContainText('General chat and running an agent harness.');
+  await expect(medium.locator('[data-model-choice]')).toHaveCount(2);
+  const large = families.getByRole('group', { name: 'Large models', exact: true });
+  if (await large.getAttribute('open') === null) await large.locator('summary').click();
+  await expect(large.locator('[data-model-choice]')).toHaveCount(2);
+  await large.locator(`[data-model-choice="${adapter.baseId}"] input`).check();
   await expect(page.locator(`[data-model-picker] [data-model-choice="${adapter.selectionId}"]`)).toHaveCount(0);
   await expect(page.locator('[data-model-adapters] input:checked')).toHaveValue(adapter.baseId);
   const choice = page.locator(`[data-model-picker] [data-adapter-choice="${adapter.selectionId}"]`);

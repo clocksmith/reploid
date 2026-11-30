@@ -43,7 +43,7 @@ function downloadChoices(models) {
   return modelFamilies(modelVariants(models)).map(({ base, members }) => ({
     value: base.value,
     title: base.model.name || base.model.id,
-    family: modelFamilyLabel(base.model),
+    family: modelFamilyLabel(base.model), usageTier: base.model.usageTier,
     adapterOptions: members.some(member => member.model.adapters?.length)
       ? members.map(({ value, model }) => ({ value, title: adapterOptionLabel(model) }))
       : [],
