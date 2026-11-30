@@ -779,18 +779,7 @@ export function createConversationController(session, {
     ];
     const nextAction = nextActions.find(([, eligible]) => eligible)?.[0] ?? null;
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
-    const previewModel = thread?.model || requestedModel || activeModel || null;
-    const previewArgs = previewModel && !busy && !thread?.closed && (thread?.messages.length || draftText.trim() || files.length) ? {
-      threadId: thread?.id ?? null, content: draftText.trim(), attachments: files.map(file => ({ name: file.name, text: file.text ?? '' })),
-      model: previewModel, contextPrompt: contextPrompt || undefined, sharingScope: location === 'local' ? 'local' : 'mesh',
-      executionLocation: location, privacy, searched: searching() } : null;
-    if (!busy) scheduleContextPreview(previewArgs && JSON.stringify([previewArgs.threadId, thread?.messages.length ?? 0, thread?.attempts.at(-1)?.status ?? null,
-      previewModel.id, modelIdentity(previewModel), previewArgs.content, previewArgs.attachments.map(file => [file.name, file.text.length]),
-      previewArgs.contextPrompt ?? null, location, previewArgs.searched, privacy, state.localModel?.phase ?? null, state.localModel?.modelIdentity ?? null]), previewArgs);
-    const completedTurns = thread ? thread.messages.filter(message => message.status === 'completed' && ['user', 'assistant'].includes(message.role) && message.content) : [];
-    const contextView = contextPreview && (previewArgs || busy) ? Object.freeze({ text: contextPreview.text, detail: contextPreview.detail,
-      state: contextPreview.state, basis: contextPreview.basis, percent: contextPreview.percent, pending: contextPreview.key !== contextKey,
-      carryForward: contextPreview.carryForward && completedTurns.length > 0 && !busy }) : null;
+    const { contextView, completedTurns } = projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel });
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
     const searchVisible = searchAvailable();
     const composer = {
@@ -852,13 +841,34 @@ export function createConversationController(session, {
       messages: messageRows,
       canExport: !!thread?.messages.length,
       draftContext: contextPrompt,
-      carryForward: carryForward.open && thread?.id === carryForward.threadId ? Object.freeze({ open: true,
-        items: completedTurns.map(message => ({ id: message.id, role: message.role === 'user' ? 'Me' : 'Answer',
-          text: message.content.length > CARRY_EXCERPT ? message.content.slice(0, CARRY_EXCERPT) + '…' : message.content,
-          checked: carryForward.selected.includes(message.id) })),
-        canApply: carryForward.selected.length > 0 }) : { open: false },
+      carryForward: projectCarryForward(thread, completedTurns),
       focus
     });
+  }
+
+  /** The context preview of the current draft (scheduled, keyed, stale-safe) and the thread's completed turns. */
+  function projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel }) {
+    const previewModel = thread?.model || requestedModel || activeModel || null;
+    const previewArgs = previewModel && !busy && !thread?.closed && (thread?.messages.length || draftText.trim() || files.length) ? {
+      threadId: thread?.id ?? null, content: draftText.trim(), attachments: files.map(file => ({ name: file.name, text: file.text ?? '' })),
+      model: previewModel, contextPrompt: contextPrompt || undefined, sharingScope: location === 'local' ? 'local' : 'mesh',
+      executionLocation: location, privacy, searched: searching() } : null;
+    if (!busy) scheduleContextPreview(previewArgs && JSON.stringify([previewArgs.threadId, thread?.messages.length ?? 0, thread?.attempts.at(-1)?.status ?? null,
+      previewModel.id, modelIdentity(previewModel), previewArgs.content, previewArgs.attachments.map(file => [file.name, file.text.length]),
+      previewArgs.contextPrompt ?? null, location, previewArgs.searched, privacy, state.localModel?.phase ?? null, state.localModel?.modelIdentity ?? null]), previewArgs);
+    const completedTurns = thread ? thread.messages.filter(message => message.status === 'completed' && ['user', 'assistant'].includes(message.role) && message.content) : [];
+    const contextView = contextPreview && (previewArgs || busy) ? Object.freeze({ text: contextPreview.text, detail: contextPreview.detail,
+      state: contextPreview.state, basis: contextPreview.basis, percent: contextPreview.percent, pending: contextPreview.key !== contextKey,
+      carryForward: contextPreview.carryForward && completedTurns.length > 0 && !busy }) : null;
+    return { contextView, completedTurns };
+  }
+  /** The reviewed carry-forward dialog for the open thread, or closed. */
+  function projectCarryForward(thread, completedTurns) {
+    if (!carryForward.open || thread?.id !== carryForward.threadId) return { open: false };
+    return Object.freeze({ open: true, canApply: carryForward.selected.length > 0,
+      items: completedTurns.map(message => ({ id: message.id, role: message.role === 'user' ? 'Me' : 'Answer',
+        text: message.content.length > CARRY_EXCERPT ? message.content.slice(0, CARRY_EXCERPT) + '…' : message.content,
+        checked: carryForward.selected.includes(message.id) })) });
   }
 
   // ---- commands ----
