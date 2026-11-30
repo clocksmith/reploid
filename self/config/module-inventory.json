@@ -2855,10 +2855,11 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:e4d69c7da3225b1a754c4bbb28cbe82aaf95c9f8913415ac266fad1fcdc0f450",
+      "sha256": "sha256:a1f0cac60f7ad03a82f53ffeaf99e3ea74cabf0c0a83fc12f61782ae579c360d",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
+        "../vendor/reploid/retrieval/search-tool.js",
         "../zero/boot.js"
       ]
     },
@@ -20348,9 +20349,8 @@
     {
       "path": "zero/main.js",
       "owner": "zero",
-      "sha256": "sha256:038f50ce9d694c0e86efd9f9a42fd0233e41136c10e2124e9f0ff77dc1ebd97f",
+      "sha256": "sha256:c611d0252400d8251971fc7d1028b2ff15142b96f01190e1c548b547f60446bf",
       "imports": [
-        "../vendor/reploid/retrieval/search-tool.js",
         "./image.js",
         "./provider.js",
         "./tools.js"

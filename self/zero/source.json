@@ -163,21 +163,6 @@
       "sha256": "f0bb92bc1932b0807173d1e8d1ede9b6b6bedb9f3b727b7414f9e614fa871c2a"
     },
     {
-      "path": "vendor/reploid/artifacts/binary.js",
-      "bytes": 1036,
-      "sha256": "133382a28ae22d5ed02d9215d381a2b76efae40684d9e19aea7c06e0b603975a"
-    },
-    {
-      "path": "vendor/reploid/artifacts/canonical-json.js",
-      "bytes": 1817,
-      "sha256": "7bd723a93ce7e9e8ab03169e844f31aa5a90ad1b0be66589133fd091bcb9ad5f"
-    },
-    {
-      "path": "vendor/reploid/artifacts/signatures.js",
-      "bytes": 2958,
-      "sha256": "382b3a317acb92ee45e7a8d72582afa6aca6c49755f4bfe34847efe4a6281288"
-    },
-    {
       "path": "vendor/reploid/cancellation.js",
       "bytes": 1895,
       "sha256": "770b8e17e5321e905243b25df64eab21668383024fdf71d134ddf19bbc93f889"
@@ -208,39 +193,9 @@
       "sha256": "474ca9592eb3a81534a0bd9148106cc27114f9a6d3c2edfa6205072e2028efcd"
     },
     {
-      "path": "vendor/reploid/contracts/error.js",
-      "bytes": 280,
-      "sha256": "fd2bcc384ca3e87fa111dc99e347ca3c25698cf7afd33f0fc20299ee207325dc"
-    },
-    {
       "path": "vendor/reploid/hashing.js",
       "bytes": 1453,
       "sha256": "b7caeeb6af68e0d534d18087d14dae9652a52dbf8b1fe88666110e2c3a8e9ae3"
-    },
-    {
-      "path": "vendor/reploid/retrieval/costs.js",
-      "bytes": 7721,
-      "sha256": "e0a07fdabddb86f68cf417c0b72b0856b7f2933998d0a647a231f59158d19395"
-    },
-    {
-      "path": "vendor/reploid/retrieval/policy.json",
-      "bytes": 779,
-      "sha256": "4abc2bef4babe9181c815d31afa003c4a23bb45ddf71660f89d65f016bf26ae6"
-    },
-    {
-      "path": "vendor/reploid/retrieval/search-tool.js",
-      "bytes": 3340,
-      "sha256": "a4de956e138a0d5a62bc8770db885376ed6e866a752815160a5389e6742b017d"
-    },
-    {
-      "path": "vendor/reploid/retrieval/sources.js",
-      "bytes": 19447,
-      "sha256": "61bb7658e423f3036198770b59233792d3d2dd9fa57658a07128ce64c92f2f21"
-    },
-    {
-      "path": "vendor/reploid/retrieval/text.js",
-      "bytes": 1270,
-      "sha256": "d14ac094de99fe77a95c5570d6bb6e5b5e7eb4d8af6eea9efdb321a0054222af"
     },
     {
       "path": "vendor/reploid/rules/routing.rules.json",
@@ -274,8 +229,8 @@
     },
     {
       "path": "zero/main.js",
-      "bytes": 1794,
-      "sha256": "038f50ce9d694c0e86efd9f9a42fd0233e41136c10e2124e9f0ff77dc1ebd97f"
+      "bytes": 1645,
+      "sha256": "c611d0252400d8251971fc7d1028b2ff15142b96f01190e1c548b547f60446bf"
     },
     {
       "path": "zero/provider.js",
