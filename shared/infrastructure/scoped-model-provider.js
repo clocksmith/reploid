@@ -4,7 +4,7 @@ import { createGenerationContextCache } from '../vendor/reploid/mesh/generation-
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
 import { DOPPLER_PACKAGE_VERSION } from '../config/doppler-local-models.js';
 import { publicProviderHardware } from '../vendor/reploid/mesh/provider-hardware.js';
-import { consumeWorkGenerationStream, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
+import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
@@ -143,7 +143,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
       combined.throwIfAborted();
       return { ...result, modelIdentity: identity.modelIdentity };
     },
-    async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage }) {
+    async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage, onPhase }) {
       const combined = AbortSignal.any([signal, attemptSignal]);
       combined.throwIfAborted();
       requireValue(maxOutputTokens === undefined || Number.isSafeInteger(maxOutputTokens) && maxOutputTokens > 0,
@@ -178,6 +178,11 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
       let text = '', actualModel = model.id, actualIdentity = null, completion = null, timing = null;
       // The prompt's token count, known before generation only where it is tokenized for the context check.
       let promptTokenCount = null;
+      const emitPhase = typeof onPhase === 'function' ? phase => {
+        combined.throwIfAborted();
+        requireValue(GENERATION_PHASES.includes(phase), 'Provider emitted an invalid generation phase');
+        return onPhase(phase);
+      } : null;
       const update = delta => {
         combined.throwIfAborted();
         requireValue(typeof delta === 'string', 'Provider emitted an invalid text delta');
@@ -223,6 +228,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
           }
           if (adapters.length || reversePrompt) {
             const result = await session.generate(messages, { ...cachedGeneration, signal: combined,
+              ...(emitPhase ? { onPhase: emitPhase } : {}),
               ...(reversePrompt ? {} : { onToken: (_token, delta) => { if (typeof delta === 'string') update(delta); } }) });
             if (reversePrompt) {
               const actual = result.evidence?.generationConfig;
@@ -246,7 +252,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
           } else {
             actualIdentity = executionIdentity();
             const result = await consumeWorkGenerationStream(session.stream(messages, { ...cachedGeneration, signal: combined }),
-              { signal: combined, onDelta: update, maxOutcomeCharacters });
+              { signal: combined, onDelta: update, onPhase: emitPhase, maxOutcomeCharacters });
             completion = result.completion;
             timing = readWorkGenerationTiming(session.supports?.('advanced') === false
               ? null : session.advanced?.getStats?.());

@@ -50,9 +50,10 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         onChange(state) { local = state; onChange(); } });
       await resident.prepare();
       return {
-        run: (req, { signal: runSignal, onDelta }) => resident.generate(req.messages, onDelta,
+        run: (req, { signal: runSignal, onDelta, onPhase }) => resident.generate(req.messages, onDelta,
           { signal: runSignal, adapters: req.model.adapters || [], maxOutputTokens: req.maxOutputTokens,
-            contextOwner: req.participantId || 'local', contextId: req.threadId, privacy: req.privacy, privacyBinding: req.privacyBinding }),
+            contextOwner: req.participantId || 'local', contextId: req.threadId, privacy: req.privacy, privacyBinding: req.privacyBinding,
+            ...(typeof onPhase === 'function' ? { onPhase } : {}) }),
         reset: async () => assert(resident.getState().ready, 'Resident session requires replacement'),
         // The resident applies and removes adapters inside the same device lease as generation.
         setAdapters: async () => {},
@@ -131,7 +132,8 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       }, {
         signal: controls.signal,
         onDelta: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
-        onState: status => state(status, { provider: 'doppler', placement: 'local-webgpu' })
+        onState: status => state(status, { provider: 'doppler', placement: 'local-webgpu' }),
+        ...(typeof controls.onPhase === 'function' ? { onPhase: phase => controls.onPhase({ threadId, attemptId, phase }) } : {})
       });
       return chatResult(request, result, { provider: 'doppler', placement: 'local-webgpu' });
     }
@@ -154,6 +156,10 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         }
       },
       onPartial: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
+      ...(typeof controls.onPhase === 'function' ? { onPhase: phase => {
+        assert(approvedProviderId, 'Peer execution metadata preceded disclosure approval');
+        controls.onPhase({ threadId, attemptId, phase });
+      } } : {}),
       onProgress: () => state('queued', null)
     });
     const execution = result.peerId

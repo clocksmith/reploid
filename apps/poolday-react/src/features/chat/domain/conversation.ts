@@ -5,6 +5,7 @@
  * it and call the commands below. Nothing here executes, admits or settles work.
  */
 export type Availability = 'ready' | 'waiting' | 'unavailable';
+export type GenerationPhase = 'preparing' | 'thinking' | 'writing';
 export type NextAction = 'join' | 'cancel-download' | 'cancel-queued' | 'review-shared' | 'network-opt-in' | 'download-local' | 'retry';
 export type FocusTarget = 'composer' | 'answer-on' | 'sheet' | 'sheet-commit' | 'privacy' | 'download' | 'threads';
 /** A destination the composer offers when the chosen one cannot answer. */
@@ -185,6 +186,7 @@ export type MessageView = {
   readonly activity: {
     readonly active: boolean;
     readonly stopDisabled: boolean;
+    readonly phase?: GenerationPhase | null;
     readonly summary: string;
     readonly label: string;
     readonly title: string;

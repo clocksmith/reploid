@@ -152,6 +152,11 @@ export function createWholeModelRequester({ mesh, models }) {
             observedInputTokens = inputTokens;
             return controls.onUsage({ threadId, attemptId, schema: 'raw-model-tokens/v1', inputTokens, outputTokens: 0 });
           } } : {}),
+          ...(typeof controls.onPhase === 'function' ? { onPhase: phase => {
+            controls.signal.throwIfAborted();
+            requireValue(item.providerId, 'Whole-model phase preceded disclosure');
+            return controls.onPhase({ threadId, attemptId, phase });
+          } } : {}),
           requestContext: {
             id,
             recoverable: true,

@@ -40,6 +40,21 @@ const digestValue = isDigest;
 
 const PROMPT_COMMITMENT = DIGEST_PATTERN;
 const ADMISSION_SALT = /^[a-f0-9]{64}$/;
+const GENERATION_PHASES = Object.freeze(['preparing', 'thinking', 'writing']);
+const isGenerationPhase = value => typeof value === 'string' && GENERATION_PHASES.includes(value);
+const observeGenerationPhase = (pending, phase) => {
+  if (!isGenerationPhase(phase) || typeof pending.onPhase !== 'function' || pending.observedPhase === phase) return;
+  pending.observedPhase = phase;
+  pending.onPhase(phase);
+};
+const createPhaseSender = (sendOutput, requestId, isEnded) => {
+  let lastPhase = null;
+  return phase => {
+    if (isEnded() || !isGenerationPhase(phase) || phase === lastPhase) return;
+    lastPhase = phase;
+    sendOutput('reploid:generation-update', { requestId, phase });
+  };
+};
 // A salted commitment to what the caller wrote: the messages, and the settings (tool definitions and an
 // output schema are the caller's text too). The provider that admits a request holds only this until they
 // arrive; without the 256-bit salt it cannot be tested against guesses.
@@ -195,9 +210,12 @@ export function createPeerGenerationMesh({ config, ports }) {
   const generateBound = (messages, onUpdate, controls, binding) => {
     const signal = AbortSignal.any([lifetime.signal, ...(controls.signal ? [controls.signal] : [])]);
     signal.throwIfAborted();
+    const onPhase = typeof controls.onPhase === 'function'
+      ? phase => { if (!signal.aborted) return controls.onPhase(phase); }
+      : undefined;
     const pending = executeBound(messages, chunk => {
       if (!signal.aborted) return onUpdate?.(chunk);
-    }, { ...controls, signal }, binding).then(response => {
+    }, { ...controls, ...(onPhase ? { onPhase } : {}), signal }, binding).then(response => {
       signal.throwIfAborted();
       return response;
     });
@@ -553,6 +571,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     const chunk = String(payload.chunk || '');
     try {
       if (chunk) { pending.streamed = true; pending.streamedText = (pending.streamedText ?? '') + chunk; pending.onUpdate?.(chunk); return; }
+      if (payload.phase !== undefined) { observeGenerationPhase(pending, payload.phase); return; }
       // The provider's input token count, for a caller that asked for it: one positive count before
       // any text. A late, repeated or malformed observation is ignored and the stream is unaffected.
       const inputTokens = payload.usage?.inputTokens;
@@ -1186,7 +1205,8 @@ export function createPeerGenerationMesh({ config, ports }) {
           if (streamed || usageSent || closed || controller.signal.aborted || !Number.isSafeInteger(inputTokens) || inputTokens <= 0) return;
           usageSent = true;
           sendOutput('reploid:generation-update', { requestId, usage: { inputTokens } });
-        } }, binding);
+        },
+        onPhase: createPhaseSender(sendOutput, requestId, () => closed || controller.signal.aborted) }, binding);
       controller.signal.throwIfAborted();
       // With settings, the receipt signs the digest and the constraint the host reports it applied.
       const measured = await measureWholeModelReceipt(messages, response, settings
@@ -1417,7 +1437,7 @@ export function createPeerGenerationMesh({ config, ports }) {
    * before the provider's receipt is countersigned or its close acknowledged; throwing or returning false fails the
    * request with nothing countersigned, so a caller never refuses an answer it has already been charged for.
    */
-  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, settlement = null, acceptResult = undefined } = {}) => {
+  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, settlement = null, acceptResult = undefined } = {}) => {
     if (closed) throw new Error('Mesh is closed');
     privacy = assertAvailableExecutionPolicy(privacy === null && modelConfig
       ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
@@ -1436,6 +1456,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (!supportsAdapters(executionState(), adapterIdentities)) throw new Error('Requested adapter is unavailable');
       assertSettingsSupported(settingsCapability(), settings);
       return generateBound(messages, onUpdate, { signal, adapterIdentities, contextOwner: 'local', contextId, privacy,
+        ...(typeof onPhase === 'function' ? { onPhase } : {}),
         ...(settings ? { settings } : {}) }, binding);
     }
 
@@ -1611,6 +1632,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       const result = await remoteRequests.start({ requestId, modelId, modelIdentity, adapterIdentities,
         providerPeerId: provider.peerId, providerIdentity: recipientIdentity, messages, onUpdate, signal,
         ...(typeof onUsage === 'function' ? { onUsage } : {}),
+        ...(typeof onPhase === 'function' ? { onPhase } : {}),
         ...(typeof acceptResult === 'function' ? { acceptResult } : {}),
         ...(settings ? { settings, settingsDigest } : {}), admission, ...(charge ? { settlement: charge } : {}),
         ...(delivery ? { delivery } : {}), ...(paths ? { paths } : {}) }, () => {

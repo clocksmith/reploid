@@ -33,7 +33,15 @@ export const Message = memo(function Message({ message, actions }: { readonly me
   const footer = (
     <>
       {activity && (
-        <Row gap="sm" data={{ 'data-execution-activity': true, 'data-active': activity.active, 'data-transcript-watch': activity.active }}>
+        <Row
+          gap="sm"
+          data={{
+            'data-execution-activity': true,
+            'data-active': activity.active,
+            'data-transcript-watch': activity.active,
+            ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
+          }}
+        >
           <Button
             variant="quiet"
             icon={activity.icon ?? undefined}
@@ -45,7 +53,9 @@ export const Message = memo(function Message({ message, actions }: { readonly me
             data={{ 'data-execution-trigger': true }}
           />
           {/* The pulse follows the status, so the trigger's leading edge stays put when the answer settles. */}
-          {activity.active ? <StatusDot state="waiting" data={{ 'data-tool-status': true }} /> : null}
+          {activity.active && !activity.stopDisabled ? (
+            <StatusDot state="waiting" phase={activity.phase ?? undefined} data={{ 'data-tool-status': true }} />
+          ) : null}
           {activity.active && <Button variant="quiet" label={t.stop} onPress={activity.stopDisabled ? undefined : actions.stop} data={{ 'data-answer-stop': true }} />}
         </Row>
       )}

@@ -520,7 +520,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       if (active !== consumer || closed || paused) throw new Error('Peer discovery is stopped');
       const result = await active.generate(messages, controls.onPartial, {
         signal: controls.signal, modelId: controls.modelId, modelIdentity: controls.modelIdentity,
-        adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null, requestContext: { id, contextId: controls.contextId || null }
+        adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null,
+        ...(typeof controls.onPhase === 'function' ? { onPhase: controls.onPhase } : {}),
+        requestContext: { id, contextId: controls.contextId || null }
       });
       controls.signal.throwIfAborted();
       if (typeof result.content !== 'string' || !result.content.trim() || result.content.length > profile.maxOutcomeCharacters) {

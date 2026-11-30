@@ -197,11 +197,25 @@ export function MessageText({ label, children, data }: { readonly label: string;
 }
 
 /** Availability as a small dot beside a name: ready (filled), waiting (pulsing) or unavailable (hollow). */
-export function StatusDot({ state, data }: { readonly state: 'ready' | 'waiting' | 'unavailable'; readonly data?: DataAttributes }) {
+export function StatusDot({
+  state,
+  phase,
+  data,
+}: {
+  readonly state: 'ready' | 'waiting' | 'unavailable';
+  readonly phase?: 'preparing' | 'thinking' | 'writing';
+  readonly data?: DataAttributes;
+}) {
   return (
     <span
-      className={cx('pool-dot', state === 'unavailable' && 'pool-dot-open', state === 'waiting' && 'pool-dot-pulse')}
+      className={cx(
+        'pool-dot',
+        state === 'unavailable' && 'pool-dot-open',
+        state === 'waiting' && 'pool-dot-pulse',
+        state === 'waiting' && phase && `pool-dot-phase-${phase}`,
+      )}
       data-availability={state}
+      data-phase={state === 'waiting' ? phase : undefined}
       aria-hidden="true"
       {...dataProps(data)}
     />

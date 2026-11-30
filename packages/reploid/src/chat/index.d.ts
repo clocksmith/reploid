@@ -134,6 +134,7 @@ export interface ChatState {
 export interface ChatControls {
   onActivity?(activity:ChatEnvelope & PartitionActivity):void|Promise<void>;
   onUsage?(usage:ChatEnvelope & PartitionTokenUsage):void|Promise<void>;
+  onPhase?(envelope: ChatEnvelope & { phase: 'preparing' | 'thinking' | 'writing' }): void;
   publication?:CanonicalPublicationPort & OrderedPublicationPort;publisherEpoch?:string;onPublished?:(record:EntryPublicationRecord)=>Promise<void>;
   signal: AbortSignal;
   onDelta(envelope: ChatEnvelope & { text: string; sequence: number }): void;
@@ -223,7 +224,7 @@ export interface ScheduledChatRequest extends ChatRequest, ChatEnvelope {
 export interface ResidentChatSession {
   reset(): void | Promise<void>;
   setAdapters(adapters: NonNullable<ChatModel['adapters']>, options: { signal?: AbortSignal }): void | Promise<void>;
-  run(request: ScheduledChatRequest, controls: { signal: AbortSignal; onDelta(delta: string): void }): Promise<unknown>;
+  run(request: ScheduledChatRequest, controls: { signal: AbortSignal; onDelta(delta: string): void; onPhase?(phase: 'preparing' | 'thinking' | 'writing'): void }): Promise<unknown>;
   close(): void | Promise<void>;
 }
 export function createChatScheduler(options: {
@@ -235,7 +236,7 @@ export function createChatScheduler(options: {
     /** Retained device ownership; no replacement is admitted until cleanup succeeds. */
     cleanup: { status: 'pending' | 'failed'; modelIdentity: string | null; error: string | null } | null };
   schedule(request: ScheduledChatRequest, controls: {
-    signal: AbortSignal; onDelta?(delta: string): void; onState?(status: string): void;
+    signal: AbortSignal; onDelta?(delta: string): void; onState?(status: string): void; onPhase?(phase: 'preparing' | 'thinking' | 'writing'): void;
   }): Promise<unknown>;
   prepare(model: ChatModel): Promise<void>;
   /** Retire only an idle owned resident; retain the scheduler for later requests. */

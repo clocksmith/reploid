@@ -13,14 +13,28 @@ import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../
 import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
 
 const FAILED = new Set(['failed', 'cancelled', 'interrupted']);
-const AUTHOR_STATUS = { queued: 'Waiting…', loading: 'Preparing…', executing: 'Thinking…', cancelling: 'Stopping…' };
+const PHASE_LABELS = Object.freeze({ preparing: 'Preparing', thinking: 'Thinking', writing: 'Writing' });
+const AUTHOR_STATUS = { queued: 'Waiting…', loading: 'Preparing…', executing: 'Working…', cancelling: 'Stopping…' };
+
+const observedPhaseOf = (active, status, execution, suppressed) => {
+  if (!active || status === 'cancelling' || suppressed) return null;
+  const phase = execution?.generationPhase;
+  return typeof phase === 'string' && Object.hasOwn(PHASE_LABELS, phase) ? phase : null;
+};
+
+const privateActivityText = (view, phaseLabel) => {
+  if (!view.execution?.privateDelegation || !view.nodes.length) return null;
+  const role = view.split ? 'split across ' : view.status === 'executing' ? 'running on ' : 'assigned to ';
+  const prefix = phaseLabel ? `${phaseLabel} · ` : '';
+  return `${view.model} · ${prefix}${role}${view.nodes.map(node => node.label).join(' + ')}`;
+};
 
 /** A cheap fingerprint of what a message's record depends on; never the attempt's request or history. */
 function attemptSignature(attempt) {
   if (!attempt) return '';
   const execution = attempt.execution, retrieval = attempt.retrieval;
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
-    execution?.placement ?? null, execution?.peerId ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
+    execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
@@ -41,17 +55,18 @@ function projectActivity(state) {
   const queueLabel = view.status === 'queued' && Number.isSafeInteger(admission?.queuePosition) && admission.queuePosition > 0
     && Number.isSafeInteger(admission?.queuedCount) && admission.queuedCount >= admission.queuePosition
     ? `Queued · ${admission.queuePosition} of ${admission.queuedCount}` : null;
-  const summary = [toolStatus || queueLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel),
+  const phase = observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
+  const phaseLabel = phase ? PHASE_LABELS[phase] : null;
+  const statusText = phaseLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel);
+  const summary = [toolStatus || queueLabel || statusText,
     ...(view.nodes.length ? [`${view.computerCount} computer${view.computerCount === 1 ? '' : 's'}`] : []),
     ...(view.split ? ['Partitioned'] : []), ...(supply.answer ? [supply.answer] : [])].join(' · ');
   const supplyText = supplyCaption(view, supply);
   // The model named on the answer is the one its execution evidence names (answeredModel), not the conversation's.
   const readable = [view.model || (supplyText ? answeredModel(state, view.thread, view.attempt).name : ''), supplyText].filter(Boolean).join(' · ');
-  const activeText = toolStatus || queueLabel || (view.execution?.privateDelegation && view.nodes.length
-    ? `${view.model} · ${view.split ? 'split across ' : view.status === 'executing' ? 'running on ' : 'assigned to '}${view.nodes.map(node => node.label).join(' + ')}`
-    : view.status === 'executing' ? 'Generating' : view.statusLabel);
+  const activeText = toolStatus || queueLabel || privateActivityText(view, phaseLabel) || statusText;
   return {
-    active: view.active, stopDisabled: view.status === 'cancelling', summary, label: `${summary}. Execution details`,
+    active: view.active, stopDisabled: view.status === 'cancelling', phase, summary, label: `${summary}. Execution details`,
     title: summary + (view.nodes.length ? '\n' + view.nodes.map(node => node.label).join(' → ') : '') + (view.attempt.error ? '\n' + view.attempt.error : '') + '\nClick to inspect',
     icon: view.active ? null : toolStatus ? 'search' : view.local ? 'device' : view.nodes.length ? 'peers' : 'activity',
     count: view.computerCount || null, readable, activeText: view.active ? activeText : ''
@@ -133,7 +148,9 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   let systemText = failed ? failureLabel(attempt) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
-  const authorStatus = user || message.content || activity || systemText ? '' : AUTHOR_STATUS[attempt?.status] || '';
+  const observedPhase = attempt ? observedPhaseOf(!FAILED.has(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
+  const fallbackStatus = observedPhase ? `${PHASE_LABELS[observedPhase]}…` : AUTHOR_STATUS[attempt?.status] || '';
+  const authorStatus = user || message.content || activity || systemText ? '' : fallbackStatus;
   return Object.freeze({
     id, role: user ? 'user' : 'assistant', attemptId: attempt?.id ?? null,
     content: message.content, question: source ? source.question : null, documents,

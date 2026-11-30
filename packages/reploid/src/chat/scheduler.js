@@ -94,7 +94,8 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
           await resident.setAdapters(structuredClone(entry.request.model.adapters || []), { signal: entry.signal });
           entry.signal.throwIfAborted();
           entry.onState('executing');
-          result = await resident.run(structuredClone(entry.request), { signal: entry.signal, onDelta: entry.onDelta });
+          result = await resident.run(structuredClone(entry.request), { signal: entry.signal, onDelta: entry.onDelta,
+            ...(entry.onPhase ? { onPhase: entry.onPhase } : {}) });
           entry.signal.throwIfAborted();
         } catch (error) { failure = error; }
         finally {
@@ -143,7 +144,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
     },
     getState: () => ({ queued: queued(), activeAttemptId: active?.request.attemptId || null, residentIdentity, closed,
       cleanup: cleanup ? { ...cleanup } : null }),
-    schedule(request, { signal, onDelta = () => {}, onState = () => {} }) {
+    schedule(request, { signal, onDelta = () => {}, onState = () => {}, onPhase = null }) {
       assert(!closed, 'Contribution is closed');
       assert(!cleanup, 'Resident cleanup remains unsettled');
       signal.throwIfAborted();
@@ -166,7 +167,9 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
       return new Promise((resolve, reject) => {
         const entry = { request: structuredClone(request), key, signal, onDelta: delta => {
           signal.throwIfAborted(); onDelta(delta);
-        }, onState, resolve, reject, enqueuedAt: timestamp,
+        }, onPhase: typeof onPhase === 'function' ? phase => {
+          signal.throwIfAborted(); onPhase(phase);
+        } : null, onState, resolve, reject, enqueuedAt: timestamp,
         abort() {
           const queue = queues.get(owner);
           if (!queue?.includes(entry)) return;

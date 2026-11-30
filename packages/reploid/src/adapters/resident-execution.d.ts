@@ -11,6 +11,8 @@ export interface ResidentGenerationControl {
   settings?: import('../mesh/generation-settings.js').GenerationSettings;
   /** Called once with the provider's prompt token count, before its first token, when the provider tokenizes the prompt first. */
   onUsage?: (usage: { inputTokens: number }) => unknown;
+  /** Called with typed generation phases observed by the runtime ('preparing', 'thinking', 'writing'). */
+  onPhase?: (phase: 'preparing' | 'thinking' | 'writing') => unknown;
 }
 export interface ResidentProviderPort {
   getIdentity(): ResidentIdentity; getHardware(): unknown; getContextCacheStats?(): unknown; isReady(): boolean;

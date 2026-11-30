@@ -35,6 +35,10 @@ const modelSelection = model => {
   return selection;
 };
 const activeStatuses = new Set(['queued', 'loading', 'executing', 'approval', 'cancelling']);
+const GENERATION_PHASES = Object.freeze(['preparing', 'thinking', 'writing']);
+const clearGenerationPhase = execution => {
+  if (execution && Object.hasOwn(execution, 'generationPhase')) delete execution.generationPhase;
+};
 // Disclosures whose durable output the requester's transaction owner publishes.
 const publishedDisclosures = new Set(['partition-activations-and-tokens', 'ordered-partition-activations-and-tokens']);
 const DISCLOSURE_MISMATCH = 'Peer disclosure does not match the selected model and verified recipients';
@@ -149,6 +153,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     for (const attempt of thread.attempts) if (activeStatuses.has(attempt.status)) {
       attempt.status = 'interrupted'; attempt.error = 'Connection interrupted. Retry starts a new attempt.';
       attempt.approval = null; attempt.finishedAt = now();
+      clearGenerationPhase(attempt.execution);
       if (attempt.retrieval) attempt.retrieval = interruptRetrievalRecord(attempt.retrieval, attempt.finishedAt);
       const message = thread.messages.find(item => item.id === attempt.responseId);
       if (message) message.status = 'interrupted';
@@ -446,10 +451,21 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             attempt.execution = { ...attempt.execution, stepSummary: copy(activity.stepSummary) };
             notify();
           },
+          onPhase(envelope) {
+            if (!live() || !matches(envelope)) return;
+            assert(GENERATION_PHASES.includes(envelope.phase), 'Invalid generation phase');
+            if (attempt.execution?.generationPhase === envelope.phase) return;
+            attempt.execution = { ...(attempt.execution || {}), generationPhase: envelope.phase };
+            notify();
+          },
           onState(envelope) {
             if (!live() || !matches(envelope)) return;
             assert(['queued', 'loading', 'executing'].includes(envelope.status), 'Invalid execution state');
+            const previousPhase = attempt.execution?.generationPhase ?? null;
             attempt.status = envelope.status; attempt.execution = copy(envelope.execution || null);
+            if (previousPhase && attempt.status === 'executing' && attempt.execution && !attempt.execution.generationPhase) {
+              attempt.execution.generationPhase = previousPhase;
+            }
             const refusal = refusalOf(attempt.execution);
             if (refusal) { run.refused = true; controller.abort(new Error(refusal)); return; }
             notify();
@@ -600,6 +616,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       } finally {
         clearTimeout(timer); controller.signal.removeEventListener('abort', aborted);
         run.approval?.(false); attempt.approval = null; attempt.finishedAt = now();
+        clearGenerationPhase(attempt.execution);
         attempt.provenance = answerProvenance(thread, attempt, { localIds: localIds() });
         runs.delete(thread.id); await persist([thread]);
         if (publishedResponses.delete(thread.id)) notify();
