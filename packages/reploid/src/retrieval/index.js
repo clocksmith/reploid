@@ -1,6 +1,6 @@
 export { createRetrieval } from './retrieval.js';
 export { RetrievalError, RETRIEVAL_RECORD_SCHEMA, RETRIEVAL_OUTCOMES, normalizeRetrievalLimits, normalizeRetrievalRequest, retrieveSources,
-  renderSourceContext, withSourceContext, retrievalFailureMessage, interruptRetrievalRecord, RETRIEVAL_SUPPLIES } from './sources.js';
+  renderSourceContext, withSourceContext, retrievalFailureMessage, interruptRetrievalRecord, endUnsearchedRecord, RETRIEVAL_SUPPLIES } from './sources.js';
 export { CITATION_VERIFICATION_SCHEMA, SUPPORT_VERDICTS, parseCitations, verifyCitations } from './citations.js';
 export { createLexicalSupportChecker } from './lexical-support.js';
 export { createFixedSearchProvider } from './fixed-provider.js';
@@ -18,3 +18,4 @@ export { sha256Text } from './text.js';
 import pageFetchPolicy from './page-fetch.json' with { type: 'json' };
 /** Page fetch limits shared by the server fetcher and device-side extractors. */
 export const PAGE_FETCH_POLICY = pageFetchPolicy;
+export { WEB_SEARCH_TOOL, webSearchToolSchema, webSearchQuery, renderSearchResult, createWebSearchTool } from './search-tool.js';

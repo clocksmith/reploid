@@ -85,6 +85,132 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
   expect(errors).toEqual([]);
 });
 
+test('real Poolday chat session runs unified web_search exchange, distinguishes phases, persists citations, and refuses unapproved model queries', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.evaluate(async () => {
+    const { mountPoolday } = await import('/ui/react/app.js');
+    const { createChatSession, CANONICAL_CHAT_MODELS, SEARCH_ROUTE } = await import('/host/chat-session.js');
+    const { createExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute } = await import('/vendor/reploid/chat/execution-policy.js');
+    const { createFixedSearchProvider, createLexicalSupportChecker } = await import('/vendor/reploid/retrieval/index.js');
+
+    const model = CANONICAL_CHAT_MODELS[0];
+    const providerId = 'peer:' + '5'.repeat(24);
+    const docs = [{ id: 'fixed:eiffel', url: 'https://fixed.example/eiffel', title: 'Eiffel Tower', text: 'The Eiffel Tower in Paris was completed in 1889.' }];
+    const fixed = createFixedSearchProvider({ documents: docs, now: () => 1760000000000 });
+    const log = [];
+    let mode = 'approved';
+    let callGate = null;
+    let searchGate = null;
+    const retrieval = {
+      routes: {
+        [SEARCH_ROUTE]: {
+          permission: 'search-answer',
+          provider: {
+            ...fixed,
+            searchProvider: 'brave',
+            async search(query, ...rest) {
+              log.push(`search:${query}`);
+              if (searchGate) await searchGate.promise;
+              return fixed.search(query, ...rest);
+            }
+          },
+          extractor: fixed,
+          supportChecker: createLexicalSupportChecker()
+        }
+      }
+    };
+    const swarm = {
+      getState: () => ({
+        sharing: false,
+        introductionState: 'connected',
+        consumer: {
+          connectionState: 'connected',
+          peers: [{
+            peerId: 'conn-1', model: model.id, modelIdentity: model.identity,
+            identityProtocol: 1, admissionProtocol: 2, readiness: 'ready', hasInference: true, availableSlots: 1
+          }],
+          connections: [{ id: 'conn-1', phase: 'connected', channelState: 'open' }]
+        }
+      }),
+      verifyPeerIdentity: async () => providerId,
+      connect: async () => {},
+      hasProvider: () => true,
+      async generate(messages, controls) {
+        const request = { model, privacy: controls.privacy };
+        const privacyBinding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients: [providerId] }));
+        const preview = {
+          id: 'preview-' + crypto.randomUUID(), operation: 'generate', disclosure: 'public',
+          providerId: 'conn-1', recipientIdentity: providerId, modelId: model.id, modelIdentity: model.identity,
+          adapterIdentities: [], privacyBinding, expiresAt: Date.now() + 60000
+        };
+        if (!await controls.approve(preview)) throw Error('Declined');
+        await controls.record({ stage: 'approved', preview });
+        const asking = messages[0]?.role === 'system' && messages[0].content.includes('<tools>');
+        if (asking) {
+          controls.onPhase?.('thinking');
+          if (callGate) await callGate.promise;
+          log.push('model:call');
+          const query = mode === 'unapproved' ? 'unapproved rewritten query' : messages.at(-1).content;
+          const content = `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(query)}}}\n</tool_call>`;
+          controls.onPartial(content);
+          return { model: model.id, modelIdentity: model.identity, provider: 'doppler', peerId: 'conn-1', adapterIdentities: [], content };
+        }
+        controls.onPhase?.('writing');
+        log.push('model:answer');
+        const answer = 'The Eiffel Tower was completed in 1889 [1].';
+        controls.onPartial(answer);
+        return { model: model.id, modelIdentity: model.identity, provider: 'doppler', peerId: 'conn-1', adapterIdentities: [], content: answer };
+      }
+    };
+    const session = createChatSession({ storage: localStorage, models: [model], swarm, retrieval });
+    session.setRemoteAnswersEnabled(true);
+    const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+    session.createThread({ model, privacy, executionLocation: 'network' });
+    const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave' }), subscribe: fn => { fn(); return () => {}; }, refresh() {} };
+    mountPoolday(document.querySelector('#fixture'), { host: { chat: session, search, close: () => session.close() } });
+    window.searchJourney = {
+      session,
+      log,
+      setMode: next => { mode = next; },
+      holdCall: () => { callGate = Promise.withResolvers(); },
+      releaseCall: () => { callGate?.resolve(); callGate = null; },
+      holdSearch: () => { searchGate = Promise.withResolvers(); },
+      releaseSearch: () => { searchGate?.resolve(); searchGate = null; }
+    };
+  });
+
+  // 1. Approved model web_search exchange: model Thinking during tool call -> observed Searching the web -> cited answer.
+  await page.evaluate(() => { window.searchJourney.holdCall(); window.searchJourney.holdSearch(); });
+  await page.locator('[data-search-toggle]').click();
+  await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
+  await page.locator('[data-composer-send]').click();
+  const activeTrigger = page.locator('[data-message-role="assistant"] [data-execution-activity][data-active] [data-execution-trigger]').last();
+  await expect(activeTrigger).toHaveText('Thinking');
+  await page.evaluate(() => window.searchJourney.releaseCall());
+  await expect(activeTrigger).toHaveText('Searching the web…');
+  await page.evaluate(() => window.searchJourney.releaseSearch());
+  await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('1889');
+  await expect(page.locator('[data-source-reference]').first()).toBeVisible();
+  expect(await page.evaluate(() => window.searchJourney.log)).toEqual([
+    'model:call', 'search:When was the Eiffel Tower completed?', 'model:answer'
+  ]);
+  expect(await page.evaluate(() => window.searchJourney.session.getState().activeThread.attempts.at(-1).toolCall))
+    .toMatchObject({ name: 'web_search', origin: 'model', transport: 'text', status: 'completed' });
+
+  // 2. Model-proposed unapproved query is refused before searching.
+  await page.evaluate(() => { window.searchJourney.log.length = 0; window.searchJourney.setMode('unapproved'); });
+  await page.locator('[data-search-toggle]').click();
+  await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
+  await page.locator('[data-composer-send]').click();
+  await expect(page.locator('[data-message-role="assistant"] [data-system-status]').last())
+    .toContainText('the query differs from the one allowed for this answer');
+  expect(await page.evaluate(() => window.searchJourney.log)).toEqual(['model:call']);
+  expect(await page.evaluate(() => window.searchJourney.session.getState().activeThread.attempts.at(-1).toolCall))
+    .toMatchObject({ origin: 'model', proposedQuery: 'unapproved rewritten query', status: 'denied' });
+  expect(errors).toEqual([]);
+});
+
 test('changed runtime passes the actual browser Verification Worker', async ({ page }, info) => {
   const paths = ['host/chat-session.js', 'host/decisions/conversation-controller.js', 'ui/pool-home/execution-activity.js',
     'ui/pool-home/message-list.js', 'ui/pool-home/remote-permission.js', 'vendor/reploid/chat/search-permission.js'];

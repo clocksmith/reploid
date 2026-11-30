@@ -34,7 +34,7 @@ function attemptSignature(attempt) {
   if (!attempt) return '';
   const execution = attempt.execution, retrieval = attempt.retrieval;
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
-    execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
+    execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.stopReason ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
@@ -45,7 +45,8 @@ function attemptSignature(attempt) {
 function projectActivity(state) {
   const view = projectExecutionActivity(state), supply = projectSupplyLabel(view.attempt);
   const retrieval = view.attempt?.retrieval, progress = retrieval?.progress;
-  const toolStatus = view.active && retrieval?.outcome === 'pending'
+  // While the model is being asked to call search ('call'), its own phase is the activity; nothing is searching yet.
+  const toolStatus = view.active && retrieval?.outcome === 'pending' && progress?.stage !== 'call'
     ? progress?.stage === 'extraction' ? `Reading search results · ${progress.completed} of ${progress.total} pages`
       : progress?.stage === 'context' ? 'Preparing search results…' : 'Searching the web…'
     : '';

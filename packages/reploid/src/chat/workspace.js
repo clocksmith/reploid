@@ -9,7 +9,8 @@ import { disclosureRecipients, disclosureScope, matchingThreadGrant, validateThr
 import { remotePermissionCovers, remotePermissionNeed, validateRemotePermission } from './remote-permission.js';
 import { SEARCH_RECIPIENTS_CHANGED, validateSearchPermission } from './search-permission.js';
 import { createRetrieval } from '../retrieval/retrieval.js';
-import { interruptRetrievalRecord, retrievalFailureMessage, withSourceContext } from '../retrieval/sources.js';
+import { endUnsearchedRecord, interruptRetrievalRecord, withSourceContext } from '../retrieval/sources.js';
+import { answerWithSearch, pendingToolCall } from './search-answer.js';
 import { withVerification } from '../retrieval/costs.js';
 import { answerProvenance, classifyExecutionSupply, executionRefusal } from './supply-provenance.js';
 import failureMessages from '../transport/partition-errors.json' with { type: 'json' };
@@ -78,12 +79,25 @@ const DISCLOSURE_MISMATCH = 'Peer disclosure does not match the selected model a
 // `permission: 'search-answer'` needs a per-answer search permission (search-permission.js) on every send and
 // retry, its provider declares `searchProvider`, its request carries only the current question and the retrieved
 // passages, and its passages reach only the contributors that permission lists.
+// A retrieval request is one `web_search` tool exchange on the shared agent engine (agent/tool-exchange.js): call →
+// authorize → execute → return result. `toolCalling(request)`, when supplied, names the tool-call transport the host's
+// `execute` carries for that request's route ('text', 'native', ...) or null. With a transport the model is asked first
+// and names the tool; `execute` then receives `tools` and `toolChoice`, may return `toolCalls`, and receives the
+// result as a `tool` message. Without one the person's request is the call and the sources travel in the question, as
+// before. `authorizeTool(call)`, when supplied, is the host's own decision on each call and must return exactly true.
 export function createChatWorkspace({ meshId, participantId, store, execute, requesterIdentity = () => participantId,
-  remotePermissions = null, prepareRemotePermission = null, onListenerError = undefined, networkId = () => meshId, retrieval = null, policy = defaults, now = Date.now, id = () => crypto.randomUUID() }) {
+  remotePermissions = null, prepareRemotePermission = null, onListenerError = undefined, networkId = () => meshId, retrieval = null,
+  toolCalling = null, authorizeTool = null, policy = defaults, now = Date.now, id = () => crypto.randomUUID() }) {
   assert(typeof meshId === 'string' && meshId && typeof participantId === 'string' && participantId, 'Mesh and participant identities required');
   assert(typeof store?.load === 'function' && typeof store?.save === 'function' && typeof execute === 'function'
     && typeof requesterIdentity === 'function' && (remotePermissions === null || typeof remotePermissions === 'function')
-    && typeof networkId === 'function' && (retrieval === null || typeof retrieval === 'object'), 'Workspace host ports required');
+    && typeof networkId === 'function' && (retrieval === null || typeof retrieval === 'object')
+    && (toolCalling === null || typeof toolCalling === 'function') && (authorizeTool === null || typeof authorizeTool === 'function'), 'Workspace host ports required');
+  const toolTransport = request => {
+    const transport = toolCalling ? toolCalling(copy(request)) ?? null : null;
+    assert(transport === null || typeof transport === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(transport), 'Invalid tool-call transport');
+    return transport;
+  };
   const routes = new Map(Object.entries(retrieval === null ? {} : retrieval.routes ?? { default: retrieval }).map(([name, ports]) => {
     assert(/^[a-z][a-z0-9-]{0,31}$/.test(name) && ports && typeof ports === 'object'
       && [undefined, 'search-answer'].includes(ports.permission), 'Invalid retrieval route');
@@ -179,6 +193,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       attempt.approval = null; attempt.finishedAt = now();
       clearGenerationPhase(attempt.execution);
       if (attempt.retrieval) attempt.retrieval = interruptRetrievalRecord(attempt.retrieval, attempt.finishedAt);
+      if (attempt.toolCall?.status === 'pending') attempt.toolCall.status = 'interrupted';
       const message = thread.messages.find(item => item.id === attempt.responseId);
       if (message) message.status = 'interrupted';
     }
@@ -333,6 +348,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       attempt.status = 'interrupted'; attempt.error = 'Imported unfinished. Retry starts a new attempt.';
       attempt.approval = null; attempt.finishedAt = now();
       if (attempt.retrieval) attempt.retrieval = interruptRetrievalRecord(attempt.retrieval, attempt.finishedAt);
+      if (attempt.toolCall?.status === 'pending') attempt.toolCall.status = 'interrupted';
       const message = thread.messages.find(item => item.id === attempt.responseId);
       if (message) message.status = 'interrupted';
     }
@@ -352,6 +368,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     // A send made with standing permission off waits for its own approval even if the setting changes later.
     const requiresOwnApproval = remotePermissions?.() === null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
+    // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
+    const transport = request.retrieval && !published ? toolTransport(request) : null;
     // publicationMode 'canonical' is the persisted marker for requester-published output, from either
     // canonical two-stage or ordinary ordered records; it does not mean canonical decoding. Saved
     // histories already hold this value, so it is kept rather than renamed.
@@ -360,7 +378,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       execution: null, authorization: null, ...(transactional ? { publicationMode: published ? 'canonical' : 'whole-model' } : {}), request: copy(request),
       systemContext: copy(retryOf ? thread.attempts.find(item => item.id === retryOf)?.systemContext ?? null : thread.systemContext),
       // Each attempt retrieves afresh; a retry never reuses another attempt's sources or search permission.
-      ...(request.retrieval ? { retrieval: retriever.pending(request.retrieval, now()) } : {}),
+      // The search is one web_search call: named by the model where the route carries a tool turn, else the person's request itself.
+      // Until the model has been asked ('call'), nothing is searching; the search reports its own stages after that.
+      ...(request.retrieval ? { retrieval: { ...retriever.pending(request.retrieval, now()),
+        ...(transport ? { progress: { stage: 'call', completed: 0, total: null, available: 0 } } : {}) },
+        toolCall: pendingToolCall(request.retrieval.query, transport) } : {}),
       ...(searchPermission ? { searchPermission: copy(searchPermission) } : {}) };
     const response = { id: attempt.responseId, attemptId: attempt.id, role: 'assistant', content: '', status: 'queued' };
     thread.attempts.push(attempt); thread.messages.push(response);
@@ -370,7 +392,6 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     let admitted;
     try { admitted = persist([thread]); }
     catch (error) { runs.delete(thread.id); thread.attempts.pop(); thread.messages.pop(); throw error; }
-    const matches = envelope => envelope?.threadId === thread.id && envelope?.attemptId === attempt.id;
     const live = () => !controller.signal.aborted && runs.get(thread.id) === run;
     // The answer deadline is the same failure whether this timer or an execution owner reaches it first.
     const startTimer = () => setTimeout(() => controller.abort(Object.assign(new Error(failureMessages.ANSWER_DEADLINE_EXCEEDED),
@@ -382,7 +403,12 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     };
     controller.signal.addEventListener('abort', aborted, { once: true });
     run.completion = (async () => {
-      let publication = null, dispatched = request;
+      let publication = null, dispatched = request, disclosing = request;
+      const assertModel = result => {
+        assert(result.modelId === request.model.id && result.modelIdentity === request.model.identity
+          && JSON.stringify(result.adapterIdentities) === JSON.stringify((request.model.adapters || []).map(adapter => adapter.identity)), 'Response identity mismatch');
+        assert(typeof result.content === 'string' && result.content.length <= limits.maxResponseCharacters, 'Invalid completed response');
+      };
       const auxiliary = new Map(), auxiliaryOperations = new Map();
       const beforeRetrievalDisclosure = (detail, installedPath = null) => {
         controller.signal.throwIfAborted();
@@ -406,38 +432,17 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         })();
         auxiliary.set(key, pending); return pending;
       };
-      try {
-        if (transactional) await admitted;
-        controller.signal.throwIfAborted();
-        // Ordinary follow-ups retain the evidence supplied with their earlier turns. Validate the
-        // saved digest again, then persist exactly what the new Send will disclose. Search-only
-        // grants never enter this path; they still exclude history. Retry uses this frozen input.
-        if (sourceHistory.length) {
-          dispatched = copy(request);
-          for (const { index, record } of sourceHistory) {
-            const restored = await withSourceContext({ messages: [dispatched.messages[index]] }, record);
-            controller.signal.throwIfAborted();
-            dispatched.messages[index] = restored.messages[0];
-          }
-          attempt.request = copy(dispatched);
-          await persist([thread]); controller.signal.throwIfAborted();
-        }
-        if (request.retrieval) {
-          // Provenance is durable before any source text can be disclosed; failure dispatches nothing.
-          // The attempt id keys this answer's costs in provider usage logs; it is never part of the query.
-          attempt.retrieval = await retriever.retrieve(attempt.retrieval, controller.signal, { answer: attempt.id, beforeDisclosure: beforeRetrievalDisclosure,
-            onProgress(progress) {
-              if (!live() || attempt.retrieval.outcome !== 'pending') return;
-              attempt.retrieval.progress = copy(progress); notify();
-            } });
-          await persist([thread]); controller.signal.throwIfAborted();
-          assert(attempt.retrieval.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));
-          dispatched = await retriever.dispatch(dispatched, attempt.retrieval);
-        }
+      // One model execution under this attempt. The answer runs under the attempt's own identity. A tool turn
+      // runs under its own (`execution`), because execution ports admit one generation per identity; its
+      // text is a call for the host and never becomes answer text. `later` marks a turn after the first.
+      const dispatch = async (input, { execution = attempt.id, tool = false, later = false } = {}) => {
+        const matches = envelope => envelope?.threadId === thread.id && envelope?.attemptId === execution;
+        disclosing = input;
         if (transactional) await store.assertCurrentWriter();
-        publication = published ? await store.publication(thread.id) : undefined;
+        if (!tool) publication = published ? await store.publication(thread.id) : undefined;
+        let renewed = !later;
         // retryOf lets the host keep an explicit retry under the acceptance its failed attempt held.
-        const result = await execute(copy({ ...dispatched, threadId: thread.id, attemptId: attempt.id,
+        const result = await execute(copy({ ...input, threadId: thread.id, attemptId: execution,
           meshId, participantId, ...(retryOf ? { retryOf } : {}) }), {
           signal: controller.signal,
           authorizationExpiresAt: () => live() ? attempt.authorization?.expiresAt ?? null : null,
@@ -456,6 +461,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             } } : {}),
           onDelta(envelope) {
             if (!live() || !matches(envelope)) return;
+            // A tool turn's text is the model's call for the host. It is read when the turn completes, never shown or saved as the answer.
+            if (tool) { assert(typeof envelope.text === 'string', 'Invalid response delta'); return; }
             assert(!published, 'Canonical response requires its saved publication');
             assert(Number.isSafeInteger(envelope.sequence) && envelope.sequence >= 0, 'Invalid response sequence');
             if (envelope.sequence < run.nextSequence) return;
@@ -528,6 +535,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             assert(sendingNetwork === networkId(), 'Network changed after Send. Review the destination again.');
             assert(sameExecutionBinding(binding, preview.privacyBinding), 'Execution binding changed before approval');
             controller.signal.throwIfAborted();
+            assert(!later || attempt.privacyBinding, 'Execution recipients changed. Retry starts a new authorized attempt.');
             assert(!attempt.privacyBinding || attempt.privacyBinding.policyId === binding.policyId
               && attempt.privacyBinding.routeId === binding.routeId, 'Execution recipients changed. Retry starts a new authorized attempt.');
             attempt.privacyBinding = copy(binding);
@@ -542,6 +550,19 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
               assert(scope && attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
                 JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
               'Execution recipients changed. Retry starts a new authorized attempt.');
+              // A later model turn of this attempt (the answer after a tool call) goes to the same verified recipients under
+              // the same authorization. Its own preview sets the window, and a stored permission must still cover it.
+              if (!renewed && live() && preview.expiresAt > now()) {
+                if (attempt.authorization.kind === 'permission') {
+                  const need = remotePermissionNeed({ networkId: sendingNetwork, sharingScope: request.permissions.sharingScope,
+                    disclosure: scope.disclosure, model: request.model, policyId: scope.policyId, routeId: scope.routeId });
+                  if (run.requiresOwnApproval || covering(need)?.id !== attempt.authorization.permissionId) return false;
+                }
+                attempt.authorization = { ...attempt.authorization,
+                  expiresAt: preview.executionTimeoutMs === undefined ? preview.expiresAt : now() + preview.executionTimeoutMs };
+                renewed = true;
+                await persist([thread]); controller.signal.throwIfAborted();
+              }
               return live() && preview.expiresAt > now() && attempt.authorization.expiresAt > now();
             }
             if (authorizeDisclosure) {
@@ -550,19 +571,29 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
                 assert(attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
                   JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
                 'Execution recipients changed. Retry starts a new authorized attempt.');
-                return live() && preview.expiresAt > now() && attempt.authorization.expiresAt > now();
+                if (renewed) return live() && preview.expiresAt > now() && attempt.authorization.expiresAt > now();
               }
-              // The host authorizes exactly what is sent, including any retrieved sources.
-              const accepted = authorizeDisclosure({ request: copy({ ...dispatched, threadId: thread.id, attemptId: attempt.id,
+              // The host authorizes exactly what is sent, including any retrieved sources. A later model turn sends
+              // more than the first did, so the host is asked again for it.
+              const accepted = authorizeDisclosure({ request: copy({ ...disclosing, threadId: thread.id, attemptId: attempt.id,
                 ...(attempt.retrieval ? { retrieval: attempt.retrieval } : {}) }), preview: copy({ ...preview, privacyBinding: binding }) });
               if (accepted !== true || !live() || preview.expiresAt <= now()) return false;
               attempt.authorization = { kind: 'once', grantId: null, peerId: preview.peerId,
                 ...copy(scope), source: 'send', expiresAt: preview.expiresAt };
+              renewed = true;
               await persist([thread]); controller.signal.throwIfAborted();
               return true;
             }
             if (grant) {
+              if (attempt.authorization?.kind === 'thread-grant') {
+                assert(attempt.authorization.peerId === preview.peerId && Object.keys(scope).every(key =>
+                  JSON.stringify(attempt.authorization[key]) === JSON.stringify(scope[key])),
+                'Execution recipients changed. Retry starts a new authorized attempt.');
+                renewed = true;
+                return live() && preview.expiresAt > now();
+              }
               attempt.authorization = { kind: 'thread-grant', grantId: grant.id, peerId: preview.peerId, ...copy(scope) };
+              renewed = true;
               await persist([thread]); controller.signal.throwIfAborted();
               return true;
             }
@@ -593,11 +624,56 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           }
         });
         controller.signal.throwIfAborted();
-        assert(matches(result) && result.modelId === request.model.id
-          && result.modelIdentity === request.model.identity
-          && JSON.stringify(result.adapterIdentities) === JSON.stringify((request.model.adapters || []).map(adapter => adapter.identity)), 'Response identity mismatch');
-        assert(typeof result.content === 'string'
-          && result.content.length <= limits.maxResponseCharacters, 'Invalid completed response');
+        assert(!later || !attempt.privacyBinding || renewed, 'Execution recipients changed. Retry starts a new authorized attempt.');
+        assert(matches(result), 'Response identity mismatch');
+        assertModel(result);
+        return result;
+      };
+      // A search-backed answer is one web_search exchange on the shared engine (search-answer.js): the model is asked
+      // first where this request's route carries a tool turn, and the person's request is the call elsewhere.
+      const searchAnswer = () => {
+        const route = routeFor(request.retrieval);
+        const { retrieval: _optIn, ...input } = dispatched;
+        return answerWithSearch({ attempt, input, transport, signal: controller.signal, dispatch, refusalOf, provider: route.provider, now,
+          sourced: record => retriever.dispatch(dispatched, record), save: () => persist([thread]),
+          // Consent covers one search service on one network, once; then this host decides the call itself.
+          async authorize(query, origin) {
+            const expected = attempt.retrieval.provider;
+            if (route.provider.id !== expected.id || route.provider.version !== expected.version) return 'the search destination changed after Send';
+            if (searchPermission && searchPermission.networkId !== networkId()) return 'the network changed after Send';
+            return !authorizeTool || await authorizeTool(copy({ action: 'tool.execute', name: attempt.toolCall.name, args: { query }, threadId: thread.id,
+              attemptId: attempt.id, route: request.retrieval.route ?? 'default', origin, searchPermission: attempt.searchPermission ?? null })) === true;
+          },
+          // Provenance is durable before any source text can be disclosed; failure dispatches nothing.
+          // The attempt id keys this answer's costs in provider usage logs; it is never part of the query.
+          async search() {
+            attempt.retrieval = await retriever.retrieve(attempt.retrieval, controller.signal, { answer: attempt.id, beforeDisclosure: beforeRetrievalDisclosure,
+              onProgress(progress) {
+                if (!live() || attempt.retrieval.outcome !== 'pending') return;
+                attempt.retrieval.progress = copy(progress); notify();
+              } });
+            await persist([thread]);
+            return attempt.retrieval;
+          } });
+      };
+      try {
+        if (transactional) await admitted;
+        controller.signal.throwIfAborted();
+        // Ordinary follow-ups retain the evidence supplied with their earlier turns. Validate the
+        // saved digest again, then persist exactly what the new Send will disclose. Search-only
+        // grants never enter this path; they still exclude history. Retry uses this frozen input.
+        if (sourceHistory.length) {
+          dispatched = copy(request);
+          for (const { index, record } of sourceHistory) {
+            const restored = await withSourceContext({ messages: [dispatched.messages[index]] }, record);
+            controller.signal.throwIfAborted();
+            dispatched.messages[index] = restored.messages[0];
+          }
+          attempt.request = copy(dispatched);
+          await persist([thread]); controller.signal.throwIfAborted();
+        }
+        const result = request.retrieval ? await searchAnswer() : await dispatch(dispatched);
+        controller.signal.throwIfAborted();
         assert(published ? run.publicationTerminal === true && result.content === response.content
           : !response.content || result.content === response.content, 'Completed response differs from its stream');
         if (transactional) await store.assertCurrentWriter();
@@ -633,6 +709,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           } catch { cancelled = false; } // Unknown storage is not confirmed cancellation.
         }
         const reason = controller.signal.reason || error;
+        // A search that never ran ends with its attempt: nothing reached the search service.
+        if (attempt.retrieval?.outcome === 'pending') attempt.retrieval = endUnsearchedRecord(attempt.retrieval,
+          controller.signal.aborted ? 'cancelled' : 'not-run', now(), routes.get(request.retrieval?.route ?? 'default')?.provider);
+        if (attempt.toolCall?.status === 'pending') attempt.toolCall.status = controller.signal.aborted ? 'cancelled' : 'failed';
         // A refused executor is stopped through cancellation, and a deadline aborts it; neither is a stop.
         attempt.status = cancelled && !run.refused && reason?.code !== 'ANSWER_DEADLINE_EXCEEDED' ? 'cancelled' : 'failed';
         attempt.error = String(reason?.message || error);

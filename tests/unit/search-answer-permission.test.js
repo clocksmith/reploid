@@ -247,10 +247,33 @@ describe('host session and conversation view', () => {
     const done = await session.send(thread, QUESTION, [], { search: allowed });
     expect(done.status).toBe('completed');
     expect(done.authorization.recipients).toEqual([peer('5')]);
+    // A whole-model route carries a tool turn: the model is asked to call search, then answers from the result. Both
+    // turns go to the one verified recipient; here the mock returned plain text, so the explicit Search request stands
+    // with origin: 'request' (tests/unit/chat-search-tool.test.js covers model-origin tool calls and refusals).
+    expect(done.toolCall).toMatchObject({ name: 'web_search', origin: 'request', transport: 'text', status: 'completed' });
+    expect(disclosed).toHaveLength(2);
+    expect(JSON.stringify(disclosed[0])).not.toContain('<tool_response>');
+    expect(JSON.stringify(disclosed[1])).toContain('<tool_response>');
     recipient = peer('6');
     const failed = await session.send(thread, QUESTION, [], { search: allowed });
-    expect(failed).toMatchObject({ status: 'failed', error: SEARCH_RECIPIENTS_CHANGED });
-    expect(disclosed).toHaveLength(1);
+    expect(failed).toMatchObject({ status: 'failed', error: SEARCH_RECIPIENTS_CHANGED, toolCall: { status: 'failed' },
+      retrieval: { outcome: 'failed', error: { code: 'not-run' }, sources: [] } });
+    expect(disclosed).toHaveLength(2);
+    // Changing the verified recipient between turn 1 and turn 2 refuses turn 2 before retrieved sources are disclosed.
+    recipient = peer('5');
+    let turnCount = 0;
+    const origGenerate = swarm.generate;
+    swarm.generate = async (messages, controls) => {
+      turnCount += 1;
+      if (turnCount === 2) recipient = peer('6');
+      return origGenerate(messages, controls);
+    };
+    const diverged = await session.send(thread, QUESTION, [], { search: allowed });
+    expect(diverged).toMatchObject({ status: 'failed', retrieval: { outcome: 'retrieved' }, toolCall: { status: 'completed' } });
+    expect(diverged.error).toMatch(/Execution recipients changed|Search recipients changed/);
+    expect(disclosed).toHaveLength(3);
+    expect(JSON.stringify(disclosed[2])).not.toContain('<tool_response>');
+    swarm.generate = origGenerate;
     verifyPeerIdentity.mockResolvedValue(null);
     await expect(session.searchPermissionRequest({ model: single })).rejects.toThrow('No execution contributors');
   });
@@ -267,6 +290,9 @@ describe('host session and conversation view', () => {
     expect(done).toMatchObject({ status: 'completed', request: { retrieval: { route: SEARCH_ROUTE, query: QUESTION } },
       searchPermission: { schema: 'reploid.remote-permission/v3', kind: 'search-answer', query: QUESTION, recipients: STAGES,
         wording: { text: APPROVED } }, authorization: { kind: 'permission', recipients: STAGES } });
+    // A split answer admits one generation per attempt, so the person's request is the web_search call: same exchange, one model turn.
+    expect(done.toolCall).toMatchObject({ name: 'web_search', origin: 'request', transport: null, query: QUESTION, status: 'completed' });
+    expect(partitions.disclosed).toHaveLength(1);
     expect(partitions.disclosed[0].at(-1).content).not.toContain('My private notes');
     // The remote-contributor permission and the search grant stay separate records.
     const remotePermissions = session.getState().remotePermissions;
