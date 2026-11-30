@@ -13,7 +13,7 @@ This subtree; browser workspace and Firebase records remain with their existing 
 [`api/`](api/index.js) is the `reploid-api` Worker (the Cloud Run backend).
 
 ## Contracts
-Inputs: [bootstrap policy](../../shared/config/swarm-bootstrap.json), Firebase identity tokens, private namespace capabilities.
+Inputs: [bootstrap policy](../../shared/config/swarm-bootstrap.json), signed Reploid device-root relay proofs, Firebase identity tokens, private namespace capabilities.
 Outputs: existing signaling envelopes and expiring RTC configuration.
 
 ## Invariants
@@ -21,7 +21,7 @@ Outputs: existing signaling envelopes and expiring RTC configuration.
 - Exact hosted origins or explicitly allowed HTTP(S) loopback origins on any port, active membership, scoped capabilities, frame/rate limits and expiry precede signaling.
 - Private capability hashes survive object eviction and empty rooms.
 - No application relay, virtual peer, model execution or automatic contribution.
-- Credentials require verified Firebase issuer, audience, signature and time claims; secrets never reach clients or logs.
+- Credentials require either a verified short-lived, single-use, audience-bound signed Reploid device-root proof (enrolled allowlist on `/rtc-config/enrolled`; bounded public admission on `/rtc-config`) or a verified Firebase token with issuer, audience, signature and time claims; secrets never reach clients or logs.
 - Failure is explicit. Existing Google endpoints remain available for operator rollback, not silent fallback.
 
 ## Acceptance

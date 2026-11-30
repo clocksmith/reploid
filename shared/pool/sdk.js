@@ -10,6 +10,7 @@ import {
   sha256Hex
 } from './inference-receipt.js';
 import { getPoolAuthToken } from './identity.js';
+import { createPublicRelayProof } from './public-relay-proof.js';
 import swarmPolicy from '../config/swarm-bootstrap.json' with { type: 'json' };
 import { hostedApiUrl } from '../config/hosted-api.js';
 
@@ -59,11 +60,23 @@ export function getDefaultPoolClientId() {
   return fallbackClientId;
 }
 
+async function resolveAuthorizationHeader({ authorizationProvider = null, authTokenProvider = null } = {}) {
+  if (typeof authorizationProvider === 'function') {
+    const header = await authorizationProvider();
+    if (header) return header;
+  }
+  const token = typeof authTokenProvider === 'function' ? await authTokenProvider() : null;
+  return token ? `Bearer ${token}` : null;
+}
+
+const resolveRtcAudience = targetUrl => new URL(targetUrl, globalThis.location?.href || 'https://replo.id').origin;
+
 async function requestJson(path, {
   baseUrl = DEFAULT_BASE_URL,
   method = 'GET',
   body = null,
   authTokenProvider = null,
+  authorizationProvider = null,
   clientId = null,
   redirect = 'follow',
   requireAuth = false
@@ -73,13 +86,13 @@ async function requestJson(path, {
     typeof clientId === 'function' ? clientId() : clientId
   ) || getDefaultPoolClientId();
   if (effectiveClientId) headers['X-Reploid-Client-Id'] = effectiveClientId;
-  const token = typeof authTokenProvider === 'function' ? await authTokenProvider() : null;
-  if (requireAuth && !token) {
-    const error = new Error('Firebase sign-in is unavailable. Retry when authentication is available.');
+  const authorization = await resolveAuthorizationHeader({ authorizationProvider, authTokenProvider });
+  if (requireAuth && !authorization) {
+    const error = new Error('Authentication is unavailable. Retry when authentication is available.');
     error.code = 'auth_required';
     throw error;
   }
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (authorization) headers.Authorization = authorization;
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
@@ -98,18 +111,29 @@ async function requestJson(path, {
   return payload;
 }
 
-export function createPoolSdk({
-  baseUrl = DEFAULT_BASE_URL,
-  authTokenProvider = getPoolAuthToken,
-  clientId = null,
-  rtcConfigUrl = baseUrl === DEFAULT_BASE_URL ? swarmPolicy.rtcConfigUrl : null
-} = {}) {
-  const request = (path, options = {}) => requestJson(path, {
-    baseUrl,
-    authTokenProvider,
-    clientId,
-    ...options
-  });
+const defaultRelayProofProvider = options => {
+  if (Object.hasOwn(options, 'relayProofProvider')) return options.relayProofProvider;
+  if (Object.hasOwn(options, 'authTokenProvider')) return null;
+  return ({ audience }) => createPublicRelayProof({ audience });
+};
+
+const createRtcAuthorizationProvider = (relayProofProvider, targetUrl) => async () => {
+  if (typeof relayProofProvider !== 'function') return null;
+  try {
+    const proof = await relayProofProvider({ audience: resolveRtcAudience(targetUrl) });
+    return typeof proof === 'string' && proof ? `Reploid ${proof}` : null;
+  } catch {
+    // Fall back to explicit or Firebase Bearer auth when local WebCrypto proof is unavailable.
+    return null;
+  }
+};
+
+export function createPoolSdk(options = {}) {
+  const { baseUrl = DEFAULT_BASE_URL, authTokenProvider = getPoolAuthToken, clientId = null,
+    rtcConfigUrl = baseUrl === DEFAULT_BASE_URL ? swarmPolicy.rtcConfigUrl : null } = options;
+  // Default browser callers sign short-lived device-root relay proofs locally (zero Google dependency).
+  const relayProofProvider = defaultRelayProofProvider(options);
+  const request = (path, requestOptions = {}) => requestJson(path, { baseUrl, authTokenProvider, clientId, ...requestOptions });
   return {
     policies() {
       return request('/policies');
@@ -129,9 +153,10 @@ export function createPoolSdk({
     rtcConfig() {
       // Only credential issuance moves hosts. All other Poolday APIs stay put.
       // A configured issuer failure must not fall back to another relay provider.
+      const authorizationProvider = createRtcAuthorizationProvider(relayProofProvider, rtcConfigUrl || `${baseUrl}/rtc-config`);
       return rtcConfigUrl
-        ? request('', { baseUrl: rtcConfigUrl, redirect: 'error', requireAuth: true })
-        : request('/rtc-config', { redirect: 'error', requireAuth: true });
+        ? request('', { baseUrl: rtcConfigUrl, redirect: 'error', requireAuth: true, authorizationProvider })
+        : request('/rtc-config', { redirect: 'error', requireAuth: true, authorizationProvider });
     },
     publishAdapter(publication) {
       return request('/adapters', { method: 'POST', body: { publication } });

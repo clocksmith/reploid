@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import policy from './policy.json';
 import { verifyEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
+import { verifyPublicRelayProof } from '../../shared/pool/public-relay-proof.js';
 import { isParticipantId } from '../../shared/vendor/reploid/artifacts/identity.js';
 
 // Public signing keys only. No Firebase administrator credential leaves Google.
@@ -57,25 +58,54 @@ export function normalizeIceServers(value) {
   return servers;
 }
 
-export async function handleTurn(request, env, { verify = verifyFirebase, fetcher = fetch, enrolled = false } = {}) {
+function resolveTurnAudience(request) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  // Internal service binding calls from reploid-api (/pool/rtc-config) forward the caller's hosted origin.
+  return url.hostname === 'reploid-swarm' && origin ? origin : url.origin;
+}
+
+async function authenticateTurnRequest(request, env, { verify, enrolled }) {
   const authorization = request.headers.get('Authorization') || '';
-  const scheme = enrolled ? 'Reploid ' : 'Bearer ';
-  if (authorization.length > 8192 || !authorization.startsWith(scheme)) {
-    return Response.json({ error: enrolled ? 'Enrolled relay proof required' : 'Firebase auth token required' }, { status: 401 });
+  if (authorization.length > 8192) {
+    return { error: enrolled ? 'Enrolled relay proof required' : 'Firebase auth token or relay proof required' };
   }
-  let subject, proof;
-  try {
-    if (enrolled) {
+  if (enrolled) {
+    if (!authorization.startsWith('Reploid ')) return { error: 'Enrolled relay proof required' };
+    try {
       const list = JSON.parse(env.REPLOID_ENROLLED_RELAY_PARTICIPANTS || '[]');
       if (!Array.isArray(list) || list.length > policy.turnMaxSubjects || !list.every(isParticipantId)) throw new Error('Invalid enrollment');
-      proof = await verifyEnrolledRelayProof(authorization.slice(scheme.length), {
+      const proof = await verifyEnrolledRelayProof(authorization.slice(8), {
         audience: new URL(request.url).origin, participants: new Set(list)
       });
-      subject = proof.subject;
-    } else subject = await verify(authorization.slice(scheme.length), env.FIREBASE_PROJECT_ID);
-  } catch {
-    return Response.json({ error: enrolled ? 'Enrolled relay proof invalid' : 'Firebase auth token invalid' }, { status: 401 });
+      return { subject: proof.subject, proof };
+    } catch {
+      return { error: 'Enrolled relay proof invalid' };
+    }
   }
+  if (authorization.startsWith('Reploid ')) {
+    try {
+      const proof = await verifyPublicRelayProof(authorization.slice(8), { audience: resolveTurnAudience(request) });
+      return { subject: proof.subject, proof };
+    } catch {
+      return { error: 'Public relay proof invalid' };
+    }
+  }
+  if (authorization.startsWith('Bearer ')) {
+    try {
+      const subject = await verify(authorization.slice(7), env.FIREBASE_PROJECT_ID);
+      return { subject, proof: null };
+    } catch {
+      return { error: 'Firebase auth token invalid' };
+    }
+  }
+  return { error: 'Firebase auth token or relay proof required' };
+}
+
+export async function handleTurn(request, env, { verify = verifyFirebase, fetcher = fetch, enrolled = false } = {}) {
+  const auth = await authenticateTurnRequest(request, env, { verify, enrolled });
+  if (auth.error) return Response.json({ error: auth.error }, { status: 401 });
+  const { subject, proof } = auth;
   if (!await env.ADMISSION.getByName('bounded-admission-v1').allowTurn(subject, proof)) {
     return Response.json({ error: 'TURN credential rate limit exceeded', retryAfter: policy.turnWindowMs / 1000 },
       { status: 429, headers: { 'Retry-After': String(policy.turnWindowMs / 1000) } });

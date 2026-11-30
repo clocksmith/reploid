@@ -4,6 +4,7 @@ import {
   createPoolSdk,
   getDefaultPoolClientId
 } from '../../shared/pool/sdk.js';
+import { verifyPublicRelayProof } from '../../shared/pool/public-relay-proof.js';
 
 describe('Pool SDK client identity', () => {
   afterEach(() => {
@@ -86,6 +87,19 @@ describe('Pool SDK client identity', () => {
         .rejects.toMatchObject({ code: 'auth_required' });
     }
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('signs a Google-free Reploid device-root relay proof by default for rtcConfig()', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    const sdk = createPoolSdk({ rtcConfigUrl: 'https://worker.test/rtc-config', clientId: 'public-client' });
+    await sdk.rtcConfig();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://worker.test/rtc-config');
+    const authHeader = fetchMock.mock.calls[0][1].headers.Authorization;
+    expect(authHeader).toMatch(/^Reploid [A-Za-z0-9_-]+$/);
+    const verified = await verifyPublicRelayProof(authHeader.slice(8), { audience: 'https://worker.test' });
+    expect(verified.subject).toMatch(/^public:peer:[0-9a-f]{24}$/);
   });
 
   it('uses the isolated adapter-canary publication routes', async () => {

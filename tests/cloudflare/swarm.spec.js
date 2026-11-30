@@ -8,6 +8,7 @@ import { generateKeyPair, SignJWT } from 'jose';
 import { handleTurn, normalizeIceServers, verifyFirebase } from '../../server/cloudflare/turn.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
+import { createPublicRelayProof } from '../../shared/pool/public-relay-proof.js';
 
 const sockets = [];
 afterEach(async () => { for (const ws of sockets.splice(0)) ws.close(); await reset(); });
@@ -352,4 +353,37 @@ it('issues enrolled TURN credentials without Firebase and rejects replay, expiry
   }
   expect((await handleTurn(makeRequest(await createEnrolledRelayProof(identity, 'https://worker.test')), turnEnv(), ports)).status).toBe(401);
   expect(upstreamCalls).toBe(1);
+});
+
+it('issues public TURN credentials from a Google-free Reploid device-root proof with replay, audience and isolation checks', async () => {
+  const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const getDeviceIdentity = async () => ({ keyPair });
+  let upstreamCalls = 0;
+  const ports = {
+    verify: () => { throw new Error('Firebase must not execute for Reploid proofs'); },
+    fetcher: async () => { upstreamCalls++; return Response.json({ iceServers }, { status: 201 }); }
+  };
+  const makeRequest = (token, url = 'https://worker.test/rtc-config', origin = 'https://replo.id') =>
+    new Request(url, { headers: { Origin: origin, Authorization: `Reploid ${token}` } });
+  const now = Date.now();
+  const proof = await createPublicRelayProof({ audience: 'https://worker.test', getDeviceIdentity, now });
+  const ok = await handleTurn(makeRequest(proof), turnEnv(), ports);
+  expect(ok.status).toBe(200);
+  // Single-use nonce replay is rejected by bounded admission.
+  expect((await handleTurn(makeRequest(proof), turnEnv(), ports)).status).toBe(429);
+  // Wrong audience, expired proof, and enrolled-schema proof are rejected on /rtc-config.
+  for (const [audience, issuedAt] of [['https://different.test', now], ['https://worker.test', now - 30000]]) {
+    const bad = await createPublicRelayProof({ audience, getDeviceIdentity, now: issuedAt });
+    expect((await handleTurn(makeRequest(bad), turnEnv(), ports)).status).toBe(401);
+  }
+  const enrolledIdentity = await createSigningIdentity({ algorithm: 'ECDSA' });
+  const enrolledProof = await createEnrolledRelayProof(enrolledIdentity, 'https://worker.test', now);
+  expect((await handleTurn(makeRequest(enrolledProof), turnEnv(), ports)).status).toBe(401);
+  // Public proofs are strictly rejected on /rtc-config/enrolled.
+  const freshPublic = await createPublicRelayProof({ audience: 'https://worker.test', getDeviceIdentity, now });
+  expect((await handleTurn(makeRequest(freshPublic, 'https://worker.test/rtc-config/enrolled'), turnEnv(), { ...ports, enrolled: true })).status).toBe(401);
+  // Internal service-binding calls from reploid-api (/pool/rtc-config) bind to the forwarded hosted origin.
+  const proxiedProof = await createPublicRelayProof({ audience: 'https://replo.id', getDeviceIdentity, now });
+  expect((await handleTurn(makeRequest(proxiedProof, 'https://reploid-swarm/rtc-config', 'https://replo.id'), turnEnv(), ports)).status).toBe(200);
+  expect(upstreamCalls).toBe(2);
 });
