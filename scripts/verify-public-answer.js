@@ -33,7 +33,12 @@ import { verifyReceipt } from '../packages/reploid/src/artifacts/receipt.js';
 
 const { values } = parseArgs({ options: { url: { type: 'string', default: 'https://replo.id' },
   'timeout-seconds': { type: 'string', default: '180' }, channel: { type: 'string' },
-  viewport: { type: 'string', default: 'mobile' }, 'follow-up': { type: 'boolean', default: false }, screenshots: { type: 'string' } } });
+  viewport: { type: 'string', default: 'mobile' }, 'follow-up': { type: 'boolean', default: false },
+  'force-relay': { type: 'boolean', default: false }, 'block-google': { type: 'boolean', default: false },
+  'require-receipt': { type: 'boolean', default: false }, 'check-opt-out': { type: 'boolean', default: false },
+  screenshots: { type: 'string' } } });
+const GOOGLE_HOST_RE = /(^|\.)(google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com|firebaseio\.com|firebaseapp\.com|cloudfunctions\.net|run\.app|google-analytics\.com|googletagmanager\.com)$/i;
+const WEIGHT_URL_RE = /\.(safetensors|gguf|bin|rdrr)(\?|$)|\/model-artifacts\/|huggingface\.co\/.+\/resolve\//i;
 const limitMs = Number(values['timeout-seconds']) * 1000;
 if (!Number.isFinite(limitMs) || limitMs <= 0) throw new Error('--timeout-seconds must be a positive number');
 if (!['mobile', 'desktop'].includes(values.viewport)) throw new Error('--viewport must be mobile or desktop');
@@ -99,11 +104,96 @@ const browser = await chromium.launch(values.channel ? { channel: values.channel
 const result = { url: values.url, viewport: values.viewport, ok: false, stage: 'open', failed: [], presses: 0, model: null, answer: null, seconds: null };
 const fail = what => { result.failed.push(what); };
 let shots = 0;
+const blockedHosts = new Set();
+let blockedCount = 0;
+const weightRequests = [];
+const credentialResponses = [];
+let readRtcPairs = async () => ({ connections: 0, pairs: [] });
 try {
   const mobile = values.viewport === 'mobile';
   const context = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 1280, height: 800 } });
+  if (values['block-google']) {
+    await context.route('**/*', route => {
+      const host = new URL(route.request().url()).hostname;
+      if (GOOGLE_HOST_RE.test(host)) {
+        blockedCount += 1;
+        blockedHosts.add(host);
+        return route.abort('blockedbyclient');
+      }
+      return route.continue();
+    });
+  }
+  await context.addInitScript(({ forceRelay }) => {
+    globalThis.__relayConnections = [];
+    globalThis.__sentGenerationRequests = [];
+    const Peer = globalThis.RTCPeerConnection;
+    if (Peer) {
+      globalThis.RTCPeerConnection = class extends Peer {
+        constructor(config, ...rest) {
+          super(forceRelay ? { ...(config || {}), iceTransportPolicy: 'relay' } : config, ...rest);
+          globalThis.__relayConnections.push(this);
+        }
+      };
+    }
+    if (forceRelay) {
+      globalThis.REPLOID_POOL_FORCE_RELAY = true;
+    }
+    const dcProto = globalThis.RTCDataChannel?.prototype;
+    if (dcProto && !dcProto.__reploidWrapped) {
+      const origSend = dcProto.send;
+      dcProto.send = function send(data) {
+        try {
+          const text = typeof data === 'string' ? data : '';
+          if (text.includes('reploid:generation-request') || text.includes('generation-request')) {
+            globalThis.__sentGenerationRequests.push({ at: Date.now(), bytes: text.length });
+          }
+        } catch {}
+        return origSend.call(this, data);
+      };
+      dcProto.__reploidWrapped = true;
+    }
+  }, { forceRelay: values['force-relay'] });
   const page = await context.newPage();
+  page.on('request', req => {
+    const u = req.url();
+    if (WEIGHT_URL_RE.test(u)) weightRequests.push(u);
+  });
+  page.on('response', async response => {
+    try {
+      const parsed = new URL(response.url());
+      if (!/\/rtc-config$/.test(parsed.pathname) || response.request().method() !== 'GET') return;
+      const payload = await response.json().catch(() => ({}));
+      credentialResponses.push({
+        origin: parsed.origin,
+        status: response.status(),
+        ttlSeconds: payload.ttlSeconds ?? null,
+        noStore: response.headers()['cache-control'] === 'no-store',
+        urls: payload.rtcConfig?.iceServers?.flatMap(s => s.urls) ?? [],
+      });
+    } catch {}
+  });
+  readRtcPairs = () => page.evaluate(async () => {
+    const pairs = [];
+    for (const pc of globalThis.__relayConnections ?? []) {
+      const stats = await pc.getStats().catch(() => null);
+      if (!stats) continue;
+      const selected = new Set([...stats.values()].filter(s => s.type === 'transport').map(s => s.selectedCandidatePairId));
+      for (const stat of stats.values()) {
+        if (stat.type !== 'candidate-pair' || stat.state !== 'succeeded' || !(stat.nominated || selected.has(stat.id))) continue;
+        const local = stats.get(stat.localCandidateId), remote = stats.get(stat.remoteCandidateId);
+        pairs.push({
+          local: local?.candidateType ?? null,
+          remote: remote?.candidateType ?? null,
+          relayProtocol: local?.relayProtocol ?? null,
+          relayUrl: local?.url ?? null,
+          bytesSent: stat.bytesSent ?? 0,
+          bytesReceived: stat.bytesReceived ?? 0,
+        });
+      }
+    }
+    return { connections: (globalThis.__relayConnections ?? []).length, pairs };
+  });
   const shot = async name => {
     if (!values.screenshots) return;
     await mkdir(values.screenshots, { recursive: true });
@@ -213,11 +303,16 @@ try {
         fail(`an execution record names model identity ${attempt.executed.identity}, not the conversation's ${record.conversation.identity}`);
       }
       const receipt = attempt.receipt;
-      if (!receipt) { result.receipts.push({ present: false, note: 'no provider-signed receipt was stored; the model identity is the provider\'s unsigned reply, checked against the request' }); continue; }
+      if (!receipt) {
+        result.receipts.push({ present: false, note: 'no provider-signed receipt was stored; the model identity is the provider\'s unsigned reply, checked against the request' });
+        if (values['require-receipt']) fail('no provider-signed receipt was stored');
+        continue;
+      }
       const checked = await verifyReceipt(receipt).catch(() => ({ providerValid: false }));
       result.receipts.push({ present: true, version: receipt.version, provider: receipt.provider, model: receipt.model, modelIdentity: receipt.modelIdentity ?? null,
         status: receipt.status, outputTokens: receipt.outputTokens, providerSignatureValid: checked.providerValid === true, signsModelIdentity: typeof receipt.modelIdentity === 'string' });
       if (!checked.providerValid) fail('the provider\'s signature on a receipt does not verify');
+      if (values['require-receipt'] && typeof receipt.modelIdentity !== 'string') fail('a signed receipt did not sign modelIdentity');
       if (receipt.model !== record.conversation.id) fail(`a signed receipt names model ${receipt.model}, not ${record.conversation.id}`);
       if (typeof receipt.modelIdentity === 'string' && receipt.modelIdentity !== record.conversation.identity) fail(`a signed receipt names model identity ${receipt.modelIdentity}`);
     }
@@ -239,7 +334,7 @@ try {
       connection: doc.querySelector('[data-mesh-connect]')?.getAttribute('data-connection-label') ?? '', readiness: text(doc.querySelector('[data-peer-readiness]')),
       listed: [...doc.querySelectorAll('[data-insp-device-list] [data-computer-id]')].filter(visible).map(node => ({
         name: text(node.querySelector('[data-computer-name]')), status: text(node.querySelector('[data-computer-status]')),
-        ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Model|Reachable|Ready for |Why not used)/.test(fact))) })),
+        ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Offers|Model|Reachable|Ready for |Why not used)/.test(fact))) })),
       contribute: { shown: visible(doc.querySelector('[data-production-device] > summary')), heading: text(doc.querySelector('[data-production-device] > summary')),
         answering: doc.querySelector('[data-toggle-contribution]')?.getAttribute('aria-checked') ?? null,
         state: text(doc.querySelector('[data-compute-sharing-row] [id$="-status"]')), models: doc.querySelectorAll('[data-production-model]').length },
@@ -257,11 +352,75 @@ try {
   result.computers.sendAfterClose = after.sendUsable ? 'usable' : 'not usable';
   if (!after.sendUsable) fail('Send is not usable after closing the Computers view');
 
+  // Record WebRTC transport, Google blocklist, and zero-weight-download evidence.
+  const rtc = await readRtcPairs();
+  result.transport = {
+    forceRelay: values['force-relay'],
+    connections: rtc.connections,
+    selectedPairs: rtc.pairs,
+    credentialResponses,
+    weightRequests: weightRequests.length,
+    weightRequestUrls: weightRequests.slice(0, 10),
+    ...(values['block-google'] ? { googleBlocked: { count: blockedCount, hosts: [...blockedHosts].sort() } } : {}),
+  };
+  if (weightRequests.length > 0) fail(`requester downloaded ${weightRequests.length} model weight artifact(s)`);
+  if (values['force-relay']) {
+    const relayed = rtc.pairs.some(p => p.local === 'relay' && p.bytesSent > 0 && p.bytesReceived > 0);
+    if (!relayed) fail('no selected TURN relay candidate pair carried bytes for the answer');
+  }
+
+  // Optional opt-out check: save network answers Off, reload, and verify zero prompts reach peers.
+  if (values['check-opt-out']) {
+    result.stage = 'opt-out';
+    const openAdvanced = async () => {
+      const adv = page.locator('[data-settings-advanced]');
+      await adv.waitFor({ state: 'visible', timeout: 15000 });
+      if (!(await adv.evaluate(el => el.open))) await adv.locator('> summary').click();
+    };
+    await navigateWorkspace(page, 'settings');
+    await openAdvanced();
+    const toggle = page.locator('[data-remote-answers-toggle] button[role=switch]');
+    await toggle.waitFor({ state: 'visible', timeout: 15000 });
+    if ((await toggle.getAttribute('aria-checked')) === 'true') {
+      await toggle.click();
+      await page.waitForFunction(() => globalThis.document.querySelector('[data-remote-answers-toggle] button[role=switch]')?.getAttribute('aria-checked') === 'false', null, { timeout: 10000 });
+    }
+    await navigateWorkspace(page, 'chat');
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.locator('[data-composer-send]').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForTimeout(3000);
+    const afterReload = await page.evaluate(readPage);
+    await navigateWorkspace(page, 'settings');
+    await openAdvanced();
+    const persistedOff = (await page.locator('[data-remote-answers-toggle] button[role=switch]').getAttribute('aria-checked')) === 'false';
+    await navigateWorkspace(page, 'chat');
+    await page.locator('[data-composer-input]').fill('Opt-out probe: do not send to peers.');
+    const sendBtn = page.locator('[data-composer-send]');
+    if (await sendBtn.isEnabled()) await sendBtn.click();
+    await page.waitForTimeout(2000);
+    const sentToPeers = await page.evaluate(() => (globalThis.__sentGenerationRequests ?? []).length);
+    result.optOut = { persistedOff, computerAfterReload: afterReload.computer, sentToPeers };
+    if (!persistedOff) fail('network answers Off did not persist across reload');
+    if (sentToPeers > 0) fail(`reload with network answers Off delivered ${sentToPeers} prompt(s) to peers`);
+  }
+
   result.ok = result.failed.length === 0;
   if (result.ok) result.stage = 'complete';
 } catch (error) {
   result.error = String(error.message).split('\n')[0].slice(0, 300);
   fail(result.error);
+  if (!result.transport) {
+    const rtc = await readRtcPairs().catch(() => ({ connections: 0, pairs: [] }));
+    result.transport = {
+      forceRelay: values['force-relay'],
+      connections: rtc.connections,
+      selectedPairs: rtc.pairs,
+      credentialResponses,
+      weightRequests: weightRequests.length,
+      weightRequestUrls: weightRequests.slice(0, 10),
+      ...(values['block-google'] ? { googleBlocked: { count: blockedCount, hosts: [...blockedHosts].sort() } } : {}),
+    };
+  }
 } finally {
   await browser.close();
 }

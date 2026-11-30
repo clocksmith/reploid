@@ -18,9 +18,9 @@ it('the control: output on the admitted connection reaches the requester', async
   const seen = [];
   const f = await createRecoveryMesh(cleanup, { execute: async (_messages, onChunk) => {
     onChunk('MARKER-CONTROL');
-    return f.response;
+    return { ...f.response, content: 'MARKER-CONTROL' };
   } });
-  await expect(ask(f, chunk => seen.push(chunk), 5000)).resolves.toMatchObject({ content: 'actual answer' });
+  await expect(ask(f, chunk => seen.push(chunk), 5000)).resolves.toMatchObject({ content: 'MARKER-CONTROL' });
   expect(seen).toEqual(['MARKER-CONTROL']);
   expect(fromProvider(f, 'reploid:generation-result')).toHaveLength(1);
 });
