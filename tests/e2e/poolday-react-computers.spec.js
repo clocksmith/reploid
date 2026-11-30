@@ -131,3 +131,153 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 
     expect(fits).toBe(true);
   });
 }
+
+// A contributor's own computer over an injected session (no peer, model or GPU): the page keeps apart what is opted in,
+// what is downloaded, what it answers with now and file sharing, names the automatic choice, and opts out by keyboard.
+const contributorModel = (id, name, extra = {}) => ({ id, name, selectionId: id, identity: 'sha256:' + id.padEnd(64, '0'), provider: 'doppler',
+  source: { baseUrl: 'https://models.invalid/' + id }, providerIds: [], ...extra });
+
+async function contributorFixture(page, scenario) {
+  await page.goto('/?room=reploid-default');
+  await expect(page.locator('[data-chat-workspace]')).toBeVisible({ timeout: 30000 });
+  await page.evaluate(async scenario => {
+    const { mountPoolday } = await import('/ui/react/app.js');
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+    const root = document.createElement('div'); document.body.replaceChildren(root);
+    const state = { defaultModel: { id: scenario.models[0].id }, threads: [], runningIds: [], discoveryPhase: 'observed', ...scenario,
+      network: { paused: false, consumer: { peerId: 'local', connectionState: 'connected', peers: [{ peerId: 'remote-a' }] },
+        models: scenario.models.map(({ id, name, identity }) => ({ id, name, identity })), ...scenario.network } };
+    const listeners = new Set(), notify = () => listeners.forEach(listener => listener(state));
+    const commands = [];
+    // The switches write the saved choice; stopping withdraws what was served, as the swarm does (work-swarm.js stop, stopFiles).
+    const session = { getState: () => state, subscribe(listener) { listeners.add(listener); listener(state); return () => listeners.delete(listener); },
+      async connect() {}, async disconnect() {}, setIntroductionAssistance(enabled) { state.network.introductionAssistance = enabled; notify(); },
+      async setComputeContribution(enabled) {
+        commands.push(['compute', enabled]);
+        state.network = { ...state.network, computeEnabled: enabled, contributionChosen: true, ...(enabled ? {} : { sharing: false, contribution: undefined }) }; notify();
+      },
+      async setCachedFileContribution(enabled) {
+        commands.push(['files', enabled]);
+        state.network = { ...state.network, contributionChosen: true, files: enabled ? { ...state.network.files, enabled } : { enabled: false, sharing: false } }; notify();
+      },
+      async setSharing() { throw Error('A contribution switch started sharing a model'); },
+      async setFileSharing() { throw Error('A contribution switch started a download'); } };
+    window.contributor = { commands };
+    mountPoolday(root, { host: { chat: session, close: async () => {} } });
+  }, scenario);
+  await (await workspaceControl(page, 'computers')).click();
+  await expect(pane(page)).toBeVisible();
+}
+
+const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1
+  && [...document.querySelectorAll('[data-this-computer] *')].every(node => node.getBoundingClientRect().right <= innerWidth + 1));
+
+for (const width of [320, 390]) {
+  test(`a new contributor at ${width}px reads the defaults and opts out by keyboard`, async ({ page, baseURL }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.setViewportSize({ width, height: 844 });
+    await offline(page, baseURL);
+    await contributorFixture(page, { models: [contributorModel('small', 'Small', { providerIds: ['remote-a'] }), contributorModel('large', 'Large')],
+      network: { sharing: false, computeEnabled: true, contributionChosen: false, introductionAssistance: true, files: { enabled: true, sharing: false } } });
+    const device = pane(page).locator('[data-this-computer]');
+    // Opted in is not serving: the switches are on, nothing is downloaded and nothing is answered.
+    await expect(device).toContainText('This computer · Not answering: no model is downloaded');
+    await expect(device.locator('[data-device-downloaded]')).toHaveText('No model is downloaded here.');
+    await expect(device.locator('[data-compute-sharing-row]')).toContainText('On · waiting for a downloaded model');
+    await expect(device.locator('[data-device-files-row]')).toContainText('On · waiting for cached files');
+    const disclosure = device.locator('[data-contribution-disclosure]');
+    await expect(disclosure).toBeVisible();
+    await expect(disclosure).toHaveText('Answer requests, Share model files and Help peers connect are on by default. Answering and file sharing use only models already '
+      + 'downloaded here, while this page is open. These switches download nothing. Turn a switch off, or choose Pause all, to opt out. This browser remembers the choice.');
+    // The models it could share say what choosing one does and what Suggested means.
+    await device.locator('[data-production-device] > summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(device.locator('[data-production-model="large"]')).toContainText('Suggested: no visible computer serves this');
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('Choosing a model shows its download size and sharing choices before anything starts.');
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('A suggestion starts nothing until you choose it.');
+    expect(await fits(page)).toBe(true);
+
+    // Opt out of answering with the keyboard: the switch is reachable, shows focus and Space turns it off.
+    const answer = device.getByRole('switch', { name: 'Answer requests' });
+    await pane(page).getByRole('heading', { name: 'Computers', exact: true }).click();
+    let reached = false;
+    for (let presses = 0; presses < 40 && !reached; presses++) {
+      await page.keyboard.press('Tab');
+      reached = await answer.evaluate(node => node === document.activeElement);
+    }
+    expect(reached).toBe(true);
+    // Reached by Tab, it is in view and shows a focus ring (on the switch or on the row that wraps it).
+    expect(await answer.evaluate(node => {
+      const ring = element => { const style = getComputedStyle(element); return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0; };
+      const box = node.getBoundingClientRect();
+      return node.matches(':focus-visible') && (ring(node) || [...node.parentElement.children, node.parentElement].some(ring)) && box.top >= 0 && box.bottom <= innerHeight;
+    })).toBe(true);
+    await page.keyboard.press('Space');
+    await expect(answer).toHaveAttribute('aria-checked', 'false');
+    await expect(device).toContainText('This computer · Not answering · no files to share yet');
+    await expect(disclosure).not.toContainText('by default');
+    // Pause all turns off what is still on; then the page says both stay off.
+    const pause = device.getByRole('button', { name: 'Pause all' });
+    await pause.focus();
+    await page.keyboard.press('Enter');
+    await expect(device.getByRole('switch', { name: 'Share model files' })).toHaveAttribute('aria-checked', 'false');
+    await expect(device).toContainText('This computer · Not sharing');
+    await expect(disclosure).toHaveText('Answering and file sharing are off. This browser keeps them off until you turn them on.');
+    await expect(pause).toHaveCount(0);
+    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['files', false]]);
+    expect(await fits(page)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test(`a contributor with two downloaded models at ${width}px sees which one is answered with and why`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await offline(page, baseURL);
+    await contributorFixture(page, { models: [contributorModel('small', 'Small', { providerIds: ['remote-a'], localCached: true, localReady: true }),
+      contributorModel('large', 'Large', { localCached: true })],
+    network: { sharing: true, computeEnabled: true, contributionChosen: false, contribution: { modelId: 'small', phase: 'ready', ready: true, completed: 0 },
+      files: { enabled: true, sharing: true, mode: 'cached-only', model: { id: 'small', name: 'Small' } }, localOffers: [{ kind: 'inference', paused: false }, { kind: 'weight-supply', paused: false }] } });
+    const device = pane(page).locator('[data-this-computer]');
+    await expect(device).toContainText('This computer · Ready to answer with Small · sharing its files');
+    await expect(device.locator('[data-device-downloaded]')).toHaveText('Downloaded here: Small · Large');
+    await expect(device.locator('[data-compute-sharing-row]')).toContainText('Ready');
+    await expect(device.locator('[data-device-files-row]')).toContainText('Sharing');
+    await device.locator('[data-production-device] > summary').click();
+    // The automatic choice is the first downloaded model in catalog order, not the suggested one.
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('Chosen automatically: Small, the first downloaded model in catalog order. '
+      + 'A model you pick with Change model is used until this page reloads.');
+    const change = device.getByRole('button', { name: 'Change model' });
+    await change.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.locator('[data-production-model-dialog]');
+    await expect(dialog.locator('[data-production-model="small"]')).toContainText('Automatic choice · 1 visible computer serves this · Answering with this model');
+    await expect(dialog.locator('[data-production-model="large"]')).toContainText('Suggested: no visible computer serves this · Downloaded');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await dialog.evaluate(node => [...node.querySelectorAll('button')].every(button => { const box = button.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1; }))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog.locator('[data-production-model="small"]')).toBeHidden();
+    await expect(change).toBeFocused();
+    // File sharing alone is never worded as answering.
+    await device.getByRole('switch', { name: 'Answer requests' }).focus();
+    await page.keyboard.press('Space');
+    await expect(device).toContainText('This computer · Not answering · sharing Small files');
+    await expect(device.locator('[data-production-work]')).toHaveText('Sharing model files only. This computer is not answering requests.');
+    expect(await fits(page)).toBe(true);
+  });
+}
+
+test('a browser that cannot run models says so on the Answer requests switch at 320px', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await offline(page, baseURL);
+  const issue = 'This browser cannot run models locally. Use a browser with WebGPU or reconnect to network capacity.';
+  await contributorFixture(page, { localDownloadIssue: issue, models: [contributorModel('small', 'Small', { providerIds: ['remote-a'] }), contributorModel('large', 'Large')],
+    network: { sharing: false, computeEnabled: true, contributionChosen: false, files: { enabled: true, sharing: false } } });
+  const device = pane(page).locator('[data-this-computer]');
+  await expect(device).toContainText('This computer · Not answering: unavailable in this browser');
+  await expect(device.locator('[data-device-unavailable]')).toHaveText(issue);
+  await expect(device.locator('[data-compute-sharing-row]')).toContainText('On · unavailable in this browser');
+  await device.locator('[data-production-device] > summary').click();
+  await expect(device.locator('[data-production-model="small"]')).toBeDisabled();
+  await expect(device.locator('[data-production-model="small"]')).toContainText('Unavailable in this browser');
+  expect(await fits(page)).toBe(true);
+});

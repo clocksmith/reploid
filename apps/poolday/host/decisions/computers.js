@@ -10,13 +10,13 @@ import { computerLabel } from '../../ui/pool-home/computer-labels.js';
 import { hardwareText } from '../../ui/pool-home/execution-ribbon.js';
 import { preparationStatus } from '../../ui/pool-home/model-preparation.js';
 import { formatByteSize } from './byte-size.js';
-import { fileSharingStatus } from './settings.js';
+import { fileSharingStatus, WEB_SETTINGS } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
 import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
-import { modelKey } from './model-state.js';
+import { automaticSharingModel, modelKey } from './model-state.js';
 import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../computer-records.js';
 
 export { creditAccounts, accountText, creditActivity } from '../../ui/pool-home/service-credit-text.js';
@@ -358,6 +358,48 @@ function localRosterRow(state, network, device) {
   };
 }
 
+/** Where local models cannot be stored or run: the short form of state.localDownloadIssue, whose sentence the pane shows once. */
+const unavailablePlace = state => state.zeroRequesterWeights ? 'on this device' : 'in this browser';
+
+/** Why an enabled Answer requests switch serves nothing; '' when a downloaded model could be served. */
+const answeringBlocked = (state, network, downloaded) => network.paused ? 'Public network is off'
+  : state.localDownloadIssue ? 'unavailable ' + unavailablePlace(state) : downloaded.length ? '' : 'no model is downloaded';
+
+/** The Answer requests switch while it is on and serves nothing. A model that is downloaded is not awaited. */
+const idleComputeLabel = (state, network, downloaded) => network.paused ? 'Waiting for Public network'
+  : state.localDownloadIssue ? 'On · unavailable ' + unavailablePlace(state) : downloaded.length ? 'On · not answering yet' : 'On · waiting for a downloaded model';
+
+/**
+ * What this computer answers with now and, beside it, whose files it shares. A switch that is on without a served
+ * model says why nothing is served; file sharing is its own offer and is never folded into answering.
+ */
+function servingSummary(network, { computeOn, filesOn, computeLabel, blocked, sharedName, sharingFiles, offerPaused, cleanupPending }) {
+  if (cleanupPending) return '· Cleanup not confirmed';
+  if (network.stopping) return '· Stopping';
+  const phase = network.contribution?.phase, served = sharedName || 'the selected model';
+  const fileModel = network.files?.model?.name || network.files?.model?.id || '';
+  const serving = { loading: `${preparationStatus(network.contribution?.progress).status} · ${served}`, executing: `Answering a request with ${served}`, ready: `Ready to answer with ${served}` };
+  const answering = phase === 'loading' || network.sharing ? serving[phase] || `${computeLabel} · ${served}`
+    : computeOn ? 'Not answering' + (blocked ? `: ${blocked}` : ' yet') : '';
+  const files = !sharingFiles ? '' : answering && fileModel && fileModel === sharedName ? 'sharing its files' : `sharing ${fileModel || 'model'} files`;
+  // "Paused" only once an offer this browser chose stands paused.
+  const idle = sharingFiles ? 'Not answering' : filesOn ? 'Not answering · no files to share yet' : offerPaused ? 'Paused' : 'Not sharing';
+  return '· ' + [answering || idle, files].filter(Boolean).join(' · ');
+}
+
+/**
+ * The defaults and the way out. The switches are opt-out: only those that are on are named as defaults, and only
+ * while the person has not chosen (a saved choice is theirs, not a default).
+ */
+function contributionDisclosure(network, { computeOn, filesOn, introductions }) {
+  if (!computeOn && !filesOn) return 'Answering and file sharing are off. This browser keeps them off until you turn them on.';
+  const on = [computeOn && WEB_SETTINGS.answerRequests.label, filesOn && WEB_SETTINGS.shareModelFiles.label, introductions && WEB_SETTINGS.helpPeersConnect.label].filter(Boolean);
+  const defaults = network.contributionChosen !== false ? ''
+    : `${on.length > 1 ? on.slice(0, -1).join(', ') + ' and ' + on.at(-1) + ' are' : on[0] + ' is'} on by default. `;
+  return defaults + 'Answering and file sharing use only models already downloaded here, while this page is open. These switches download nothing. '
+    + 'Turn a switch off, or choose Pause all, to opt out. This browser remembers the choice.';
+}
+
 /** "This computer": what it shares, what it recorded and how far its preparation got (network-controls.js). */
 function deviceView(state, network) {
   const usage = state.computerUsage;
@@ -385,20 +427,22 @@ function deviceView(state, network) {
   const own = kind => (Array.isArray(network.localOffers) ? network.localOffers : []).find(offer => offer?.kind === kind) || null;
   const computeOffer = own('inference'), filesOffer = own('weight-supply');
   const computeOn = network.computeEnabled ?? (!!computeOffer && !computeOffer.paused);
+  // Four facts the pane keeps apart: the saved choice (the switches), what is downloaded here, what this computer
+  // answers with right now, and file sharing. A switch that is on is not a model that is being served.
+  const downloaded = projectProduction(state).local.map(model => model.name || model.id);
   const computeLabel = network.stopping ? 'Stopping' : cleanupPending ? 'Cleanup not confirmed' : network.sharing
     ? (network.contribution?.phase === 'loading' ? preparationStatus(network.contribution.progress).status
       : ({ ready: 'Ready', executing: 'Working', failed: 'Failed', waiting: 'Waiting for another contributor' }[network.contribution?.phase] || 'Sharing'))
-    : computeOn && network.paused ? 'Waiting for Public network' : computeOn ? 'On · waiting for a downloaded model' : 'Not sharing';
+    : computeOn ? idleComputeLabel(state, network, downloaded) : 'Not sharing';
   // The same switch Settings shows: the weight-supply offer stands while filesEnabled is on (work-swarm.js).
   const filesOn = network.files?.enabled ?? (!!filesOffer && !filesOffer.paused), filesLabel = fileSharingStatus(network);
+  const introductions = network.introductionAssistance ?? network.connectionAssistance?.enabled === true;
   return {
-    summary: cleanupPending ? '· Cleanup not confirmed'
-      : network.stopping ? '· Stopping' : network.contribution?.phase === 'loading' ? '· ' + preparationStatus(network.contribution.progress).status
-        : network.contribution?.phase === 'executing' ? '· Working' : network.sharing ? '· ' + (network.contribution?.phase === 'ready' ? 'Ready' : 'Sharing')
-          : computeOn ? '· Enabled · not serving'
-            // Files alone are an offer too; "Paused" only once an offer this browser chose stands paused.
-            : sharingFiles ? '· Sharing' : filesOn ? '· Files on · not sharing'
-              : computeOffer?.paused || filesOffer?.paused ? '· Paused' : '· Not sharing',
+    summary: servingSummary(network, { computeOn, filesOn, computeLabel, blocked: answeringBlocked(state, network, downloaded), sharedName, sharingFiles,
+      offerPaused: !!(computeOffer?.paused || filesOffer?.paused), cleanupPending }),
+    downloaded: downloaded.length ? `Downloaded here: ${downloaded.join(' · ')}` : 'No model is downloaded here.',
+    unavailable: computeOn || filesOn ? state.localDownloadIssue || '' : '',
+    disclosure: contributionDisclosure(network, { computeOn, filesOn, introductions }),
     localComputer: [id ? computerLabel(state, id) : null, hardwareText(hardware) ? `Reported GPU: ${hardwareText(hardware)}` : 'GPU not reported'].filter(Boolean).join(' · '),
     supplied: usage?.supplied?.available ? tokenText(usage.supplied) : '—',
     consumed: tokenText(usage?.consumed),
@@ -416,7 +460,7 @@ function deviceView(state, network) {
     retryStop: cleanupPending,
     retryStopDisabled: !!network.stopping,
     progress: network.contribution?.error || progressText,
-    introductions: network.introductionAssistance ?? network.connectionAssistance?.enabled === true,
+    introductions,
     limits: network.limits ? 'Serving limits: ' + network.limits.maxInboundJobs + (network.limits.maxInboundJobs === 1 ? ' request' : ' requests')
       + ' at a time · ' + network.limits.maxOutputTokens + ' output tokens per request' : ''
   };
@@ -428,18 +472,51 @@ const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleStr
 export const shareableModels = state => (state.models || []).filter(model => !model.partition && model.provider === 'doppler' && model.source
   && (model.localReady || model.localCached || hasBrowserModelOrigin(model)));
 
+/**
+ * How a model comes to be shared. The swarm starts the first downloaded model in its own catalog order (work-swarm.js
+ * shareCachedModels; adapters and partitions are never that choice), a pick lasts for this page, and "Suggested" is
+ * a different thing: a model no visible computer serves, which starts nothing.
+ */
+function sharingSelection(state, models) {
+  const network = state.network || {}, issue = state.localDownloadIssue || '';
+  // A browser that cannot store or run a model is offered no suggestion: there is nothing it could start.
+  const observed = state.discoveryPhase === 'observed', suggestion = issue ? null : suggestedModelId(models, { observed });
+  const whole = models.filter(model => !model.adapters?.length);
+  const automatic = automaticSharingModel(network.models || [], whole.filter(model => model.localReady || model.localCached));
+  const servedId = network.sharing ? network.contribution?.modelId : null;
+  const name = model => model?.name || model?.id;
+  const rule = automatic && `${name(automatic)}, the first downloaded model in catalog order.`;
+  const first = !automatic ? (models.length && !issue ? 'Choosing a model shows its download size and sharing choices before anything starts.' : '')
+    : servedId && servedId !== automatic.id ? `You picked ${name(whole.find(model => model.id === servedId)) || servedId} for this page. After a reload, Reploid starts with ${rule}`
+      : (servedId || network.files?.sharing ? 'Chosen automatically: ' : 'With a contribution switch on, Reploid starts with ') + rule
+        + ' A model you pick with Change model is used until this page reloads.';
+  return { automaticId: automatic?.id ?? null, servedId, observed, suggestion, unavailable: issue && 'Unavailable ' + unavailablePlace(state),
+    notes: [first, suggestion ? 'Suggested marks a model no visible computer serves. A suggestion starts nothing until you choose it.' : ''].filter(Boolean) };
+}
+
+/** What an active contribution is doing. Files alone are shared without answering: "Waiting for requests" would claim an answering offer that is off. */
+const activeWork = (last, network) => last.phase === 'executing' ? 'Working on a request'
+  : network?.sharing ? 'Waiting for requests' : 'Sharing model files only. This computer is not answering requests.';
+
+/** One shareable model's line: how it would be chosen, who serves it, and what this device holds of it. */
+function shareableStatus(model, selection) {
+  const whole = !model.adapters?.length, { observed, unavailable } = selection, suggested = modelKey(model) === selection.suggestion;
+  return [whole && model.id === selection.automaticId ? 'Automatic choice' : '',
+    suggested ? 'Suggested: no visible computer serves this' : modelSupplyText(model, { observed }),
+    whole && model.id === selection.servedId ? 'Answering with this model' : model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : '',
+    unavailable].filter(Boolean).join(' · ');
+}
+
 /** The production block of "Contribute this computer" (contribution-models.js), with each shareable model's row. */
 function productionView(state) {
   const last = projectProduction(state);
   const preparing = ['loading', 'connecting'].includes(last.phase);
   const models = modelFamilies(modelVariants(shareableModels(state))).map(family => family.base.model);
-  const observed = state.discoveryPhase === 'observed', suggestion = suggestedModelId(models, { observed });
   const issue = state.localDownloadIssue || '';
+  const selection = sharingSelection(state, models);
   const rows = models.map(model => {
     const id = modelKey(model);
-    const detail = model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : '';
-    const supply = [id === suggestion ? 'Suggested' : '', modelSupplyText(model, { observed })].filter(Boolean).join(' · ');
-    return { id, name: model.name || model.id, status: [supply, detail, issue].filter(Boolean).join(' · '), disabled: !!issue,
+    return { id, name: model.name || model.id, disabled: !!issue, status: shareableStatus(model, selection),
       label: issue || (model.localReady || model.localCached ? 'Share this model'
         : 'Review download and sharing') };
   });
@@ -450,7 +527,7 @@ function productionView(state) {
     error: last.error || '',
     local: last.phase === 'loading' ? [] : last.local.map(model => `${model.name || model.id} · ${model.localReady || state.network?.contribution?.ready
       && model.id === state.network.contribution.modelId ? 'Prepared' : 'Downloaded'}`),
-    work: !last.active || preparing ? '' : last.phase === 'executing' ? 'Working on a request' : 'Waiting for requests',
+    work: !last.active || preparing ? '' : activeWork(last, state.network),
     metrics: preparing || !(last.active || hasOutput) ? [] : [
       ...(hasCompute ? [['Tokens produced', number(last.outputTokens)], ['Requests served', number(last.completed)]] : []),
       ...(state.network?.files?.enabled || last.suppliedBytes > 0 ? [['Files sent', formatByteSize(last.suppliedBytes)]] : [])
@@ -461,6 +538,7 @@ function productionView(state) {
     setup: !(last.configured || last.active || preparing),
     changeModel: (last.configured || last.active) && rows.length > 0,
     models: rows,
+    selectionNotes: selection.notes,
     empty: rows.length ? '' : issue && !last.configured ? 'Local inference unavailable' : 'No models available',
     emptyTitle: issue && !last.configured ? issue : '',
     selection: last.selection || null,

@@ -206,7 +206,7 @@
     "filesOn": true,
     "introductions": true,
     "pauseAll": true,
-    "summary": "· Enabled · not serving"
+    "summary": "· Not answering: no model is downloaded"
    },
    "current": {
     "inference": true,
@@ -262,7 +262,7 @@
     "filesOn": true,
     "introductions": false,
     "pauseAll": true,
-    "summary": "· Files on · not sharing"
+    "summary": "· Not answering · no files to share yet"
    },
    "current": {
     "inference": false,
@@ -321,7 +321,7 @@
     "filesOn": true,
     "introductions": true,
     "pauseAll": true,
-    "summary": "· Enabled · not serving"
+    "summary": "· Not answering: no model is downloaded"
    },
    "current": {
     "inference": false,

@@ -6,7 +6,7 @@ const model = (id, providerIds, extra = {}) => ({ id, name: id, provider: 'doppl
 describe('what a producer is told about a model', () => {
   it('says how many computers serve it, and nothing when that is unknown', () => {
     expect(modelSupplyText(model('m', []), { observed: true })).toBe('No visible computer serves this');
-    expect(modelSupplyText(model('m', []))).toBe('Availability not known yet');
+    expect(modelSupplyText(model('m', []))).toBe('Not known yet whether a computer serves this');
     expect(modelSupplyText(model('m', ['a']))).toBe('1 visible computer serves this');
     expect(modelSupplyText(model('m', ['a', 'b']))).toBe('2 visible computers serve this');
     expect(modelSupplyText(model('m', undefined))).toBe('');

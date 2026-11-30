@@ -81,7 +81,14 @@ export type PeerView = {
 };
 
 export type DeviceView = {
+  /** What this computer answers with now and, separately, whose files it shares. */
   readonly summary: string;
+  /** The models stored on this device: an asset, not an offer. */
+  readonly downloaded: string;
+  /** Why this browser cannot answer or store models, while a contribution switch is on. */
+  readonly unavailable: string;
+  /** The defaults and how to opt out. */
+  readonly disclosure: string;
   readonly localComputer: string;
   readonly supplied: string;
   readonly consumed: string;
@@ -125,6 +132,8 @@ export type ProductionView = {
   readonly setup: boolean;
   readonly changeModel: boolean;
   readonly models: ReadonlyArray<ShareableModel>;
+  /** How the shared model is chosen: the automatic rule, a pick for this page, and what "Suggested" means. */
+  readonly selectionNotes: ReadonlyArray<string>;
   readonly empty: string;
   readonly emptyTitle: string;
   readonly selection: string | null;

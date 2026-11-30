@@ -15,6 +15,8 @@ type ModelLike = {
 
 export function modelKey(model: ModelLike | null | undefined): string | undefined;
 export function modelDownloadKey(model: ModelLike): string;
+export function automaticSharingModel<T extends { readonly id: string; readonly identity?: string }>(
+  catalog: ReadonlyArray<T>, downloaded: ReadonlyArray<{ readonly id?: string; readonly identity?: string }>): T | null;
 export const SERVING_STATUSES: ReadonlyArray<'ready' | 'busy'>;
 export const USABLE_STATUSES: ReadonlyArray<'ready' | 'busy' | 'cached'>;
 export const PREPARING_STATUSES: ReadonlyArray<'loading' | 'preparing'>;

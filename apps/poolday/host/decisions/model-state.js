@@ -15,6 +15,13 @@ export const modelKey = model => model?.selectionId || model?.id;
 /** A reviewed download covers one selection, its pinned base model and its ordered adapters. */
 export const modelDownloadKey = model => JSON.stringify([modelKey(model), model.identity, ...(model.adapters || []).map(adapter => adapter.identity)]);
 
+/**
+ * The one model automatic sharing offers: the first catalog model, in catalog order, whose exact build is downloaded
+ * here. The swarm starts it while Answer requests or Share model files is on (work-swarm.js shareCachedModels) and
+ * Computers names the same model (decisions/computers.js). It is not the "Suggested" row, which starts nothing.
+ */
+export const automaticSharingModel = (catalog, downloaded) => catalog.find(item => downloaded.some(row => row.id === item.id && row.identity === item.identity)) ?? null;
+
 /** Statuses of a model being prepared: it becomes usable without the person acting. */
 export const PREPARING_STATUSES = Object.freeze(['loading', 'preparing']);
 

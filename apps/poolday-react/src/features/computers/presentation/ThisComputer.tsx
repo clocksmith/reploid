@@ -45,6 +45,20 @@ function ModelRows({ models, onChoose }: { readonly models: ReadonlyArray<Sharea
   );
 }
 
+/** How the shared model is chosen: the automatic rule, a pick for this page, and what Suggested means. */
+function SelectionNotes({ notes }: { readonly notes: ReadonlyArray<string> }) {
+  if (!notes.length) return null;
+  return (
+    <Stack gap="xs" data={{ 'data-production-selection-notes': true }}>
+      {notes.map((line) => (
+        <Text key={line} variant="caption" muted>
+          {line}
+        </Text>
+      ))}
+    </Stack>
+  );
+}
+
 /** What this device produces for others: the models it can share, what it served, and its preparation. */
 function Production({ view, services, onStartSharing }: { readonly view: ProductionView; readonly services: ComputersServices; readonly onStartSharing: (modelId: string | null) => void }) {
   const [modelsOpen, setModelsOpen] = useState(false);
@@ -111,6 +125,7 @@ function Production({ view, services, onStartSharing }: { readonly view: Product
           )}
         </Stack>
       )}
+      <SelectionNotes notes={view.selectionNotes} />
       {view.changeModel && (
         <Row>
           <Button variant="quiet" label={t.production.changeModel} hasPopup="dialog" onPress={() => setModelsOpen(true)} data={{ 'data-production-model-options': true }} />
@@ -392,9 +407,27 @@ function SpecializedJobs({ services }: { readonly services: ComputersServices })
   );
 }
 
+/** What this computer answers with now, its name, and why it cannot answer when it cannot. */
+function DeviceFacts({ device }: { readonly device: ComputersView['device'] }) {
+  return (
+    <Stack gap="xs">
+      <Text variant="small">{`${t.device.thisComputer} ${device.summary}`}</Text>
+      <Text variant="caption" muted data={{ 'data-local-computer': true }}>
+        {device.localComputer}
+      </Text>
+      {device.unavailable && (
+        <Text variant="caption" data={{ 'data-device-unavailable': true }}>
+          {device.unavailable}
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
 /**
- * This computer: its status and contribution switches, always in view, then what it recorded, the models it can share,
- * its limits, the GPU check and specialized jobs. The switches act on downloaded models only; a download is reviewed first.
+ * This computer: what it answers with now and its contribution switches, always in view, with what is downloaded here,
+ * the defaults and the way to opt out under them; then what it recorded, the models it can share and how one is chosen, its
+ * limits, the GPU check and specialized jobs. The switches act on downloaded models only; a download is reviewed first.
  */
 export function ThisComputer({ view, services, onStartSharing }: { readonly view: ComputersView; readonly services: ComputersServices; readonly onStartSharing: (modelId: string | null) => void }) {
   const [open, setOpen] = useState(false);
@@ -418,12 +451,7 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
             </Text>
           )}
           <List>
-            <Stack gap="xs">
-              <Text variant="small">{`${t.device.thisComputer} ${device.summary}`}</Text>
-              <Text variant="caption" muted data={{ 'data-local-computer': true }}>
-                {device.localComputer}
-              </Text>
-            </Stack>
+            <DeviceFacts device={device} />
             <Toggle
               title={services.choices.answerRequests.label}
               help={services.choices.answerRequests.help}
@@ -452,6 +480,15 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
               data={{ 'data-toggle-introductions': true }}
             />
           </List>
+          {/* Under the switches, so they keep their place at the top: what is stored here, then the defaults and the way out. */}
+          <Stack gap="xs">
+            <Text variant="caption" muted data={{ 'data-device-downloaded': true }}>
+              {device.downloaded}
+            </Text>
+            <Text variant="caption" muted data={{ 'data-contribution-disclosure': true }}>
+              {device.disclosure}
+            </Text>
+          </Stack>
           {device.progress && (
             <Text variant="small" data={{ 'data-contribution-progress': true }}>
               {device.progress}

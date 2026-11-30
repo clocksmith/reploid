@@ -66,7 +66,17 @@ Open **Computers → This computer** to see what the device can offer right now.
 **Answer requests** and **Share model files** are on by default. With a compatible
 model ready, the device can answer while the page is open. With verified files
 available, it can supply those files to another computer. Turn off either activity
-independently. The browser remembers the choice when you return.
+independently, or choose **Pause all**. The browser remembers the choice when you return.
+
+The page keeps four things apart. A switch that is on is your saved choice. **Downloaded here**
+lists the models stored on the device. The first line says what the device answers with right
+now, or why it answers nothing (no downloaded model, the public network off, or a browser that
+cannot run models). File sharing is named separately and never reads as answering.
+
+With a contribution switch on, Reploid starts with the first downloaded model in catalog order.
+**Change model** picks another one until the page reloads. **Suggested** marks a model that no
+visible computer serves; a suggestion starts nothing until you choose it. Choosing a model that
+is not downloaded shows its size and sharing choices before anything is stored.
 
 **Settings → Storage** controls automatic model downloads. Turning those downloads
 off leaves already cached models available under your serving and sharing choices.

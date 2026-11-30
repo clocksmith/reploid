@@ -34,7 +34,7 @@ import partitionPolicy from '../config/partition-policy.json' with { type: 'json
 import { createContributionHistory } from './contribution-history.js';
 import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';
-import { modelDownloadKey } from './decisions/model-state.js';
+import { automaticSharingModel, modelDownloadKey } from './decisions/model-state.js';
 import { readBrowserToggle, WEB_SETTINGS } from '../config/web-settings.js';
 
 const PRODUCER_COMPUTE_CHOICE = WEB_SETTINGS.answerRequests.storageKey, PRODUCER_FILES_CHOICE = WEB_SETTINGS.shareModelFiles.storageKey;
@@ -796,7 +796,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       // An assigned ordered stage owns this browser's GPU and pieces; a requester-only ordered browser (no stage) may
       // still offer cached files and a whole model, as share() allows. Returning here for it made both switches do nothing.
       if (closed || paused || !automaticAllowed || ordered?.stage || canonical || (!computeEnabled && !filesEnabled)) return Promise.resolve();
-      const model = LOCAL_DOPPLER_MODELS.find(item => cachedModels.some(cached => cached.id === item.id && cached.identity === item.identity));
+      const model = automaticSharingModel(LOCAL_DOPPLER_MODELS, cachedModels);
       if (!model) return Promise.resolve();
       cachedSharing = (async () => {
         await connect({ automatic: true });

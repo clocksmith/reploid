@@ -8,7 +8,7 @@ import { preparationStatus } from './model-preparation.js';
 export function modelSupplyText(model, { observed = false } = {}) {
   if (!Array.isArray(model?.providerIds)) return '';
   const count = model.providerIds.length;
-  if (count === 0) return observed ? 'No visible computer serves this' : 'Availability not known yet';
+  if (count === 0) return observed ? 'No visible computer serves this' : 'Not known yet whether a computer serves this';
   return count === 1 ? '1 visible computer serves this' : `${count} visible computers serve this`;
 }
 
