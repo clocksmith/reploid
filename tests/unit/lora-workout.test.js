@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { serializeLoRASafetensors } from '../../shared/vendor/doppler/0.2.3/src/experimental/training/export.js';
+import { serializeLoRASafetensors } from '../../shared/vendor/doppler/0.2.4/src/experimental/training/export.js';
 import { compareAdapterWeights } from '../fixtures/lora-workout-weights.js';
 
 const weights = (a, b) => serializeLoRASafetensors(['a', 'b'].map((kind, i) => ({
