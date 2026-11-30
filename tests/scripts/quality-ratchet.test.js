@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { Linter } from 'eslint';
 import { analyzeSourceFile } from '../../scripts/quality-ratchet/ast-analysis.js';
 import { evaluateFileRatchet } from '../../scripts/quality-ratchet/matcher.js';
 import { runQualityRatchet, formatQualityReport } from '../../scripts/quality-ratchet/index.js';
@@ -44,9 +45,18 @@ describe('quality-ratchet AST parsing, metrics, and scope', () => {
     const analysis = analyzeSourceFile(src, filePath);
     assert.equal(analysis.ok, true);
     const byName = new Map(analysis.functions.map((fn) => [fn.name, fn]));
-    assert.equal(byName.get('project').complexity, 269);
-    assert.equal(byName.get('advance').complexity, 120);
-    assert.equal(byName.get('projectSheet').complexity, 43);
+    const messages = new Linter().verify(src, [{
+      languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+      rules: { complexity: ['error', 0] }
+    }], { filename: filePath });
+    const expected = new Map(messages.flatMap(({ ruleId, message }) => {
+      const report = ruleId === 'complexity' && /^Function '([^']+)' has a complexity of (\d+)\./.exec(message);
+      return report ? [[report[1], Number(report[2])]] : [];
+    }));
+    for (const name of ['project', 'advance', 'projectSheet']) {
+      assert.ok(expected.has(name), `ESLint measured ${name}`);
+      assert.equal(byName.get(name)?.complexity, expected.get(name), name);
+    }
   });
 
   it('scores TypeScript and React TSX components and surfaces parse failures visibly', () => {
