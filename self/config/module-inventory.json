@@ -20332,7 +20332,7 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:dbe057f3a302df6983016f0df1c4e85dc648e7d2363a809dc43d7bca6b824ea1",
+      "sha256": "sha256:2d6213faecc37b16908761df74f6b8bebcbc19d1f875cdeb1e48cc7478cc00c2",
       "imports": [
         "../instance.js",
         "./image.js",
@@ -20342,13 +20342,13 @@
     {
       "path": "zero/image.js",
       "owner": "zero",
-      "sha256": "sha256:81d155e3ac1bec7b02d3d753acec235f2c45148c7322ed6a76c98e18987f3623",
+      "sha256": "sha256:67d05a4e10b9b1d806b6d784f2c5b987995887e073383427863b0dbfdc6afd08",
       "imports": []
     },
     {
       "path": "zero/main.js",
       "owner": "zero",
-      "sha256": "sha256:c611d0252400d8251971fc7d1028b2ff15142b96f01190e1c548b547f60446bf",
+      "sha256": "sha256:4fe18935cb706295e724f0a234f22b72e6ac1ea86c6f6bdaa5248c4b9f98d18e",
       "imports": [
         "./image.js",
         "./provider.js",
@@ -20356,19 +20356,36 @@
       ]
     },
     {
+      "path": "zero/mesh.js",
+      "owner": "zero",
+      "sha256": "sha256:08ae2cc4039f689340f58cb57c37c33ff5de354c8f27673008ed1a1f1bca0b82",
+      "imports": [
+        "../capabilities/communication/swarm-join-policy.js",
+        "../config/reploid-library.json",
+        "../config/swarm-bootstrap.json",
+        "../instance.js",
+        "../vendor/reploid/artifacts/identity.js",
+        "../vendor/reploid/chat/execution-policy.js",
+        "../vendor/reploid/config/index.js",
+        "../vendor/reploid/mesh/peer-generation.js",
+        "../vendor/reploid/transport/room.js"
+      ]
+    },
+    {
       "path": "zero/provider.js",
       "owner": "zero",
-      "sha256": "sha256:bec15efb10d7c3091a32d479e8d63059143247574bae2bdb9efe7ccce7f18d31",
+      "sha256": "sha256:23eedc3b67cbb3b26355ac144f93faba301d2c9b275f3f550a41e7b16ce2dc7a",
       "imports": [
         "../config/zero-inference.js",
         "../instance.js",
-        "../providers/external-brain.js"
+        "../providers/external-brain.js",
+        "./mesh.js"
       ]
     },
     {
       "path": "zero/store.js",
       "owner": "zero",
-      "sha256": "sha256:0b96f2ea30d69f461b6b3aed7498f5980329a66718bd2edea1c8c377460fdb21",
+      "sha256": "sha256:278b78776064bedb874f123a964ed7e51c2ce3cd5535c7f23fda02aaa0aabbad",
       "imports": [
         "../instance.js"
       ]
@@ -20394,7 +20411,7 @@
     {
       "path": "zero/ui.js",
       "owner": "zero",
-      "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b",
+      "sha256": "sha256:eb6ec3afc1311c7deef07e30ca473148ed5640e88799effcd811c3d446653c7d",
       "imports": []
     }
   ]

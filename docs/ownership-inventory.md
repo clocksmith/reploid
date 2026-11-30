@@ -19,9 +19,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 361 |
-| self | 457 |
+| self | 458 |
 | shared | 2603 |
-| total | 3421 |
+| total | 3422 |
 
 Every file lives in its owner's root.
 
@@ -941,6 +941,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `zero/image.js` | `self/zero/image.js` | self | Reached only from substrate entries. |
 | `zero/index.html` | `self/zero/index.html` | self | Reached only from substrate entries. |
 | `zero/main.js` | `self/zero/main.js` | self | Reached only from substrate entries. |
+| `zero/mesh.js` | `self/zero/mesh.js` | self | Reached only from substrate entries. |
 | `zero/provider.js` | `self/zero/provider.js` | self | Reached only from substrate entries. |
 | `zero/source.json` | `self/zero/source.json` | self | Reached only from substrate entries. |
 | `zero/store.js` | `self/zero/store.js` | self | Reached only from substrate entries. |

@@ -2583,6 +2583,7 @@
     "zero/image.js",
     "zero/index.html",
     "zero/main.js",
+    "zero/mesh.js",
     "zero/provider.js",
     "zero/source.json",
     "zero/store.js",
