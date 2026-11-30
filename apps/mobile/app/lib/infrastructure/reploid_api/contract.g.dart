@@ -137,6 +137,7 @@ const modelCatalog = [
   CatalogRow(id: 'qwen-3-5-0-8b-q4k-ef16-af32-vf16', identity: 'sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d', name: 'Qwen 3.5 0.8B'),
   CatalogRow(id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541', name: 'Qwen 3.5 2B'),
   CatalogRow(id: 'qwen-3-8-27b-text-q4k-ef16-af32', identity: 'sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972', name: 'Qwen 3.8 27B'),
+  CatalogRow(id: 'inkling-2-mini-text-bf16-af32', identity: 'sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17', name: 'Inkling 2 Mini'),
   CatalogRow(id: 'qwen-3-6-35b-a3b-text-source-q40-hq6k-af32', identity: 'sha256:ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2', name: 'Qwen 3.6 35B A3B'),
   CatalogRow(id: 'qwen-3-8-flash-next-177b-text-source-q40-hq80-af32', identity: 'sha256:93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d', name: 'Qwen 3.8 Flash-Next'),
 ];
