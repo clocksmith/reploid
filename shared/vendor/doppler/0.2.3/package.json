@@ -1,6 +1,6 @@
 {
   "name": "dopplerx",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Doppler Rig prepares signed model Capsules; Doppler Run executes them locally through WebGPU for JavaScript",
   "main": "src/capsule-runtime.js",
   "types": "src/capsule-runtime.d.ts",
@@ -177,7 +177,9 @@
     "policy:schemas:check": "node tools/check-policy-schema-registry.js",
     "demo:hosting:build": "npm --prefix ../d4da run sync:world:doppler -- --doppler-only && npm --prefix ../d4da run check:world:doppler",
     "demo:hosting:preview": "npm run demo:hosting:build && npm --prefix ../d4da run preview:world",
-    "demo:hosting:deploy": "npm --prefix ../d4da run deploy:world"
+    "demo:hosting:deploy": "npm --prefix ../d4da run deploy:world",
+    "demo:shell:generate": "node tools/generate-demo-shell-manifest.js",
+    "demo:shell:check": "node tools/generate-demo-shell-manifest.js --check"
   },
   "exports": {
     ".": {

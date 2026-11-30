@@ -5,8 +5,8 @@ import policy from '../../apps/poolday/config/lora-training.json';
 import catalog from '../../shared/config/chat-models.json';
 import hosting from '../../firebase.json';
 import { resolveServedFile } from '../../server/browser-roots.js';
-import { parseManifest } from '../../shared/vendor/doppler/0.2.2/src/formats/rdrr/index.js';
-import { computeCanonicalSha256 } from '../../shared/vendor/doppler/0.2.2/src/formats/canonical-hash.js';
+import { parseManifest } from '../../shared/vendor/doppler/0.2.3/src/formats/rdrr/index.js';
+import { computeCanonicalSha256 } from '../../shared/vendor/doppler/0.2.3/src/formats/canonical-hash.js';
 
 it('serves the pinned trainer manifest over the same model shards as the renamed chat release', async () => {
   const redirects = hosting.hosting.flatMap(target => target.redirects || []);

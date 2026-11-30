@@ -3,7 +3,7 @@
   "expandedVersions": [
     {
       "name": "dopplerx",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "reason": "Current standard package-lock and browser pin"
     }
   ],
@@ -265,6 +265,11 @@
       "version": "0.2.1",
       "archive": "deploy/artifacts/dopplerx-0.2.1.tgz",
       "integrity": "sha512-OgPaYRukkJGcMKJC9jlfv0zcsP+qYwaOdJuSyPVrayGKmCVvM5vK0zq88R1lBw90pY95QHYPvs/nBraSSkJnig=="
+    },
+    {
+      "version": "0.2.2",
+      "archive": "deploy/artifacts/dopplerx-0.2.2.tgz",
+      "integrity": "sha512-KwJ87vluVBAxIQiHz91ds9arAsWRzD80tn2+Gy9f7cDiNveEXq6c21yfd4CV2m6nlsyVERaHPso9nQd1ji3MWw=="
     }
   ]
 }
