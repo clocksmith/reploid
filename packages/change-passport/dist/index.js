@@ -594,6 +594,9 @@ var GENERATION_SETTINGS_CAPABILITY = Object.freeze({
   thinking: false
 });
 
+// shared/vendor/reploid/mesh/peer-generation.js
+var GENERATION_PHASES = Object.freeze(["preparing", "thinking", "writing"]);
+
 // shared/vendor/reploid/mesh/gpu-signature.policy.json
 var gpu_signature_policy_default = {
   schema: "reploid.gpu-order-signature/v1",

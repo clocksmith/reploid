@@ -64,7 +64,7 @@ export function createResidentExecution({ service, model, generation, maxOutcome
     notify();
     return preparing;
   };
-  const generate = (messages, onUpdate, { signal, adapters = [], maxOutputTokens, contextOwner, contextId, privacy, privacyBinding, settings, onUsage }) => {
+  const generate = (messages, onUpdate, { signal, adapters = [], maxOutputTokens, contextOwner, contextId, privacy, privacyBinding, settings, onUsage, onPhase }) => {
     if (!getState().ready) return Promise.reject(new Error('Contributor model is not ready'));
     const policy = assertAvailableExecutionPolicy(privacy === undefined && !privacyBinding ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
     const boundPrivacy = privacyBinding ? structuredClone(privacyBinding) : null;
@@ -90,7 +90,8 @@ export function createResidentExecution({ service, model, generation, maxOutcome
           maxOutputTokens, contextOwner, contextId: scopedContextId,
           ...(requestSettings === undefined ? {} : { settings: requestSettings }),
           // The provider's own prompt token count, reported before its first token when it has one.
-          ...(typeof onUsage === 'function' ? { onUsage } : {}) });
+          ...(typeof onUsage === 'function' ? { onUsage } : {}),
+          ...(typeof onPhase === 'function' ? { onPhase } : {}) });
         combined.throwIfAborted(); completed++;
         // Count runtime-reported tokens, never text deltas or estimated words.
         const tokens = result.completion?.generatedTokenCount ?? result.timing?.generatedTokenCount;

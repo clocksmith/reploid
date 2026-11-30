@@ -971,7 +971,7 @@
     {
       "path": "infrastructure/generation-completion.js",
       "owner": "infrastructure",
-      "sha256": "sha256:9bc9c1d4ec4b7f507cfff79e16d90c1e44498f3033428aa5d85bb6a634ea23ab",
+      "sha256": "sha256:e119309b9592c39f649f1787ea17eb440ef2516cb59242845298fd132d1e481e",
       "imports": [
         "../config/doppler-generation-contract.js"
       ]
@@ -1072,7 +1072,7 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:14c7b530f1a2ace57911a2b26912bdced37ae99586123e9d6d2bcf2e9aa4f445",
+      "sha256": "sha256:7d26fdbf115c14e0e641721984bd594a487e71b6251438926462f02c1e48e50a",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/hosted-api.js",
@@ -2546,6 +2546,17 @@
       ]
     },
     {
+      "path": "pool/public-relay-proof.js",
+      "owner": "pool",
+      "sha256": "sha256:c0857a3274e20b63f86db82f75b21ff02fd24374741282e2dcda9c9d412cb43d",
+      "imports": [
+        "../vendor/reploid/artifacts/canonical-json.js",
+        "../vendor/reploid/artifacts/identity.js",
+        "../vendor/reploid/transport/introduction-records.js",
+        "./device-identity.js"
+      ]
+    },
+    {
       "path": "pool/realized-action-value.js",
       "owner": "pool",
       "sha256": "sha256:3d0225ea65578ef65cc0f30ffe2f77a75e05a8d85c97f0df21b9bc60338041c7",
@@ -2645,12 +2656,13 @@
     {
       "path": "pool/sdk.js",
       "owner": "pool",
-      "sha256": "sha256:195d28267c1d5cd69db6d5c526af33f48ce7d52a64634ed81874c573733bba7a",
+      "sha256": "sha256:b07c994109cc4d21d7c80efba10d85eee7531be43dd0c45ca6576c26ebe84bed",
       "imports": [
         "../config/hosted-api.js",
         "../config/swarm-bootstrap.json",
         "./identity.js",
-        "./inference-receipt.js"
+        "./inference-receipt.js",
+        "./public-relay-proof.js"
       ]
     },
     {
@@ -2690,7 +2702,7 @@
     {
       "path": "providers/peer-inference.js",
       "owner": "providers",
-      "sha256": "sha256:917f19667013ed54dba3f3dd95a3a9849685d2eb83edd832fc82fe0e49c14bfc",
+      "sha256": "sha256:85e2bb8899c3bd59fb8c23bea62d702098902a671e8c051a17703b296f7a014b",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "../vendor/reploid/inference/index.js",
@@ -2878,7 +2890,7 @@
     {
       "path": "self/host/chat-execution.js",
       "owner": "self",
-      "sha256": "sha256:3e430652e2781097315cdb70bff446adc7bdc6add57f6b19edd860bbfaafa627",
+      "sha256": "sha256:0950a794eb9bdd6bbcec23d9978489cb59eaf15b2f490623b22c2f50b64ac6de",
       "imports": [
         "../config/chat-execution-policy.json",
         "../providers/peer-inference.js",
@@ -3403,7 +3415,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:7e3f74f2f604f829b34daccccbbef89125d1c535d26ec6372d8b071b8f5497da",
+      "sha256": "sha256:cf95fca9fbcaf9e8bc647deb7d770e91bfbc9b401d84df412be0cc680bb9ce78",
       "imports": [
         "../../ui/pool-home/execution-activity.js",
         "../../ui/pool-home/execution-ribbon.js",
@@ -4067,7 +4079,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:6c94870108b5a4a1c6f0c7294fd2b994e75afbf00ca90dd65c6cc7fdc64cbd7d",
+      "sha256": "sha256:f57945d63357dc62655e0727fcbc6deac86b17afdd177780b160455400e70fa9",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5245,13 +5257,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:e804470c5ad2a2f513ff0fd3a2bd22fb880495aa87759ee731c4e3da45b2c64e",
+      "sha256": "sha256:53431fdcb7b78fa35e61341d32150fad8b77ffd53bc8b2ac694860289df2c4f2",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:67dca6abf1a01cade680532aecb54efa70a0cd002d731dfc1481511ed9cf7fb3",
+      "sha256": "sha256:242f7cd73ef5c65ab654328f5013011f17aa2c7e61583b15e1223792b7afb7f8",
       "imports": []
     },
     {
@@ -18241,7 +18253,7 @@
     {
       "path": "vendor/reploid/adapters/resident-execution.js",
       "owner": "vendor",
-      "sha256": "sha256:7e22e9dce0589ce740787ac51874831c34b6d83bfcc0e15871288dcc94423d01",
+      "sha256": "sha256:43b14e4b058ab1d3aff799fc951de94880df47645064c7f611ac1c94eb2f7d4b",
       "imports": [
         "../artifacts/signatures.js",
         "../chat/execution-policy.js",
@@ -18714,7 +18726,7 @@
     {
       "path": "vendor/reploid/chat/scheduler.js",
       "owner": "vendor",
-      "sha256": "sha256:f41ca9345476bd7c2d6267022b4219ab18bf9c8da489db0288ebfc92a65cd499",
+      "sha256": "sha256:94eb9ed7f5dc1a89ac330a42d8521dedacf2d02dcc0424fbf143197dc2ca10f1",
       "imports": [
         "./policy.json"
       ]
@@ -18770,7 +18782,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:4a1a73b88e0e9f80cf037d8667d3a71b16a4a5e6458ea61f0b5bb3e8bc501ef6",
+      "sha256": "sha256:ef2a49e2b64ee540fdb479fda71294db4c215368dc8c053c2ee9c66a97807468",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
@@ -19559,7 +19571,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:491bad99d3fc7f390b7e828df5548c087cec21315ce61d61c7bc0fa17544183d",
+      "sha256": "sha256:a91bf8084b995fc40d88e4b1062aa4c32cc5912af120697e512199d699120065",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",

@@ -3,6 +3,7 @@ import type { ResolvedConfig } from '../config/index.js';
 import type { SigningIdentity } from '../artifacts/identity.js';
 import type { SwarmTransport, SwarmOptions } from '../transport/swarm.js';
 import type { GenerationSettings, GenerationSettingsCapability, GenerationSettingsInput } from './generation-settings.js';
+export type GenerationPhase = 'preparing' | 'thinking' | 'writing';
 export interface PeerGenerationMesh extends GenerationProvider {
   connect(): Promise<unknown>; initialize(): Promise<unknown>; close(): Promise<void>;
   getVerifiedPeerIdentity(peerId: string): string | null;
@@ -24,6 +25,9 @@ export interface PeerGenerationMesh extends GenerationProvider {
        * Once delivered, a completion or receipt that reports another input count is refused before countersigning.
        * A provider that predates the observation never calls it. */
       onUsage?: (usage: { inputTokens: number }) => void;
+      /** Called when the provider observes a typed generation phase ('preparing', 'thinking', 'writing').
+       * Carries no raw reasoning or tags; a peer without phase support never calls it. */
+      onPhase?: (phase: GenerationPhase) => void;
       /** Remote execution only: the caller's own check of a completed answer, run before the provider's receipt is
        * countersigned or its closing record acknowledged. Throwing or returning false fails the request with nothing
        * countersigned, so a caller never refuses an answer it was already charged for. */
@@ -61,7 +65,9 @@ export interface PeerGenerationMeshPorts {
       settings?: Readonly<GenerationSettings>;
       /** Provider side: report the prompt's token count once, before the first chunk, when it is known then.
        * Later, repeated or non-positive reports are dropped. Never call it with an estimate. */
-      onUsage?: (usage: { inputTokens: number }) => void }): Promise<GenerationResult>;
+      onUsage?: (usage: { inputTokens: number }) => void;
+      /** Provider side: report an observed typed generation phase ('preparing', 'thinking', 'writing'). */
+      onPhase?: (phase: GenerationPhase) => void }): Promise<GenerationResult>;
   /** Provider side: the settings this host's `generate` enforces. Advertised to peers; absent means none. */
   getGenerationSettingsCapability?(): GenerationSettingsCapability | null | undefined;
   /** Requester side: the output constraint identity expected for these settings, or null for no expectation.
