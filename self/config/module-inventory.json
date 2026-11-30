@@ -1072,7 +1072,7 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:7d26fdbf115c14e0e641721984bd594a487e71b6251438926462f02c1e48e50a",
+      "sha256": "sha256:a3646c29f40634b9169a00fcc0c6118c94b306275da6eedf1255de3ca97a74f1",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/hosted-api.js",
@@ -2702,7 +2702,7 @@
     {
       "path": "providers/peer-inference.js",
       "owner": "providers",
-      "sha256": "sha256:85e2bb8899c3bd59fb8c23bea62d702098902a671e8c051a17703b296f7a014b",
+      "sha256": "sha256:84c32a1522c36d35e54e4a744e67bfffb1b4c5ef46effc8235a0a2d97d070c4a",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "../vendor/reploid/inference/index.js",
@@ -2890,7 +2890,7 @@
     {
       "path": "self/host/chat-execution.js",
       "owner": "self",
-      "sha256": "sha256:0950a794eb9bdd6bbcec23d9978489cb59eaf15b2f490623b22c2f50b64ac6de",
+      "sha256": "sha256:bc08c536047809906dd6aa0fb900187d6cb7b46362667886b58a59e4e4a30622",
       "imports": [
         "../config/chat-execution-policy.json",
         "../providers/peer-inference.js",
@@ -2924,7 +2924,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:a9e0381c7fec21a50fa9312e0d906c9cb79272932a1e185766af2bd4e3375c86",
+      "sha256": "sha256:d6ff7e0c6ad13e464d4f5204cc30d82c737a5ae39c1737677d862d0fdbf1c897",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -2945,6 +2945,7 @@
         "./circle-invites.js",
         "./contribution-history.js",
         "./decisions/automatic-model.js",
+        "./decisions/context-budget.js",
         "./decisions/model-state.js",
         "./document-comparison.js",
         "./execution-route.js",
@@ -3146,9 +3147,15 @@
       ]
     },
     {
+      "path": "self/host/decisions/context-budget.js",
+      "owner": "self",
+      "sha256": "sha256:9cfc1ba6670dcef36e5d52e330fbe83797bf86b10f6c3068830f7e4871cc3cda",
+      "imports": []
+    },
+    {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:c1695025e1df13a47c061f063786364daa2e641668745fd55d0913b48d745dff",
+      "sha256": "sha256:ff89ceb1b025cb8a185ae84f386d8330819bc06a3b66171fdccaee08eaa12fee",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3407,15 +3414,16 @@
     {
       "path": "self/host/decisions/threads.js",
       "owner": "self",
-      "sha256": "sha256:87a26dd649091072e0e3ea6ff8ae6e6854381272fcc2dc0f9cdec9250148fd34",
+      "sha256": "sha256:2ed4cd4c3a4d9b19c842f348d01c376de390e477fecbd0f6f1af951da4e2de52",
       "imports": [
-        "../../ui/pool-home/context-indicator.js"
+        "../../ui/pool-home/context-indicator.js",
+        "../../ui/pool-home/execution-ribbon.js"
       ]
     },
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:cf95fca9fbcaf9e8bc647deb7d770e91bfbc9b401d84df412be0cc680bb9ce78",
+      "sha256": "sha256:bc3b75ce2b1bc93de7cfa60fb4a438e538c05cb7ec955ffa68557881aa591579",
       "imports": [
         "../../ui/pool-home/execution-activity.js",
         "../../ui/pool-home/execution-ribbon.js",
@@ -4079,7 +4087,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:f57945d63357dc62655e0727fcbc6deac86b17afdd177780b160455400e70fa9",
+      "sha256": "sha256:dea270a85d30b546371d1136bfcba8185e4026f3ef6af8187d7df8ca35ab46b1",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4864,7 +4872,7 @@
     {
       "path": "ui/pool-home/execution-ribbon.js",
       "owner": "ui",
-      "sha256": "sha256:7c141a4e8309c90ca4af81ccbfeaf1e4e2b79e43668afa1fddb8eca3d482401c",
+      "sha256": "sha256:e469465eafb9a21c902bbbf488d87dbf04c576089234e908ffff72caf624ec29",
       "imports": [
         "../../vendor/reploid/mesh/provider-hardware.js",
         "./computer-labels.js"
@@ -5257,13 +5265,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ffd281127d328eeff67fec2d2e79b6b5b69e6d4e6172d7e64c36f6e6b22bf925",
+      "sha256": "sha256:88ce01c8cafcfc524a5ccd524de070ed393727eb523b4428c52937e6e0fc201b",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:ec29d10e834bcbaa11df1ec6d8ca5884721fb5a4e1298c5e799fcdaca7130471",
+      "sha256": "sha256:3872f762c41399b27f4066afcacc7c0f6f6d5d6441d8ba979dfcd205ecfdf453",
       "imports": []
     },
     {
@@ -18410,7 +18418,7 @@
     {
       "path": "vendor/reploid/adapters/resident-execution.js",
       "owner": "vendor",
-      "sha256": "sha256:43b14e4b058ab1d3aff799fc951de94880df47645064c7f611ac1c94eb2f7d4b",
+      "sha256": "sha256:beabda9b98f1def88423891b506bd1639203aa1db36e2519b9d66ce5e3053818",
       "imports": [
         "../artifacts/signatures.js",
         "../chat/execution-policy.js",
@@ -18939,7 +18947,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:ef2a49e2b64ee540fdb479fda71294db4c215368dc8c053c2ee9c66a97807468",
+      "sha256": "sha256:8cf5107f5bbb4748bc670fd0698275cee3e0786ccd601ecb5c1fbf57ad5fab54",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
@@ -19728,7 +19736,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:a91bf8084b995fc40d88e4b1062aa4c32cc5912af120697e512199d699120065",
+      "sha256": "sha256:6b8fa3f08f976bcc12c478bdc9b5d3a56a6ef7be70b48782baf0bf3e74d442c9",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",
@@ -19806,7 +19814,7 @@
     {
       "path": "vendor/reploid/mesh/request-delivery.js",
       "owner": "vendor",
-      "sha256": "sha256:6ecb8b2a5dda44270f32e36e5a5c9a8864bb7134d615fa2a384fe5086e819cdd",
+      "sha256": "sha256:686ec6f39067229846c1a4cc1995286aedb3bc70dd625eae4fcae92de02ade82",
       "imports": []
     },
     {

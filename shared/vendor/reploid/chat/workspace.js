@@ -39,6 +39,30 @@ const GENERATION_PHASES = Object.freeze(['preparing', 'thinking', 'writing']);
 const clearGenerationPhase = execution => {
   if (execution && Object.hasOwn(execution, 'generationPhase')) delete execution.generationPhase;
 };
+/**
+ * The messages one Send dispatches: completed turns, the new `message` (already last in `thread.messages`), and the
+ * thread's context prompt and purpose as one system message. A search-answer request carries only this question;
+ * history, context prompt and purpose stay here. `sourceHistory` indexes earlier retrieved turns for restoration.
+ */
+export function composeSendMessages(thread, message, searched = false) {
+  const completed = new Map(thread.attempts.filter(attempt => attempt.status === 'completed').map(attempt => [attempt.userMessageId, attempt]));
+  const sourceHistory = [];
+  if (searched) return { messages: [{ role: 'user', content: message.content }], sourceHistory };
+  const messages = thread.messages.filter(item => item.status === 'completed'
+    && (item.role === 'assistant' || completed.has(item.id) || item === message))
+    .map(({ id, role, content }, index) => {
+      const record = role === 'user' && completed.get(id)?.retrieval;
+      if (record?.outcome === 'retrieved') sourceHistory.push({ index, record: copy(record) });
+      return { role, content };
+    });
+  const system = [thread.systemContext?.content, thread.purpose].filter(Boolean).join('\n\n');
+  if (system) {
+    messages.unshift({ role: 'system', content: system });
+    sourceHistory.forEach(item => item.index++);
+  }
+  return { messages, sourceHistory };
+}
+
 // Disclosures whose durable output the requester's transaction owner publishes.
 const publishedDisclosures = new Set(['partition-activations-and-tokens', 'ordered-partition-activations-and-tokens']);
 const DISCLOSURE_MISMATCH = 'Peer disclosure does not match the selected model and verified recipients';
@@ -745,24 +769,19 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const permission = searchGrant(thread, route, searched, searchPermission);
       const message = { id: id(), role: 'user', content: text(content), status: 'completed' };
       thread.messages.push(message);
-      const completed = new Map(thread.attempts.filter(attempt => attempt.status === 'completed').map(attempt => [attempt.userMessageId, attempt]));
-      const sourceHistory = [];
-      // A search-answer request carries only this question; history, context prompt and purpose stay here.
-      const messages = permission ? [{ role: 'user', content: message.content }] : thread.messages.filter(item => item.status === 'completed'
-        && (item.role === 'assistant' || completed.has(item.id) || item.id === message.id))
-        .map(({ id, role, content }, index) => {
-          const record = role === 'user' && completed.get(id)?.retrieval;
-          if (record?.outcome === 'retrieved') sourceHistory.push({ index, record: copy(record) });
-          return { role, content };
-        });
-      const system = [thread.systemContext?.content, thread.purpose].filter(Boolean).join('\n\n');
-      if (system && !permission) {
-        messages.unshift({ role: 'system', content: system });
-        sourceHistory.forEach(item => item.index++);
-      }
+      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission);
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
         ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory); }
       catch (error) { thread.messages.pop(); throw error; }
+    },
+    /**
+     * The messages `send` would dispatch for `content` in this conversation, composed by the same function and changing
+     * nothing. Retrieved passages of a search-backed send are added at dispatch and are not part of this list.
+     */
+    previewMessages(threadId, content, { searched = false } = {}) {
+      current(); const thread = find(threadId);
+      const message = { id: null, role: 'user', content: text(content), status: 'completed' };
+      return copy(composeSendMessages({ ...thread, messages: [...thread.messages, message] }, message, searched).messages);
     },
     /** A search-answer retry searches and discloses again, so it needs a fresh `searchPermission`. */
     retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null } = {}) {

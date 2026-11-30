@@ -595,6 +595,7 @@
     "self/host/decisions/byte-size.js",
     "self/host/decisions/compute.js",
     "self/host/decisions/computers.js",
+    "self/host/decisions/context-budget.js",
     "self/host/decisions/conversation-controller.js",
     "self/host/decisions/conversation-details.js",
     "self/host/decisions/download-dialog.js",

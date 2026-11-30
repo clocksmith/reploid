@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 359 |
+| apps/poolday | 360 |
 | self | 457 |
 | shared | 2600 |
-| total | 3416 |
+| total | 3417 |
 
 Every file lives in its owner's root.
 
@@ -440,6 +440,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/decisions/compute.js` | `apps/poolday/host/decisions/compute.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/computers.d.ts` | `apps/poolday/host/decisions/computers.d.ts` | apps/poolday | Describes host/decisions/computers.js. Reached only from product entries. |
 | `host/decisions/computers.js` | `apps/poolday/host/decisions/computers.js` | apps/poolday | Reached only from product entries. |
+| `host/decisions/context-budget.js` | `apps/poolday/host/decisions/context-budget.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/conversation-controller.d.ts` | `apps/poolday/host/decisions/conversation-controller.d.ts` | apps/poolday | Describes host/decisions/conversation-controller.js. Reached only from product entries. |
 | `host/decisions/conversation-controller.js` | `apps/poolday/host/decisions/conversation-controller.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/conversation-details.d.ts` | `apps/poolday/host/decisions/conversation-details.d.ts` | apps/poolday | Describes host/decisions/conversation-details.js. Reached only from product entries. |

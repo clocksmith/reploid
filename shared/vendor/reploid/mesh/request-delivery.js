@@ -35,13 +35,20 @@ export function advertisedDeliveryProtocol(advertisement) {
 }
 
 /** `resend(stage, attempt)` returns true once the frame was handed to the same connection, false if it
- * could not be, or a promise for `{ path }` (protocol 2) when the frame waits for a fresh path. */
-export function createRequestDelivery({ ackTimeoutMs, maxResends, resend, now = () => Date.now(), protocol = DELIVERY_PROTOCOL }) {
+ * could not be, or a promise for `{ path }` (protocol 2) when the frame waits for a fresh path.
+ * `onRecovery(state)` hears 'reconnecting' when a re-send of an unanswered frame to the same recipient begins,
+ * and 'connected' when the recipient answers every frame that was being re-sent. It never names another computer. */
+export function createRequestDelivery({ ackTimeoutMs, maxResends, resend, now = () => Date.now(), protocol = DELIVERY_PROTOCOL, onRecovery = null }) {
   if (!Number.isSafeInteger(ackTimeoutMs) || ackTimeoutMs <= 0) throw new TypeError('Delivery acknowledgement timeout must be a positive integer');
   if (!Number.isSafeInteger(maxResends) || maxResends < 0 || maxResends >= MAX_ATTEMPTS) throw new TypeError('Delivery re-send limit is out of range');
   if (!DELIVERY_PROTOCOLS.includes(protocol)) throw new TypeError('Unknown delivery protocol');
   const origin = now(), timeline = [], stages = new Map();
-  let stopped = false;
+  let stopped = false, recovering = false;
+  const recovery = next => {
+    if (stopped || recovering === next) return;
+    recovering = next;
+    try { onRecovery?.(next ? 'reconnecting' : 'connected'); } catch { /* An observer cannot change delivery. */ }
+  };
   const record = (event, stage, attempt, path = undefined) => {
     if (stopped || timeline.length >= 4 * MAX_ATTEMPTS) return;
     timeline.push({ event, stage, attempt, at: now() - origin, ...(Number.isSafeInteger(path) && path >= 0 ? { path } : {}) });
@@ -54,6 +61,7 @@ export function createRequestDelivery({ ackTimeoutMs, maxResends, resend, now = 
       const attempt = state.attempt + 1;
       let outcome = false;
       try { outcome = resend(stage, attempt); } catch { outcome = false; }
+      if (outcome) { state.recovering = true; recovery(true); }
       if (outcome && typeof outcome.then === 'function') {
         // The frame waits for a new path. The next bound runs from now, so a path that never opens cannot
         // hold the next re-send back; what was finally sent, and on which path, is recorded when it is.
@@ -86,6 +94,8 @@ export function createRequestDelivery({ ackTimeoutMs, maxResends, resend, now = 
       state.acknowledged = true;
       clearTimeout(state.timer); state.timer = null;
       record('received', stage, Number.isSafeInteger(attempt) ? attempt : state.attempt);
+      state.recovering = false;
+      if (![...stages.values()].some(item => item.recovering)) recovery(false);
     },
     /** True while `stage` was sent and not yet answered. */
     waiting: stage => !stopped && stages.has(stage) && !stages.get(stage).acknowledged,
