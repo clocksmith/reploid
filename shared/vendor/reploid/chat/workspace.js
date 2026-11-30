@@ -461,6 +461,9 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           signal: controller.signal,
           authorizationExpiresAt: () => live() ? attempt.authorization?.expiresAt ?? null : null,
           ...(synthesisTarget ? { expectedPlacement: synthesisTarget.placement } : {}),
+          // A whole-request recovery goes only to the verified computer that held the original sources.
+          ...(synthesisTarget?.placement === 'peer-whole-request' && synthesisTarget.scope?.recipientIdentity
+            ? { expectedRecipient: synthesisTarget.scope.recipientIdentity } : {}),
           ...(published ? { publication, publisherEpoch: store.writerEpoch,
             async onPublished(record) {
               controller.signal.throwIfAborted();
