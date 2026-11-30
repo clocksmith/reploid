@@ -332,3 +332,38 @@ describe('compact Zero external provider preservation', () => {
     expect(generate.mock.calls[1]).toEqual(['/api/external-brain/requests/req_one', expect.objectContaining({ method: 'DELETE' })]);
   });
 });
+
+describe('compact Zero Reploid network provider', () => {
+  const model = { id: 'ready-model', identity: 'sha256:' + 'a'.repeat(64), maxBytes: 4096 };
+
+  it('sends the bounded transcript to the mesh and disposes it without invoking the managed endpoint', async () => {
+    const generate = vi.fn(async () => ({ model: model.id, content: 'Ready' }));
+    const close = vi.fn(async () => {});
+    const fetch = vi.fn();
+    const provider = createZeroProvider({ fetch, createMesh: () => ({ generate, close }) });
+    const result = await provider.chat([
+      { role: 'system', content: 'Keep the result brief.' },
+      { role: 'user', content: 'Use a tool.' },
+      { role: 'assistant', content: '', toolCalls: [{ id: 'call_1', name: 'Probe', args: {} }] },
+      { role: 'tool', name: 'Probe', tool_call_id: 'call_1', content: 'Test result' }
+    ], { provider: 'reploid', models: [model] }, 'request');
+    expect(result).toMatchObject({ provider: 'reploid', model: model.id, content: 'Ready', toolCalls: [] });
+    const [work] = generate.mock.calls[0];
+    expect(work.models[0]).toMatchObject(model);
+    expect(work.models[0].messages[0].content).toContain('Keep the result brief.');
+    const reply = work.models[0].messages.at(-1);
+    expect(reply.role).toBe('user');
+    expect(JSON.parse(reply.content)).toMatchObject({ role: 'tool', tool_call_id: 'call_1', content: 'Test result' });
+    expect(fetch).not.toHaveBeenCalled();
+    await provider.dispose();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('does not connect when no configured model fits the newest exchange', async () => {
+    const createMesh = vi.fn();
+    const provider = createZeroProvider({ createMesh });
+    await expect(provider.chat([{ role: 'user', content: 'x'.repeat(5000) }],
+      { provider: 'reploid', models: [model] }, 'request')).rejects.toThrow('No configured Reploid model fits');
+    expect(createMesh).not.toHaveBeenCalled();
+  });
+});

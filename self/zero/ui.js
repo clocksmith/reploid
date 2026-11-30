@@ -29,15 +29,17 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   const inspect = element('details'), summary = element('summary', 'Inspect');
   const exportButton = element('button', 'Export self-source', { type: 'button' });
   const failures = restored.rejected.map(item => `${item.path}: ${item.error}`).join('\n');
-  const provider = config.provider === 'external' ? 'Connected agent' : 'Managed Gemini';
+  const provider = { external: 'Connected agent', gemini: 'Managed Gemini', reploid: 'Reploid network' }[config.provider];
   inspect.append(summary, element('p', `${provider} · ${source.files.length} source files · ${config.maxIterations} turns per run`),
-    element('p', config.provider === 'external' ? 'Requires a local connected-agent host.' : 'Uses the existing managed endpoint with Firebase Auth and App Check.'),
+    element('p', config.provider === 'external' ? 'Requires a local connected-agent host.' : config.provider === 'reploid' ? 'Other computers answer. This one never answers for others.' : 'Uses the configured managed inference endpoint.'),
     element('p', 'The conversation is saved in full; model context uses bounded recent exchanges.'),
     element('p', 'No API key is saved. Verification is static preflight plus fixture replay, not arbitrary-code isolation.'), exportButton);
   if (failures) inspect.append(element('pre', failures));
   let dead = false, busy = false;
   const fail = reason => { if (!dead) error.textContent = reason?.message || String(reason); };
   const extra = host?.createExtension?.({ document, element, fail }) || null;
+  // Who can read a goal is stated beside the field, before anything is sent.
+  if (config.provider === 'reploid') form.insertBefore(element('p', 'The answering computer can read this.', { class: 'zero-audience' }), controls);
   root.append(header, messages, error, form, ...(extra ? [extra] : []), inspect);
   mount.replaceChildren(root);
   form.onsubmit = async event => {

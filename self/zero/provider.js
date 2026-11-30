@@ -1,3 +1,4 @@
+import { createZeroMesh } from './mesh.js';
 import { createExternalBrainProvider } from '../providers/external-brain.js';
 import { getCurrentReploidInstanceId } from '../../shared/instance.js';
 import { getZeroAccessHeaders, getZeroGeminiFunctionUrl, ZERO_GEMINI_FUNCTION_PATH, ZERO_GEMINI_PROVIDER,
@@ -27,7 +28,7 @@ function wait(ms, signal) {
   });
 }
 
-function managedBody(messages, tools) {
+function boundedMessages(messages, tools, { maxBytes = MAX_BODY, mesh = false } = {}) {
   if (!Array.isArray(messages) || !Array.isArray(tools)) throw new Error('Invalid managed Zero input');
   const instruction = 'Return only one JSON object: {"content":"your reply","toolCalls":[{"id":"unique call id","name":"tool name","args":{}}]}. '
     + 'Use an empty toolCalls array for a final reply. Calls request execution; never claim their results before a tool reply. '
@@ -55,25 +56,27 @@ function managedBody(messages, tools) {
       for (const call of message.toolCalls) pending.set(call.id, call.name);
       if (message.toolCalls.length) content = JSON.stringify({ role: 'assistant', content, toolCalls: message.toolCalls });
     }
-    exchanges.at(-1).push({ role: message.role, content });
+    exchanges.at(-1).push({ role: mesh && message.role === 'tool' ? 'user' : message.role, content });
   }
   if (pending.size || !exchanges.length) throw new Error('Incomplete managed Zero user or tool exchange');
+  if (mesh) systems.splice(0, systems.length, { role: 'system', content: systems.map(message => message.content).join('\n\n') });
   const size = list => list.reduce((sum, message) => ({ count: sum.count + 1,
     chars: sum.chars + message.content.length, bytes: sum.bytes + bytes(JSON.stringify(message)) + 1 }), { count: 0, chars: 0, bytes: 0 });
   const total = size([...systems, ...exchanges.flat()]);
   total.bytes += bytes(requestBody([])) - 1;
   let first = 0;
-  while (total.count > 64 || total.chars > 120000 || total.bytes > MAX_BODY) {
+  while (total.count > 64 || total.chars > 120000 || total.bytes > maxBytes) {
     if (first === exchanges.length - 1) throw Object.assign(new Error('Managed Zero context limit: system instructions and the latest user exchange exceed the request budget. Shorten the latest request, tool output or system instructions.'), { code: 'context_limit' });
     const removed = size(exchanges[first++]);
     for (const key of ['count', 'chars', 'bytes']) total[key] -= removed[key];
   }
-  return requestBody([...systems, ...exchanges.slice(first).flat()]);
+  return [...systems, ...exchanges.slice(first).flat()];
 }
 
-function nativeEnvelope(content) {
+function nativeEnvelope(content, allowPlain = false) {
   const text = content.trim();
   const fenced = /^```(?:json)?\s*\n([\s\S]*?)\n```$/.exec(text);
+  if (allowPlain && text && !/[{}`]/.test(text)) return { content: text, toolCalls: [] };
   let value;
   try { value = JSON.parse(fenced ? fenced[1] : text); } catch { throw new Error('Invalid managed Zero JSON envelope'); }
   if (!fields(value, ['content', 'toolCalls']) || typeof value.content !== 'string'
@@ -111,10 +114,11 @@ async function readBody(response, signal) {
 
 /** Explicit provider selection; existing auth and loopback transports retain authority. */
 export function createZeroProvider({ fetch: fetchRequest = (...args) => globalThis.fetch(...args),
-  getLocation = () => globalThis.location, getSessionId = () => `zero:${getCurrentReploidInstanceId() || 'default'}` } = {}) {
+  getLocation = () => globalThis.location, createMesh = createZeroMesh, getSessionId = () => `zero:${getCurrentReploidInstanceId() || 'default'}` } = {}) {
   const external = createExternalBrainProvider({ fetch: fetchRequest, getLocation, getSessionId });
-  let nextRequestAt = 0;
+  let nextRequestAt = 0, mesh = null;
   return {
+    async dispose() { await mesh?.close(); },
     async chat(messages, config, requestId, { signal } = {}) {
       signal?.throwIfAborted();
       if (config.provider === 'external') {
@@ -124,13 +128,28 @@ export function createZeroProvider({ fetch: fetchRequest = (...args) => globalTh
         }));
         return external.chat(wire, config, requestId, { signal });
       }
+      if (config.provider === 'reploid') {
+        const models = [];
+        for (const model of config.models ?? []) {
+          try {
+            models.push({ ...model, messages: boundedMessages(messages, config.tools || [], { mesh: true, maxBytes: model.maxBytes }) });
+          } catch (error) {
+            if (error.code !== 'context_limit') throw error;
+          }
+        }
+        if (!models.length) throw new Error('No configured Reploid model fits this turn. Shorten the request or tool output.');
+        mesh ??= createMesh({ location: getLocation() });
+        const result = await mesh.generate({ models, signal });
+        signal?.throwIfAborted();
+        return { ...nativeEnvelope(result.content, true), provider: 'reploid', model: result.model };
+      }
       const endpoints = [ZERO_GEMINI_FUNCTION_PATH, `${getLocation()?.origin}${ZERO_GEMINI_FUNCTION_PATH}`, getZeroGeminiFunctionUrl()];
       if (config.provider !== ZERO_GEMINI_PROVIDER || [config.id, config.model].some(model => model !== undefined && model !== ZERO_GEMINI_MODEL)
         || [config.url, config.endpoint].some(url => url !== undefined && !endpoints.includes(url))
         || (config.serverType !== undefined && config.serverType !== ZERO_GEMINI_SERVER_TYPE)
         || config.allowedFallbackModels?.length) throw new Error('Select the canonical managed Zero provider, model and endpoint');
       // Snapshot only the public request contract before yielding; credentials never enter JSON.
-      const body = managedBody(messages, config.tools || []);
+      const body = requestBody(boundedMessages(messages, config.tools || []));
       const headers = new Headers(await getZeroAccessHeaders());
       signal?.throwIfAborted();
       if (!/^Bearer \S+$/.test(headers.get('Authorization') || '') || !headers.get('X-Firebase-AppCheck')?.trim()) {

@@ -630,6 +630,8 @@ test.describe('Route Entry Points', () => {
     }
     const config = JSON.parse(files[`/${source.boot.config}`]);
     expect(config.schema).toBe('reploid.zero.boot/v1');
+    expect(config.provider).toBe('reploid');
+    await expect(page.locator('.zero-audience')).toHaveText('The answering computer can read this.');
     for (const key of ['main', 'agent', 'ui']) {
       expect(config[key], key).toBe(source.boot[key]);
       expect(files[`/${config[key]}`], key).toEqual(expect.any(String));
@@ -886,6 +888,7 @@ export default async function(args) {
       await expect(page.locator('.wizard-brand')).toHaveCount(0);
       await expect(page).toHaveTitle(/^X$/i);
       await expect(page.locator('.zero-capsule h1')).toHaveText('X');
+      await expect(page.locator('.zero-audience')).toHaveText('The answering computer can read this.');
       await expect(page.locator('.zero-state')).toHaveText('idle');
       await expect(page.getByLabel('What should X build?')).toBeVisible();
       await expect(page.locator('#zero-upgrade-level')).toHaveValue('spark');

@@ -68,6 +68,16 @@ export async function openZeroStore({ name = getScopedReploidVfsDbName(), databa
         } catch (error) { fail(error); }
       };
     }),
+    upgradeSource: (previous, entries) => transact('readwrite', (files, done, fail) => {
+      const request = files.get('/zero/source.json');
+      request.onsuccess = () => {
+        if (request.result?.content !== previous) return fail(new Error('Zero source changed during upgrade'));
+        try {
+          for (const [path, content] of Object.entries(entries)) files.put(record(path, content));
+          done(true);
+        } catch (error) { fail(error); }
+      };
+    }),
     close: () => { closed = true; db.close(); }
   };
 }

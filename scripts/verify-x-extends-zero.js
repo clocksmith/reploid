@@ -115,11 +115,16 @@ export function analyzeZeroModule(file, source, inZeroClosure) {
     }
     for (const value of strings(node)) {
       // (c) Zero's modules may name X only where they treat X and Zero alike.
-      if (isX(value) && !symmetric(ancestors)) {
+      const parent = ancestors.at(-1);
+      const keyFields = parent?.type === 'ArrayExpression' && ['kty', 'crv', 'y']
+        .every(key => parent.elements.some(element => strings(element).includes(key)));
+      if (isX(value) && !keyFields && !symmetric(ancestors)) {
         found.push({ rule: 'c', kind: 'x-branch-in-zero-module', key: `${file}: ${snippet(node)}`, at: where(node) });
       }
       // (c) X's upgrade levels are X's extension; Zero's modules never name them.
-      if (X_ONLY_LEVELS.has(value)) {
+      const genesis = parent?.type === 'Property' && parent.key.name === 'introduced'
+        && ancestors.at(-3)?.type === 'Property' && ancestors.at(-3)?.key.name === 'genesis';
+      if (X_ONLY_LEVELS.has(value) && !genesis) {
         found.push({ rule: 'c', kind: 'x-upgrade-in-zero-module', key: `${file}: ${snippet(node)}`, at: where(node) });
       }
     }

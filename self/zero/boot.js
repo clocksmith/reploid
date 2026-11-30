@@ -11,15 +11,16 @@ async function readNetwork(path) {
   return response.text();
 }
 
-export async function prepareZero(store, read = readNetwork) {
-  const saved = await store.read(SOURCE);
-  if (saved === null && (await store.list('/')).length) return { legacy: true };
-  const text = saved ?? await read(SOURCE);
-  const source = validateZeroSource(JSON.parse(text));
-  const files = {};
+// Issued stock descriptors. Owner-authored or exported capsules remain their own source authority.
+const managedSeeds = new Set([
+  '805eb3145b708369f748e8ea8a6c605f9b9189d68e5e2433f0439cfc906d17b6',
+  '36042cd02cf73a645924f59b3a11ce31c2c8039912c0a90b7583ccfb289733aa'
+]);
+
+async function verifiedZeroSource(text, read) {
+  const source = validateZeroSource(JSON.parse(text)), files = {};
   for (const entry of source.files) {
-    const path = '/' + entry.path;
-    const content = saved === null ? await read(path) : await store.read(path);
+    const path = '/' + entry.path, content = await read(path);
     if (typeof content !== 'string' || encoder.encode(content).length !== entry.bytes
       || await hashZeroSource(content) !== entry.sha256) throw new Error(`Zero source changed or missing: ${path}`);
     files[path] = content;
@@ -27,8 +28,28 @@ export async function prepareZero(store, read = readNetwork) {
   const config = JSON.parse(files['/' + source.boot.config]);
   if (config?.schema !== 'reploid.zero.boot/v1'
     || ['main', 'agent', 'ui'].some(key => config[key] !== source.boot[key])) throw new Error('Zero boot configuration does not match its source');
-  if (saved === null) await store.seed({ ...files, [SOURCE]: text });
-  return { source, config, version: await hashZeroSource(text), legacy: false };
+  return { source, config, files };
+}
+
+export async function prepareZero(store, read = readNetwork) {
+  const saved = await store.read(SOURCE);
+  if (saved === null && (await store.list('/')).length) return { legacy: true };
+  const text = saved ?? await read(SOURCE);
+  let prepared = await verifiedZeroSource(text, saved === null ? read : path => store.read(path));
+  let version = await hashZeroSource(text);
+  if (saved === null) await store.seed({ ...prepared.files, [SOURCE]: text });
+  else if (managedSeeds.has(version)) {
+    const successor = await read(SOURCE).catch(() => null);
+    if (successor && successor !== text) {
+      const verified = await verifiedZeroSource(successor, read);
+      if (verified.config.provider === 'reploid') {
+        await store.upgradeSource(saved, { ...verified.files, [SOURCE]: successor });
+        prepared = verified;
+        version = await hashZeroSource(successor);
+      }
+    }
+  }
+  return { source: prepared.source, config: prepared.config, version, legacy: false };
 }
 
 export async function connectZeroWorker(instance, serviceWorker = navigator.serviceWorker, surface = 'zero') {
