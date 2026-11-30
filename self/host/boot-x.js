@@ -5,8 +5,13 @@ import {
   LAB_UPGRADE_LEVELS,
   LAB_UPGRADE_STORAGE_KEY
 } from '../config/lab-upgrade-levels.js';
-import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
 import { bootZero, connectZeroWorker } from '../zero/boot.js';
+
+async function searchExtensions(ports) {
+  if (!ports) return [];
+  const { createWebSearchTool } = await import('../../shared/vendor/reploid/retrieval/search-tool.js');
+  return [createWebSearchTool(ports)];
+}
 
 export async function bootX({
   win = window,
@@ -35,7 +40,7 @@ export async function bootX({
   });
 
   const host = {
-    title: 'X', extensions: webSearch ? [createWebSearchTool(webSearch)] : [],
+    title: 'X', extensions: await searchExtensions(webSearch),
     onReady(capsule) {
       activeCapsule = capsule;
     },
