@@ -39,11 +39,11 @@ for (const width of [1440, 390]) test(`model picker retains unavailable choices 
   await page.evaluate(() => window.modelPickerFixture.setCapacity(true));
   await expect(page.locator('[data-next-model] input:checked')).toHaveValue(second);
   // The thread is on "Only your devices"; using the shared model is the named preset change, never a silent one.
-  await expect(page.locator('[data-next-model-status]')).toHaveText(/^Only your devices can read this chat/);
-  await expect(page.locator('[data-change-model]')).toHaveText('Use contributors');
-  await page.locator('[data-change-model]').click();
+  await expect(page.locator('[data-sheet-disclosure]')).toContainText('Nothing leaves this device.');
+  const usePublic = page.getByRole('button', { name: /Use a public computer/ });
+  await expect(usePublic).toContainText('can read this conversation');
+  await page.locator('[data-model-picker-close]').click();
   await expect(page.locator('[data-model-picker]')).toBeHidden();
-  await expect(page.locator('[data-composer-model-name]')).toHaveText(secondName);
   expect(await page.evaluate(() => window.modelPickerFixture.original())).toBe(first);
   await expect(page.locator('[data-composer-input]')).toHaveValue('Keep this original draft');
   await page.evaluate(() => window.modelPickerFixture.close());

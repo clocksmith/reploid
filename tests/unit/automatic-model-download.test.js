@@ -48,13 +48,10 @@ afterEach(async () => {
   vi.unstubAllGlobals(); vi.useRealTimers(); vi.resetAllMocks();
 });
 
-it('defaults automatic downloads off on a fresh browser profile until opted in', async () => {
+it('defaults to one eligible automatic download on a fresh browser profile', async () => {
   const session = open();
+  expect(session.getState().automaticDownloads).toBe(true);
   await settle(session);
-  expect(session.getState().automaticDownloads).toBe(false);
-  expect(fetch).not.toHaveBeenCalled();
-  expect(ports.acquire).not.toHaveBeenCalled();
-  session.setAutomaticDownloads(true);
   await vi.waitFor(() => expect(ports.acquire).toHaveBeenCalledOnce());
 });
 it('when opted in, waits for connected discovery and cache inventory then verifies and stores one model without a prompt', async () => {

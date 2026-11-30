@@ -101,8 +101,8 @@ stated explicitly. Evidence is in the
 - **Models first.** Visitors see the available shared models first and can use them
   before downloading anything. Model selection prioritizes mesh capacity, with the
   same presentation on desktop and mobile. Cached contribution is enabled by
-  default within browser resource limits; automatic model downloads default off
-  and require opting in or explicit confirmation. A ready remote model can answer
+  default within browser resource limits. Automatic model downloads are on by
+  default and can be turned off in Settings. A ready remote model can answer
   without a local download. Sending authorizes disclosure to the named audience.
 - **Contribution.** A computer's page shows what it can run and what it has
   produced.
