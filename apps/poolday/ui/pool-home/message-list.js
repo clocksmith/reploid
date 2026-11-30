@@ -1,4 +1,15 @@
-
+const outputLimit = 'Reached the output limit. The answer may be incomplete.';
+const peerTimeout = 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.';
+const limitLabels = new Map([
+  ['max-tokens', outputLimit], ['length', outputLimit],
+  ['context-limit', 'Reached the context limit. The answer may be incomplete.']
+]);
+const timeoutLabels = new Map([
+  ['Peer execution did not start before the queue deadline', 'Timed out waiting for the shared computer to start.'],
+  ['No peer receipt returned before the post-start receipt deadline', peerTimeout],
+  ['Timed out waiting for remote host slot response', peerTimeout],
+  ['Remote job deadline exceeded', peerTimeout]
+]);
 
 // An unsettled dispatched answer keeps its hold; say how much, since the ledger settles it later.
 function heldNote(attempt) {
@@ -14,7 +25,10 @@ export function failureLabel(attempt) {
   if (short) return `Not sent. Not enough service credits: this answer can cost up to ${short[1]} and your account can spend ${short[2]} now. Serving answers for others earns more.`;
   const unfinished = /Service-credit admission limit reached: (\d+) unfinished answers/.exec(attempt.error || '');
   if (unfinished) return `Not sent. ${unfinished[1]} answers on this account are still unfinished. Try again when one settles.`;
-  return failureReason(attempt) + heldNote(attempt);
+  const detail = attempt.status === 'failed'
+    ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)
+    : null;
+  return (detail ?? failureReason(attempt)) + heldNote(attempt);
 }
 
 function failureReason(attempt) {

@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 694692,
-      "sha256": "sha256:4f55d44ef98461c00950677f90b91c32ba288503b2f9f601de8db75db5108f79"
+      "sha256": "sha256:e361221624e5921012c5a430a728c44a163237ec16eead676b0b2b4736ebade5"
     },
     {
       "path": "config/module-registry.json",
@@ -2426,7 +2426,7 @@
     {
       "path": "index.html",
       "byteLength": 10203,
-      "sha256": "sha256:e86bf134627bb50e8b99a571110c77607827699642c7c43bccc5fcf4aa1fc71c"
+      "sha256": "sha256:fd7dcbf450a34fac6f5b84aa752da4743a9c0dc87ba2869da6053f0297c7470d"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2666,7 +2666,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:f14e494e412a2cd9d265f94c45063a9f8a110f1eb1fd987970d44bc163f44e3c"
+      "sha256": "sha256:407739c58f94c999747b1b2def2fbddac34f515649b80daf45aeb85a8a04d5cf"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -3990,8 +3990,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 3513,
-      "sha256": "sha256:45a80176b46b7c3ecdfd61191dddc8fb0bc1c7120fe602c75986d0ae1bf6f3f9"
+      "byteLength": 4382,
+      "sha256": "sha256:0b486510f7071183d7220741d92c59153c18fe3a4dc933b8a29c16cbca40cf7e"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4205,13 +4205,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3137683,
-      "sha256": "sha256:e804470c5ad2a2f513ff0fd3a2bd22fb880495aa87759ee731c4e3da45b2c64e"
+      "byteLength": 3138340,
+      "sha256": "sha256:b145f349ce8a93d8c5526ab4f781ccbbb714c31e16ad3b3e65ef441987ed3da6"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2147549,
-      "sha256": "sha256:67dca6abf1a01cade680532aecb54efa70a0cd002d731dfc1481511ed9cf7fb3"
+      "byteLength": 2148204,
+      "sha256": "sha256:4f70b24b6ab31a9fd181547fdefffb5e9a23855240893a1dacd117b12979e227"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12704,5 +12704,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:d6e9b5f3c422c2b0f8783ca9ff07ba0ae799054e706e56c890506f09c8285ae7"
+  "bundleHash": "sha256:1f9bb067a73a46754335d71958c6ff7b30874ade55d0b4883ff68dc282cfd333"
 }
