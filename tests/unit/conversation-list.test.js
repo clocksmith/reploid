@@ -86,7 +86,7 @@ describe('Conversation list', () => {
       ['executing', null, 'working'], ['cancelling', null, 'attention'],
       ['cancelled', null, null], ['failed', null, 'attention'],
       ['approval', null, 'attention'], ['disconnected', null, 'attention'],
-      ['recovering', null, 'attention'], ['interrupted', null, 'attention'],
+      ['interrupted', null, 'attention'],
       ['completed', null, 'unread'], ['completed', 'one', null]
     ]) {
       f.update({ selectedId: selected, threads: [{ ...thread, attempts: [{ id: 'a', status }] }] });

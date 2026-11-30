@@ -69,7 +69,7 @@ describe('Execution ribbon evidence projection', () => {
     state.network.paused = true; expect(projectExecutionRibbon(state).status).toBe('executing');
     state.activeThread.attempts[0].status = 'queued';
     state.network.consumer.connectionState = 'connected'; state.activeThread.attempts[0].retryOf = 'old';
-    expect(projectExecutionRibbon(state).status).toBe('recovering');
+    expect(projectExecutionRibbon(state).status).toBe('retrying');
     state.activeThread.attempts[0].status = 'completed'; expect(projectExecutionRibbon(state).status).toBe('completed');
   });
 });

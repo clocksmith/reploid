@@ -10,7 +10,7 @@ import type { Protection, RouteKind } from '../../../../shared/vendor/reploid/ch
 export type DiscoveryPhase = 'searching' | 'observed' | 'interrupted' | 'paused';
 /** An attempt's status as the thread list labels it. */
 export type AttemptStatus = 'queued' | 'loading' | 'executing' | 'approval' | 'completed' | 'cancelled' | 'cancelling' | 'failed'
-  | 'interrupted' | 'disconnected' | 'recovering';
+  | 'interrupted' | 'disconnected' | 'reconnecting' | 'retrying';
 /** The reviewed download of a model to this device. */
 export type AcquisitionPhase = 'downloading' | 'failed' | 'cancelled' | 'completed';
 

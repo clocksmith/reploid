@@ -1437,7 +1437,7 @@ export function createPeerGenerationMesh({ config, ports }) {
    * before the provider's receipt is countersigned or its close acknowledged; throwing or returning false fails the
    * request with nothing countersigned, so a caller never refuses an answer it has already been charged for.
    */
-  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, settlement = null, acceptResult = undefined } = {}) => {
+  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined } = {}) => {
     if (closed) throw new Error('Mesh is closed');
     privacy = assertAvailableExecutionPolicy(privacy === null && modelConfig
       ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
@@ -1626,6 +1626,8 @@ export function createPeerGenerationMesh({ config, ports }) {
         frame(stage === 'admit' ? admitPayload : requestPayload, attempt), onPath(path)) === true;
       const delivery = deliveryProtocol ? createRequestDelivery({ protocol: deliveryProtocol,
         ackTimeoutMs: policy.mesh.requestAckTimeoutMs, maxResends: policy.mesh.maxRequestResends,
+        // Same-recipient recovery of this one attempt; the caller shows it as reconnecting, never as a new attempt.
+        ...(typeof onDelivery === 'function' ? { onRecovery: state => { if (sameRecipient()) onDelivery(state); } } : {}),
         resend: (stage, attempt) => paths ? paths.recover(delivery, stage, attempt, path => sendStage(stage, attempt, path))
           : sendStage(stage, attempt, 0) }) : null;
       if (paths) swarmTransport.allowPathRecovery?.(provider.peerId);

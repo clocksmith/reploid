@@ -4,10 +4,11 @@
  * (conversation-controller.js), which composes it; the session owns the threads themselves.
  */
 import { projectThreadContext } from '../../ui/pool-home/context-indicator.js';
+import { attemptRecovery } from '../../ui/pool-home/execution-ribbon.js';
 
 const THREAD_LABELS = { queued: 'Queued', loading: 'Loading', executing: 'Generating', approval: 'Permission needed', cancelled: 'Stopped',
-  cancelling: 'Stopping', failed: 'Failed', interrupted: 'Interrupted', disconnected: 'Disconnected', recovering: 'Recovering' };
-const ATTENTION = new Set(['queued', 'loading', 'recovering', 'cancelling', 'approval', 'failed', 'interrupted', 'disconnected']);
+  cancelling: 'Stopping', failed: 'Failed', interrupted: 'Interrupted', disconnected: 'Disconnected', reconnecting: 'Reconnecting', retrying: 'Retrying' };
+const ATTENTION = new Set(['queued', 'loading', 'reconnecting', 'retrying', 'cancelling', 'approval', 'failed', 'interrupted', 'disconnected']);
 const activityTime = thread => thread.attempts.at(-1)?.finishedAt ?? thread.attempts.at(-1)?.createdAt ?? thread.createdAt;
 const recent = item => item.attempts.at(-1)?.createdAt ?? item.createdAt ?? 0;
 /** A thread's status line: a completed answer is New until the person has seen it. */
@@ -53,7 +54,7 @@ export function createThreadList({ session, getState, notify, now, act, requestF
     project(state, catalogModels) {
       const time = now();
       const items = listed(state).sort((a, b) => recent(b) - recent(a)).map(item => {
-        const status = item.attempts.at(-1)?.status || '', completion = completionOf(item);
+        const status = attemptRecovery(item.attempts.at(-1)) ?? item.attempts.at(-1)?.status ?? '', completion = completionOf(item);
         const label = statusLabel(status, viewState.seen.get(item.id) === completion);
         const firstInput = item.messages.find(message => message.role === 'user')?.content;
         const sources = firstInput && session.getDocumentSources?.(firstInput);
@@ -61,7 +62,7 @@ export function createThreadList({ session, getState, notify, now, act, requestF
         const summary = label || item.model?.name || 'New thread';
         const timestamp = activityTime(item);
         return { id: item.id, title, summary, current: item.id === state.selectedId, monogram: Array.from(title.trim())[0]?.toUpperCase() || 'N',
-          working: status === 'executing', unread: label === 'New answer', attention: ATTENTION.has(status),
+          working: status === 'executing' || status === 'reconnecting', unread: label === 'New answer', attention: ATTENTION.has(status),
           time: Number.isFinite(timestamp) ? relativeTime(timestamp, time) : '', timestamp: Number.isFinite(timestamp) ? timestamp : null,
           // How much of the model's advertised context the last answer used, when the record says.
           context: (({ percent, text }) => percent === null ? null : { percent: Math.round(percent), text })(projectThreadContext(item, catalogModels)) };

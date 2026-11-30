@@ -522,6 +522,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         signal: controls.signal, modelId: controls.modelId, modelIdentity: controls.modelIdentity,
         adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null,
         ...(typeof controls.onPhase === 'function' ? { onPhase: controls.onPhase } : {}),
+        ...(typeof controls.onDelivery === 'function' ? { onDelivery: controls.onDelivery } : {}),
         requestContext: { id, contextId: controls.contextId || null }
       });
       controls.signal.throwIfAborted();

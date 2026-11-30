@@ -148,3 +148,28 @@ describe('createRequestDelivery', () => {
     }
   });
 });
+
+describe('same-recipient recovery state', () => {
+  it('reports reconnecting only while a re-send to the same recipient is unanswered', async () => {
+    const states = [], sent = [];
+    const delivery = createRequestDelivery({ ackTimeoutMs: 5, maxResends: 2, resend: (stage, attempt) => { sent.push(`${stage}:${attempt}`); return true; },
+      onRecovery: state => states.push(state) });
+    delivery.sent('request');
+    expect(states).toEqual([]);
+    await new Promise(resolve => setTimeout(resolve, 8));
+    expect(sent).toEqual(['request:2']);
+    expect(states).toEqual(['reconnecting']);
+    delivery.acknowledge('request', 2);
+    expect(states).toEqual(['reconnecting', 'connected']);
+    delivery.stop();
+  });
+
+  it('does not report reconnecting when the frame cannot reach the same connection', async () => {
+    const states = [];
+    const delivery = createRequestDelivery({ ackTimeoutMs: 5, maxResends: 2, resend: () => false, onRecovery: state => states.push(state) });
+    delivery.sent('admit');
+    await new Promise(resolve => setTimeout(resolve, 12));
+    expect(states).toEqual([]);
+    delivery.stop();
+  });
+});

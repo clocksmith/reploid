@@ -64,6 +64,17 @@ const orderedTiming = (execution, index) => {
   return values?.length && values.every(measured) ? { count: values.length, total: values.reduce((a, b) => a + b, 0) } : null;
 };
 
+/**
+ * How an active attempt is recovering, from its own lifecycle records: 'reconnecting' while this same attempt re-sends
+ * to the computer that already accepted it (its execution reports delivery recovery), 'retrying' while a new attempt
+ * that rebuilds from the saved conversation (retryOf) has not started executing, otherwise null.
+ */
+export function attemptRecovery(attempt) {
+  if (!attempt || !['queued', 'loading', 'executing'].includes(attempt.status)) return null;
+  if (attempt.status === 'executing' && attempt.execution?.delivery === 'reconnecting') return 'reconnecting';
+  return attempt.retryOf && ['queued', 'loading'].includes(attempt.status) ? 'retrying' : null;
+}
+
 export function projectExecutionRibbon(state) {
   const thread = state.activeThread, attempt = thread?.attempts.at(-1), execution = attempt?.execution;
   const ordered = execution?.identity?.schema === 'reploid.partition-attempt/v2'
@@ -89,7 +100,7 @@ export function projectExecutionRibbon(state) {
   const active = attempt && !terminal.has(attempt.status);
   let status = attempt?.status || 'idle';
   // Discovery reports availability, never the health of an assigned execution channel.
-  if (active && attempt.retryOf && ['queued', 'loading'].includes(status)) status = 'recovering';
+  status = active ? attemptRecovery(attempt) ?? status : status;
   const ready = (state.models || []).filter(model => model.availability === 'ready');
   const downloading = state.localModel?.phase === 'loading';
   const progress = state.localModel?.progress?.progress;
@@ -100,7 +111,7 @@ export function projectExecutionRibbon(state) {
     : downloading ? 'Downloading model' + (measured(progress) ? ` ${Math.round(progress * 100)}%` : '')
     : preparing ? 'Preparing model' : state.network?.paused ? 'Disconnected' : state.network?.connecting || ['connecting', 'retrying'].includes(state.network?.consumer?.connectionState) ? 'Finding capacity' : 'No model ready';
   const labels = { idle: availability, queued: 'Queued', loading: 'Loading', executing: 'Executing', approval: 'Permission needed',
-    completed: 'Complete', failed: 'Failed', cancelled: 'Stopped', cancelling: 'Stopping', interrupted: 'Interrupted', disconnected: 'Disconnected', recovering: 'Recovering' };
+    completed: 'Complete', failed: 'Failed', cancelled: 'Stopped', cancelling: 'Stopping', interrupted: 'Interrupted', disconnected: 'Disconnected', reconnecting: 'Reconnecting', retrying: 'Retrying' };
   const response = thread?.messages.find(message => message.id === attempt?.responseId)?.content || '';
   return { key: attempt ? `${thread.id}:${attempt.id}` : null, thread, attempt, execution, requester, local, split, ordered: !!ordered, executors,
     planId: ordered?.planId || execution?.planId,

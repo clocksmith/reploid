@@ -155,6 +155,12 @@ export function createChatExecution({ localExecution = true, service, swarm, par
           state('executing', { provider: 'peer', placement: 'peer-whole-request', peerId: approvedProviderId });
         }
       },
+      // The same attempt re-sends to the approved computer only (mesh/request-delivery.js); a new computer needs Retry.
+      onDelivery: delivery => {
+        if (!approvedProviderId || controls.signal?.aborted) return;
+        state('executing', { provider: 'peer', placement: 'peer-whole-request', peerId: approvedProviderId,
+          ...(delivery === 'reconnecting' ? { delivery: 'reconnecting' } : {}) });
+      },
       onPartial: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
       ...(typeof controls.onPhase === 'function' ? { onPhase: phase => {
         assert(approvedProviderId, 'Peer execution metadata preceded disclosure approval');

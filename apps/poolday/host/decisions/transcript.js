@@ -55,7 +55,8 @@ function projectActivity(state) {
   const queueLabel = view.status === 'queued' && Number.isSafeInteger(admission?.queuePosition) && admission.queuePosition > 0
     && Number.isSafeInteger(admission?.queuedCount) && admission.queuedCount >= admission.queuePosition
     ? `Queued · ${admission.queuePosition} of ${admission.queuedCount}` : null;
-  const phase = observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
+  // A reconnecting attempt says so instead of its last generation phase; its text so far stays.
+  const phase = view.status === 'reconnecting' ? null : observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
   const phaseLabel = phase ? PHASE_LABELS[phase] : null;
   const statusText = phaseLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel);
   const summary = [toolStatus || queueLabel || statusText,
