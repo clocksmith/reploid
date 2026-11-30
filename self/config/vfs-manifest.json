@@ -2413,6 +2413,7 @@
     "vendor/reploid/chat/search-permission.json",
     "vendor/reploid/chat/send-intent.js",
     "vendor/reploid/chat/supply-provenance.js",
+    "vendor/reploid/chat/synthesis-recovery.js",
     "vendor/reploid/chat/thread-grants.js",
     "vendor/reploid/chat/workspace-history.js",
     "vendor/reploid/chat/workspace-publication.js",

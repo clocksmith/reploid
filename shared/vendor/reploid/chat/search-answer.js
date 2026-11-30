@@ -11,8 +11,8 @@
  * Either way the same exchange authorizes the query, binds the source digest, and runs the search.
  */
 import { createExecutionEngine } from '../agent/engine.js';
-import { createToolRegistry, exchangeTool, runToolTurns } from '../agent/tool-exchange.js';
-import { WEB_SEARCH_TOOL, createWebSearchTool, webSearchQuery } from '../retrieval/search-tool.js';
+import { createToolRegistry, exchangeTool, runToolTurns, toolResultMessage } from '../agent/tool-exchange.js';
+import { WEB_SEARCH_TOOL, createWebSearchTool, renderSearchResult, webSearchQuery } from '../retrieval/search-tool.js';
 import { endUnsearchedRecord, retrievalFailureMessage } from '../retrieval/sources.js';
 
 /** The attempt's record of its tool call: who named it (`origin`), over which transport, the query consent pinned and how it ended. */
@@ -32,12 +32,14 @@ export const pendingToolCall = (query, transport) => ({ schema: TOOL_CALL_SCHEMA
  * - `authorize(query, origin)`: every check consent requires; a string is the refusal's reason, `true` allows.
  * - `search()`: runs the route's retrieval into `attempt.retrieval` and saves it.
  * - `refusalOf(execution)`: the workspace's supply refusal for a model turn's executor, or null.
+ * - `reuseSources`: when true, validates the already-retrieved source record's digest and runs synthesis through
+ *   the same shared tool exchange without executing a second search.
  */
-export async function answerWithSearch({ attempt, input, sourced, transport, signal, dispatch, authorize, search, save, refusalOf, provider, now }) {
-  const call = attempt.toolCall, pinned = attempt.retrieval.query, callId = `${attempt.id}.search`;
+export async function answerWithSearch({ attempt, input, sourced, transport, signal, dispatch, authorize, search, save, refusalOf, provider, now, reuseSources = false, sourceCallId = null }) {
+  const call = attempt.toolCall, pinned = attempt.retrieval.query, callId = sourceCallId ?? `${attempt.id}.search`;
   let refusal = null, answer = null;
   const registry = createToolRegistry([createWebSearchTool({
-    async authorize(query) {
+    authorize: reuseSources ? () => false : async query => {
       signal.throwIfAborted();
       // Consent pins one exact query. Any changed model query is refused before reaching the search service.
       const decision = query === pinned ? await authorize(query, call.origin) : 'the query differs from the one allowed for this answer';
@@ -46,8 +48,16 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       refusal = typeof decision === 'string' ? decision : 'this device did not allow it';
       return false;
     },
-    search
+    search: reuseSources ? () => { throw new Error('Synthesis recovery cannot execute a second search'); } : search
   })]);
+  const verifyStoredSources = async () => {
+    signal.throwIfAborted();
+    assert(attempt.retrieval?.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));
+    // Verify the rendered source context matches its persisted SHA-256 digest before disclosing it to synthesis.
+    const request = await sourced(attempt.retrieval);
+    signal.throwIfAborted();
+    return request;
+  };
   // The result reaches the model only when the search was authorized, retrieved sources, and matched its saved digest.
   const settle = async exchange => {
     call.status = exchange.status;
@@ -57,53 +67,62 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       throw new Error(`Search was not authorized: ${refusal ?? 'the host denied it'}. Nothing was sent to the search service.`);
     }
     if (exchange.status !== 'completed') throw new Error(exchange.error);
-    signal.throwIfAborted();
-    assert(attempt.retrieval.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));
-    // Verify the rendered source context matches its persisted SHA-256 digest before disclosing it to synthesis.
-    await sourced(attempt.retrieval);
+    await verifyStoredSources();
   };
   const engine = createExecutionEngine({ onEvent: event => { call.events.push(event.type); } });
   const direct = async () => {
-    await settle(await exchangeTool(engine, registry, { id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }));
-    const request = await sourced(attempt.retrieval);
+    if (!reuseSources) await settle(await exchangeTool(engine, registry, { id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }));
+    const request = await verifyStoredSources();
     return engine.provider(() => dispatch(request));
   };
-  const turns = () => runToolTurns(engine, { registry, messages: input.messages, choice: { name: WEB_SEARCH_TOOL }, maxToolTurns: 1,
-    callId: () => callId, onExchange: settle,
-    async generate({ messages, tools, choice }) {
-      const asking = choice !== 'none';
-      // The tool turn runs under its own identity; the answer turn is the attempt's and must stay on the same participant.
-      const result = await dispatch({ ...input, messages, tools, toolChoice: choice },
-        asking ? { execution: `${attempt.id}.tool`, tool: true } : { later: true });
-      if (asking) {
-        const refused = refusalOf(result.execution ?? attempt.execution);
-        assert(!refused, refused);
-        call.execution = { placement: result.execution?.placement ?? null, peerId: result.execution?.peerId ?? null };
-      } else {
-        const nextPlacement = result.execution?.placement ?? null, nextPeerId = result.execution?.peerId ?? null;
-        if (call.execution) {
-          assert(nextPlacement === call.execution.placement && nextPeerId === call.execution.peerId,
-            'Execution recipients changed. Retry starts a new authorized attempt.');
-        }
-        answer = result;
+  const generate = async ({ messages, tools, choice }) => {
+    const asking = choice !== 'none';
+    // The tool turn runs under its own identity; the answer turn is the attempt's and must stay on the same participant.
+    const result = await dispatch({ ...input, messages, tools, toolChoice: choice },
+      asking ? { execution: `${attempt.id}.tool`, tool: true } : { later: !reuseSources });
+    const refused = refusalOf(result.execution ?? attempt.execution);
+    assert(!refused, refused);
+    if (asking) {
+      call.execution = { placement: result.execution?.placement ?? null, peerId: result.execution?.peerId ?? null };
+    } else {
+      const nextPlacement = result.execution?.placement ?? null, nextPeerId = result.execution?.peerId ?? null;
+      if (!reuseSources && call.execution) {
+        assert(nextPlacement === call.execution.placement && nextPeerId === call.execution.peerId,
+          'Execution recipients changed. Retry starts a new authorized attempt.');
       }
-      return result;
-    },
-    resolveCalls({ calls }) {
-      const asked = calls.find(item => item.name === WEB_SEARCH_TOOL);
-      let proposed = null;
-      try { proposed = asked ? webSearchQuery(asked.args) : null; } catch { /* An unusable call is no call. */ }
-      if (proposed === null) {
-        // The person's explicit Search request stands when the model's turn carries no usable call; record actual origin.
-        call.origin = 'request';
-        call.proposedQuery = null;
-        return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }];
-      }
-      // Keep the model's exact proposed query so authorization enforces the consent boundary without silent rewriting.
-      call.origin = 'model';
-      call.proposedQuery = proposed !== pinned ? proposed : null;
-      return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: proposed } }];
-    } });
+      answer = result;
+    }
+    return result;
+  };
+  const resolveCalls = ({ calls }) => {
+    const asked = calls.find(item => item.name === WEB_SEARCH_TOOL);
+    let proposed = null;
+    try { proposed = asked ? webSearchQuery(asked.args) : null; } catch { /* An unusable call is no call. */ }
+    if (proposed === null) {
+      // The person's explicit Search request stands when the model's turn carries no usable call; record actual origin.
+      call.origin = 'request';
+      call.proposedQuery = null;
+      return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }];
+    }
+    // Keep the model's exact proposed query so authorization enforces the consent boundary without silent rewriting.
+    call.origin = 'model';
+    call.proposedQuery = proposed !== pinned ? proposed : null;
+    return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: proposed } }];
+  };
+  const turns = async () => {
+    if (reuseSources) {
+      await verifyStoredSources();
+      const messages = [
+        ...input.messages,
+        { role: 'assistant', content: '', toolCalls: [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }] },
+        toolResultMessage({ id: callId, name: WEB_SEARCH_TOOL, content: renderSearchResult(attempt.retrieval) })
+      ];
+      return runToolTurns(engine, { registry, messages, choice: { name: WEB_SEARCH_TOOL }, maxToolTurns: 0,
+        callId: () => callId, generate });
+    }
+    return runToolTurns(engine, { registry, messages: input.messages, choice: { name: WEB_SEARCH_TOOL }, maxToolTurns: 1,
+      callId: () => callId, onExchange: settle, generate, resolveCalls });
+  };
   const stop = () => engine.cancel(signal.reason);
   signal.addEventListener('abort', stop, { once: true });
   try {

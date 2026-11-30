@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 361,
     "self": 458,
-    "shared": 2603
+    "shared": 2604
   },
   "pendingMoves": 0,
   "violations": [],
@@ -16569,6 +16569,11 @@
     {
       "served": "vendor/reploid/chat/supply-provenance.js",
       "source": "shared/vendor/reploid/chat/supply-provenance.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/synthesis-recovery.js",
+      "source": "shared/vendor/reploid/chat/synthesis-recovery.js",
       "owner": "shared"
     },
     {

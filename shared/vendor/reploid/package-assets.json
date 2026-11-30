@@ -610,8 +610,8 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 20197,
-      "sha256": "3b5739a574750cca6d48d76a2d9a1f47da7c896b20aa98864d4ec67f5dcb1659"
+      "bytes": 20907,
+      "sha256": "3ce9452327221ef6f24b4645801c4e077cc10fda03daa17cf5ab8221aad4b521"
     },
     {
       "path": "chat/index.js",
@@ -645,8 +645,8 @@
     },
     {
       "path": "chat/search-answer.js",
-      "bytes": 7149,
-      "sha256": "06c2c433e93aede885fd2f5b5d89bbd9990159f8b00d59abb360bf139cd34e0c"
+      "bytes": 8269,
+      "sha256": "66592037fb25109dc0a63ff4f0d0760a4bdb72d5d3514008bcaab4bf2a64d80c"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -684,6 +684,11 @@
       "sha256": "d368294f72be47fda7506eacfce52997d6570a6364090c6a68969399410cadb3"
     },
     {
+      "path": "chat/synthesis-recovery.js",
+      "bytes": 7209,
+      "sha256": "ace3546ed448254c15cf32155eb3810cb481917224e0a9583349dd8b9495be67"
+    },
+    {
       "path": "chat/thread-grants.js",
       "bytes": 7570,
       "sha256": "5f842584ede59321582c6624180341bb53c0468798177780ae96c45c60408d0c"
@@ -710,8 +715,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 73261,
-      "sha256": "5f7c4c1e94247bac9fe0b0638142b1cabf2d73da2a58879ba42d18f7a930f21f"
+      "bytes": 77500,
+      "sha256": "30e11310a63cae6d51356668fb25c1113f6d4e67d5f534bb1e4a782277b34ef4"
     },
     {
       "path": "config/defaults.json",
