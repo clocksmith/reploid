@@ -121,6 +121,11 @@ test('exact whole-model service survives overlap, cancellation and provider depa
       if (!await advanced.evaluate(node => node.open)) await advanced.locator(':scope > summary').click();
       const permission = page.locator('[data-remote-answers-toggle]');
       if (await permission.getAttribute('aria-checked') !== 'true') await permission.click();
+      if (config.search) {
+        const search = page.locator('[data-web-search-toggle]');
+        await expect(search).toBeEnabled({ timeout: 60000 });
+        if (await search.getAttribute('aria-checked') !== 'true') await search.click();
+      }
       await page.locator('[data-close-inspector]:visible').click();
       await expect(page.locator('[data-composer-send]')).toBeEnabled({ timeout: 120000 });
     }

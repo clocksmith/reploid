@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { readChatWorkspace } from '../fixtures/chat-workspace-history.js';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 // One public query and one answer on an existing prepared whole-model provider.
@@ -25,6 +26,13 @@ test('model-selected movie search reaches a whole-model contributor without per-
     await choice.check();
     await expect(page.locator('[data-change-model]')).toBeEnabled({ timeout: 60000 });
     await page.locator('[data-change-model]').click();
+    await navigateWorkspace(page, 'settings');
+    const advanced = page.locator('[data-settings-advanced]');
+    if (!await advanced.evaluate(node => node.open)) await advanced.locator(':scope > summary').click();
+    const permission = page.locator('[data-web-search-toggle]');
+    await expect(permission).toBeEnabled({ timeout: 60000 });
+    if (await permission.getAttribute('aria-checked') !== 'true') await permission.click();
+    await navigateWorkspace(page, 'chat');
     await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
     await expect(page.locator('[data-composer-send]')).toBeEnabled({ timeout: 90000 });
     await page.locator('[data-composer-input]').fill(receipt.question);
