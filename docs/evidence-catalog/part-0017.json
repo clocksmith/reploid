@@ -2208,6 +2208,30 @@
     "sha256": "73de585574bc4a290fb06e923c853b94f061726a446bc8481bdc2de4632f1449"
   },
   {
+    "path": "deploy/artifacts/dopplerx-0.1.7.tgz",
+    "gitBlob": "6472812b6226aa3321bac068a9a76641687442bc",
+    "bytes": 3887463,
+    "mode": "100644",
+    "sourceCommit": "bba5f1cf80204d001c38df69f9a97f88abc20096",
+    "sha256": "09e9ce2cc27eeacaf3702efc6320882e849d3e0ce027687ebff7f7968e30a0b0"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.0.tgz",
+    "gitBlob": "13efe837161f08ab00bf343686ee5c86a0b23ba4",
+    "bytes": 3899388,
+    "mode": "100644",
+    "sourceCommit": "bba5f1cf80204d001c38df69f9a97f88abc20096",
+    "sha256": "a97cb41f02e8957c9cc646ad6ff333972987c5062dbbf3e7301e947190dc97a2"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.1.tgz",
+    "gitBlob": "e8bfbd9162136d8e09f731be4576793e95e7a297",
+    "bytes": 3963226,
+    "mode": "100644",
+    "sourceCommit": "bba5f1cf80204d001c38df69f9a97f88abc20096",
+    "sha256": "fe62f08c932a04385b3dadcf3d690bef8d65c36e88ff7ea8dd45e423e0e44d92"
+  },
+  {
     "path": "reports/local/capacity-failover-20261012/final-state.json",
     "gitBlob": "8b01e2ba75e8c5ff2057764ccd0c26f7ad135b54",
     "bytes": 129277,
