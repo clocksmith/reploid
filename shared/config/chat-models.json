@@ -296,7 +296,9 @@
       ]
     },
     "partitionRequest": {
-      "splitLayers": [1],
+      "splitLayers": [
+        1
+      ],
       "activationDtype": "f32",
       "activationPrecision": "f32"
     },
@@ -400,6 +402,2106 @@
           }
         }
       }
+    }
+  },
+  {
+    "id": "inkling-2-mini-text-bf16-af32",
+    "name": "Inkling 2 Mini",
+    "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "provider": "doppler",
+    "contextLength": 8192,
+    "quantization": "bf16",
+    "size": "NVFP4 + MXFP8 · 19 GB",
+    "adapters": [],
+    "executionModes": [
+      "whole-model"
+    ],
+    "generation": {
+      "maxTokens": 256,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1,
+      "repetitionPenalty": 1,
+      "repetitionPenaltyWindow": 1,
+      "maxSeqLen": 8192,
+      "useChatTemplate": true
+    },
+    "loadOptions": {
+      "runtimeConfig": {
+        "shared": {
+          "debug": {
+            "logLevel": {
+              "defaultLogLevel": "warn"
+            }
+          },
+          "trace": {
+            "enabled": false
+          },
+          "profiler": {
+            "enabled": false
+          },
+          "bufferPool": {
+            "budget": {
+              "maxTotalBytes": 25769803776,
+              "highWatermarkRatio": 0.94,
+              "emergencyTrimTargetRatio": 0.9,
+              "hardFailOnBudgetExceeded": true
+            }
+          }
+        },
+        "inference": {
+          "prompt": "The capital of France is",
+          "chatTemplate": {
+            "enabled": true,
+            "type": "inkling2",
+            "thinking": false
+          },
+          "generation": {
+            "maxTokens": 256,
+            "disableMultiTokenDecode": true
+          },
+          "batching": {
+            "maxTokens": 256,
+            "batchSize": 1,
+            "readbackInterval": 1,
+            "stopCheckMode": "per-token",
+            "readbackMode": "sequential",
+            "ringTokens": 1,
+            "ringStop": 1,
+            "ringStaging": 1
+          },
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "repetitionPenalty": 1,
+            "repetitionPenaltyWindow": 1,
+            "greedyThreshold": 0,
+            "suppressSpecialTokens": false,
+            "suppressSpecialLikeTokens": false,
+            "suppressTokenIds": []
+          },
+          "session": {
+            "kvcache": {
+              "maxSeqLen": 8192
+            }
+          },
+          "kernelPathPolicy": {
+            "mode": "capability-aware",
+            "sourceScope": [
+              "manifest"
+            ],
+            "allowSources": [
+              "manifest"
+            ],
+            "onIncompatible": "error"
+          },
+          "kvcache": {
+            "maxSeqLen": 8192
+          }
+        }
+      }
+    },
+    "source": {
+      "files": [
+        {
+          "path": "manifest.json",
+          "role": "model-manifest",
+          "sizeBytes": 423972,
+          "hashAlgorithm": "sha256",
+          "hash": "ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "url": "/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json"
+        },
+        {
+          "path": "shard_00000.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9dc85dc9d554e6dad7b49fc54444c245dbe728dbce7dd5b19815933058cc3f85"
+        },
+        {
+          "path": "shard_00001.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ede43873cf23e853906a8ff62a6567a8eadd583a065c66cbd71fa9bae026804d"
+        },
+        {
+          "path": "shard_00002.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "285ba056831483ce1061f8e7cbe1ad60b2da7323e390c8273f5f3037bf496bf2"
+        },
+        {
+          "path": "shard_00003.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "18f954bb97002faa85790bfbffa7ef8d7271be659a8ee1fb923e76f89d9cf9dd"
+        },
+        {
+          "path": "shard_00004.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "87d92d2d459cd1ed2b44f5601e84e2884d2b3931bddb9b07fc335f2959f6e970"
+        },
+        {
+          "path": "shard_00005.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c87f90fbc3c29bb8b299bd9fb7a4534d222ca6314c0d1e35370b87b086f4cd3b"
+        },
+        {
+          "path": "shard_00006.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3a45da68ef61bd582ce7b3b4ea37272d81f90a031e507b7e1fdaa6864b645c5e"
+        },
+        {
+          "path": "shard_00007.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8f3fa4731abd9c14296cc2cd708b641c3ed3d75c9f14066474be9be78410e6e0"
+        },
+        {
+          "path": "shard_00008.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a23221b7b36a564c39ca2a97d93b3dd0a12ce853bb4a1b31305e0ca956613d05"
+        },
+        {
+          "path": "shard_00009.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6b15e090f927db6a41f44c695c379dfabefb4f90319da26544cd125bd3e96386"
+        },
+        {
+          "path": "shard_00010.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3e89de423cd509762f43e057c98129a927c51c0d7d3a3d3e98774bc02dd78d47"
+        },
+        {
+          "path": "shard_00011.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b88085d57e8c8323cd71ebc8871c86ece74f4ceffa54bc20ef2c156f4a382205"
+        },
+        {
+          "path": "shard_00012.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "438550709304233b46b81cdeed35769e766deb52e9c8a716c525f5c6436d04fc"
+        },
+        {
+          "path": "shard_00013.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4c2ed0ab26356527583d3c00d1b8e3721f9de9e1225595f60f78372600ab7459"
+        },
+        {
+          "path": "shard_00014.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2e76bf14aaa9db73ed0a77dee8b8cfb22de0a9123ec11331ebe645454c1e21c2"
+        },
+        {
+          "path": "shard_00015.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9fa534940cab99bdb12f3898be337e9fe4f08c6522870bba542cd7aad2beafa7"
+        },
+        {
+          "path": "shard_00016.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0ce3c49907397105f2081ba88cbd54da0501e656e37fd262bd8453559cceff88"
+        },
+        {
+          "path": "shard_00017.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3e13025a7f6e3aa75bd3fd8d3294c6c7f25059afd74409cf6596d0afe138197c"
+        },
+        {
+          "path": "shard_00018.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "de567266dcf36fee1253fdbaa5de3709c5687a2dff7dd0809765ad9e5814b222"
+        },
+        {
+          "path": "shard_00019.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3f1bf0e61bb1ac40532c50bf5e785518b61031a4b2d574e585104a0ae5a75f71"
+        },
+        {
+          "path": "shard_00020.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6f454ba6db9c08a277a29a5b78d79662a37b821e0fa0a21d50e5cf0408a15b86"
+        },
+        {
+          "path": "shard_00021.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "aed5f14250f5cf4e788916513c97a668a53684bfb28d7f0878e10baa30dbe4bd"
+        },
+        {
+          "path": "shard_00022.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "215875ed4c00dcc037b28e35e6c2dada52575121aaa60e06451d35b27eac3f07"
+        },
+        {
+          "path": "shard_00023.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d49968cc71643fcb8414c4a070c3b2fe220b0eb0b8e7cab73a546bc4ecbb9a37"
+        },
+        {
+          "path": "shard_00024.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "be7b0ab72ab93f0171d89942e2060e10c790d9816823b330e109ff5fb7e7f333"
+        },
+        {
+          "path": "shard_00025.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "940e75641058492cf4f1b957ddaf7532fb11b65e8dbe9b46b7db02f88dea8a85"
+        },
+        {
+          "path": "shard_00026.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ce9e1db6772f39de26e95db730ef2e834a0bab14e4512f0930b005e3030e50df"
+        },
+        {
+          "path": "shard_00027.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a3bf9c824ef70d9d48795c59b0e33cb4d92857a3cd64c1a57da5b82a83ecfeaf"
+        },
+        {
+          "path": "shard_00028.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "66e2b9d78134ae38463dea4ae132fcdf9d1060d3ffad163b8af9698431babbe8"
+        },
+        {
+          "path": "shard_00029.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "eb5ba1bc63af6082c9c730d6d780e0deb18088d4b20418eda553f9e089259528"
+        },
+        {
+          "path": "shard_00030.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "04a76e94314205955c108c2b6b5fa4fa6b86c17b7c2f4974faa67ec97726fb79"
+        },
+        {
+          "path": "shard_00031.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a345d19a842a3295498f66d2d5ef8b3ac0ddc56adc52e2590a38c09a3e5457d8"
+        },
+        {
+          "path": "shard_00032.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "98ad65c801a3b89bd6c4ee1946282b90cc05dde2fba5e403161c419417c4e550"
+        },
+        {
+          "path": "shard_00033.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7c942ddb799d0dd70731c4fc4f857fe4c534dc1b3ee8b9aab010f2cea4502172"
+        },
+        {
+          "path": "shard_00034.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "af01a088b6d29ce841a2e1a31ead902816b907027a78f0991d31af8a7b76ab7b"
+        },
+        {
+          "path": "shard_00035.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "bacfb629801b81ad902ecdfedcb28d1f38e8b785688f4fdb4a66dcc3f08ef676"
+        },
+        {
+          "path": "shard_00036.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "1cdab5a466fbea6bbbcaf5eae04ec06d7b296936b5ce9be26b6cf4ded3b54b8a"
+        },
+        {
+          "path": "shard_00037.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d3606ba5d20f729c5480c896b0b334eff62478108fcaf4cdffc3587df65cad4d"
+        },
+        {
+          "path": "shard_00038.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7cdd0698a5e0507b082fb7cd0cf88a3682a1026a5f56d3f5ad8001916ad019e5"
+        },
+        {
+          "path": "shard_00039.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d6e48f98fe173af51118ba38f984748dead5c503b279fcc69204d874c47d7a65"
+        },
+        {
+          "path": "shard_00040.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "512556a3b54b8b0887826285231bb6425a304aa2ea7bd2c1227f766c7f8e759f"
+        },
+        {
+          "path": "shard_00041.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "191b096c5e466903adc2821049e5347d90403e6cdd3ba02983f8f5d8ca5d7491"
+        },
+        {
+          "path": "shard_00042.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "89558eeb8166fcf6bcd21760867e5b0b776c59f92405605b00eb132db67b9e16"
+        },
+        {
+          "path": "shard_00043.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e1dda523a72aa34187f4ebc94829638961ec049e96dde423fc7e7240eb433a0a"
+        },
+        {
+          "path": "shard_00044.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6541831e9e95c84ca8dce14faa038eb20002f7f0e49bdd96f302671bb4a73ecd"
+        },
+        {
+          "path": "shard_00045.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "28388c0d121e1a98863536b7c1c05362393024803d225d0e0db61956f0b7e0a2"
+        },
+        {
+          "path": "shard_00046.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7723143c61954710c0b7b4c59a3e299dacbf4f0206d47e79d28af60073a9a46d"
+        },
+        {
+          "path": "shard_00047.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "241c8b9665eca540aabd60e4a1a4aaaf054f1aa3618b06e918610f01aa3e0ac6"
+        },
+        {
+          "path": "shard_00048.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "897abe1163e9f949614647ae73fb1cd92decb5370d235c9f0dde742ab50064b8"
+        },
+        {
+          "path": "shard_00049.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "1fb5558b204f83185160a3dcf1ebc82c5c611af2b8185f81f6fc240c22cd40b8"
+        },
+        {
+          "path": "shard_00050.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b52c4e5c872e7924653012ebf3d907bd4486d1e0a37bd91bda05aafc60154ae7"
+        },
+        {
+          "path": "shard_00051.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c906ceec49b789f4da2748748ec6eea9c0f281b9a92a4d5c6ae7066d0b4067ea"
+        },
+        {
+          "path": "shard_00052.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a22808ff66f44e952d771949b07e60d5e4429be25fcb37d5133842ae8c0c2887"
+        },
+        {
+          "path": "shard_00053.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0c9a276103e5fc05f103c771b365d362981eb0dd3ec8940ecf6939752f1a69f0"
+        },
+        {
+          "path": "shard_00054.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7c1d5c8459b2c87939a4c71131a36c81c81b180d7e4266e9acdf98dbd1a3925d"
+        },
+        {
+          "path": "shard_00055.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "376d5bd19efefcf81538538ce407368c37a702cc4b3f00986947ecf32dac0531"
+        },
+        {
+          "path": "shard_00056.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d8a207c7e90dd904bcd026a495f0d92f983bd4945a8e287b16cffc73e1a4ab4d"
+        },
+        {
+          "path": "shard_00057.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cd16d408ab2dabc1d57e1607ff7f700219dfca79a8c2e7f982fe73e0db2bcd07"
+        },
+        {
+          "path": "shard_00058.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2e895bfea8a8e3b300d3b98af7e8e09c45915e3e904d0522909da7a167429a5a"
+        },
+        {
+          "path": "shard_00059.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "52f448e79c45b5cfe859b5c64757b85c0d53416418d7d54d608ef4e7487d8ae6"
+        },
+        {
+          "path": "shard_00060.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "da3566ae5bbdd8c70ef29e04f3df1ea08632988833f7fea01a65af472a045f08"
+        },
+        {
+          "path": "shard_00061.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2ac45e7e286d9b8c30cf813f679f18594a9559c1329fc7d7f24789f4ea2f52ae"
+        },
+        {
+          "path": "shard_00062.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "670c9537e26e2572f638276ac06366463f09cbc94f6413d03062455de7c88fdd"
+        },
+        {
+          "path": "shard_00063.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "64a6765f67e12ab0b7d99b484910bc2cb464beaf761e480e25ecd3ffa718f304"
+        },
+        {
+          "path": "shard_00064.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "76b023d07837a06bec7105a9e770af5e4ede9ac3321654b259934986d8c0b30d"
+        },
+        {
+          "path": "shard_00065.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "097d5bd316332b74f2203a04bef3285d6b842c98fb4caadec24ed2a1a915d4f6"
+        },
+        {
+          "path": "shard_00066.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e985696fdbad493a82687d2c831731ebd059f691ec7f55f01a9c8c95af556ca9"
+        },
+        {
+          "path": "shard_00067.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "41b3f6ee85474285fcee124b8eae3fcd26d6abd45031a267a898985dbfa91e33"
+        },
+        {
+          "path": "shard_00068.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d41a00c9127d24ba0c4869bdef266a3820f12922e202e0e53c116c8f8b10ecfc"
+        },
+        {
+          "path": "shard_00069.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8851fadad573d60b59f890c0db5bb724d90f314171be9bea1c5e3eae194a64b7"
+        },
+        {
+          "path": "shard_00070.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ec6bbdf8205723fc68317b5fe1c1f69dce09e879b6115c788da0fddb7f9445f2"
+        },
+        {
+          "path": "shard_00071.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f52345cee9e023d2b6965f7913d33ddcdaf58e5d7341947fea2ad3f8000ac8fe"
+        },
+        {
+          "path": "shard_00072.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "55a5f44f4770121e0f07c623a7bf90dd7723ec2b22c137d83a85d65d6b2119c6"
+        },
+        {
+          "path": "shard_00073.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "50f942632202f47903d8ca1ca0aea190ada6e12cadb04dfe45ba7729c17a740e"
+        },
+        {
+          "path": "shard_00074.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4f989099987c76106a934f4c35ae65185bf487f867178ba6decdb596ae8ebd4c"
+        },
+        {
+          "path": "shard_00075.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f19141a953cdc9a72c29a73cf852d01224b9d83ebe7651037c4a110e222c27b8"
+        },
+        {
+          "path": "shard_00076.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "582e61254f50c071b3f36aaf3c0b30f4205c8fca86a26adf90ff33c0473a8396"
+        },
+        {
+          "path": "shard_00077.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5ad4a33f2b8a9fde095068c494c6721340029d6043af5523f75cae3e187a9280"
+        },
+        {
+          "path": "shard_00078.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "eb66bb49ae8bd5b9ad07d539fb3e4737802c91929a83c9348191ebb11a32ee75"
+        },
+        {
+          "path": "shard_00079.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "474d94d498efa6c461b203dea8ecaf3d6fe67c99389f71c15f18201a9fff2a5b"
+        },
+        {
+          "path": "shard_00080.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "251da8740c6459f072aaae2ed8c19ed079a64857aab63c45beb6f4b3bc0715bd"
+        },
+        {
+          "path": "shard_00081.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "32f4ae226086deeebca2eba0da37e841d60bdd8c63091a72ae39e9a6d7dbe105"
+        },
+        {
+          "path": "shard_00082.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f7e8c6acb979881e3c680eb4d3758e5d4e4b366c0bfcf676eef86568ba296365"
+        },
+        {
+          "path": "shard_00083.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6d955b2c82525a7614d2da3ce65db1a41fc7733a3474ddf9cd4bad99a8f8e946"
+        },
+        {
+          "path": "shard_00084.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e999a57c0be8f401aed626400a40b4fd754d6127e1056d78a07e58316bac7bf6"
+        },
+        {
+          "path": "shard_00085.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "60aebe2df29a06e7e13a433039b56824aeb2f5067d71183fa2072a7a19d186d9"
+        },
+        {
+          "path": "shard_00086.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "dfc988df66f754cd97d0a3271ef31fa312b6027c49434c7a583c27d94e33fe64"
+        },
+        {
+          "path": "shard_00087.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a07e17e87db1119be9167bf061704ed3fb41d7ae79a3c0d13cbc3c3d71b4018b"
+        },
+        {
+          "path": "shard_00088.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f84e6be3b91c30a802f8976893469b3009d37923e3278eea27d0a414535a6bb0"
+        },
+        {
+          "path": "shard_00089.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "520fdbc0ab6f055f76eb4db554f88ba96054b77b77b22c1598caec2df375cb0c"
+        },
+        {
+          "path": "shard_00090.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "800bc2bece81cdcd1785f7dc51e20e8c6dabb81aaf944693edd7d5761b38a81f"
+        },
+        {
+          "path": "shard_00091.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8318b6e46567d63819e98c76412d3b8ae30f0291795b8d574707efe1c03e9d75"
+        },
+        {
+          "path": "shard_00092.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "419e9d8765901830486ae654cdaf025723d573d065fed08e4072f5bef682e9b0"
+        },
+        {
+          "path": "shard_00093.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7d99dcb0be259255b72faac95459acc6a00258defc35e111a7955a7e00f1ab29"
+        },
+        {
+          "path": "shard_00094.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8845cdb455cf39e755b3701198b3e9823be3ae9537cbd0e9041213478a3f8837"
+        },
+        {
+          "path": "shard_00095.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c12ee6d5400f863d293889c7eb4b970dcb1b280ae30ef1d9864967dd792cd4b2"
+        },
+        {
+          "path": "shard_00096.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "257bd861642756345f332a4ba1e41abd99fb4ee330ccfdfdcb9683b2f5d88f7f"
+        },
+        {
+          "path": "shard_00097.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "65d5c5ea796bf46367902bdffcb3ebe53879f7f40fb555c0d3103af462a52969"
+        },
+        {
+          "path": "shard_00098.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "153ffe1127ad9495eb7c5170c6a355306627dc61a58d660221e881eb2d4bb461"
+        },
+        {
+          "path": "shard_00099.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0ada77c7265a4fa1a72721ce2e97918c7e8ee0fe92e730cf51b5bc7aa606f931"
+        },
+        {
+          "path": "shard_00100.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "981c7989e01c929ad0970be8c1a30ae7097e796dc2f3bb01a25b3494f3768801"
+        },
+        {
+          "path": "shard_00101.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "94fbc41cdb2b1abb5642a0b4985742bb4c2f174f5913e83d57b108e5a9943c75"
+        },
+        {
+          "path": "shard_00102.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d44107b39b89c2a314ffcc4bc8cff329e45aadb74a708ea026b912e605930cb4"
+        },
+        {
+          "path": "shard_00103.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6e8f3d654f626622965bbdf99caaceea97619dbce53747a580ede4a2dfcc5a81"
+        },
+        {
+          "path": "shard_00104.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2d3bbf96c589ba71a4eee386453a19f5792780a10f70d6c9fd29da056dc933fb"
+        },
+        {
+          "path": "shard_00105.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "70b4ccef76bbdde85c3167a5199bce74f9c2e627b55a6014b6314d91b138a2c9"
+        },
+        {
+          "path": "shard_00106.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "550c3a21a62911e7db7b6632c6bc989b227744ec91e59a78066b2a703f039e00"
+        },
+        {
+          "path": "shard_00107.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2ca93721779051c1c3ab5c16229f139bdee5972a6a377709a33c8bb1b7cb3228"
+        },
+        {
+          "path": "shard_00108.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b017ba5ad881f25b95738276fbf38f70ba7c2499334e59c146862f8b6cf4b87e"
+        },
+        {
+          "path": "shard_00109.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "82b6fc9ba7379bc8aeb7a067d5eebc014596b86cd9bf3f0b120c0b25d9810b11"
+        },
+        {
+          "path": "shard_00110.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a958843dc334e635a047c6215da536f59df7f09a0f6c81af3a24ff6525ecd43e"
+        },
+        {
+          "path": "shard_00111.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "da724f853f57ca77624cef1dccec7fecd836778f5ce6dda8f06a961ca9313a85"
+        },
+        {
+          "path": "shard_00112.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "34a06a1d4afe7dd93fa734570afcbec748dd42589e3f19aa133069f965ace465"
+        },
+        {
+          "path": "shard_00113.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d2279ac602e5f042bec7925349c12df9e016c51137ad26b261479bddcf942d5d"
+        },
+        {
+          "path": "shard_00114.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2dd87102c20bd094c364eeabb653550f1c61391203055fc96d9691a9c67ddb23"
+        },
+        {
+          "path": "shard_00115.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "20b26c3a7d5d752c5529a97515aa25d862dfa8c72e3e1dc92678e39ec4ee8a40"
+        },
+        {
+          "path": "shard_00116.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "13893e40318292bd0c7e4c1a0d2809e25c2944110ee1683565c3663d38b15488"
+        },
+        {
+          "path": "shard_00117.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5b3b5d7d2c3fac5e12ad0995031b1fc649004b74a3144a7eb290074231e25b32"
+        },
+        {
+          "path": "shard_00118.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a8b0006ed4f32baf287474d1598249efe601ce4c2e2a250f1024e9111adc29df"
+        },
+        {
+          "path": "shard_00119.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "64ee9b4102a5af709631341f1fa5a97d6152c684a57fd4204c541e9d348e14bb"
+        },
+        {
+          "path": "shard_00120.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ef763c6d2427c090d5dd6956b91e80ab4680927732c5d8e193067132f759f265"
+        },
+        {
+          "path": "shard_00121.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5900f9d063c0a436d7beefa0d8153a357f9c15a1650353536db743a141a4f890"
+        },
+        {
+          "path": "shard_00122.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0ef58b19ed6fa9204d6a77978af5e91fd260bfe4f224e5b931e97d8f4e1acfd1"
+        },
+        {
+          "path": "shard_00123.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "eb0344f79148a6d763dde912f829503464be5f7775e3f8ece15e188ab7ac80f8"
+        },
+        {
+          "path": "shard_00124.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "11bc7e05cbde3f6ae54c31cd1621f8fe1be4902f3980a5d19f739963d2d936c3"
+        },
+        {
+          "path": "shard_00125.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e3febcbc74040be72998080eebe58a3b3e30eb1fb8a907d55fd02717bf1878e3"
+        },
+        {
+          "path": "shard_00126.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6d67cd868c19f7a633512245cf7d07637b31598a66f83174f3774124a16dcb2f"
+        },
+        {
+          "path": "shard_00127.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2969189af3d81f3adc59abc6406395fdbbc89e2706fe9d42da43dd9138243b72"
+        },
+        {
+          "path": "shard_00128.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5be98f2b8c7b1c19335b8c5bbdc682048fe333f2ee2e3dd7068de84dd3f2048d"
+        },
+        {
+          "path": "shard_00129.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8c2f3e6f1554135a273b72b32369aaa01adcb4957928b13fedddc468b6952712"
+        },
+        {
+          "path": "shard_00130.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e1667a827df0f152c10fbabd7fa32aee3d3508563b9133b8ee39535992e33506"
+        },
+        {
+          "path": "shard_00131.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "071051462aaf4913f24e90f9c67052d85063b02cdb5f806c5a58b7ba3b0a806e"
+        },
+        {
+          "path": "shard_00132.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b1e61aec9234ba1d4a43310f57563ad463aa32fed9af359c30b9c69b18578c4d"
+        },
+        {
+          "path": "shard_00133.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "bce0baf0d27f8dbde3dcc97a221e8ba9586ada0bc5b361cee96a17d2c92ca9a9"
+        },
+        {
+          "path": "shard_00134.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0b33c87883980260c35dfc380a6552740f790bf1770915fbe8fe19e97c0067c7"
+        },
+        {
+          "path": "shard_00135.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7c3253052622074d42b58166d388f2f855601a32e1802838373bcf1b8c8e5e5c"
+        },
+        {
+          "path": "shard_00136.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "db22ca1945728ae6c18a5178c69b6159cedbea8f648043452c2930bc0fc64b7c"
+        },
+        {
+          "path": "shard_00137.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "17083c2c8270f2ba8a2e8a10dd8f425f179555ee3ce04137de0fa4d4069fd32a"
+        },
+        {
+          "path": "shard_00138.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fab7930097e751a1b6e04babca8396a20595bbdde029b814e5dd06745670234f"
+        },
+        {
+          "path": "shard_00139.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0baf0a194f46e6275ee90ac5a625b87079cb8735dde0b5e07f4a5a66baa2a460"
+        },
+        {
+          "path": "shard_00140.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e2617b8831bc6f0b87f0c894ab219e3ee2e9b8604021b0be407f6a8c0f38e546"
+        },
+        {
+          "path": "shard_00141.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d7955120f3f24250cbbee4984a8907f4d412cbad078471ae96386b874333d3c4"
+        },
+        {
+          "path": "shard_00142.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ce06a5cb2099c72fca9f084600ee3cdefa84a7f08440540fa069b94828c090e7"
+        },
+        {
+          "path": "shard_00143.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b85af237d98d77ea5f3029a5373e16e700bb07a82c37a3738bdd0ebaf97b8885"
+        },
+        {
+          "path": "shard_00144.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "bf4deb24130ad452fe679bdf459294f2efa722d49ba07fffaf946a7420aa2ce5"
+        },
+        {
+          "path": "shard_00145.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d7bd04a3ad8f8278b51ddcc1c9cb43de8884c5909bd7c070a8944cde25733297"
+        },
+        {
+          "path": "shard_00146.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "710ac5782fe94351e587a37a52d500b2d2a6cd6a73092b3afa3c6d686957a532"
+        },
+        {
+          "path": "shard_00147.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5803f85f7751d3cfb449ed512f587ab53e640f12d51c0c2240814c118c5e5b79"
+        },
+        {
+          "path": "shard_00148.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7ebd338ce2fff6af00ab089c1ce6ddc3bbff6a5a0abc507e18d4d3bf0dd4f2df"
+        },
+        {
+          "path": "shard_00149.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3b922ee12a501d2f4b49e5da2f45a5a23ad37f0ad9cb09270ba4a9ba769f422c"
+        },
+        {
+          "path": "shard_00150.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "45edf3c2f410d4b8264df775bb122fbe543b267be4cbd80fa66b4a103ad1945a"
+        },
+        {
+          "path": "shard_00151.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d9f4cd400fcbdf218481c59be6e8406dc475df7e2f0d7f5e972c484324390f62"
+        },
+        {
+          "path": "shard_00152.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "320738481f12b6ab8eb0840c98443e761c13675535f1fdfa93796f20ae88b879"
+        },
+        {
+          "path": "shard_00153.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "38c4f570c2267cd4bc0443c0e1e5afba4ff3540df2b5b0ec4d35c0b2050889b6"
+        },
+        {
+          "path": "shard_00154.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e194bce03fa593324cf8bbc99e220f2dc9f5bcbfee686bfab4cd4c669c583a04"
+        },
+        {
+          "path": "shard_00155.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c1f6a40ef6ff67bb6f2243b822d5f72fd34857aa4b42f18a1038f2aca46361c7"
+        },
+        {
+          "path": "shard_00156.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fc39fe4f08b9600510365721a57949710ebcdf2700f6d56f1bd662a435739c47"
+        },
+        {
+          "path": "shard_00157.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f64f7cc45c8b3b12df25d9016c7eb015902183d43ddc60d9254d3ad5ab290994"
+        },
+        {
+          "path": "shard_00158.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "29ddd04b19f0f1b54cb6f02320750e64809ae66aa96a1f594e9f59e20ec52527"
+        },
+        {
+          "path": "shard_00159.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e787c91cc74a4cc894ea56df39f90b8ff2fed20a9bc07f2338f114e94fd2c084"
+        },
+        {
+          "path": "shard_00160.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "83b6dc0f0063f8c65409c469b52a2cf6a25ab076dc88128aa1532265fff63d06"
+        },
+        {
+          "path": "shard_00161.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c1263ff2de28220a5f046098390c87f237c9576bd80f35b18925556b39652371"
+        },
+        {
+          "path": "shard_00162.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4384169a5e3eaff41bc91e7cedc2ae6f3264191d0f464200411e70ee28650e49"
+        },
+        {
+          "path": "shard_00163.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7800a2271164d6b7c5362fd8e0e2ab259d6a824a9780d98e1ad3670c6416ea17"
+        },
+        {
+          "path": "shard_00164.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9f183955129f89bbf9e9c2e023d892b961fb3c35cbaed7c511cf4209814bfe06"
+        },
+        {
+          "path": "shard_00165.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b2cf75602485e3e4d42c403e3ae4e9fcdff48b7a101f5dd6edc976fe1af3b8f5"
+        },
+        {
+          "path": "shard_00166.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "80370e1a2e74c685290a6b2f39e79ae34d833526be6c73b6a9e47c2844d09b17"
+        },
+        {
+          "path": "shard_00167.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "72318095a5c6afcc9ab9ae46482b294f77fcf52950985461a0fcacee920719b9"
+        },
+        {
+          "path": "shard_00168.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "1efda4d175fa6cf3bef186828fe6a6c7a4aba37558d71df7c56ce0f8563fb82a"
+        },
+        {
+          "path": "shard_00169.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3f210839e9729cf6ca92addd5baf9b97e054ff974649de54a0759a7f15a9584e"
+        },
+        {
+          "path": "shard_00170.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ba08e8e58fee498fc9043574f74e68fc7d85a2f77b85ad1c8dd35c8e6a87546a"
+        },
+        {
+          "path": "shard_00171.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a39b17a3ea34f2ffb7759681547b9ee23eb3441874dff0594e2fc484552a443b"
+        },
+        {
+          "path": "shard_00172.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ef99184f2db7af3aefd48dd35ac0782c6f0468f0e2af6cf111cf151e1ed0c661"
+        },
+        {
+          "path": "shard_00173.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "55d1bfb0797f967b3ece80d1a56b1e31e2006866c51690896b8e8497384db6c0"
+        },
+        {
+          "path": "shard_00174.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0c3818d5ba9bdbdc95f9004526f5ecc84480cfd34008a20af0bf71f25c41b135"
+        },
+        {
+          "path": "shard_00175.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b0953dfad106ce8cd8df2964398ef354c55cb764f8aecbc3f16923a72a294a5b"
+        },
+        {
+          "path": "shard_00176.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b7e3bc64cc45dd3195b54842880a6445b8f93f103d5014ef62f80734c7653f5f"
+        },
+        {
+          "path": "shard_00177.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fc007483490a5f15a9dfd001c79e855ee1c2c467dc76a16f3749a8b03fc6a2f5"
+        },
+        {
+          "path": "shard_00178.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "bb3459fe1b9d38d0dcbf2053e106ce0cf9fd0aadfdc8ec8e30957e09c8fd9c97"
+        },
+        {
+          "path": "shard_00179.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "23749c41bc921ac932dd6675cbf23efc808db92ad32ba3986cf4fe003a547830"
+        },
+        {
+          "path": "shard_00180.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4f2cf22d1910a05f3a96454b21f3ddf644a9b910e21c2ec0708f5417acbbb35e"
+        },
+        {
+          "path": "shard_00181.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "23eb6205d95c6fac0fbed01123593ea7fb1a461faf15b10a87b4810d85800d53"
+        },
+        {
+          "path": "shard_00182.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9adb801d56a01477be87771c18a4cbfc27a4b430897177977cc3aac64a9de31c"
+        },
+        {
+          "path": "shard_00183.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "72281385934555db17b11ea78dfaeb0c6e290520f46e179aa604e75034593a05"
+        },
+        {
+          "path": "shard_00184.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d6da53e263f7bfecadb27ab82d63f24b7110e31df504cb86193b78144f8704c2"
+        },
+        {
+          "path": "shard_00185.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b4ac6587e8cb19a187caed1bd14cc4f04b34f01ee6e32e6710f0fe5798e694a8"
+        },
+        {
+          "path": "shard_00186.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ffd01abc32a9cb65f47c866171208b65b8481713da6b6778bd5a855b20846f93"
+        },
+        {
+          "path": "shard_00187.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2c38fae878165441d7d32abe318979025ccd8e6174d02da0f72eb39c2c06ada8"
+        },
+        {
+          "path": "shard_00188.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a26f2644141e3dda07b95dec47b12fc63eddd1ebc92fa5be15379ff68340236d"
+        },
+        {
+          "path": "shard_00189.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4593a6683e75df8bbc09b26c88fb0770091038d8cf519e4ac78b91baf4cdbef9"
+        },
+        {
+          "path": "shard_00190.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cd19c5909cec14fc9980184a23e1b86f6a007b76017e6bdbcb0b64fa72bdf672"
+        },
+        {
+          "path": "shard_00191.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4c7f28cac915ac4a1a522c862b6183468e62e6a9111da828e62687a85888775f"
+        },
+        {
+          "path": "shard_00192.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "12cc60e91c5ac961ffbc1a04913ea931846ed50902beaf72b06132ca02cbf169"
+        },
+        {
+          "path": "shard_00193.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7c9d42e054f6345772a6f87b1b89dd6a6a9dc421128bc7292a4999e61e3db9c3"
+        },
+        {
+          "path": "shard_00194.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "889c06621752e20700f61b103bd6407c2feda063d0415c1966f81ef4a2aa95b3"
+        },
+        {
+          "path": "shard_00195.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "281c88bc7a24646220623265b7d11e2f1fbd224768102cf3073439c5cdd071f8"
+        },
+        {
+          "path": "shard_00196.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "561962d69ab94dda1460fdca080c6d41997facfc1f76a62a1e5e3811c095a0e3"
+        },
+        {
+          "path": "shard_00197.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "3afa74ab19b2e484a3bd8ab9fe03ca9351c2bc40e1330c7bc1b8f8d95843aa3c"
+        },
+        {
+          "path": "shard_00198.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "91f97a8e8cc75bbf472c2df4b9d48991e45781d15aea679e6e4494fb37f69fda"
+        },
+        {
+          "path": "shard_00199.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "760e8c22dc9dbcdcf83954bab324760c1a9e38f1aa30c38df16921139f72b54f"
+        },
+        {
+          "path": "shard_00200.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "95b0596c66a086b1751dea9a43e0fa4a6c7e895df11f0256572a370c53c0dc71"
+        },
+        {
+          "path": "shard_00201.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8754f5aa374e6838f4e0271108afb4928b94c77e3a7d04e7884c9576c3124804"
+        },
+        {
+          "path": "shard_00202.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9b2f67f1c8f13f9087e69a6601be6a729a0877bd453264dbebe796dae634c932"
+        },
+        {
+          "path": "shard_00203.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "34240272f416a7c20c8f70e11fe8ea762c0648e4e15fdbe21a307398587f169a"
+        },
+        {
+          "path": "shard_00204.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "bd527cd7b5eefb13fa32d85d1d6172aca65af6de81d03240cae484dbd5188e98"
+        },
+        {
+          "path": "shard_00205.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "df77f4e96953e01e3b027b283d2c0746f6bed5eac821561ee9fcbee9e06891a5"
+        },
+        {
+          "path": "shard_00206.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9a4a1f278fc3482ebaf55cce6486923dd85a6342155a3a7c09635679a91cc3f8"
+        },
+        {
+          "path": "shard_00207.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "552c38f0b8540a66085206b33045eca0c114b3e7e50a0e04e36a919cd45db776"
+        },
+        {
+          "path": "shard_00208.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "110c3274c6f86043d7f5f7301ad07c6061707993bb952094814448cc9f4119e5"
+        },
+        {
+          "path": "shard_00209.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9dcc6a4bd3f026ed80f49d024acef1aaba357a2b02a9faeaa1a204592e61b3a9"
+        },
+        {
+          "path": "shard_00210.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cb312088a333e45ccd6e7462774e86ac472db359d3e151d87b02dede02c69d19"
+        },
+        {
+          "path": "shard_00211.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f6c5b58884246e96856007daffaa457a8dae990a837843f30228c4dad0d456d2"
+        },
+        {
+          "path": "shard_00212.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e0c6ab92e475bf8c4070769358d803d24df9188d4c5aaa7406098c23fa8053f1"
+        },
+        {
+          "path": "shard_00213.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "39cc1d85df93f18c0e0c92eaeaed2a05c10ce03fa43046150f738c1ae39784cb"
+        },
+        {
+          "path": "shard_00214.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "794f490101cd5ec2b8832003f4b137718f885f6fcadbde4cc5e6b765efbc729a"
+        },
+        {
+          "path": "shard_00215.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a3f57bd499faf506f526b00a4ba713c4024ebb13aecdf51182fcab1401afb46b"
+        },
+        {
+          "path": "shard_00216.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "171b1a08c70de3cce1485fb6cbd92a3f362197e7010ac541a77ee25bc810bfc8"
+        },
+        {
+          "path": "shard_00217.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4d81a6bce6efdfbfca8296e6361fd41ffab619b457ebaecf8398cab799811e75"
+        },
+        {
+          "path": "shard_00218.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "baec7813472fb31bf148f8e87ab660bd2e11166b7207a72fc5d77afc0529b0f0"
+        },
+        {
+          "path": "shard_00219.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fbfc6e6905d449b3ce593edcbd2ef1ed0dc26886fb40e8416fa489cd3fb451dd"
+        },
+        {
+          "path": "shard_00220.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "07777f9ba4d60b60b119dd4e12fc44ff8aaf8f205f59e2812242108f8befbff4"
+        },
+        {
+          "path": "shard_00221.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a5a9e28df726e7bc73e8f6a75611f131c9886ab577e93c1083666d7e772ece25"
+        },
+        {
+          "path": "shard_00222.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7cdca234298ca5be9cb7a05f1139382d075a38a5979b11b98c89b050f8914a9f"
+        },
+        {
+          "path": "shard_00223.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e17bec3ae1ee22d8d81c7bb3d2cf71005d2c248f73d28ac594275e6ccb0d28a8"
+        },
+        {
+          "path": "shard_00224.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "9b726db990193a26287a4c91ef907dfc5a18d18f067400deef126e089e9ddfa4"
+        },
+        {
+          "path": "shard_00225.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fcc197c8a855194044e005b6c25d0b860170f14c5b3a8e1dd29969e24b1c8824"
+        },
+        {
+          "path": "shard_00226.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c6ca83c1101e6248a5c29910ba0e0f93f5a04a3d15790dac80d1ff61dafa447b"
+        },
+        {
+          "path": "shard_00227.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "346722794bf3ef9af2715e287dc20d3cefe2fa6c4d055935731bbd2e8b40b5a9"
+        },
+        {
+          "path": "shard_00228.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b01bbd7adca440f74fcbe52232bf75b1720d2e88a2b77a6bdb84c37ab25f43c1"
+        },
+        {
+          "path": "shard_00229.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ef2b9aa290c3746541b20de99a59c3eb5161ce9474cb2e5e69605c3b12267dfe"
+        },
+        {
+          "path": "shard_00230.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "96039a13e92514c142abc3e7a5a3553ac6efb284e32977a546788aeafbf12130"
+        },
+        {
+          "path": "shard_00231.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0c68ca2166d05854408c153ce296070a756d1b16b17dfa41758dace6222fbc47"
+        },
+        {
+          "path": "shard_00232.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0101e3d7343fa0b7dbb6e5dd6f0d2b8aac314e8ab4190cb2233c5340aa7fbcf5"
+        },
+        {
+          "path": "shard_00233.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "92843d021089bad86d6c69362df0cb43029775d06d6c8fc378b6d1a98e9c7244"
+        },
+        {
+          "path": "shard_00234.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "be186b0af20f8d65d0dc8da99d9b4bc02fe442d18ec5805554702ef4d79ef8ba"
+        },
+        {
+          "path": "shard_00235.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8dc9ace93fa5e141bc4ba3044fb0e96a6264e8c9c180b83ce65316d154f79d2b"
+        },
+        {
+          "path": "shard_00236.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a1bf874368d615f52bfaf25d644a4e16318a7a3a011691d42ac8fd36634b2b97"
+        },
+        {
+          "path": "shard_00237.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "43a2cf0778d3a22003b9cbe38094130654a1bf0a8e75221a838b4401f0dd9b9d"
+        },
+        {
+          "path": "shard_00238.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "b781c32b5bec91b17ac272fdf9399394e38c384c2d7c1c1fcbca10a2727e1c4c"
+        },
+        {
+          "path": "shard_00239.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f3624fd15e2a7abf725cbca95db030b031bcd216f4835368cf007c3686449aff"
+        },
+        {
+          "path": "shard_00240.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cffaab0ea0d75466a53f8ff348a0bc91fa582f862ba7f6dedc6874a459842252"
+        },
+        {
+          "path": "shard_00241.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c9e4fdb245b47daf9fe676c1d491b718851d24d424f2a7245ae06309a4adc94a"
+        },
+        {
+          "path": "shard_00242.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cbf42edf912e636283a6d0686f8ce6aac97efc2ad17917c8449bcdbbcff9ad82"
+        },
+        {
+          "path": "shard_00243.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "a479bf53f12d8038313ce365925fe9aa3ab0357fd896e61e96ca323539588dd8"
+        },
+        {
+          "path": "shard_00244.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "49c5d0789ec9f84dae7550563fe3a54b9355b663b86f1636faccf6fe0b3e03d4"
+        },
+        {
+          "path": "shard_00245.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6cc5cfb76c39d2c4596d78575046dfd5f7f014bb027a46a45646aa318b9c7553"
+        },
+        {
+          "path": "shard_00246.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "02fa9a319fd782c3b5a48ba6ba6dab1ec36ea04511fc8a6a4bc0cf85eb94c57f"
+        },
+        {
+          "path": "shard_00247.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "f3d60af395a8b720e7ca26992c35031fec5d5cca8867f42dc936c29dc800104b"
+        },
+        {
+          "path": "shard_00248.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0041cd9ce670636b98aab0817cae9ea285a73cfce95f02cc3948f71b426e47ca"
+        },
+        {
+          "path": "shard_00249.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "cb22f6eae32c8c52168f6c9d3f98fb8ddd8c713c27db2e56b5a4753739583b07"
+        },
+        {
+          "path": "shard_00250.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e4d43695619cc00a629776520fd2664af3fc2947fa28136cad738f09b8df3336"
+        },
+        {
+          "path": "shard_00251.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2668399581bc82985fc92346bf8a4c45f21d56f58b24f228f624efbb7bded9e6"
+        },
+        {
+          "path": "shard_00252.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "586ac3f95489807861e03f1149181896b5d0a448d964e10947dbaf40c6ff27b8"
+        },
+        {
+          "path": "shard_00253.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "2a273561f04a5dc312cde2be4aec7cc2a660ebd3cba83a8b28b85cc52a4c42d3"
+        },
+        {
+          "path": "shard_00254.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6b37c3525045d3fc80a820ecbb1852cb17dc167039cddec020adaa19e13dcc61"
+        },
+        {
+          "path": "shard_00255.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "0d7b6e4e9ceee47e3f91403b7ea27eb56fde42db07486bddacae02b06a70d812"
+        },
+        {
+          "path": "shard_00256.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "519aa826785136e8d9ef575f4304f9dc2ffe0b2dcfb3f40c616514d35ba3d90c"
+        },
+        {
+          "path": "shard_00257.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8a3d44b3a207465ebf3c89208d347125792a20ebcf903e14318ccbdca7ab9a72"
+        },
+        {
+          "path": "shard_00258.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "488bf489dd24194773a6cc85129324d6a878160704b742cfdad0bd956a4a4433"
+        },
+        {
+          "path": "shard_00259.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "ba4a2508215aa779d3415a0c96bc04417812639abcace8feb46a20610878d917"
+        },
+        {
+          "path": "shard_00260.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6ace8d50b8f1c9bd0fb68a35adee4b6337b4a1644605432ce836fe8319bc53f0"
+        },
+        {
+          "path": "shard_00261.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "656a9b00bedf82db7693aee756d32c50fa681f2eb4a580bc1368bd3d8b0c76ef"
+        },
+        {
+          "path": "shard_00262.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "18d10567d057fb7ab3f5e94ce2ee41658a28cf5f517ba07ee2d558c07bb10dbf"
+        },
+        {
+          "path": "shard_00263.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "e40d07368efb45d229cb46c2325ae2c41c97db3199a87d9e74add4201b450182"
+        },
+        {
+          "path": "shard_00264.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "7a9e26d3cb1428b5fa944fb2c54490da8a4753babc465f6d05ca0846b34f4fb9"
+        },
+        {
+          "path": "shard_00265.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6adc713215ea798d5fa5d7346bb733b8ea46e4c100501e817f4775952e580e76"
+        },
+        {
+          "path": "shard_00266.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "af97785b3120b93f7b9a3bd09173c303f36783bb8abfe5e348e8bf7374e148a7"
+        },
+        {
+          "path": "shard_00267.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "34fef23c0572a089f5e87e980df9ccf5c45d5cf94d228c766ed8f4d40caf15b0"
+        },
+        {
+          "path": "shard_00268.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "07bb9cf15cfe6a7379c0259673a4d794865e8bb80bbe98ce5319c880fbc95859"
+        },
+        {
+          "path": "shard_00269.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "6aeec9018d40f1c9c3b67fb12d8a2f6f3764f2e4ed11f299416a45ba79e73c30"
+        },
+        {
+          "path": "shard_00270.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "c8e2197ba9b7689740ac419df4b126b594075c487e4ad9ee7bea5aa989cc416f"
+        },
+        {
+          "path": "shard_00271.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "5d898889688ba461cfceab0872739a9d505f976abeb149089abf84d7a6341481"
+        },
+        {
+          "path": "shard_00272.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "000785bad9d919d1c1a291843bd410af74eff3826fcc371d45496b0a7004dda5"
+        },
+        {
+          "path": "shard_00273.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "45ff39dc261b8dcb9b3949e9523f0d3379bb38ff91dd4c1ac7f0ae3a2c0324be"
+        },
+        {
+          "path": "shard_00274.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "d6a7ddfc6c01b1599a27d046f9c3ab55c7e368a33fc81a2950b102822619141d"
+        },
+        {
+          "path": "shard_00275.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "24f2c8be43d9228db412aad91ea149a2894169c7945522de162cbd6ede280349"
+        },
+        {
+          "path": "shard_00276.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "44ff35b00658411621510d3e6d7b60ec549f95f8d24c924917d671a9aea1690d"
+        },
+        {
+          "path": "shard_00277.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "8f2bca7182e92243601f37dc07bbddf556c665d366065ae87cf60e79e8d5cf96"
+        },
+        {
+          "path": "shard_00278.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "fa659557ef2aa80f4963b87a7d6ac9e33f2bdee61a8189c938bb581523e8ce80"
+        },
+        {
+          "path": "shard_00279.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "4376acb8c316709912818b4310d23953c74b0dc33b3bfef8404d9d72b5d7732c"
+        },
+        {
+          "path": "shard_00280.bin",
+          "role": "model-shard",
+          "sizeBytes": 67108864,
+          "hashAlgorithm": "sha256",
+          "hash": "197103bcd753dc1bebe95869feb9785f7b42254893e3f53e12fd6103f1d4b03b"
+        },
+        {
+          "path": "shard_00281.bin",
+          "role": "model-shard",
+          "sizeBytes": 27316384,
+          "hashAlgorithm": "sha256",
+          "hash": "d176748cab1ef66d5a3652a4136866ce2967373e8249ddb48c77ecf51f392ced"
+        },
+        {
+          "path": "tokenizer.json",
+          "role": "tokenizer",
+          "sizeBytes": 10993202,
+          "hashAlgorithm": "sha256",
+          "hash": "b38a350492a8ec121a43b25603167867a2d739eab41c143220be0f1ad7c7de04"
+        },
+        {
+          "path": "inkling-2-mini-pieces.json",
+          "role": "model-piece-index",
+          "sizeBytes": 553217,
+          "hashAlgorithm": "sha256",
+          "hash": "fd81ff42946f7c722f2e571b6011dd5aebbb9eff7a84fb751b5cebc0dbc6df85",
+          "url": "/config/model-pieces/inkling-2-mini-pieces.json"
+        }
+      ]
     }
   },
   {
@@ -5044,7 +7146,7 @@
               "layers": [],
               "breakOnAnomaly": false,
               "explosionThreshold": 10,
-              "collapseThreshold": 1e-06,
+              "collapseThreshold": 0.000001,
               "maxSteps": 5000
             },
             "probes": [],
