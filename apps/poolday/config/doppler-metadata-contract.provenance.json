@@ -1,6 +1,6 @@
 {
   "schema": "reploid.doppler-metadata-contract/v1",
-  "packageVersion": "0.2.1",
+  "packageVersion": "0.2.2",
   "publicExport": "./partitions",
   "exports": [
     "metadataDigest"

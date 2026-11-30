@@ -19,7 +19,7 @@ vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
     if (!ports.budget) throw Object.assign(new Error('none'), { code: 'CUSTODY_BUDGET_MISSING' });
     return ports.budget(maxBytes);
   } }));
-vi.mock('/vendor/doppler/0.2.1/src/partitions.js', () => ({ createVerifiedPieceStorage: async () => ({ storage: { close: async () => {} } }) }));
+vi.mock('/vendor/doppler/0.2.2/src/partitions.js', () => ({ createVerifiedPieceStorage: async () => ({ storage: { close: async () => {} } }) }));
 
 import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
