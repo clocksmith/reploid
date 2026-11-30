@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 702599,
-      "sha256": "sha256:e3430d0bb9b1acbb1ee81ccced0b01a0a25efee6ecbf3286392e3c896beefa70"
+      "sha256": "sha256:ec7d1433f16caa37f147a67b7ceba0358db9af750ab3b3de0176939907ba88d3"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 94501,
-      "sha256": "sha256:ff89ceb1b025cb8a185ae84f386d8330819bc06a3b66171fdccaee08eaa12fee"
+      "byteLength": 95105,
+      "sha256": "sha256:ed751213c9616755f4bf4b1ca100f984b8aadb67a0f54922083175cd19d22895"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2446,7 +2446,7 @@
     {
       "path": "index.html",
       "byteLength": 10203,
-      "sha256": "sha256:9584825fc178e900271d43f77690da82b46025575df4d1b5c7c37baf5ccc857d"
+      "sha256": "sha256:ca0e6aaeb45d8deddcef1b9de57304dfa8a3c2df2be49b3b0a6aa1cb1aaad5cc"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2686,7 +2686,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:00e2d35107dd2f8fb3b90a57adad3b1df6b2ccb7102386559b4b8422159403a8"
+      "sha256": "sha256:b2bf7d1e96aa2b22471b64254dd6465d7d0f0befc706707ba9b8da691dbf6120"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4230,13 +4230,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3219626,
-      "sha256": "sha256:0638e21a371c7a1996ed48944025bf1600fc901355d3ba17ea8c4dcb16de0ecc"
+      "byteLength": 3219910,
+      "sha256": "sha256:fc7a1642fb534acc341a6c1c0a32b6485f0b71d60700052cfd8f5d43329fb052"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2208332,
-      "sha256": "sha256:d551c88a0dcb1ccfd181bec0c3680f6dd5d2b0e5a57bc4275e0f9e23a76081f5"
+      "byteLength": 2208597,
+      "sha256": "sha256:d8f40f54acaf7884d9849244e7aa3735e6c1acbc4beec792e196316166fed7eb"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12944,5 +12944,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:77fbd405364e3276117eb9ffc6cc167454e287b261f31548bd865944d5ff6b70"
+  "bundleHash": "sha256:f82d1282eb55dad2345c121bcf9b835601eefee90517dce0b2d6fe0bca9b9556"
 }
