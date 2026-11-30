@@ -1,9 +1,27 @@
-import { Button, Disclosure, Section, Sheet, SingleChoice, Stack, Text, type ChoiceGroup } from '@reploid/poolday-ui';
-import type { ComposerView, ComputerChoice, ConversationCommands, SheetView } from '../domain/conversation';
+import { Button, Disclosure, Section, Sheet, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
+import type { ComposerView, ComputerChoice, ConversationCommands, ModelRow, ModelSection, SheetView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { AdapterChoices } from './AdapterChoices';
+import { modelFamilyGroups } from './modelFamilyGroups';
 
 type OpenSheet = Extract<SheetView, { readonly open: true }>;
+
+function answerModelGroups(
+  rows: readonly ModelRow[], sections: readonly ModelSection[], selected: string | null,
+  onInspectProviders: (key: string) => void,
+) {
+  const families = modelFamilyGroups(rows.map(row => ({
+    family: row.family,
+    value: row.value,
+    title: row.title,
+    status: row.status,
+    disabled: row.disabled,
+    data: { 'data-model-choice': row.value, 'data-choice-key': row.key },
+    ...(row.providers ? { action: { label: row.providers.label, icon: 'next' as const, onPress: () => onInspectProviders(row.value), data: { 'data-inspect-model-providers': row.value } } } : {}),
+  })), selected);
+  const emptyGroups = sections.filter(section => section.empty).map(section => ({ ...section, options: [] }));
+  return [...families, ...emptyGroups];
+}
 
 /**
  * "Answer on": one computer and one model, judged together. A computer tap applies at once and keeps the sheet
@@ -28,25 +46,11 @@ export function AnswerOnSheet({
   readonly routeAlternatives?: ComposerView['routeAlternatives'];
 }) {
   const open = sheet.open ? (sheet as OpenSheet) : null;
-  const rows = open?.sections.flatMap(section => section.rows) ?? [];
+  const sections = open?.sections ?? [];
+  const rows = sections.flatMap(section => section.rows);
   const selectedRow = rows.find(row => row.checked);
-  const groups: ReadonlyArray<ChoiceGroup<string>> = open
-    ? open.sections.map((section) => ({
-        id: section.id,
-        label: section.label,
-        folded: section.folded,
-        open: section.open,
-        empty: section.empty,
-        options: section.rows.map((row) => ({
-          value: row.value,
-          title: row.title,
-          status: row.status,
-          disabled: row.disabled,
-          data: { 'data-model-choice': row.value, 'data-choice-key': row.key },
-          ...(row.providers ? { action: { label: row.providers.label, icon: 'next' as const, onPress: () => onInspectProviders(row.value), data: { 'data-inspect-model-providers': row.value } } } : {}),
-        })),
-      }))
-    : [];
+  const selected = selectedRow?.value ?? null;
+  const groups = answerModelGroups(rows, sections, selected, onInspectProviders);
   return (
     <Sheet
       title={open?.title ?? ''}
@@ -95,7 +99,7 @@ export function AnswerOnSheet({
             <SingleChoice<string>
               label={t.sheet.model}
               labelHidden
-              value={selectedRow?.value ?? null}
+              value={selected}
               onChange={(value, input) => {
                 const row = rows.find(item => item.value === value);
                 commands.pickModel(value, row?.adapterOptions?.length ? { browsing: true } : input);

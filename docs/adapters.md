@@ -16,8 +16,8 @@ it does not gate catalog adapters.
 Each base model in [`shared/config/chat-models.json`](../shared/config/chat-models.json)
 lists `availableAdapters`. An adapter is offered only under the base whose exact
 artifact identity it declares (`baseModelIdentity`); names never decide
-compatibility. Choose a model first, then use its Adapter control to choose a
-compatible adapter or No adapter. The selected adapter shows:
+compatibility. Open a model family and choose a model, then use its Adapter control
+to choose a compatible adapter or keep the default, No adapter. The selected adapter shows:
 
 | Field | Source | Kind |
 | --- | --- | --- |

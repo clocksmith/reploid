@@ -12,6 +12,8 @@ import { modelKey } from './model-state.js';
 const FINDING = 'Finding computers…';
 const unavailableSection = section => /unavailable$/.test(section.id);
 
+export const modelFamilyLabel = model => model.family || 'Other models';
+
 export function adapterOptionLabel(model) {
   const adapter = model.adapters?.[0];
   if (!adapter) return 'No adapter';
@@ -73,6 +75,7 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
       const count = statusGroup === 'shared' && !model.fleet ? modelServingComputers(model) : 0;
       return {
         key: entry.key, value: entry.value, ids: entry.ids,
+        family: modelFamilyLabel(model),
         title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,
         facts: compact ? '' : described.facts ?? modelFacts(model),

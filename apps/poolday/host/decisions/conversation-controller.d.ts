@@ -96,6 +96,7 @@ export type ComposerView = {
 export type ModelRow = {
   readonly key: string;
   readonly value: string;
+  readonly family?: string;
   readonly adapterOptions?: ReadonlyArray<{ readonly value: string; readonly title: string; readonly status: string }>;
   readonly title: string;
   readonly status: string;
@@ -159,7 +160,7 @@ export type DownloadView = {
   readonly modelId: string | null;
   readonly choose: boolean;
   readonly title: string;
-  readonly models: ReadonlyArray<{ readonly value: string; readonly title: string;
+  readonly models: ReadonlyArray<{ readonly value: string; readonly title: string; readonly family?: string;
     readonly adapterOptions?: ReadonlyArray<{ readonly value: string; readonly title: string }> }>;
   readonly explanation: string;
   readonly sharing: ReadonlyArray<{ readonly value: string; readonly title: string; readonly status: string; readonly disabled: boolean }>;

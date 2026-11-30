@@ -2,6 +2,7 @@ import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, S
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { AdapterChoices } from './AdapterChoices';
+import { modelFamilyGroups } from './modelFamilyGroups';
 
 /**
  * "Who can read it?": the answer for the next message, the one audience choice, and everything about where it runs
@@ -81,6 +82,7 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
 export function DownloadDialog({ download, commands, presentation = 'modal' }: { readonly download: DownloadView | null; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
   const selectedModel = download?.models.find(model => model.value === download.modelId
     || model.adapterOptions?.some(option => option.value === download.modelId));
+  const selected = selectedModel?.value ?? null;
   return (
     <ApprovalDialog
       title={download?.title ?? ''}
@@ -103,9 +105,9 @@ export function DownloadDialog({ download, commands, presentation = 'modal' }: {
           {download.choose && (
             <SingleChoice
               label={t.download.model}
-              value={selectedModel?.value ?? null}
+              value={selected}
               onChange={(value) => commands.selectDownloadModel(value)}
-              options={download.models.map((model) => ({ value: model.value, title: model.title }))}
+              groups={modelFamilyGroups(download.models, selected)}
               data={{ 'data-download-model': true }}
             />
           )}

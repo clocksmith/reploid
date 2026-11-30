@@ -10,7 +10,7 @@ import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js'
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
 import { formatByteSize } from './byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
-import { adapterOptionLabel } from './model-choices.js';
+import { adapterOptionLabel, modelFamilyLabel } from './model-choices.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
@@ -43,6 +43,7 @@ function downloadChoices(models) {
   return modelFamilies(modelVariants(models)).map(({ base, members }) => ({
     value: base.value,
     title: base.model.name || base.model.id,
+    family: modelFamilyLabel(base.model),
     adapterOptions: members.some(member => member.model.adapters?.length)
       ? members.map(({ value, model }) => ({ value, title: adapterOptionLabel(model) }))
       : [],

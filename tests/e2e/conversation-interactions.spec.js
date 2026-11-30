@@ -150,13 +150,13 @@ test('phone thread drawer preserves drafts, streaming nodes, and isolated Stop',
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
 });
 
-test('picker offers the catalog adapter as an option of its base model', async ({ page }) => {
+test('picker groups Qwen and Inkling and offers an adapter on the Inkling base model', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const adapter = await page.evaluate(async () => {
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { mountPoolday } = await import('/ui/react/app.js');
-    const base = CANONICAL_CHAT_MODELS.find(model => model.availableAdapters?.length), entry = base.availableAdapters[0];
+    const base = CANONICAL_CHAT_MODELS.find(model => model.family === 'Inkling'), entry = base.availableAdapters[0];
     let peers = [];
     const session = createChatSession({ storage: null, swarm: { getState: () => ({ consumer: { peers } }) } });
     const root = document.createElement('div'); document.body.replaceChildren(root);
@@ -169,8 +169,14 @@ test('picker offers the catalog adapter as an option of its base model', async (
     return { baseId: base.id, selectionId: base.id + '/' + entry.id, name: entry.name, purpose: entry.purpose?.statement };
   });
   await page.locator('[data-open-model]').click();
-  await page.locator(`[data-model-picker] [data-model-choice="${adapter.baseId}"] input`).check();
+  const families = page.locator('[data-next-model]');
+  await expect(families.getByRole('group', { name: 'Qwen', exact: true })).toBeVisible();
+  const inkling = families.getByRole('group', { name: 'Inkling', exact: true });
+  if (await inkling.getAttribute('open') === null) await inkling.locator('summary').click();
+  await expect(inkling.locator('[data-model-choice]')).toHaveCount(1);
+  await inkling.locator(`[data-model-choice="${adapter.baseId}"] input`).check();
   await expect(page.locator(`[data-model-picker] [data-model-choice="${adapter.selectionId}"]`)).toHaveCount(0);
+  await expect(page.locator('[data-model-adapters] input:checked')).toHaveValue(adapter.baseId);
   const choice = page.locator(`[data-model-picker] [data-adapter-choice="${adapter.selectionId}"]`);
   await expect(choice.locator('.pool-row-status')).toContainText('No computer serves');
   await choice.locator('input').check();
