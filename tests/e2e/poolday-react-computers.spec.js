@@ -160,7 +160,9 @@ async function contributorFixture(page, scenario) {
         commands.push(['files', enabled]);
         state.network = { ...state.network, contributionChosen: true, files: enabled ? { ...state.network.files, enabled } : { enabled: false, sharing: false } }; notify();
       },
-      async setSharing() { throw Error('A contribution switch started sharing a model'); },
+      // Reached only from a confirmed review. A switch must never get here: the opt-out journey asserts the exact commands.
+      async getModelDownload() { return { sizeBytes: 555000000 }; },
+      async setSharing(enabled, selection, approved) { commands.push(['share', enabled, selection, approved]); },
       async setFileSharing() { throw Error('A contribution switch started a download'); } };
     window.contributor = { commands };
     mountPoolday(root, { host: { chat: session, close: async () => {} } });
@@ -280,6 +282,38 @@ test('a browser that cannot run models says so on the Answer requests switch at 
   await expect(device.locator('[data-production-model="small"]')).toBeDisabled();
   await expect(device.locator('[data-production-model="small"]')).toContainText('Unavailable in this browser');
   expect(await fits(page)).toBe(true);
+});
+
+// Family → base → LoRA: Computers lists one row per base model; its adapter is chosen in the review and shared by its exact selection.
+test('a contributor picks a LoRA inside its base model\'s review at 390px, by keyboard', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await offline(page, baseURL);
+  const base = contributorModel('small', 'Small');
+  const lora = { ...base, selectionId: 'small/ner', name: 'Small NER', adapters: [{ id: 'ner', name: 'NER', identity: 'sha256:' + 'b'.repeat(64) }] };
+  await contributorFixture(page, { models: [base, lora, contributorModel('large', 'Large')],
+    network: { sharing: false, computeEnabled: true, contributionChosen: false, files: { enabled: true, sharing: false } } });
+  const device = pane(page).locator('[data-this-computer]');
+  await device.locator('[data-production-device] > summary').click();
+  // The family shows once, as its base model.
+  expect(await device.locator('[data-production-model]').evaluateAll(rows => rows.map(row => row.getAttribute('data-production-model')))).toEqual(['small', 'large']);
+  await device.locator('[data-production-model="small"]').focus();
+  await page.keyboard.press('Enter');
+  const confirm = page.locator('[data-download-confirm]');
+  await expect(confirm).toBeEnabled();
+  await expect(page.locator('[data-download-title]')).toHaveText('Small');
+  // The review offers the base model and its LoRA; the LoRA is chosen there.
+  const adapters = page.locator('[data-download-adapters]');
+  await expect(adapters.locator('[data-download-adapter-choice]')).toHaveCount(2);
+  const choice = adapters.locator('[data-download-adapter-choice="small/ner"]');
+  await choice.locator('input').focus();
+  await page.keyboard.press('Space');
+  await expect(choice.locator('input')).toBeChecked();
+  await expect(confirm).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await confirm.focus();
+  await page.keyboard.press('Enter');
+  await expect(confirm).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.contributor.commands)).toEqual([['share', true, 'small/ner', true]]);
 });
 
 // Computers is its own page, so the review a model choice opens must show there, not later on Chat.

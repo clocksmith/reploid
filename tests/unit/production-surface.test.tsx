@@ -249,16 +249,16 @@ it('shows the model roster without fetching files and opens a review for only th
   expect(session.setSharing).not.toHaveBeenCalled();
 });
 
-it('offers a catalog adapter for this device to serve with its base model, by its exact selection', async () => {
+it('lists one row per base model; its catalog adapter is chosen in the review, not as a second row', async () => {
   const adapted = { ...model, selectionId: 'm/specialist', name: 'Specialist', adapters: [{ identity: 'sha256:' + 'b'.repeat(64) }] };
   const session = sessionOf({ models: [model, adapted], network: {} },
     { getModelDownload: vi.fn(async (id: string) => ({ sizeBytes: id === 'm' ? 512000000 : 555000000 })), setSharing: vi.fn() });
   const { onStartSharing } = mount(session);
   await openDevice();
-  await waitFor(() => expect(document.querySelector('[data-production-model="m/specialist"]')?.textContent).toContain('Specialist'));
-  expect([...document.querySelectorAll('[data-production-model]')].map(node => (node as HTMLElement).dataset.productionModel)).toEqual(['m', 'm/specialist']);
-  await userEvent.click(document.querySelector('[data-production-model="m/specialist"]') as HTMLElement);
-  expect(onStartSharing).toHaveBeenCalledWith('m/specialist');
+  await waitFor(() => expect(document.querySelector('[data-production-model="m"]')).toBeTruthy());
+  expect([...document.querySelectorAll('[data-production-model]')].map(node => (node as HTMLElement).dataset.productionModel)).toEqual(['m']);
+  await userEvent.click(document.querySelector('[data-production-model="m"]') as HTMLElement);
+  expect(onStartSharing).toHaveBeenCalledWith('m');
   expect(session.setSharing).not.toHaveBeenCalled();
 });
 

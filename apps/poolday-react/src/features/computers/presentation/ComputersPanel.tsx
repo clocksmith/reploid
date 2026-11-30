@@ -34,8 +34,9 @@ export function ComputersPanel({
   const [error, setError] = useState('');
   return (
     <Stack gap="xl" data={{ 'data-computers': true }}>
-      <PublicNetwork view={view} services={services} onClearFilter={onClearFilter} onError={setError} />
+      {/* This computer leads: its contribution switches stay reachable above a roster of any length. */}
       <ThisComputer view={view} services={services} onStartSharing={onStartSharing} />
+      <PublicNetwork view={view} services={services} onClearFilter={onClearFilter} onError={setError} />
       <YourComputers view={view} services={services} />
       <FleetAccount view={view.fleet} services={services} />
       <Notice data={{ 'data-network-message': true }}>{view.message || null}</Notice>
