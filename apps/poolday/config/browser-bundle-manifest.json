@@ -1430,8 +1430,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 702599,
-      "sha256": "sha256:484c9f855e408548ab501b04951c8fe3d9cb89a9704ca3318b4afaf88bbdc840"
+      "byteLength": 702545,
+      "sha256": "sha256:2ea3226b6c7bc9baef4d58e3c6bbeb2f526b96f428738a4bebf6ae763e8dffc4"
     },
     {
       "path": "config/module-registry.json",
@@ -1860,8 +1860,8 @@
     },
     {
       "path": "host/boot-x.js",
-      "byteLength": 3669,
-      "sha256": "sha256:a1f0cac60f7ad03a82f53ffeaf99e3ea74cabf0c0a83fc12f61782ae579c360d"
+      "byteLength": 3773,
+      "sha256": "sha256:2bae4c50da132f627d1c33796f444e932feb7ab471e086c463b4df195614f8ef"
     },
     {
       "path": "host/bridge-files.js",
@@ -12944,5 +12944,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:f77738c17897414c0162dcd47588f60b6dd9f2c8189ca92916105f7c44580882"
+  "bundleHash": "sha256:e282581bb7d867a5739ae6c6c8af37174a1ecc8643a966cacb00c5b2878a71e6"
 }

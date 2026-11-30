@@ -2855,11 +2855,10 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:a1f0cac60f7ad03a82f53ffeaf99e3ea74cabf0c0a83fc12f61782ae579c360d",
+      "sha256": "sha256:2bae4c50da132f627d1c33796f444e932feb7ab471e086c463b4df195614f8ef",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
-        "../vendor/reploid/retrieval/search-tool.js",
         "../zero/boot.js"
       ]
     },
