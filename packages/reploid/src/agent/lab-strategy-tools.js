@@ -1,3 +1,4 @@
+import { runToolExchange } from './tool-exchange.js';
 import { TURN_STOP } from './engine.js';
 import {
   getLogicalToolFailureReasons,
@@ -53,7 +54,7 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
       throw new Errors.ConfigError('ToolExecutor not available');
     }
     try {
-    const outcome = await engine.tool({
+    const { outcome } = await runToolExchange(engine, {
       call, policy: loop.policy, listToolNames: () => ToolRunner.list?.() || [],
       authorize: deps.authorizeTool,
       retry: { maxRetries: ToolExecutor.DEFAULT_MAX_RETRIES ?? 2, delayMs: 100 },

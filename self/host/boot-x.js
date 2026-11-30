@@ -14,7 +14,7 @@ export async function bootX({
   connect = connectZeroWorker,
   load,
   onLegacy = null,
-  onUpgrade = null
+  onUpgrade = null, webSearch = null
 } = {}) {
   ensureReploidWindowInstance(win);
   win.getReploidRouteMode = () => 'x';
@@ -34,7 +34,7 @@ export async function bootX({
   });
 
   const host = {
-    title: 'X',
+    title: 'X', webSearch,
     onReady(capsule) {
       activeCapsule = capsule;
     },

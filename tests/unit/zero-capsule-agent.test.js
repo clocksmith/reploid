@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createWebSearchTool } from '../../packages/reploid/src/retrieval/search-tool.js';
 import { createZeroAgent } from '../../self/zero/agent.js';
 
 const deferred = () => {
@@ -10,7 +11,7 @@ const schema = name => ({ type: 'function', function: { name, parameters: { type
 const call = (name = 'Read', id = 'call_1') => ({ id, name, args: { path: '/notes' } });
 const envelope = messages => JSON.stringify({ schema: 'reploid.zero/v1', messages });
 
-async function fixture({ config = {}, saved = null, onChange, chat, execute, write } = {}) {
+async function fixture({ config = {}, saved = null, onChange, chat, execute, write, extensions } = {}) {
   const store = {
     read: vi.fn(async () => saved),
     write: vi.fn(write || (async (path, value, { signal }) => { signal.throwIfAborted(); saved = value; }))
@@ -18,11 +19,33 @@ async function fixture({ config = {}, saved = null, onChange, chat, execute, wri
   const provider = { chat: vi.fn(chat || (async () => ({ content: 'Done.' }))) };
   const tools = { schemas: vi.fn(() => [schema('Read')]),
     execute: vi.fn(execute || (async () => ({ text: 'A note.' }))), dispose: vi.fn(async () => {}) };
-  const agent = await createZeroAgent({ provider, tools, store, config, onChange });
+  const agent = await createZeroAgent({ provider, tools, store, config, onChange, extensions });
   return { agent, provider, tools, store, saved: () => saved };
 }
 
 describe('compact Zero capsule on the shared execution engine', () => {
+  it.each([true, false])('returns the same registered web_search call ID after authorization (%s)', async allowed => {
+    const search = vi.fn(async () => ({ outcome: 'retrieved', sources: [{
+      title: 'Test source', url: 'https://example.org/source', snippet: 'A grounded fact.'
+    }] }));
+    const authorize = vi.fn(async () => allowed);
+    const extensions = [createWebSearchTool({ authorize, search })];
+    const f = await fixture({ extensions });
+    f.provider.chat.mockResolvedValueOnce({ content: '', toolCalls: [
+      { id: 'search-1', name: 'web_search', args: { query: 'grounded fact' } }
+    ] });
+    await f.agent.run('Find the source');
+    expect(f.provider.chat.mock.calls[0][1].tools.map(entry => entry.function.name)).toEqual(['Read', 'web_search']);
+    expect(authorize).toHaveBeenCalledWith('grounded fact', expect.objectContaining({ name: 'web_search' }));
+    expect(search).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(f.tools.execute).not.toHaveBeenCalled();
+    expect(f.provider.chat.mock.calls[1][0].at(-1)).toMatchObject({
+      role: 'tool', name: 'web_search', tool_call_id: 'search-1',
+      content: expect.stringContaining(allowed ? 'Test source' : 'Host denied tool')
+    });
+    await f.agent.dispose();
+  });
+
   it('preserves assistant text, native calls and tool results across ordinary follow-ups', async () => {
     const changes = [];
     const f = await fixture({ onChange: state => changes.push(state) });

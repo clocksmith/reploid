@@ -98,8 +98,9 @@ export const boot = () => import('/zero/main.js');`)).toEqual([]);
     const capsuleDispose = async () => {};
     let mountedHost = null;
     const onLegacy = async () => { throw new Error('Legacy should not run at spark'); };
+    const webSearch = { authorize: async () => false, search: async () => { throw new Error('Not authorized'); } };
     const booted = await bootX({
-      win,
+      win, webSearch,
       openStore: async () => ({
         read: async path => (path === '/zero/source.json' ? null : null),
         list: async () => [],
@@ -166,6 +167,7 @@ export const boot = () => import('/zero/main.js');`)).toEqual([]);
 
     expect(win.getReploidMode()).toBe('x');
     expect(win.getReploidRouteMode()).toBe('x');
+    expect(mountedHost.webSearch).toBe(webSearch);
     expect(mountedHost.title).toBe('X');
     const select = document.getElementById('zero-upgrade-level');
     expect(select.value).toBe('spark');

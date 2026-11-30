@@ -1,4 +1,5 @@
 import { createExecutionEngine, TURN_RETURN } from '../../shared/vendor/reploid/agent/engine.js';
+import { createToolRegistry, exchangeTool, normalizeToolCall, toolResultMessage } from '../../shared/vendor/reploid/agent/tool-exchange.js';
 import { freezeJson, snapshotJson } from '../../shared/vendor/reploid/config/index.js';
 
 const PATH = '/state/zero.json';
@@ -6,16 +7,6 @@ const SCHEMA = 'reploid.zero/v1';
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const fields = (value, keys) => object(value) && Object.keys(value).every(key => keys.includes(key));
 const textError = error => error instanceof Error ? error.message : String(error);
-
-function toolCall(value, fallbackId) {
-  const name = value?.name ?? value?.function?.name;
-  const id = value?.id ?? fallbackId;
-  let args = value?.args !== undefined ? value.args : value?.function?.arguments ?? {};
-  if (typeof args === 'string') args = JSON.parse(args);
-  if (!object(value) || value.error || typeof name !== 'string' || !name.trim()
-    || typeof id !== 'string' || !id || !object(args)) throw new TypeError('Invalid native tool call');
-  return { id, name, args: snapshotJson(args) };
-}
 
 function restore(raw) {
   if (raw === null || raw === undefined) return [];
@@ -37,7 +28,7 @@ function restore(raw) {
         if (!Array.isArray(message.toolCalls)) throw new Error('Invalid tool calls');
         for (const call of message.toolCalls) {
           if (!fields(call, ['id', 'name', 'args'])) throw new Error('Invalid tool call fields');
-          const normalized = toolCall(call);
+          const normalized = normalizeToolCall(call);
           if (pending.has(normalized.id)) throw new Error('Duplicate tool call');
           pending.set(normalized.id, normalized.name);
         }
@@ -50,14 +41,29 @@ function restore(raw) {
   }
 }
 
+async function readToolSurface(schemas, execute, extensionRegistry) {
+  const list = snapshotJson(await schemas());
+  if (!Array.isArray(list)) throw new TypeError('Tool schemas must be an array');
+  const builtins = list.map(schema => schema?.function ?? schema);
+  const names = [...builtins.map(schema => schema?.name), ...extensionRegistry.names()];
+  if (names.some(name => typeof name !== 'string' || !name.trim()) || new Set(names).size !== names.length) throw new TypeError('Invalid tool schema names');
+  const registry = createToolRegistry([...extensionRegistry.names().map(name => extensionRegistry.get(name)), ...builtins.map(({ name, description, parameters }) => ({
+    name, description, parameters: parameters ?? {},
+    authorize: async () => (await schemas()).some(schema => (schema?.function?.name ?? schema?.name) === name),
+    execute: (args, control) => execute(name, args, control)
+  }))]);
+  return { list: [...list, ...extensionRegistry.schemas().map(schema => ({ type: 'function', function: schema }))], registry };
+}
+
 /** Small host strategy over the shared engine. Provider and store remain caller-owned.
  * Store writes must honor control.signal at commit if they yield before committing.
  * Cancellation drains borrowed work; it cannot forcibly terminate arbitrary JavaScript.
  */
-export async function createZeroAgent({ provider, tools, store, config = {}, onChange } = {}) {
+export async function createZeroAgent({ provider, tools, store, config = {}, extensions = [], onChange } = {}) {
   if (typeof provider?.chat !== 'function' || typeof tools?.execute !== 'function'
     || typeof tools?.schemas !== 'function' || typeof tools?.dispose !== 'function'
     || typeof store?.read !== 'function' || typeof store?.write !== 'function') throw new TypeError('Zero requires provider, tools and store ports');
+  const extensionRegistry = createToolRegistry(extensions);
   let committed = restore(await store.read(PATH));
   const state = { status: 'idle', messages: committed, error: null, iteration: 0 };
   let active = null;
@@ -91,13 +97,7 @@ export async function createZeroAgent({ provider, tools, store, config = {}, onC
     const requestId = `zero_${crypto.randomUUID()}`;
     cancelled = false;
     let failure = null;
-    const readSchemas = async () => {
-      const list = snapshotJson(await schemas());
-      if (!Array.isArray(list)) throw new TypeError('Tool schemas must be an array');
-      const names = list.map(schema => schema?.function?.name ?? schema?.name);
-      if (names.some(name => typeof name !== 'string' || !name.trim()) || new Set(names).size !== names.length) throw new TypeError('Invalid tool schema names');
-      return { list, names };
-    };
+    const readSchemas = () => readToolSurface(schemas, execute, extensionRegistry);
     const attempt = engine.start(async signal => {
       signal.throwIfAborted();
       const save = async messages => {
@@ -120,7 +120,7 @@ export async function createZeroAgent({ provider, tools, store, config = {}, onC
         if (!object(response) || (response.content != null && typeof response.content !== 'string')
           || (response.toolCalls != null && !Array.isArray(response.toolCalls))
           || (typeof response.content !== 'string' && !response.toolCalls?.length)) throw new TypeError('Invalid provider response');
-        const calls = (response.toolCalls || []).map((call, index) => toolCall(call, `${requestId}_${state.iteration}_${index}`));
+        const calls = (response.toolCalls || []).map((call, index) => normalizeToolCall(call, `${requestId}_${state.iteration}_${index}`));
         if (calls.length > 64 || new Set(calls.map(call => call.id)).size !== calls.length) throw new TypeError('Invalid native tool call batch');
         const content = response.content || '';
         engine.interpret({ content, toolCalls: calls }, () => []);
@@ -130,13 +130,9 @@ export async function createZeroAgent({ provider, tools, store, config = {}, onC
         for (const call of calls) {
           signal.throwIfAborted();
           update({ status: 'running' });
-          const result = await engine.tool({ call, policy: { tools: { allowed: surface.names, allowDynamic: false } },
-            authorize: async ({ name }) => (await readSchemas()).names.includes(name), execute });
+          const result = await exchangeTool(engine, surface.registry, call);
           signal.throwIfAborted();
-          const content = result.status === 'completed'
-            ? typeof result.value === 'string' ? result.value : JSON.stringify(snapshotJson(result.value ?? null))
-            : `Error: ${textError(result.error)}`;
-          messages.push({ role: 'tool', name: call.name, tool_call_id: call.id, content });
+          messages.push(toolResultMessage(result));
           update({ messages, ...(result.status === 'completed' ? {} : { error: textError(result.error) }) });
         }
         await save(messages);
