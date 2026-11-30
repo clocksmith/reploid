@@ -3126,7 +3126,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:05e2304475756710bddbdb22327072ef0692ec8eb7a9386bb5e527e59127855b",
+      "sha256": "sha256:7e1c435182d1263214dd4022334a5b3d7e7c2a65d1d0e1755867abf85849cc6c",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -3269,7 +3269,7 @@
     {
       "path": "self/host/decisions/model-state.js",
       "owner": "self",
-      "sha256": "sha256:732520e7e0548f51854bd978a524894863cd86b85153c5e4d04d44cdae9b878a",
+      "sha256": "sha256:0f304fa570f1f17f1b0d15f8ab0bce4ae95bf0e2cb68d7153b7a291649a43349",
       "imports": [
         "../chat-view.js"
       ]
@@ -4098,7 +4098,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:dea270a85d30b546371d1136bfcba8185e4026f3ef6af8187d7df8ca35ab46b1",
+      "sha256": "sha256:ea39e2aaec819d19ce341fe91ad6d3ab3fdd14088a589c7871b0b0e6cac3256c",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4842,7 +4842,7 @@
     {
       "path": "ui/pool-home/contribution-models.js",
       "owner": "ui",
-      "sha256": "sha256:1c58b149b17952eb6b3cb57cb0535756462d600c6fca90691244d21c25c05424",
+      "sha256": "sha256:7f38014754a8f85da4222c845324c21a59f3e6ed7c1bdfe350aa2c3cab103e5e",
       "imports": [
         "../../host/decisions/model-state.js",
         "./model-preparation.js"
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:192501f121084f3b91601910cca0a488ffa352724a99da0267f152624e1321c5",
+      "sha256": "sha256:c9937b6b4af8c9803c840d2cfcfb9ab6384b33226a0c830e300741e2df78028c",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:7657347a7001684918d9e9dee92bf7cdce4e2f514d39925f68652e0f94e3bf3a",
+      "sha256": "sha256:572692fa9a21c8ea8d790bf47aaa7757913644c956dbe3b82827e39f8995bc69",
       "imports": []
     },
     {
