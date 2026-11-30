@@ -11,6 +11,7 @@
  *
  *   contains "[slow]"    one word every 700 ms, twelve words, until it finishes or is cancelled
  *   contains "[fault]"   one word, then the runtime fails
+ *   contains "[long]"    twelve words, quickly (a full answer at a twelve-token bound)
  *   anything else        "one two three"
  *
  * This is a rehearsal aid. A host started with native-host.js cannot be given a scripted model by its configuration.
@@ -43,8 +44,8 @@ export function createScriptedWholeModel({ model, onChange = () => {} }) {
     },
     async generate(messages, onUpdate, controls) {
       const prompt = String(messages.at(-1)?.content ?? '');
-      const slow = prompt.includes('[slow]'), fault = prompt.includes('[fault]');
-      const words = slow ? WORDS : WORDS.slice(0, 3);
+      const slow = prompt.includes('[slow]'), fault = prompt.includes('[fault]'), long = prompt.includes('[long]');
+      const words = slow || long ? WORDS : WORDS.slice(0, 3);
       executing = true; onChange(getState());
       try {
         let content = '';

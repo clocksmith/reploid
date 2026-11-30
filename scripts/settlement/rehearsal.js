@@ -39,16 +39,16 @@ const ORIGIN = 'http://localhost:8000';
 const POLICY = { schema: 'reploid.service-credit-policy/v1', version: 'one-operator-rehearsal/1', unit: 'noncash-service-credit', creditsPerOutputToken: 2,
   maxDebt: 64, maxOutputTokens: 16, maxPendingPerComputer: 4, maxClockSkewMs: 3000, maxRequestMs: 20000, allowSameOwner: false, wholeModelTerminalCharge: 0,
   wholeModelUnclaimedReleaseMs: 8000, partitionUnclaimedReleaseMs: 8000, maxUnacknowledgedOutputs: 4 };
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const freePort = () => new Promise((resolve, reject) => {
+export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+export const freePort = () => new Promise((resolve, reject) => {
   const server = net.createServer();
   server.once('error', reject);
   server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); });
 });
-const ownerFile = async (file, text) => { await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 }); await fs.writeFile(file, text, { mode: 0o600 }); };
+export const ownerFile = async (file, text) => { await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 }); await fs.writeFile(file, text, { mode: 0o600 }); };
 
 /** Starts one process and resolves once it prints a JSON line with `ready: true`. Its lines are kept for the transcript. */
-async function start(name, script, args, { env = {}, log, port = null }) {
+export async function start(name, script, args, { env = {}, log, port = null }) {
   const child = spawn(process.execPath, [path.join(repo, script), ...args], { cwd: repo, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   const lines = [], replies = new Map(), ready = Promise.withResolvers();
   createInterface({ input: child.stdout }).on('line', line => {

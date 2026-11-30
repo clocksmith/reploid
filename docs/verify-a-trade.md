@@ -435,6 +435,21 @@ words (no weights, no GPU), and no browser is opened. It shows that the
 commands, the records and the checks fit together. It says nothing about two
 people, a real model, or two networks.
 
+### Rehearse earning, then spending what was earned
+
+```sh
+node scripts/settlement/earn-then-spend.js --out /absolute/new-directory
+```
+
+Three keys and three accounts; A is enrolled with `debtLimit` 0, so it can spend only what it has earned. A asks
+for an answer first and the ledger refuses it before any hold (`not enough service credits`); A then serves B one
+full answer and earns one answer's maximum; A, restarted as a requester on the same key, spends exactly that on an
+answer from C; and a second request from A is refused with no debit and no payout. Both trades are checked as an
+outsider checks them, against the published fingerprint, and the earning's terms must be signed before the
+spending's. Like the rehearsal above it is one operator on one machine with a scripted model: it shows the
+mechanism and qualifies nothing between independent people. `tests/integration/earn-then-spend-rehearsal.test.js`
+runs it where the optional native WebRTC package is installed.
+
 ## What it checks
 
 For each attempt, from the records in the receipt:
