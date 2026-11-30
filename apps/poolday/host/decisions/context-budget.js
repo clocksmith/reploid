@@ -60,7 +60,7 @@ export function projectContextBudget({ messages, model, measured = null, route =
   }
   const limit = catalogContextLimit(model);
   if (!limit || !Array.isArray(messages)) {
-    return { basis: 'unavailable', state: 'unknown', promptTokens: null, outputTokens: null, limit: null, percent: null, text: '',
+    return { basis: 'unavailable', state: 'unknown', promptTokens: null, outputTokens: null, replyTokens: null, limit: null, percent: null, text: '',
       detail: `${name} does not declare a context limit, so this message cannot be checked here. The computer that answers checks it.`,
       carryForward: false };
   }
@@ -96,9 +96,12 @@ function fitSentence({ state, basis, name, prompt, output, limit, shrinks }) {
 function budget({ basis, name, prompt, limit, output, shrinks, calibrated = false, searched, route }) {
   const state = fitState(prompt, output, limit, shrinks);
   const text = `${basis === 'exact' ? '' : '≈ '}${format(prompt)} of ${format(limit)} tokens`;
-  const reserve = `${format(output)} tokens are reserved for the answer${shrinks ? ' and shrink to the room left' : ''}.`;
+  const replyTokens = state === 'over' ? 0 : Math.min(output, limit - prompt);
+  const reserve = shrinks && replyTokens < output
+    ? `The answer budget shrinks from ${format(output)} tokens to fit the available context.`
+    : `The answer budget is ${format(output)} tokens.`;
   const detail = [fitSentence({ state, basis, name, prompt, output, limit, shrinks }), reserve, basisSentence({ basis, name, calibrated, route }),
     ...(searched ? ['Search results are added after Send and are not counted.'] : [])].join(' ');
-  return { basis, state, promptTokens: prompt, outputTokens: output, limit, percent: Math.min(100, Math.round(prompt / limit * 100)),
+  return { basis, state, promptTokens: prompt, outputTokens: output, replyTokens, limit, percent: Math.min(100, Math.round(prompt / limit * 100)),
     text, detail, carryForward: state !== 'ok' };
 }

@@ -105,6 +105,7 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   await expect(preview(page)).toHaveAttribute('data-context-state', 'ok');
   await expect(preview(page)).toHaveAttribute('data-context-basis', 'estimate');
   await expect(preview(page)).toContainText('of 600 tokens');
+  await expect(preview(page)).toContainText(/≈ \d+ for reply/);
   await page.locator('[data-composer-send]').click();
   await approve(page);
   const answer = 'The tide answer. ' + 'Gravity and rotation shape every coastline. '.repeat(30);
@@ -115,6 +116,7 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   await expect(preview(page)).toHaveAttribute('data-context-state', 'near');
   await page.locator('[data-composer-input]').fill('Long follow-up ' + 'detail '.repeat(120));
   await expect(preview(page)).toHaveAttribute('data-context-state', 'over');
+  await expect(preview(page)).toContainText('≈ 0 for reply');
   await expect(page.locator('[data-context-detail]')).toContainText('does not fit');
   // A stale count for an older draft never replaces the current one.
   await page.locator('[data-composer-input]').fill('Short follow-up');
@@ -135,11 +137,14 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-carry-item]')).toHaveCount(2);
   await dialog.locator('[data-carry-item]').first().uncheck();
+  await dialog.locator('[data-carry-review] > summary').click();
+  const reviewed = dialog.locator('[data-carry-draft]');
+  await expect(reviewed).toHaveValue(/Context carried from.*\n[\s\S]*The tide answer\./);
+  const summary = 'Summary: The tide answer.\n\nShort follow-up';
+  await reviewed.fill(summary);
   await page.locator('[data-carry-apply]').click();
   // Nothing was sent and the original conversation is unchanged; the new draft holds the reviewed context.
-  await expect(page.locator('[data-composer-input]')).toHaveValue(/Context carried from/);
-  await expect(page.locator('[data-composer-input]')).toHaveValue(/The tide answer\./);
-  await expect(page.locator('[data-composer-input]')).toHaveValue(/Short follow-up$/);
+  await expect(page.locator('[data-composer-input]')).toHaveValue(summary);
   expect(await page.evaluate(() => window.journey.session.getState().selectedId)).toBeNull();
   expect(await page.evaluate(() => window.journey.jobs.size)).toBe(0);
   expect(await page.evaluate(() => JSON.stringify(window.journey.session.getState().threads))).toBe(before);
@@ -149,7 +154,7 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   await emit(page, 'Fresh thread answer.');
   const state = await page.evaluate(() => window.journey.session.getState());
   expect(state.selectedId).not.toBe(original);
-  expect(state.activeThread.attempts[0].request.messages.at(-1).content).toContain('The tide answer.');
+  expect(state.activeThread.attempts[0].request.messages.at(-1).content).toBe(summary);
   expect(state.activeThread.attempts[0].request.messages.at(-1).content).not.toContain('First question');
   const kept = state.threads.find(thread => thread.id === original);
   expect(kept.messages.map(message => message.content)).toEqual(['First question', answer]);

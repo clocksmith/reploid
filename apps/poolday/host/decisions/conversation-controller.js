@@ -104,6 +104,15 @@ export function carryForwardDraft(thread, ids, draft = '') {
   return `Context carried from “${title}”:\n\n${body}\n\n---\n\n${draft}`;
 }
 
+function projectCarryForward(carry, thread, completedTurns, draft) {
+  if (!carry.open || thread?.id !== carry.threadId) return { open: false };
+  return Object.freeze({ open: true, canApply: carry.selected.length > 0,
+    draft: carry.selected.length ? carryForwardDraft(thread, carry.selected, draft.trim()) : draft.trim(),
+    items: completedTurns.map(message => ({ id: message.id, role: message.role === 'user' ? 'Me' : 'Answer',
+      text: message.content.length > CARRY_EXCERPT ? message.content.slice(0, CARRY_EXCERPT) + '…' : message.content,
+      checked: carry.selected.includes(message.id) })) });
+}
+
 export function createConversationController(session, {
   storage = null, webSearch = null, search = null, historyHandover = null, carry = null, canDownload = typeof session?.downloadLocalModel === 'function',
   viewState = {}, href = () => globalThis.location?.href || '', forgetInvite = () => {}, now = () => Date.now(),
@@ -841,7 +850,7 @@ export function createConversationController(session, {
       messages: messageRows,
       canExport: !!thread?.messages.length,
       draftContext: contextPrompt,
-      carryForward: projectCarryForward(thread, completedTurns),
+      carryForward: projectCarryForward(carryForward, thread, completedTurns, draftText),
       focus
     });
   }
@@ -858,19 +867,10 @@ export function createConversationController(session, {
       previewArgs.contextPrompt ?? null, location, previewArgs.searched, privacy, state.localModel?.phase ?? null, state.localModel?.modelIdentity ?? null]), previewArgs);
     const completedTurns = thread ? thread.messages.filter(message => message.status === 'completed' && ['user', 'assistant'].includes(message.role) && message.content) : [];
     const contextView = contextPreview && (previewArgs || busy) ? Object.freeze({ text: contextPreview.text, detail: contextPreview.detail,
-      state: contextPreview.state, basis: contextPreview.basis, percent: contextPreview.percent, pending: contextPreview.key !== contextKey,
+      state: contextPreview.state, basis: contextPreview.basis, replyTokens: contextPreview.replyTokens, percent: contextPreview.percent, pending: contextPreview.key !== contextKey,
       carryForward: contextPreview.carryForward && completedTurns.length > 0 && !busy }) : null;
     return { contextView, completedTurns };
   }
-  /** The reviewed carry-forward dialog for the open thread, or closed. */
-  function projectCarryForward(thread, completedTurns) {
-    if (!carryForward.open || thread?.id !== carryForward.threadId) return { open: false };
-    return Object.freeze({ open: true, canApply: carryForward.selected.length > 0,
-      items: completedTurns.map(message => ({ id: message.id, role: message.role === 'user' ? 'Me' : 'Answer',
-        text: message.content.length > CARRY_EXCERPT ? message.content.slice(0, CARRY_EXCERPT) + '…' : message.content,
-        checked: carryForward.selected.includes(message.id) })) });
-  }
-
   // ---- commands ----
   function submitDraft(intent = null) {
     // A closed screen sends nothing, whether the Send was pressed or held for a computer.
@@ -1282,10 +1282,12 @@ export function createConversationController(session, {
       notify();
     },
     closeCarryForward() { carryForward = { open: false, threadId: null, selected: [] }; requestFocus('composer'); notify(); },
-    applyCarryForward() {
+    applyCarryForward(reviewedText) {
       const source = thread();
-      if (!carryForward.open || !source || source.id !== carryForward.threadId || !carryForward.selected.length) return;
-      const text = carryForwardDraft(source, carryForward.selected, draftText.trim());
+      if (!carryForward.open || !source || source.id !== carryForward.threadId) return;
+      const text = typeof reviewedText === 'string' ? reviewedText.trim()
+        : carryForward.selected.length ? carryForwardDraft(source, carryForward.selected, draftText.trim()) : '';
+      if (!text) return;
       const model = (sessionState.models || []).find(item => item.id === source.model?.id && modelIdentity(item) === modelIdentity(source.model)) || null;
       carryForward = { open: false, threadId: null, selected: [] };
       dropHold();

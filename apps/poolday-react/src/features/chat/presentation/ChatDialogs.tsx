@@ -1,4 +1,5 @@
-import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, Toggle } from '@reploid/poolday-ui';
+import { useState } from 'react';
+import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { AdapterChoices } from './AdapterChoices';
@@ -189,6 +190,18 @@ export function RemotePermissionDialog({ permission, commands, presentation = 'm
 
 /** Reviewed carry-forward: choose earlier messages to copy into a new thread's draft. Nothing is sent from here. */
 export function CarryForwardDialog({ carry, commands, presentation = 'modal' }: { readonly carry: ConversationSnapshot['carryForward']; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
+  if (!carry.open) return null;
+  return <ReviewedCarryForward carry={carry} commands={commands} presentation={presentation} />;
+}
+
+function ReviewedCarryForward({ carry, commands, presentation }: {
+  readonly carry: Extract<ConversationSnapshot['carryForward'], { open: true }>;
+  readonly commands: ConversationCommands;
+  readonly presentation: 'modal' | 'inline';
+}) {
+  const [edited, setEdited] = useState<string | null>(null);
+  const draft = edited ?? carry.draft;
+  const canApply = edited === null ? carry.canApply : Boolean(draft.trim());
   return (
     <ApprovalDialog
       title={t.context.title}
@@ -197,7 +210,7 @@ export function CarryForwardDialog({ carry, commands, presentation = 'modal' }: 
       closeLabel={t.close}
       cancelLabel={t.cancel}
       confirmLabel={t.context.apply}
-      onConfirm={carry.open && carry.canApply ? commands.applyCarryForward : undefined}
+      onConfirm={canApply ? () => commands.applyCarryForward(draft) : undefined}
       presentation={presentation}
       cancelData={{ 'data-carry-cancel': true }}
       confirmData={{ 'data-carry-apply': true }}
@@ -205,7 +218,7 @@ export function CarryForwardDialog({ carry, commands, presentation = 'modal' }: 
     >
       <Stack gap="md">
         <Text variant="small" data={{ 'data-carry-note': true }}>{t.context.note}</Text>
-        {carry.open && (
+        {edited === null && (
           <MultiChoice
             label={t.context.choose}
             values={carry.items.filter((item) => item.checked).map((item) => item.id)}
@@ -214,6 +227,10 @@ export function CarryForwardDialog({ carry, commands, presentation = 'modal' }: 
             data={{ 'data-carry-items': true }}
           />
         )}
+        <Disclosure quiet summary={t.context.review} data={{ 'data-carry-review': true }}>
+          <TextArea label={t.context.draft} rows={4} value={draft} hint={t.context.draftHint}
+            onChange={setEdited} data={{ 'data-carry-draft': true }} />
+        </Disclosure>
       </Stack>
     </ApprovalDialog>
   );

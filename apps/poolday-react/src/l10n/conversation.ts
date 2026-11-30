@@ -31,6 +31,10 @@ export const conversation = {
   retryResponse: 'Retry response',
   context: {
     label: 'Context',
+    reply: (tokens: number | null, estimated: boolean) => tokens === null ? '' : ` · ${estimated ? '≈ ' : ''}${tokens.toLocaleString('en-US')} for reply`,
+    review: 'Review or summarize draft',
+    draft: 'Text for the new thread',
+    draftHint: 'Edit this text to summarize earlier turns. The new thread starts with exactly this draft.',
     carry: 'Start new with context',
     title: 'Start a new thread with context',
     choose: 'Messages to carry forward',

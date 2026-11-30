@@ -88,6 +88,7 @@ export type ComposerView = {
     readonly state: 'ok' | 'near' | 'over' | 'unknown';
     readonly basis: 'exact' | 'estimate' | 'unavailable';
     readonly percent: number | null;
+    readonly replyTokens: number | null;
     readonly pending: boolean;
     readonly carryForward: boolean;
   } | null;
@@ -237,7 +238,7 @@ export type ConversationSnapshot = {
   readonly draftContext: ContextSelection | null;
   readonly carryForward:
     | { readonly open: false }
-    | { readonly open: true; readonly canApply: boolean; readonly items: ReadonlyArray<{ readonly id: string; readonly role: string; readonly text: string; readonly checked: boolean }> };
+    | { readonly open: true; readonly canApply: boolean; readonly draft: string; readonly items: ReadonlyArray<{ readonly id: string; readonly role: string; readonly text: string; readonly checked: boolean }> };
   readonly focus: { readonly target: FocusTarget | null; readonly seq: number };
 };
 
@@ -258,7 +259,7 @@ export type ConversationController = {
   readonly openCarryForward: () => void;
   readonly setCarrySelection: (ids: ReadonlyArray<string>) => void;
   readonly closeCarryForward: () => void;
-  readonly applyCarryForward: () => void;
+  readonly applyCarryForward: (reviewedText?: string) => void;
   readonly cancelDownload: () => void;
   readonly downloadLocal: () => void;
   readonly reviewSharedModel: () => void;

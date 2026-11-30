@@ -87,7 +87,7 @@ export function ComposerBar({
         <Stack gap="xs" data={{ 'data-context-preview': true, 'data-context-state': composer.context.state, 'data-context-basis': composer.context.basis, 'data-context-pending': composer.context.pending }}>
           <Row gap="sm">
             <Text as="span" variant="small" muted={composer.context.state === 'ok' || composer.context.pending} id={contextId} data={{ 'data-context-text': true }}>
-              {t.context.label}: {composer.context.text}
+              {t.context.label}: {composer.context.text}{t.context.reply(composer.context.replyTokens, composer.context.basis === 'estimate')}
               {composer.context.state === 'ok' && <VisuallyHidden>{'. ' + composer.context.detail}</VisuallyHidden>}
             </Text>
             {composer.context.carryForward && (

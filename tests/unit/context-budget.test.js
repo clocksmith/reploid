@@ -50,9 +50,13 @@ describe('context budget', () => {
     expect(near.text.startsWith('≈ ')).toBe(true);
     expect(near.state).toBe('near');
     expect(near.detail).toContain('the computer that answers makes the final check');
-    expect(near.detail).toContain('shrink');
+    expect(near.replyTokens).toBe(256);
+    const shrunk = projectContextBudget({ messages: [], model: inkling, route: 'remote',
+      measured: { promptTokens: 8100, limit: 8192, outputTokens: 256, outputShrinks: true } });
+    expect(shrunk).toMatchObject({ state: 'near', outputTokens: 256, replyTokens: 92 });
+    expect(shrunk.detail).toContain('shrinks');
     const over = projectContextBudget({ messages: [{ role: 'user', content: 'x'.repeat(30000) }], model: inkling, route: 'remote' });
-    expect(over).toMatchObject({ state: 'over', carryForward: true });
+    expect(over).toMatchObject({ state: 'over', replyTokens: 0, carryForward: true });
     expect(projectContextBudget({ messages, model: { id: 'unknown' } })).toMatchObject({ basis: 'unavailable', carryForward: false });
   });
 
