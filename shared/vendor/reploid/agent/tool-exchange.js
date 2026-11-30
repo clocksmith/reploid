@@ -66,7 +66,7 @@ export function createToolRegistry(definitions) {
 export function normalizeToolCall(value, fallbackId) {
   if (!object(value) || value.error) throw new TypeError('Invalid tool call');
   const name = value.name ?? value.function?.name;
-  let args = value.args ?? value.arguments ?? value.function?.arguments ?? {};
+  let args = value.args !== undefined ? value.args : value.arguments ?? value.function?.arguments ?? {};
   if (typeof args === 'string') args = JSON.parse(args);
   const id = value.id ?? fallbackId;
   if (typeof name !== 'string' || !TOOL_NAME.test(name) || typeof id !== 'string' || !id || !object(args)) throw new TypeError('Invalid tool call');
@@ -85,12 +85,38 @@ export function normalizeToolCall(value, fallbackId) {
  */
 export async function exchangeTool(engine, registry, call, { instanceId, retry } = {}) {
   const tool = registry.get(call.name);
-  const outcome = await engine.tool({ call, policy: registry.policy, ...(instanceId ? { instanceId } : {}), ...(retry ? { retry } : {}),
+  const { outcome: _outcome, ...exchange } = await runToolExchange(engine, { call, policy: registry.policy, ...(instanceId ? { instanceId } : {}), ...(retry ? { retry } : {}),
     authorize: request => tool ? tool.authorize(request.args, request) : false,
-    execute: (name, args, control) => tool.execute(args, control) });
-  const base = { id: call.id ?? null, name: call.name, args: snapshotJson(call.args || {}), status: outcome.status, duration: outcome.duration };
-  if (outcome.status !== 'completed') return { ...base, error: message(outcome.error), content: `Error: ${message(outcome.error)}` };
-  return { ...base, value: outcome.value, content: tool.render(outcome.value) };
+    execute: (name, args, control) => tool.execute(args, control) }, tool?.render ?? defaultRender);
+  return { ...exchange, content: exchange.content ?? '' };
+}
+
+/** Settle a host-managed tool request using the same call identity and outcome as registry-based tools.
+ * Hosts with their own result format can consume the raw `outcome`.
+ * @param {ReturnType<typeof import('./engine.js').createExecutionEngine>} engine
+ * @param {import('./engine-contracts.js').ToolRequest} request
+ * @param {(value: unknown) => string} [render]
+ */
+export async function runToolExchange(engine, request, render) {
+  const { call } = request;
+  const outcome = await engine.tool(request);
+  return { outcome, id: call.id ?? null, name: call.name, args: snapshotJson(call.args || {}),
+    ...exchangeResult(outcome, render) };
+}
+
+/** @param {Awaited<ReturnType<ReturnType<typeof import('./engine.js').createExecutionEngine>['tool']>>} outcome
+ * @param {(value: unknown) => string} [render]
+ */
+function exchangeResult(outcome, render) {
+  if (outcome.status === 'completed') return { status: outcome.status, value: outcome.value,
+    duration: outcome.duration, ...(render ? { content: render(outcome.value) } : {}) };
+  const error = message(outcome.error);
+  return { status: outcome.status, duration: outcome.duration, error, content: `Error: ${error}` };
+}
+
+/** @param {import('./engine-contracts.js').ToolExchange} exchange */
+export function toolResultMessage(exchange) {
+  return { role: 'tool', name: exchange.name, tool_call_id: exchange.id, content: exchange.content };
 }
 
 /**
@@ -139,7 +165,7 @@ export async function runToolTurns(engine, { registry, messages, generate, parse
       const exchange = await exchangeTool(engine, registry, call, { instanceId });
       exchanges.push(exchange);
       if (onExchange) await engine.invoke(() => onExchange(exchange));
-      conversation.push({ role: 'tool', name: call.name, tool_call_id: call.id, content: exchange.content });
+      conversation.push(toolResultMessage(exchange));
     }
     turn += 1;
     return undefined;

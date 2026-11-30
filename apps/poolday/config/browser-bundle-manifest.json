@@ -1430,8 +1430,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 702463,
-      "sha256": "sha256:d0b8b86b2b21fcb3625be92d809b06ee3f3c120411dcb0f895f3f9f0b657c6d6"
+      "byteLength": 702599,
+      "sha256": "sha256:e3430d0bb9b1acbb1ee81ccced0b01a0a25efee6ecbf3286392e3c896beefa70"
     },
     {
       "path": "config/module-registry.json",
@@ -1490,13 +1490,13 @@
     },
     {
       "path": "config/self-source-catalog.json",
-      "byteLength": 122345,
-      "sha256": "sha256:25421945782c671574273ad9bb177572a0800026ccf5cab701c1768eabce7e48"
+      "byteLength": 122835,
+      "sha256": "sha256:4df75836311c958b3bcbc1dca55afce82987ca552fed4fd3e9557a748d18156c"
     },
     {
       "path": "config/self-source-manifest.json",
-      "byteLength": 9200,
-      "sha256": "sha256:208bfdb30e5632ed7518cfcd8c4ffdb424643b86523efb4669967c6779287bb7"
+      "byteLength": 9290,
+      "sha256": "sha256:c26eda1a205cd6ec1e679a03cd2416930829c36877bf0633b5fdeee0ba484645"
     },
     {
       "path": "config/service-worker.js",
@@ -1860,8 +1860,8 @@
     },
     {
       "path": "host/boot-x.js",
-      "byteLength": 3506,
-      "sha256": "sha256:e26ff1ba8860b9bd585124c94ff287db98ee27dcd012c4b82cfee15aabd94589"
+      "byteLength": 3535,
+      "sha256": "sha256:e4d69c7da3225b1a754c4bbb28cbe82aaf95c9f8913415ac266fad1fcdc0f450"
     },
     {
       "path": "host/bridge-files.js",
@@ -2446,7 +2446,7 @@
     {
       "path": "index.html",
       "byteLength": 10203,
-      "sha256": "sha256:a2e611717c7de5145e6c2f710a2941474b6edc3d26b57aeb1a28ff42a34b4341"
+      "sha256": "sha256:9584825fc178e900271d43f77690da82b46025575df4d1b5c7c37baf5ccc857d"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2686,7 +2686,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:190f83a6b47f6b3f4cdd75bfd3ad9111c31fce77e7e99502b3d6e6eb9d0f662e"
+      "sha256": "sha256:00e2d35107dd2f8fb3b90a57adad3b1df6b2ccb7102386559b4b8422159403a8"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4230,13 +4230,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3218982,
-      "sha256": "sha256:8e94d13805d33dadf4e0da04c5f292b272fa1f4bcb81543da978c6c99a218a1c"
+      "byteLength": 3219626,
+      "sha256": "sha256:0638e21a371c7a1996ed48944025bf1600fc901355d3ba17ea8c4dcb16de0ecc"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2207932,
-      "sha256": "sha256:949fecf6f2dca51ef6cde48872efd7b188f09b16fb69e3f6f2eeb7be64679b85"
+      "byteLength": 2208332,
+      "sha256": "sha256:d551c88a0dcb1ccfd181bec0c3680f6dd5d2b0e5a57bc4275e0f9e23a76081f5"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -11795,8 +11795,8 @@
     },
     {
       "path": "vendor/reploid/agent/lab-strategy-tools.js",
-      "byteLength": 20327,
-      "sha256": "sha256:20664e6e4256b64b27b07fe90a8e11e8a9ea72017fe2df67abc2f89f8112084b"
+      "byteLength": 20397,
+      "sha256": "sha256:492dbfd97e2c27bcf1be42beab349ac7d401120c04075e824055e8a8b7614def"
     },
     {
       "path": "vendor/reploid/agent/lab-strategy.js",
@@ -11860,8 +11860,8 @@
     },
     {
       "path": "vendor/reploid/agent/tool-exchange.js",
-      "byteLength": 10177,
-      "sha256": "sha256:616152763a6deea00fc7c9b0c81ad2bb22fe5d12376660310839484bf0a7c9f0"
+      "byteLength": 11320,
+      "sha256": "sha256:dfedca2fd86e4a5f1eb5f3720f2ece1404e767748b7540827d6b508d603e7471"
     },
     {
       "path": "vendor/reploid/agent/tool-operation-retry.js",
@@ -12611,7 +12611,7 @@
     {
       "path": "vendor/reploid/package-assets.json",
       "byteLength": 67808,
-      "sha256": "sha256:6a4f9b73266809c88b88dee2f736b9b9aa1a557d207b1399fe10aefede2194a8"
+      "sha256": "sha256:5859008ad830f65344517aa47dc17feac51c61ff8a5942ce0070f81191988d3d"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -12885,8 +12885,8 @@
     },
     {
       "path": "zero/agent.js",
-      "byteLength": 9827,
-      "sha256": "sha256:cc16035fcf077f02829bd9b107b76a179a908e129f8cd5db088257b596c21d89"
+      "byteLength": 9816,
+      "sha256": "sha256:86c7ce442c9b0e10fa12b1fee3566ee7eec69e9e2a6c7b0d6081aabd4610ec5e"
     },
     {
       "path": "zero/boot.js",
@@ -12910,8 +12910,8 @@
     },
     {
       "path": "zero/main.js",
-      "byteLength": 1615,
-      "sha256": "sha256:de716b2578edd44479f3fc9191fbed281b9e4117a2aac7a312d27769b439a629"
+      "byteLength": 1794,
+      "sha256": "sha256:038f50ce9d694c0e86efd9f9a42fd0233e41136c10e2124e9f0ff77dc1ebd97f"
     },
     {
       "path": "zero/provider.js",
@@ -12920,8 +12920,8 @@
     },
     {
       "path": "zero/source.json",
-      "byteLength": 8719,
-      "sha256": "sha256:36042cd02cf73a645924f59b3a11ce31c2c8039912c0a90b7583ccfb289733aa"
+      "byteLength": 10428,
+      "sha256": "sha256:23f1379d4e1e9422c80f5446ba1ae12f79d2c548d5f541bf26e236e9127d6b9e"
     },
     {
       "path": "zero/store.js",
@@ -12944,5 +12944,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:43c3a09854bc2b47ab3b59994c4545714ff1e2b841ef8b8f7f845d8864c6deb0"
+  "bundleHash": "sha256:77fbd405364e3276117eb9ffc6cc167454e287b261f31548bd865944d5ff6b70"
 }

@@ -255,8 +255,8 @@
     },
     {
       "path": "agent/lab-strategy-tools.js",
-      "bytes": 20327,
-      "sha256": "20664e6e4256b64b27b07fe90a8e11e8a9ea72017fe2df67abc2f89f8112084b"
+      "bytes": 20397,
+      "sha256": "492dbfd97e2c27bcf1be42beab349ac7d401120c04075e824055e8a8b7614def"
     },
     {
       "path": "agent/lab-strategy.js",
@@ -335,8 +335,8 @@
     },
     {
       "path": "agent/tool-exchange.js",
-      "bytes": 10177,
-      "sha256": "616152763a6deea00fc7c9b0c81ad2bb22fe5d12376660310839484bf0a7c9f0"
+      "bytes": 11320,
+      "sha256": "dfedca2fd86e4a5f1eb5f3720f2ece1404e767748b7540827d6b508d603e7471"
     },
     {
       "path": "agent/tool-operation-retry.d.ts",

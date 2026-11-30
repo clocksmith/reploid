@@ -2855,7 +2855,7 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:e26ff1ba8860b9bd585124c94ff287db98ee27dcd012c4b82cfee15aabd94589",
+      "sha256": "sha256:e4d69c7da3225b1a754c4bbb28cbe82aaf95c9f8913415ac266fad1fcdc0f450",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8e94d13805d33dadf4e0da04c5f292b272fa1f4bcb81543da978c6c99a218a1c",
+      "sha256": "sha256:0638e21a371c7a1996ed48944025bf1600fc901355d3ba17ea8c4dcb16de0ecc",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:949fecf6f2dca51ef6cde48872efd7b188f09b16fb69e3f6f2eeb7be64679b85",
+      "sha256": "sha256:d551c88a0dcb1ccfd181bec0c3680f6dd5d2b0e5a57bc4275e0f9e23a76081f5",
       "imports": []
     },
     {
@@ -18536,10 +18536,11 @@
     {
       "path": "vendor/reploid/agent/lab-strategy-tools.js",
       "owner": "vendor",
-      "sha256": "sha256:20664e6e4256b64b27b07fe90a8e11e8a9ea72017fe2df67abc2f89f8112084b",
+      "sha256": "sha256:492dbfd97e2c27bcf1be42beab349ac7d401120c04075e824055e8a8b7614def",
       "imports": [
         "./engine.js",
-        "./lab-strategy-tool-results.js"
+        "./lab-strategy-tool-results.js",
+        "./tool-exchange.js"
       ]
     },
     {
@@ -18637,7 +18638,7 @@
     {
       "path": "vendor/reploid/agent/tool-exchange.js",
       "owner": "vendor",
-      "sha256": "sha256:616152763a6deea00fc7c9b0c81ad2bb22fe5d12376660310839484bf0a7c9f0",
+      "sha256": "sha256:dfedca2fd86e4a5f1eb5f3720f2ece1404e767748b7540827d6b508d603e7471",
       "imports": [
         "../config/index.js",
         "./lifecycle.js"
@@ -20321,9 +20322,10 @@
     {
       "path": "zero/agent.js",
       "owner": "zero",
-      "sha256": "sha256:cc16035fcf077f02829bd9b107b76a179a908e129f8cd5db088257b596c21d89",
+      "sha256": "sha256:86c7ce442c9b0e10fa12b1fee3566ee7eec69e9e2a6c7b0d6081aabd4610ec5e",
       "imports": [
         "../vendor/reploid/agent/engine.js",
+        "../vendor/reploid/agent/tool-exchange.js",
         "../vendor/reploid/config/index.js"
       ]
     },
@@ -20346,8 +20348,9 @@
     {
       "path": "zero/main.js",
       "owner": "zero",
-      "sha256": "sha256:de716b2578edd44479f3fc9191fbed281b9e4117a2aac7a312d27769b439a629",
+      "sha256": "sha256:038f50ce9d694c0e86efd9f9a42fd0233e41136c10e2124e9f0ff77dc1ebd97f",
       "imports": [
+        "../vendor/reploid/retrieval/search-tool.js",
         "./image.js",
         "./provider.js",
         "./tools.js"
