@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ConversationCommands, ConversationPort, ConversationSnapshot } from '../features/chat/domain/conversation';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { AnswerOnSheet } from '../features/chat/presentation/AnswerOnSheet';
+import { AdapterChoices } from '../features/chat/presentation/AdapterChoices';
 import { CarryForwardDialog, DownloadDialog, PrivacyDialog, RemotePermissionDialog, RenameDialog } from '../features/chat/presentation/ChatDialogs';
 import { ChatWorkspace } from '../features/chat/presentation/ChatWorkspace';
 import { ComposerBar } from '../features/chat/presentation/ComposerBar';
@@ -279,6 +280,12 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
       { id: 'sharing', label: 'Sharing', render: () => <ComputePage services={computeSpecimenServices('sharing')} /> },
       { id: 'failed', label: 'Could not start', render: () => <ComputePage services={computeSpecimenServices('failed')} /> },
     ],
+  },
+  {
+    name: 'AdapterChoices',
+    states: [{ id: 'ready', label: 'Adapter options', render: () => <AdapterChoices
+      value="base" onChange={() => undefined}
+      options={[{ value: 'base', title: 'No adapter' }, { value: 'grounded-writer', title: 'Grounded Writer', status: 'Ready' }]} /> }],
   },
   { name: 'CarryForwardDialog', states: [{ id: 'open', label: 'Choosing messages', render: () => <CarryForwardDialog presentation="inline" carry={fixtures.carryForward} commands={still} /> }] },
 ];
