@@ -194,9 +194,10 @@ for (const route of routes) {
       }
     }
     if (workspace) {
-      for (const selector of ['[data-composer-input]', '[data-composer-files]', '[data-composer-send]', '[data-message-stream]']) {
+      for (const selector of ['[data-composer-input]', '[data-composer-send]', '[data-message-stream]']) {
         await routePage.waitForSelector(selector, { timeout: 30000, state: 'attached' });
       }
+      if (await routePage.locator('[data-composer-files]').count()) failures.push(route + ' still exposes the composer paperclip');
       if (await routePage.locator('[data-work-example]').count()) failures.push(route + ' still exposes prompt-only task buttons');
     }
     console.log(`[pool-smoke] route passed ${route}`);
