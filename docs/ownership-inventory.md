@@ -20,8 +20,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | --- | ---: |
 | apps/poolday | 359 |
 | self | 457 |
-| shared | 2550 |
-| total | 3366 |
+| shared | 2551 |
+| total | 3367 |
 
 Every file lives in its owner's root.
 
@@ -609,7 +609,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/complete-forecast.js` | `apps/poolday/pool/complete-forecast.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/config-contract.js` | `shared/pool/config-contract.js` | shared | Reached from native hosts and browser entries. |
 | `pool/config.js` | `shared/pool/config.js` | shared | Reached from native hosts and browser entries. |
-| `pool/device-identity.js` | `shared/pool/device-identity.js` | shared | Reached from product and substrate entries. |
+| `pool/device-identity.js` | `shared/pool/device-identity.js` | shared | Reached from native hosts and browser entries. |
 | `pool/discovery-action-value.js` | `apps/poolday/pool/discovery-action-value.js` | apps/poolday | Reached only from product entries. |
 | `pool/discovery-candidate-action.js` | `apps/poolday/pool/discovery-candidate-action.js` | apps/poolday | Reached only from product entries. |
 | `pool/discovery-contract.js` | `apps/poolday/pool/discovery-contract.js` | apps/poolday | Reached only from product entries. |
@@ -741,6 +741,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/pool-config.json` | `shared/pool/pool-config.json` | shared | Reached from native hosts and browser entries. |
 | `pool/protein-uncertainty-campaign.js` | `apps/poolday/pool/protein-uncertainty-campaign.js` | apps/poolday | Reached only from product entries. |
 | `pool/provider-client.js` | `apps/poolday/pool/provider-client.js` | apps/poolday | Reached only from product entries. |
+| `pool/public-relay-proof.js` | `shared/pool/public-relay-proof.js` | shared | Reached from native hosts and browser entries. |
 | `pool/realized-action-value.js` | `apps/poolday/pool/realized-action-value.js` | apps/poolday | Reached only from product entries. |
 | `pool/reputation.js` | `apps/poolday/pool/reputation.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/requester-client.js` | `apps/poolday/pool/requester-client.js` | apps/poolday | Reached only from product entries. |

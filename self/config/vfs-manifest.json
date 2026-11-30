@@ -533,6 +533,7 @@
     "pool/pool-config.json",
     "pool/protein-uncertainty-campaign.js",
     "pool/provider-client.js",
+    "pool/public-relay-proof.js",
     "pool/realized-action-value.js",
     "pool/reputation.js",
     "pool/requester-client.js",

@@ -2548,7 +2548,7 @@
     {
       "path": "pool/public-relay-proof.js",
       "owner": "pool",
-      "sha256": "sha256:c0857a3274e20b63f86db82f75b21ff02fd24374741282e2dcda9c9d412cb43d",
+      "sha256": "sha256:e9255ef78be700937cc73d5f14eea422a08abdb473be3162a42f8f7494daa087",
       "imports": [
         "../vendor/reploid/artifacts/canonical-json.js",
         "../vendor/reploid/artifacts/identity.js",

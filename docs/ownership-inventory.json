@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 359,
     "self": 457,
-    "shared": 2550
+    "shared": 2551
   },
   "pendingMoves": 0,
   "violations": [],
@@ -3460,7 +3460,7 @@
       "served": "pool/device-identity.js",
       "source": "shared/pool/device-identity.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Reached from native hosts and browser entries."
     },
     {
       "served": "pool/discovery-action-value.js",
@@ -4247,6 +4247,12 @@
       "source": "apps/poolday/pool/provider-client.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "pool/public-relay-proof.js",
+      "source": "shared/pool/public-relay-proof.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
     },
     {
       "served": "pool/realized-action-value.js",

@@ -1421,7 +1421,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 695127,
-      "sha256": "sha256:39491d3822429c0a2eacfa33bf94941dacfbcdc4bd1f32bc077dbd41303b3104"
+      "sha256": "sha256:e147378d514621079f9c8bd0ef9ff1705a5c00df3a350df9f7e60febfc7df60c"
     },
     {
       "path": "config/module-registry.json",
@@ -3310,8 +3310,8 @@
     },
     {
       "path": "pool/public-relay-proof.js",
-      "byteLength": 3608,
-      "sha256": "sha256:c0857a3274e20b63f86db82f75b21ff02fd24374741282e2dcda9c9d412cb43d"
+      "byteLength": 3767,
+      "sha256": "sha256:e9255ef78be700937cc73d5f14eea422a08abdb473be3162a42f8f7494daa087"
     },
     {
       "path": "pool/realized-action-value.js",
@@ -12709,5 +12709,5 @@
       "sha256": "sha256:f17c57d2f5d32a7d9f5517b9ad4937c51e3923fac2e2a03528fdb5f5be6b582b"
     }
   ],
-  "bundleHash": "sha256:cb6825ef911eaf8f66ee0dc430d32cb2a1dcba37428ea0e9ac75b007e15b9f7b"
+  "bundleHash": "sha256:9c629950fe6ba04d11f4f69da16cf47f836ba245e9d4b3e8ae21df1475444061"
 }
