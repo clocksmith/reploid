@@ -4982,7 +4982,7 @@
       "whole-model"
     ],
     "generation": {
-      "maxTokens": 256,
+      "maxTokens": 512,
       "temperature": 0,
       "topK": 1,
       "topP": 1,
@@ -5784,7 +5784,7 @@
             "randomSeed": null
           },
           "generation": {
-            "maxTokens": 256,
+            "maxTokens": 512,
             "multimodalMaxTokens": 512,
             "disableMultiTokenDecode": true
           },

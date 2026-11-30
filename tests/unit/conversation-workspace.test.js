@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
+import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { modelVariantLabel } from '../../apps/poolday/ui/components/model-select.js';
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createDetailsServices } from '../../apps/poolday-react/src/features/details/infrastructure/hostDetails';
@@ -1117,6 +1118,35 @@ describe('Conversation workspace', () => {
     expect(answer.systemText).toBe('This answer could not finish.');
     expect(answer.error).toContain('GPU unavailable');
     expect(answer.content).not.toContain('Executing via');
+  });
+
+  it.each([
+    ['Peer execution did not start before the queue deadline', 'Timed out waiting for the shared computer to start.'],
+    ['No peer receipt returned before the post-start receipt deadline', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.'],
+    ['Timed out waiting for remote host slot response', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.'],
+    ['Remote job deadline exceeded', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.']
+  ])('projects the recorded timeout: %s', (error, label) => {
+    expect(failureLabel({ status: 'failed', error })).toBe(label);
+  });
+
+  it('labels a truncated answer, preserving its partial text and retry', async () => {
+    const openModel = service.open;
+    service.open = async options => ({
+      ...await openModel(options),
+      async *stream() {
+        const outputText = 'Partial code';
+        yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: outputText };
+        yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText,
+          completion: { schema: 'doppler.generation-completion/v1', stopReason: 'max-tokens', promptTokenCount: 10, generatedTokenCount: 3 } };
+      }
+    });
+    const thread = session.createThread({ sharingScope: 'local' });
+    await session.send(thread, 'Write a function');
+    const answer = view.snapshot().messages.at(-1);
+    expect(answer.content).toBe('Partial code');
+    expect(answer.systemText).toBe('Reached the output limit. The answer may be incomplete.');
+    expect(answer.retry).not.toBeNull();
+    expect(session.getState().threads[0].attempts[0].status).toBe('failed');
   });
 
   it('keeps another thread running when the selected thread is cancelled', async () => {

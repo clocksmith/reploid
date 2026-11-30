@@ -4885,7 +4885,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:45a80176b46b7c3ecdfd61191dddc8fb0bc1c7120fe602c75986d0ae1bf6f3f9",
+      "sha256": "sha256:0b486510f7071183d7220741d92c59153c18fe3a4dc933b8a29c16cbca40cf7e",
       "imports": []
     },
     {
@@ -5257,13 +5257,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8336310157ff6c4725043db35ec9f1de3c0df100b34dc603362b266a7a3452b2",
+      "sha256": "sha256:3f353cc2dfa75d5144d30b2e2fbf55104b9cf8b70e0d32a42ac5c37476acd160",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:4114389f197650955b6c08e7ee07376e1d312d77dd36c19041f297a99e2e051a",
+      "sha256": "sha256:47d334b588714be86dff693c09dce9938697f10ac2149239d0b6ead618c84a4f",
       "imports": []
     },
     {
