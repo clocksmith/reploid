@@ -596,7 +596,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await input.evaluate(node => node.setSelectionRange(5, 9));
     const field = await page.locator('[data-composer-field]').boundingBox();
     const text = await input.boundingBox();
-    for (const selector of ['[data-composer-attach]', '[data-open-model]', '[data-composer-send]']) {
+    for (const selector of ['[data-open-model]', '[data-composer-send]']) {
       const rect = await page.locator(selector).boundingBox();
       expect(rect.y).toBeGreaterThanOrEqual(text.y + text.height);
       expect(rect.x).toBeGreaterThanOrEqual(field.x); expect(rect.x + rect.width).toBeLessThanOrEqual(field.x + field.width);
@@ -833,7 +833,7 @@ test('composer narrows beside an open drawer and returns, without losing text', 
   await input.fill('Short'); await expect.poll(async () => (await input.boundingBox()).height).toBe(baseline);
 });
 
-for (const height of [844, 460]) test(`download progress and attachment help preserve the composer bottom edge at ${height}`, async ({ page }, info) => {
+for (const height of [844, 460]) test(`download progress preserves the composer bottom edge without a file picker at ${height}`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height }); await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible(); await installConversation(page, 'light');
   const field = page.locator('[data-composer-field]'), before = await field.boundingBox();
@@ -841,11 +841,7 @@ for (const height of [844, 460]) test(`download progress and attachment help pre
     await page.evaluate(phase => window.setVisualAcquisition({ phase, modelId: 'fixture-model', error: 'Download interrupted', progress: { message: 'Receiving model files', receivedBytes: 50, totalBytes: 100 } }), phase);
     const box = await field.boundingBox(); expect(box.height).toBe(before.height); expect(box.y + box.height).toBe(before.y + before.height);
   }
-  // Choosing files shows what may be attached; the browser's chooser is dismissed here.
-  page.once('filechooser', () => {});
-  await page.locator('[data-composer-attach]').click();
-  await expect(page.locator('[data-attachment-help]')).toBeVisible();
-  const box = await field.boundingBox(); expect(box.height).toBe(before.height); expect(box.y + box.height).toBe(before.y + before.height);
+  await expect(page.locator('[data-composer-attach], [data-composer-files]')).toHaveCount(0);
 });
 
 

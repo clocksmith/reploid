@@ -249,11 +249,11 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. After a reload only published output is shown; a lost attempt is retried as a new attempt, never continued from lost GPU state.
 - **Evidence status:** source integration. Physical acceptance on an older ordered-route package: the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md) pass 13/13 (follow-up, reload, two concurrent requesters, isolated cancellation). Not re-run on the current page's whole-model route in a scored batch.
 
-### CHAT-03 — Ask about an attachment
+### CHAT-03 — Ask about a saved attachment
 
-- **Actor and trigger:** A requester supplies a document with a question.
-- **Starting conditions:** The format and input size are supported; permission includes its text.
-- **Main flow:** 1. Attach and inspect the selected material → 2. Submit a question with scoped consent → 3. Open source references in the answer.
+- **Actor and trigger:** A requester asks about material in an existing draft or thread.
+- **Starting conditions:** The saved attachment fits the supported format and size, and permission includes its text.
+- **Main flow:** 1. Open the saved draft or thread → 2. Submit a question with scoped consent → 3. Open source references in the answer.
 - **Successful outcome:** The answer addresses the question accurately, with factual claims supported by the cited passages, or explicitly identifies insufficient evidence. Authorized passages arrive in order, and usable citations navigate to the supporting source. Citation presence alone is insufficient.
 - **Interruption and recovery:** Keep the attachment and draft after failure; never silently drop input to fit a route.
 - **Variants:** One/multiple attachments; follow-up reuse; changed recipients; long context.

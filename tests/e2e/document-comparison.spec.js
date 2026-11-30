@@ -15,17 +15,21 @@ async function installFixture(page, createThread = true) {
     document.body.replaceChildren(root);
     globalThis.documentSession = createChatSession({ storage: localStorage, service: createChatTestService() });
     documentSession.setCachedModels(CANONICAL_CHAT_MODELS);
-    if (createThread) documentSession.createThread({ sharingScope: 'local' });
+    if (createThread) {
+      documentSession.createThread({ sharingScope: 'local' });
+      await documentSession.saveDraft(documentSession.getState().selectedId, {
+        text: '', files: [{ name: 'notes.txt', text: 'Keep contributions optional.' }]
+      });
+    }
     globalThis.disposeDocumentView = mountPoolday(root, { host: { chat: documentSession, close: async () => {} } });
   }, createThread);
 }
 
-test('ordinary attachments, export and persisted draft without sample controls', async ({ page }) => {
+test('saved attachments, export and persisted draft without sample controls', async ({ page }) => {
   await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   await installFixture(page);
   await expect(page.locator('[data-comparison-sample], [data-composer-compare]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('Explain these notes.');
-  await page.locator('[data-composer-files]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Keep contributions optional.') });
   await expect(page.locator('[data-attachments-preview]')).toContainText('notes.txt');
   await page.locator('[data-composer-send]').click();
   await expect.poll(() => page.evaluate(() => documentSession.getState().activeThread.attempts.map(a => a.status))).toEqual(['completed']);

@@ -14,7 +14,6 @@ export const conversation = {
   send: 'Send',
   sendWhenFound: 'Send when a computer is found',
   stop: 'Stop',
-  attach: 'Attach text files',
   removeFile: (name: string) => `Remove ${name}`,
   search: 'Search',
   exampleQuestion: 'Example question',

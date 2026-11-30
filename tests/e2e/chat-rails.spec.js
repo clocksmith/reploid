@@ -44,16 +44,16 @@ async function installChat(page, theme = null) {
 async function checkComposer(page, button) {
   const field = await page.locator('[data-composer-field]').boundingBox();
   const action = await page.locator(button).boundingBox();
-  const attach = await page.locator('[data-composer-attach]').boundingBox();
+  const model = await page.locator('[data-open-model]').boundingBox();
   expect(Math.abs(action.y + action.height / 2 - field.y - field.height / 2)).toBeLessThanOrEqual(1);
-  for (const control of [action, attach]) {
+  for (const control of [action, model]) {
     expect(control.x).toBeGreaterThanOrEqual(field.x);
     expect(control.x + control.width).toBeLessThanOrEqual(field.x + field.width);
     expect(control.y).toBeGreaterThanOrEqual(field.y);
     expect(control.y + control.height).toBeLessThanOrEqual(field.y + field.height);
     expect(control.height).toBeGreaterThanOrEqual(44);
   }
-  expect(action.x).toBeGreaterThan(attach.x + attach.width);
+  expect(action.x).toBeGreaterThan(model.x);
   await expect(page.locator('[data-composer-area]')).toBeInViewport();
 }
 

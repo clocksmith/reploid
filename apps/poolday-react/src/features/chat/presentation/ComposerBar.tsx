@@ -1,11 +1,9 @@
 import { useId } from 'react';
 import {
-  Button, FilePicker, IconButton, InputGroup, Notice, Progress, Row, SelectorButton, Stack, Text, TextArea, Toolbar, VisuallyHidden,
+  Button, IconButton, InputGroup, Notice, Progress, Row, SelectorButton, Stack, Text, TextArea, Toolbar, VisuallyHidden,
 } from '@reploid/poolday-ui';
 import type { ComposerView, ConversationCommands, NextAction } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
-
-const ACCEPT = '.txt,.md,.json,.js,.ts,.html,.css';
 
 /** The one next useful action beside the status line, as the host decided it. */
 function NextActionButton({ action, composer, commands }: { readonly action: NextAction; readonly composer: ComposerView; readonly commands: ConversationCommands }) {
@@ -29,7 +27,7 @@ function NextActionButton({ action, composer, commands }: { readonly action: Nex
 }
 
 /**
- * The message field with task-specific feedback and its controls below: attach, search,
+ * The message field with task-specific feedback and its controls below: search,
  * "Answer on" (where and with which model, and whether it can answer), "Who can read it", and Send or Stop. Every line of status and every
  * action comes from the host's decisions; the status line keeps at most one next action.
  */
@@ -106,11 +104,6 @@ export function ComposerBar({
           {t.settingsReset}
         </Text>
       )}
-      {composer.attachmentHelp && (
-        <Text variant="small" muted data={{ 'data-attachment-help': true }}>
-          {composer.attachmentHelpText}
-        </Text>
-      )}
       <InputGroup activity="idle" data={{ 'data-composer-field': true, 'data-execution-source': chip.executionSource }}>
         {composer.files.length > 0 && (
           <Row gap="sm" data={{ 'data-attachments-preview': true }}>
@@ -133,19 +126,6 @@ export function ComposerBar({
           data={{ 'data-composer-input': true }}
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>
-          <FilePicker label={t.attach} accept={ACCEPT} multiple onFiles={commands.attach} data={{ 'data-composer-files': true }}>
-            {(open) => (
-              <IconButton
-                label={t.attach}
-                icon="attach"
-                onPress={() => {
-                  commands.showAttachmentHelp();
-                  open();
-                }}
-                data={{ 'data-composer-attach': true }}
-              />
-            )}
-          </FilePicker>
           {composer.search.visible && (
             <IconButton
               label={composer.searchLabel}

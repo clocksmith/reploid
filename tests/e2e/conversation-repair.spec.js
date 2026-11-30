@@ -87,21 +87,17 @@ test('320px layout contains native inputs and allows a first message without cre
   await page.locator('[data-composer-input]').waitFor();
   await installFixture(page);
   await expect(page.locator('[data-composer-send]')).toBeEnabled();
-  const dimensions = await page.evaluate(() => {
-    const attach = document.querySelector('[data-composer-attach]').getBoundingClientRect();
-    const file = document.querySelector('[data-composer-files]').getBoundingClientRect();
-    return { width: innerWidth, scroll: document.documentElement.scrollWidth, attach: attach.toJSON(), file: file.toJSON() };
-  });
+  const dimensions = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
   expect(dimensions.scroll).toBe(dimensions.width);
-  expect(dimensions.file.width).toBeLessThanOrEqual(dimensions.attach.width);
+  await expect(page.locator('[data-composer-attach], [data-composer-files]')).toHaveCount(0);
   await expect(page.locator('[data-chat-workspace]')).not.toContainText('Distributed Intelligence');
   await expect(page.locator('[data-chat-workspace]')).not.toContainText('Mesh Active');
 });
 
 test('browser host preserves files and followups across reload with injected execution', async ({ page }) => {
-  const install = async () => {
+  const install = async (seedAttachment = false) => {
     await page.locator('[data-chat-workspace]').waitFor();
-    await page.evaluate(async () => {
+    await page.evaluate(async seed => {
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { mountPoolday } = await import('/ui/react/app.js');
     const service = { async open({ options, source }) {
@@ -120,11 +116,11 @@ test('browser host preserves files and followups across reload with injected exe
     const root = document.createElement('div'); document.body.replaceChildren(root);
     // The model is stored here, so the answer runs on this device through the injected service.
     session.setCachedModels([CANONICAL_CHAT_MODELS[0]]);
+    if (seed) await session.saveDraft(session.getState().selectedId, { text: '', files: [{ name: 'notes.txt', text: 'Attached evidence' }] });
     mountPoolday(root, { host: { chat: session, close: async () => {} } });
-    });
+    }, seedAttachment);
   };
-  await page.goto('/'); await install();
-  await page.locator('[data-composer-files]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Attached evidence') });
+  await page.goto('/'); await install(true);
   await expect(page.locator('[data-attachments-preview]')).toContainText('notes.txt');
   const question = 'Read the attachment.\nInclude exclusions.\n\nCheck the date.';
   await page.locator('[data-composer-input]').fill(question);

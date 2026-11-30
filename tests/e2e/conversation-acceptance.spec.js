@@ -11,11 +11,11 @@ const fixtureRelease = JSON.stringify({ approvals: [{ modelId: LOCAL_DOPPLER_MOD
 
 // Five scripted phone tasks, not human observations or inference qualification.
 // Production session, storage, permissions and UI; injected discovery/execution.
-async function mount(page, { available = true } = {}) {
+async function mount(page, { available = true, attachment = null } = {}) {
   await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: fixtureRelease }));
   await page.goto('/');
   await page.locator('[data-chat-workspace]').waitFor();
-  await page.evaluate(async ({ available, partition }) => {
+  await page.evaluate(async ({ available, partition, attachment }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { createWorkSwarm } = await import('/host/work-swarm.js');
@@ -59,6 +59,7 @@ async function mount(page, { available = true } = {}) {
     // Script discovery and execution. The real swarm owns this browser's contribution preferences.
     const swarm = createWorkSwarm({ storage: localStorage });
     const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {} }, storage: localStorage });
+    if (attachment) await session.saveDraft(session.getState().selectedId, { text: '', files: [attachment] });
     // The React product over this session, in place of the page's own.
     const root = document.createElement('div'); document.body.replaceChildren(root);
     // Pin the scripted partition route and its two recipients for these journeys.
@@ -68,7 +69,7 @@ async function mount(page, { available = true } = {}) {
     mountPoolday(root, { host: { chat: session, async close() { await session.close(); await swarm.close(); } },
       viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
     window.journey = { session, jobs, arrive };
-  }, { available, partition: fixturePartition });
+  }, { available, partition: fixturePartition, attachment });
 }
 // Stop is the composer's, or the answer's own while that answer is in view.
 const stop = page => page.locator('[data-composer-stop]:visible, [data-answer-stop]:visible').first();
@@ -122,9 +123,10 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await expect(contribution).not.toBeChecked();
 });
 
-test('scripted attachment: disclosed text, usable citation and copying', async ({ page }) => {
-  await mount(page);
-  await page.locator('[data-composer-files]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Delivery may happen Friday.') });
+test('saved draft attachment: disclosed text, usable citation and copying', async ({ page }) => {
+  await mount(page, { attachment: { name: 'notes.txt', text: 'Delivery may happen Friday.' } });
+  await expect(page.locator('[data-composer-attach], [data-composer-files]')).toHaveCount(0);
+  await expect(page.locator('[data-attachments-preview]')).toContainText('notes.txt');
   await send(page, 'What commitment is stated?');
   expect(await page.evaluate(() => JSON.stringify(window.journey.session.getState().activeThread.attempts.at(-1).request.messages))).toContain('Delivery may happen Friday.');
   await approve(page); await emit(page, 'Friday is possible, not promised. [D1:P1]');
