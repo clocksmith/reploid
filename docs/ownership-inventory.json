@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 359,
     "self": 457,
-    "shared": 2598
+    "shared": 2600
   },
   "pendingMoves": 0,
   "violations": [],
@@ -1699,6 +1699,12 @@
       "basis": "Reached from native hosts and browser entries."
     },
     {
+      "served": "config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
+      "source": "shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
+    },
+    {
       "served": "config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "source": "shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "owner": "shared",
@@ -1713,6 +1719,12 @@
     {
       "served": "config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
       "source": "shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
+    },
+    {
+      "served": "config/model-pieces/inkling-2-mini-pieces.json",
+      "source": "shared/config/model-pieces/inkling-2-mini-pieces.json",
       "owner": "shared",
       "basis": "Reached from native hosts and browser entries."
     },
