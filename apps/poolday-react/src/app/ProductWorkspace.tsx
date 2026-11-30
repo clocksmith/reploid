@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Drawer, Page, Row, Sheet, Workspace } from '@reploid/poolday-ui';
+import { Button, Drawer, Notice, Page, Row, Sheet, Workspace } from '@reploid/poolday-ui';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { ConversationProvider } from '../features/chat/presentation/ConversationProvider';
+import { DownloadDialog } from '../features/chat/presentation/ChatDialogs';
 import { ChatWorkspace } from '../features/chat/presentation/ChatWorkspace';
 import { useConversation } from '../features/chat/presentation/conversationContext';
 import { ThreadsPanel } from '../features/chat/presentation/ThreadsPanel';
@@ -77,6 +78,16 @@ type WorkspaceBodyProps = {
   readonly settings: SettingsServices;
 };
 
+/**
+ * An action started on `target` (choosing a model to share on Computers) reports its failure there. An error that was
+ * already showing in Chat when the page opened is not repeated.
+ */
+function useErrorRaisedOn(target: string, page: string, error: string) {
+  const entry = useRef({ page, error });
+  if (entry.current.page !== page) entry.current = { page, error };
+  return page === target && error && error !== entry.current.error ? error : null;
+}
+
 function WorkspaceBody({ product, services, computers, details, settings }: WorkspaceBodyProps) {
   const [location, setLocation] = useState<WorkspaceLocation>(() => restore(readLocation(), isWide()));
   const [computersFilter, setComputersFilter] = useState<ComputersFilter | null>(null);
@@ -127,6 +138,7 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
   );
 
   const page = primaryOf(location.view);
+  const sharingError = useErrorRaisedOn('computers', page, conversation.composer.error);
   const inChat = page === 'chat';
   const threads = (inChat || isPhone) && threadsOpen(location);
   const detailsOpen = inChat && location.view === 'conversation';
@@ -231,6 +243,9 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
       )}
       {page === 'computers' && (
         <Page title={t.computers} data={{ 'data-inspector-pane': 'participants', 'data-network-workspace': true }}>
+          <Notice tone="error" data={{ 'data-start-sharing-error': true }}>
+            {sharingError}
+          </Notice>
           <ComputersPanel
             services={computers}
             filter={computersFilter}
@@ -238,6 +253,8 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
             onClearFilter={() => setComputersFilter(null)}
             onStartSharing={port.startSharing}
           />
+          {/* Choosing a model here opens its review here. Chat mounts its own while it is the page. */}
+          <DownloadDialog download={conversation.download} commands={port} />
         </Page>
       )}
       {page === 'settings' && (

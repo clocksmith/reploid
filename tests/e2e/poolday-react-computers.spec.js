@@ -281,3 +281,40 @@ test('a browser that cannot run models says so on the Answer requests switch at 
   await expect(device.locator('[data-production-model="small"]')).toContainText('Unavailable in this browser');
   expect(await fits(page)).toBe(true);
 });
+
+// Computers is its own page, so the review a model choice opens must show there, not later on Chat.
+for (const width of [320, 390, 1280]) {
+  test(`choosing a model to share at ${width}px opens its review on the Computers page`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await react(page); await offline(page, baseURL);
+    await page.goto(privateRoom('react-contribute-review'));
+    await expect(page.locator('[data-react-shell] [data-chat-workspace]')).toBeVisible({ timeout: 30000 });
+    await (await workspaceControl(page, 'computers')).click();
+    const panel = pane(page);
+    await panel.locator('[data-production-device] > summary').click();
+    const row = panel.locator('[data-production-model]').first();
+    const name = (await row.innerText()).split('\n')[0].trim();
+    expect(name).not.toBe('');
+    await row.focus();
+    await page.keyboard.press('Enter');
+    // The review states the model, what confirming starts and the sharing choices, before anything is stored.
+    const confirm = page.locator('[data-download-confirm]');
+    await expect(confirm).toBeVisible();
+    await expect(panel).toBeVisible();
+    await expect(page.locator('[data-download-title]')).toHaveText(name);
+    await expect(page.locator('[data-download-explanation]')).toHaveText('Download a model to answer public requests while this page is open. Pause anytime.');
+    await expect(page.locator('[data-download-compute] input')).toBeChecked();
+    await expect(confirm).toHaveText('Download & share');
+    expect(await page.evaluate(() => {
+      const dialog = document.querySelector('[data-download-confirm]').closest('dialog');
+      return document.documentElement.scrollWidth <= innerWidth + 1
+        && [...dialog.querySelectorAll('button, input')].every(node => { const box = node.getBoundingClientRect(); return !box.width || (box.left >= -1 && box.right <= innerWidth + 1); });
+    })).toBe(true);
+    // Escape cancels: nothing was downloaded or switched, and focus returns to the model that was chosen.
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+    await expect(row).toBeFocused();
+    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
+    await expect(panel.locator('[data-device-downloaded]')).toHaveText('No model is downloaded here.');
+  });
+}
