@@ -3203,7 +3203,7 @@
     {
       "path": "self/host/decisions/download-dialog.js",
       "owner": "self",
-      "sha256": "sha256:1a1a4bc87331c979aed4e0d58149ad2d23015df32d03cf9b5479d59231a21ee6",
+      "sha256": "sha256:ac4e760c7251d478cf2593963a2f616c97da31b980c4ef36829dccc527ece5bc",
       "imports": [
         "../../ui/components/model-select.js",
         "../../ui/pool-home/choice-availability.js",
@@ -3260,7 +3260,7 @@
     {
       "path": "self/host/decisions/model-choices.js",
       "owner": "self",
-      "sha256": "sha256:ad5a0d84f865b64842a0b4558066a16157582f3dc04f0d77cc82b4b1e1dd12d9",
+      "sha256": "sha256:724106ed7eb985ef5c54c32b7b11b5995b0a183f19ac990984f28506e8660b2d",
       "imports": [
         "../../ui/components/model-select.js",
         "./model-state.js"
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8e57d4d2af1ca079fdb141c66f8b2a6468a778ff3e1d9b393b6d3679b35ac470",
+      "sha256": "sha256:a5106fc22f2208cc701711f7fb0d631db6b81128c4c77c5a733d6464fd7f1eef",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:e7fc16bc32f67ef087f014df44ac5480662f0b89b1880a860896fdf3c41e77f2",
+      "sha256": "sha256:9cb858c9b14469e71982196d024beb71869f432cd9c18ddcc579ef6eb725d756",
       "imports": []
     },
     {
