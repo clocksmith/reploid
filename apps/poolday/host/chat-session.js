@@ -245,6 +245,12 @@ export function createChatSession({
     }
   });
   async function runConversationRequest(request, controls) {
+    if (controls.expectedPlacement) {
+      const local = request.privacy?.placement === 'local-only'
+        || execution.remoteDisclosure(request.model, request.permissions?.sharingScope, request.permissions?.executionLocation) === null;
+      assert((controls.expectedPlacement === 'local-webgpu') === local,
+        'Execution placement changed. Retry starts a new authorized attempt.');
+    }
     const context = { request, controls, raw: null, failure: null };
     const plan = await inference.prepare({
       model: { id: request.model.id, identity: request.model.identity, adapterIdentities: (request.model.adapters || []).map(adapter => adapter.identity) },
@@ -806,7 +812,7 @@ export function createChatSession({
         workspace.cancel(tid);
       }
     },
-    retry(threadId, attemptId, { search = null, askBeforeRemote = false } = {}) {
+    retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false } = {}) {
       assertOpen();
       const thread = workspace.view().threads.find(item => item.id === threadId);
       const attempt = thread?.attempts.find(item => item.id === attemptId);
@@ -815,9 +821,15 @@ export function createChatSession({
         && attempt.request.permissions?.sharingScope === thread.permissions.sharingScope,
       'Conversation privacy or computer changed. Send a new message.');
       allowConfiguredRemote(threadId, askBeforeRemote === true && !attempt?.request.retrieval);
-      return workspace.retry(threadId, attemptId, search ? { retrievalQuery: search.query ?? null,
-        searchPermission: searchGrant(threadId, search.query ?? attempt?.request?.retrieval?.query ?? '',
-        search, attempt?.request?.retrieval?.route ?? SEARCH_ROUTE) } : undefined);
+      const options = {};
+      if (freshSearch) options.freshSearch = true;
+      if (search) {
+        const retryRoute = search.route ?? attempt?.request?.retrieval?.route ?? SEARCH_ROUTE;
+        options.retrievalQuery = search.query ?? null;
+        if (search.route !== undefined) options.retrievalRoute = search.route;
+        options.searchPermission = searchGrant(threadId, search.query ?? attempt?.request?.retrieval?.query ?? '', search, retryRoute);
+      }
+      return workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined);
     },
     approve(threadId, attemptId, previewId, accepted, options) {
       assertOpen();

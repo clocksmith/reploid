@@ -101,8 +101,25 @@ export function createTranscript({ onProject = null } = {}) {
       if (!thread) return [];
       const attempts = new Map(thread.attempts.map(attempt => [attempt.id, attempt]));
       const retried = new Set(thread.attempts.map(attempt => attempt.retryOf).filter(Boolean));
-      const collapsed = new Set(thread.messages.filter(message => message.role === 'assistant' && !message.content
-        && retried.has(message.attemptId) && FAILED.has(attempts.get(message.attemptId)?.status)).map(message => message.attemptId));
+      // A completed synthesis recovery replaces its failed/interrupted partial predecessor(s) in the visible
+      // transcript so the person sees one completed answer with citations, while history retains every attempt.
+      const recovered = new Set();
+      for (const attempt of thread.attempts) {
+        if (attempt.status !== 'completed' || attempt.recovery?.kind !== 'synthesis-from-sources') continue;
+        let ancestor = attempt.retryOf;
+        const seen = new Set([attempt.id]);
+        while (ancestor && !seen.has(ancestor)) {
+          seen.add(ancestor);
+          const prior = attempts.get(ancestor);
+          if (!prior || !['failed', 'interrupted'].includes(prior.status)) break;
+          recovered.add(ancestor);
+          ancestor = prior.retryOf;
+        }
+      }
+      const collapsed = new Set(thread.messages.filter(message => message.role === 'assistant'
+        && (recovered.has(message.attemptId)
+          || !message.content && retried.has(message.attemptId) && FAILED.has(attempts.get(message.attemptId)?.status)))
+        .map(message => message.attemptId));
       const lastAttemptId = thread.attempts.at(-1)?.id;
       const next = new Map(), rows = [];
       // A supplied document's passages stay linkable from the answers that follow the question that supplied it.

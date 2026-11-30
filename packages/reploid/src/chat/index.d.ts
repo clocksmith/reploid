@@ -124,6 +124,8 @@ export interface ChatAttempt {
   execution: Record<string, unknown> | null;
   request: ChatRequest;
   systemContext?: ChatSystemContext | null;
+  /** Present when this attempt recovered synthesis from an earlier attempt's validated retrieval record without searching again. */
+  recovery?: { schema: 'reploid.search-synthesis-recovery/v1'; kind: 'synthesis-from-sources'; sourceAttemptId: string; sourceContextDigest: string };
   /** Present when the request opted into retrieval: query, sources with provenance, failure and citation verification.
    * The sources were disclosed with the request's messages under `authorization`. */
   retrieval?: RetrievalRecord;
@@ -158,6 +160,8 @@ export interface ChatControls {
   onState(envelope: ChatEnvelope & { status: string; execution?: Record<string, unknown> }): void;
   requestApproval(preview: ChatApproval): Promise<boolean>;
   authorizationExpiresAt?(): number | null;
+  /** Set during synthesis recovery to pin placement before preparing or dispatching a new synthesis turn. */
+  expectedPlacement?: string;
 }
 /** Live host authorization for this Send/Retry only. Never persisted or reused. */
 export interface ChatSendOptions {
@@ -219,8 +223,10 @@ export interface ChatWorkspace {
   closeThread(threadId: string): void;
   reopenThread(threadId: string): void;
   send(threadId: string, content: string, options?: ChatSendOptions): ChatAttemptCompletion;
-  /** Retrieves again under the same limits. A changed query and every search-answer retry require a fresh searchPermission. */
-  retry(threadId: string, attemptId: string, options?: Pick<ChatSendOptions, 'authorizeDisclosure' | 'searchPermission'> & { retrievalQuery?: string | null }): ChatAttemptCompletion;
+  /** Retrieves again under the same limits, or recovers synthesis on the original validated source record when an
+   * interrupted/failed attempt already completed search and emitted a visible partial answer on a verified recipient.
+   * A changed query, changed route, `freshSearch: true`, and every search-answer retry require a fresh searchPermission. */
+  retry(threadId: string, attemptId: string, options?: Pick<ChatSendOptions, 'authorizeDisclosure' | 'searchPermission'> & { retrievalQuery?: string | null; retrievalRoute?: string | null; freshSearch?: boolean }): ChatAttemptCompletion;
   /** Decline cancels this attempt. With remotePermissions, a one-time approval must cover this exact verified preview. */
   approve(threadId: string, attemptId: string, previewId: string, accepted: boolean, options?: { remember?: boolean; once?: RemotePermission }): void;
   /** Continues waiting attempts a stored permission now covers; returns how many. */

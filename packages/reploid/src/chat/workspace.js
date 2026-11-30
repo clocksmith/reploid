@@ -12,6 +12,7 @@ import { createRetrieval } from '../retrieval/retrieval.js';
 import { endUnsearchedRecord, interruptRetrievalRecord, withSourceContext } from '../retrieval/sources.js';
 import { answerWithSearch, pendingToolCall } from './search-answer.js';
 import { withVerification } from '../retrieval/costs.js';
+import { prepareSynthesisRecovery, sameSynthesisScope, SYNTHESIS_RECOVERY_SCHEMA } from './synthesis-recovery.js';
 import { answerProvenance, classifyExecutionSupply, executionRefusal } from './supply-provenance.js';
 import failureMessages from '../transport/partition-errors.json' with { type: 'json' };
 
@@ -354,7 +355,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     }
     return thread;
   };
-  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = []) => {
+  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = [], synthesisRecovery = null) => {
     current();
     request = copy({ ...request, privacy: requestExecutionPolicy(request) });
     assertAvailableExecutionPolicy(request.privacy);
@@ -370,6 +371,24 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
     const transport = request.retrieval && !published ? toolTransport(request) : null;
+    const synthesisTarget = synthesisRecovery?.target ?? null;
+    let retrievalFields = {};
+    if (synthesisRecovery) {
+      retrievalFields = {
+        recovery: { schema: SYNTHESIS_RECOVERY_SCHEMA, kind: 'synthesis-from-sources',
+          sourceAttemptId: synthesisRecovery.sourceAttemptId, sourceContextDigest: synthesisRecovery.sourceContextDigest },
+        retrieval: copy(synthesisRecovery.retrieval),
+        toolCall: { ...pendingToolCall(request.retrieval.query, transport), origin: synthesisRecovery.origin, status: 'completed' }
+      };
+    } else if (request.retrieval) {
+      // The search is one web_search call: named by the model where the route carries a tool turn, else the person's request itself.
+      // Until the model has been asked ('call'), nothing is searching; the search reports its own stages after that.
+      retrievalFields = {
+        retrieval: { ...retriever.pending(request.retrieval, now()),
+          ...(transport ? { progress: { stage: 'call', completed: 0, total: null, available: 0 } } : {}) },
+        toolCall: pendingToolCall(request.retrieval.query, transport)
+      };
+    }
     // publicationMode 'canonical' is the persisted marker for requester-published output, from either
     // canonical two-stage or ordinary ordered records; it does not mean canonical decoding. Saved
     // histories already hold this value, so it is kept rather than renamed.
@@ -377,12 +396,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       status: 'queued', createdAt: now(), finishedAt: null, error: null, approval: null,
       execution: null, authorization: null, ...(transactional ? { publicationMode: published ? 'canonical' : 'whole-model' } : {}), request: copy(request),
       systemContext: copy(retryOf ? thread.attempts.find(item => item.id === retryOf)?.systemContext ?? null : thread.systemContext),
-      // Each attempt retrieves afresh; a retry never reuses another attempt's sources or search permission.
-      // The search is one web_search call: named by the model where the route carries a tool turn, else the person's request itself.
-      // Until the model has been asked ('call'), nothing is searching; the search reports its own stages after that.
-      ...(request.retrieval ? { retrieval: { ...retriever.pending(request.retrieval, now()),
-        ...(transport ? { progress: { stage: 'call', completed: 0, total: null, available: 0 } } : {}) },
-        toolCall: pendingToolCall(request.retrieval.query, transport) } : {}),
+      ...retrievalFields,
       ...(searchPermission ? { searchPermission: copy(searchPermission) } : {}) };
     const response = { id: attempt.responseId, attemptId: attempt.id, role: 'assistant', content: '', status: 'queued' };
     thread.attempts.push(attempt); thread.messages.push(response);
@@ -446,6 +460,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           meshId, participantId, ...(retryOf ? { retryOf } : {}) }), {
           signal: controller.signal,
           authorizationExpiresAt: () => live() ? attempt.authorization?.expiresAt ?? null : null,
+          ...(synthesisTarget ? { expectedPlacement: synthesisTarget.placement } : {}),
           ...(published ? { publication, publisherEpoch: store.writerEpoch,
             async onPublished(record) {
               controller.signal.throwIfAborted();
@@ -499,11 +514,19 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             }
             const refusal = refusalOf(attempt.execution);
             if (refusal) { run.refused = true; controller.abort(new Error(refusal)); return; }
+            if (synthesisTarget && attempt.execution?.placement && attempt.execution.placement !== synthesisTarget.placement) {
+              run.refused = true;
+              controller.abort(new Error('Execution placement changed. Retry starts a new authorized attempt.'));
+              return;
+            }
             notify();
           },
           async requestApproval(preview) {
             preview = copy(preview);
             controller.signal.throwIfAborted();
+            if (synthesisTarget?.kind === 'local') {
+              throw new Error('Execution recipients changed. Retry starts a new authorized attempt.');
+            }
             assert(matches(preview) && typeof preview.id === 'string' && preview.id
               && typeof preview.peerId === 'string' && preview.peerId && Number.isFinite(preview.expiresAt)
               && preview.expiresAt > now(), 'Invalid conversation disclosure');
@@ -535,11 +558,19 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             assert(sendingNetwork === networkId(), 'Network changed after Send. Review the destination again.');
             assert(sameExecutionBinding(binding, preview.privacyBinding), 'Execution binding changed before approval');
             controller.signal.throwIfAborted();
+            if (scope) { scope.policyId = binding.policyId; scope.routeId = binding.routeId; }
+            // Synthesis recovery discloses original passages only to the exact verified recipient binding of the interrupted attempt.
+            if (synthesisTarget?.kind === 'remote') {
+              assert(sendingNetwork === synthesisTarget.networkId, 'The network changed after search was allowed.');
+              assert(binding.policyId === synthesisTarget.policyId && binding.routeId === synthesisTarget.routeId
+                && sameSynthesisScope(scope, synthesisTarget.scope)
+                && canonicalPartitionJson(approvedRecipients(preview)) === canonicalPartitionJson(synthesisTarget.recipients),
+              attempt.searchPermission ? SEARCH_RECIPIENTS_CHANGED : 'Execution recipients changed. Retry starts a new authorized attempt.');
+            }
             assert(!later || attempt.privacyBinding, 'Execution recipients changed. Retry starts a new authorized attempt.');
             assert(!attempt.privacyBinding || attempt.privacyBinding.policyId === binding.policyId
               && attempt.privacyBinding.routeId === binding.routeId, 'Execution recipients changed. Retry starts a new authorized attempt.');
             attempt.privacyBinding = copy(binding);
-            if (scope) { scope.policyId = binding.policyId; scope.routeId = binding.routeId; }
             const grant = !remotePermissions && matchingThreadGrant(thread.grants, scope);
             if (published) assert(publishedDisclosures.has(scope?.disclosure), 'Canonical disclosure requires exact verified partition recipients');
             // Retrieved passages go only to verified recipients the per-answer search permission listed.
@@ -624,6 +655,15 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           }
         });
         controller.signal.throwIfAborted();
+        if (synthesisTarget) {
+          if (synthesisTarget.kind === 'remote') {
+            assert(attempt.authorization && attempt.privacyBinding,
+              attempt.searchPermission ? SEARCH_RECIPIENTS_CHANGED : 'Execution recipients changed. Retry starts a new authorized attempt.');
+          }
+          const actualPlacement = result.execution?.placement ?? attempt.execution?.placement ?? null;
+          assert(actualPlacement === synthesisTarget.placement,
+            'Execution placement changed. Retry starts a new authorized attempt.');
+        }
         assert(!later || !attempt.privacyBinding || renewed, 'Execution recipients changed. Retry starts a new authorized attempt.');
         assert(matches(result), 'Response identity mismatch');
         assertModel(result);
@@ -635,6 +675,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         const route = routeFor(request.retrieval);
         const { retrieval: _optIn, ...input } = dispatched;
         return answerWithSearch({ attempt, input, transport, signal: controller.signal, dispatch, refusalOf, provider: route.provider, now,
+          reuseSources: !!synthesisRecovery, sourceCallId: synthesisRecovery?.sourceCallId ?? null,
           sourced: record => retriever.dispatch(dispatched, record), save: () => persist([thread]),
           // Consent covers one search service on one network, once; then this host decides the call itself.
           async authorize(query, origin) {
@@ -863,21 +904,40 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const message = { id: null, role: 'user', content: text(content), status: 'completed' };
       return copy(composeSendMessages({ ...thread, messages: [...thread.messages, message] }, message, searched).messages);
     },
-    /** A search-answer retry searches and discloses again, so it needs a fresh `searchPermission`. */
-    retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null } = {}) {
+    /** A search-answer retry searches and discloses again, so it needs a fresh `searchPermission`.
+     * When a failed or interrupted search attempt already completed retrieval and emitted a visible partial answer
+     * from a verified recipient, retrying with the same query and route starts a new synthesis on the original
+     * digest-checked source record pinned to that verified recipient unless `freshSearch` is true. */
+    retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1);
       assert(!thread.closed && attempt?.id === attemptId && ['cancelled', 'failed', 'interrupted'].includes(attempt.status), 'Only the latest interrupted or unsuccessful response can be retried');
-      const route = attempt.request.retrieval ? routeFor(attempt.request.retrieval) : null;
-      if (route && !searchPermission) assert(route.provider.id === attempt.retrieval?.provider.id
-        && route.provider.version === attempt.retrieval?.provider.version, 'Search destination changed. Start a new search.');
+      const previousRouteName = attempt.request.retrieval?.route ?? 'default';
+      const nextRouteName = retrievalRoute ?? previousRouteName;
+      const routeChanged = !!attempt.request.retrieval && nextRouteName !== previousRouteName;
+      if (retrievalRoute !== null) assert(!!attempt.request.retrieval, 'Only a search-backed response can change search routes');
       const request = copy(attempt.request);
       validateExecutionPolicy(request.privacy); // Old attempts are readable, never executable.
-      if (retrievalQuery !== null) {
-        assert(route && searchPermission, 'Changing a retry query requires fresh search permission');
-        request.retrieval = { ...request.retrieval, ...route.retriever.request({ query: retrievalQuery, limits: request.retrieval.limits }, retrievalQuery) };
+      if (routeChanged) {
+        if (nextRouteName === 'default') delete request.retrieval.route;
+        else request.retrieval.route = nextRouteName;
       }
+      const route = request.retrieval ? routeFor(request.retrieval) : null;
+      if (route && !searchPermission) assert(!routeChanged && route.provider.id === attempt.retrieval?.provider.id
+        && route.provider.version === attempt.retrieval?.provider.version, 'Search destination changed. Start a new search.');
+      let queryChanged = false;
+      if (retrievalQuery !== null) {
+        assert(route, 'Only a search-backed response can change search queries');
+        const normalized = route.retriever.request({ query: retrievalQuery, limits: request.retrieval.limits }, retrievalQuery);
+        queryChanged = normalized.query !== attempt.retrieval?.query;
+        if (queryChanged || !searchPermission) assert(route && searchPermission, 'Changing a retry query requires fresh search permission');
+        request.retrieval = { ...request.retrieval, ...normalized };
+      }
+      if (routeChanged && route?.permission) assert(searchPermission, 'Changing a retry route requires fresh search permission');
       const permission = searchGrant(thread, route, request.retrieval, searchPermission);
-      return start(thread, request, attempt.userMessageId, attempt.id, true, authorizeDisclosure, permission);
+      const synthesisRecovery = !freshSearch && !queryChanged && !routeChanged && route
+        ? prepareSynthesisRecovery({ messages: thread.messages, attempt, provider: route.provider, permission, currentNetwork: networkId(), refusalOf })
+        : null;
+      return start(thread, request, attempt.userMessageId, attempt.id, true, authorizeDisclosure, permission, [], synthesisRecovery);
     },
     approve(threadId, attemptId, previewId, accepted, { remember = false, once = null } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1), run = runs.get(threadId);
