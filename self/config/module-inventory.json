@@ -3151,13 +3151,13 @@
     {
       "path": "self/host/decisions/context-budget.js",
       "owner": "self",
-      "sha256": "sha256:9cfc1ba6670dcef36e5d52e330fbe83797bf86b10f6c3068830f7e4871cc3cda",
+      "sha256": "sha256:4808caa1f513cd332e15fcad5ee8e775ab96dfacc7c911b2981ef43ccbe71a50",
       "imports": []
     },
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:ed751213c9616755f4bf4b1ca100f984b8aadb67a0f54922083175cd19d22895",
+      "sha256": "sha256:80fefbce964dd019ecef7dd44b0fda813a713948227bf2c70f8fa8e7be51a021",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:c9937b6b4af8c9803c840d2cfcfb9ab6384b33226a0c830e300741e2df78028c",
+      "sha256": "sha256:8e57d4d2af1ca079fdb141c66f8b2a6468a778ff3e1d9b393b6d3679b35ac470",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:572692fa9a21c8ea8d790bf47aaa7757913644c956dbe3b82827e39f8995bc69",
+      "sha256": "sha256:e7fc16bc32f67ef087f014df44ac5480662f0b89b1880a860896fdf3c41e77f2",
       "imports": []
     },
     {
