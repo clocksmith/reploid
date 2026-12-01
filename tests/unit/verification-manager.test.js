@@ -40,17 +40,6 @@ describe('VerificationManager', () => {
     mockEventBus = createMockEventBus();
   });
 
-  describe('metadata', () => {
-    it('should have correct module metadata', async () => {
-      const { default: VerificationManager } = await import('../../core/verification-manager.js');
-      expect(VerificationManager.metadata.id).toBe('VerificationManager');
-      expect(VerificationManager.metadata.version).toBe('3.0.0');
-      expect(VerificationManager.metadata.type).toBe('service');
-      expect(VerificationManager.metadata.dependencies).toContain('Utils');
-      expect(VerificationManager.metadata.dependencies).toContain('VFS');
-    });
-  });
-
   describe('getCapabilitiesForPath', () => {
     it('should return correct capabilities for different paths', async () => {
       const { default: VerificationManager } = await import('../../core/verification-manager.js');

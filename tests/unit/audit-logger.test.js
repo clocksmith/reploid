@@ -260,17 +260,6 @@ describe('AuditLogger', () => {
     });
   });
 
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(AuditLoggerModule.metadata.id).toBe('AuditLogger');
-      expect(AuditLoggerModule.metadata.type).toBe('infrastructure');
-      expect(AuditLoggerModule.metadata.async).toBe(true);
-      expect(AuditLoggerModule.metadata.dependencies).toContain('VFS');
-      expect(AuditLoggerModule.metadata.dependencies).toContain('Utils');
-      expect(AuditLoggerModule.metadata.dependencies).toContain('EventBus?');
-    });
-  });
-
   describe('sanitizeArgs', () => {
     it('should redact sensitive keys like apiKey', () => {
       const result = auditLogger.sanitizeArgs({

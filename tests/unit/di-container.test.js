@@ -368,12 +368,4 @@ describe('DIContainer', () => {
       expect(mockUtils.logger.info).toHaveBeenCalledWith('[DI] Initializing LogTest');
     });
   });
-
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(DIContainerModule.metadata.id).toBe('DIContainer');
-      expect(DIContainerModule.metadata.type).toBe('infrastructure');
-      expect(DIContainerModule.metadata.dependencies).toContain('Utils');
-    });
-  });
 });

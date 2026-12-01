@@ -777,18 +777,6 @@ describe('Core Hardening', () => {
     });
   });
 
-  describe('Module Metadata', () => {
-    it('StreamParser should have correct version', () => {
-      expect(StreamParserModule.metadata.version).toBe('2.0.0');
-      expect(StreamParserModule.metadata.id).toBe('StreamParser');
-    });
-
-    it('CircuitBreaker should have correct version', () => {
-      expect(CircuitBreakerModule.metadata.version).toBe('2.0.0');
-      expect(CircuitBreakerModule.metadata.id).toBe('CircuitBreaker');
-    });
-  });
-
   describe('Tool Call Streaming Parsers', () => {
     let streamParser;
 

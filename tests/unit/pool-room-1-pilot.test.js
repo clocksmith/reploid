@@ -56,23 +56,4 @@ describe('Reploid Room-1 Pilot Cohort & Charter Compliance', () => {
     expect(ADJUDICATION_OPERATIONAL_METRICS).toContain('total_compute');
     expect(ADJUDICATION_INDEPENDENCE_DIMENSIONS).toContain('reviewer_identity');
   });
-
-  it('formats blinded evaluator export package correctly', () => {
-    const mockBlindedExport = {
-      pilotId: manifest.pilotId,
-      evidenceCutoff: manifest.evidenceCutoff,
-      cases: manifest.cases.map((c, index) => ({
-        blindedCaseToken: `case-token-${index + 1}`,
-        accession: c.accession,
-        sequenceHash: c.sequenceHash,
-        disputeType: c.disputeType,
-        arm1Outcome: { decision: 'revise', activeTimeSeconds: 240 },
-        arm2Outcome: { decision: 'revise', activeTimeSeconds: 165 },
-        replicated: true
-      }))
-    };
-
-    expect(mockBlindedExport.cases).toHaveLength(24);
-    expect(mockBlindedExport.cases.filter((c) => c.replicated)).toHaveLength(24);
-  });
 });

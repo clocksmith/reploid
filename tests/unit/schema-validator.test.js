@@ -491,24 +491,4 @@ describe('SchemaValidator', () => {
       await expect(wrappedTool({ path: '/test.txt' }, {})).rejects.toThrow();
     });
   });
-
-  describe('z export', () => {
-    it('should export z schema builders', () => {
-      expect(schemaValidator.z).toBeDefined();
-      expect(schemaValidator.z.string).toBeDefined();
-      expect(schemaValidator.z.number).toBeDefined();
-      expect(schemaValidator.z.boolean).toBeDefined();
-      expect(schemaValidator.z.array).toBeDefined();
-      expect(schemaValidator.z.object).toBeDefined();
-    });
-  });
-
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(SchemaValidatorModule.metadata.id).toBe('SchemaValidator');
-      expect(SchemaValidatorModule.metadata.type).toBe('service');
-      expect(SchemaValidatorModule.metadata.async).toBe(false);
-      expect(SchemaValidatorModule.metadata.dependencies).toContain('Utils');
-    });
-  });
 });

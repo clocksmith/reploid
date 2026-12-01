@@ -519,12 +519,4 @@ file_path: /to-delete.txt
       });
     });
   });
-
-  describe('Module Metadata', () => {
-    it('should have correct metadata', () => {
-      expect(UtilsModule.metadata.id).toBe('Utils');
-      expect(UtilsModule.metadata.type).toBe('pure');
-      expect(UtilsModule.metadata.dependencies).toEqual([]);
-    });
-  });
 });

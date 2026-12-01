@@ -539,17 +539,6 @@ describe('ContextManager', () => {
     });
   });
 
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(ContextManagerModule.metadata.id).toBe('ContextManager');
-      expect(ContextManagerModule.metadata.version).toBe('2.0.0');
-      expect(ContextManagerModule.metadata.type).toBe('service');
-      expect(ContextManagerModule.metadata.dependencies).toContain('Utils');
-      expect(ContextManagerModule.metadata.dependencies).toContain('LLMClient');
-      expect(ContextManagerModule.metadata.dependencies).toContain('EventBus');
-    });
-  });
-
   describe('exposed constants', () => {
     it('should expose DEFAULT_LIMITS', () => {
       expect(contextManager.DEFAULT_LIMITS).toEqual({

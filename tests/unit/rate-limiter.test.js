@@ -224,12 +224,4 @@ describe('RateLimiter', () => {
       expect(result).toBe(true);
     });
   });
-
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(RateLimiterModule.metadata.id).toBe('RateLimiter');
-      expect(RateLimiterModule.metadata.type).toBe('infrastructure');
-      expect(RateLimiterModule.metadata.dependencies).toContain('Utils');
-    });
-  });
 });

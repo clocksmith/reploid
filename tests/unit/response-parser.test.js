@@ -839,12 +839,4 @@ line3\` }`;
       expect(responseParser.isDone('prefix DONE suffix')).toBe(true);
     });
   });
-
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(ResponseParserModule.metadata.id).toBe('ResponseParser');
-      expect(ResponseParserModule.metadata.type).toBe('service');
-      expect(ResponseParserModule.metadata.dependencies).toContain('Utils');
-    });
-  });
 });

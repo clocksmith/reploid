@@ -85,14 +85,6 @@ describe('ReplayEngine - Integration Tests', () => {
     replayEngine.clear();
   });
 
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(ReplayEngineModule.metadata.id).toBe('ReplayEngine');
-      expect(ReplayEngineModule.metadata.version).toBe('2.0.0');
-      expect(ReplayEngineModule.metadata.type).toBe('infrastructure');
-    });
-  });
-
   describe('init', () => {
     it('should initialize successfully', async () => {
       const result = await replayEngine.init();

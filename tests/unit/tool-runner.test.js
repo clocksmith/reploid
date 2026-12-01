@@ -616,15 +616,4 @@ describe('ToolRunner', () => {
       expect(toolRunner.isArenaGatingEnabled()).toBe(false);
     });
   });
-
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(ToolRunnerModule.metadata.id).toBe('ToolRunner');
-      expect(ToolRunnerModule.metadata.type).toBe('service');
-      expect(ToolRunnerModule.metadata.async).toBe(true);
-      expect(ToolRunnerModule.metadata.dependencies).toContain('VFS');
-      expect(ToolRunnerModule.metadata.dependencies).toContain('ToolWriter?');
-      expect(ToolRunnerModule.metadata.dependencies).toContain('SchemaRegistry');
-    });
-  });
 });

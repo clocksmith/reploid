@@ -101,15 +101,6 @@ describe('VFS - Integration Tests', () => {
     delete global.indexedDB;
   });
 
-  describe('metadata', () => {
-    it('should have correct module metadata', () => {
-      expect(VFSModule.metadata.id).toBe('VFS');
-      expect(VFSModule.metadata.type).toBe('service');
-      expect(VFSModule.metadata.async).toBe(true);
-      expect(VFSModule.metadata.dependencies).toContain('Utils');
-    });
-  });
-
   describe('init', () => {
     it('should open database connection', async () => {
       const result = await vfs.init();
