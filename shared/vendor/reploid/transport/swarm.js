@@ -284,6 +284,9 @@ const WebRTCSwarm = {
       _logicalClock = Math.max(_logicalClock, remoteClock) + 1;
     };
 
+    const textEncoder = new TextEncoder();
+    const utf8ByteLength = (value) => (typeof value === 'string' ? textEncoder.encode(value).byteLength : 0);
+
     /**
      * Validate message envelope
      */
@@ -303,8 +306,18 @@ const WebRTCSwarm = {
       if (typeof envelope.timestamp !== 'number') {
         return { valid: false, reason: 'Missing or invalid timestamp' };
       }
-      if (envelope.payloadSize > MAX_PAYLOAD_SIZE) {
-        return { valid: false, reason: `Payload too large: ${envelope.payloadSize}` };
+      let payloadStr;
+      try {
+        payloadStr = JSON.stringify(envelope.payload ?? {});
+      } catch {
+        return { valid: false, reason: 'Invalid payload format' };
+      }
+      if (typeof payloadStr !== 'string') {
+        return { valid: false, reason: 'Invalid payload format' };
+      }
+      const actualPayloadBytes = utf8ByteLength(payloadStr);
+      if (actualPayloadBytes > MAX_PAYLOAD_SIZE) {
+        return { valid: false, reason: `Payload too large: ${actualPayloadBytes}` };
       }
       return { valid: true };
     };
@@ -314,8 +327,9 @@ const WebRTCSwarm = {
      */
     const wrapMessage = (type, payload) => {
       const payloadStr = JSON.stringify(payload || {});
-      if (payloadStr.length > MAX_PAYLOAD_SIZE) {
-        throw new Error(`Payload exceeds max size: ${payloadStr.length} > ${MAX_PAYLOAD_SIZE}`);
+      const payloadBytes = utf8ByteLength(payloadStr);
+      if (payloadBytes > MAX_PAYLOAD_SIZE) {
+        throw new Error(`Payload exceeds max size: ${payloadBytes} > ${MAX_PAYLOAD_SIZE}`);
       }
       return {
         protocolVersion: PROTOCOL_VERSION,
@@ -323,7 +337,7 @@ const WebRTCSwarm = {
         peerId: _peerId,
         timestamp: tick(),
         payload: payload || {},
-        payloadSize: payloadStr.length
+        payloadSize: payloadBytes
       };
     };
 
@@ -1269,10 +1283,13 @@ const WebRTCSwarm = {
      */
     const handlePeerMessage = (remotePeerId, data, path = 0) => {
       let envelope;
+      const rawBytes = typeof data === 'string'
+        ? utf8ByteLength(data)
+        : (data && typeof data.byteLength === 'number' ? data.byteLength : 0);
       try {
-        // Size check before parse
-        if (data.length > MAX_PAYLOAD_SIZE * 2) {
-          logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${data.length}`);
+        // Size check before parse (actual received bytes)
+        if (rawBytes > MAX_PAYLOAD_SIZE * 2) {
+          logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${rawBytes}`);
           _stats.rejected++;
           return;
         }
@@ -1284,14 +1301,30 @@ const WebRTCSwarm = {
         return;
       }
 
-      handlePeerEnvelope(remotePeerId, envelope, data.length, path);
+      handlePeerEnvelope(remotePeerId, envelope, rawBytes, path);
     };
 
     /**
      * Handle a parsed envelope from either WebRTC or signaling relay transport.
      */
     const handlePeerEnvelope = (remotePeerId, envelope, sizeHint = null, path = 0) => {
-      const serializedLength = Number.isFinite(sizeHint) ? sizeHint : JSON.stringify(envelope || {}).length;
+      let serializedLength = Number.isFinite(sizeHint) ? sizeHint : null;
+      if (serializedLength === null) {
+        let serialized;
+        try {
+          serialized = JSON.stringify(envelope ?? {});
+        } catch {
+          logger.warn(`[WebRTCSwarm] Unserializable envelope from ${remotePeerId}`);
+          _stats.rejected++;
+          return;
+        }
+        serializedLength = utf8ByteLength(serialized || '');
+      }
+      if (serializedLength > MAX_PAYLOAD_SIZE * 2) {
+        logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${serializedLength}`);
+        _stats.rejected++;
+        return;
+      }
 
       // Validate envelope
       const validation = validateEnvelope(envelope);

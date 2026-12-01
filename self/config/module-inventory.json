@@ -5347,7 +5347,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:b31a275d23c064f84155781587d98244bd884acfa9e3947008cc0866fa06937d",
+      "sha256": "sha256:4d77cd43c77778b2b02d682807e946f0173a27c3605b022346dcab8ec2cd9167",
       "imports": []
     },
     {
@@ -20425,7 +20425,7 @@
     {
       "path": "vendor/reploid/transport/swarm.js",
       "owner": "vendor",
-      "sha256": "sha256:ad295229c98bf010eb1357b7ad54577ddf4d6034c14c7e1918f2dd5ae9184dd0",
+      "sha256": "sha256:e2878f708b3eacfe35972a716ba5880dc0fef61b71a9c9e74656c8c1643d4de1",
       "imports": [
         "../config/index.js",
         "./connection-path.js",
