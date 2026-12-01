@@ -90,9 +90,9 @@
   column-gap: var(--pool-size-8);
   row-gap: 0;
   inline-size: 100%;
-  block-size: var(--pool-size-44);
-  min-block-size: var(--pool-size-44);
-  padding: var(--pool-size-4) calc(var(--pool-size-32) + var(--pool-size-8)) var(--pool-size-4) var(--pool-size-8);
+  min-block-size: var(--pool-size-56);
+  padding-block: var(--pool-size-4) var(--pool-size-12);
+  padding-inline: var(--pool-size-8) calc(var(--pool-size-32) + var(--pool-size-8));
   text-align: start;
 }
 .pool-home .pool-thread-title { grid-column: 2 / 4; grid-row: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

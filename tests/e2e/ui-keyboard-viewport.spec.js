@@ -258,8 +258,8 @@ async function mountScripted(page) {
   }, fixturePartition);
 }
 
-test('Threads: the actions menu and Rename work from the keyboard and give focus back', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
+for (const width of NARROW) test(`Threads at ${width}px: rows have bottom space and the actions menu returns focus`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
   await mountScripted(page);
   await page.locator('[data-composer-input]').fill('A question for the thread list');
   await page.locator('[data-composer-send]').click();
@@ -267,6 +267,21 @@ test('Threads: the actions menu and Rename work from the keyboard and give focus
   await expect(page.locator('[data-message-role="assistant"]')).toContainText('Scripted answer.');
   await (await workspaceControl(page, 'threads')).focus();
   await page.keyboard.press('Enter');
+  const row = page.locator('.pool-drawer:not([hidden]) [data-thread-item-id]').first();
+  await expect(row).toBeInViewport();
+  const spacing = await row.evaluate(button => {
+    const style = getComputedStyle(button);
+    const lastLine = button.querySelector('.pool-thread-digest').getBoundingClientRect();
+    return {
+      padding: style.paddingBlockEnd,
+      token: style.getPropertyValue('--pool-size-12').trim(),
+      actualBottomSpace: button.getBoundingClientRect().bottom - lastLine.bottom,
+      height: button.getBoundingClientRect().height,
+    };
+  });
+  expect(spacing.padding).toBe(spacing.token);
+  expect(spacing.actualBottomSpace).toBeGreaterThanOrEqual(parseFloat(spacing.token));
+  expect(spacing.height).toBeGreaterThanOrEqual(44);
   const menu = page.locator('.pool-drawer:not([hidden]) .pool-menu summary').first();
   await menu.focus();
   await page.keyboard.press('Enter');
