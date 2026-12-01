@@ -501,6 +501,18 @@ export function createConversationController(session, {
   let fitRequest, fitKey, fitInfo, sendDisabled = true;
   let modelLookup;
   const stopModelLookup = () => { modelLookup?.abort(); modelLookup = null; };
+  function maybeLookUpPickedModel(state, key, browsing, usable) {
+    if (sheet.open && !browsing && pickerPicked && !usable && pickerChoice === 'contributors' && !blockFor(state)
+      && !lockedDestination(state) && state.remoteAnswersEnabled !== false && session.discoverPublicModel) {
+      // Only the selected catalog identity goes to discovery. It cannot send the draft or change the selection.
+      const request = modelLookup = new AbortController();
+      void session.discoverPublicModel(key, { signal: request.signal }).catch(() => {
+        // No route was discovered. The original selection remains inactive until a verified offer arrives.
+      }).finally(() => {
+        if (modelLookup === request) modelLookup = null;
+      });
+    }
+  }
   const localFitShown = model => !!model?.source && !model.partition && !model.fleet
     && (hasBrowserModelOrigin(model) || model.localCached || model.localReady);
   /** The sheet's staged computer and model follow the session until the person touches them; details fetch the fit. */
@@ -1279,14 +1291,7 @@ export function createConversationController(session, {
       if (moved) { pickerLocation = side; pickerChoice = side === 'local' ? 'device' : 'contributors'; stagedDestination = side === 'network' ? 'contributors' : null; }
       notify();
       const usable = modelExecutionState(pickerModel, pickerLocation).usable;
-      if (sheet.open && !browsing && pickerPicked && !usable && pickerChoice === 'contributors' && !blockFor(state)
-        && !lockedDestination(state) && state.remoteAnswersEnabled !== false && session.discoverPublicModel) {
-        // Only the selected catalog identity goes to discovery. It cannot send the draft or change the selection.
-        const request = modelLookup = new AbortController();
-        void session.discoverPublicModel(key, { signal: request.signal }).catch(() => {}).finally(() => {
-          if (modelLookup === request) modelLookup = null;
-        });
-      }
+      maybeLookUpPickedModel(state, key, browsing, usable);
       if ((!moved || pickerModel?.fleet) && !browsing && pickerModel && usable && !recoverySelection) commitPickerChoice();
     },
     commitSheet() { commitPickerChoice(); },
