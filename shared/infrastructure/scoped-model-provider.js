@@ -1,5 +1,4 @@
 /** Shared scoped Doppler/provider bridge; hosts supply catalog and execution policy. */
-import { hostedApiUrl } from '../config/hosted-api.js';
 import { createGenerationContextCache } from '../vendor/reploid/mesh/generation-context-cache.js';
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
 import { DOPPLER_PACKAGE_VERSION } from '../config/doppler-local-models.js';
@@ -8,17 +7,15 @@ import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompl
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
-export async function openScopedModelProvider({ model, service, scope, signal, credentials,
-  fetchImpl = globalThis.fetch, generation, maxOutcomeCharacters, allowedFallbackModels = [], onProgress,
+export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
   resolveAdapter, source = model.id, loadOptions = {}, providerPolicy }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
   signal.throwIfAborted();
   generation = { ...generation, ...model.generation };
-  const session = model.provider === 'doppler'
-    ? await service.open({ scope, source, options: { ...model.loadOptions, ...loadOptions, onProgress } }) : null;
+  requireValue(model.provider === 'doppler', 'Scoped model execution requires a Doppler model');
+  const session = await service.open({ scope, source, options: { ...model.loadOptions, ...loadOptions, onProgress } });
   signal.throwIfAborted();
-  if (session) requireValue(typeof session.stream === 'function', 'Configured Doppler session does not expose text streaming');
-  else requireValue(typeof credentials === 'function', 'Firebase Auth and App Check credentials are required');
+  requireValue(typeof session?.stream === 'function', 'Configured Doppler session does not expose text streaming');
   let healthy = true;
   const toolCalls = createToolCallEnforcement(model.toolCallFormat);
   const configuredBufferBudget = (loadOptions?.runtimeConfig ?? model.loadOptions?.runtimeConfig)?.shared?.bufferPool?.budget?.maxTotalBytes;
@@ -52,7 +49,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
       'Doppler generation evidence has a different adapter artifact');
     return { model: actual.modelId, modelIdentity: 'sha256:' + hash, adapterIdentities: identities };
   };
-  if (session) executionIdentity();
+  executionIdentity();
   const reset = async () => {
     if (!session) return;
     requireValue(typeof session.resetGenerationState === 'function', 'Doppler session cannot reset conversation state');
@@ -281,33 +278,6 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
           catch (error) { healthy = false; throw error; }
         }
         actualModel = actualIdentity.model;
-      } else {
-        const headers = new Headers(await credentials({ signal: combined }));
-        requireValue(/^Bearer\s+\S+$/i.test(headers.get('Authorization') || '')
-          && !!headers.get('X-Firebase-AppCheck')?.trim(), 'Firebase Auth and App Check credentials are required');
-        headers.set('Content-Type', 'application/json');
-        combined.throwIfAborted();
-        const response = await fetchImpl(hostedApiUrl('/zero/gemini'), {
-          method: 'POST', headers,
-          body: JSON.stringify({ model: model.id, provider: model.provider, messages,
-            allowedFallbackModels, maxOutputTokens: requestGeneration.maxTokens }),
-          signal: combined
-        });
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          const error = new Error(`Gemini HTTP ${response.status}: ${data.error || response.statusText}`);
-          error.status = response.status;
-          error.retryAfter = response.headers.get('retry-after');
-          throw error;
-        }
-        const data = await response.json();
-        actualModel = data.model || data.effectiveModel;
-        requireValue(typeof actualModel === 'string' && actualModel,
-          'Provider response is missing execution model identity');
-        requireValue(actualModel === model.id || allowedFallbackModels.includes(actualModel),
-          'Provider substituted a model outside the declared fallback policy');
-        requireValue(!data.provider || data.provider === model.provider, 'Provider identity mismatch');
-        await update(data.content);
       }
       combined.throwIfAborted();
       requireValue(text.trim() || completion?.stopReason === 'max-tokens', 'Provider returned no text');
@@ -320,7 +290,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
       return { content: text, raw: text, requestedModel: model.id, model: actualModel,
         ...(session ? { ...actualIdentity, completion, timing, hardware: publicProviderHardware(session.deviceInfo) } : {}),
         ...(tooling.constraintIdentity ? { constraintIdentity: tooling.constraintIdentity } : {}),
-        provider: model.provider, execution: session ? 'local-scoped-session' : 'cloud-proxy-session' };
+        provider: model.provider, execution: 'local-scoped-session' };
     }
   });
 }

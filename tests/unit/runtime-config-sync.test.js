@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  replaceCloudRunEnvValue,
-  projectCloudRunRuntimeEnv,
-  projectServicePolicy,
   projectWranglerRuntimeVars,
   synchronizeRuntimeConfig
 } from '../../scripts/sync-runtime-config.js';
@@ -37,18 +34,6 @@ const createFixture = () => ({
     runtimeEnv: {},
     browserEnv: {}
   },
-  cloudRunYaml: [
-    'env:',
-    '  - name: REPLOID_POOL_MODEL_BASE_URL',
-    '    value: "old-models"',
-    '  - name: REPLOID_DOPPLER_MODULE_URL',
-    '    value: "old-module"',
-    '  - name: REPLOID_DOPPLER_STORAGE_MODULE_URL',
-    '    value: "old-storage"',
-    '  - name: REPLOID_DOPPLER_KERNEL_BASE_URL',
-    '    value: "old-kernels"',
-    ''
-  ].join('\n'),
   packageManifest: {
     dependencies: { 'dopplerx': DOPPLER_PACKAGE_SPEC }
   },
@@ -84,12 +69,6 @@ describe('runtime config synchronization', () => {
       REPLOID_DOPPLER_KERNEL_BASE_URL: DOPPLER_KERNEL_BASE_URL
     });
     expect(synchronized.deploymentConfig.browserEnv).toEqual(synchronized.deploymentConfig.runtimeEnv);
-    expect(synchronized.cloudRunYaml).toContain(
-      `value: "${DOPPLER_MODULE_URL}"`
-    );
-    expect(synchronized.cloudRunYaml).toContain(
-      `value: "${DOPPLER_STORAGE_TOOLING_URL}"`
-    );
   });
 
   it('adds the pinned runtime identity when a product contract version has no Doppler segment', () => {
@@ -108,12 +87,6 @@ describe('runtime config synchronization', () => {
 
     expect(() => synchronizeRuntimeConfig(fixture)).toThrow(
       `package.json must pin dopplerx exactly to ${DOPPLER_PACKAGE_SPEC}`
-    );
-  });
-
-  it('fails when a required Cloud Run environment entry is absent', () => {
-    expect(() => replaceCloudRunEnvValue('env:\n', 'MISSING_KEY', 'value')).toThrow(
-      'Cloud Run manifest is missing env entry MISSING_KEY'
     );
   });
 
@@ -143,43 +116,6 @@ it('removes a previous prerelease suffix without consuming the configuration suf
   const result = synchronizeRuntimeConfig(fixture);
   expect(result.poolConfig.configVersion).toBe(`release.doppler-${DOPPLER_BROWSER_RUNTIME_VERSION}.esm2-capsule-v2`);
   expect(result.poolConfig.launchModel.runtimeCompatibility.capabilityAction).toBe(`Use dopplerx@${DOPPLER_BROWSER_RUNTIME_VERSION} or newer.`);
-});
-
-it('projects changed and removed environment values while retaining secret and release ownership', () => {
-  const source = `service:
-  env:
-    - name: OLD
-      value: obsolete
-    - name: REPLOID_TURN_SHARED_SECRET
-      valueFrom:
-        secretKeyRef:
-          name: private-reference
-          key: latest
-    - name: REPLOID_RELEASE_SOURCE_REVISION
-      value: '<required-source-revision>'
-  resources:
-    cpu: 1
-`;
-  const rendered = projectCloudRunRuntimeEnv(source, { REPLOID_TURN_HOST: 'new.example.test', LIMIT: '512kb' });
-  expect(rendered).not.toContain('name: OLD');
-  expect(rendered).toContain('value: "new.example.test"');
-  expect(rendered).toContain('name: private-reference');
-  expect(rendered).toContain("value: '<required-source-revision>'");
-  expect(rendered).toContain('  resources:\n    cpu: 1');
-  expect(projectCloudRunRuntimeEnv(rendered, { REPLOID_TURN_HOST: 'new.example.test', LIMIT: '512kb' })).toBe(rendered);
-  expect(() => projectCloudRunRuntimeEnv(source, { REPLOID_TURN_SHARED_SECRET: 'override' })).toThrow('collision');
-});
-
-it('projects one service policy into both deployment paths and refuses an absent bound', () => {
-  const run = 'autoscaling.knative.dev/minScale: "9"\nautoscaling.knative.dev/maxScale: "9"\ncontainerConcurrency: 9\ntimeoutSeconds: 9\n';
-  const build = '--min-instances 9 --max-instances 9 --concurrency 9 --timeout 9';
-  const policy = { minInstances: 0, maxInstances: 1, concurrency: 80, timeoutSeconds: 300 };
-  const result = projectServicePolicy(run, build, policy);
-  expect(result.cloudRunYaml).toContain('maxScale: "1"');
-  expect(result.cloudRunYaml).toContain('timeoutSeconds: 300');
-  expect(result.cloudBuildYaml).toBe('--min-instances 0 --max-instances 1 --concurrency 80 --timeout 300');
-  expect(() => projectServicePolicy(run, build, { ...policy, maxInstances: 0 })).toThrow('Invalid bounded');
-  expect(() => projectServicePolicy(run, '--concurrency 9', policy)).toThrow('Missing generated');
 });
 
 it('projects the Doppler runtime URLs into the Worker vars and keeps every other line', () => {

@@ -15,10 +15,10 @@ const buildProviderCopy = (state) => {
   const serverDetected = proxyDetected || ollamaDetected;
   const localBlocked = detection.ollama?.blocked || detection.proxy?.blocked;
   const browserRecommended = false;
-  const proxyRecommended = selectedMode === 'zero';
+  const proxyRecommended = selectedMode === 'zero' && serverDetected;
 
   let serverDescription = proxyRecommended
-    ? 'Use the managed server proxy'
+    ? 'Use your configured server proxy'
     : 'Connect to a local or remote server';
   if (proxyDetected && ollamaDetected) {
     serverDescription = `Reploid proxy at ${detection.proxy.url}, Ollama with ${detection.ollama.models?.length || 0} models`;

@@ -37,7 +37,7 @@ import { renderProxyConfigStep } from './steps/proxy.js';
 import { renderBrowserConfigStep } from './steps/browser.js';
 import { renderGoalStep } from './steps/goal.js';
 import { renderAwakenStep } from './steps/awaken.js';
-import { ZERO_GEMINI_MODEL, ZERO_GEMINI_PROVIDER, buildZeroGeminiProxyConfig } from '../../config/zero-inference.js';
+import { DEFAULT_PROXY_MODEL as PROXY_MODEL, DEFAULT_PROXY_PROVIDER as PROXY_PROVIDER, buildZeroProxyConfig } from '../../config/zero-inference.js';
 import { DEFAULT_DOPPLER_MODEL_ID } from '../../../shared/config/doppler-local-models.js';
 
 const { handleTestDirectKey, handleTestProxy, handleTestProxyModel, handleTestDirectModel } = createConnectionTestHandlers({ onTesting: () => render() });
@@ -46,8 +46,8 @@ const { handleTestDirectKey, handleTestProxy, handleTestProxyModel, handleTestDi
 let container = null;
 let listenersAttached = false;
 
-const DEFAULT_PROXY_PROVIDER = ZERO_GEMINI_PROVIDER;
-const DEFAULT_PROXY_MODEL = ZERO_GEMINI_MODEL;
+const DEFAULT_PROXY_PROVIDER = PROXY_PROVIDER;
+const DEFAULT_PROXY_MODEL = PROXY_MODEL;
 const getPeerLaunchUrl = () => createReploidPeerUrl(window.location.pathname);
 const getFreshPeerLaunchUrl = () => createReploidPeerUrl(window.location.pathname, { freshIdentity: true });
 const shouldSeedDopplerVfs = (state) => state.connectionType === 'browser';
@@ -64,7 +64,7 @@ const getPreferredProxyModel = (provider) => {
 };
 const getPreferredProxyConfig = ({ detection = {}, current = {}, requireGemini = false } = {}) => {
   if (requireGemini) {
-    return buildZeroGeminiProxyConfig(current);
+    return buildZeroProxyConfig(current);
   }
   const providers = detection.proxy?.configuredProviders || [];
   const detectedProvider = getPreferredProxyProvider(providers);

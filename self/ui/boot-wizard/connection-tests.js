@@ -1,7 +1,6 @@
 import { getState, setNestedState, VERIFY_STATE } from './state.js';
 import { testApiKey, testProxyConnection, testLocalConnection, testProxyModel, testDirectModel } from './detection.js';
 import { CLOUD_MODELS } from './steps/direct.js';
-import { isZeroGeminiFunctionServer } from '../../config/zero-inference.js';
 
 export function createConnectionTestHandlers({ onTesting = () => {} } = {}) {
   async function handleTestDirectKey() {
@@ -70,7 +69,7 @@ export function createConnectionTestHandlers({ onTesting = () => {} } = {}) {
     onTesting();
     let result = await testProxyConnection(url, serverType);
 
-    if (!result.success && !isZeroGeminiFunctionServer(serverType)) {
+    if (!result.success) {
       result = await testLocalConnection(url);
       if (result.success) {
         setNestedState('proxyConfig', {

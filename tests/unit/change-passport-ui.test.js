@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   escapeChangePassportHtml,
+  initChangePassport,
   renderChangePassportApp,
   renderChangePassportDetail
 } from '../../self/ui/change-passport/index.js';
@@ -62,6 +63,21 @@ const result = () => ({
 });
 
 describe('Change Passport interface', () => {
+  it('does not reuse a stored bearer token when the coordinator URL changes', () => {
+    const serverKey = 'reploid.change-passport.server.v1';
+    const tokenKey = 'reploid.change-passport.token.v1';
+    localStorage.setItem(serverKey, 'https://old.example/change-control');
+    sessionStorage.setItem(tokenKey, 'old-token');
+    try {
+      const view = initChangePassport(document.createElement('div'), { serverUrl: 'https://new.example/change-control' });
+      expect(view.getState()).toMatchObject({ serverUrl: 'https://new.example/change-control', accessToken: '', client: null });
+      view.destroy();
+    } finally {
+      localStorage.removeItem(serverKey);
+      sessionStorage.removeItem(tokenKey);
+    }
+  });
+
   it('renders evidence, decision, and effect as independent state axes', () => {
     const html = renderChangePassportDetail(result(), []);
     document.body.innerHTML = html;

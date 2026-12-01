@@ -110,12 +110,17 @@ const report = { mode: values.apply ? 'apply' : 'dry-run', readAt: new Date().to
   documents: documents.length, sourceDigest: digest(documents.map((entry) => [entry.path, entry.data])), sourceInvariantFailures: sourceFailures };
 
 if (values.apply) {
+  if (sourceFailures.length) throw new Error('Firestore source failed consistency checks');
   for (let index = 0; index < documents.length; index += BATCH) {
     await call('/admin/import', { method: 'POST', body: JSON.stringify({ documents: documents.slice(index, index + BATCH) }) });
   }
   const inventory = new Map((await call('/admin/inventory')).collections.map((entry) => [entry.parent, entry.count]));
   const copied = [];
-  for (const parent of Object.keys(counts)) copied.push(...await exportAll(parent));
+  for (const parent of inventory.keys()) {
+    if (SKIP_COLLECTIONS.has(parent)) continue;
+    const entries = await exportAll(parent);
+    copied.push(...entries.filter(entry => parent !== 'peer_room_messages' || !expired(entry.data)));
+  }
   const target = new Map(copied.map((entry) => [entry.path, digest(entry.data)]));
   const mismatched = documents.filter((entry) => target.get(entry.path) !== digest(entry.data)).map((entry) => entry.path);
   const countMismatches = Object.entries(counts).filter(([parent, entry]) => (inventory.get(parent) || 0) < entry.copied)
@@ -124,7 +129,8 @@ if (values.apply) {
     stored: Object.fromEntries(inventory), countMismatches, mismatched: mismatched.slice(0, 20), mismatchedCount: mismatched.length,
     targetInvariantFailures: invariants(copied) };
   const sourcePaths = new Set(documents.map((entry) => entry.path));
-  report.parity.targetDigest = digest(copied.filter((entry) => sourcePaths.has(entry.path)).sort((a, b) => (a.path < b.path ? -1 : 1)).map((entry) => [entry.path, entry.data]));
+  report.parity.extraDocuments = copied.filter(entry => !sourcePaths.has(entry.path)).length;
+  report.parity.targetDigest = digest(copied.sort((a, b) => (a.path < b.path ? -1 : 1)).map((entry) => [entry.path, entry.data]));
   report.parity.digestsMatch = report.parity.targetDigest === report.sourceDigest;
   report.parity.ok &&= report.parity.digestsMatch;
 }

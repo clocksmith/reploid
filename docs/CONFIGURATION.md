@@ -44,11 +44,6 @@ Expand "Advanced options" in the boot UI to access these settings.
 view. The keys below belong to the Zero (`/zero`) and X (`/x`) research surfaces and the
 legacy Reploid boot home.
 
-### Zero Managed Proxy Admission
-
-The hosted `/zero/gemini` function's Firebase Auth, App Check and model allowlist settings are in
-[compact Zero capsules](zero-capsules.md#managed-proxy-admission).
-
 ### Runtime Mode
 
 | Setting | localStorage Key | Values | Default |

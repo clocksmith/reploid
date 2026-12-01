@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Run the existing conversation acceptance on two physical hosts. Own only
 // these child processes; an existing development server/tunnel is never reused.
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createHash } from 'node:crypto';
@@ -348,7 +349,7 @@ try {
     const applicationUrl = new URL(conversationBaseUrl);
     if (!['localhost', '127.0.0.1', '[::1]'].includes(applicationUrl.hostname)) {
       const [deployedPackage, deployedBundle, deployedRelease] = await Promise.all([
-        '/config/doppler-package.json', '/config/browser-bundle-manifest.json', '/pool/deployment/check'
+        '/config/doppler-package.json', '/config/browser-bundle-manifest.json', hostedApiUrl('/pool/deployment/check', applicationUrl)
       ].map(async pathname => {
         const response = await fetch(new URL(pathname, applicationUrl), { signal: AbortSignal.timeout(30000) });
         if (!response.ok) throw new Error(`Conversation identity check failed (${response.status}, ${pathname})`);

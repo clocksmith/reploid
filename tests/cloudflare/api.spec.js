@@ -1,7 +1,8 @@
 import { exports } from 'cloudflare:workers';
-import { runInDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
+import { evictDurableObject, runInDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
+import { createR2AdapterSigner } from '../../server/cloudflare/api/adapter-delivery.js';
 
 const api = (path, init = {}) => exports.default.fetch(`https://reploid-api.test${path}`, init);
 const fromPage = (path, init = {}) => api(path, { ...init, headers: { Origin: 'https://replo.id', ...(init.headers || {}) } });
@@ -30,8 +31,7 @@ it('keeps every protected route behind its own check', async () => {
   expect((await fromPage('/pool/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status).toBe(401);
   expect((await fromPage('/pool/metrics', { headers: { Authorization: 'Bearer not-a-firebase-token' } })).status).toBe(401);
   const zero = await fromPage('/zero/gemini', { method: 'POST', headers: { Authorization: 'Bearer x' } });
-  expect(zero.status).toBe(401);
-  expect(zero.headers.get('Access-Control-Allow-Origin')).toBe('https://replo.id');
+  expect(zero.status).toBe(404);
   expect((await (await fromPage('/pool/deployment/check')).json()).store.mode).toBe('durable-object-sqlite');
 });
 
@@ -68,4 +68,59 @@ it('accepts a landing-attribution count from the page origin only', async () => 
     headers: { Origin: origin, 'Sec-Fetch-Site': site, 'Content-Type': 'application/json' } });
   expect((await send('https://replo.id', 'cross-site')).status).toBe(204);
   expect((await send('https://reploid.web.app', 'cross-site')).status).toBe(403);
+});
+
+it('serves pool requests using the current coordinator storage after eviction', async () => {
+  const stub = env.COORDINATOR.getByName('eviction-test');
+  const get = path => stub.fetch('https://coordinator.test' + path);
+  const before = await get('/pool/config');
+  expect(before.status).toBe(200);
+  const config = await before.json();
+  await evictDurableObject(stub);
+  const after = await get('/pool/config');
+  expect(after.status).toBe(200);
+  expect((await after.json()).configHash).toBe(config.configHash);
+  const check = await get('/pool/deployment/check');
+  expect(check.status).toBe(200);
+  expect((await check.json()).store.mode).toBe('durable-object-sqlite');
+});
+
+it('applies admission to the storage of the addressed object', async () => {
+  for (const name of ['instance-a', 'instance-b']) {
+    const stub = env.COORDINATOR.getByName(name);
+    const response = await stub.fetch('https://coordinator.test/pool/config');
+    expect(response.status, name).toBe(200);
+    await response.text();
+    const hasRate = await runInDurableObject(stub, obj => obj.firestore.inventory().some(row => row.parent === 'rate_limits'));
+    expect(hasRate, name).toBe(true);
+  }
+});
+
+it('delivers only the signed R2 object version before expiry', async () => {
+  const object = 'private/bytes +%2f.bin';
+  const stored = await env.ADAPTER_ARTIFACTS.put(object, 'sealed bytes');
+  const origin = { provider: 'r2', bucket: env.ADAPTER_ARTIFACT_BUCKET, object, version: stored.version };
+  const { url, origin: signedOrigin } = await createR2AdapterSigner(env)({ origin });
+  expect(signedOrigin).toEqual(origin);
+  const get = target => exports.default.fetch(target);
+  const issued = await get(url);
+  expect(issued.status).toBe(200);
+  expect(new TextDecoder().decode(await issued.arrayBuffer())).toBe('sealed bytes');
+  expect(issued.headers.get('Cache-Control')).toBe('private, no-store');
+  for (const [field, value] of [['key', 'another'], ['version', '0'.repeat(32)], ['expires', '0'], ['signature', 'invalid']]) {
+    const changed = new URL(url);
+    changed.searchParams.set(field, value);
+    expect((await get(changed)).status).toBe(403);
+  }
+  const differentPath = new URL(url);
+  differentPath.pathname += '/other';
+  expect((await get(differentPath)).status).toBe(404);
+  const expired = await createR2AdapterSigner(env, () => Date.now() - 3600000)({ origin });
+  expect((await get(expired.url)).status).toBe(403);
+  expect(createR2AdapterSigner({ ...env, ADAPTER_DOWNLOAD_SECRET: '' })).toBeNull();
+  await expect(createR2AdapterSigner(env)({ origin: { ...origin, bucket: 'other' } })).rejects.toThrow(/outside/);
+  await env.ADAPTER_ARTIFACTS.put(object, 'replacement bytes');
+  expect((await get(url)).status).toBe(412);
+  const check = await (await fromPage('/pool/deployment/check')).json();
+  expect(check.store.adapterDelivery).toEqual({ configured: true, provider: 'r2-version-pinned' });
 });

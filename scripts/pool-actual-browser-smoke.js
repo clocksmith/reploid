@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { chromium } from '@playwright/test';
 
 import { LAUNCH_MODEL, getEnabledPoolModelContract } from '../shared/pool/model-contract.js';
@@ -135,7 +136,7 @@ const waitFor = async (probe, expected, label) => {
 };
 
 const readPeerRoomSummary = async (roomId) => {
-  const url = new URL(`/pool/peer/rooms/${encodeURIComponent(roomId)}/summary`, baseUrl);
+  const url = new URL(hostedApiUrl(`/pool/peer/rooms/${encodeURIComponent(roomId)}/summary`, baseUrl));
   url.searchParams.set('limit', '100');
   const response = await fetch(url, {
     headers: {

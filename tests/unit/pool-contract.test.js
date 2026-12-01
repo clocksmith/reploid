@@ -36,7 +36,7 @@ const ESMC_MODEL_ID = 'esmc-300m-f32-af32';
 const NUCLEOTIDE_MODEL_ID = 'nucleotide-transformer-v2-50m-f32-af32';
 const RETIRED_TEXT_MODEL_ID = 'qwen-3-5-0-8b-q4k-ef16-af32-vf16';
 const deploymentEnv = JSON.parse(readFileSync('deploy/env.production.json', 'utf8'));
-const cloudRunService = readFileSync('deploy/cloud-run-service.yaml', 'utf8');
+const apiWorker = readFileSync('deploy/cloudflare/wrangler.api.jsonc', 'utf8');
 
 const proteinRequirements = () => buildLaunchModelRequirements({
   sequenceRequest: {
@@ -247,9 +247,9 @@ describe('Poolday protein-first sequence model contract', () => {
       expect(env.REPLOID_DOPPLER_STORAGE_MODULE_URL).toBe(BROWSER_BROWSER_RUNTIME_CONFIG.dopplerStorageModuleUrl);
       expect(env.REPLOID_DOPPLER_KERNEL_BASE_URL).toBe(BROWSER_BROWSER_RUNTIME_CONFIG.dopplerKernelBaseUrl);
     }
-    expect(cloudRunService).toContain(`value: "${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerModuleUrl}"`);
-    expect(cloudRunService).toContain(`value: "${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerStorageModuleUrl}"`);
-    expect(cloudRunService).toContain(`value: "${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerKernelBaseUrl}"`);
+    expect(apiWorker).toContain(`"${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerModuleUrl}"`);
+    expect(apiWorker).toContain(`"${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerStorageModuleUrl}"`);
+    expect(apiWorker).toContain(`"${BROWSER_BROWSER_RUNTIME_CONFIG.dopplerKernelBaseUrl}"`);
   });
 
   it('reports missing WebGPU capability directly', () => {

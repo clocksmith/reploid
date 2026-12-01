@@ -4,11 +4,12 @@
  *
  * Mounted, in proxy-app's order: landing attribution, the JSON body limits, CORS-free API routes
  * (the Worker entry owns CORS), /api/retrieval/status (search stays off, as in production), the Pool
- * router, Change Control, /api/health and /zero/gemini. Not mounted: the provider key proxies,
+ * router, Change Control and /api/health. Not mounted: the provider key proxies,
  * Ollama/vLLM/GPU, VFS storage, signaling and agent-bridge routes, which production either leaves
  * unconfigured (no provider keys) or binds to loopback; and the /v1 earning and fleet routes, which
  * production leaves off.
  */
+import { createR2AdapterSigner } from './adapter-delivery.js';
 import express from 'express';
 import createPoolRouter from '../../pool/routes.js';
 import { createFirestorePoolStore } from '../../pool/firebase-store.js';
@@ -21,8 +22,7 @@ import { createGitHubChangeControlAdapters } from '../../change-control/effects.
 import { createGitHubAppClient } from '../../change-control/github.js';
 import createChangeControlRouter from '../../change-control/routes.js';
 import { createChangeControlService } from '../../change-control/service.js';
-import { createZeroGeminiHandler } from '../../../packages/functions/zero-gemini-handler.js';
-import { createFirebaseIdTokenVerifier, verifyAppCheckToken } from './firebase-tokens.js';
+import { createFirebaseIdTokenVerifier } from './firebase-tokens.js';
 import { bearerToken } from '../../pool/http-admission.js';
 
 
@@ -30,7 +30,7 @@ import { bearerToken } from '../../pool/http-admission.js';
  * `firestore` is the coordinator's document store (sqlite-firestore.js); `env` holds the Worker vars
  * and secrets. `rtcConfig(req)` answers /pool/rtc-config from the one TURN issuer (reploid-swarm).
  */
-export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rtcConfig = null, verifyIdToken = null, verifyAppCheck = null }) {
+export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rtcConfig = null, verifyIdToken = null }) {
   const projectId = env.FIREBASE_PROJECT_ID;
   const verifyAuthToken = verifyIdToken || createFirebaseIdTokenVerifier(projectId);
   const app = express();
@@ -62,7 +62,7 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
     allowUnauthenticatedLocal: false,
     allowCanaryCreation: env.POOL_ALLOW_BROWSER_CANARY_CREATE === 'true',
     allowPlaintextJobPrompts: env.POOL_ALLOW_PLAINTEXT_JOB_PROMPTS === 'true',
-    createAdapterDownloadUrl: null,
+    createAdapterDownloadUrl: createR2AdapterSigner(env),
     turnEnv: env,
     releaseEnv: env,
     runtimeBundleIdentity
@@ -87,20 +87,6 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
   // Production's answer: no provider keys, so only the local providers are listed.
   app.get('/api/health', (req, res) => res.json({ status: 'ok', providers: ['ollama', 'vllm'], primaryProvider: 'ollama',
     ollama: { status: 'unknown', endpoint: 'http://localhost:11434' }, ollamaStatus: 'unknown', timestamp: new Date().toISOString() }));
-
-  const zeroGemini = createZeroGeminiHandler({
-    getApiKey: () => env.GEMINI_API_KEY || '',
-    verifyZeroAccess: async (req, { bearerToken, appCheckToken }) => {
-      if (!bearerToken || !appCheckToken) throw new Error('Firebase Auth and App Check credentials are required.');
-      const [identity] = await Promise.all([
-        verifyAuthToken(bearerToken),
-        (verifyAppCheck || ((token) => verifyAppCheckToken(token, { projectNumber: env.FIREBASE_PROJECT_NUMBER, projectId })))(appCheckToken)
-      ]);
-      if (!identity?.uid) throw new Error('Firebase Auth identity is missing a uid.');
-      return Object.freeze({ uid: identity.uid });
-    }
-  });
-  app.all(['/zero/gemini', '/zero/gemini/*'], (req, res, next) => Promise.resolve(zeroGemini(req, res)).catch(next));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found' }));
   // Same shape as Express's default, without a stack trace.

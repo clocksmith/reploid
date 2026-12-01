@@ -123,7 +123,6 @@ describe('layer verification', () => {
     ['packages/reploid/src/agent/turn.js', '../../../../self/config/models.js'],
     ['packages/reploid/src/agent/turn.js', 'firebase-admin'],
     ['packages/reploid/src/transport/peer.js', '../adapters/doppler.js'],
-    ['self/ui/page.js', '../../packages/functions/index.js'],
     ['packages/reploid/src/transport/peer.js', '../chat/index.js'],
     ['apps/poolday/host/chat-session.js', '../providers/work-network-provider.js'],
     ['apps/poolday/host/chat-execution.js', '../../../shared/vendor/reploid/chat/scheduler.js'],

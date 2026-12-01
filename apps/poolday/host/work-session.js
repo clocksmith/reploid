@@ -28,8 +28,7 @@ const requireValue = (condition, message) => { if (!condition) throw new Error(m
 export const DEFAULT_WORK_MODELS = Object.freeze([...LOCAL_DOPPLER_MODELS]);
 
 export function createWorkSession({ storage, locks = globalThis.navigator?.locks,
-  service = createReploidDopplerRuntimeService(), models = DEFAULT_WORK_MODELS, peers = null, swarm = null, evolution = null,
-  credentials = null, fetchImpl = globalThis.fetch } = {}) {
+  service = createReploidDopplerRuntimeService(), models = DEFAULT_WORK_MODELS, peers = null, swarm = null, evolution = null } = {}) {
   requireValue(storage?.getItem && storage?.setItem, 'Work requires an instance-local record store');
   const listeners = new Set();
   const runs = new Map();
@@ -102,7 +101,6 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
     const taskContract = resolveWorkTask({ goal, criteria, feedback, parentId, inputs, allowPeers, recallAccepted }, { policy, records });
     const parentRecord = taskContract.parent;
     const model = selectWorkModel({ models, modelId, defaultModelId: policy.defaultModelId });
-    const isDopplerModel = model.provider === 'doppler';
     if (privacy !== null) {
       // The inference API's compiler refuses every protection but plaintext (CONFIDENTIAL_EXECUTION_UNAVAILABLE) before anything is saved or sent.
       privacy = validateExecutionPolicy(privacy);
@@ -110,7 +108,6 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
       privacy = assertAvailableExecutionPolicy(privacy);
     }
     allowPeers = Boolean(allowPeers && privacy?.placement === 'network-allowed' && privacy.recipients.kind !== 'none');
-    requireValue(!privacy || isDopplerModel, 'This provider has no qualified complete privacy route');
     const row = {
       id: crypto.randomUUID(), parentId, goal: goal.trim(), modelId: model.id, modelName: model.name,
       createdAt: new Date().toISOString(), runtimeVersion: DOPPLER_BROWSER_RUNTIME_VERSION,
@@ -139,11 +136,10 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
       try {
         await save(row);
         controller.signal.throwIfAborted();
-        const adapter = createWorkNetworkProvider({ model, service, scope, credentials, fetchImpl, swarm, privacy,
+        const adapter = createWorkNetworkProvider({ model, service, scope, swarm, privacy,
           controls: { approve: preview => approve(preview), record: event => recordPeer(event) },
           signal: controller.signal, generation: policy.generation,
           maxOutcomeCharacters: policy.maxOutcomeCharacters,
-          allowedFallbackModels: policy.allowedFallbackModels,
           onProgress(report) {
             if (controller.signal.aborted || closed) return;
             run.activity = typeof report === 'string' ? report : String(report.message || report.stage || 'Preparing model');
@@ -177,7 +173,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
         const profile = copy(policy.profile);
         profile.config.models.providerId = model.provider;
         profile.config.models.contract = { modelId: model.id, runtimeVersion: DOPPLER_BROWSER_RUNTIME_VERSION,
-          execution: isDopplerModel ? 'doppler-whole-request' : 'cloud-proxy-session', peerAdmission: false };
+          execution: 'doppler-whole-request', peerAdmission: false };
         const toolNames = profile.config.tools.allowed.filter(name =>
           (recallAccepted || name !== 'RecallWork')
           && (allowPeers && peers || !['ListPeerModels', 'RequestPeerJob'].includes(name))

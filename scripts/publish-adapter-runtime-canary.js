@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -118,7 +119,8 @@ try {
 
 const verification = await verifyAdapterCanaryPublication(saved);
 if (!verification.ok) throw new Error(`live adapter canary publication failed local verification: ${verification.reasons.join('; ')}`);
-const liveResponse = await fetch(`${baseUrl}/pool/adapter-canaries/${encodeURIComponent(saved.publicationHash)}`);
+const discoveryUrl = hostedApiUrl(`/pool/adapter-canaries/${encodeURIComponent(saved.publicationHash)}`, baseUrl);
+const liveResponse = await fetch(discoveryUrl);
 const livePayload = await liveResponse.json().catch(() => null);
 if (!liveResponse.ok || livePayload?.publication?.publicationHash !== saved.publicationHash) {
   throw new Error(`live adapter canary discovery failed: ${liveResponse.status}`);
@@ -131,7 +133,7 @@ const record = {
   sourceRevision,
   publication: saved,
   verification,
-  discoveryUrl: `${baseUrl}/pool/adapter-canaries/${encodeURIComponent(saved.publicationHash)}`
+  discoveryUrl
 };
 await fs.mkdir(path.dirname(outputPath), { recursive: true });
 const bytes = Buffer.from(`${JSON.stringify(record, null, 2)}\n`);

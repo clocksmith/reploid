@@ -7,7 +7,7 @@ export function selectWorkModel({ models, modelId, defaultModelId }) {
   const id = modelId === undefined || modelId === null || modelId === '' ? defaultModelId : modelId;
   const model = models.find(item => item.id === id);
   requireValue(model, `Unknown application model: ${String(id)}`);
-  requireValue(['doppler', 'gemini'].includes(model.provider), 'Model requires an explicit supported provider');
+  requireValue(model.provider === 'doppler', 'Model requires an explicit supported provider');
   return Object.freeze({ ...model });
 }
 

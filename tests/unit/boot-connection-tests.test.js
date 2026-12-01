@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createConnectionTestHandlers } from '../../self/ui/boot-wizard/connection-tests.js';
 import { getState, resetWizard, setNestedState, VERIFY_STATE } from '../../self/ui/boot-wizard/state.js';
-import { ZERO_GEMINI_SERVER_TYPE } from '../../self/config/zero-inference.js';
 import * as probes from '../../self/ui/boot-wizard/detection.js';
 
 vi.mock('../../self/ui/boot-wizard/detection.js', () => ({
@@ -23,15 +22,7 @@ it('reads current form values before probing and updates the same shared state',
   expect(onTesting).toHaveBeenCalledTimes(1);
 });
 
-it('never substitutes a local provider for a failed managed Gemini probe', async () => {
-  setNestedState('proxyConfig', { url: '/zero/gemini', serverType: ZERO_GEMINI_SERVER_TYPE });
-  probes.testProxyConnection.mockResolvedValue({ success: false, error: 'unauthorized' });
-  await createConnectionTestHandlers().handleTestProxy();
-  expect(probes.testLocalConnection).not.toHaveBeenCalled();
-  expect(getState().proxyConfig.verifyError).toBe('unauthorized');
-});
-
-it('preserves the ordinary proxy probe fallback without changing managed policy', async () => {
+it('preserves the ordinary proxy probe fallback', async () => {
   setNestedState('proxyConfig', { url: 'http://localhost:11434', serverType: 'reploid' });
   probes.testProxyConnection.mockResolvedValue({ success: false });
   probes.testLocalConnection.mockResolvedValue({ success: true, models: ['local-model'] });

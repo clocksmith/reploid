@@ -2,6 +2,7 @@
  * @fileoverview Operator interface for Change Passports.
  */
 
+import { hostedApiUrl } from '../../../shared/config/hosted-api.js';
 import { verifyChangePassportExport } from '../../core/change-passport.js';
 import ChangePassportBrowserClient from './client.js';
 
@@ -272,9 +273,12 @@ const formJson = (form, field = 'payload') => JSON.parse(new FormData(form).get(
 
 export function initChangePassport(mount, options = {}) {
   if (!mount) throw new Error('Change Passport mount is required');
+  const oldDefault = `${window.location.origin}/change-control`;
+  const previousUrl = localStorage.getItem(SERVER_KEY) || oldDefault;
+  const serverUrl = options.serverUrl || (previousUrl === oldDefault ? hostedApiUrl('/change-control', window.location.origin) : previousUrl);
   const state = {
-    serverUrl: options.serverUrl || localStorage.getItem(SERVER_KEY) || `${window.location.origin}/change-control`,
-    accessToken: options.accessToken || sessionStorage.getItem(TOKEN_KEY) || '',
+    serverUrl,
+    accessToken: options.accessToken || (serverUrl === previousUrl ? sessionStorage.getItem(TOKEN_KEY) : '') || '',
     client: null,
     principal: null,
     passports: [],

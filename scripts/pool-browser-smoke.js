@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { workspaceControl, navigateWorkspace } from '../tests/fixtures/workspace-navigation.js';
 import { workspaceNavigationIssue } from './deploy-surface-layout.js';
 
@@ -245,10 +246,11 @@ try {
 try {
   console.log('[pool-smoke] deployment check');
   await gotoRoute(page, '/');
-  const deployment = await page.evaluate(async () => {
-    const response = await fetch('/pool/deployment/check');
+  const deployment = await page.evaluate(async endpoint => {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error('Coordinator returned HTTP ' + response.status);
     return response.json();
-  });
+  }, hostedApiUrl('/pool/deployment/check', baseUrl));
   if (allowLocal) {
     if (!deployment.config?.version && !deployment.configVersion) failures.push('/pool/deployment/check did not expose config version');
   } else {

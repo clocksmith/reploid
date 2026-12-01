@@ -126,6 +126,9 @@ export function validateAdapterPack(pack = {}, { requirePromoted = true } = {}) 
   if (!ADAPTER_PACK_VISIBILITY.includes(distribution.visibility)) {
     reasons.push('distribution.visibility is not supported');
   }
+  if (distribution.primaryOrigin?.provider === 'r2' && distribution.visibility === 'public') {
+    reasons.push('R2 primary origin requires private or entitled delivery');
+  }
   const primaryOriginValidation = validateArtifactOrigin(distribution.primaryOrigin);
   reasons.push(...primaryOriginValidation.reasons.map((reason) => `distribution.primaryOrigin: ${reason}`));
   if (!Array.isArray(distribution.preservationMirrors)) {

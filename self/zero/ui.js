@@ -33,9 +33,9 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   const inspect = element('details'), summary = element('summary', 'Inspect');
   const exportButton = element('button', 'Export self-source', { type: 'button' });
   const failures = restored.rejected.map(item => `${item.path}: ${item.error}`).join('\n');
-  const provider = { external: 'Connected agent', gemini: 'Managed Gemini', reploid: 'Reploid network' }[config.provider];
+  const provider = { external: 'Connected agent', reploid: 'Reploid network' }[config.provider];
   inspect.append(summary, element('p', `${provider} · ${source.files.length} source files · ${config.maxIterations} turns per run`),
-    element('p', config.provider === 'external' ? 'Requires a local connected-agent host.' : config.provider === 'reploid' ? 'Other computers answer. This one never answers for others.' : 'Uses the configured managed inference endpoint.'),
+    element('p', config.provider === 'external' ? 'Requires a local connected-agent host.' : config.provider === 'reploid' ? 'Other computers answer. This one never answers for others.' : 'Choose a supported provider to run this capsule.'),
     element('p', 'The conversation is saved in full; model context uses bounded recent exchanges.'),
     element('p', 'No API key is saved. Verification is static preflight plus fixture replay, not arbitrary-code isolation.'), exportButton);
   if (failures) inspect.append(element('pre', failures));

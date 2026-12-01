@@ -1,5 +1,5 @@
 import { createReploidLauncher, withSourceQuery as withQuery, withVfsQuery as withSelfQuery } from './reploid-launch.js';
-import { MANAGED_SERVER_PROXY_TYPE, normalizeManagedServerProxyMaxIterations } from '../core/agent-loop-policies.js';
+import { MANAGED_SERVER_PROXY_TYPE } from '../core/agent-loop-policies.js';
 /**
  * @fileoverview Self-owned host launcher for Reploid and the legacy boot modes.
  */
@@ -8,7 +8,6 @@ import Utils from '../../shared/core/utils.js';
 import { SELF_BOOT_SPEC, toSourceWebPath } from '../boot-spec.js';
 import { getRuntimeUiSpecByMode } from '../lab/profiles.js';
 import { buildDefaultLocalDopplerModelConfig } from '../../shared/config/doppler-local-models.js';
-import { ZERO_GEMINI_AGENT_THROTTLE } from '../config/zero-inference.js';
 import { getCurrentReploidInstanceLabel, getCurrentReploidPeerQuery, getCurrentReploidStorage as getReploidStorage, getSurfaceIdFromUrl } from '../../shared/instance.js';
 
 let sharedBootModulesPromise = null;
@@ -209,15 +208,7 @@ function parseModels() {
     if (!saved) return [];
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((model) => {
-      if (model?.serverType !== MANAGED_SERVER_PROXY_TYPE) return model;
-      return {
-        ...model,
-        maxIterations: normalizeManagedServerProxyMaxIterations(model.maxIterations ?? model.iterationLimit),
-        managedServerProxy: true,
-        agentThrottle: model.agentThrottle || ZERO_GEMINI_AGENT_THROTTLE
-      };
-    });
+    return parsed.filter(model => model?.serverType !== MANAGED_SERVER_PROXY_TYPE);
   } catch (e) {
     console.warn('[Boot] Failed to parse SELECTED_MODELS, resetting');
     storage.removeItem('SELECTED_MODELS', { removeLegacy: true });

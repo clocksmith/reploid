@@ -16,7 +16,7 @@ reachable inference service separately.
 
 ## Choose inference
 
-- **Fresh Zero** uses Connected agent on loopback and the managed Gemini endpoint on a
+- **Fresh Zero** uses Connected agent on loopback and the Reploid network on a
   public origin. Prerequisites and limits are in
   [compact Zero capsules](zero-capsules.md#providers-and-prerequisites) and the
   [connection contract](x/external-brain.md).

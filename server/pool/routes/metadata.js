@@ -185,7 +185,7 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
         imageBoundToSourceRevision: releaseImageBound,
         runtimeBundleHash: runtimeBundle.runtimeBundleHash,
         runtimeFileCount: runtimeBundle.files?.length || 0,
-        platformRevision: configuredReleaseValue(releaseEnv, 'K_REVISION'),
+        platformRevision: releaseEnv?.CF_VERSION_METADATA?.id || configuredReleaseValue(releaseEnv, 'K_REVISION'),
         platformConfiguration: configuredReleaseValue(releaseEnv, 'K_CONFIGURATION'),
         platformService: configuredReleaseValue(releaseEnv, 'K_SERVICE')
       },
@@ -193,7 +193,7 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
         asyncCompatible: true,
         mode: storageMode,
         productionReady,
-        productionRequirement: 'Use POOL_STORE=firestore with Firebase Admin credentials for hosted production.',
+        productionRequirement: 'Hosted production requires a durable transactional coordinator store.',
         authRequired,
         modelArtifactBaseConfigured,
         modelArtifactBaseEnv: modelArtifactBaseConfigured ? 'configured' : 'missing',
@@ -205,7 +205,7 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
         dopplerKernelBaseEnv: dopplerKernelBaseConfigured ? 'configured' : 'missing',
         adapterDelivery: {
           configured: privateAdapterDeliveryConfigured,
-          provider: privateAdapterDeliveryConfigured ? 'gcs-v4-generation-pinned' : null
+          provider: privateAdapterDeliveryConfigured ? createAdapterDownloadUrl.providerId || 'gcs-v4-generation-pinned' : null
         },
         hybridP2PAnchor: true,
         turn,

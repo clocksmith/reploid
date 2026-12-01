@@ -1,12 +1,12 @@
-/**
- * Where the page and hosts reach the hosted backend (pool coordinator, search, Zero Gemini, landing
- * counts). An empty apiOrigin keeps today's same-origin paths, which Firebase Hosting rewrites to Cloud
- * Run; the Cloudflare cutover sets it to the reploid-api Worker origin. Signaling and TURN credentials
- * are configured separately in swarm-bootstrap.json.
- */
+/** The production page and native SDK use the configured API. A local or self-hosted page
+ * keeps its own coordinator. Signaling and TURN have their own configuration. */
 import hostedApi from './hosted-api.json' with { type: 'json' };
 
-export const HOSTED_API_ORIGIN = String(hostedApi.apiOrigin || '').replace(/\/$/, '');
+export function hostedApiUrl(path, siteUrl) {
+  const origin = siteUrl ? new URL(siteUrl).origin : globalThis.location?.origin;
+  const useHosted = !origin || hostedApi.allowedOrigins.includes(origin);
+  const apiOrigin = useHosted && hostedApi.apiOrigin;
+  return (apiOrigin || (siteUrl ? origin : '')) + path;
+}
 
-/** Absolute URL on the API origin, or the same-origin path while apiOrigin is empty. */
-export const hostedApiUrl = (path) => `${HOSTED_API_ORIGIN}${path}`;
+export const HOSTED_API_ORIGIN = hostedApiUrl('');

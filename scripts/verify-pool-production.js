@@ -4,10 +4,10 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import ignore from 'ignore';
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { BROWSER_ROOTS, rootOf } from '../server/browser-roots.js';
 import { POOL_CONFIG, POOL_CONFIG_HASH, POOL_CONFIG_VERSION, validatePoolConfig } from '../server/pool/config.js';
-import { buildCoordinatorRuntimeBundle } from '../server/pool/release-identity.js';
+import { buildApiRuntimeBundleHash } from './cloudflare/api-bundle.js';
 import { hashJson } from '../server/pool/hash.js';
 import { LAUNCH_MODEL, MODEL_CATALOG } from '../shared/pool/model-contract.js';
 import { validateModelPromotionEvidence } from '../apps/poolday/pool/model-promotion.js';
@@ -143,44 +143,12 @@ const findBundledModelBytes = (directory, relative = '') => {
 };
 
 const requiredRuntimeEnv = [
-  'NODE_ENV',
-  'POOL_BACKEND_ONLY',
-  'POOL_STORE',
-  'POOL_VERIFY_FIREBASE_AUTH',
-  'POOL_REQUIRE_FIREBASE_AUTH',
-  'POOL_JSON_LIMIT',
-  'POOL_RESEARCH_JSON_LIMIT',
-  'REPLOID_ADAPTER_GCS_SIGNED_URLS',
-  'REPLOID_ADAPTER_SIGNED_URL_TTL_MS',
-  'REPLOID_POOL_MODEL_BASE_URL',
-  'REPLOID_DOPPLER_MODULE_URL',
-  'REPLOID_DOPPLER_STORAGE_MODULE_URL',
-  'REPLOID_DOPPLER_KERNEL_BASE_URL',
-  'REPLOID_TURN_HOST',
-  'REPLOID_TURN_CREDENTIAL_TTL_SECONDS'
+  'NODE_ENV', 'POOL_JSON_LIMIT', 'POOL_RESEARCH_JSON_LIMIT',
+  'REPLOID_POOL_MODEL_BASE_URL', 'REPLOID_DOPPLER_MODULE_URL',
+  'REPLOID_DOPPLER_STORAGE_MODULE_URL', 'REPLOID_DOPPLER_KERNEL_BASE_URL'
 ];
 
 const requiredRewrites = [
-  '/pool/policies',
-  '/pool/config',
-  '/pool/rtc-config',
-  '/pool/status',
-  '/pool/metrics',
-  '/pool/deployment/check',
-  '/pool/providers/**',
-  '/pool/adapters',
-  '/pool/adapters/**',
-  '/pool/adapter-canaries',
-  '/pool/adapter-canaries/**',
-  '/pool/jobs',
-  '/pool/jobs/**',
-  '/pool/assignments/**',
-  '/pool/receipts/**',
-  '/pool/research/**',
-  '/pool/audits/**',
-  '/pool/points/**',
-  '/pool/reputation/**',
-  '/pool/peer/**',
   '/',
   '/ask',
   '/compute',
@@ -212,11 +180,10 @@ const checkLocalFiles = () => {
     reasons.push('firebase.json must deploy only Firebase Hosting');
   }
   const firebaseRoots = [...BROWSER_ROOTS, hosting.public];
-  const cloudBuild = ignore().add(readText(path.join(repoRoot, '.gcloudignore')));
   const bundledModelBytes = findBundledModelBytes(repoRoot).filter(file =>
-    rootOf(file, firebaseRoots) || !cloudBuild.ignores(file));
+    rootOf(file, firebaseRoots));
   if (bundledModelBytes.length > 0) {
-    reasons.push(`model bytes must stay outside Firebase Hosting and Cloud Run source: ${bundledModelBytes.join(', ')}`);
+    reasons.push(`model bytes must stay outside Firebase Hosting: ${bundledModelBytes.join(', ')}`);
   }
   for (const model of MODEL_CATALOG.filter((entry) => entry.enabled !== false)) {
     const artifactBaseUrl = String(model.artifactPolicy?.baseUrl || '').trim();
@@ -239,16 +206,6 @@ const checkLocalFiles = () => {
     const value = String(envConfig.runtimeEnv?.[key] || '').trim();
     if (!value) reasons.push(`runtime env missing: ${key}`);
     if (!allowPlaceholders && value.startsWith('<required-')) reasons.push(`runtime env placeholder not replaced: ${key}`);
-  }
-  if (envConfig.runtimeEnv?.POOL_STORE !== 'firestore') reasons.push('POOL_STORE must be firestore for production');
-  if (envConfig.runtimeEnv?.POOL_VERIFY_FIREBASE_AUTH !== 'true') reasons.push('POOL_VERIFY_FIREBASE_AUTH must be true');
-  if (envConfig.runtimeEnv?.POOL_REQUIRE_FIREBASE_AUTH !== 'true') reasons.push('POOL_REQUIRE_FIREBASE_AUTH must be true');
-  if (envConfig.runtimeEnv?.REPLOID_ADAPTER_GCS_SIGNED_URLS !== 'true') {
-    reasons.push('REPLOID_ADAPTER_GCS_SIGNED_URLS must be true');
-  }
-  const adapterSignedUrlTtlMs = Number(envConfig.runtimeEnv?.REPLOID_ADAPTER_SIGNED_URL_TTL_MS);
-  if (!Number.isInteger(adapterSignedUrlTtlMs) || adapterSignedUrlTtlMs <= 0 || adapterSignedUrlTtlMs > 900000) {
-    reasons.push('REPLOID_ADAPTER_SIGNED_URL_TTL_MS must be an integer between 1 and 900000');
   }
   if (envConfig.browserEnv?.REPLOID_DOPPLER_MODULE_URL !== POOL_CONFIG.browserRuntime?.dopplerModuleUrl) {
     reasons.push('browserEnv REPLOID_DOPPLER_MODULE_URL must match pool config browserRuntime.dopplerModuleUrl');
@@ -280,61 +237,15 @@ const checkLocalFiles = () => {
     if (!rewriteSources.has(source)) reasons.push(`firebase rewrite missing: ${source}`);
   }
 
-  const indexes = readJson(path.join(repoRoot, 'deploy', 'firestore.indexes.json'));
-  const hasAssignmentIndex = indexes.indexes?.some((index) => (
-    index.collectionGroup === 'assignments'
-    && JSON.stringify(index.fields) === JSON.stringify([
-      { fieldPath: 'providerId', order: 'ASCENDING' },
-      { fieldPath: 'status', order: 'ASCENDING' },
-      { fieldPath: 'createdAt', order: 'ASCENDING' },
-      { fieldPath: 'assignmentId', order: 'ASCENDING' }
-    ])
-  ));
-  const hasPeerRoomIndex = indexes.indexes?.some((index) => (
-    index.collectionGroup === 'peer_room_messages'
-    && index.fields?.some((field) => field.fieldPath === 'roomId')
-    && index.fields?.some((field) => field.fieldPath === 'createdAt')
-  ));
-  if (!hasAssignmentIndex) {
-    reasons.push('Firestore deterministic assignments providerId/status/createdAt/assignmentId index missing');
+  if (hosting.rewrites.some(rule => rule.run || rule.function)) {
+    reasons.push('Firebase Hosting routes must serve static files');
   }
-  if (!hasPeerRoomIndex) reasons.push('Firestore peer_room_messages roomId/createdAt index missing');
-
-  const cloudRunYaml = readText(path.join(repoRoot, 'deploy', 'cloud-run-service.yaml'));
+  const workerConfig = readText(path.join(repoRoot, 'deploy/cloudflare/wrangler.api.jsonc'));
   for (const key of requiredRuntimeEnv) {
-    if (!cloudRunYaml.includes(`name: ${key}`)) reasons.push(`Cloud Run YAML missing env: ${key}`);
+    if (!workerConfig.includes(JSON.stringify(key) + ': ' + JSON.stringify(envConfig.runtimeEnv[key]))) {
+      reasons.push('Cloudflare Worker runtime configuration differs for ' + key);
+    }
   }
-  if (!cloudRunYaml.includes(`value: "${POOL_CONFIG.browserRuntime?.dopplerModuleUrl}"`)) {
-    reasons.push('Cloud Run YAML Doppler module URL differs from pool config');
-  }
-  if (!cloudRunYaml.includes(`value: "${POOL_CONFIG.browserRuntime?.dopplerKernelBaseUrl}"`)) {
-    reasons.push('Cloud Run YAML Doppler kernel base URL differs from pool config');
-  }
-  if (!cloudRunYaml.includes(`value: "${POOL_CONFIG.browserRuntime?.modelBaseUrl}"`)) {
-    reasons.push('Cloud Run YAML model base URL differs from pool config');
-  }
-  if (!cloudRunYaml.includes('containerConcurrency: 80')) reasons.push('Cloud Run containerConcurrency not set to 80');
-
-  const cloudBuildYaml = readText(path.join(repoRoot, 'deploy', 'cloudbuild.yaml'));
-  if (!cloudBuildYaml.includes('scripts/print-pool-env.js deploy/env.production.json')) {
-    reasons.push('Cloud Build does not use print-pool-env placeholder guard');
-  }
-  if (!cloudBuildYaml.includes('--set-secrets REPLOID_TURN_SHARED_SECRET=reploid-turn-shared-secret:latest')) {
-    reasons.push('Cloud Build does not bind the TURN shared secret from Secret Manager');
-  }
-  if (!cloudBuildYaml.includes('REPLOID_RELEASE_SOURCE_REVISION=$COMMIT_SHA')) {
-    reasons.push('Cloud Build does not expose the exact commit revision to Cloud Run');
-  }
-  if (!cloudBuildYaml.includes('${_IMAGE}:$COMMIT_SHA')) {
-    reasons.push('Cloud Build does not build and deploy a commit-tagged image');
-  }
-  if (/gcloud run deploy[\s\S]*--image[^\n]+:latest/.test(cloudBuildYaml)) {
-    reasons.push('Cloud Build deploys a mutable latest image');
-  }
-  if (cloudRunYaml.includes('reploid-pool:latest')) {
-    reasons.push('Cloud Run service template uses a mutable latest image');
-  }
-
   return reasons;
 };
 
@@ -346,9 +257,9 @@ const checkDeploymentUrl = async (baseUrl) => {
     cwd: repoRoot,
     encoding: 'utf8'
   }).trim();
-  const localRuntimeBundle = await buildCoordinatorRuntimeBundle();
+  const localRuntimeBundleHash = buildApiRuntimeBundleHash();
   const getJson = async (pathName) => {
-    const response = await fetch(`${normalized}${pathName}`);
+    const response = await fetch(hostedApiUrl(pathName, normalized));
     const payload = await response.json().catch(() => null);
     if (!response.ok) throw new Error(`${pathName} returned ${response.status}`);
     return payload;
@@ -361,9 +272,9 @@ const checkDeploymentUrl = async (baseUrl) => {
     if (deployment.release?.sourceRevision !== localSourceRevision) reasons.push('deployed backend source revision differs from local HEAD');
     if (deployment.release?.sourceRevisionValid !== true) reasons.push('deployed backend source revision is invalid');
     if (deployment.release?.imageBoundToSourceRevision !== true) reasons.push('deployed backend image is not bound to its source revision');
-    if (deployment.release?.runtimeBundleHash !== localRuntimeBundle.runtimeBundleHash) reasons.push('deployed backend runtime bytes differ from local runtime bytes');
+    if (deployment.release?.runtimeBundleHash !== localRuntimeBundleHash) reasons.push('deployed backend runtime bytes differ from local runtime bytes');
     if (!deployment.release?.platformRevision) reasons.push('deployed backend platform revision is missing');
-    if (deployment.store?.mode !== 'firestore') reasons.push('deployed store mode is not firestore');
+    if (deployment.store?.mode !== 'durable-object-sqlite') reasons.push('deployed store mode is not Durable Object SQLite');
     const auth = deployment.identity?.serverAuth;
     if (auth?.protectedDefault !== 'authentication-required' || auth.verifierConfigured !== true
       || !Array.isArray(auth.publicExceptions) || auth.localDevelopment?.configured !== false) {
@@ -371,7 +282,7 @@ const checkDeploymentUrl = async (baseUrl) => {
     }
     if (deployment.store?.commitReveal?.supported !== true) reasons.push('deployed commit-reveal store support is not true');
     if (deployment.store?.adapterDelivery?.configured !== true) reasons.push('deployed private adapter signer is not configured');
-    if (deployment.store?.rateLimit?.distributed !== true) reasons.push('deployed rate limiting is not Firestore-backed');
+    if (deployment.store?.rateLimit?.distributed !== true) reasons.push('deployed rate limiting is not backed by persistent storage');
     if (deployment.store?.turn?.configured !== true) reasons.push('deployed TURN relay is not configured');
   } catch (error) {
     reasons.push(`deployment readiness fetch failed: ${error.message}`);
@@ -400,7 +311,7 @@ const checkDeploymentUrl = async (baseUrl) => {
     }
     const startedWindow = Math.floor(Date.now() / bucketMs);
     const responses = await Promise.all(
-      Array.from({ length: maxRequests + 1 }, (_, index) => fetch(`${normalized}/pool/status`, {
+      Array.from({ length: maxRequests + 1 }, (_, index) => fetch(hostedApiUrl('/pool/status', normalized), {
         headers: { 'x-reploid-client-id': `untrusted-probe-${index}` },
         signal: AbortSignal.timeout(bucketMs)
       }))

@@ -292,7 +292,6 @@ reploid/
 ├── packages/poolday-ui/        # @reploid/poolday-ui, the Poolday design system components
 ├── packages/change-passport/   # @reploid/change-passport, typed Change Passport client
 ├── packages/poolday-forecast/  # @reploid/poolday-forecast, forecast contracts over Poolday signed records
-├── packages/functions/         # Cloud functions package
 ├── tests/                      # Test suites
 │
 ├── docs/                       # Human-facing documentation

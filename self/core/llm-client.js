@@ -471,12 +471,8 @@ const LLMClient = {
           'Content-Type': 'application/json',
           'X-Reploid-Client-Id': getProxyClientId()
         };
-        if (modelConfig.authMode === 'firebase_auth_and_app_check') {
-          const getAccessHeaders = globalThis.REPLOID_ZERO_ACCESS_HEADERS;
-          if (typeof getAccessHeaders !== 'function') {
-            throw new Error('Zero managed proxy credentials are unavailable.');
-          }
-          Object.assign(proxyHeaders, await getAccessHeaders());
+        if (modelConfig.authMode === 'firebase_auth_and_app_check' || modelConfig.serverType === 'firebase-function') {
+          throw new Error('The hosted Zero test provider was retired. Select another model.');
         }
 
         const response = await fetchWithTransientRetry(endpoint, {

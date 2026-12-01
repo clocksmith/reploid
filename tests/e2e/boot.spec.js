@@ -694,9 +694,11 @@ test.describe('Route Entry Points', () => {
     await expect(page.locator('[data-action="choose-browser"]')).toBeVisible();
     await expect(page.locator('[data-action="choose-direct"]')).toHaveCount(0);
     await expect(page.locator('.wizard-proxy-config .type-h1')).toHaveText('Server proxy');
-    await expect(page.locator('#proxy-url')).toHaveValue(/\/zero\/gemini$/);
+    await expect(page.locator('#proxy-url')).toHaveValue('');
+    await expect(page.locator('#awaken-btn')).toHaveCount(0);
+    await page.locator('#proxy-url').fill('http://localhost:8000');
     await expect(page.locator('#proxy-model')).toHaveValue('gemini-3.8-flash');
-    await expect(page.locator('.wizard-proxy-config')).toContainText('gemini through firebase-function');
+    await expect(page.locator('.wizard-proxy-config')).toContainText('gemini through your proxy');
     await expect(page.locator('#goal-input')).toBeVisible();
     await page.locator('#goal-input').fill('');
     await page.locator('[data-action="shuffle-goal"]').click();
@@ -735,6 +737,7 @@ test.describe('Route Entry Points', () => {
 
     await bootLegacyZeroInstance(page, instanceId);
     await page.waitForSelector('.wizard-home-provider [data-action="choose-proxy"]', { timeout: 20000 });
+    await page.locator('#proxy-url').fill('http://localhost:8000');
     await page.locator('#goal-input').fill('Inspect the live seed and stop after the first observation.');
     await page.locator('#awaken-btn').click();
 

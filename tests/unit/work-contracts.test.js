@@ -12,17 +12,7 @@ const storageFixture = () => {
   const storage = { getItem: () => value, setItem: vi.fn((key, next) => { value = next; }) };
   return { storage, locks: { request: (key, fn) => fn() } };
 };
-const model = { id: 'cloud', provider: 'gemini', name: 'Cloud' };
-const providerFixture = async overrides => {
-  const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ content: 'answer', model: 'cloud', provider: 'gemini' })));
-  const options = { model, signal: new AbortController().signal,
-    generation: { maxTokens: 10 }, maxOutcomeCharacters: 100,
-    credentials: async () => ({ Authorization: 'Bearer fixture', 'X-Firebase-AppCheck': 'fixture' }),
-    fetchImpl, ...overrides };
-  return { provider: await openWorkProvider(options), fetchImpl };
-};
-const generate = provider => provider.generate([], () => {}, { signal: new AbortController().signal });
-
+const model = { id: 'local', provider: 'doppler', name: 'Local', identity: 'sha256:' + 'a'.repeat(64) };
 describe('Work contracts', () => {
   it('retains the deadline and a checkpoint after borrowed inference settles', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -30,9 +20,10 @@ describe('Work contracts', () => {
     const entered = new Promise(resolve => { started = resolve; });
     const borrowed = new Promise(resolve => { release = resolve; });
     const ports = storageFixture();
-    const session = createWorkSession({ ...ports, models: [model], service: { isSupported: () => true },
-      credentials: async () => ({ Authorization: 'Bearer fixture', 'X-Firebase-AppCheck': 'fixture' }),
-      fetchImpl: () => { started(); return borrowed; } });
+    const session = createWorkSession({ ...ports, models: [model], service: { isSupported: () => true, close: vi.fn(), open: async () => ({
+        loaded: true, modelId: model.id, manifestHash: model.identity.slice(7), resetGenerationState: async () => {},
+        async *stream() { started(); await borrowed; yield 'late'; }
+      }) } });
     try {
       const task = session.start({ goal: 'Repair the input', modelId: model.id });
       await entered;
@@ -105,32 +96,13 @@ describe('Work contracts', () => {
     await session.close();
     expect(service.closeAll).not.toHaveBeenCalled();
   });
-  it('requires both credentials before sending any cloud request', async () => {
-    for (const headers of [{}, { Authorization: 'Bearer fixture' }, { 'X-Firebase-AppCheck': 'fixture' }]) {
-      const { provider, fetchImpl } = await providerFixture({ credentials: async () => headers });
-      await expect(generate(provider)).rejects.toThrow('credentials');
-      expect(fetchImpl).not.toHaveBeenCalled();
-    }
-  });
-  it('sends credentials and retains requested and actual model identities', async () => {
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ content: 'answer', model: 'fallback' })));
-    const { provider } = await providerFixture({ fetchImpl, allowedFallbackModels: ['fallback'] });
-    expect(await generate(provider)).toMatchObject({ requestedModel: 'cloud', model: 'fallback', provider: 'gemini' });
-    expect(fetchImpl.mock.calls[0][1].headers.get('Authorization')).toBe('Bearer fixture');
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).allowedFallbackModels).toEqual(['fallback']);
-    const denied = await providerFixture({ fetchImpl });
-    await expect(generate(denied.provider)).rejects.toThrow('fallback policy');
-  });
-  it('retains status and retry evidence and rejects late cloud output after cancellation', async () => {
-    const failed = await providerFixture({ fetchImpl: async () => new Response('{}', { status: 429, headers: { 'Retry-After': '2' } }) });
-    await expect(generate(failed.provider)).rejects.toMatchObject({ status: 429, retryAfter: '2' });
-    const controller = new AbortController();
-    const late = await providerFixture({ fetchImpl: async () => {
-      controller.abort();
-      return new Response(JSON.stringify({ content: 'late', model: 'cloud' }));
-    } });
-    const update = vi.fn();
-    await expect(late.provider.generate([], update, { signal: controller.signal })).rejects.toThrow();
-    expect(update).not.toHaveBeenCalled();
+  it('rejects retired hosted models before requesting credentials or making a request', async () => {
+    const fetchImpl = vi.fn(), credentials = vi.fn();
+    const retired = { id: 'cloud', provider: 'gemini' };
+    expect(() => selectWorkModel({ models: [retired], modelId: 'cloud' })).toThrow('supported provider');
+    await expect(openWorkProvider({ model: retired, signal: new AbortController().signal,
+      credentials, fetchImpl })).rejects.toThrow('Doppler model');
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(credentials).not.toHaveBeenCalled();
   });
 });

@@ -143,7 +143,7 @@ const normalizeModelConfig = (modelConfig = null) => {
     next.queryMethod = 'browser';
   } else if ((next.hostType === 'proxy-cloud' || next.hostType === 'proxy-local') && next.proxyUrl && !next.endpoint) {
     const base = String(next.proxyUrl).replace(/\/$/, '');
-    next.endpoint = next.serverType === 'firebase-function' ? base : `${base}/api/chat`;
+    next.endpoint = `${base}/api/chat`;
   }
   if (next.serverType === MANAGED_SERVER_PROXY_TYPE) {
     next.maxIterations = normalizeManagedServerProxyMaxIterations(next.maxIterations ?? next.iterationLimit);

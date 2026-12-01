@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { parseDeployArgs, resolveDeployRevision } from './deploy-revision.js';
 import { assertSameBackend, checkHostingBase, hostingAssetDelta, MANIFEST_FILE, PRODUCTION_ORIGIN, readBackendIdentity } from './hosting-release-policy.js';
 
@@ -63,7 +64,7 @@ try {
     candidateManifest = JSON.parse(await git(['show', revision + ':' + MANIFEST_FILE]));
     hostingAssetDelta(priorManifest, candidateManifest);
     await verifyLiveBaseline();
-    backend = readBackendIdentity(await liveJson('/pool/deployment/check'));
+    backend = readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN)));
   }
   mark('resolve-release');
   console.log(`[deploy] deploying origin/main ${revision}`);
@@ -83,15 +84,15 @@ try {
   const hosting = firebase.hosting.filter(item => item.target === 'reploid');
   if (hosting.length !== 1) throw new Error('Expected one reploid Hosting target');
   hosting[0].predeploy = 'node scripts/package-hosting.js --check';
-  if (hosting[0].rewrites.some(rule => rule.run?.pinTag || rule.function?.pinTag)) {
-    throw new Error('Hosting-only release cannot publish rewrites that pin a backend');
+  if (hosting[0].rewrites.some(rule => rule.run || rule.function)) {
+    throw new Error('Hosting-only release cannot publish Cloud Run or Functions rewrites');
   }
   const preparedConfig = 'firebase.prepared.json';
   await writeFile(resolve(checkout, preparedConfig), JSON.stringify({ hosting }, null, 2) + '\n');
   mark('hosting-prepare');
   if (hostingBase) {
     await verifyLiveBaseline();
-    assertSameBackend(backend, readBackendIdentity(await liveJson('/pool/deployment/check')));
+    assertSameBackend(backend, readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN))));
     mark('hosting-live-preflight');
   }
   await run('firebase', ['deploy', '--config', preparedConfig, '--project', 'reploid', '--only',
@@ -105,7 +106,7 @@ try {
     await writeFile(baselinePath, JSON.stringify(priorManifest));
     await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN, '--baseline', baselinePath], checkout);
     await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick'], checkout);
-    assertSameBackend(backend, readBackendIdentity(await liveJson('/pool/deployment/check')));
+    assertSameBackend(backend, readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN))));
     console.log('[hosting-release]', JSON.stringify({ revision, hostingBase, browserBundleHash: candidateManifest.bundleHash, backend }));
   } else {
     await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN], checkout);

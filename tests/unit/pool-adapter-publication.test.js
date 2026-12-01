@@ -194,13 +194,16 @@ describe('Poolday adapter publication and use consent', () => {
     expect(published.publisherId).toBe('publisher-test');
   });
 
-  it('uses authorized private GCS delivery without persisting the signed URL', async () => {
+  it.each([
+    ['gcs', { generation: '1720000000000000' }, 'https://storage.googleapis.com/private/signed?X-Goog-Signature=secret'],
+    ['r2', { version: 'a'.repeat(32) }, 'https://reploid-api.test/api/adapter-artifacts/download?signature=secret']
+  ])('uses authorized private %s delivery without persisting the signed URL', async (provider, pin, url) => {
     const fixture = await createFixture();
     const privateOrigin = {
-      provider: 'gcs',
+      provider,
       bucket: 'clocksmith-adapters-private',
       object: 'v1/adapters/qwen/private/adapter_model.safetensors',
-      generation: '1720000000000000'
+      ...pin
     };
     const privatePack = await sealAdapterPack({
       ...fixture.pack,
@@ -223,7 +226,7 @@ describe('Poolday adapter publication and use consent', () => {
       getAdapter: vi.fn().mockResolvedValue({ publication }),
       createAdapterDownload: vi.fn().mockResolvedValue({
         origin: privateOrigin,
-        url: 'https://storage.googleapis.com/private/signed?X-Goog-Signature=secret'
+        url
       })
     };
     const fetchFromOrigin = createPublishedAdapterOriginFetcher({
@@ -238,7 +241,7 @@ describe('Poolday adapter publication and use consent', () => {
       })
     });
     const assignment = {
-      assignmentId: 'assignment-private-gcs',
+      assignmentId: 'assignment-private-' + provider,
       adapter: requirement,
       model: { requirements: { adapter: requirement } }
     };
@@ -253,7 +256,7 @@ describe('Poolday adapter publication and use consent', () => {
       sourceUrl: null,
       privateDelivery: true
     });
-    expect(JSON.stringify(acquired.acquisition)).not.toContain('X-Goog-Signature');
+    expect(JSON.stringify(acquired.acquisition)).not.toContain(url);
   });
 });
 

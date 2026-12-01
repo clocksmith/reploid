@@ -1,6 +1,5 @@
 /**
- * @fileoverview reploid-api: the hosted backend on Cloudflare (what Cloud Run `reploid-pool` and the
- * `zeroGemini` Function serve today), at its own hostname. Firebase Hosting keeps serving the page.
+ * @fileoverview reploid-api: the hosted backend on Cloudflare at its own hostname. Firebase Hosting keeps serving the page.
  *
  * The Worker owns CORS for exactly the hosted origins in shared/config/hosted-api.json; CORS lets the
  * page read responses and is not access control, so every route keeps its own checks. Requests go to
@@ -8,16 +7,18 @@
  * writer, like Cloud Run's one instance), so the store's transactions and the in-process rate limits
  * keep the meaning they have on Cloud Run.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { createServer } from 'node:http';
 import { DurableObject } from 'cloudflare:workers';
 import { httpServerHandler } from 'cloudflare:node';
 import hostedApi from '../../../shared/config/hosted-api.json';
 import { allowsSwarmOrigin as allowsHostedOrigin } from '../../swarm-protocol.js';
 import { createSqliteFirestore } from './sqlite-firestore.js';
 import { createCoordinatorApp } from './app.js';
+import { ADAPTER_DOWNLOAD_PATH, downloadR2Adapter } from './adapter-delivery.js';
 import { handleMigration } from './migration.js';
 
-const PORT = 8787;
-const ROUTE_PREFIXES = ['/pool/', '/api/', '/change-control/', '/zero/gemini'];
+const ROUTE_PREFIXES = ['/pool/', '/api/', '/change-control/'];
 const ALLOW_HEADERS = 'Authorization, Content-Type, Cache-Control, Idempotency-Key, X-Firebase-AppCheck, X-Reploid-Client-Id';
 // Ephemeral collections the coordinator expires itself; Firestore kept them forever.
 const PRUNE = [['rate_limits', 'expiresAt'], ['peer_room_messages', 'expiresAt']];
@@ -43,13 +44,14 @@ export default {
     if (url.pathname.startsWith('/admin/')) return handleMigration(request, env);
     if (!routed(url.pathname)) return Response.json({ error: 'Not found' }, { status: 404, headers: cors });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (url.pathname === ADAPTER_DOWNLOAD_PATH) return downloadR2Adapter(request, env, cors);
     const headers = new Headers(request.headers);
     headers.set('X-Forwarded-For', request.headers.get('CF-Connecting-IP') || '0.0.0.0');
     const forwarded = new Request(request, { headers });
     try {
       const response = await env.COORDINATOR.getByName('coordinator').fetch(forwarded);
       const out = new Response(response.body, response);
-      // Route handlers may set their own CORS values (Zero Gemini does); the Worker's are authoritative.
+      // The Worker owns CORS for responses from the coordinator.
       for (const name of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers']) out.headers.delete(name);
       for (const [name, value] of Object.entries(cors)) out.headers.set(name, value);
       return out;
@@ -60,29 +62,24 @@ export default {
   }
 };
 
-let listening = null;
+// The Node HTTP listener is shared by the isolate; each request uses its own live
+// Durable Object's app and SQLite bindings, including after the object is evicted.
+const currentApp = new AsyncLocalStorage();
+const listener = httpServerHandler(createServer((req, res) => currentApp.getStore()(req, res)));
 
 /** The single coordinator: Express routes over one SQLite document store. */
 export class ReploidCoordinator extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.firestore = createSqliteFirestore({ sql: ctx.storage.sql, atomically: (fn) => ctx.storage.transactionSync(fn) });
+    this.app = createCoordinatorApp({
+      firestore: this.firestore, env,
+      runtimeBundleIdentity: { schema: 'poolday.coordinator_runtime_bundle/v1', runtimeBundleHash: env.REPLOID_RUNTIME_BUNDLE_HASH || null, files: [] },
+      rtcConfig: (req, res) => this.rtcConfig(req, res)
+    });
     ctx.blockConcurrencyWhile(async () => {
       if (!await ctx.storage.getAlarm()) await ctx.storage.setAlarm(Date.now() + PRUNE_EVERY_MS);
     });
-  }
-
-  handler() {
-    if (!listening) {
-      const app = createCoordinatorApp({
-        firestore: this.firestore, env: this.env,
-        runtimeBundleIdentity: { schema: 'poolday.coordinator_runtime_bundle/v1', runtimeBundleHash: this.env.REPLOID_RUNTIME_BUNDLE_HASH || null, files: [] },
-        rtcConfig: (req, res) => this.rtcConfig(req, res)
-      });
-      app.listen(PORT);
-      listening = httpServerHandler({ port: PORT });
-    }
-    return listening;
   }
 
   // One TURN issuer: /pool/rtc-config answers from reploid-swarm's /rtc-config, with the caller's token.
@@ -101,7 +98,7 @@ export class ReploidCoordinator extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/admin/')) return handleMigration(request, this.env, this.firestore);
-    return this.handler().fetch(request, this.env, this.ctx);
+    return currentApp.run(this.app, () => listener.fetch(request, this.env, this.ctx));
   }
 
   async alarm() {

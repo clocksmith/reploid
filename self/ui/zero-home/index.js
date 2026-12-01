@@ -6,15 +6,7 @@ import { normalizeVfsProgress, getCurrentFullSeedProgress, createVfsProgressBind
  * @fileoverview Compact X / Zero boot shell.
  */
 
-import {
-  ZERO_GEMINI_AGENT_THROTTLE,
-  ZERO_GEMINI_PROVIDER,
-  ZERO_GEMINI_SERVER_TYPE,
-  ZERO_MANAGED_MAX_ITERATIONS,
-  buildZeroGeminiProxyConfig,
-  getProxyHealthEndpoint,
-  getZeroAccessHeaders
-} from '../../config/zero-inference.js';
+import { buildZeroProxyConfig, getProxyHealthEndpoint, getProxyChatEndpoint } from '../../config/zero-inference.js';
 import {
   DEFAULT_ZERO_GOAL,
   formatGoalPacket,
@@ -83,7 +75,7 @@ const getStoredCycleIntervalSeconds = () =>
 
 
 const withProxyState = (current = {}) => ({
-  ...buildZeroGeminiProxyConfig(current),
+  ...buildZeroProxyConfig(current),
   verifyState: current.verifyState || VERIFY_STATE.UNVERIFIED,
   verifyError: current.verifyError || null,
   modelVerifyState: current.modelVerifyState || VERIFY_STATE.UNVERIFIED,
@@ -186,8 +178,8 @@ const renderConnectionOptions = () => {
                 type="button"
                 data-action="choose-proxy"
                 aria-pressed="${pressed('proxy')}">
-          <span class="type-h2">☍ Server proxy <span class="badge">Recommended</span></span>
-          <span class="type-caption">Use the managed server proxy</span>
+          <span class="type-h2">☍ Server proxy</span>
+          <span class="type-caption">Use your own configured model server</span>
           <div class="option-capabilities">
             <span class="tag">Server proxy</span>
           </div>
@@ -215,14 +207,14 @@ const renderProxyConfig = () => {
   return `
     <div class="wizard-step wizard-proxy-config">
       <h2 class="type-h1">Server proxy</h2>
-      <p class="type-caption">Default inference path.</p>
+      <p class="type-caption">Enter your model server URL.</p>
       <div class="config-form">
         <div class="form-row">
           <label class="type-label" for="proxy-url">Server URL</label>
           <div class="input-row">
             <input type="text"
                    id="proxy-url"
-                   placeholder="/zero/gemini"
+                   placeholder="http://localhost:8000"
                    value="${escapeText(proxy.url || '')}" />
             <button class="btn" type="button" data-action="test-proxy">
               ${proxy.verifyState === VERIFY_STATE.TESTING ? 'Testing...' : 'Test'}
@@ -238,7 +230,7 @@ const renderProxyConfig = () => {
           <input type="text"
                  id="proxy-model"
                  value="${escapeText(proxy.model || '')}" />
-          <span class="type-caption">${escapeText(ZERO_GEMINI_PROVIDER)} through ${escapeText(ZERO_GEMINI_SERVER_TYPE)}</span>
+          <span class="type-caption">${escapeText(proxy.provider)} through your proxy</span>
         </div>
       </div>
     </div>
@@ -459,15 +451,11 @@ const saveZeroConfig = () => {
     models.push(withCycleThrottle({
       id: state.proxyConfig.model,
       name: state.proxyConfig.model,
-      provider: state.proxyConfig.provider || ZERO_GEMINI_PROVIDER,
+      provider: state.proxyConfig.provider,
       hostType: 'proxy-cloud',
       proxyUrl: state.proxyConfig.url,
-      endpoint: state.proxyConfig.endpoint || state.proxyConfig.url,
-      serverType: state.proxyConfig.serverType || ZERO_GEMINI_SERVER_TYPE,
-      maxIterations: ZERO_MANAGED_MAX_ITERATIONS,
-      managedServerProxy: true,
-      authMode: 'firebase_auth_and_app_check',
-      agentThrottle: state.proxyConfig.agentThrottle || ZERO_GEMINI_AGENT_THROTTLE
+      endpoint: getProxyChatEndpoint(state.proxyConfig.url),
+      serverType: 'reploid'
     }));
   }
 
@@ -594,7 +582,7 @@ async function handleTestProxy() {
   try {
     const response = await fetch(getProxyHealthEndpoint(url, serverType), {
       method: 'GET',
-      headers: await getZeroAccessHeaders(),
+      credentials: 'omit',
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
     });
     if (!response.ok) {
@@ -622,10 +610,9 @@ function handleInput(event) {
     case 'proxy-url':
       setProxyConfig({
         url: value,
-        endpoint: value,
         verifyState: VERIFY_STATE.UNVERIFIED,
         verifyError: null
-      }, { render: false });
+      });
       break;
     case 'proxy-model':
       setProxyConfig({
@@ -728,7 +715,6 @@ async function probeBrowserCapabilities() {
 }
 
 export function initZeroBootHome(containerEl) {
-  globalThis.REPLOID_ZERO_ACCESS_HEADERS = getZeroAccessHeaders;
   detachEventListeners();
   replayPanel?.dispose();
   containerEl.querySelector('[data-boot-recordings]')?.remove();

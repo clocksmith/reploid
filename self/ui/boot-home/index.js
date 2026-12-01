@@ -63,7 +63,7 @@ import { CLOUD_MODELS, renderDirectConfigStep } from '../boot-wizard/steps/direc
 import { renderProxyConfigStep } from '../boot-wizard/steps/proxy.js';
 import { renderBrowserConfigStep } from '../boot-wizard/steps/browser.js';
 import { renderAwakenedFilesPanel, renderGoalStep } from '../boot-wizard/steps/goal.js';
-import { ZERO_GEMINI_MODEL, ZERO_GEMINI_PROVIDER, buildZeroGeminiProxyConfig } from '../../config/zero-inference.js';
+import { DEFAULT_PROXY_MODEL as PROXY_MODEL, DEFAULT_PROXY_PROVIDER as PROXY_PROVIDER, buildZeroProxyConfig } from '../../config/zero-inference.js';
 import {
   getBootSeedProfile,
   shouldHydrateFullManifest
@@ -73,8 +73,8 @@ import { DEFAULT_DOPPLER_MODEL_ID } from '../../../shared/config/doppler-local-m
 const { handleTestDirectKey, handleTestProxy, handleTestProxyModel, handleTestDirectModel } = createConnectionTestHandlers();
 
 const DEFAULT_DOPPLER_MODEL = DEFAULT_DOPPLER_MODEL_ID;
-const DEFAULT_GTM_PROXY_PROVIDER = ZERO_GEMINI_PROVIDER;
-const DEFAULT_GTM_PROXY_MODEL = ZERO_GEMINI_MODEL;
+const DEFAULT_GTM_PROXY_PROVIDER = PROXY_PROVIDER;
+const DEFAULT_GTM_PROXY_MODEL = PROXY_MODEL;
 const RGR_SLOT_ROLES = Object.freeze([
   'elite',
   'performance',
@@ -330,7 +330,7 @@ const getPreferredProxyModel = (provider) => {
   return getDefaultCloudModelForProvider(provider);
 };
 const getPreferredZeroProxyConfig = (state) => {
-  return buildZeroGeminiProxyConfig(state.proxyConfig || {});
+  return buildZeroProxyConfig(state.proxyConfig || {});
 };
 
 const getRouteHomeConfig = (mode) => ROUTE_HOME_CONFIG[mode] || ROUTE_HOME_CONFIG.reploid;

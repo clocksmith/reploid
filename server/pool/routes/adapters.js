@@ -5,6 +5,7 @@
  * from protein model promotion. This module owns only the HTTP envelope.
  */
 
+import { isDeepStrictEqual } from 'node:util';
 import {
   verifyAdapterPublication,
   verifyAdapterRevocation
@@ -135,11 +136,11 @@ export function registerAdapterRoutes(router, {
       if (!requireBoundRole(req, res, 'provider', assignment.providerId)) return null;
     }
     const origin = publication.pack?.distribution?.primaryOrigin;
-    if (!origin || JSON.stringify(req.body?.origin) !== JSON.stringify(origin)) {
+    if (!origin || !isDeepStrictEqual(req.body?.origin, origin)) {
       return res.status(409).json({ error: 'adapter primary origin identity mismatch' });
     }
     const delivery = await createAdapterDownloadUrl({ publication, origin, assignment, auth: req.poolAuth });
-    if (JSON.stringify(delivery?.origin) !== JSON.stringify(origin)) {
+    if (!isDeepStrictEqual(delivery?.origin, origin)) {
       return res.status(500).json({ error: 'adapter signer returned a different origin identity' });
     }
     return res.json(delivery);

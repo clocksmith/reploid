@@ -5,10 +5,18 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+async function copyApiConfig(root) {
+  await mkdir(path.join(root, 'shared/config'), { recursive: true });
+  for (const file of ['hosted-api.js', 'hosted-api.json']) {
+    await copyFile(path.resolve('shared/config', file), path.join(root, 'shared/config', file));
+  }
+}
+
 describe('isolated deployment preparation', () => {
   for (const failPreparation of [false, true]) it(`prepares once for a Hosting-only publish; failure=${failPreparation}`, async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'reploid-deploy-routing-'));
     try {
+      await copyApiConfig(root);
       await mkdir(path.join(root, 'scripts'));
       await mkdir(path.join(root, 'bin'));
       await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
@@ -60,6 +68,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
     it('uses only Firebase Hosting and fails closed on ' + scenario, async () => {
       const root = await mkdtemp(path.join(tmpdir(), 'reploid-hosting-routing-'));
       try {
+        await copyApiConfig(root);
         await mkdir(path.join(root, 'scripts'));
         await mkdir(path.join(root, 'bin'));
         await writeFile(path.join(root, 'package.json'), '{"type":"module"}');

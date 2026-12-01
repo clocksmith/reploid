@@ -26,10 +26,10 @@
             navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;
         // This is a best-effort count, never a requirement for loading Poolday.
         try {
-          void fetch('/api/landing-attribution', {
+          void fetch('https://reploid-api.reploid.workers.dev/api/landing-attribution', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ v: tag }), credentials: 'omit',
-            referrerPolicy: 'no-referrer', mode: 'same-origin', keepalive: true
+            referrerPolicy: 'no-referrer', mode: 'cors', keepalive: true
           }).catch(() => {});
         } catch { /* attribution must not interrupt boot */ }
       })();

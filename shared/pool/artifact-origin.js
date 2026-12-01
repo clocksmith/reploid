@@ -1,6 +1,7 @@
 export const ARTIFACT_ORIGIN_PROVIDERS = Object.freeze([
   'huggingface',
   'gcs',
+  'r2',
   'https-preservation'
 ]);
 
@@ -43,6 +44,12 @@ export function validateArtifactOrigin(origin = {}, { allowPreservation = false 
     if (!GCS_GENERATION_PATTERN.test(text(origin.generation))) {
       reasons.push('GCS origin generation must pin an immutable object generation');
     }
+  } else if (origin.provider === 'r2') {
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(origin.bucket ?? '')) reasons.push('R2 bucket is invalid');
+    validateRelativePath(reasons, origin.object, 'R2 object');
+    if (typeof origin.object !== 'string' || origin.object !== text(origin.object)
+      || new TextEncoder().encode(origin.object).length > 1024) reasons.push('R2 object key is invalid');
+    if (!/^[A-Za-z0-9_-]{32}$/.test(origin.version ?? '')) reasons.push('R2 object version is required');
   } else if (origin.provider === 'https-preservation') {
     if (!allowPreservation) reasons.push('HTTPS preservation origins are mirrors only');
     let url = null;
@@ -74,6 +81,9 @@ export function artifactOriginIdentity(origin = {}) {
       path: origin.path
     });
   }
+  if (origin.provider === 'r2') {
+    return Object.freeze({ provider: 'r2', bucket: origin.bucket, object: origin.object, version: origin.version });
+  }
   if (origin.provider === 'gcs') {
     return Object.freeze({
       provider: origin.provider,
@@ -95,6 +105,7 @@ export function buildImmutableArtifactOriginUrl(origin = {}) {
   if (origin.provider === 'huggingface') {
     return `https://huggingface.co/${origin.repoId}/resolve/${origin.revision}/${encodeArtifactPath(origin.path)}`;
   }
+  if (origin.provider === 'r2') throw new Error('R2 artifacts require authorized private delivery');
   return `https://storage.googleapis.com/${origin.bucket}/${encodeArtifactPath(origin.object)}?generation=${origin.generation}`;
 }
 

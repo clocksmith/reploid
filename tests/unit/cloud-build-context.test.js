@@ -11,7 +11,7 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 
 const readRootFile = (relativePath) => readFile(path.join(repoRoot, relativePath), 'utf8');
 
-describe('Cloud Run build context', () => {
+describe('Coordinator container build context', () => {
   it('includes the exact lockfile-pinned Doppler archive in both build contexts', async () => {
     const lock = JSON.parse(await readRootFile('package-lock.json'));
     const pin = lock.packages['node_modules/dopplerx'];
@@ -24,31 +24,10 @@ describe('Cloud Run build context', () => {
 
     const dockerfile = await readRootFile('deploy/Dockerfile');
     expect(dockerfile).toContain(`COPY ${archivePath} `);
-    for (const ignorePath of ['.gcloudignore', '.dockerignore']) {
+    for (const ignorePath of ['.dockerignore']) {
       const ignore = await readRootFile(ignorePath);
       expect(ignore.split('\n')).toContain(`!${archivePath}`);
     }
-  });
-
-  it('uploads only Cloud Build inputs and coordinator runtime files', async () => {
-    const ignore = await readRootFile('.gcloudignore');
-
-    expect(ignore).toContain('**');
-    for (const requiredPath of [
-      '!deploy/Dockerfile',
-      '!package.json',
-      '!package-lock.json',
-      '!server/**',
-      '!self/**',
-      '!scripts/print-pool-env.js',
-      '!deploy/cloudbuild.yaml',
-      '!deploy/env.production.json'
-    ]) {
-      expect(ignore).toContain(requiredPath);
-    }
-    expect(ignore).toContain('server/logs/**');
-    expect(ignore).not.toContain('!artifacts/**');
-    expect(ignore).not.toContain('!node_modules/**');
   });
 
   it('copies only the declared coordinator runtime scope into the image', async () => {
@@ -69,7 +48,7 @@ describe('Cloud Run build context', () => {
     const copied = [...dockerfile.matchAll(/^COPY\s+(\S+)\s+\.\/\S+$/gm)].map(match => match[1])
       .filter(source => !/\.[a-z]+$/.test(source) && !source.startsWith('deploy/'));
     expect(copied).toEqual(expect.arrayContaining(['server', 'self', 'shared', 'apps/poolday']));
-    for (const ignorePath of ['.gcloudignore', '.dockerignore']) {
+    for (const ignorePath of ['.dockerignore']) {
       const lines = (await readRootFile(ignorePath)).split('\n');
       for (const source of copied) expect(lines, `${ignorePath} admits ${source}`).toContain(`!${source}/**`);
     }

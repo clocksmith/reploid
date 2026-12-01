@@ -31,9 +31,7 @@ export function renderProxyConfigStep(state) {
 
   // Determine server type for display
   const serverType = proxyConfig.serverType || (proxyDetected ? 'reploid' : ollamaDetected ? 'ollama' : null);
-  const serverTypeLabel = serverType === 'firebase-function'
-    ? 'Server proxy'
-    : serverType === 'reploid'
+  const serverTypeLabel = serverType === 'reploid'
       ? 'Reploid Proxy'
       : serverType === 'ollama' ? 'Ollama' : 'Server';
   const detected = proxyDetected || ollamaDetected;
@@ -90,7 +88,7 @@ export function renderProxyConfigStep(state) {
                   <option value="${m.id}" ${proxyConfig.model === m.id ? 'selected' : ''}>${m.name}</option>
                 `).join('')}
               </select>
-            ` : (serverType === 'reploid' || serverType === 'firebase-function') && proxyConfig.provider && CLOUD_MODELS[proxyConfig.provider] ? `
+            ` : serverType === 'reploid' && proxyConfig.provider && CLOUD_MODELS[proxyConfig.provider] ? `
               <select id="proxy-model">
                 ${CLOUD_MODELS[proxyConfig.provider].map((m, i) => `
                   <option value="${m.id}" ${proxyConfig.model === m.id || (!proxyConfig.model && i === 0) ? 'selected' : ''}>${m.name}</option>

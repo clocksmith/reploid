@@ -9,11 +9,11 @@ import { serverLibraryCopyAllowed, serverLibraryImportAllowed, SERVER_LIBRARY_BO
 import { BROWSER_ROOTS, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
 
 const SOURCE_ROOTS = ['packages/reploid/src', 'self/core', 'self/pool', 'self/host', 'self/lab',
-  'self/providers', 'self/ui', 'self/config', 'self/infrastructure', 'self/capabilities', 'packages/functions', 'server', 'self'];
+  'self/providers', 'self/ui', 'self/config', 'self/infrastructure', 'self/capabilities', 'server', 'self'];
 const forbidden = {
-  'self/pool': ['self/ui', 'server', 'packages/functions'], 'self/core': ['self/ui', 'server', 'packages/functions'],
-  'self/ui': ['server', 'packages/functions'], server: ['self/core', 'self/ui'],
-  'self/providers': ['self/ui', 'server', 'packages/functions']
+  'self/pool': ['self/ui', 'server'], 'self/core': ['self/ui', 'server'],
+  'self/ui': ['server'], server: ['self/core', 'self/ui'],
+  'self/providers': ['self/ui', 'server']
 };
 const posix = value => value.split(path.sep).join('/');
 export function classifyLayer(value) {
@@ -185,7 +185,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
   const exceptionsFile = path.join(repoRoot, 'scripts/architecture-exceptions.json');
   const exceptions = fs.existsSync(exceptionsFile) ? JSON.parse(fs.readFileSync(exceptionsFile, 'utf8')) : { loaders: [], cycles: [] };
   violations.push(...validateArchitectureExceptions(exceptions, repoRoot));
-  for (const sourceRoot of ['packages/reploid/src', ...BROWSER_ROOTS, 'packages/functions', 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
+  for (const sourceRoot of ['packages/reploid/src', ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
     const relative = toLayerPath(path.relative(repoRoot, file));
     // Inspect canonical inputs, not minified copies of their loader expressions. The React
     // entries (ui/react/*.js) are built from apps/poolday-react, whose sources

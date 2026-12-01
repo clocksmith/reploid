@@ -30,7 +30,7 @@ The proxy is the development and compatibility host for Reploid. It serves stati
 | Module | Mounted by | Owns |
 | --- | --- | --- |
 | `server/proxy-app.js` | itself | Config, JSON body limits, CORS, rate limiting, access guards, health/status/GPU/Ollama/stats routes, `/pool`, `/change-control`, earning, text API, fleet, search, the HTTP server, the upgrade dispatcher and shutdown |
-| `server/proxy-providers.js` | `proxy-app.js:455` | Provider proxy routes and `/zero/gemini` |
+| `server/proxy-providers.js` | `proxy-app.js:455` | Provider proxy routes |
 | `server/proxy-storage.js` | `proxy-app.js:557` | `/api/vfs/*` backup and restore |
 | `server/proxy-static.js` | `proxy-app.js:587` | Product, Change Passport and substrate HTML routes, Doppler/proto/kernel roots, the browser-tree fallback and the 404 handler |
 

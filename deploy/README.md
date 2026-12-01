@@ -2,52 +2,10 @@
 
 This directory keeps production deployment settings in source control.
 
-## File roles
-
-[CATSCAN.md](CATSCAN.md) names the inputs and outputs this directory owns and the
-boundaries they keep. The project uses JSON where Firebase/GCP accepts JSON directly.
-YAML is used only where Google Cloud tools expect it as the normal config surface.
-
-## Legacy Google backend provisioning
-
-```bash
-gcloud config set project reploid
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com firestore.googleapis.com firebase.googleapis.com
-
-gcloud artifacts repositories create reploid \
-  --repository-format=docker \
-  --location=us-central1
-```
-
-Browsers take discovery and temporary TURN credentials from the Cloudflare
-Worker named in `shared/config/swarm-bootstrap.json` (`signalingUrl` and
-`rtcConfigUrl`), configured by `cloudflare/wrangler.jsonc`; see
-[the Cloudflare migration](../docs/cloudflare-migration.md) for its deployment
-inputs and checks. The Google Cloud signaling route and TURN relay below remain
-in place for operator rollback, not as a runtime fallback.
-
-To keep the rollback relay available, provision it once, or rerun the same
-command to repair its declarative resources:
-
-```bash
-TURN_HOST="$(./deploy/turn/provision.sh)"
-```
-
-Write the returned public IP to `REPLOID_TURN_HOST` in
-`deploy/env.production.json`, then run `npm run sync:runtime-config` to regenerate
-`deploy/cloud-run-service.yaml`. CI verifies this projection. Cloud Build
-binds `REPLOID_TURN_SHARED_SECRET` from Secret Manager. Browsers receive only
-short-lived TURN REST credentials from the authenticated `/pool/rtc-config`
-endpoint, which they call only after a rollback removes `rtcConfigUrl`.
-The shared secret never enters source control or Firebase Hosting.
-
-Create a dedicated private adapter bucket with uniform bucket-level access,
-public access prevention, versioning, retention, and browser CORS for the exact
-Reploid origins. Grant the Cloud Run service account object-viewer access and
-permission to sign blobs; keep object creation on a separate release identity.
-Every release upload must use `ifGenerationMatch=0`, and the returned object
-generation must be sealed into AdapterPack v2 before publication. Do not grant
-the runtime service account object-create or object-delete permissions.
+The static site at replo.id is published with Firebase Hosting. The hosted API
+runs on `reploid-api` with coordinator records in Durable Object SQLite.
+`reploid-swarm` handles signaling and TURN credentials. Inference runs on the
+selected peers.
 
 ## Deploy sequence
 
@@ -85,9 +43,8 @@ the full browser manifest. Both release modes generate a Firebase config with
 only the Reploid Hosting target. Cloudflare Workers have separate releases via
 `npm run deploy:api-cloudflare` and `npm run deploy:swarm-cloudflare`.
 
-Production Hosting still has legacy API rewrites until the API cutover. A static
-release retains the configured routes. Publishing a page does not update their
-running services or migrate their data.
+Keep API endpoints in `shared/config/hosted-api.json`. Publish and check the
+Worker before publishing a browser build that needs a new API capability.
 
 The static release manifest contains model metadata, not model weights. Keep
 the Doppler diagnostic closure while `/repair-smoke.html` and the Zero/X browser
@@ -95,31 +52,10 @@ tools use the pinned browser tooling entry. `/design` uses a separate entry
 and renders the actual product components with fixture state. Do not delete
 these paths or add a third-party CDN dependency as part of a static deploy.
 
-For a legacy coordinator audit, run:
-
-```bash
-npm run verify:pool:release -- --url https://<hosting-domain> --channel=chrome
-```
-
-`/pool/deployment/check` must return `ok: true` before public traffic. The release verifier checks local config validity, Firebase rewrites, Firestore indexes, Cloud Run env, exact backend commit/image/runtime bytes, complete Firebase browser bytes, required deployment values, config hash agreement, commit-reveal store support, Firebase auth readiness, pinned launch manifests, deployed origin-specific CORS and byte-range responses, Doppler execution fields, synthetic browser peer wiring, strict-preflight actual protein inference, requester interruption recovery, after-start cancellation without receipt publication, instrumented stale-result rejection, manifest-corruption rejection, cached-shard detection and source-backed recovery, and a two-provider ring quorum through signed requester acceptance. These checks do not by themselves create a clean-release browser-qualification receipt.
-
-## Runtime authority
-
-Cloud Run remains authoritative for:
-
-- Firebase Auth identity.
-- Provider registry and admission lane.
-- Model capability claims.
-- Policy assignment.
-- Commit-reveal evidence.
-- Receipt anchoring.
-- Requester acceptance.
-- Points and reputation ledger.
-- Abuse controls.
-
-Signaling rendezvous and temporary TURN credentials come from the Cloudflare
-Worker (`server/cloudflare/`); the Cloud Run `/swarm` route remains for
-rollback. Prompt, output, token, and full receipt payload envelopes can move over P2P DataChannel after the configured reveal gates. Signaling must stay metadata-only.
+To check the coordinated release from the same revision used to publish both
+surfaces, run `npm run verify:pool:release -- --url https://replo.id --channel=chrome`.
+The monitor should request `/pool/config` and `/pool/deployment/check` on the
+Worker origin and verify the returned configuration and release identity.
 
 ## Historical Doppler packages
 
@@ -156,13 +92,12 @@ Edit shared cache headers and common route destinations in
 `firebase-reploid.template.json` and `firebase-simulatte.template.json`. Run
 `npm run build:hosting-config` to regenerate the two root Firebase files;
 `npm run verify:hosting-config` checks them in CI. Template references preserve
-each target's existing route order and its distinct functions, Firestore and
-hosting configuration.
+each target's static route order.
 
 ## Process logs
 
 Hosted and native processes write operational events to stdout and errors to stderr.
-Cloud Run captures these streams in Cloud Logging; local operators can redirect them
+Cloudflare collects Worker logs; local operators can redirect them
 to a chosen file outside the source tree. Log files are ignored and are not durable
 execution or accounting receipts. Do not put credentials or private request payloads
 in operational events.
@@ -187,16 +122,12 @@ code against enumeration; the private operator mapping must stay private.
 There is no public read endpoint or new analytics store.
 Use existing project IAM. Query only the short observation window needed for
 the link (seven days or less), and discard copied results after use. Actual
-retention follows the existing Cloud Logging bucket policy; this feature
+retention follows the Worker log policy; this feature
 does not set a bucket TTL or change logging, IAM, quota, or billing settings.
 
-With `TOKEN` set locally and your usual project selected:
-
-```sh
-DIGEST=$(printf '%s' "$TOKEN" | sha256sum | cut -d' ' -f1)
-gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=reploid-pool AND jsonPayload.event=reploid_landing_attribution_v1 AND jsonPayload.ref=\"$DIGEST\"" \
-  --freshness=7d --format='value(timestamp)' | wc -l
-```
+In Cloudflare Workers Logs for `reploid-api`, filter by the attribution event
+and the SHA-256 digest of the issued code. Count matching entries in the chosen
+observation window.
 
 The 30 accepted events per process per minute cap guards application log
 volume; it is not a global edge throttle or a guarantee that hosting metering

@@ -18,11 +18,6 @@ import {
   buildLocalDopplerModelConfig,
   getLocalDopplerModel
 } from '../../../shared/config/doppler-local-models.js';
-import {
-  ZERO_GEMINI_AGENT_THROTTLE,
-  ZERO_GEMINI_SERVER_TYPE,
-  ZERO_MANAGED_MAX_ITERATIONS
-} from '../../config/zero-inference.js';
 import { getSecurityState } from '../../core/security-config.js';
 import { DEFAULT_CYCLE_INTERVAL_SECONDS, MAX_CYCLE_INTERVAL_SECONDS, normalizeCycleIntervalSeconds } from '../../core/agent-loop-policies.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/instance.js';
@@ -519,7 +514,6 @@ export function saveConfig() {
 
   if (connectionType === 'proxy' && proxyConfig.model) {
     const isOllama = proxyConfig.serverType === 'ollama';
-    const isZeroFunction = proxyConfig.serverType === ZERO_GEMINI_SERVER_TYPE;
     const model = {
       id: proxyConfig.model,
       name: proxyConfig.model,
@@ -528,12 +522,6 @@ export function saveConfig() {
       proxyUrl: proxyConfig.url,
       serverType: proxyConfig.serverType || (isOllama ? 'ollama' : 'reploid')
     };
-    if (isZeroFunction) {
-      model.endpoint = proxyConfig.endpoint || proxyConfig.url;
-      model.maxIterations = ZERO_MANAGED_MAX_ITERATIONS;
-      model.managedServerProxy = true;
-      model.agentThrottle = proxyConfig.agentThrottle || ZERO_GEMINI_AGENT_THROTTLE;
-    }
     models.push(withCycleThrottle(model));
   }
 

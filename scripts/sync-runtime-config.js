@@ -53,14 +53,6 @@ function synchronizeCompatibility(value, packageVersion) {
   return synchronized;
 }
 
-export function replaceCloudRunEnvValue(source, key, value) {
-  const pattern = new RegExp(`(^\\s*- name: ${escapeRegExp(key)}\\s*\\n\\s*value:)\\s*[^\\n]+`, 'm');
-  if (!pattern.test(source)) {
-    throw new Error(`Cloud Run manifest is missing env entry ${key}`);
-  }
-  return source.replace(pattern, `$1 ${JSON.stringify(value)}`);
-}
-
 /** Project the Doppler runtime URLs into the Worker's wrangler vars; every other entry stays as written. */
 export function projectWranglerRuntimeVars(source, runtimeEnv) {
   let projected = source;
@@ -72,61 +64,9 @@ export function projectWranglerRuntimeVars(source, runtimeEnv) {
   return projected;
 }
 
-/** Project ordinary environment values from env.production.json. Secret
- * references and release identities remain deployment-owned manifest entries. */
-export function projectCloudRunRuntimeEnv(source, runtimeEnv) {
-  const lines = source.split('\n');
-  const start = lines.findIndex(line => /^\s*env:\s*$/.test(line));
-  if (start < 0) throw new Error('Cloud Run manifest is missing env block');
-  const indent = lines[start].match(/^\s*/)[0];
-  let end = start + 1;
-  while (end < lines.length && (!lines[end].trim() || lines[end].match(/^\s*/)[0].length > indent.length)) end++;
-  const retained = [];
-  const entries = lines.slice(start + 1, end).join('\n').split(new RegExp(`(?=^${indent}  - name:)`, 'm'));
-  for (const entry of entries) {
-    const name = entry.match(/- name: ([A-Z_][A-Z0-9_]*)/);
-    if (name && (/\bvalueFrom:/.test(entry) || name[1].startsWith('REPLOID_RELEASE_'))) {
-      if (Object.hasOwn(runtimeEnv, name[1])) throw new Error(`Deployment-owned environment collision: ${name[1]}`);
-      retained.push(entry.trimEnd());
-    }
-  }
-  const generated = Object.entries(runtimeEnv).map(([key, value]) => {
-    if (!/^[A-Z_][A-Z0-9_]*$/.test(key) || typeof value !== 'string') throw new Error('Runtime environment must contain named string values');
-    return `${indent}  - name: ${key}\n${indent}    value: ${JSON.stringify(value)}`;
-  });
-  lines.splice(start + 1, end - start - 1, ...[...generated, ...retained].join('\n').split('\n'));
-  return lines.join('\n').replace(/\n*$/, '\n');
-}
-
-/** Render the two service declarations from one bounded scaling policy. */
-export function projectServicePolicy(cloudRunYaml, cloudBuildYaml, service) {
-  if (!service || !['minInstances', 'maxInstances', 'concurrency', 'timeoutSeconds'].every(key => Number.isSafeInteger(service[key]))
-    || service.minInstances < 0 || service.maxInstances < Math.max(1, service.minInstances)
-    || service.concurrency < 1 || service.concurrency > 1000 || service.timeoutSeconds < 1 || service.timeoutSeconds > 3600) {
-    throw new Error('Invalid bounded Cloud Run service policy');
-  }
-  const replace = (source, pattern, value) => {
-    if (!pattern.test(source)) throw new Error('Missing generated Cloud Run service declaration');
-    return source.replace(pattern, `$1${value}`);
-  };
-  for (const [key, yamlKey, flag, quoted] of [
-    ['minInstances', 'autoscaling.knative.dev/minScale', 'min-instances', true],
-    ['maxInstances', 'autoscaling.knative.dev/maxScale', 'max-instances', true],
-    ['concurrency', 'containerConcurrency', 'concurrency', false],
-    ['timeoutSeconds', 'timeoutSeconds', 'timeout', false]
-  ]) {
-    cloudRunYaml = replace(cloudRunYaml, new RegExp(`(^\\s*${escapeRegExp(yamlKey)}: )[^\\n]+`, 'm'),
-      quoted ? JSON.stringify(String(service[key])) : service[key]);
-    cloudBuildYaml = replace(cloudBuildYaml, new RegExp(`(--${flag} )[^\\s]+`), service[key]);
-  }
-  return { cloudRunYaml, cloudBuildYaml };
-}
-
 export function synchronizeRuntimeConfig({
   poolConfig,
   deploymentConfig,
-  cloudRunYaml,
-  cloudBuildYaml,
   packageManifest,
   packageLock,
   packageVersion = DOPPLER_PACKAGE_VERSION,
@@ -197,18 +137,9 @@ export function synchronizeRuntimeConfig({
     };
   }
 
-  let synchronizedCloudRunYaml = projectCloudRunRuntimeEnv(cloudRunYaml, synchronizedDeploymentConfig.runtimeEnv);
-
-  if (cloudBuildYaml !== undefined) {
-    const projected = projectServicePolicy(synchronizedCloudRunYaml, cloudBuildYaml, synchronizedDeploymentConfig.service);
-    synchronizedCloudRunYaml = projected.cloudRunYaml;
-    cloudBuildYaml = projected.cloudBuildYaml;
-  }
   return {
-    ...(cloudBuildYaml !== undefined ? { cloudBuildYaml } : {}),
     poolConfig: synchronizedPoolConfig,
-    deploymentConfig: synchronizedDeploymentConfig,
-    cloudRunYaml: synchronizedCloudRunYaml
+    deploymentConfig: synchronizedDeploymentConfig
   };
 }
 
@@ -219,8 +150,6 @@ if (isMain) {
   const filePaths = {
     poolConfig: resolveServedFile('pool/pool-config.json', { repoRoot }),
     deploymentConfig: path.join(repoRoot, 'deploy', 'env.production.json'),
-    cloudRunYaml: path.join(repoRoot, 'deploy', 'cloud-run-service.yaml'),
-    cloudBuildYaml: path.join(repoRoot, 'deploy', 'cloudbuild.yaml'),
     wranglerApi: path.join(repoRoot, 'deploy', 'cloudflare', 'wrangler.api.jsonc'),
     packageManifest: path.join(repoRoot, 'package.json'),
     packageLock: path.join(repoRoot, 'package-lock.json')
@@ -228,8 +157,6 @@ if (isMain) {
   const current = {
     poolConfig: fs.readFileSync(filePaths.poolConfig, 'utf8'),
     deploymentConfig: fs.readFileSync(filePaths.deploymentConfig, 'utf8'),
-    cloudRunYaml: fs.readFileSync(filePaths.cloudRunYaml, 'utf8'),
-    cloudBuildYaml: fs.readFileSync(filePaths.cloudBuildYaml, 'utf8'),
     wranglerApi: fs.readFileSync(filePaths.wranglerApi, 'utf8')
   };
   const poolConfig = JSON.parse(current.poolConfig);
@@ -242,16 +169,12 @@ if (isMain) {
     storageModuleUrl: `${runtimeBase}/src/tooling-exports/storage.js`,
     kernelBaseUrl: `${runtimeBase}/src/gpu/kernels`,
     deploymentConfig: JSON.parse(current.deploymentConfig),
-    cloudRunYaml: current.cloudRunYaml,
-    cloudBuildYaml: current.cloudBuildYaml,
     packageManifest: JSON.parse(fs.readFileSync(filePaths.packageManifest, 'utf8')),
     packageLock: JSON.parse(fs.readFileSync(filePaths.packageLock, 'utf8'))
   });
   const expected = {
     poolConfig: formatJson(synchronized.poolConfig),
     deploymentConfig: formatJson(synchronized.deploymentConfig),
-    cloudRunYaml: synchronized.cloudRunYaml,
-    cloudBuildYaml: synchronized.cloudBuildYaml,
     wranglerApi: projectWranglerRuntimeVars(current.wranglerApi, synchronized.deploymentConfig.runtimeEnv)
   };
   const changed = Object.keys(expected).filter((key) => current[key] !== expected[key]);

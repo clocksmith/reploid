@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
+import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { execFile, spawn } from 'child_process';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { POOL_CONFIG_HASH, POOL_CONFIG_VERSION } from '../server/pool/config.js';
+import { buildApiRuntimeBundleHash } from './cloudflare/api-bundle.js';
 import { buildCoordinatorRuntimeBundle } from '../server/pool/release-identity.js';
 import {
   BROWSER_BUNDLE_DESCRIPTOR_PATH,
@@ -115,7 +117,7 @@ const readBrowserBundleManifest = async () => {
 };
 
 const verifyDeployedPoolContract = async (sourceReleaseIdentity, runtimeBundleIdentity) => {
-  const endpoint = new URL('/pool/deployment/check', `${baseUrl}/`);
+  const endpoint = hostedApiUrl('/pool/deployment/check', baseUrl);
   let response;
   try {
     response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
@@ -153,7 +155,7 @@ const verifyDeployedPoolContract = async (sourceReleaseIdentity, runtimeBundleId
 
 try {
   const sourceReleaseIdentity = await deriveCleanSourceReleaseIdentity();
-  const runtimeBundleIdentity = await buildCoordinatorRuntimeBundle();
+  const runtimeBundleIdentity = isLocal ? await buildCoordinatorRuntimeBundle() : { runtimeBundleHash: buildApiRuntimeBundleHash() };
   await run('local browser-bundle identity gate', 'build-browser-bundle-manifest.js', ['--check']);
   const browserBundleManifest = await readBrowserBundleManifest();
   await run('deployed browser-bundle byte gate', 'verify-browser-bundle.js', [

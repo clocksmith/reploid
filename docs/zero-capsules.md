@@ -43,23 +43,10 @@ security policies that this compact host cannot satisfy fail closed.
 - On loopback, the declared local provider is Connected agent. It needs the existing
   enabled mailbox host and controller. The 80-line browser adapter does not replace
   that host or supply a model.
-- Public origins retain the existing managed Gemini port, fixed endpoint, Firebase
-  Auth and App Check. Host configuration, three Firebase SDK modules, the deployed
-  function and model remain external prerequisites. Checked-in App Check configuration
-  has no usable site key; no credentials are created or checks bypassed by this seed.
+- Public Zero uses the Reploid network for inference.
 - The compact path does not bundle the legacy provider picker or Doppler runtime.
   Existing saved instances and X keep those interfaces. Source export never packages
   provider tokens, API keys or authentication state.
-
-## Managed proxy admission
-
-The hosted `/zero/gemini` function requires both Firebase Auth and Firebase App Check. Enable anonymous Firebase Auth, enable the Firebase App Check API, and register the hosted web app with its reCAPTCHA v3 provider using the [Firebase setup procedure](https://firebase.google.com/docs/app-check/web/recaptcha-provider).
-
-Publish the provider's public site key in `self/config/zero-access.json` under `appCheck.siteKey`. Its `projectId` and `appId` must match the hosted `/__/firebase/init.json`. The checked-in null key deliberately blocks managed requests until provisioned. Never put a reCAPTCHA secret, service-account key, or Gemini API key in this public file. Deployment must include this file and the matching client module.
-
-Zero reads that configuration before initializing Firebase Auth and App Check. An existing `window.REPLOID_ZERO_APP_CHECK_SITE_KEY` remains an explicit operator override. A failed initialization can retry on the next request after configuration is corrected; missing configuration never disables authentication or App Check. Local Doppler does not require these managed-proxy credentials. A populated public file does not establish that the project API, provider registration, or token exchange works; verify the deployed exchange separately.
-
-The function accepts only `GEMINI_MODEL` by default. Set `ZERO_GEMINI_ALLOWED_MODELS` to an explicit comma-separated allowlist only when additional models are intentionally sponsored. `ZERO_GEMINI_MAX_RATE_BUCKETS` bounds retained authenticated-client rate-limit state.
 
 ## Source-only reproduction
 
@@ -103,9 +90,7 @@ The generated descriptor adds 238 lines / 7,754 bytes. A source-only static host
 adds a 20-line root entry: 46 files / 13,994 lines / 533,760 bytes before installed
 tools. The repository-served route instead adds its shared HTML/favicon, 197 lines:
 47 files / 14,171 lines / 541,608 bytes including its browser payload and descriptor.
-Public host access configuration adds 9 lines; existing managed function/policy/package
-source adds 449. That repository-owned managed envelope totals 51 files / 14,629
-lines / 556,360 bytes, plus the external SDK, cloud service and model.
+The historical test proxy added 449 lines of function, policy and package source to that revision. The public capsule now uses the mesh.
 
 The supplied local mailbox implementation is 328 lines. Its currently supplied full
 `server/proxy.js` static local closure is 224 files / 50,190 lines, plus Node and
@@ -124,7 +109,7 @@ Focused coverage includes atomic seed, saved/legacy preservation, cancellation,
 real worker verification, hash mismatch and missing-verifier rejection, activation
 rollback, installed-tool export/restore, private-path rejection, managed auth
 delegation, whole-exchange context bounds, source-only materialization and UI state.
-Live managed inference and deployment are not established by fixture tests.
+These historical fixture results cover the recorded revision.
 
 ## Qualification (2026-10-22)
 

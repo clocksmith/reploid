@@ -41,18 +41,10 @@ describe('boot wizard state persistence', () => {
   it('defaults Zero cycle throttling to 7.7 seconds when no saved value exists', async () => {
     vi.resetModules();
     const module = await import('../../self/ui/boot-wizard/state.js');
-    const {
-      ZERO_GEMINI_MODEL,
-      ZERO_GEMINI_SERVER_TYPE,
-      buildZeroGeminiProxyConfig
-    } = await import('../../self/config/zero-inference.js');
-
+    const { buildZeroProxyConfig } = await import('../../self/config/zero-inference.js');
     expect(module.DEFAULT_CYCLE_INTERVAL_SECONDS).toBe(7.7);
-    expect(ZERO_GEMINI_MODEL).toBe('gemini-3.8-flash');
-    expect(buildZeroGeminiProxyConfig({
-      serverType: ZERO_GEMINI_SERVER_TYPE,
-      model: 'gemini-3.5-flash'
-    }).model).toBe('gemini-3.8-flash');
+    expect(buildZeroProxyConfig({ serverType: 'firebase-function', url: '/zero/gemini' }).url).toBe('');
+    expect(buildZeroProxyConfig({ serverType: 'reploid', url: 'http://localhost:8000' }).url).toBe('http://localhost:8000');
     expect(module.normalizeCycleIntervalSeconds(null)).toBe(7.7);
     expect(module.normalizeCycleIntervalSeconds(undefined)).toBe(7.7);
     expect(module.normalizeCycleIntervalSeconds('')).toBe(7.7);
@@ -66,9 +58,8 @@ describe('boot wizard state persistence', () => {
       connectionType: 'proxy'
     });
     module.setNestedState('proxyConfig', {
-      url: '/zero/gemini',
-      endpoint: '/zero/gemini',
-      serverType: ZERO_GEMINI_SERVER_TYPE,
+      url: 'http://localhost:8000',
+      serverType: 'reploid',
       provider: 'gemini',
       model: 'gemini-3.1-flash-lite'
     });
@@ -83,25 +74,9 @@ describe('boot wizard state persistence', () => {
     });
   });
 
-  it('migrates saved managed defaults while preserving custom models and other servers', async () => {
-    const { ZERO_GEMINI_SERVER_TYPE, buildZeroGeminiProxyConfig } = await import('../../self/config/zero-inference.js');
-    expect(buildZeroGeminiProxyConfig().model).toBe('gemini-3.8-flash');
-    for (const model of ['gemini-3.5-flash', 'gemini-3.1-flash-lite']) {
-      expect(buildZeroGeminiProxyConfig({ serverType: ZERO_GEMINI_SERVER_TYPE, model }).model).toBe('gemini-3.8-flash');
-      expect(buildZeroGeminiProxyConfig({ serverType: 'reploid', model }).model).toBe(model);
-    }
-    expect(buildZeroGeminiProxyConfig({ serverType: ZERO_GEMINI_SERVER_TYPE, model: 'custom-model' }).model).toBe('custom-model');
-  });
-
   it('persists Zero and X cycle throttling into the selected model config', async () => {
     vi.resetModules();
     const module = await import('../../self/ui/boot-wizard/state.js');
-    const {
-      ZERO_GEMINI_AGENT_THROTTLE,
-      ZERO_GEMINI_SERVER_TYPE,
-      ZERO_MANAGED_MAX_ITERATIONS
-    } = await import('../../self/config/zero-inference.js');
-
     for (const [mode, cycleIntervalSeconds] of [['zero', 17], ['x', 23]]) {
       window.getReploidRouteMode = () => mode;
       module.resetWizard();
@@ -111,9 +86,8 @@ describe('boot wizard state persistence', () => {
         cycleIntervalSeconds
       });
       module.setNestedState('proxyConfig', {
-        url: mode === 'zero' ? '/zero/gemini' : '/api/chat',
-        endpoint: mode === 'zero' ? '/zero/gemini' : null,
-        serverType: mode === 'zero' ? ZERO_GEMINI_SERVER_TYPE : 'reploid',
+        url: 'http://localhost:8000',
+        serverType: 'reploid',
         provider: 'gemini',
         model: 'gemini-3.1-flash-lite'
       });
@@ -128,14 +102,7 @@ describe('boot wizard state persistence', () => {
         cycleIntervalMs: cycleIntervalSeconds * 1000,
         cycleIntervalSeconds
       });
-      if (mode === 'zero') {
-        expect(selectedModels[0]).toMatchObject({
-          endpoint: '/zero/gemini',
-          managedServerProxy: true,
-          maxIterations: ZERO_MANAGED_MAX_ITERATIONS,
-          agentThrottle: ZERO_GEMINI_AGENT_THROTTLE
-        });
-      }
+
     }
   });
 

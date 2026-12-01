@@ -16,12 +16,6 @@ import {
   getRouteModuleOverrides,
   resolveModules
 } from '../../self/boot-helpers/config.js';
-import {
-  buildZeroGeminiProxyConfig,
-  ZERO_GEMINI_AGENT_THROTTLE,
-  ZERO_MANAGED_MAX_ITERATIONS
-} from '../../self/config/zero-inference.js';
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.resolve(__dirname, '../../self/config/vfs-manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -211,18 +205,6 @@ describe('boot seed manifest', () => {
     expect(getRouteBootSpec('/x/')).toMatchObject({
       mode: 'x',
       bootProfile: 'x_home'
-    });
-  });
-
-  it('caps the managed Zero server proxy model loop', () => {
-    expect(buildZeroGeminiProxyConfig()).toMatchObject({
-      maxIterations: ZERO_MANAGED_MAX_ITERATIONS,
-      agentThrottle: ZERO_GEMINI_AGENT_THROTTLE
-    });
-    expect(ZERO_MANAGED_MAX_ITERATIONS).toBe(99);
-    expect(ZERO_GEMINI_AGENT_THROTTLE).toMatchObject({
-      minProviderRequestIntervalMs: 6000,
-      providerAutoResume: true
     });
   });
 

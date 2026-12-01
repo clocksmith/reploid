@@ -1,6 +1,6 @@
 {
   "schema": "reploid.hosted-api/v1",
-  "apiOrigin": "",
+  "apiOrigin": "https://reploid-api.reploid.workers.dev",
   "cloudflareApiOrigin": "https://reploid-api.reploid.workers.dev",
   "allowLoopbackOrigins": true,
   "allowedOrigins": [

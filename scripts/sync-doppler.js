@@ -68,7 +68,7 @@ try {
     filename = `dopplerx-${version}.tgz`;
     await exec(process.execPath, ['scripts/vendor-doppler.js'], { cwd: root });
   }
-  for (const name of ['deploy/Dockerfile', '.gcloudignore', '.dockerignore', '.gitignore']) {
+  for (const name of ['deploy/Dockerfile', '.dockerignore', '.gitignore']) {
     const file = resolve(root, name);
     const text = await readFile(file, 'utf8');
     await writeFile(file, text.replaceAll(oldFilename, filename));
