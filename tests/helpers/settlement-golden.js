@@ -29,7 +29,7 @@ const POLICY = Object.freeze({ schema: 'reploid.service-credit-policy/v1', versi
   maxUnacknowledgedOutputs: evidence.MAX_UNACKNOWLEDGED_OUTPUTS });
 
 /** A test identity from one repeated seed byte; Ed25519, so the same body always signs to the same text. */
-async function identityOf(seed) {
+export async function identityOf(seed) {
   const key = createPrivateKey({ format: 'der', type: 'pkcs8', key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.alloc(32, seed)]) });
   const privateJwk = key.export({ format: 'jwk' }), publicJwk = createPublicKey(key).export({ format: 'jwk' });
   return { peerId: await createPeerIdFromPublicJwk(publicJwk), publicJwk, privateJwk, algorithm: 'Ed25519' };
