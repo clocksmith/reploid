@@ -29,8 +29,8 @@
     },
     {
       "path": "config/swarm-bootstrap.json",
-      "bytes": 968,
-      "sha256": "a188ef5ad3428cf04f3d52bf3eee669ef7163f37f53e44b8239110cea34a086a"
+      "bytes": 996,
+      "sha256": "6086a43816e2045a5c707297cebb6971ae7651f2848fe5961b2c51a5a31f462a"
     },
     {
       "path": "config/tool-surfaces.js",
@@ -484,8 +484,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 75959,
-      "sha256": "ad295229c98bf010eb1357b7ad54577ddf4d6034c14c7e1918f2dd5ae9184dd0"
+      "bytes": 77216,
+      "sha256": "e2878f708b3eacfe35972a716ba5880dc0fef61b71a9c9e74656c8c1643d4de1"
     },
     {
       "path": "zero/agent.js",
