@@ -398,15 +398,15 @@
       "resolvedConfig": "mesh.maxPendingJobs"
     },
     "constants.generation.identityProtocol": {
-      "file": "packages/reploid/src/mesh/peer-generation.js",
-      "symbol": "advertiseSelf",
+      "file": "packages/reploid/src/mesh/whole-model/advertisement.js",
+      "symbol": "encodeAdvertisement",
       "check": "literal",
       "literal": "advertisement.identityProtocol = 1",
       "observed": "providerAdvertisement.identityProtocol"
     },
     "constants.generation.admissionProtocol": {
-      "file": "packages/reploid/src/mesh/peer-generation.js",
-      "symbol": "advertiseSelf",
+      "file": "packages/reploid/src/mesh/whole-model/advertisement.js",
+      "symbol": "encodeAdvertisement",
       "check": "literal",
       "literal": "advertisement.admissionProtocol = 2",
       "observed": "providerAdvertisement.admissionProtocol"

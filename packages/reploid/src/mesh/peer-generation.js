@@ -1,16 +1,13 @@
 import { validateExecutionOffers, eligibleExecutionOffers } from '../chat/execution-offers.js';
 import { createExecutionPolicy, requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding } from '../chat/execution-policy.js';
-import { supportedMeshOperations } from './operation-envelope.js';
-import { publicPreparationProgress } from './preparation-progress.js';
-import { publicProviderHardware } from './provider-hardware.js';
 import { identifyComputer } from './computer-identity.js';
 import computerPolicy from './computer-identity.policy.json' with { type: 'json' };
 import { createRemoteGenerationRequests } from './remote-generation-requests.js';
-import { DELIVERY_PROTOCOL, DELIVERY_PROTOCOLS, DELIVERY_STAGES, PATH_DELIVERY_PROTOCOL, advertisedDeliveryProtocol,
+import { DELIVERY_PROTOCOL, DELIVERY_STAGES, PATH_DELIVERY_PROTOCOL, advertisedDeliveryProtocol,
   createPathRecovery, createRequestDelivery, readDelivery } from './request-delivery.js';
 import { createMeshPeerIdentity, signComputerLink, verifyComputerLink } from './peer-identity.js';
 import { requireResolvedConfig, snapshotJson } from '../config/index.js';
-import { createPeerAdvertisement, createSwarmController } from './swarm-coordination.js';
+import { createSwarmController } from './swarm-coordination.js';
 import { rankProviderPeers, applyReceiptToContribution } from './contribution.js';
 import { createReceiptDraft, countersignReceipt, signReceiptDraft, verifyReceipt } from '../artifacts/receipt.js';
 import { measureWholeModelReceipt, matchesWholeModelReceipt } from '../artifacts/whole-model-receipt.js';
@@ -18,25 +15,15 @@ import { hashJson } from '../artifacts/signatures.js';
 import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { wholeModelOperationPlanDigest } from './operation-envelope.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
+import { PEER_ADVERTISEMENT, SETTLEMENT_PROTOCOL, applyAdvertisement, encodeAdvertisement, isNewerAdvertisement, readAdvertisement } from './whole-model/advertisement.js';
+import { adapterSet, matchesRequestedModel, modelBinding, sameModelBinding, supportsAdapters } from './whole-model/bindings.js';
 import { createInboundQueue } from './whole-model/queue.js';
 import { createGenerationRecovery, createMemoryGenerationJournal } from './generation-recovery.js';
 import { assertSettingsSupported, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings,
   normalizeGenerationSettingsCapability } from './generation-settings.js';
 import { DIGEST_PATTERN, isDigest, isParticipantId } from '../contracts/identifiers.js';
-import { inferenceOffer, inferenceOfferFromAdvertisement, isOfferActive, operationRolesFromReceipt } from '../contracts/computer-records.js';
+import { inferenceOffer, isOfferActive, operationRolesFromReceipt } from '../contracts/computer-records.js';
 
-const adapterSet = value => {
-  if (!Array.isArray(value) || value.length > 1 || value.some(id => !isDigest(id))) {
-    throw new Error('Invalid adapter selection');
-  }
-  return [...value];
-};
-const supportsAdapters = (peer, selected) => selected.every(id => (peer.adapterIdentities || []).includes(id));
-const modelBinding = (model, modelIdentity = null) => Object.freeze({ model, modelIdentity });
-const matchesRequestedModel = (actual, requested) => (!requested.model || actual.model === requested.model)
-  && (!requested.modelIdentity || actual.modelIdentity === requested.modelIdentity);
-const sameModelBinding = (actual, expected) => actual.model === expected.model
-  && actual.modelIdentity === expected.modelIdentity;
 const digestValue = isDigest;
 
 const PROMPT_COMMITMENT = DIGEST_PATTERN;
@@ -63,8 +50,6 @@ const promptCommitment = (salt, messages, settings) => {
   if (!ADMISSION_SALT.test(salt || '')) throw Error('Admission salt is invalid');
   return hashJson({ schema: 'reploid.prompt-commitment/v1', salt, messages, settings: settings ?? null });
 };
-/** Version of the signed settlement records a provider advertises it produces (settlement/charge.js). */
-const SETTLEMENT_PROTOCOL = 1;
 /**
  * Codes on the reason an admitted job is aborted with when its requester ended it: a stop frame, or its connection
  * going away (a closed tab sends no frame). What the provider signs for an unfinished answer is decided on these codes
@@ -87,9 +72,6 @@ function dropRequesterRecords(response) {
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
 // not independent evaluation, durable job replay, or hardware attestation.
-const softwareVersion = value => typeof value === 'string' && value.length <= 48
-  && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(value) ? value : null;
-
 export function createPeerGenerationMesh({ config, ports }) {
   const policy = requireResolvedConfig(config);
   for (const name of ['authorize', 'createTransport', 'generate']) {
@@ -339,56 +321,16 @@ export function createPeerGenerationMesh({ config, ports }) {
 
   const advertiseSelf = () => {
     if (closed || !swarmEnabled || !swarmTransport || !identityBundle) return null;
-    const advertisement = createPeerAdvertisement({
-      peerId: identityBundle.peerId,
-      swarmEnabled,
-      offers: ownOffers(),
-      capabilities: ['generation'],
-      contribution: identityBundle.contribution,
-      updatedAt: Date.now()
-    });
-    advertisement.model = modelConfig?.id || null;
-    advertisement.observationSession = instanceId;
-    advertisement.observationSequence = ++observationSequence;
-    const accepting = ports.acceptingInference?.() !== false;
-    advertisement.readiness = accepting ? executionState().phase : 'idle';
-    const activity = executionState().activity;
-    advertisement.activity = activity ? { phase: activity.phase,
-      completed: Number.isSafeInteger(activity.completed) ? activity.completed : 0,
-      failure: activity.error ? { phase: activity.phase, message: 'Model preparation or execution failed on this computer.' } : null } : null;
-    advertisement.preparation = advertisement.readiness === 'loading' ? publicPreparationProgress(executionState().progress) : null;
-    advertisement.modelIdentity = executionState().modelIdentity;
-    advertisement.executionOffers = currentExecutionOffers(advertisement.modelIdentity);
-    // The mesh operations this provider runs besides generation (operation-envelope.js). Absent means generation only.
-    const operations = executionState().supportedOperations;
-    if (operations !== undefined) advertisement.supportedOperations = supportedMeshOperations(operations);
-    advertisement.hardware = publicProviderHardware(executionState().hardware);
-    const version = softwareVersion(ports.reploidVersion);
-    if (version) advertisement.reploidVersion = version;
-    advertisement.adapterIdentities = executionState().adapterIdentities || [];
-    // A slot that a queued request is owed is not offered to anyone else.
-    advertisement.availableSlots = accepting && ready() ? inbound.freeSlots() : 0;
-    advertisement.queuedJobs = inbound.counts().queued;
-    advertisement.modelContract = policy.models.contract;
-    advertisement.identityProtocol = 1;
-    // This provider can decide on a request from its details before the prompt is sent. Advertised only
-    // by a host that answers `mesh.admit`, so other advertisements are unchanged.
-    if (admitsBeforeDisclosure) advertisement.admissionProtocol = 2;
-    // This provider signs the settlement records of a charged request: an acceptance of the requester's signed terms
-    // before the prompt is sent, and a closing receipt (settlement/charge.js). Advertised only by a host that can
-    // name the account it is paid into, so other advertisements are unchanged.
-    if (signsSettlement) advertisement.settlementProtocol = SETTLEMENT_PROTOCOL;
-    // This provider acknowledges each request frame on arrival and ignores a repeated one, so a requester
-    // may send it again to this same computer. A requester never re-sends to one that does not say so.
-    if (policy.mesh.executeJobs) advertisement.deliveryProtocol = DELIVERY_PROTOCOL;
-    // ...and also answers on a fresh channel of the same connection and accepts an ICE restart of it, so a
-    // requester may move a stalled re-send there. Protocol 1 stays in `deliveryProtocol` for older requesters.
-    if (policy.mesh.executeJobs && swarmTransport?.supportsFreshPaths?.() === true) advertisement.deliveryProtocols = [...DELIVERY_PROTOCOLS];
-    // Advertised only by a host that enforces settings, so other advertisements are unchanged.
-    const generationSettings = settingsCapability();
-    if (generationSettings) advertisement.generationSettings = generationSettings;
-    if (computerLink?.participantId === identityBundle.peerId) advertisement.computerLink = computerLink;
-    swarmTransport.broadcast('reploid:peer-advertisement', advertisement);
+    const sequence = ++observationSequence;
+    const execution = executionState(), accepting = ports.acceptingInference?.() !== false;
+    const advertisement = encodeAdvertisement({ identity: identityBundle, swarmEnabled, offers: ownOffers(), session: instanceId, sequence,
+      modelId: modelConfig?.id || null, modelContract: policy.models.contract, execution, executionOffers: currentExecutionOffers(execution.modelIdentity),
+      // A slot that a queued request is owed is not offered to anyone else.
+      accepting, freeSlots: accepting && ready() ? inbound.freeSlots() : 0, queued: inbound.counts().queued,
+      reploidVersion: ports.reploidVersion, admitsBeforeDisclosure, signsSettlement, executesJobs: policy.mesh.executeJobs,
+      freshPaths: policy.mesh.executeJobs && swarmTransport?.supportsFreshPaths?.() === true, generationSettings: settingsCapability(),
+      computerLink: computerLink?.participantId === identityBundle.peerId ? computerLink : null, updatedAt: Date.now() });
+    swarmTransport.broadcast(PEER_ADVERTISEMENT, advertisement);
     return advertisement;
   };
 
@@ -483,64 +425,16 @@ export function createPeerGenerationMesh({ config, ports }) {
       ? await signComputerLink({ identity: computer, participantId: identityBundle.peerId, roomId: policy.mesh.roomId }).catch(() => null) : null;
   };
 
-  const handlePeerAdvertisement = (remotePeerId, payload = {}) => {
-    try { payload = snapshotJson(payload); } catch { return; }
-    if (!payload || Array.isArray(payload) || typeof payload !== 'object') return;
-    if (!Number.isFinite(payload.updatedAt)) return;
-    const link = payload.computerLink;
-    delete payload.computerLink;
-    delete payload.computerId;
-    delete payload.participantId;
-    delete payload.identityVerified;
-    try {
-      adapterSet(payload.adapterIdentities || []);
-      if (payload.executionOffers !== undefined) payload.executionOffers = validateExecutionOffers(payload.executionOffers);
-    } catch { return; }
-    const next = swarmController.upsertPeer({
-      ...payload,
-      peerId: remotePeerId
-    });
+  const handlePeerAdvertisement = (remotePeerId, received = {}) => {
+    const read = readAdvertisement(received);
+    if (!read) return;
+    const { payload, link } = read;
+    const next = swarmController.upsertPeer({ ...payload, peerId: remotePeerId });
     if (next) {
-      next.activity = payload.activity && ['idle', 'loading', 'ready', 'executing', 'stopping', 'failed'].includes(payload.activity.phase)
-        ? { phase: payload.activity.phase, completed: Number.isSafeInteger(payload.activity.completed) ? payload.activity.completed : 0,
-          failure: payload.activity.failure ? { message: 'Model preparation or execution failed on this computer.' } : null } : null;
-      next.model = typeof payload.model === 'string' ? payload.model : null;
-      next.readiness = ['loading', 'ready', 'executing', 'idle', 'failed', 'stopping'].includes(payload.readiness) ? payload.readiness : 'unavailable';
-      next.preparation = next.readiness === 'loading' ? publicPreparationProgress(payload.preparation) : null;
-      next.modelIdentity = payload.modelIdentity || null;
-      if (payload.executionOffers !== undefined) next.executionOffers = payload.executionOffers;
-      else delete next.executionOffers;
-      if (payload.supportedOperations !== undefined) next.supportedOperations = supportedMeshOperations(payload.supportedOperations);
-      else delete next.supportedOperations;
-      next.hardware = publicProviderHardware(payload.hardware);
-      next.reploidVersion = softwareVersion(payload.reploidVersion);
-      next.adapterIdentities = payload.adapterIdentities || [];
-      // A missing count is unknown, not zero. Placement still sends work only to a computer that reports a free slot.
-      next.availableSlots = Number.isSafeInteger(payload.availableSlots) && payload.availableSlots >= 0 ? payload.availableSlots : null;
-      next.queuedJobs = Number.isSafeInteger(payload.queuedJobs) && payload.queuedJobs > 0 ? payload.queuedJobs : 0;
-      next.modelContract = payload.modelContract || null;
-      next.identityProtocol = payload.identityProtocol === 1 ? 1 : null;
-      next.admissionProtocol = payload.admissionProtocol === 2 ? 2 : null;
-      next.settlementProtocol = payload.settlementProtocol === SETTLEMENT_PROTOCOL ? SETTLEMENT_PROTOCOL : null;
-      next.deliveryProtocol = payload.deliveryProtocol === DELIVERY_PROTOCOL ? DELIVERY_PROTOCOL : null;
-      next.deliveryProtocols = advertisedDeliveryProtocol(payload) === PATH_DELIVERY_PROTOCOL ? [...DELIVERY_PROTOCOLS] : null;
-      const generationSettings = normalizeGenerationSettingsCapability(payload.generationSettings);
-      if (generationSettings) next.generationSettings = generationSettings;
-      else delete next.generationSettings;
-      // This connection's offers as the canonical records (contracts/computer-records.js), derived from the fields
-      // normalized above; a remote advertisement's own `offers` field is never read.
-      // An advertisement from before readiness was advertised keeps its offer through the same reader.
-      next.offers = [inferenceOfferFromAdvertisement(payload.readiness === undefined ? { ...next, readiness: undefined } : next,
-        { connectionId: remotePeerId })].filter(Boolean);
-    }
-    if (next) {
+      applyAdvertisement(next, payload, { connectionId: remotePeerId });
       const connection = swarmTransport?.getPeerStates?.().find(peer => peer.id === remotePeerId);
-      const previous = observedPeers.get(remotePeerId);
-      const sameAttempt = (previous?.attemptId ?? null) === (connection?.attemptId ?? null);
-      const ordered = !sameAttempt || !previous || (payload.observationSession === previous.observationSession
-        && Number.isSafeInteger(payload.observationSequence) && Number.isSafeInteger(previous.observationSequence)
-        ? payload.observationSequence > previous.observationSequence : payload.updatedAt >= previous.updatedAt);
-      if (ordered && (!connection || !['disconnected', 'failed'].includes(connection.phase))) {
+      const newer = isNewerAdvertisement(payload, observedPeers.get(remotePeerId), connection?.attemptId ?? null);
+      if (newer && (!connection || !['disconnected', 'failed'].includes(connection.phase))) {
         observedPeers.set(remotePeerId, { ...snapshotJson(next), attemptId: connection?.attemptId || null,
           observationSession: payload.observationSession ?? null, observationSequence: payload.observationSequence ?? null });
       }
@@ -1255,7 +1149,7 @@ export function createPeerGenerationMesh({ config, ports }) {
         recovery = createGenerationRecovery({ transport: swarmTransport, getIdentity: () => identityBundle,
           verifyPeer: (peer, signal) => peerIdentity.verify(peer, signal), journal: generationJournal,
           timeoutMs: REMOTE_GENERATION_TIMEOUT_MS, maxPending: policy.mesh.maxPendingJobs });
-        swarmTransport.onMessage('reploid:peer-advertisement', handlePeerAdvertisement);
+        swarmTransport.onMessage(PEER_ADVERTISEMENT, handlePeerAdvertisement);
         swarmTransport.onMessage('reploid:generation-request', handleGenerationRequest);
         swarmTransport.onMessage('reploid:generation-admit', handleGenerationAdmit);
         swarmTransport.onMessage('reploid:generation-admitted', handleGenerationAdmitted);
