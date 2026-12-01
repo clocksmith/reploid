@@ -339,8 +339,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 117205,
-      "sha256": "1c3ff7431c88019b3e0d71654c8ff57f038bcb3c114f8e4d9458d8682bc9e716"
+      "bytes": 117805,
+      "sha256": "fa4d3ac6a830231aa58635eb0fa3d75f58d71a7c92b85f4a9422c108029c52c2"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",

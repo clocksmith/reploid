@@ -33,6 +33,7 @@ export interface PeerGenerationMesh extends GenerationProvider {
        * countersigned, so a caller never refuses an answer it was already charged for. */
       acceptResult?: (response: GenerationResult) => boolean | void | Promise<boolean | void> }): Promise<GenerationResult>;
   rotateIdentity(input?: object): Promise<unknown>; getSwarmSnapshot(): Record<string, unknown>;
+  getInboundWork(): number;
   hasAvailableProvider(modelId?: string, options?: {
     modelIdentity?: string | null; peerId?: string | null; recipientIds?: readonly string[] | null; adapterIdentities?: readonly string[];
     /** Defaults to true. Set false to require a free, unreserved slot now. */
@@ -45,6 +46,8 @@ export interface PlacementCandidate { peerId: string; verifiedIdentity: string |
 export interface PlacementChoice { reason: 'conversation-affinity' | 'host-ranking' | 'default-order'; candidates: PlacementCandidate[] }
 export interface PeerGenerationMeshPorts {
   instanceId: string; modelConfig: Record<string, unknown> | null; utils: SwarmOptions['Utils'];
+  reploidVersion?: string;
+  acceptingInference?(): boolean;
   getExecutionState?(): { phase: string; modelIdentity: string | null; adapterIdentities?: string[]; progress?: unknown; hardware?: import('./provider-hardware.js').ProviderHardware | null };
   authorize: Authorize; createTransport(): SwarmTransport;
   /** True when this host answers the `mesh.admit` authorization: the same decision as `mesh.execute`, asked with
