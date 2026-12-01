@@ -1231,7 +1231,7 @@
     {
       "path": "config/chat-models.json",
       "byteLength": 550918,
-      "sha256": "sha256:889d2bc279a741a5c128ffa038e7624e5e12a8c88a963322b4143a16207b6377"
+      "sha256": "sha256:2ec353f82095c89ba96bdcc7ae2080fa1ff894c0051cfed261fd6655e903177b"
     },
     {
       "path": "config/chat-prompts.json",
@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 707555,
-      "sha256": "sha256:e58add2afbcf57f8d4afcbbe192bb84463eb954e685b5779c606f7401fa05554"
+      "sha256": "sha256:d58b9c8e8a2a4f889ce2dc074ac23f15920adb5dcc81eb02993bbb052fb1d079"
     },
     {
       "path": "config/module-registry.json",
@@ -2451,7 +2451,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:c62d379bfafcd84f782a96c6554bf935491e9f1e46377029e7194dd08d601ce8"
+      "sha256": "sha256:90028b6f6398ef3acfaaca00727de0dec2e2e22465193919e6bfa5856118487f"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2701,7 +2701,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:8078c189ff7481667f9f1fd5b613fe8108063c7b715d9abe3b252b8aefb30663"
+      "sha256": "sha256:a1dc30cdef73ea47fc9b16e0bdd9b0ad1cad23cd1206e796bbe9ffb1ab8143aa"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4261,7 +4261,7 @@
     {
       "path": "ui/react/app.js",
       "byteLength": 3265504,
-      "sha256": "sha256:578c810222864ba7c48f670e532ea7cd66c98f2dee0687c4170a347df7325cb2"
+      "sha256": "sha256:7314b8479490b6b0476607b786230734c90fcad33f1727f4edee534fe260473d"
     },
     {
       "path": "ui/react/design.js",
@@ -13009,5 +13009,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:9192a6272c5c8d51536900fd7a12ba263caa5789bbfea57117472824b15edea6"
+  "bundleHash": "sha256:b184a365b1d00ceeb35d7d774f9a342cdf22de0aec704797cae8cfa58aaf0b56"
 }
