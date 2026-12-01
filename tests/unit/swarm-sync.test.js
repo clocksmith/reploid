@@ -1,5 +1,6 @@
 // SwarmSync over the real EventBus, Utils and VFS. Peers share an in-memory transport with the five calls SwarmSync
 // makes; every message is cloned, and the receiver learns the sender from the connection, never from a payload.
+import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SwarmSync from '../../self/capabilities/communication/swarm-sync.js';
@@ -47,6 +48,14 @@ async function swarm(...ids) {
 }
 // Real time, also under fake timers: SHA-256 settles on a thread, not on a timer.
 const settle = () => delay(20);
+const until = async check => { for (let i = 0; i < 200 && !check(); i += 1) await delay(5); expect(check()).toBeTruthy(); };
+const sha256 = text => createHash('sha256').update(text).digest('hex');
+const IDLE = { pendingTransfers: 0, activeTransfers: 0 };
+/** Announce `content` as a connected peer would, without a file behind it. */
+const offer = (deliver, id, content, fields = {}, [from, to] = ['a', 'b']) => deliver(from, to, 'artifact-announce',
+  { id, name: id.split('/').pop(), type: 'file', size: content.length, hash: '0', sha256: sha256(content), ...fields });
+const chunkOf = (deliver, from = 'a') => fields => deliver(from, 'b', 'artifact-chunk',
+  { transferId: 't', artifactId: '/note.txt', seq: 0, total: 1, data: 'ABC', ...fields });
 
 describe('last-writer-wins state', () => {
   it.each([
@@ -150,6 +159,16 @@ describe('entries from peers', () => {
     expect(b.sync.getAll().map(entry => entry.id)).toEqual(['kept']);
   });
 
+  it.each([[undefined], [null], ['text'], [{}], [{ state: 'text' }], [{ state: { length: 1 } }], [{ state: [null, 1, 'x', [], ['id'], ['id', null]] }],
+    [{ reflection: 'text' }]])('ignores the malformed payload %j in every message', async payload => {
+    const { b, deliver } = await swarm('a', 'b');
+    for (const type of b.handlers.keys()) if (type !== 'sync-request') await b.handlers.get(type)('a', payload);
+    deliver('a', 'b', 'sync-response', payload);
+    expect(b.sync.getStats()).toEqual({ syncedEntries: 0, ...IDLE });
+    expect(b.ReflectionStore.add).not.toHaveBeenCalled();
+    expect(b.logger.error).not.toHaveBeenCalled();
+  });
+
   it('attributes a synced entry to the peer that sent it, whoever it names', async () => {
     const { b, deliver } = await swarm('a', 'b');
     deliver('a', 'b', 'sync-response', { state: [['goal', { ...update, peerId: 'b', sharedFrom: 'b', extra: 'x' }],
@@ -217,6 +236,19 @@ describe('entries from peers', () => {
     expect(answers[0].payload.state.map(([id]) => id)).toEqual(['mine', 'big-0', 'big-1']);
     expect(answers.length).toBeLessThanOrEqual(10);
   });
+
+  it('logs a bounded number of refusals', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    for (let i = 0; i < 500; i += 1) {
+      deliver('a', 'b', 'goal-update', { ...update, clock: -1 });
+      deliver('a', 'b', 'artifact-request', { id: `/missing-${i}` });
+      deliver('a', 'b', 'artifact-chunk', { transferId: `t${i}`, artifactId: '/x', seq: 0, total: 2, data: 'x' });
+      deliver('a', 'b', 'artifact-announce', { id: '' });
+      deliver('a', 'b', 'reflection-share', {});
+    }
+    await settle();
+    expect(b.logger.info.mock.calls.length + b.logger.warn.mock.calls.length + b.logger.error.mock.calls.length).toBeLessThan(60);
+  });
 });
 
 describe('reflections from peers', () => {
@@ -257,21 +289,24 @@ describe('reflections from peers', () => {
 });
 
 describe('artifacts', () => {
-  it('announces a file within the size limit and refuses a missing or larger one', async () => {
+  it('announces a file within the size limit and refuses a missing, empty or larger one', async () => {
     const { a, b, of } = await swarm('a', 'b');
     await a.VFS.write('/data/full.txt', 'x'.repeat(LIMIT));
     await a.VFS.write('/data/other.txt', 'y'.repeat(LIMIT));
     await a.VFS.write('/data/large.txt', 'x'.repeat(LIMIT + 1));
-    expect(await a.sync.announceArtifact('/data/large.txt')).toBe(0);
-    expect(await a.sync.announceArtifact('/data/missing.txt')).toBe(0);
+    await a.VFS.write('/data/empty.txt', '');
+    for (const path of ['/data/large.txt', '/data/missing.txt', '/data/empty.txt', '/../x', '']) {
+      expect(await a.sync.announceArtifact(path)).toBe(0);
+    }
     expect(of('artifact-announce')).toEqual([]);
-    expect(await a.sync.announceArtifact('/data/full.txt')).toBe(1);
+    expect(await a.sync.announceArtifact('data/full.txt')).toBe(1);
     await a.sync.announceArtifact('/data/full.txt');
     await a.sync.announceArtifact('/data/other.txt');
     const [first, again, other] = b.of('swarm:artifact-available');
-    expect(first).toEqual({ peerId: 'a', id: '/data/full.txt', name: 'full.txt', type: 'file', size: LIMIT, hash: expect.stringMatching(/^-?[0-9a-f]+$/) });
-    expect(again.hash).toBe(first.hash);
-    expect(other.hash).not.toBe(first.hash);
+    expect(first).toEqual({ peerId: 'a', id: '/data/full.txt', name: 'full.txt', type: 'file', size: LIMIT,
+      hash: expect.stringMatching(/^-?[0-9a-f]+$/), sha256: sha256('x'.repeat(LIMIT)) });
+    expect(again).toEqual(first);
+    expect([other.hash, other.sha256]).not.toEqual([first.hash, first.sha256]);
   });
 
   it.each([
@@ -281,43 +316,300 @@ describe('artifacts', () => {
     const { a, b, of } = await swarm('a', 'b');
     const content = Array.from({ length: size }, (_, i) => String.fromCharCode(97 + (i % 25))).join('');
     await a.VFS.write('/data/report.txt', content);
+    await a.sync.announceArtifact('/data/report.txt');
     expect(b.sync.requestArtifact('a', '/data/report.txt')).toBe(true);
-    await settle();
+    await until(() => b.of('swarm:artifact-received').length);
     const chunks = of('artifact-chunk').map(message => message.payload);
     expect(chunks.map(chunk => chunk.data.length)).toEqual(lengths);
     expect(chunks.map(chunk => [chunk.seq, chunk.total])).toEqual(lengths.map((_, i) => [i, lengths.length]));
     expect(of('artifact-ack').map(message => message.payload.seq)).toEqual(lengths.map((_, i) => i));
     expect(await b.VFS.read('/shared/data/report.txt')).toBe(content);
     expect(b.of('swarm:artifact-received')).toEqual([{ peerId: 'a', artifactId: '/data/report.txt', content, sharedFrom: 'a' }]);
-    expect(b.sync.getStats()).toEqual({ syncedEntries: 0, pendingTransfers: 0, activeTransfers: 0 });
+    expect(b.sync.getStats()).toEqual({ syncedEntries: 0, ...IDLE });
   });
 
-  it('sends nothing for a missing, empty or oversized file', async () => {
-    const { a, b, of } = await swarm('a', 'b');
-    await a.VFS.write('/empty', '');
-    await a.VFS.write('/large', 'x'.repeat(LIMIT + 1));
-    for (const id of ['/missing', '/empty', '/large']) b.sync.requestArtifact('a', id);
+  it('transfers text whose characters straddle chunks', async () => {
+    const { a, b } = await swarm('a', 'b');
+    const content = `x${'\u{1F9EA}é'.repeat(20_000)}`;
+    await a.VFS.write('/wide.txt', content);
+    await a.sync.announceArtifact('/wide.txt');
+    b.sync.requestArtifact('a', '/wide.txt');
+    await until(() => b.of('swarm:artifact-received').length);
+    expect(await b.VFS.read('/shared/wide.txt')).toBe(content);
+  });
+});
+
+describe('serving files', () => {
+  it.each([
+    ['one never announced', '/.memory/secret.txt'], ['another spelling of an announced one', 'data/report.txt'],
+    ['an announced one through a parent', '/data/../data/report.txt'], ['an announced one with spaces', ' /data/report.txt '],
+    ['a path inside an announced one', '/data/report.txt/x'], ['its folder', '/data'], ['no path', undefined], ['an object', { id: 1 }], ['a list', ['/data/report.txt']]
+  ])('sends nothing for %s', async (_case, id) => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'public');
+    await a.VFS.write('/.memory/secret.txt', 'private');
+    await a.sync.announceArtifact('/data/report.txt');
+    deliver('b', 'a', 'artifact-request', { id });
     await settle();
-    expect(of('artifact-request')).toHaveLength(3);
     expect(of('artifact-chunk')).toEqual([]);
   });
 
-  it('reassembles chunks by sequence when they arrive out of order or twice', async () => {
-    const { b, deliver } = await swarm('a', 'b');
-    const chunk = (seq, data) => deliver('a', 'b', 'artifact-chunk', { transferId: 't', artifactId: 'note.txt', seq, total: 3, data });
-    chunk(2, 'C'); chunk(0, 'A'); chunk(2, 'late'); chunk(0, 'late');
-    expect(b.sync.getStats().pendingTransfers).toBe(1);
-    expect(b.of('swarm:artifact-received')).toEqual([]);
-    chunk(1, 'B');
+  it('reads nothing for a path it did not announce', async () => {
+    const { a, deliver } = await swarm('a', 'b');
+    await a.VFS.write('/secret.txt', 'private');
+    a.reads.length = 0;
+    deliver('b', 'a', 'artifact-request', { id: '/secret.txt' });
     await settle();
+    expect(a.reads).toEqual([]);
+    expect(a.logger.error).not.toHaveBeenCalled();
+  });
+
+  it('sends the announced bytes only, until the file is announced again', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'first');
+    await a.sync.announceArtifact('/data/report.txt');
+    await a.VFS.write('/data/report.txt', 'after');
+    deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' });
+    await settle();
+    expect(of('artifact-chunk')).toEqual([]);
+    await a.sync.announceArtifact('/data/report.txt');
+    deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' });
+    await until(() => of('artifact-chunk').length);
+    expect(of('artifact-chunk')[0].payload.data).toBe('after');
+  });
+
+  it('sends nothing for an announced file that was deleted', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'first');
+    await a.sync.announceArtifact('/data/report.txt');
+    await a.VFS.delete('/data/report.txt');
+    deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' });
+    await settle();
+    expect(of('artifact-chunk')).toEqual([]);
+  });
+
+  it('answers one peer a bounded number of times a minute', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'public');
+    await a.sync.announceArtifact('/data/report.txt');
+    for (let i = 0; i < 40; i += 1) {
+      deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' });
+      deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' }); // while the first is still being read
+      await delay(3);
+    }
+    await settle();
+    expect(of('artifact-chunk')).toHaveLength(30);
+  });
+
+  it('keeps the latest 32 announced files on offer', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    for (let i = 0; i < 33; i += 1) {
+      await a.VFS.write(`/note-${i}.txt`, 'public');
+      await a.sync.announceArtifact(`/note-${i}.txt`);
+    }
+    expect([0, 1, 32].map(i => a.sync.isAnnounced(`/note-${i}.txt`))).toEqual([false, true, true]);
+    for (const i of [0, 1]) deliver('b', 'a', 'artifact-request', { id: `/note-${i}.txt` });
+    await until(() => of('artifact-chunk').length);
+    await settle();
+    expect(of('artifact-chunk').map(message => message.payload.artifactId)).toEqual(['/note-1.txt']);
+  });
+
+  it('sends nothing for an announcement replaced while the file is being read', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'public');
+    await a.sync.announceArtifact('/data/report.txt');
+    deliver('b', 'a', 'artifact-request', { id: '/data/report.txt' });
+    await a.sync.announceArtifact('/data/report.txt');
+    await settle();
+    expect(of('artifact-chunk')).toEqual([]);
+  });
+
+  it('stops at the first chunk that cannot be sent', async () => {
+    const { a, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'x'.repeat(LIMIT));
+    await a.sync.announceArtifact('/data/report.txt');
+    deliver('gone', 'a', 'artifact-request', { id: '/data/report.txt' });
+    await until(() => of('artifact-chunk').length);
+    await settle();
+    expect(of('artifact-chunk')).toHaveLength(1);
+  });
+
+  it('tells a peer that joins later which files were announced', async () => {
+    const { a, b, deliver, of } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'public');
+    await a.sync.announceArtifact('/data/report.txt');
+    b.EventBus.emit('swarm:peer-disconnected', { peerId: 'a' });
+    expect(b.sync.requestArtifact('a', '/data/report.txt')).toBe(false);
+    deliver('b', 'a', 'sync-request', {});
+    expect(of('artifact-announce')).toHaveLength(2);
+    expect(b.sync.requestArtifact('a', '/data/report.txt')).toBe(true);
+    await until(() => b.of('swarm:artifact-received').length);
+  });
+});
+
+describe('receiving files', () => {
+  const requested = async (content = 'ABC', id = '/note.txt') => {
+    const s = await swarm('a', 'b', 'c');
+    offer(s.deliver, id, content);
+    expect(s.b.sync.requestArtifact('a', id)).toBe(true);
+    return s;
+  };
+
+  it('reassembles chunks by sequence when they arrive out of order or twice', async () => {
+    const content = `${'A'.repeat(CHUNK)}${'B'.repeat(CHUNK)}C`;
+    const { b, deliver, of } = await requested(content);
+    const send = chunkOf(deliver), part = seq => send({ seq, total: 3, data: content.slice(seq * CHUNK, (seq + 1) * CHUNK) });
+    part(2); part(0); part(2); part(0);
+    expect(b.sync.getStats().pendingTransfers).toBe(1);
+    expect(of('artifact-ack').map(message => message.payload.seq)).toEqual([2, 0]);
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+    part(1);
+    await until(() => b.of('swarm:artifact-received').length);
+    expect(await b.VFS.read('/shared/note.txt')).toBe(content);
+  });
+
+  it('ignores chunks nobody asked for, with no state, reply or file', async () => {
+    const { b, deliver, sent } = await swarm('a', 'b');
+    offer(deliver, '/note.txt', 'ABC');
+    const before = sent.length;
+    for (let i = 0; i < 50; i += 1) chunkOf(deliver)({ transferId: `t${i}`, total: 2 });
+    chunkOf(deliver)({});
+    chunkOf(deliver)({ artifactId: '/../self/tools/Tool.js' });
+    await settle();
+    expect(b.sync.getStats()).toEqual({ syncedEntries: 0, ...IDLE });
+    expect(sent.slice(before).every(message => message.from === 'a')).toBe(true);
+    expect(await b.VFS.list('/')).toEqual([]);
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+  });
+
+  it('ignores chunks for a requested file from a peer it was not requested from', async () => {
+    const { b, deliver } = await requested();
+    chunkOf(deliver, 'c')({});
+    await settle();
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+    expect(b.sync.getStats()).toMatchObject({ pendingTransfers: 0, activeTransfers: 1 });
+    chunkOf(deliver)({});
+    await until(() => b.of('swarm:artifact-received').length);
+    expect(b.of('swarm:artifact-received')[0].peerId).toBe('a');
+  });
+
+  it.each([
+    ['a sequence beyond the total', { seq: 1 }], ['a negative sequence', { seq: -1 }], ['a fractional sequence', { seq: 0.5 }],
+    ['a text sequence', { seq: '0' }], ['a property name as sequence', { seq: 'length' }], ['no sequence', { seq: undefined }],
+    ['a zero total', { total: 0 }], ['a negative total', { total: -1 }], ['a huge total', { total: 2 ** 32 }], ['a fractional total', { total: 1.5 }],
+    ['an unannounced total', { total: 2 }], ['short data', { data: 'AB' }], ['long data', { data: 'ABCD' }], ['data that is not text', { data: ['A', 'B', 'C'] }],
+    ['an object that claims a length', { data: { length: 3 } }], ['no transfer id', { transferId: undefined }], ['a huge transfer id', { transferId: 't'.repeat(10_000) }],
+    ['another file', { artifactId: '/other.txt' }], ['a file id that is not text', { artifactId: ['/note.txt'] }]
+  ])('ignores a chunk with %s and still accepts the real one', async (_case, fields) => {
+    const { b, deliver, of } = await requested();
+    expect(() => chunkOf(deliver)(fields)).not.toThrow();
+    expect(b.sync.getStats()).toMatchObject({ pendingTransfers: 0, activeTransfers: 1 });
+    expect(of('artifact-ack')).toEqual([]);
+    chunkOf(deliver)({});
+    await until(() => b.of('swarm:artifact-received').length);
     expect(await b.VFS.read('/shared/note.txt')).toBe('ABC');
   });
 
-  it('saves nothing for a name that leaves /shared', async () => {
-    const { b, deliver } = await swarm('a', 'b');
-    deliver('a', 'b', 'artifact-chunk', { transferId: 't', artifactId: '/../self/tools/Tool.js', seq: 0, total: 1, data: 'code' });
+  it.each([[0.5], ['0'], [NaN], [-0.5]])('ignores a whole chunk at sequence %s', async seq => {
+    const content = 'A'.repeat(2 * CHUNK);
+    const { b, deliver } = await requested(content);
+    chunkOf(deliver)({ seq, total: 2, data: content.slice(0, CHUNK) });
+    expect(b.sync.getStats()).toMatchObject({ pendingTransfers: 0, activeTransfers: 1 });
+  });
+
+  it('keeps to the transfer that answered first', async () => {
+    const content = 'A'.repeat(CHUNK + 1);
+    const { b, deliver } = await requested(content);
+    const send = chunkOf(deliver);
+    send({ total: 2, data: content.slice(0, CHUNK) });
+    for (let i = 0; i < 50; i += 1) send({ transferId: `other${i}`, seq: 1, total: 2, data: 'Z' });
+    expect(b.sync.getStats()).toMatchObject({ pendingTransfers: 1, activeTransfers: 1 });
+    send({ seq: 1, total: 2, data: 'A' });
+    await until(() => b.of('swarm:artifact-received').length);
+  });
+
+  it('refuses content that does not match the announced hash and frees the slot', async () => {
+    const { b, deliver } = await requested();
+    chunkOf(deliver)({ data: 'XYZ' });
+    await until(() => b.of('swarm:artifact-rejected').length);
+    expect(b.of('swarm:artifact-rejected')).toEqual([{ peerId: 'a', artifactId: '/note.txt' }]);
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+    expect(await b.VFS.list('/')).toEqual([]);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+    expect(b.sync.requestArtifact('a', '/note.txt')).toBe(true);
+  });
+
+  it('checks against the announcement the request was made for', async () => {
+    const { b, deliver } = await requested();
+    offer(deliver, '/note.txt', 'XYZ');
+    chunkOf(deliver)({ data: 'XYZ' });
+    await until(() => b.of('swarm:artifact-rejected').length);
+    expect(await b.VFS.list('/')).toEqual([]);
+  });
+
+  it('frees the slot when the file cannot be saved', async () => {
+    const { b, deliver } = await requested();
+    await b.VFS.close();
+    chunkOf(deliver)({});
+    await until(() => !b.sync.getStats().activeTransfers);
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+  });
+
+  it('saves nothing when the peer disconnects before the content is checked', async () => {
+    const { b, deliver } = await requested();
+    chunkOf(deliver)({});
+    b.EventBus.emit('swarm:peer-disconnected', { peerId: 'a' });
     await settle();
     expect(await b.VFS.list('/')).toEqual([]);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+  });
+
+  it('drops a transfer and the announcements of a peer that disconnects', async () => {
+    const { b, deliver } = await requested();
+    b.EventBus.emit('swarm:peer-disconnected', { peerId: 'a' });
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+    expect(b.sync.requestArtifact('a', '/note.txt')).toBe(false);
+    chunkOf(deliver)({});
+    await settle();
+    expect(b.of('swarm:artifact-received')).toEqual([]);
+  });
+
+  it.each([
+    ['no SHA-256', { sha256: undefined }], ['a hash that is not SHA-256', { sha256: 'abc' }], ['a hash that is not text', { sha256: {} }],
+    ['an empty file', { size: 0 }], ['an oversized file', { size: LIMIT + 1 }], ['a negative size', { size: -1 }], ['a fractional size', { size: 1.5 }],
+    ['a text size', { size: '3' }], ['a path that is not normalized', { id: 'note.txt' }], ['a path that leaves /shared', { id: '/../note.txt' }],
+    ['a path with a control character', { id: '/note\n.txt' }], ['a long path', { id: `/${'x'.repeat(10_000)}` }]
+  ])('requests nothing announced with %s', async (_case, fields) => {
+    const { b, deliver, of } = await swarm('a', 'b');
+    offer(deliver, '/note.txt', 'ABC', fields);
+    expect(b.sync.requestArtifact('a', fields.id || '/note.txt')).toBe(false);
+    expect(of('artifact-request')).toEqual([]);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+  });
+
+  it('reports an older peer\'s announcement without SHA-256 but does not make it requestable', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    offer(deliver, '/note.txt', 'ABC', { sha256: undefined, name: '../x', type: {}, hash: { x: 1 } });
+    expect(b.of('swarm:artifact-available')).toEqual([{ peerId: 'a', id: '/note.txt', name: 'note.txt', type: 'file', size: 3, hash: null, sha256: null }]);
+    expect(b.sync.getAnnouncement('a', '/note.txt')).toBeNull();
+  });
+
+  it('requests a file only from the peer that announced it', async () => {
+    const { b, deliver } = await swarm('a', 'b', 'c');
+    offer(deliver, '/note.txt', 'ABC');
+    expect(b.sync.requestArtifact('c', '/note.txt')).toBe(false);
+    expect(b.sync.requestArtifact('a', 'note.txt')).toBe(true);
+  });
+
+  it('remembers a bounded number of announcements, the latest of each peer', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    for (let i = 0; i < 100; i += 1) offer(deliver, `/note-${i}.txt`, 'ABC');
+    expect(b.sync.getAnnouncement('a', '/note-0.txt')).toBeNull();
+    expect(b.sync.getAnnouncement('a', '/note-67.txt')).toBeNull();
+    expect(b.sync.getAnnouncement('a', '/note-68.txt')).toMatchObject({ size: 3, sha256: sha256('ABC') });
+    for (let i = 0; i < 100; i += 1) deliver(`peer-${i}`, 'b', 'artifact-announce', { id: '/n', size: 3, sha256: sha256('ABC') });
+    expect(b.sync.getAnnouncement('a', '/note-99.txt')).toBeNull();
+    expect(b.sync.getAnnouncement('peer-99', '/n')).not.toBeNull();
   });
 });
 
@@ -327,17 +619,28 @@ describe('transfer limits', () => {
 
   it('runs at most three transfers, one per file and peer, and frees the slot on completion', async () => {
     const { b, deliver, of } = await swarm('a', 'b');
-    for (const id of ['1', '2']) expect(b.sync.requestArtifact('a', id)).toBe(true);
-    expect(b.sync.requestArtifact('a', '1')).toBe(false);
-    expect(b.sync.requestArtifact('a', '3')).toBe(true);
-    expect(b.sync.requestArtifact('a', '4')).toBe(false);
-    expect(of('artifact-request').map(message => message.payload.id)).toEqual(['1', '2', '3']);
-    deliver('a', 'b', 'artifact-chunk', { transferId: 't', artifactId: '2', seq: 0, total: 1, data: 'done' });
-    expect(b.sync.requestArtifact('a', '4')).toBe(true);
+    for (const id of ['/1', '/2', '/3', '/4']) offer(deliver, id, 'done');
+    for (const id of ['/1', '/2']) expect(b.sync.requestArtifact('a', id)).toBe(true);
+    expect(b.sync.requestArtifact('a', '/1')).toBe(false);
+    expect(b.sync.requestArtifact('a', '/3')).toBe(true);
+    expect(b.sync.requestArtifact('a', '/4')).toBe(false);
+    expect(of('artifact-request').map(message => message.payload.id)).toEqual(['/1', '/2', '/3']);
+    chunkOf(deliver)({ artifactId: '/2', data: 'done' });
+    await until(() => b.of('swarm:artifact-received').length);
+    expect(b.sync.requestArtifact('a', '/4')).toBe(true);
+  });
+
+  it('frees the slot when the request cannot be sent', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    deliver('gone', 'b', 'artifact-announce', { id: '/x', size: 3, sha256: sha256('ABC') });
+    expect(b.sync.requestArtifact('gone', '/x')).toBe(false);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('frees the slot and reports a peer that never answers', async () => {
-    const { b } = await swarm('a', 'b');
+    const { b, deliver } = await swarm('a', 'b');
+    offer(deliver, '/silent', 'ABC');
     b.sync.requestArtifact('a', '/silent');
     await vi.advanceTimersByTimeAsync(29_999);
     expect(b.of('swarm:artifact-timeout')).toEqual([]);
@@ -348,15 +651,30 @@ describe('transfer limits', () => {
     expect(b.sync.requestArtifact('a', '/silent')).toBe(true);
   });
 
+  it('a peer that sends only unusable chunks does not hold the slot longer', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    offer(deliver, '/note.txt', 'ABC');
+    b.sync.requestArtifact('a', '/note.txt');
+    await vi.advanceTimersByTimeAsync(20_000);
+    chunkOf(deliver)({ total: 9 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(b.of('swarm:artifact-timeout')).toHaveLength(1);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
+  });
+
   it('drops a transfer that stops part way, and a late chunk does not complete it', async () => {
     const { b, deliver } = await swarm('a', 'b');
-    const chunk = (seq, data) => deliver('a', 'b', 'artifact-chunk', { transferId: 't', artifactId: '/part', seq, total: 2, data });
-    b.sync.requestArtifact('a', '/part');
-    chunk(0, 'A');
+    const content = 'A'.repeat(CHUNK + 1), send = chunkOf(deliver);
+    offer(deliver, '/note.txt', content);
+    b.sync.requestArtifact('a', '/note.txt');
+    send({ total: 2, data: content.slice(0, CHUNK) });
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(b.sync.getStats()).toMatchObject({ pendingTransfers: 0, activeTransfers: 0 });
+    expect(b.sync.getStats()).toMatchObject(IDLE);
     expect(b.of('swarm:artifact-timeout')).toEqual([]);
-    chunk(1, 'B');
+    expect(vi.getTimerCount()).toBe(0);
+    send({ seq: 1, total: 2, data: 'A' });
+    await settle();
     expect(b.of('swarm:artifact-received')).toEqual([]);
+    expect(b.sync.getStats()).toMatchObject(IDLE);
   });
 });

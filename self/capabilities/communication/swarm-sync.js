@@ -3,15 +3,23 @@
  * Last-Writer-Wins merge with Lamport timestamps for goals, reflections, and artifacts.
  * Supports artifact chunking and pull-based transfer.
  *
- * Entries and reflections a peer sends are checked, attributed to that peer, and bounded; the rest is ignored.
+ * Room membership grants nothing here. A peer receives a file only if this instance announced that
+ * path this session and the file still has the announced SHA-256. A chunk is accepted only for a
+ * request this instance made, from the peer it asked, matching that peer's announcement. Everything
+ * a peer sends is checked, attributed to that peer, and bounded; the rest is ignored.
  */
+
+import { sha256 } from '../../core/promotion-policy.js';
 
 const MAX_ARTIFACT_SIZE = 256 * 1024; // 256KB
 const CHUNK_SIZE = 32 * 1024; // 32KB
 const MAX_CONCURRENT_TRANSFERS = 3;
 const TRANSFER_TIMEOUT = 30000; // 30s
 
+const MAX_PATH = 512;
 const MAX_ID = 256;
+const MAX_ANNOUNCEMENTS = 32; // own files on offer, and files remembered per peer; the oldest gives way
+const MAX_ANNOUNCING_PEERS = 64;
 const MAX_ENTRY_SIZE = 32 * 1024; // JSON text of one entry value or reflection
 const MAX_REMOTE_ENTRIES = 512;
 const MAX_ENTRIES_PER_PEER = 128;
@@ -25,12 +33,14 @@ const WINDOW_MS = 60000;
 const MAX_TRACKED = 1024;
 const LOG_LIMIT = 20;
 const SYNC_LIMIT = 10;
+const SERVE_LIMIT = 30;
 const REFLECTION_LIMIT = 20;
 const REFLECTION_TOTAL_LIMIT = 60;
 
 const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 const isText = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
 const isOptionalText = (value, max) => value === undefined || (typeof value === 'string' && value.length <= max);
+const isSize = (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_ARTIFACT_SIZE;
 
 /** A bounded plain JSON copy, or undefined. */
 const boundedJson = (value) => {
@@ -40,6 +50,14 @@ const boundedJson = (value) => {
   } catch {
     return undefined;
   }
+};
+
+/** The VFS spelling of a path, or null for one that cannot be shared. */
+const normalizePath = (path) => {
+  if (!isText(path, MAX_PATH)) return null;
+  const value = '/' + path.trim().replace(/\\/g, '/').replace(/^\/+/, '');
+  if (value === '/' || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  return value.split('/').some(part => part === '..' || part === '.') ? null : value;
 };
 
 /** Counts requests and log lines by key, in one window at a time. */
@@ -77,6 +95,14 @@ const readReflection = (peerId, sent) => {
   }) ?? null;
 };
 
+/** Whether a chunk is one the transfer still needs, of the size its announcement implies. */
+const isExpectedChunk = (transfer, { transferId, seq, total, data }) => {
+  if (!Number.isSafeInteger(seq) || seq < 0 || seq >= transfer.total || total !== transfer.total) return false;
+  if (!isText(transferId, MAX_ID) || (transfer.transferId !== null && transfer.transferId !== transferId)) return false;
+  const length = seq === transfer.total - 1 ? transfer.size - seq * CHUNK_SIZE : CHUNK_SIZE;
+  return typeof data === 'string' && data.length === length && !transfer.chunks.has(seq);
+};
+
 const SwarmSync = {
   metadata: {
     id: 'SwarmSync',
@@ -97,9 +123,17 @@ const SwarmSync = {
     const _syncedState = new Map();
     let _highestClock = 0;
 
-    // Artifact transfer tracking
-    const _pendingTransfers = new Map(); // transferId -> { chunks, received, timeout }
-    const _activeTransfers = new Set(); // peerId:artifactId
+    // Files this instance announced this session: path -> { id, name, type, size, hash, sha256 }
+    const _announced = new Map();
+    const _serving = new Set(); // transferKey
+
+    // Verifiable files peers announced: peerId -> Map(path -> { id, size, sha256 })
+    const _offers = new Map();
+
+    // Transfers this instance requested: transferKey -> { peerId, id, size, sha256, total, chunks, transferId, timer }
+    const _transfers = new Map();
+
+    const transferKeyOf = (peerId, id) => JSON.stringify([peerId, id]);
 
     const allow = createLimiter();
 
@@ -270,24 +304,24 @@ const SwarmSync = {
         shareReflection(reflection);
       }, 'SwarmSync');
 
-      // Auto-save received artifacts to VFS
-      EventBus.on('swarm:artifact-received', async ({ artifactId, content, peerId }) => {
-        try {
-          // Save to /shared/ directory, preserving path structure
-          const targetPath = `/shared${artifactId.startsWith('/') ? '' : '/'}${artifactId}`;
-          await VFS.write(targetPath, content);
-          logger.info(`[SwarmSync] Saved shared file from ${peerId} to ${targetPath}`);
-        } catch (e) {
-          logger.error(`[SwarmSync] Failed to save shared file:`, e);
-        }
-      }, 'SwarmSync');
+      // Announcements and transfers belong to one connection
+      for (const event of ['swarm:peer-disconnected', 'swarm:peer-left']) {
+        EventBus.on(event, ({ peerId }) => forgetPeer(peerId), 'SwarmSync');
+      }
 
       logger.info('[SwarmSync] Initialized with auto-sync for goals, reflections, and files');
       return true;
     };
 
+    const forgetPeer = (peerId) => {
+      _offers.delete(peerId);
+      for (const [key, transfer] of _transfers) {
+        if (transfer.peerId === peerId) release(key, transfer);
+      }
+    };
+
     /**
-     * Handle sync request - send a state snapshot, own entries first
+     * Handle sync request - send a state snapshot, own entries first, and the files on offer
      */
     const handleSyncRequest = (peerId) => {
       if (!allow(`sync:${peerId}`, SYNC_LIMIT)) return refuse(peerId, 'too many sync requests');
@@ -307,6 +341,9 @@ const SwarmSync = {
       }
 
       SwarmTransport.sendToPeer(peerId, 'sync-response', { state, timestamp: Date.now() });
+      for (const announcement of _announced.values()) {
+        SwarmTransport.sendToPeer(peerId, 'artifact-announce', announcement);
+      }
     };
 
     /**
@@ -373,40 +410,51 @@ const SwarmSync = {
     };
 
     /**
-     * Announce artifact availability (pull model)
+     * Announce artifact availability (pull model). Peers can then request the announced bytes;
+     * announce again after changing the file.
      * @param {string} path - VFS path to share (e.g. /data/report.json)
      */
     const announceArtifact = async (path) => {
       try {
+        const id = normalizePath(path);
+        if (!id) {
+          logger.warn('[SwarmSync] Path cannot be shared');
+          return 0;
+        }
+
+        // A file that cannot be announced as it now is stops being on offer.
+        _announced.delete(id);
+
         // Check if file exists in VFS
-        const exists = await VFS.exists(path);
-        if (!exists) {
-          logger.warn(`[SwarmSync] File not found in VFS: ${path}`);
+        if (!await VFS.exists(id)) {
+          logger.warn(`[SwarmSync] File not found in VFS: ${id}`);
           return 0;
         }
 
         // Read content from VFS
-        const content = await VFS.read(path);
-        await VFS.stat(path);
+        const content = await VFS.read(id);
         const size = content?.length || 0;
 
-        if (size > MAX_ARTIFACT_SIZE) {
-          logger.warn(`[SwarmSync] File too large to share: ${size} > ${MAX_ARTIFACT_SIZE}`);
+        if (!isSize(size)) {
+          logger.warn(`[SwarmSync] File cannot be shared: ${size} characters, limit ${MAX_ARTIFACT_SIZE}`);
           return 0;
         }
 
-        // Extract filename from path
-        const name = path.split('/').pop();
-
-        const count = SwarmTransport.broadcast('artifact-announce', {
-          id: path,  // Use VFS path as artifact ID
-          name,
+        const announcement = {
+          id,  // Use VFS path as artifact ID
+          name: id.split('/').pop(),
           type: 'file',
           size,
-          hash: simpleHash(content)
-        });
+          hash: simpleHash(content), // older peers; verifies nothing
+          sha256: await sha256(content)
+        };
+        _announced.delete(id);
+        if (_announced.size >= MAX_ANNOUNCEMENTS) _announced.delete(_announced.keys().next().value);
+        _announced.set(id, announcement);
 
-        logger.info(`[SwarmSync] Announced file ${path} to ${count} peers`);
+        const count = SwarmTransport.broadcast('artifact-announce', announcement);
+
+        logger.info(`[SwarmSync] Announced file ${id} to ${count} peers`);
         return count;
       } catch (e) {
         logger.error(`[SwarmSync] Failed to announce artifact:`, e);
@@ -414,88 +462,122 @@ const SwarmSync = {
       }
     };
 
+    /** Whether peers can request this path now. */
+    const isAnnounced = (path) => _announced.has(normalizePath(path));
+
     /**
-     * Handle artifact announcement
+     * Handle artifact announcement. One without SHA-256 (an older peer) is reported, but cannot be
+     * requested: nothing would show that the content is the file that was announced.
      */
     const handleArtifactAnnounce = (peerId, payload) => {
-      const { id, name, type, size, hash } = payload;
+      const id = payload?.id;
+      if (normalizePath(id) !== id || !id || !isSize(payload.size)) return refuse(peerId, 'malformed announcement');
+      const { size } = payload;
+      const name = id.split('/').pop();
+      const digest = typeof payload.sha256 === 'string' && /^[0-9a-f]{64}$/.test(payload.sha256) ? payload.sha256 : null;
+      if (payload.sha256 !== undefined && !digest) return refuse(peerId, 'malformed announcement');
 
-      logger.info(`[SwarmSync] Artifact announced from ${peerId}: ${name} (${size} bytes)`);
+      note('info', `Artifact announced from ${peerId}: ${name} (${size} characters)`);
 
-      // Check if we already have it
-      // For now, always request if we don't have it locally
+      if (digest) {
+        const offers = _offers.get(peerId) || new Map();
+        _offers.delete(peerId);
+        if (_offers.size >= MAX_ANNOUNCING_PEERS) _offers.delete(_offers.keys().next().value);
+        _offers.set(peerId, offers);
+        offers.delete(id);
+        if (offers.size >= MAX_ANNOUNCEMENTS) offers.delete(offers.keys().next().value);
+        offers.set(id, { id, size, sha256: digest });
+      }
+
       EventBus.emit('swarm:artifact-available', {
         peerId,
         id,
         name,
-        type,
+        type: 'file',
         size,
-        hash
+        hash: isText(payload.hash, 16) ? payload.hash : null,
+        sha256: digest
       });
     };
 
-    // Request timeouts: transferKey -> timeoutId
-    const _requestTimeouts = new Map();
+    /** What a connected peer announced for a path and this instance can verify, or null. */
+    const getAnnouncement = (peerId, path) => _offers.get(peerId)?.get(normalizePath(path)) || null;
+
+    /** End a transfer and free its slot and timer. */
+    const release = (key, transfer) => {
+      clearTimeout(transfer.timer);
+      if (_transfers.get(key) === transfer) _transfers.delete(key);
+    };
 
     /**
-     * Request artifact from peer
+     * Request an artifact a peer announced
      */
     const requestArtifact = (peerId, artifactId) => {
-      const transferKey = `${peerId}:${artifactId}`;
-
-      if (_activeTransfers.size >= MAX_CONCURRENT_TRANSFERS) {
-        logger.warn(`[SwarmSync] Too many concurrent transfers, queuing ${artifactId}`);
+      const offer = getAnnouncement(peerId, artifactId);
+      if (!offer) {
+        logger.warn('[SwarmSync] Not requested: the peer has not announced this path with a SHA-256');
         return false;
       }
 
-      if (_activeTransfers.has(transferKey)) {
-        logger.warn(`[SwarmSync] Transfer already in progress: ${transferKey}`);
+      const { id, size, sha256: digest } = offer;
+      const key = transferKeyOf(peerId, id);
+
+      if (_transfers.size >= MAX_CONCURRENT_TRANSFERS) {
+        logger.warn(`[SwarmSync] Too many concurrent transfers: ${id}`);
         return false;
       }
 
-      _activeTransfers.add(transferKey);
+      if (_transfers.has(key)) {
+        logger.warn(`[SwarmSync] Transfer already in progress: ${key}`);
+        return false;
+      }
 
+      const transfer = {
+        peerId, id, size, sha256: digest,
+        total: Math.ceil(size / CHUNK_SIZE),
+        chunks: new Map(),
+        transferId: null
+      };
       // Set request-side timeout to clean up if peer never responds
-      const timeoutId = setTimeout(() => {
-        if (_activeTransfers.has(transferKey)) {
-          logger.warn(`[SwarmSync] Artifact request timeout: ${transferKey}`);
-          _activeTransfers.delete(transferKey);
-          _requestTimeouts.delete(transferKey);
-          EventBus.emit('swarm:artifact-timeout', { peerId, artifactId });
-        }
+      transfer.timer = setTimeout(() => {
+        logger.warn(`[SwarmSync] Artifact request timeout: ${key}`);
+        release(key, transfer);
+        EventBus.emit('swarm:artifact-timeout', { peerId, artifactId: id });
       }, TRANSFER_TIMEOUT);
-      _requestTimeouts.set(transferKey, timeoutId);
+      _transfers.set(key, transfer);
 
-      SwarmTransport.sendToPeer(peerId, 'artifact-request', { id: artifactId });
-      logger.info(`[SwarmSync] Requested artifact ${artifactId} from ${peerId}`);
+      let sent = false;
+      try {
+        sent = SwarmTransport.sendToPeer(peerId, 'artifact-request', { id });
+      } catch (e) {
+        logger.error('[SwarmSync] Failed to request artifact:', e);
+      }
+      if (!sent) {
+        release(key, transfer);
+        return false;
+      }
+      logger.info(`[SwarmSync] Requested artifact ${id} from ${peerId}`);
 
       return true;
     };
 
     /**
-     * Handle artifact request - read from VFS and send
+     * Handle artifact request - send an announced file that still has its announced bytes
      */
     const handleArtifactRequest = async (peerId, payload) => {
-      const { id } = payload;  // id is now a VFS path
+      const announcement = _announced.get(payload?.id);
+      if (!announcement) return refuse(peerId, 'request for a file not announced');
+      const { id } = announcement;
+      const key = transferKeyOf(peerId, id);
+      if (_serving.has(key) || !allow(`serve:${peerId}`, SERVE_LIMIT)) return refuse(peerId, 'too many file requests');
 
-      logger.info(`[SwarmSync] Artifact request from ${peerId}: ${id}`);
-
+      _serving.add(key);
       try {
-        // Read content from VFS
-        const exists = await VFS.exists(id);
-        if (!exists) {
-          logger.warn(`[SwarmSync] Requested file not found in VFS: ${id}`);
-          return;
-        }
-
-        const content = await VFS.read(id);
-        if (!content) {
-          logger.warn(`[SwarmSync] Requested file is empty: ${id}`);
-          return;
-        }
-
-        if (content.length > MAX_ARTIFACT_SIZE) {
-          logger.warn(`[SwarmSync] File too large: ${content.length}`);
+        const content = await VFS.exists(id) ? await VFS.read(id) : null;
+        const unchanged = typeof content === 'string' && content.length === announcement.size
+          && await sha256(content) === announcement.sha256;
+        if (!unchanged || _announced.get(id) !== announcement) {
+          note('warn', `Not sent: ${id} changed after it was announced`);
           return;
         }
 
@@ -504,18 +586,24 @@ const SwarmSync = {
         const transferId = generateId('xfer');
 
         for (let i = 0; i < chunks.length; i++) {
-          SwarmTransport.sendToPeer(peerId, 'artifact-chunk', {
+          const sent = SwarmTransport.sendToPeer(peerId, 'artifact-chunk', {
             transferId,
             artifactId: id,
             seq: i,
             total: chunks.length,
             data: chunks[i]
           });
+          if (!sent) {
+            note('warn', `Stopped sending ${id} to ${peerId}`);
+            return;
+          }
         }
 
-        logger.info(`[SwarmSync] Sent file ${id} in ${chunks.length} chunks`);
+        note('info', `Sent file ${id} in ${chunks.length} chunks`);
       } catch (e) {
-        logger.error(`[SwarmSync] Failed to send file:`, e);
+        note('error', `Failed to send ${id}: ${e.message}`);
+      } finally {
+        _serving.delete(key);
       }
     };
 
@@ -523,39 +611,26 @@ const SwarmSync = {
      * Handle artifact chunk
      */
     const handleArtifactChunk = (peerId, payload) => {
-      const { transferId, artifactId, seq, total, data } = payload;
-      const transferKey = `${peerId}:${artifactId}`;
+      const { transferId, artifactId, seq, data } = isRecord(payload) ? payload : {};
+      const key = typeof artifactId === 'string' ? transferKeyOf(peerId, artifactId) : null;
+      const transfer = _transfers.get(key);
+      if (!transfer) return refuse(peerId, 'chunk of a file not requested');
 
-      // Clear request timeout since we got a response
-      const requestTimeout = _requestTimeouts.get(transferKey);
-      if (requestTimeout) {
-        clearTimeout(requestTimeout);
-        _requestTimeouts.delete(transferKey);
+      if (!isExpectedChunk(transfer, payload)) {
+        return refuse(peerId, 'chunk that does not match the request');
       }
 
-      let transfer = _pendingTransfers.get(transferId);
-
-      if (!transfer) {
-        // New transfer
-        transfer = {
-          artifactId,
-          chunks: new Array(total),
-          received: 0,
-          total,
-          timeout: setTimeout(() => {
-            logger.warn(`[SwarmSync] Transfer timeout: ${transferId}`);
-            _pendingTransfers.delete(transferId);
-            _activeTransfers.delete(transferKey);
-          }, TRANSFER_TIMEOUT)
-        };
-        _pendingTransfers.set(transferId, transfer);
+      if (transfer.transferId === null) {
+        // The peer answered: the rest must follow within the transfer timeout
+        transfer.transferId = transferId;
+        clearTimeout(transfer.timer);
+        transfer.timer = setTimeout(() => {
+          logger.warn(`[SwarmSync] Transfer timeout: ${key}`);
+          release(key, transfer);
+        }, TRANSFER_TIMEOUT);
       }
 
-      // Store chunk
-      if (!transfer.chunks[seq]) {
-        transfer.chunks[seq] = data;
-        transfer.received++;
-      }
+      transfer.chunks.set(seq, data);
 
       // Send ack
       SwarmTransport.sendToPeer(peerId, 'artifact-ack', {
@@ -563,32 +638,51 @@ const SwarmSync = {
         seq
       });
 
-      // Check if complete
-      if (transfer.received === transfer.total) {
-        clearTimeout(transfer.timeout);
-        _pendingTransfers.delete(transferId);
-        _activeTransfers.delete(`${peerId}:${artifactId}`);
+      if (transfer.chunks.size === transfer.total) void completeTransfer(key, transfer);
+    };
 
+    /**
+     * Check a complete transfer against its announcement and save it under /shared/.
+     * The slot stays taken until the file is saved or refused.
+     */
+    const completeTransfer = async (key, transfer) => {
+      const { peerId, id } = transfer;
+      clearTimeout(transfer.timer);
+      try {
         // Reassemble
-        const content = transfer.chunks.join('');
+        const content = Array.from({ length: transfer.total }, (_, seq) => transfer.chunks.get(seq)).join('');
+        const verified = content.length === transfer.size && await sha256(content) === transfer.sha256;
+        if (_transfers.get(key) !== transfer) return;
+        if (!verified) {
+          logger.warn(`[SwarmSync] Refused ${id} from ${peerId}: content does not match its announcement`);
+          EventBus.emit('swarm:artifact-rejected', { peerId, artifactId: id });
+          return;
+        }
 
-        logger.info(`[SwarmSync] Artifact transfer complete: ${artifactId} (${content.length} bytes)`);
+        // Save to /shared/ directory, preserving path structure
+        const targetPath = `/shared${id}`;
+        await VFS.write(targetPath, content);
+        logger.info(`[SwarmSync] Saved shared file from ${peerId} to ${targetPath}`);
 
         EventBus.emit('swarm:artifact-received', {
           peerId,
-          artifactId,
+          artifactId: id,
           content,
           sharedFrom: peerId
         });
+      } catch (e) {
+        logger.error(`[SwarmSync] Failed to save shared file:`, e);
+      } finally {
+        release(key, transfer);
       }
     };
 
     /**
      * Handle artifact ack
      */
-    const handleArtifactAck = (peerId, payload) => {
+    const handleArtifactAck = (peerId) => {
       // Could track delivery confirmation if needed
-      logger.debug(`[SwarmSync] Chunk ack from ${peerId}: ${payload.seq}`);
+      logger.debug(`[SwarmSync] Chunk ack from ${peerId}`);
     };
 
     /**
@@ -603,7 +697,7 @@ const SwarmSync = {
     };
 
     /**
-     * Simple hash for content verification
+     * Weak hash older peers expect in an announcement; content is verified with SHA-256
      */
     const simpleHash = (str) => {
       let hash = 0;
@@ -620,8 +714,8 @@ const SwarmSync = {
      */
     const getStats = () => ({
       syncedEntries: _syncedState.size,
-      pendingTransfers: _pendingTransfers.size,
-      activeTransfers: _activeTransfers.size
+      pendingTransfers: Array.from(_transfers.values()).filter(transfer => transfer.transferId !== null).length,
+      activeTransfers: _transfers.size
     });
 
     return {
@@ -633,6 +727,8 @@ const SwarmSync = {
       merge,
       shareReflection,
       announceArtifact,
+      isAnnounced,
+      getAnnouncement,
       requestArtifact,
       getStats
     };
