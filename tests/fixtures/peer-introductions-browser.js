@@ -1,6 +1,6 @@
-import { createWebRTCSwarm } from '../../shared/vendor/reploid/transport/swarm.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
+import { createWebRTCSwarm } from '/self/vendor/reploid/transport/swarm.js';
+import { resolveConfig } from '/self/vendor/reploid/config/index.js';
+import { createSigningIdentity } from '/self/vendor/reploid/artifacts/identity.js';
 export let swarm;
 export const messages = [], errors = [], events = [];
 export async function start(peerId, bootstrapContact = null, restricted = false) {
@@ -44,7 +44,7 @@ export const close = () => swarm.disconnect();
 
 let host;
 export async function startHost(bootstrapContact) {
-  const { createProductSession } = await import('../../apps/poolday/host/product-session.js');
+  const { createProductSession } = await import('/self/host/product-session.js');
   host = createProductSession({ storage: localStorage,
     networkOptions: () => { throw new Error('Signed job networking must remain separate'); },
     swarmNetworkOptions: deps => ({ ...deps,

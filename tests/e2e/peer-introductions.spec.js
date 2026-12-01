@@ -17,7 +17,8 @@ test.beforeAll(async () => {
       const pathname = new URL(request.url, 'http://localhost').pathname;
       if (assets.serve(pathname, response)) return;
       if (pathname === '/') { response.setHeader('Content-Type', 'text/html'); response.end('<!doctype html><title>Introductions</title><script type="importmap">{"imports":{"reploid/jobs":"/self/vendor/reploid/mesh/jobs/index.js"}}</script>'); return; }
-      const served = await readServedHarnessFile(pathname);
+      const servedPath = pathname.startsWith('/vendor/doppler/') ? `/self${pathname}` : pathname;
+      const served = await readServedHarnessFile(servedPath);
       const file = path.resolve(root, pathname.slice(1));
       if (!served && !file.startsWith(path.join(root, 'tests/fixtures') + path.sep)) { response.writeHead(403).end(); return; }
       response.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : 'text/javascript'); response.end(served || await readFile(file));
@@ -123,11 +124,11 @@ test('ordinary product host uses independent bootstrap and ICE without granting 
     await expect.poll(() => pages[0].evaluate(() => window.introductions.hostState().peers)).toContain(hosted.body.peerId);
     await expect.poll(() => pages[1].evaluate(() => window.introductions.hostState().peers)).toContain(contact.body.peerId);
     expect(await pages[1].evaluate(() => window.introductions.hostState())).toMatchObject({
-      sharing: false, introductionAssistance: false, files: { sharing: false }, contributionPhase: 'idle'
-    });
-    await pages[1].evaluate(() => window.introductions.allowHostIntroductions(true));
-    expect(await pages[1].evaluate(() => window.introductions.hostState())).toMatchObject({
       sharing: false, introductionAssistance: true, files: { sharing: false }, contributionPhase: 'idle'
+    });
+    await pages[1].evaluate(() => window.introductions.allowHostIntroductions(false));
+    expect(await pages[1].evaluate(() => window.introductions.hostState())).toMatchObject({
+      sharing: false, introductionAssistance: false, files: { sharing: false }, contributionPhase: 'idle'
     });
     const events = await pages[1].evaluate(() => window.introductions.events);
     expect(events.filter(event => event.type === 'swarm:bootstrap-state').map(event => event.payload.state))
