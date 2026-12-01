@@ -7,6 +7,8 @@
  * Each record is kept until its own message or attempt changes, so a streaming answer re-projects only itself and
  * the cost of an update does not grow with the length of the conversation or the number of threads.
  */
+import answerBudget from '../../config/chat-execution-policy.json' with { type: 'json' };
+import { catalogContextLimit } from './context-budget.js';
 import { canRetryLongAnswer } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
@@ -14,6 +16,8 @@ import { failureLabel } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
 import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
 
+const hasRoomForLongRetry = attempt => canRetryLongAnswer(attempt)
+  && (catalogContextLimit(attempt?.request?.model) ?? Infinity) > answerBudget.defaultOutputTokens;
 const FAILED = new Set(['failed', 'cancelled', 'interrupted']);
 const PHASE_LABELS = Object.freeze({ preparing: 'Preparing', thinking: 'Thinking', writing: 'Writing' });
 const AUTHOR_STATUS = { queued: 'Waiting…', loading: 'Preparing…', executing: 'Working…', cancelling: 'Stopping…' };
@@ -40,7 +44,7 @@ function attemptSignature(attempt) {
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
-    attempt.provenance?.supply ?? null, canRetryLongAnswer(attempt)]);
+    attempt.provenance?.supply ?? null, hasRoomForLongRetry(attempt)]);
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
@@ -184,7 +188,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     activity, toolActivity,
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
-    retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(canRetryLongAnswer(attempt) ? { longAnswer: true } : {}) } : null,
+    retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,
     copy: !!message.content,
     error: attempt?.error && failed ? attempt.error : null
   });
