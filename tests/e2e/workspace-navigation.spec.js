@@ -302,3 +302,30 @@ test('changed workspace modules pass the Verification Worker', async ({ page }) 
   });
   expect(result.passed, JSON.stringify(result)).toBe(true);
 });
+
+test('Examples opens the standalone Mesh Lab and separates provider lookup from projections', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/examples' + privateRoom('mesh-lab').slice(1));
+  await page.getByRole('link', { name: 'Mesh Lab', exact: true }).click();
+  await expect(page).toHaveURL(/\/mesh-lab\.html$/);
+
+  const mode = page.locator('#mode-note');
+  const status = page.getByRole('status');
+  const lookup = page.getByRole('button', { name: 'Find provider' });
+  await expect(mode).toContainText('Protocol simulation');
+  await lookup.click();
+  await expect(status).toContainText('Provider found');
+  await expect(page.getByRole('cell', { name: 'lookup-hit', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Isolate region' }).click();
+  await expect(status).toContainText('Region 1 isolated');
+  await page.getByRole('button', { name: 'Heal region 1' }).click();
+  await expect(status).toContainText('Partition healed');
+
+  await page.locator('#profile').selectOption('projection');
+  await expect(mode).toContainText('Topology only');
+  await page.locator('#population').selectOption('10000');
+  await expect(page.getByRole('button', { name: 'Step', exact: true })).toBeEnabled();
+  await expect(lookup).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

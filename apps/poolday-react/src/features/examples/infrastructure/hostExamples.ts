@@ -136,7 +136,11 @@ export function examplesSpecimenServices(state: 'ready' | 'answered' | 'no-provi
   const sequenceDocuments: DocumentServices = { ...documents, getSnapshot: () => ({ ...documents.getSnapshot(), workflow: 'sequence' }) };
   const fixed = sequenceDocuments.getSnapshot();
   return {
-    copy: { name: 'Reploid', body: 'Protein analysis and document search exercise specific model operations.', experiments: [{ id: 'zero', label: 'Zero', href: '/zero' }, { id: 'x', label: 'X', href: '/x' }] },
+    copy: {
+      name: 'Reploid',
+      body: 'Protein analysis and document search exercise specific model operations.',
+      experiments: examplesPageCopy().experiments,
+    },
     run: specimenRun(state === 'documents' ? 'ready' : state),
     documents: state === 'documents' ? documents : { ...sequenceDocuments, getSnapshot: () => fixed },
     enhancePrism: () => () => undefined,
