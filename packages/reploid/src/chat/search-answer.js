@@ -11,6 +11,7 @@
  * Either way the same exchange authorizes the query, binds the source digest, and runs the search.
  */
 import { createExecutionEngine } from '../agent/engine.js';
+import { createToolActivityProjection } from '../agent/tool-activity.js';
 import { createToolRegistry, exchangeTool, runToolTurns, toolResultMessage } from '../agent/tool-exchange.js';
 import { WEB_SEARCH_TOOL, createWebSearchTool, renderSearchResult, webSearchQuery } from '../retrieval/search-tool.js';
 import { endUnsearchedRecord, retrievalFailureMessage } from '../retrieval/sources.js';
@@ -73,7 +74,14 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     if (exchange.status !== 'completed') throw new Error(exchange.error);
     await verifyStoredSources();
   };
-  const engine = createExecutionEngine({ onEvent: event => { call.events.push(event.type); } });
+  const activity = createToolActivityProjection();
+  const engine = createExecutionEngine({ onEvent: event => { call.events.push(event.type); },
+    onToolActivity(event) {
+      // Sources and proposed queries already have a receipt and disclosure path.
+      activity.accept({ ...event, args: null, output: null });
+      call.activity = activity.snapshot()[0];
+    }
+  });
   const direct = async () => {
     if (!reuseSources) await settle(await exchangeTool(engine, registry, { id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }));
     const request = await verifyStoredSources();

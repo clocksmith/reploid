@@ -74,7 +74,7 @@ test.describe('Zero runtime UI refresh', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('shows successful and errored tool call counters', async ({ page }, testInfo) => {
+  test('keeps tool returns and denials separate through a manual UI reload', async ({ page }, testInfo) => {
     const instanceId = sanitizeInstanceId(`zero-tool-stats-${testInfo.project.name}-${Date.now()}`);
     const createToolResponse = `REPLOID/0
 
@@ -112,8 +112,10 @@ TOOL: MissingCounterProbe`;
     await expect(page.locator('.zero-runtime-strip')).toBeVisible();
     await expect.poll(async () => page.locator('#agent-tools').textContent(), {
       timeout: 30000
-    }).toBe('2 ok / 1 err');
-    await expect(page.locator('#agent-tool-rate')).toHaveText('33% fail');
+    }).toBe('2 returned / 0 failed / 1 denied');
+    await expect(page.locator('#agent-tool-rate')).toHaveText('0% fail');
+    await expect(page.locator('#zero-tool-activity details')).toHaveCount(3);
+    await expect(page.locator('#zero-tool-activity')).toContainText('MissingCounterProbe · Denied');
 
     const beforeVersion = await page.evaluate(() => window.REPLOID_UI?.getVersion?.() || null);
     await page.locator('[data-zero-action="reload-ui"]').click();
@@ -122,8 +124,10 @@ TOOL: MissingCounterProbe`;
     }).not.toBe(beforeVersion);
     await expect(page.locator('.zero-inspect')).not.toHaveAttribute('open', '');
     await page.locator('.zero-inspect > summary').click();
-    await expect(page.locator('#agent-tools')).toHaveText('2 ok / 1 err');
-    await expect(page.locator('#agent-tool-rate')).toHaveText('33% fail');
+    await expect(page.locator('#agent-tools')).toHaveText('2 returned / 0 failed / 1 denied');
+    await expect(page.locator('#agent-tool-rate')).toHaveText('0% fail');
+    await expect(page.locator('#zero-tool-activity details')).toHaveCount(3);
+    await expect(page.locator('#zero-tool-activity')).toContainText('MissingCounterProbe · Denied');
     const traceWidths = await page.evaluate(() => {
       const list = document.querySelector('.zero-trace-list').getBoundingClientRect();
       const entry = document.querySelector('.zero-trace-entry').getBoundingClientRect();

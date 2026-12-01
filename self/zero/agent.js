@@ -1,9 +1,11 @@
 import { createExecutionEngine, TURN_RETURN } from '../../shared/vendor/reploid/agent/engine.js';
 import { createToolRegistry, exchangeTool, normalizeToolCall, toolResultMessage } from '../../shared/vendor/reploid/agent/tool-exchange.js';
+import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tool-activity.js';
 import { freezeJson, snapshotJson } from '../../shared/vendor/reploid/config/index.js';
 
 const PATH = '/state/zero.json';
 const SCHEMA = 'reploid.zero/v1';
+const ACTIVITY_PATH = '/state/zero-tool-activity.json';
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const fields = (value, keys) => object(value) && Object.keys(value).every(key => keys.includes(key));
 const textError = error => error instanceof Error ? error.message : String(error);
@@ -65,16 +67,23 @@ export async function createZeroAgent({ provider, tools, store, config = {}, ext
     || typeof store?.read !== 'function' || typeof store?.write !== 'function') throw new TypeError('Zero requires provider, tools and store ports');
   const extensionRegistry = createToolRegistry(extensions);
   let committed = restore(await store.read(PATH));
+  let activityState = {};
+  try { activityState = JSON.parse(await store.read(ACTIVITY_PATH)) ?? {}; } catch { /* Local activity is optional. */ }
+  const activity = createToolActivityProjection(activityState.rows);
+  const activityLinks = new Map(Array.isArray(activityState.links)
+    ? activityState.links.filter(item => Array.isArray(item) && Number.isSafeInteger(item[0]) && typeof item[1] === 'string')
+    : []);
   const state = { status: 'idle', messages: committed, error: null, iteration: 0 };
   let active = null;
   let closed = false;
   let cancelled = false;
   let disposal = null;
-  const snapshot = () => snapshotJson({ ...state, events: engine.getEvents() });
+  const snapshot = () => snapshotJson({ ...state, events: engine.getEvents(), toolActivity: activity.snapshot(),
+    toolActivityLinks: Object.fromEntries(activityLinks) });
   const emit = () => {
     try { onChange?.(snapshot()); } catch { /* Presentation cannot change execution. */ }
   };
-  const engine = createExecutionEngine({ onEvent: emit });
+  const engine = createExecutionEngine({ onEvent: emit, onToolActivity(event) { activity.accept(event); emit(); } });
   const update = patch => { Object.assign(state, patch); emit(); };
 
   function run(prompt) {
@@ -132,6 +141,7 @@ export async function createZeroAgent({ provider, tools, store, config = {}, ext
           update({ status: 'running' });
           const result = await exchangeTool(engine, surface.registry, call);
           signal.throwIfAborted();
+          activityLinks.set(messages.length, result.activityId);
           messages.push(toolResultMessage(result));
           update({ messages, ...(result.status === 'completed' ? {} : { error: textError(result.error) }) });
         }
@@ -149,6 +159,15 @@ export async function createZeroAgent({ provider, tools, store, config = {}, ext
         throw error;
       } finally {
         await engine.settle();
+        const rows = activity.snapshot();
+        const retained = new Set(rows.map(row => row.activityId));
+        for (const [index, id] of activityLinks) {
+          if (index >= committed.length || !retained.has(id)) activityLinks.delete(index);
+        }
+        if (rows.length) {
+          try { await store.write(ACTIVITY_PATH, JSON.stringify({ rows, links: [...activityLinks] }), { signal: new AbortController().signal }); }
+          catch { /* Activity failure cannot erase the transcript or change the run result. */ }
+        }
         active = null;
         update({ messages: committed, ...(!closed ? { status: cancelled ? 'stopped' : failure ? 'error' : 'completed' } : {}) });
       }

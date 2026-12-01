@@ -206,6 +206,7 @@ export type MessageView = {
     readonly readable: string;
     readonly activeText: string;
   } | null;
+  readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
   readonly previousAttempts: ReadonlyArray<string>;
   readonly sources: ReadonlyArray<{ readonly number: number; readonly title: string; readonly url: string; readonly anchor: string }>;
   readonly retry: { readonly attemptId: string; readonly disabled: boolean } | null;

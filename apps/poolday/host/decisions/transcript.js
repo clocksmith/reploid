@@ -7,6 +7,7 @@
  * Each record is kept until its own message or attempt changes, so a streaming answer re-projects only itself and
  * the cost of an update does not grow with the length of the conversation or the number of threads.
  */
+import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
 import { failureLabel } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
@@ -133,7 +134,7 @@ export function createTranscript({ onProject = null } = {}) {
         let ancestor = attempt?.retryOf;
         while (collapsed.has(ancestor) && !visited.has(ancestor)) { visited.add(ancestor); earlier.unshift(attempts.get(ancestor)); ancestor = attempts.get(ancestor)?.retryOf; }
         const retryable = message.role === 'assistant' && !!attempt && FAILED.has(attempt.status) && attempt.id === lastAttemptId && !busy;
-        const signature = [message.content, attemptSignature(attempt), earlier.map(attemptSignature).join('|'), retryable, usable, message.role,
+        const signature = [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence, earlier.map(attemptSignature).join('|'), retryable, usable, message.role,
           message.role === 'assistant' ? JSON.stringify(documentTargets) : ''].join('\u0000');
         const previous = cache.get(id);
         let row;
@@ -164,6 +165,9 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   const anchor = number => `source-${message.id}-${number}`;
   const failed = !user && attempt && FAILED.has(attempt.status);
   const retrieval = attempt?.retrieval;
+  const toolRow = user ? null : attempt?.toolCall?.activity;
+  const toolActivity = toolRow ? { id: toolRow.activityId, summary: toolActivitySummary(toolRow),
+    reused: attempt.recovery?.kind === 'synthesis-from-sources' } : null;
   let systemText = failed ? failureLabel(attempt) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
@@ -176,7 +180,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     markdownTargets: sources.length ? sources.map(item => [String(item.number), anchor(item.number)]) : user ? targets : documentTargets,
     authorStatus, systemText, systemOnly: !user && !message.content,
     measurements: user || !message.content ? null : projectMeasurements(thread, attempt, state),
-    activity,
+    activity, toolActivity,
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
     retry: retryable ? { attemptId: attempt.id, disabled: !usable } : null,

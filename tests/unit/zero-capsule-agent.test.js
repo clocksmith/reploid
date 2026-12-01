@@ -12,9 +12,14 @@ const call = (name = 'Read', id = 'call_1') => ({ id, name, args: { path: '/note
 const envelope = messages => JSON.stringify({ schema: 'reploid.zero/v1', messages });
 
 async function fixture({ config = {}, saved = null, onChange, chat, execute, write, extensions } = {}) {
+  let toolActivity = null;
   const store = {
-    read: vi.fn(async () => saved),
-    write: vi.fn(write || (async (path, value, { signal }) => { signal.throwIfAborted(); saved = value; }))
+    read: vi.fn(async path => path === '/state/zero.json' ? saved : toolActivity),
+    write: vi.fn(write || (async (path, value, { signal }) => {
+      signal.throwIfAborted();
+      if (path === '/state/zero.json') saved = value;
+      else toolActivity = value;
+    }))
   };
   const provider = { chat: vi.fn(chat || (async () => ({ content: 'Done.' }))) };
   const tools = { schemas: vi.fn(() => [schema('Read')]),
@@ -67,8 +72,21 @@ describe('compact Zero capsule on the shared execution engine', () => {
     expect(new Set(changes.map(state => state.status))).toEqual(new Set(['idle', 'thinking', 'running', 'completed']));
     expect(result.events.map(event => event.type)).toContain('tool.completed');
     expect(JSON.parse(f.saved()).messages).toEqual(f.agent.snapshot().messages);
-    expect(f.store.write.mock.calls.every(([path]) => path === '/state/zero.json')).toBe(true);
+    expect(f.store.write.mock.calls.map(([path]) => path).at(-1)).toBe('/state/zero-tool-activity.json');
+    expect(f.agent.snapshot().toolActivity).toMatchObject([{ name: 'Read', phase: 'returned' }]);
     await f.agent.dispose();
+  });
+
+  it('restores two activity rows independently of transcript and provider messages', async () => {
+    const first = await fixture();
+    first.provider.chat.mockResolvedValueOnce({ content: '', toolCalls: [call('Read', 'a'), call('Read', 'b')] });
+    await first.agent.run('Read twice');
+    const restored = await createZeroAgent({ provider: first.provider, tools: first.tools, store: first.store });
+    expect(restored.snapshot().toolActivity.map(row => [row.callId, row.phase])).toEqual([['a', 'returned'], ['b', 'returned']]);
+    expect(Object.values(restored.snapshot().toolActivityLinks)).toHaveLength(2);
+    expect(JSON.stringify(first.provider.chat.mock.calls[1][0])).not.toContain('activityId');
+    await restored.dispose();
+    await first.agent.dispose();
   });
 
   it('loads saved conversation without rewriting it or performing work', async () => {

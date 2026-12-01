@@ -1,3 +1,4 @@
+import { redactToolActivityText } from '../../shared/vendor/reploid/agent/tool-activity.js';
 /**
  * @fileoverview Browser-local run replay bundle helpers.
  */
@@ -12,18 +13,10 @@ export const RUN_TRACE_EVENT_TYPES = Object.freeze([
 ]);
 const jsonBytes = (value) => new TextEncoder().encode(typeof value === 'string' ? value : JSON.stringify(value)).length;
 const PRIVATE_KEY_RE = /api.?key|auth|bearer|token|secret|passw|credential|cookie|private.?key|system.?prompt|context|reasoning|thought/i;
-const redactText = (text) => text
-  .replace(/<(think|analysis|reasoning)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '[reasoning omitted]')
-  .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, '[redacted]')
-  .replace(/\b(?:sk-[a-z0-9_-]{8,}|gh[pousr]_[a-z0-9_]{12,}|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)\b/gi, '[redacted]')
-  .replace(/\b(Bearer\s+)\S+/gi, '$1[redacted]')
-  .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s,"';}]+/gi, '$1[redacted]')
-  .replace(/(https?:\/\/)[^\s/@]+:[^\s/@]+@/gi, '$1[redacted]@');
-
 // A reviewable export, not a guarantee that arbitrary prose contains no private data.
 export function sanitizeRunTraceValue(value, depth = 0) {
   if (depth > 12) throw new Error('Run trace nesting exceeds the limit.');
-  if (typeof value === 'string') return redactText(value);
+  if (typeof value === 'string') return redactToolActivityText(value);
   if (value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) return value;
   if (Array.isArray(value)) return value.map(item => sanitizeRunTraceValue(item, depth + 1));
   if (!value || typeof value !== 'object') return null;

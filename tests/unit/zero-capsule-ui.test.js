@@ -26,7 +26,7 @@ describe('compact Zero conversation surface', () => {
     expect(document.querySelector('script')).toBeNull();
     expect(document.querySelector('[role=log]').textContent).toContain('<script>bad()</script>');
     expect([...document.querySelectorAll('details')].every(node => !node.open)).toBe(true);
-    expect(document.querySelector('label').htmlFor).toBe(prompt.id);
+    expect(document.querySelector('form label').htmlFor).toBe(prompt.id);
     expect(document.querySelector('.zero-capsule > details').textContent).toContain('Connected agent');
     expect(document.body.textContent).toContain('not arbitrary-code isolation');
   });

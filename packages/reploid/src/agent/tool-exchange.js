@@ -87,7 +87,7 @@ export async function exchangeTool(engine, registry, call, { instanceId, retry }
   const tool = registry.get(call.name);
   const { outcome: _outcome, ...exchange } = await runToolExchange(engine, { call, policy: registry.policy, ...(instanceId ? { instanceId } : {}), ...(retry ? { retry } : {}),
     authorize: request => tool ? tool.authorize(request.args, request) : false,
-    execute: (name, args, control) => tool.execute(args, control) }, tool?.render ?? defaultRender);
+    execute: (name, args, { signal }) => tool.execute(args, { signal }) }, tool?.render ?? defaultRender);
   return { ...exchange, content: exchange.content ?? '' };
 }
 
@@ -100,7 +100,7 @@ export async function exchangeTool(engine, registry, call, { instanceId, retry }
 export async function runToolExchange(engine, request, render) {
   const { call } = request;
   const outcome = await engine.tool(request);
-  return { outcome, id: call.id ?? null, name: call.name, args: snapshotJson(call.args || {}),
+  return { outcome, activityId: outcome.activityId, id: call.id ?? null, name: call.name, args: snapshotJson(call.args || {}),
     ...exchangeResult(outcome, render) };
 }
 

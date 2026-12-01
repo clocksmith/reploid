@@ -6,6 +6,8 @@ import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/i
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
 import { createZeroTraceView } from './trace-view.js';
+import { createToolActivityProjection } from '../../../shared/vendor/reploid/agent/tool-activity.js';
+import { createToolActivityView } from '../../zero/tool-activity-view.js';
 
 const ZeroUI = {
   factory: (deps) => {
@@ -14,6 +16,9 @@ const ZeroUI = {
 
     const MAX_HISTORY_ENTRIES = 80;
     const traceView = createZeroTraceView({ escapeHtml, trunc });
+    const toolActivity = createToolActivityProjection();
+    const readsToolActivity = typeof AgentLoop.getToolActivity === 'function';
+    let renderToolActivity = null;
     let _root = null;
     let _history = [];
     let _conversation = [];
@@ -52,7 +57,11 @@ const ZeroUI = {
 
     const getToolStatsTotal = () => _toolStats.success + _toolStats.error;
 
-    const formatToolStats = () => `${_toolStats.success} ok / ${_toolStats.error} err`;
+    const formatToolStats = () => readsToolActivity
+      ? [`${_toolStats.success} returned`, `${_toolStats.error} failed`,
+        _toolStats.denied ? `${_toolStats.denied} denied` : null,
+        _toolStats.skipped ? `${_toolStats.skipped} skipped` : null].filter(Boolean).join(' / ')
+      : `${_toolStats.success} ok / ${_toolStats.error} err`;
 
     const formatToolErrorRate = () => {
       const total = getToolStatsTotal();
@@ -140,7 +149,7 @@ const ZeroUI = {
     const mapActivityEntry = (entry = {}) => {
       switch (entry.kind) {
         case 'tool_result':
-          return traceView.mergeToolResultIntoAction(entry);
+          return readsToolActivity ? null : traceView.mergeToolResultIntoAction(entry);
         case 'llm_response':
           return traceView.createResponseEntry(entry);
         case 'system_prompt':
@@ -177,9 +186,9 @@ const ZeroUI = {
         case 'model_request':
           return traceView.createContextEntry(entry);
         case 'tool_result':
-          return traceView.mergeToolResultIntoAction(entry);
+          return readsToolActivity ? null : traceView.mergeToolResultIntoAction(entry);
         case 'tool_batch':
-          return traceView.mergeToolBatchIntoAction(entry);
+          return readsToolActivity ? null : traceView.mergeToolBatchIntoAction(entry);
         case 'human':
           return {
             kind: 'request',
@@ -428,9 +437,7 @@ const ZeroUI = {
 
       _subscriptions.push(EventBus.on('agent:history', (entry = {}) => {
         pushHistory(mapHistoryEntry(entry));
-        if (entry.type === 'tool_batch') {
-          applyToolBatchStats(entry);
-        }
+        if (!readsToolActivity && entry.type === 'tool_batch') applyToolBatchStats(entry);
         if (entry.type === 'llm_response') {
           traceView.resetStreamTrace();
         }
@@ -444,12 +451,19 @@ const ZeroUI = {
         }
       }));
 
-      _subscriptions.push(EventBus.on('agent:tool:start', (entry = {}) => {
-        pushHistory(traceView.mergeToolLifecycleIntoAction(entry, 'start'));
-      }));
+      if (!readsToolActivity) {
+        _subscriptions.push(EventBus.on('agent:tool:start', (entry = {}) => {
+          pushHistory(traceView.mergeToolLifecycleIntoAction(entry, 'start'));
+        }));
 
-      _subscriptions.push(EventBus.on('agent:tool:end', (entry = {}) => {
-        pushHistory(traceView.mergeToolLifecycleIntoAction(entry, 'end'));
+        _subscriptions.push(EventBus.on('agent:tool:end', (entry = {}) => {
+          pushHistory(traceView.mergeToolLifecycleIntoAction(entry, 'end'));
+        }));
+      }
+
+      _subscriptions.push(EventBus.on('agent:tool:activity', event => {
+        toolActivity.accept(event);
+        updateToolActivity();
       }));
 
       _subscriptions.push(EventBus.on('agent:error', (entry = {}) => {
@@ -475,9 +489,22 @@ const ZeroUI = {
       }));
     };
 
+    const updateToolActivity = () => {
+      if (readsToolActivity) AgentLoop.getToolActivity().forEach(toolActivity.accept);
+      const rows = toolActivity.snapshot();
+      if (readsToolActivity) {
+        _toolStats = { success: rows.filter(row => row.phase === 'returned').length,
+          error: rows.filter(row => row.phase === 'failed').length,
+          denied: rows.filter(row => row.phase === 'denied').length,
+          skipped: rows.filter(row => row.phase === 'skipped').length };
+      }
+      renderToolActivity?.(rows);
+      renderSummary();
+    };
+
     const seedRecentActivity = () => {
       const recent = AgentLoop.getRecentActivities?.() || [];
-      _toolStats = traceView.deriveToolStatsFromActivities(recent);
+      if (!readsToolActivity) _toolStats = traceView.deriveToolStatsFromActivities(recent);
       const mapped = recent.map(mapActivityEntry).filter(Boolean).map(traceView.withHistoryKey);
       _history = mapped.slice(-20).reverse();
       _conversation = mapped.filter(isConversationEntry).slice(-MAX_HISTORY_ENTRIES).reverse();
@@ -495,7 +522,7 @@ const ZeroUI = {
           </header>
           <div id="zero-notices"></div><div id="zero-approvals"></div>
           <section class="zero-goal"><span class="zero-label">Prompt</span><p class="zero-goal-text">${escapeHtml(initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '')}</p></section>
-          <main class="zero-main"><div id="zero-conversation" class="zero-conversation" aria-live="polite"></div></main>
+          <main class="zero-main"><div id="zero-conversation" class="zero-conversation" aria-live="polite"></div><section id="zero-tool-activity" aria-label="Tool activity"></section></main>
           <details class="zero-inspect">
             <summary>Inspect</summary>
             <div class="zero-inspect-content">
@@ -503,7 +530,7 @@ const ZeroUI = {
               <div class="zero-runtime-strip" aria-label="Runtime details">
                 <div class="zero-runtime-item"><span>Cycle</span><strong id="agent-cycle">0</strong></div>
                 <div class="zero-runtime-item"><span>Tokens</span><strong id="agent-tokens">0</strong></div>
-                <div class="zero-runtime-item"><span>Tools</span><strong id="agent-tools">0 ok / 0 err</strong><small id="agent-tool-rate">0% fail</small></div>
+                <div class="zero-runtime-item"><span>Tools</span><strong id="agent-tools">0 returned / 0 failed</strong><small id="agent-tool-rate">0% fail</small></div>
               </div>
               <div class="zero-more-line">Activity: <span id="agent-activity">Awaiting goal</span></div>
               <section id="zero-replay-panel"></section>
@@ -514,6 +541,9 @@ const ZeroUI = {
         </div>
       `;
 
+      renderToolActivity = createToolActivityView(_root.querySelector('#zero-tool-activity'));
+      updateToolActivity();
+      AgentLoop.restoreToolActivity?.then(updateToolActivity);
       replayPanel.mount(_root.querySelector('#zero-replay-panel'));
       renderSummary();
       renderHistory();

@@ -1,3 +1,4 @@
+import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tool-activity.js';
 import { resolveRuntimeMode } from './runtime-mode.js';
 import { createRunTraceRecorder } from '../infrastructure/telemetry-timeline.js';
 import AgentLoop from '../../shared/vendor/reploid/agent/legacy-loop.js';
@@ -19,6 +20,17 @@ export default {
       onPersistenceError: message => deps.EventBus.emit('agent:warning', { message: `Recording not saved: ${message}` })
     });
     let nextCallId = 0;
+    const activityPath = '/state/x-tool-activity.json';
+    const toolActivity = createToolActivityProjection();
+    const restoreToolActivity = Promise.resolve().then(() => deps.VFS?.read(activityPath)).then(saved => {
+      for (const item of createToolActivityProjection(saved ? JSON.parse(saved) : []).snapshot()) toolActivity.accept(item);
+    }).catch(() => {});
+    const saveToolActivity = async () => {
+      const rows = toolActivity.snapshot();
+      if (!rows.length) return;
+      try { await deps.VFS?.write(activityPath, JSON.stringify(rows)); }
+      catch { /* Local activity cannot fail a run. */ }
+    };
     let runPending = false;
     const loop = AgentLoop.factory({
     ...deps,
@@ -26,9 +38,14 @@ export default {
       trace.recordEvent(type, payload);
       deps.EventBus.emit(type, payload);
     } },
+    onToolActivity(event) {
+      toolActivity.accept(event);
+      deps.EventBus.emit('agent:tool:activity', event);
+    },
     ToolExecutor: deps.ToolExecutor ? { ...deps.ToolExecutor, async executeWithRetry(call, options) {
       const callId = `call-${++nextCallId}`;
-      const identity = { callId, tool: call.name, cycle: options?.iteration ?? null };
+      const identity = { callId, tool: call.name, cycle: options?.iteration ?? null,
+        ...(options?.activityId ? { activityId: options.activityId, attempt: options.attempt } : {}) };
       trace.record('tool_call', { ...identity, args: call.args || {} });
       try {
         const result = await deps.ToolExecutor.executeWithRetry(call, options);
@@ -79,11 +96,17 @@ export default {
               revision: model.revision || null })) });
         }
         runPending = true;
-        try { return Promise.resolve(loop.run(goal)).finally(async () => { await trace.flush(); runPending = false; }); }
+        try { return Promise.resolve(loop.run(goal)).finally(async () => {
+          await restoreToolActivity;
+          await Promise.all([trace.flush(), saveToolActivity()]);
+          runPending = false;
+        }); }
         catch (error) { runPending = false; throw error; }
       },
       async close() { await loop.close(); await trace.close(); },
-      getRecordingStatus: trace.getPersistenceStatus,
+      getToolActivity: toolActivity.snapshot,
+    restoreToolActivity,
+    getRecordingStatus: trace.getPersistenceStatus,
       flushRecording: trace.flush,
       setModel(model) {
         loop.setModel(model);

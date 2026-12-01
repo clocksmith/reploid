@@ -1,3 +1,5 @@
+import { createToolActivityView } from './tool-activity-view.js';
+
 /** Conversation first; technical source and restoration detail remain inspectable. */
 export function mountZero(mount, { agent, config, source, restored, exportSource, host = null }) {
   const document = mount.ownerDocument;
@@ -17,6 +19,8 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   const header = element('header'), status = element('span', 'idle', { role: 'status', class: 'zero-state' });
   header.append(element('h1', title), status);
   const messages = element('div', undefined, { class: 'zero-messages', role: 'log', 'aria-live': 'polite' });
+  const activity = element('div', undefined, { 'aria-label': 'Tool activity' });
+  const renderActivity = createToolActivityView(activity);
   const error = element('p', '', { role: 'alert', class: 'zero-error' });
   const form = element('form'), label = element('label', `What should ${title} build?`, { for: 'zero-prompt' });
   const prompt = element('textarea', undefined, { id: 'zero-prompt', rows: '3', required: '', placeholder: `Give ${title} a goal` });
@@ -40,7 +44,7 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   const extra = host?.createExtension?.({ document, element, fail }) || null;
   // Who can read a goal is stated beside the field, before anything is sent.
   if (config.provider === 'reploid') form.insertBefore(element('p', 'The answering computer can read this.', { class: 'zero-audience' }), controls);
-  root.append(header, messages, error, form, ...(extra ? [extra] : []), inspect);
+  root.append(header, messages, activity, error, form, ...(extra ? [extra] : []), inspect);
   mount.replaceChildren(root);
   form.onsubmit = async event => {
     event.preventDefault();
@@ -76,11 +80,16 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
       send.disabled = active || state.status === 'disposed';
       stop.disabled = !active || state.status === 'stopping';
       send.textContent = state.messages.length ? 'Send' : 'Awaken';
-      const serialized = JSON.stringify(state.messages);
+      const rows = state.toolActivity ?? [];
+      renderActivity(rows);
+      const activityById = new Map(rows.map(row => [row.activityId, row]));
+      const serialized = JSON.stringify([state.messages, state.toolActivityLinks, [...activityById.keys()]]);
       if (serialized === lastMessages) return;
       lastMessages = serialized;
-      messages.replaceChildren(...state.messages.map(message => {
+      messages.replaceChildren(...state.messages.flatMap((message, index) => {
         if (message.role === 'tool') {
+          const linked = activityById.get(state.toolActivityLinks?.[index]);
+          if (linked?.name === message.name && linked.callId === message.tool_call_id) return [];
           const detail = element('details');
           detail.append(element('summary', message.name), element('pre', message.content));
           return detail;

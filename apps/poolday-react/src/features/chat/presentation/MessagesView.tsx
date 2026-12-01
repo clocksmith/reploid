@@ -121,6 +121,11 @@ export const Message = memo(function Message({ message, actions }: { readonly me
           {`System · ${message.systemText}`}
         </Text>
       )}
+      {message.toolActivity && (
+        <Text variant="small" muted data={{ 'data-tool-activity-id': message.toolActivity.id }}>
+          {message.toolActivity.summary}{message.toolActivity.reused ? ' · Reused sources' : ''}
+        </Text>
+      )}
       {message.previousAttempts.length > 0 && (
         <Disclosure quiet summary={t.previousAttempts(message.previousAttempts.length)} data={{ 'data-previous-attempts': true }}>
           {message.previousAttempts.map((line, index) => (

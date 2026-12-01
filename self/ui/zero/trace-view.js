@@ -54,6 +54,7 @@ export function createZeroTraceView(options = {}) {
   };
 
   const formatDuration = (value) => {
+    if (value === null || value === undefined) return '';
     const ms = Number(value);
     if (!Number.isFinite(ms) || ms < 0) return '';
     if (ms < 1000) return `${Math.round(ms)}ms`;
