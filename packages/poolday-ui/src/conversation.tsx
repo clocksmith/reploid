@@ -13,14 +13,8 @@ export function Transcript({
   children,
   footer,
   logData,
-  onWatchedVisible,
   data,
 }: {
-  /**
-   * Told whether any element marked `data-transcript-watch` (an answer's live Stop) is wholly in view, so a
-   * second control for the same action can step aside while it is.
-   */
-  readonly onWatchedVisible?: (visible: boolean) => void;
   readonly label: string;
   /** The conversation shown; its scroll position is kept when it changes. */
   readonly conversation: string | null;
@@ -38,6 +32,8 @@ export function Transcript({
   const positions = useRef(new Map<string | null, number>());
   const shown = useRef<string | null | undefined>(undefined);
   const nearBottom = useRef(true);
+  const lastTop = useRef(0);
+  const bottom = useRef(0);
 
   useLayoutEffect(() => {
     const node = scroller.current;
@@ -46,78 +42,36 @@ export function Transcript({
       if (shown.current !== undefined) positions.current.set(shown.current, lastTop.current);
       shown.current = conversation;
       node.scrollTop = positions.current.get(conversation) ?? node.scrollHeight;
-      nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM;
+      bottom.current = node.scrollHeight - node.clientHeight;
+      lastTop.current = node.scrollTop;
+      nearBottom.current = bottom.current - lastTop.current < NEAR_BOTTOM;
     }
   }, [conversation]);
 
-  const lastTop = useRef(0);
   useEffect(() => {
     const node = scroller.current;
     if (!node) return undefined;
     const onScroll = () => {
       lastTop.current = node.scrollTop;
-      nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM;
+      nearBottom.current = bottom.current - lastTop.current < NEAR_BOTTOM;
     };
     // New output keeps a reader at the bottom there, unless they are selecting text.
     const follow = () => {
       const selection = node.ownerDocument.getSelection?.();
       const selecting = selection && !selection.isCollapsed && node.contains(selection.anchorNode);
-      if (nearBottom.current && !selecting) node.scrollTop = node.scrollHeight;
+      bottom.current = node.scrollHeight - node.clientHeight;
+      if (nearBottom.current && !selecting) node.scrollTop = bottom.current;
     };
     const content = node.firstElementChild;
     const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(follow) : null;
     if (content) resize?.observe(content);
+    resize?.observe(node);
     node.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       resize?.disconnect();
       node.removeEventListener('scroll', onScroll);
     };
   }, []);
-
-  const report = useRef(onWatchedVisible);
-  report.current = onWatchedVisible;
-  const watcher = useRef<IntersectionObserver | null>(null);
-  const watched = useRef(new Map<Element, boolean>());
-  useEffect(() => {
-    const node = scroller.current;
-    if (!node || typeof IntersectionObserver !== 'function') return undefined;
-    const states = watched.current;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) if (states.has(entry.target)) states.set(entry.target, entry.isIntersecting && entry.intersectionRatio >= 1);
-        report.current?.([...states.values()].some(Boolean));
-      },
-      { root: node, threshold: 1 },
-    );
-    watcher.current = observer;
-    return () => {
-      observer.disconnect();
-      states.clear();
-      watcher.current = null;
-    };
-  }, []);
-  // After each render, watch what is newly marked and forget what left.
-  useEffect(() => {
-    const observer = watcher.current, node = scroller.current;
-    if (!observer || !node) return;
-    const states = watched.current;
-    const current = new Set(node.querySelectorAll('[data-transcript-watch]'));
-    let changed = false;
-    for (const element of [...states.keys()]) {
-      if (!current.has(element)) {
-        observer.unobserve(element);
-        states.delete(element);
-        changed = true;
-      }
-    }
-    for (const element of current) {
-      if (!states.has(element)) {
-        states.set(element, false);
-        observer.observe(element);
-      }
-    }
-    if (changed) report.current?.([...states.values()].some(Boolean));
-  });
 
   return (
     <div className="pool-transcript" ref={scroller} {...dataProps(data)}>

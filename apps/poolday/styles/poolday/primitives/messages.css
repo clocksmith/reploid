@@ -31,6 +31,7 @@
   padding-inline: var(--pool-size-16);
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   overflow-wrap: anywhere;
   scrollbar-gutter: stable both-edges;
   display: flex;
@@ -40,10 +41,13 @@
 .pool-home .pool-transcript-footer { flex: none; margin-block-start: auto; padding-block: var(--pool-size-8); }
 .pool-home .pool-transcript-footer .pool-row { flex-wrap: wrap; }
 .pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; text-align: start; white-space: normal; }
-.pool-home .pool-transcript-log { display: flex; flex: none; flex-direction: column; gap: var(--pool-size-32); padding-block: var(--pool-size-16); }
+/* Normal block flow avoids laying out the whole flex list when the final answer grows. */
+.pool-home .pool-transcript-log { display: flow-root; flex: none; padding-block: var(--pool-size-16); }
+.pool-home .pool-transcript-log > * + * { margin-block-start: var(--pool-size-32); }
 .pool-home .pool-transcript-log:empty { padding: 0; }
 .pool-home .pool-message { display: grid; gap: var(--pool-size-8); inline-size: 100%; min-inline-size: 0; }
 .pool-home .pool-message-user { inline-size: fit-content; max-inline-size: 85%; align-self: flex-end; }
+.pool-home .pool-transcript-log > .pool-message-user { margin-inline-start: auto; }
 .pool-home .pool-message-user .pool-message-footer { justify-content: flex-end; }
 .pool-home .pool-message-text { padding: var(--pool-size-16) var(--pool-size-24); white-space: pre-wrap; }
 .pool-home .pool-message-footer { flex-wrap: wrap; min-block-size: var(--pool-size-44); }
