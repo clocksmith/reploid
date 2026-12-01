@@ -37,13 +37,14 @@ function fixture(meshOverrides = {}, execution = {}) {
       onMessage(name, fn) { handlers.set(name, fn); },
       sendToPeer(peer, name, payload) {
         if (name === 'reploid:identity-challenge') {
+          const reject = execution.rejectIdentityProof?.();
           queueMicrotask(async () => {
             const identity = await signingIdentity(peer), key = await importSigningKey(identity);
             const bytes = encodeBytes(JSON.stringify(['reploid.mesh-recipient/v1', payload.roomId, payload.nonce,
               payload.requester, payload.provider, payload.local, payload.remote, identity.peerId]));
             const signature = await crypto.subtle.sign(getIdentitySignAlgorithm(identity.publicJwk), key, bytes);
             handlers.get('reploid:identity-proof')(peer, { nonce: payload.nonce, participantId: identity.peerId,
-              publicJwk: identity.publicJwk, signature: toBase64Url(signature) });
+              publicJwk: identity.publicJwk, signature: reject ? toBase64Url(new Uint8Array(64)) : toBase64Url(signature) });
           });
         } else if (name === 'reploid:generation-admit') {
           queueMicrotask(() => handlers.get('reploid:generation-admitted')(peer, { requestId: payload.requestId,
@@ -178,6 +179,21 @@ it('names the computer of a contributor connection only from a link its requeste
     expect(peer('intruder').computerId).toBeNull();
     expect(peer('claimant').computerId).toBeNull();
     expect(f.mesh.getSwarmSnapshot().peers.every(row => !('computerLink' in row))).toBe(true);
+  } finally { await f.mesh.close(); }
+});
+
+it('retries a failed background identity proof once on a later advertisement on the same channel', async () => {
+  const proof = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+  const f = fixture({}, { rejectIdentityProof: proof });
+  await f.mesh.connect();
+  try {
+    f.advertise('desk', 'qwen');
+    await vi.waitFor(() => expect(proof).toHaveBeenCalledTimes(1));
+    expect(f.mesh.getVerifiedPeerIdentity('desk')).toBeNull();
+    await vi.waitFor(() => { f.advertise('desk', 'qwen'); expect(proof).toHaveBeenCalledTimes(2); });
+    await vi.waitFor(() => expect(f.mesh.getVerifiedPeerIdentity('desk')).not.toBeNull());
+    f.advertise('desk', 'qwen');
+    expect(proof).toHaveBeenCalledTimes(2);
   } finally { await f.mesh.close(); }
 });
 
