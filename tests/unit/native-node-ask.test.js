@@ -211,6 +211,7 @@ it.each(['public-pool', 'private-pool'])('sends to a matching %s split and binds
       expect(await controls.requestApproval({ ...preview, participantB: 'replacement' })).toBe(false);
       expect(await controls.requestApproval({ ...preview, input: { ...preview.input, recipients: ['first', 'last', 'extra'] } })).toBe(false);
       expect(await controls.requestApproval(preview)).toBe(true);
+      controls.onState({ threadId: request.threadId, attemptId: request.attemptId, status: 'executing' });
       if (executionClass === 'public-pool') {
         present = false;
         expect(await controls.requestApproval(preview)).toBe(false);

@@ -101,7 +101,8 @@ export async function askMesh(participant, model, prompt, { signal, report = con
         : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: FREE },
     // A split binds its exact stages; the plan already checked they are within the caller's participants.
     execute: ({ policy, request }, controls) => participant.generate({ model: route, threadId, attemptId, messages: request.messages,
-      privacy: stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: stages } }) : policy }, controls)
+      privacy: stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: stages } }) : policy },
+      { ...controls, onState() {} })
   });
   const context = { stages, execution };
   const runSignal = AbortSignal.any([signal, AbortSignal.timeout(generationMs)]);
