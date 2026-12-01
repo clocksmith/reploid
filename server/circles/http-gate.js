@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { readJsonBody, sendJson as sendHttpJson } from '../http-json.js';
 import { createCircleHttpGrants } from './http-grants.js';
 import { formatHostDisclosure } from './admission.js';
 import { handleCircleInviteOwnerCommand } from './owner-invites.js';
@@ -6,41 +7,14 @@ import { handleCircleInviteOwnerCommand } from './owner-invites.js';
 const MAX_BODY_BYTES = 16_384;
 
 function sendJson(res, statusCode, payload) {
-  if (res.destroyed || res.writableEnded) return;
-  const body = JSON.stringify(payload);
-  res.writeHead(statusCode, {
-    'content-type': 'application/json; charset=utf-8',
+  sendHttpJson(res, statusCode, payload, {
     'cache-control': 'no-store',
-    'x-content-type-options': 'nosniff',
-    'content-length': Buffer.byteLength(body)
+    'x-content-type-options': 'nosniff'
   });
-  res.end(body);
 }
 
 function readJson(req, signal) {
-  signal?.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    let total = 0;
-    const chunks = [];
-    function cleanup() {
-      req.off('data',data); req.off('end',end); req.off('aborted',aborted); req.off('error',fail);
-      signal?.removeEventListener('abort', aborted);
-    }
-    function fail(error) { cleanup(); req.resume(); reject(error); }
-    function aborted() { fail(signal?.reason ?? Error('Client disconnected')); }
-    function data(chunk) {
-      total += chunk.length;
-      if (total > MAX_BODY_BYTES) return fail(Object.assign(Error('Request body exceeds limit'), {statusCode:413,code:'BODY_TOO_LARGE'}));
-      chunks.push(chunk);
-    }
-    function end() {
-      cleanup();
-      try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
-      catch { reject(Object.assign(Error('Invalid JSON body'),{statusCode:400,code:'INVALID_JSON'})); }
-    }
-    signal?.addEventListener('abort',aborted,{once:true});
-    req.on('data',data); req.once('end',end); req.once('aborted',aborted); req.once('error',fail);
-  });
+  return readJsonBody(req, { maxBytes: MAX_BODY_BYTES, signal });
 }
 
 function errorStatus(code, fallback = 400) {

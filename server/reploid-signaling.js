@@ -10,6 +10,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import SignalingServer from './signaling-server.js';
+import { readJsonBody as readBoundedJsonBody, sendJson } from './http-json.js';
 import { createInferenceService } from './inference-service.js';
 import { createSwarmInferencePeer } from './swarm-inference-peer.js';
 
@@ -103,35 +104,10 @@ const setCorsHeaders = (res) => {
 
 const writeJson = (res, statusCode, payload) => {
   setCorsHeaders(res);
-  res.writeHead(statusCode, { 'content-type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(payload));
+  sendJson(res, statusCode, payload);
 };
 
-const readJsonBody = (req, maxBytes) => new Promise((resolve, reject) => {
-  const chunks = [];
-  let total = 0;
-
-  req.on('data', (chunk) => {
-    total += chunk.length;
-    if (total > maxBytes) {
-      reject(new Error(`Request body exceeds limit (${maxBytes} bytes)`));
-      req.destroy();
-      return;
-    }
-    chunks.push(chunk);
-  });
-
-  req.on('end', () => {
-    try {
-      const raw = Buffer.concat(chunks).toString('utf-8');
-      resolve(raw ? JSON.parse(raw) : {});
-    } catch (error) {
-      reject(error);
-    }
-  });
-
-  req.on('error', reject);
-});
+const readJsonBody = (req, maxBytes) => readBoundedJsonBody(req, { maxBytes, destroyOnLimit: true });
 
 const streamBufferedText = (res, text = '') => {
   setCorsHeaders(res);
