@@ -166,9 +166,8 @@ describe('computer, offer and operation-role records across surfaces', () => {
     };
     const { localPeer, peers } = projectComputers(state);
     expect(peers).toEqual([]);
-    expect(localPeer).toMatchObject({ id: 'this-computer', name: 'This computer', model: 'Inkling 2 Mini' });
+    expect(localPeer).toMatchObject({ id: 'this-computer', name: 'This computer', model: 'Inkling 2 Mini', outputTokens: { provided: '45', consumed: '90' } });
     expect(Object.fromEntries(localPeer.usage)).toMatchObject({
-      'Output tokens served': '45', 'Output tokens received': '90',
       'Model weight files offered': '1', 'Verified shard pieces stored': '1',
       'Shard piece transfers served': '4', 'Adapter files offered': '0',
       'Adapters ready for inference': 'Grounded Writer'

@@ -78,8 +78,8 @@ describe('Computers decisions', () => {
       const { device, production } = view([small, large], { computeEnabled: true, contributionChosen: false, introductionAssistance: true, files: { enabled: true } });
       expect(device).toMatchObject({ computeOn: true, filesOn: true, summary: '· Not answering: no model is downloaded', downloaded: 'No model is downloaded here.',
         computeLabel: 'On · waiting for a downloaded model', filesLabel: 'On · waiting for cached files', unavailable: '' });
-      expect(device.disclosure).toBe('Answer requests, Share model files and Help peers connect are on by default. Answering and file sharing use only models already downloaded here, '
-        + 'while this page is open. These switches download nothing. Turn a switch off, or choose Pause all, to opt out. This browser remembers the choice.');
+      expect(device.disclosure).toBe('On by default. Answering and file sharing use only downloaded models while this page is open. '
+        + 'Turn off any switch or choose Pause all. This browser remembers your choices.');
       // Nothing is downloaded, so nothing is chosen automatically; the suggestion is the unserved model and starts nothing.
       expect(production.models.map((row: { status: string }) => row.status)).toEqual(['1 visible computer serves this', 'Suggested: no visible computer serves this']);
       expect(production.selectionNotes).toEqual(['Choosing a model shows its download size and sharing choices before anything starts.',
@@ -113,7 +113,7 @@ describe('Computers decisions', () => {
         + 'A model you pick with Change model is used until this page reloads.');
       const off = idle.device;
       expect(off).toMatchObject({ computeOn: false, filesOn: false, summary: '· Not sharing', computeLabel: 'Not sharing', downloaded: 'Downloaded here: Small',
-        disclosure: 'Answering and file sharing are off. This browser keeps them off until you turn them on.' });
+        disclosure: 'Answering and file sharing stay off until you turn them on.' });
     });
 
     it('file sharing alone never reads as answering', () => {
@@ -132,7 +132,7 @@ describe('Computers decisions', () => {
       expect(production.models.map((row: { status: string; disabled: boolean }) => [row.status, row.disabled])).toEqual([
         ['1 visible computer serves this · Unavailable in this browser', true], ['No visible computer serves this · Unavailable in this browser', true]]);
       // Only the switches that are on are named as defaults.
-      expect(device.disclosure.startsWith('Answer requests and Share model files are on by default. ')).toBe(true);
+      expect(device.disclosure.startsWith('Some switches start on. ')).toBe(true);
       expect(production.selectionNotes).toEqual([]);
     });
   });
@@ -351,7 +351,7 @@ describe('one computer that joins on two connections', () => {
     const desk = rows.find((row) => row.members.length === 2) as Row;
     // Routing considered desk-compute (busy), not the requester connection that offers no model.
     expect(desk.eligibility).toBe('busy');
-    expect(desk.selection.find(([term]) => term === 'Why not used')?.[1]).toBe('Busy: every request slot is in use');
+    expect(desk.selection.map(([term]) => term)).toEqual(['Reachable', 'Ready for Qwen 0.8B']);
     expect(rows.find((row) => row.id === 'lab-files')?.eligibility).toBe('no-model');
   });
 
@@ -413,11 +413,11 @@ describe('the roster against the selected model', () => {
     expect(Object.fromEntries(rows.map((row) => [row.id, [row.reachable, row.eligibility]]))).toEqual(EXPECTED);
     const model = catalog[0] as { providerIds: string[]; reachableProviderIds: string[] };
     const fact = (row: { selection: string[][] }, term: string) => row.selection.find(([name]) => name === term)?.[1];
-    // "Ready for" is the catalog's provider list; no "Why not used" line is the list Send picks from.
+    // "Ready for" is the catalog's provider list; eligible rows are the list Send picks from.
     expect(rows.filter((row) => fact(row, 'Ready for Qwen 0.8B') === 'Yes').map((row) => row.id).sort()).toEqual([...model.providerIds].sort());
-    expect(rows.filter((row) => fact(row, 'Why not used') === undefined).map((row) => row.id)).toEqual(model.reachableProviderIds);
+    expect(rows.filter((row) => row.eligibility === 'eligible').map((row) => row.id)).toEqual(model.reachableProviderIds);
     expect(model.providerIds.sort()).toEqual(['free', 'full', 'silent-slots']);
-    expect(rows.every((row) => row.eligibility === 'eligible' || !!fact(row, 'Why not used'))).toBe(true);
+    expect(rows.every((row) => row.selection.length === 2)).toBe(true);
   });
 
   it('states only reachability when no whole model is selected', () => {
@@ -425,7 +425,7 @@ describe('the roster against the selected model', () => {
     expect(rows.every((row) => row.eligibility === '' && row.selection.length === 1 && row.selection[0]?.[0] === 'Reachable')).toBe(true);
   });
 
-  it('shows the three answers in each row and follows the selection', async () => {
+  it('shows reachability and readiness without listing exclusion reasons', async () => {
     const fixture = fixtureHost(state);
     const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
     const panel = (selectedModel: string | null) => (
@@ -438,13 +438,13 @@ describe('the roster against the selected model', () => {
     expect(row('free').dataset.computerEligibility).toBe('eligible');
     expect(within(row('free')).getByText('Ready for Qwen 0.8B')).toBeTruthy();
     expect(within(row('free')).queryByText('Why not used')).toBeNull();
-    // Computers that are not serving stay folded under "Show others", as before; their reasons are in those rows.
+    // Computers that are not serving stay folded under "Show others", as before.
     await userEvent.click(document.querySelector('[data-quiet-computers]') as HTMLElement);
     expect(row('full').dataset.computerReachable).toBe('true');
-    expect(within(row('full')).getByText('Busy: every request slot is in use')).toBeTruthy();
-    expect(within(row('old-version')).getByText('Runs a version this page cannot send requests to')).toBeTruthy();
+    expect(within(row('full')).queryByText('Busy: every request slot is in use')).toBeNull();
+    expect(within(row('old-version')).queryByText('Runs a version this page cannot send requests to')).toBeNull();
     expect(row('no-channel').dataset.computerReachable).toBe('false');
-    expect(within(row('no-channel')).getByText('No open connection from this page')).toBeTruthy();
+    expect(within(row('no-channel')).queryByText('No open connection from this page')).toBeNull();
     view.rerender(panel(null));
     expect(row('full').dataset.computerEligibility).toBe('');
     expect(within(row('full')).queryByText('Why not used')).toBeNull();

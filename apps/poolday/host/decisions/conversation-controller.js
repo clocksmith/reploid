@@ -27,6 +27,7 @@ import {
 import { adapterAvailability, adapterEvidence, describeModelChoice } from '../../ui/pool-home/model-adapters.js';
 import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-providers.js';
 import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
+import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
 import { promptDisclosure } from './prompt-disclosure.js';
 import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
@@ -542,11 +543,15 @@ export function createConversationController(session, {
       if (discovering) return 'Finding computers…';
       return (state.models || []).some(runsOnNetwork) ? 'Model unavailable' : 'None available';
     };
+    const peers = state.network?.consumer?.peers || [];
+    const computerTokens = computer => computer === 'local' ? localOutputTokenUsage(state.computerUsage)
+      : reportedOutputTokenUsage(computer === 'desktop' && locked
+        ? peers.find(peer => peer.peerId === locked.id)?.contribution : null);
     const computers = [
       { choice: 'local', title: 'This device' },
       ...(locked ? [{ choice: 'desktop', title: locked.guest ? locked.label : OWN_DESKTOP_TITLE }] : []),
       ...(locked?.guest ? [] : [{ choice: 'network', title: 'Contributors' }])
-    ].map(row => ({ ...row, status: computerState(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
+    ].map(row => ({ ...row, status: computerState(row.choice), outputTokens: computerTokens(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
     const alternative = !locked && !block ? recoverySharedModel(state, modelKey(pickerModel), side, explicitPrivacy(state)) : null;
     const outcome = describeAnswerChoice(selected || (pickerModel ? unavailableModelChoice(pickerModel) : null), side,
       { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: discovering });

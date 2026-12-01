@@ -49,6 +49,7 @@ export const conversation = {
   noPassage: 'No supplied passage has this reference',
   sheet: {
     computer: 'Computer',
+    tokenCounts: (consumed: string, provided: string) => `Output tokens: ${consumed} consumed · ${provided} provided`,
     model: 'Model',
     adapter: 'Adapter',
     threadNote: 'Changing models starts a new thread.',

@@ -111,7 +111,7 @@ export type SheetView =
   | {
       readonly open: true;
       readonly title: string;
-      readonly computers: ReadonlyArray<{ readonly choice: ComputerChoice; readonly title: string; readonly status: string; readonly checked: boolean; readonly disabled: boolean }>;
+      readonly computers: ReadonlyArray<{ readonly choice: ComputerChoice; readonly title: string; readonly status: string; readonly outputTokens?: { readonly consumed: string; readonly provided: string }; readonly checked: boolean; readonly disabled: boolean }>;
       readonly disclosure: string;
       readonly threadNote: boolean;
       readonly sections: ReadonlyArray<ModelSection>;

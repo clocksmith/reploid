@@ -9,6 +9,7 @@ import { projectNetworkPeers } from '../../ui/pool-home/network-controls.js';
 import { computerLabel } from '../../ui/pool-home/computer-labels.js';
 import { hardwareText } from '../../ui/pool-home/execution-ribbon.js';
 import { preparationStatus } from '../../ui/pool-home/model-preparation.js';
+import { localOutputTokenUsage, recordedOutputTokenText, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus, WEB_SETTINGS } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
@@ -121,30 +122,9 @@ function connectionView(network, peers) {
     detail: !active && !surviving && network.paused === false ? 'Waiting to reconnect.' : detail, privateScope };
 }
 
-// Why the requester does not send the selected model's requests to a computer: one line per reason the catalog's
-// admission (chat-view.js providerExclusion) can give. 'no-advertisement' is a connection that has reported no model.
-const EXCLUSION_TEXT = {
-  blocked: 'Blocked on this device',
-  unresponsive: 'Stopped answering on its connection',
-  protocol: 'Runs a version this page cannot send requests to',
-  unreachable: 'No open connection from this page',
-  'no-model': 'Offers no model',
-  'other-model': 'Offers a different model',
-  'other-build': 'Offers a different build of this model',
-  adapter: 'Does not offer this adapter',
-  loading: 'Still loading the model',
-  'not-loaded': 'Has not loaded the model',
-  'no-inference': 'Reports that it cannot run the model now',
-  busy: 'Busy: every request slot is in use',
-  'capacity-unknown': 'Has not reported a free request slot',
-  'no-advertisement': 'Has not reported a model',
-  // The catalog admitted the computer, but the session withholds this model's remote route (chat-session.js).
-  'route-withheld': 'This page cannot send this model to other computers now'
-};
-
 /**
  * Per computer: whether this page has an open connection to it and, for the selected whole model, whether the catalog
- * counts it as a provider and why a request would not go to it now. The answers are the catalog's own
+ * counts it as a provider. The reason code remains available for diagnostics. The answers are the catalog's own
  * (projectProviderEligibility over the inputs chat-session.js gives projectChatCatalog), so they match what Send does.
  */
 function selectionFacts(state, selected) {
@@ -164,8 +144,7 @@ function selectionFacts(state, selected) {
     const provider = !!decision && (decision.stage === null || decision.stage === 'no-capacity');
     return { reachable, eligibility: reason || 'eligible', facts: [
       ['Reachable', reachable ? 'Yes' : 'No'],
-      [`Ready for ${label}`, provider ? 'Yes' : 'No'],
-      ...(reason ? [['Why not used', EXCLUSION_TEXT[reason]]] : [])
+      [`Ready for ${label}`, provider ? 'Yes' : 'No']
     ] };
   };
 }
@@ -272,6 +251,7 @@ function peerRows(state, filter, names, selected) {
       reachable: chosen.reachable,
       eligibility: chosen.eligibility,
       selection: chosen.facts,
+      outputTokens: reportedOutputTokenUsage({ providedOutputTokens: contribution?.outputTokens, consumedOutputTokens: contribution?.consumedOutputTokens }),
       computer: record,
       // Two facts, kept apart: whether this computer offers compute now, and whether it has capacity for new work.
       inference: offerAvailability({ offers }, 'inference', Date.now()),
@@ -303,7 +283,6 @@ function peerRows(state, filter, names, selected) {
       ],
       usage: [
         ['Input tokens', count(contribution?.inputTokens)],
-        ['Output tokens', count(contribution?.outputTokens)],
         ['Served receipts', count(contribution?.served)],
         ['Consumed receipts', count(contribution?.consumed)]
       ],
@@ -316,7 +295,7 @@ function peerRows(state, filter, names, selected) {
   return [...views.filter(row => !row.quiet), ...views.filter(row => row.quiet)];
 }
 
-function localRosterUsage(state, device) {
+function localRosterUsage(state) {
   const network = state.network || {};
   const usage = state.computerUsage;
   const supply = network.weightSupply;
@@ -327,8 +306,6 @@ function localRosterUsage(state, device) {
   const names = new Map((state.models || []).flatMap(model => [...(model.availableAdapters || []), ...(model.adapters || [])])
     .map(adapter => [adapter.identity, adapter.name || adapter.id]));
   return [
-    ['Output tokens served', device.supplied],
-    ['Output tokens received', device.consumed],
     ['Requests served', usage?.supplied?.available ? count(usage.supplied.requests) : 'Not recorded'],
     ['Requests made', usage?.consumed?.available ? count(usage.consumed.requests) : 'Not recorded'],
     ['Model weight files offered', inventory ? count(offered.filter(file => file.role === 'model-weights').length) : 'Not reported'],
@@ -353,7 +330,8 @@ function localRosterRow(state, network, device) {
     quiet: false, blocked: false, reachable: !!connected, eligibility: '', selection: [],
     offers: device.offers, identity: '', members: [], localName: '', blockNote: '',
     connection: [['Connection', connected ? 'Connected' : 'Not connected'], ['Usage window', device.usageScope]],
-    usage: localRosterUsage(state, device),
+    outputTokens: localOutputTokenUsage(state.computerUsage),
+    usage: localRosterUsage(state),
     ids: [['Connection ID', connected || 'Not connected'], ['Model ID', model?.identity || contribution.modelIdentity || 'Not reported']]
   };
 }
@@ -392,23 +370,22 @@ function servingSummary(network, { computeOn, filesOn, computeLabel, blocked, sh
  * while the person has not chosen (a saved choice is theirs, not a default).
  */
 function contributionDisclosure(network, { computeOn, filesOn, introductions }) {
-  if (!computeOn && !filesOn) return 'Answering and file sharing are off. This browser keeps them off until you turn them on.';
-  const on = [computeOn && WEB_SETTINGS.answerRequests.label, filesOn && WEB_SETTINGS.shareModelFiles.label, introductions && WEB_SETTINGS.helpPeersConnect.label].filter(Boolean);
-  const defaults = network.contributionChosen !== false ? ''
-    : `${on.length > 1 ? on.slice(0, -1).join(', ') + ' and ' + on.at(-1) + ' are' : on[0] + ' is'} on by default. `;
-  return defaults + 'Answering and file sharing use only models already downloaded here, while this page is open. These switches download nothing. '
-    + 'Turn a switch off, or choose Pause all, to opt out. This browser remembers the choice.';
+  if (!computeOn && !filesOn) return 'Answering and file sharing stay off until you turn them on.';
+  const allOn = computeOn && filesOn && introductions;
+  const defaults = network.contributionChosen !== false ? '' : allOn ? 'On by default. ' : 'Some switches start on. ';
+  return defaults + 'Answering and file sharing use only downloaded models while this page is open. '
+    + 'Turn off any switch or choose Pause all. This browser remembers your choices.';
 }
 
 /** "This computer": what it shares, what it recorded and how far its preparation got (network-controls.js). */
 function deviceView(state, network) {
   const usage = state.computerUsage;
   const cleanupPending = network.contribution?.unsettledOwners > 0;
-  const tokenText = value => value && value.available !== false ? `${value.outputTokens.toLocaleString()}${value.unmeasured ? ' + unmeasured' : ''}` : '—';
+  const tokens = localOutputTokenUsage(usage);
   const breakdown = usage?.consumedBySource;
   let scope = `Output tokens from up to the latest ${usage?.supplied?.limit ?? 200} recorded requests in each direction.`;
-  if (usage?.consumed?.available && breakdown) scope += ` Used here: ${tokenText(breakdown.local)} local · ${tokenText(breakdown.network)} network`
-    + (breakdown.unknown.requests ? ` · ${tokenText(breakdown.unknown)} unknown placement.` : '.');
+  if (usage?.consumed?.available && breakdown) scope += ` Used here: ${recordedOutputTokenText(breakdown.local)} local · ${recordedOutputTokenText(breakdown.network)} network`
+    + (breakdown.unknown.requests ? ` · ${recordedOutputTokenText(breakdown.unknown)} unknown placement.` : '.');
   const hardware = network.contribution?.hardware || state.localModel?.hardware;
   // Its requester connection names it: other peers list a contributor connection under the same computer (peerRows).
   const id = network.consumer?.peerId || network.supplier?.peerId;
@@ -444,8 +421,8 @@ function deviceView(state, network) {
     unavailable: computeOn || filesOn ? state.localDownloadIssue || '' : '',
     disclosure: contributionDisclosure(network, { computeOn, filesOn, introductions }),
     localComputer: [id ? computerLabel(state, id) : null, hardwareText(hardware) ? `Reported GPU: ${hardwareText(hardware)}` : 'GPU not reported'].filter(Boolean).join(' · '),
-    supplied: usage?.supplied?.available ? tokenText(usage.supplied) : '—',
-    consumed: tokenText(usage?.consumed),
+    supplied: tokens.provided,
+    consumed: tokens.consumed,
     usageScope: scope,
     usageError: usage?.error || '',
     sharingSummary: summary.join(' / '),

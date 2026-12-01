@@ -65,8 +65,9 @@ export type PeerView = {
   readonly reachable: boolean;
   /** For the selected model: 'eligible', the reason a request is not sent to this computer, or '' with no whole model selected. */
   readonly eligibility: string;
-  /** Reachable, ready for the selected model, and why it is not used, as the host's admission decided them. */
+  /** Reachability and readiness for the selected model. */
   readonly selection: ReadonlyArray<Fact>;
+  readonly outputTokens?: { readonly consumed: string; readonly provided: string };
   /** What it offers, with readiness for each: compute, model files, both, or Nothing. */
   readonly offers: string;
   /** The verified signing identity, when there is one: names and blocks attach to it. */

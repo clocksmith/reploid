@@ -44,9 +44,9 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
     const self = panel.locator('[data-insp-device-list] [data-local-roster-computer]');
     await expect(self.locator('[data-computer-name]')).toHaveText('This computer');
+    await expect(self.getByText('Output tokens provided')).toBeVisible();
+    await expect(self.getByText('Output tokens consumed')).toBeVisible();
     await self.locator('[data-computer-details] > summary').click();
-    await expect(self).toContainText('Output tokens served');
-    await expect(self).toContainText('Output tokens received');
     await expect(self).toContainText('Verified shard pieces stored');
     await expect(self).toContainText('Adapters ready for inference');
 
@@ -171,6 +171,35 @@ async function contributorFixture(page, scenario) {
   await expect(pane(page)).toBeVisible();
 }
 
+test('measured output tokens are visible in Computers and Answer on at phone width', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await offline(page, baseURL);
+  await contributorFixture(page, {
+    models: [contributorModel('small', 'Small')],
+    computerUsage: {
+      supplied: { available: true, requests: 2, outputTokens: 45 },
+      consumed: { available: true, requests: 3, outputTokens: 90 },
+    },
+    network: { consumer: { peerId: 'local', connectionState: 'connected',
+      peers: [{ peerId: 'remote-a', contribution: { providedOutputTokens: 17 } }] } },
+  });
+  const self = pane(page).locator('[data-local-roster-computer]');
+  await expect(self).toContainText('Output tokens provided45');
+  await expect(self).toContainText('Output tokens consumed90');
+  await expect(self.locator('[data-computer-details]')).not.toHaveAttribute('open', '');
+  const quiet = pane(page).locator('[data-quiet-computers]');
+  if (await quiet.isVisible()) await quiet.click();
+  const peer = pane(page).locator('[data-computer-id="remote-a"]');
+  await expect(peer).toContainText('Output tokens provided17');
+  await expect(peer).toContainText('Output tokens consumedNot reported');
+  await expect(pane(page).getByText('Why not used')).toHaveCount(0);
+  await (await workspaceControl(page, 'chat')).click();
+  await page.getByRole('button', { name: /^Answer on/ }).click();
+  await expect(page.locator('[data-execution-choice="local"] [data-computer-token-counts]'))
+    .toHaveText('Output tokens: 90 consumed · 45 provided');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
 const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1
   && [...document.querySelectorAll('[data-this-computer] *')].every(node => node.getBoundingClientRect().right <= innerWidth + 1));
 
@@ -190,8 +219,8 @@ for (const width of [320, 390]) {
     await expect(device.locator('[data-device-files-row]')).toContainText('On · waiting for cached files');
     const disclosure = device.locator('[data-contribution-disclosure]');
     await expect(disclosure).toBeVisible();
-    await expect(disclosure).toHaveText('Answer requests, Share model files and Help peers connect are on by default. Answering and file sharing use only models already '
-      + 'downloaded here, while this page is open. These switches download nothing. Turn a switch off, or choose Pause all, to opt out. This browser remembers the choice.');
+    await expect(disclosure).toHaveText('On by default. Answering and file sharing use only downloaded models while this page is open. '
+      + 'Turn off any switch or choose Pause all. This browser remembers your choices.');
     // The models it could share say what choosing one does and what Suggested means.
     await device.locator('[data-production-device] > summary').focus();
     await page.keyboard.press('Enter');
@@ -225,7 +254,7 @@ for (const width of [320, 390]) {
     await page.keyboard.press('Enter');
     await expect(device.getByRole('switch', { name: 'Share model files' })).toHaveAttribute('aria-checked', 'false');
     await expect(device).toContainText('This computer · Not sharing');
-    await expect(disclosure).toHaveText('Answering and file sharing are off. This browser keeps them off until you turn them on.');
+    await expect(disclosure).toHaveText('Answering and file sharing stay off until you turn them on.');
     await expect(pause).toHaveCount(0);
     expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['files', false]]);
     expect(await fits(page)).toBe(true);

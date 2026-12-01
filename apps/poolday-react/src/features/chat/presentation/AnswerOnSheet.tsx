@@ -84,7 +84,10 @@ export function AnswerOnSheet({
               options={open.computers.map((computer) => ({
                 value: computer.choice,
                 title: computer.title,
-                status: computer.status,
+                status: computer.outputTokens ? <>
+                  {computer.status}{' · '}
+                  <Text as="span" variant="caption" data={{ 'data-computer-token-counts': true }}>{t.sheet.tokenCounts(computer.outputTokens.consumed, computer.outputTokens.provided)}</Text>
+                </> : computer.status,
                 disabled: computer.disabled,
                 data: { 'data-execution-choice': computer.choice },
               }))}

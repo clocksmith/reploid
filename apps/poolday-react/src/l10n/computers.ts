@@ -142,6 +142,8 @@ export const computers = {
     offers: 'Offers',
     details: 'Details',
     connectionDetails: 'Connection details',
+    tokensProvided: 'Output tokens provided',
+    tokensConsumed: 'Output tokens consumed',
     contribution: 'Eligible contribution · Peer-reported',
     technicalIds: 'Technical IDs',
     preferences: 'Local preferences',

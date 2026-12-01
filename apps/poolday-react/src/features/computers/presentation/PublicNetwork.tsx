@@ -82,7 +82,8 @@ function PeerRow({ peer, model, preferences, services, onError, local = false }:
           {peer.status}
         </Badge>
       </Row>
-      <Facts items={[[t.network.offers, peer.offers], [model.label, model.value], ...(peer.hardware ? [[t.network.gpu, peer.hardware] as const] : []), ...peer.selection]} />
+      <Facts items={[[t.network.offers, peer.offers], [model.label, model.value], ...(peer.hardware ? [[t.network.gpu, peer.hardware] as const] : []), ...peer.selection,
+        ...(peer.outputTokens ? [[t.network.tokensProvided, peer.outputTokens.provided], [t.network.tokensConsumed, peer.outputTokens.consumed]] as const : [])]} />
       {peer.detail && (
         <Text variant="caption" muted data={{ 'data-computer-detail': true }}>
           {peer.detail}

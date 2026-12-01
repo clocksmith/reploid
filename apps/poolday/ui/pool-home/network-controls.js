@@ -10,6 +10,7 @@ function reportedContribution(peer) {
   const source = peer.contribution;
   return {
     inputTokens: count(source?.providedInputTokens), outputTokens: count(source?.providedOutputTokens),
+    consumedOutputTokens: count(source?.consumedOutputTokens),
     served: count(source?.receiptsServed), consumed: count(source?.receiptsConsumed)
   };
 }
