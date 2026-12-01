@@ -710,3 +710,90 @@ it.each([
     expect(typeof signal.reason.message).toBe('string');
   } finally { await f.mesh.close(); }
 });
+
+/** A provider with one running request, two queued behind it, and an execution phase a test sets. */
+async function queuedProvider() {
+  const state = { phase: 'ready' }, started = [], finish = new Map();
+  const f = fixture({ executeJobs: true, maxInboundJobs: 1 }, { modelConfig: { id: 'qwen' }, getExecutionState: () => ({ phase: state.phase, modelIdentity: artifactA }),
+    generate: (_messages, _onUpdate, controls) => {
+      started.push(controls.requestId);
+      return new Promise(resolve => { finish.set(controls.requestId, () => resolve({ model: 'qwen', modelIdentity: artifactA, content: 'done' })); });
+    } });
+  await f.mesh.connect();
+  // Resolves to the job's own promise once the request has arrived, so requests queue in the order they are asked.
+  const ask = async (peer, requestId) => {
+    const request = await f.prepareInbound(peer, requestId);
+    return { done: f.handlers.get('reploid:generation-request')(peer, request) };
+  };
+  const runs = [(await ask('one', 'first')).done];
+  await vi.waitFor(() => expect(started).toEqual(['first']));
+  for (const [index, [peer, id]] of [['two', 'second'], ['three', 'third']].entries()) {
+    runs.push((await ask(peer, id)).done);
+    await vi.waitFor(() => expect(advertised(f).queuedJobs).toBe(index + 1));
+  }
+  return { ...f, state, started, finish, ask, runs };
+}
+const advertised = f => f.broadcasts.filter(row => row.name === 'reploid:peer-advertisement').at(-1).payload;
+
+it('runs the requests queued behind a job that ended while this host was deferring, once it is ready again', async () => {
+  const f = await queuedProvider();
+  try {
+    f.state.phase = 'idle';
+    f.finish.get('first')(); await f.runs[0];
+    expect(f.started).toEqual(['first']);
+    f.state.phase = 'ready';
+    f.mesh.refreshAdvertisement();
+    // The advertisement that says it is ready does not offer the slot a queued request is owed.
+    expect(advertised(f)).toMatchObject({ readiness: 'ready', availableSlots: 0, queuedJobs: 1 });
+    await vi.waitFor(() => expect(f.started).toEqual(['first', 'second']));
+    f.finish.get('second')(); await f.runs[1];
+    await vi.waitFor(() => expect(f.started).toEqual(['first', 'second', 'third']));
+    f.finish.get('third')(); await f.runs[2];
+    expect(advertised(f)).toMatchObject({ availableSlots: 1, queuedJobs: 0 });
+  } finally { await f.mesh.close(); }
+});
+
+it('runs queued requests before a new one that arrives after readiness returned', async () => {
+  const f = await queuedProvider();
+  try {
+    f.state.phase = 'idle';
+    f.finish.get('first')(); await f.runs[0];
+    f.state.phase = 'ready';
+    f.runs.push((await f.ask('four', 'fourth')).done);
+    await vi.waitFor(() => expect(f.started).toEqual(['first', 'second']));
+    for (const id of ['second', 'third', 'fourth']) {
+      await vi.waitFor(() => expect(f.started.at(-1)).toBe(id));
+      f.finish.get(id)();
+    }
+    await Promise.all(f.runs);
+    expect(f.started).toEqual(['first', 'second', 'third', 'fourth']);
+  } finally { await f.mesh.close(); }
+});
+
+it('resumes its queue by itself when readiness returns and nothing announces it', async () => {
+  const f = await queuedProvider();
+  try {
+    f.state.phase = 'idle';
+    f.finish.get('first')(); await f.runs[0];
+    f.state.phase = 'ready';
+    await vi.waitFor(() => expect(f.started).toEqual(['first', 'second']), { timeout: 5000 });
+    expect(advertised(f)).toMatchObject({ readiness: 'ready', availableSlots: 0, queuedJobs: 1 });
+  } finally { for (const end of f.finish.values()) end(); await f.mesh.close(); }
+});
+
+it('offers no slot while requests wait in a queue it cannot drain yet, and drops them when their requester leaves', async () => {
+  const f = await queuedProvider();
+  try {
+    f.state.phase = 'idle';
+    f.finish.get('first')(); await f.runs[0];
+    f.state.phase = 'ready';
+    // Only the requesters leave: nothing of theirs may start in the meantime.
+    f.events.emit('swarm:peer-left', { peerId: 'two' });
+    f.events.emit('swarm:peer-left', { peerId: 'three' });
+    await Promise.all(f.runs);
+    expect(f.started).toEqual(['first']);
+    expect(f.broadcasts.filter(row => row.payload.queuedJobs > 0 && row.payload.availableSlots > 0)).toEqual([]);
+    f.mesh.refreshAdvertisement();
+    expect(advertised(f)).toMatchObject({ availableSlots: 1, queuedJobs: 0 });
+  } finally { await f.mesh.close(); }
+});
