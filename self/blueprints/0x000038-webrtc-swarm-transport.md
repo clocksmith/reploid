@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/capabilities/communication/webrtc-swarm.js`, `/packages/reploid/src/transport/swarm.js`, `/packages/reploid/src/transport/message-types.js`, `/shared/capabilities/communication/library-adapter.js`, `/tests/integration/webrtc-swarm.test.js`
+**Verified Artifacts:** `/self/capabilities/communication/webrtc-swarm.js`, `/packages/reploid/src/transport/swarm.js`, `/packages/reploid/src/transport/message-types.js`, `/shared/capabilities/communication/library-adapter.js`, `/tests/integration/signaling-server.test.js`
 
 **Planned Artifacts:** None
 

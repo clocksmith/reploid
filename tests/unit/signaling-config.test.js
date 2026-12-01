@@ -21,6 +21,7 @@ describe('signaling-config', () => {
 
   it('builds the default same-origin signaling URL', () => {
     expect(getDefaultSignalingUrl(location)).toBe('ws://localhost:8000/signaling');
+    expect(getDefaultSignalingUrl({ protocol: 'https:', host: 'example.com' })).toBe('wss://example.com/signaling');
   });
 
   it('normalizes http URLs to websocket URLs', () => {

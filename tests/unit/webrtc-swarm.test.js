@@ -6,12 +6,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import UtilsModule from '../../core/utils.js';
 import EventBusModule from '../../infrastructure/event-bus.js';
 import WebRTCSwarmModule from '../../capabilities/communication/webrtc-swarm.js';
+import { openSwarm } from '../helpers/open-swarm.js';
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 
-// Constants matching the module
-const PROTOCOL_VERSION = 1;
-const MAX_PAYLOAD_SIZE = 64 * 1024;
-const MAX_BACKOFF_MS = 30000;
+const { value: config } = resolveConfig();
+const MAX_BACKOFF_MS = config.webrtc.maxBackoffMs;
 
 describe('WebRTCSwarm', () => {
   let swarm;
@@ -60,128 +59,98 @@ describe('WebRTCSwarm', () => {
     vi.clearAllMocks();
   });
 
-  describe('validateEnvelope', () => {
-    // We need to access the internal validateEnvelope function
-    // Since it's not exported, we'll test it indirectly through message handling
-    // For direct testing, we'll recreate the validation logic in tests
+  describe('Received envelopes', () => {
+    const envelope = (overrides = {}) => ({ protocolVersion: 1, type: 'goal-update', peerId: 'remote', timestamp: 7,
+      payload: { id: 'goal' }, payloadSize: 13, ...overrides });
+    const limit = config.webrtc.maxMessageBytes;
 
-    const createValidEnvelope = (overrides = {}) => ({
-      protocolVersion: PROTOCOL_VERSION,
-      type: 'ping',
-      peerId: 'peer-123',
-      timestamp: Date.now(),
-      payload: {},
-      payloadSize: 2,
-      ...overrides
+    async function receiving() {
+      const opened = openSwarm(), channel = await opened.open(), handled = [];
+      opened.swarm.onMessage('goal-update', (peer, payload) => handled.push([peer, payload]));
+      const before = opened.swarm.getStats();
+      return { ...opened, handled, receive: data => channel.onmessage({ data: typeof data === 'string' ? data : JSON.stringify(data) }),
+        rejected: () => opened.swarm.getStats().rejected - before.rejected, clock: opened.swarm.getClock() };
+    }
+
+    it('delivers a valid envelope and moves the clock past the sender', async () => {
+      const f = await receiving();
+      try {
+        f.receive(envelope({ timestamp: f.clock + 40 }));
+        expect(f.handled).toEqual([['remote', { id: 'goal' }]]);
+        expect(f.swarm.getClock()).toBe(f.clock + 41);
+        expect(f.rejected()).toBe(0);
+      } finally { f.swarm.disconnect(); }
     });
 
-    it('should accept valid envelope structure', () => {
-      const envelope = createValidEnvelope();
-      // Validate structure manually
-      expect(envelope.protocolVersion).toBe(PROTOCOL_VERSION);
-      expect(typeof envelope.peerId).toBe('string');
-      expect(typeof envelope.timestamp).toBe('number');
-    });
-
-    it('should detect protocol version mismatch', () => {
-      const envelope = createValidEnvelope({ protocolVersion: 999 });
-      expect(envelope.protocolVersion).not.toBe(PROTOCOL_VERSION);
-    });
-
-    it('should detect unknown message type', () => {
-      const validTypes = new Set([
-        'sync-request', 'sync-response',
-        'goal-update', 'reflection-share',
-        'artifact-announce', 'artifact-request', 'artifact-chunk', 'artifact-ack',
-        'ping', 'pong'
-      ]);
-      expect(validTypes.has('invalid-type')).toBe(false);
-      expect(validTypes.has('ping')).toBe(true);
-    });
-
-    it('should detect oversized payload', () => {
-      const envelope = createValidEnvelope({ payloadSize: MAX_PAYLOAD_SIZE + 1 });
-      expect(envelope.payloadSize).toBeGreaterThan(MAX_PAYLOAD_SIZE);
-    });
-
-    it('should detect missing peerId', () => {
-      const envelope = createValidEnvelope({ peerId: null });
-      expect(envelope.peerId).toBeNull();
-    });
-
-    it('should detect missing timestamp', () => {
-      const envelope = createValidEnvelope({ timestamp: null });
-      expect(envelope.timestamp).toBeNull();
+    it.each([
+      ['another protocol version', envelope({ protocolVersion: 999 })],
+      ['an unknown type', envelope({ type: 'invalid-type' })],
+      ['no peer ID', envelope({ peerId: null })],
+      ['another peer\'s ID', envelope({ peerId: 'someone-else' })],
+      ['no timestamp', envelope({ timestamp: null })],
+      ['a timestamp that is not a number', envelope({ timestamp: '7' })],
+      ['a declared size over the limit', envelope({ payloadSize: limit + 1 })],
+      ['a frame over twice the limit', envelope({ payload: { id: 'x'.repeat(limit * 2) } })],
+      ['a frame that is not JSON', 'not valid json'],
+      ['a frame that is not an object', 'null']
+    ])('refuses %s without handling it or moving the clock', async (_case, data) => {
+      const f = await receiving();
+      try {
+        f.receive(data);
+        expect(f.handled).toEqual([]);
+        expect(f.rejected()).toBe(1);
+        expect(f.swarm.getClock()).toBe(f.clock);
+        expect(f.swarm.getConnectedPeers()).toHaveLength(1);
+        f.receive(envelope());
+        expect(f.handled).toHaveLength(1);
+      } finally { f.swarm.disconnect(); }
     });
   });
 
-  describe('Envelope Wrapping', () => {
-    // Test the wrapMessage functionality by observing broadcast behavior
-
-    it('should include protocol version in envelope', () => {
-      // The wrapMessage function adds protocolVersion = 1
-      expect(PROTOCOL_VERSION).toBe(1);
-    });
-
-    it('should throw on oversized payload', () => {
-      // Create payload larger than MAX_PAYLOAD_SIZE
-      const oversizedPayload = 'x'.repeat(MAX_PAYLOAD_SIZE + 1);
-
-      // The wrapMessage function should throw
-      expect(oversizedPayload.length).toBeGreaterThan(MAX_PAYLOAD_SIZE);
-    });
-
-    it('should track payload size correctly', () => {
-      const payload = { test: 'data' };
-      const payloadStr = JSON.stringify(payload);
-      expect(payloadStr.length).toBeLessThan(MAX_PAYLOAD_SIZE);
-    });
-  });
-
-  describe('Logical Clock', () => {
-    it('should expose getClock function', () => {
-      expect(typeof swarm.getClock).toBe('function');
-    });
-
-    it('should start at 0', () => {
-      expect(swarm.getClock()).toBe(0);
+  describe('Sent envelopes', () => {
+    it('wraps a payload with version, sender, next clock and size, and refuses one over the limit', async () => {
+      const { swarm: joined, open } = openSwarm();
+      try {
+        const channel = await open(), clock = joined.getClock();
+        channel.send.mockClear();
+        expect(joined.sendToPeer('remote', 'goal-update', { id: 'goal' })).toBe(true);
+        expect(JSON.parse(channel.send.mock.calls[0][0])).toEqual({ protocolVersion: 1, type: 'goal-update', peerId: 'local',
+          timestamp: clock + 1, payload: { id: 'goal' }, payloadSize: 13 });
+        expect(joined.sendToPeer('remote', 'goal-update', 'x'.repeat(config.webrtc.maxMessageBytes))).toBe(false);
+        expect(joined.broadcast('goal-update', { id: 'goal' })).toBe(1);
+        expect(channel.send).toHaveBeenCalledTimes(2);
+      } finally { joined.disconnect(); }
     });
   });
 
   describe('Reconnect Logic', () => {
-    it('should calculate exponential backoff correctly', () => {
-      const baseMs = 1000;
-
-      // Attempt 1: 1000ms
-      expect(Math.min(baseMs * Math.pow(2, 0), MAX_BACKOFF_MS)).toBe(1000);
-
-      // Attempt 2: 2000ms
-      expect(Math.min(baseMs * Math.pow(2, 1), MAX_BACKOFF_MS)).toBe(2000);
-
-      // Attempt 3: 4000ms
-      expect(Math.min(baseMs * Math.pow(2, 2), MAX_BACKOFF_MS)).toBe(4000);
-
-      // Attempt 4: 8000ms
-      expect(Math.min(baseMs * Math.pow(2, 3), MAX_BACKOFF_MS)).toBe(8000);
-
-      // Attempt 5: 16000ms
-      expect(Math.min(baseMs * Math.pow(2, 4), MAX_BACKOFF_MS)).toBe(16000);
-
-      // Attempt 6: 30000ms (capped)
-      expect(Math.min(baseMs * Math.pow(2, 5), MAX_BACKOFF_MS)).toBe(30000);
-
-      // Attempt 7: 30000ms (still capped)
-      expect(Math.min(baseMs * Math.pow(2, 6), MAX_BACKOFF_MS)).toBe(30000);
-    });
-
-    it('should cap backoff at 30 seconds', () => {
-      const baseMs = 1000;
-
-      // Even with many attempts, should not exceed MAX_BACKOFF_MS
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const backoff = Math.min(baseMs * Math.pow(2, attempt), MAX_BACKOFF_MS);
-        expect(backoff).toBeLessThanOrEqual(MAX_BACKOFF_MS);
+    it('doubles the wait after each failed attempt up to the limit, and stops on disconnect', async () => {
+      vi.useFakeTimers();
+      const attempts = [];
+      class ClosingWebSocket {
+        static OPEN = 1;
+        constructor() { attempts.push(Date.now()); queueMicrotask(() => this.onclose?.()); }
+        close() {}
       }
+      try {
+        vi.stubGlobal('WebSocket', ClosingWebSocket);
+        swarm.disconnect();
+        swarm = WebRTCSwarmModule.factory({ Utils: utils, EventBus: eventBus });
+        await swarm.init();
+        await vi.advanceTimersByTimeAsync(130_000);
+        const waits = attempts.slice(1).map((at, i) => at - attempts[i]);
+        expect(waits.slice(0, 7)).toEqual([1000, 2000, 4000, 8000, 16000, MAX_BACKOFF_MS, MAX_BACKOFF_MS]);
+        const made = attempts.length;
+        swarm.disconnect();
+        await vi.advanceTimersByTimeAsync(MAX_BACKOFF_MS * 2);
+        expect(attempts).toHaveLength(made);
+      } finally { swarm.disconnect(); vi.useRealTimers(); }
+    });
+  });
+
+  describe('Logical Clock', () => {
+    it('should start at 0', () => {
+      expect(swarm.getClock()).toBe(0);
     });
   });
 
@@ -189,19 +158,11 @@ describe('WebRTCSwarm', () => {
     it('should start in stopped state', () => {
       expect(swarm.getConnectionState()).toBe('stopped');
     });
-
-    it('should expose getConnectionState function', () => {
-      expect(typeof swarm.getConnectionState).toBe('function');
-    });
   });
 
   describe('Peer Management', () => {
     it('should return empty array when no peers connected', () => {
       expect(swarm.getConnectedPeers()).toEqual([]);
-    });
-
-    it('should expose getConnectedPeers function', () => {
-      expect(typeof swarm.getConnectedPeers).toBe('function');
     });
   });
 
@@ -342,98 +303,14 @@ describe('WebRTCSwarm', () => {
     });
   });
 
-  describe('Internal Methods', () => {
-    it('should expose _getPeerId for SwarmSync', () => {
-      expect(typeof swarm._getPeerId).toBe('function');
-    });
-
-    it('should expose _getSessionId for SwarmSync', () => {
-      expect(typeof swarm._getSessionId).toBe('function');
-    });
-  });
-
-  describe('UUID Generation', () => {
-    it('should generate valid UUID v4 format', () => {
-      // Test the UUID pattern that the module uses
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-      // Generate a few UUIDs using the same algorithm
-      const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-        const r = Math.random() * 16 | 0;
-        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-      });
-
-      for (let i = 0; i < 10; i++) {
-        expect(uuid()).toMatch(uuidRegex);
-      }
-    });
-  });
-
-  describe('Message Types', () => {
-    const validTypes = [
-      'sync-request', 'sync-response',
-      'goal-update', 'reflection-share',
-      'artifact-announce', 'artifact-request', 'artifact-chunk', 'artifact-ack',
-      'ping', 'pong'
-    ];
-
-    it.each(validTypes)('should recognize %s as valid message type', (type) => {
-      const types = new Set(validTypes);
-      expect(types.has(type)).toBe(true);
-    });
-
-    it('should reject invalid message types', () => {
-      const types = new Set(validTypes);
-      expect(types.has('invalid')).toBe(false);
-      expect(types.has('hack')).toBe(false);
-      expect(types.has('')).toBe(false);
-    });
-  });
-
-  describe('ICE Server Configuration', () => {
-    it('should include Google STUN servers', () => {
-      // The module uses these STUN servers
-      const expectedServers = [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ];
-
-      // Verify format is correct
-      expectedServers.forEach(server => {
-        expect(server.urls).toMatch(/^stun:stun\d?\.l\.google\.com:\d+$/);
-      });
-    });
-  });
-
-  describe('Signaling URL Generation', () => {
-    it('should generate correct WebSocket URL', () => {
-      // Mock window.location
-      vi.stubGlobal('window', {
-        location: {
-          protocol: 'http:',
-          host: 'localhost:8000'
-        }
-      });
-
-      // The expected URL would be ws://localhost:8000/signaling
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/signaling`;
-
-      expect(url).toBe('ws://localhost:8000/signaling');
-    });
-
-    it('should use wss for https', () => {
-      vi.stubGlobal('window', {
-        location: {
-          protocol: 'https:',
-          host: 'example.com'
-        }
-      });
-
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/signaling`;
-
-      expect(url).toBe('wss://example.com/signaling');
+  describe('Peer Identity', () => {
+    it('names this peer for SwarmSync', async () => {
+      const { swarm: joined, open } = openSwarm();
+      try {
+        await open();
+        expect(joined._getPeerId()).toBe('local');
+        expect(joined._getSessionId()).toBe('session');
+      } finally { joined.disconnect(); }
     });
   });
 });

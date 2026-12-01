@@ -172,6 +172,32 @@ describe('SignalingServer', () => {
     peerB.close();
   });
 
+  it('keeps rosters and membership notices inside a room', async () => {
+    await bootServer();
+    const join = async (peerId, roomId, token = ROOM_CAPABILITY) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/signaling`, { perMessageDeflate: false }), messages = [];
+      socket.on('message', raw => messages.push(JSON.parse(raw.toString())));
+      await new Promise(resolve => socket.once('open', resolve));
+      socket.send(JSON.stringify({ type: 'join', peerId, roomId, token }));
+      const joined = await waitForCollectedMessage(messages, message => message.type === 'joined');
+      return { socket, messages, joined, notices: type => messages.filter(message => message.type === type).map(message => message.peerId) };
+    };
+    const first = await join('peer_alpha', 'reploid-swarm-room-a');
+    const second = await join('peer_beta', 'reploid-swarm-room-a');
+    const other = await join('peer_gamma', 'reploid-swarm-room-b');
+    expect([first, second, other].map(peer => peer.joined.peers)).toEqual([[], ['peer_alpha'], []]);
+    await waitForCollectedMessage(first.messages, message => message.type === 'peer-joined');
+
+    other.socket.close();
+    await expect.poll(() => signalingServer.getStats().rooms.length).toBe(1);
+    second.socket.close();
+    await waitForCollectedMessage(first.messages, message => message.type === 'peer-left');
+    expect(first.notices('peer-joined')).toEqual(['peer_beta']);
+    expect(first.notices('peer-left')).toEqual(['peer_beta']);
+    expect(other.notices('peer-joined')).toEqual([]);
+    first.socket.close();
+  });
+
   it('rejects unsupported message types after join', async () => {
     await bootServer();
 

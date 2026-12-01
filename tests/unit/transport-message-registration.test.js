@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
-import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
+import { openSwarm } from '../helpers/open-swarm.js';
 import { createSwarmTransport } from '../../packages/reploid/src/transport/room.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { RTC_MESSAGE_TYPES, ROOM_MESSAGE_TYPES } from '../../packages/reploid/src/transport/message-types.js';
@@ -13,43 +13,6 @@ import { MESH_OPERATION_CANCEL, MESH_OPERATION_RECEIPT, MESH_OPERATION_REQUEST, 
 
 const MESH_FRAMES = [MESH_OPERATION_REQUEST, MESH_OPERATION_RESULT, MESH_OPERATION_CANCEL, MESH_OPERATION_RECEIPT];
 const quiet = { info() {}, debug() {}, warn() {}, error() {} };
-
-function openSwarm() {
-  const sockets = [], connections = [];
-  class Socket {
-    static OPEN = 1;
-    readyState = 1;
-    constructor() { sockets.push(this); }
-    send = vi.fn();
-    close() { this.readyState = 3; this.onclose?.(); }
-    receive(message) { return this.onmessage({ data: JSON.stringify(message) }); }
-  }
-  class Connection extends EventTarget {
-    channel = Object.assign(new EventTarget(), { label: 'reploid', readyState: 'open', send: vi.fn(), close: vi.fn() });
-    signalingState = 'stable'; iceConnectionState = 'connected'; connectionState = 'connected';
-    constructor() { super(); connections.push(this); }
-    close = vi.fn();
-    createDataChannel() { return this.channel; }
-    async createOffer() { return { type: 'offer', sdp: 'offer' }; }
-    async createAnswer() { return { type: 'answer', sdp: 'answer' }; }
-    async setLocalDescription(description) { this.localDescription = description; }
-    async setRemoteDescription(description) { this.remoteDescription = description; }
-    async addIceCandidate() {}
-  }
-  const config = resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'test' },
-    webrtc: { signalingUrl: 'wss://fixture.invalid', heartbeatIntervalMs: 60000, connectTimeoutMs: 5000 } } });
-  const swarm = createWebRTCSwarm({ config, peerId: 'local', getSessionId: () => 'session',
-    getRoomCredentials: () => ({ roomId: 'test', token: 'x'.repeat(32) }), WebSocket: Socket, RTCPeerConnection: Connection,
-    Utils: { generateId: () => 'local', logger: quiet }, EventBus: { emit() {} } });
-  return { swarm, async open() {
-    const pending = swarm.init(); sockets[0].onopen();
-    await sockets[0].receive({ type: 'joined', peerId: 'local', roomId: 'test', peers: ['remote'] });
-    await sockets[0].receive({ type: 'answer', peerId: 'remote', answer: { type: 'answer', sdp: 'first' } });
-    connections[0].channel.onopen();
-    expect(await pending).toBe(true);
-    return connections[0].channel;
-  } };
-}
 
 it('delivers every mesh-operation frame received over the WebRTC swarm', async () => {
   const { swarm, open } = openSwarm();

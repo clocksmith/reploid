@@ -356,7 +356,7 @@
         "self/tools/SwarmRequestFile.js"
       ],
       "testPaths": [
-        "tests/integration/webrtc-swarm.test.js",
+        "tests/integration/signaling-server.test.js",
         "tests/unit/webrtc-swarm.test.js",
         "tests/unit/swarm-sync.test.js"
       ],

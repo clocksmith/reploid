@@ -118,7 +118,7 @@ Representative integration areas:
 - Memory & state: `prompt-memory.test.js`, `reflection-system.test.js`, `replay-engine.test.js`, `vfs.test.js`
 - Persistence: `genesis-snapshot.test.js`
 - Arena (safety): `arena-harness.test.js`
-- Networking: `webrtc-swarm.test.js`
+- Networking: `signaling-server.test.js`, `public-swarm-server.test.js`
 - Routing: `websocket-routing.test.js`
 
 **Run:**
