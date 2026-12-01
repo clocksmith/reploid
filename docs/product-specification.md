@@ -183,19 +183,18 @@ per-executor inventories and selective acquisition. Separately authorized storag
 suppliers may retain a complete model; preserve full-model seeding under REP-5.
 
 **Launch and north star.** Launch is whole-model service: the remote-solo route,
-one ready peer running the whole model for a requester with zero weights. Ordinary
-split, in either form below, is a separate route that is not qualified and is not
-part of launch until it qualifies here. The north star is confidential pooled
-split inference ([GOALS.md](../GOALS.md)); neither split row below is that, and
-qualifying one would not meet it. This table is the one place route qualification
-is stated; other documents link to it rather than repeat it.
+one ready peer running the whole model for a requester with zero weights.
+Ordinary split has per-route public admission. The owner-approved Qwen 3.5 2B
+demonstration binds one exact remote-only route. Confidential pooled split
+inference remains the north star ([GOALS.md](../GOALS.md)). Other documents link
+to this table for the scope of qualification.
 
 | Inference route | Execution | Requester weights | Current qualification |
 | --- | --- | --- | --- |
 | Local solo | Requester runs all layers | Loads full weights | Supported under the `local-execution` entry in the [claim index](status/surface-claim-index.json). A [27B run on a 24 GiB Metal requester](../reports/fleet-browser/20261111/README.md#4-qwen3-8-27b-text-q4k-ehaf16-placement-comparison) matched the reference answer while paging memory. |
 | Remote solo | One peer runs all layers | Loads zero weights | Physically checked on Qwen 0.8B through the [signed API, with mid-stream cancellation and no open hold](../reports/release-015-qualification/signed-api-and-cancellation.json), and through a [fresh browser](../reports/release-015-qualification/fresh-browser-conversation.json). Both recorded zero requester weight downloads. |
 | Local + peer split | Requester executes a stage; a peer executes the rest | Loads only its own shard | Not qualified. A [2B run](../reports/fleet-native/20261110/README.md#retained-physical-checks) covered cancellation and released holds but not full numerical qualification. A [27B run](../reports/fleet-browser/20261111/README.md#4-qwen3-8-27b-text-q4k-ehaf16-placement-comparison) matched the reference answer, but its 17.00 GB requester acquisition is the full model size, so shard-only loading is not shown. |
-| Remote-only split | Two or more peers execute the stages | Loads zero weights | Not qualified. No retained public receipt shows physical peers completing a split for a requester holding zero weights. The [27B readiness record](../reports/release-015-qualification/fleet-27b-readiness.json) stopped before live execution because the second host was unreachable. A [two-host 0.8B CPU run](../reports/fleet-split/20261120/private-software.json) produced one token with the requester sharing a process with stage zero. |
+| Remote-only split | Two or more peers execute the stages | Loads zero weights | The exact Qwen 3.5 2B demonstration has a [public CLI receipt](../reports/fleet-split/20261201/bee-orin-public-2b.json) with two expected answers and a cancellation after output began, followed by successful reuse of the route. It establishes public functionality on those two hosts. Broader token parity, capacity, and browser qualification remain separate. |
 
 A weight supplier can serve a full model or shards without executing inference.
 Split executors exchange activations during inference, not weights at each token.
