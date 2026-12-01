@@ -36,10 +36,8 @@ export function ComposerBar({
   commands,
   focusSignal,
   answerOnFocus,
-  stopCovered = false,
 }: {
   /** The running answer's own Stop is in view, so the composer's steps aside. */
-  readonly stopCovered?: boolean;
   readonly composer: ComposerView;
   readonly commands: ConversationCommands;
   readonly focusSignal: number;
@@ -148,14 +146,12 @@ export function ComposerBar({
             onPress={composer.privacy.disabled ? undefined : commands.openPrivacy}
             data={{ 'data-open-privacy': true }}
           />
-          {!composer.stop.visible && (
-            <Text as="span" variant="caption" muted>
-              {chip.name && <><Text as="span" variant="caption" data={{ 'data-composer-selected-model': true }}>{chip.name}</Text>{' · '}</>}
-              <Text as="span" variant="caption" data={{ 'data-composer-audience': true }}>{composer.privacy.caption}</Text>
-            </Text>
-          )}
+          <Text as="span" variant="caption" muted>
+            {chip.name && <><Text as="span" variant="caption" data={{ 'data-composer-selected-model': true }}>{chip.name}</Text>{' · '}</>}
+            <Text as="span" variant="caption" data={{ 'data-composer-audience': true }}>{composer.privacy.caption}</Text>
+          </Text>
           {composer.stop.visible ? (
-            !stopCovered && <IconButton variant="primary" label={t.stop} icon="stop" onPress={commands.stop} data={{ 'data-composer-stop': true }} />
+            <IconButton variant="primary" label={t.stop} icon="stop" onPress={commands.stop} data={{ 'data-composer-stop': true }} />
           ) : (
             <IconButton
               variant={sendMode === 'dispatch' ? 'primary' : 'quiet'}

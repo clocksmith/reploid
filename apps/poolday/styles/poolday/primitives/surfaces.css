@@ -46,6 +46,9 @@
 .pool-home .pool-dot.pool-dot-phase-preparing::before { animation: pool-dot-pulse var(--pool-duration-ambient) var(--pool-ease-standard) infinite; }
 .pool-home .pool-dot.pool-dot-phase-thinking::before { animation: pool-phase-thinking var(--pool-duration-loop) var(--pool-ease-emphasis) infinite; }
 .pool-home .pool-dot.pool-dot-phase-writing::before { animation: pool-phase-writing var(--pool-duration-loop) var(--pool-ease-standard) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pool-home .pool-dot:is(.pool-dot-pulse, .pool-dot-phase-preparing, .pool-dot-phase-thinking, .pool-dot-phase-writing)::before { animation-name: none; }
+}
 @keyframes pool-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pool-alpha-32); } }
 @keyframes pool-phase-thinking { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-32); transform: scale(0.72); } }
 @keyframes pool-phase-writing { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-48); transform: scale(1.16); } }

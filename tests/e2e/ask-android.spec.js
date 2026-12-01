@@ -42,7 +42,7 @@ for (const width of [320, 390, 1280]) {
         await expectNoPrivateName(page);
         // One route: every indicator names contributors; nothing implies this device or the paired desktop.
         await expect(page.locator('[data-composer-model-source]')).toHaveAttribute('data-composer-model-source', 'Contributors');
-        await expect(page.locator('[data-composer-input]')).toHaveAttribute('placeholder', 'Message a contributor…');
+        await expect(page.locator('[data-composer-input]')).toHaveAttribute('placeholder', 'Message…');
         await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
         await expect(page.locator('[data-chat-workspace]')).not.toContainText(/is offline/i);
         await expect(page.locator('[data-download-local], [data-optional-download]')).toHaveCount(0);

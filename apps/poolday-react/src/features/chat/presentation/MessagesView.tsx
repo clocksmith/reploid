@@ -5,7 +5,7 @@ import { conversation as t } from '../../../l10n/conversation';
 
 const COPY_CODE = { copy: t.copyCode, copied: t.copied };
 
-type Actions = Pick<ConversationCommands, 'retryAttempt' | 'copyMessage' | 'copyError' | 'stop'> & { readonly inspect: (attemptId: string) => void };
+type Actions = Pick<ConversationCommands, 'retryAttempt' | 'copyMessage' | 'copyError'> & { readonly inspect: (attemptId: string) => void };
 
 /** A copy action that says it copied. */
 function CopyButton({ label, onCopy, data }: { readonly label: string; readonly onCopy: () => Promise<void>; readonly data: Record<`data-${string}`, string | boolean> }) {
@@ -38,7 +38,6 @@ export const Message = memo(function Message({ message, actions }: { readonly me
           data={{
             'data-execution-activity': true,
             'data-active': activity.active,
-            'data-transcript-watch': activity.active,
             ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
           }}
         >
@@ -56,7 +55,6 @@ export const Message = memo(function Message({ message, actions }: { readonly me
           {activity.active && !activity.stopDisabled ? (
             <StatusDot state="waiting" phase={activity.phase ?? undefined} data={{ 'data-tool-status': true }} />
           ) : null}
-          {activity.active && <Button variant="quiet" label={t.stop} onPress={activity.stopDisabled ? undefined : actions.stop} data={{ 'data-answer-stop': true }} />}
         </Row>
       )}
       {message.measurements && !message.systemOnly && (

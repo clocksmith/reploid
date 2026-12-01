@@ -75,14 +75,14 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
   await page.evaluate(() => window.progress({ stage: 'extraction', completed: 2, total: 4, available: 1 }));
   await expect(tool).toHaveText('Reading search results · 2 of 4 pages');
   await page.screenshot({ path: info.outputPath('tool-loader.png'), fullPage: true });
-  await page.locator('[data-answer-stop]').last().click();
+  await page.locator('[data-composer-stop]').last().click();
   await expect(tool).toBeHidden();
   await page.locator('[data-retry-attempt]').click();
   await expect(page.locator(active).last()).toHaveText('Searching the web…');
   expect(await page.evaluate(() => window.sent.map(item => ({ query: item.query, source: item.source })))).toEqual([
     { query: 'Find movie recommendations', source: 'send' }, { query: 'Find movie recommendations', source: 'send' }
   ]);
-  await page.locator('[data-answer-stop]').last().click();
+  await page.locator('[data-composer-stop]').last().click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

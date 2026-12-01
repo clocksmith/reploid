@@ -210,8 +210,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
       expect(geometry.composer.x).toBeGreaterThanOrEqual(geometry.bar.left - 1);
       expect(geometry.composer.right).toBeLessThanOrEqual(geometry.bar.right + 1);
       if (state === 'executing') {
-        await expect(page.locator('[data-message-role=assistant] [data-answer-stop]')).toBeVisible();
-        await expect(page.locator('[data-composer-stop]')).toBeHidden();
+        await expect(page.locator('[data-composer-stop]')).toBeVisible();
       }
       if (['empty', 'unavailable', 'preparing', 'executing', 'interrupted', 'completed'].includes(state)) {
         await page.screenshot({ path: testInfo.outputPath(`${theme}-${width}-${state}.png`), fullPage: true });
@@ -259,7 +258,7 @@ test('activity settles, stops on cancel and respects accessibility settings', as
   await page.evaluate(() => window.setVisualState('executing'));
   const status = page.locator('[data-message-role=assistant] [data-tool-status]');
   expect(await animation(status, '::before')).toBe('pool-dot-pulse');
-  await page.locator('[data-message-role=assistant] [data-answer-stop]').click();
+  await page.locator('[data-composer-stop]').click();
   expect(await animation(field)).toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.setVisualState('executing'));
@@ -336,7 +335,7 @@ test('bounded inspector and reduced viewport preserve a long conversation and co
   const composer = await page.locator('[data-composer-area]').boundingBox();
   expect(composer.y + composer.height).toBeLessThanOrEqual(460);
   expect((await page.locator('[data-chat-transcript]').boundingBox()).height).toBeGreaterThanOrEqual(60);
-  await expect.poll(() => page.locator('[data-composer-stop],[data-message-role=assistant] [data-answer-stop]').evaluateAll(nodes => nodes.some(node => {
+  await expect.poll(() => page.locator('[data-composer-stop]').evaluateAll(nodes => nodes.some(node => {
     const box = node.getBoundingClientRect(); return box.width > 0 && box.top >= 0 && box.bottom <= innerHeight;
   }))).toBe(true);
   await page.screenshot({ path: info.outputPath('reduced-viewport.png'), fullPage: true });
@@ -923,12 +922,11 @@ for (const width of [1440, 390, 320]) test(`focused chat controls: help, picker 
   await page.evaluate(() => { window.setVisualState('executing'); window.setVisualMessages('Check the formatter.', ''); });
   const status = page.locator('[data-message-role=assistant] [data-tool-status]');
   await expect(page.locator('[data-message-role=assistant] [data-execution-trigger]')).toHaveText('Generating');
-  await expect(page.locator('[data-message-role=assistant] [data-answer-stop]')).toBeVisible();
-  await expect(page.locator('[data-composer-stop]')).toBeHidden();
+  await expect(page.locator('[data-composer-stop]')).toBeVisible();
   expect(await status.evaluate(node => getComputedStyle(node, '::before').animationName)).toBe('pool-dot-pulse');
   await page.screenshot({ path: info.outputPath(`progress-${width}.png`), fullPage: true });
-  await page.locator('[data-message-role=assistant] [data-answer-stop]').click();
-  await expect(page.locator('[data-message-role=assistant] [data-answer-stop]')).toBeHidden();
+  await page.locator('[data-composer-stop]').click();
+  await expect(page.locator('[data-composer-stop]')).toBeHidden();
   await expect(page.locator('[data-message-role=assistant] [data-system-status]')).toContainText('Stopped');
 
   await expect(page.locator('[data-open-control-help]')).toHaveCount(0);
@@ -1175,4 +1173,33 @@ for (const [width, height] of [[1280, 900], [390, 844]]) test(`Answer on keeps i
   const moved = steps.map(step => ({ label: step.label, dx: step.x - first.x, dy: step.y - first.y, dw: step.width - first.width, dh: step.height - first.height }));
   await info.attach('answer-on-boxes.json', { body: JSON.stringify({ first, moved }, null, 2), contentType: 'application/json' });
   expect(moved.filter(step => step.dx || step.dy || step.dw || step.dh)).toEqual([]);
+});
+
+test('phone composer keeps the same controls and positions across retry and completion', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('[data-chat-workspace]')).toBeVisible();
+  await installConversation(page, 'dark');
+  const toolbar = page.locator('[data-composer-toolbar]');
+  const controls = ['[data-open-model]', '[data-open-privacy]', '[data-composer-audience]'];
+  const positions = () => Promise.all(controls.map(async selector => {
+    const item = toolbar.locator(selector);
+    await expect(item).toBeVisible();
+    return (await item.boundingBox()).x;
+  }));
+  await page.evaluate(() => window.setVisualState('completed'));
+  const before = await positions();
+  const send = toolbar.locator('[data-composer-send]');
+  await expect(send).toBeVisible();
+  const actionX = (await send.boundingBox()).x;
+  await page.evaluate(() => window.setVisualState('executing'));
+  const stop = toolbar.locator('[data-composer-stop]');
+  await expect(stop).toBeVisible();
+  expect(await positions()).toEqual(before);
+  expect((await stop.boundingBox()).x).toBeCloseTo(actionX, 0);
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(1);
+  await expect(page.locator('[data-composer-input]')).toHaveAttribute('placeholder', 'Message…');
+  await stop.click();
+  await expect(send).toBeVisible();
+  expect(await positions()).toEqual(before);
 });

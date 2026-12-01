@@ -729,7 +729,6 @@ export function createConversationController(session, {
       else if (usable) {
         if (execution.source === 'network') statusText = execution.status === 'busy'
           ? (selectedModel.capacityUnknown ? 'Capacity not reported.' : 'Waiting for capacity.') : creditCapText(selectedModel);
-        else if (execution.status === 'cached') statusText = 'Model downloaded.';
       } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
@@ -814,8 +813,7 @@ export function createConversationController(session, {
       answerOnLabel: WEB_SETTINGS.answerChoice.label,
       draft: draftText, files: files.map(file => ({ name: file.name, size: file.size ?? file.text?.length ?? 0 })), attachmentsPending: attachmentReader.pending,
       attachmentHelp: attachmentHelp || files.length > 0, attachmentHelpText: ATTACHMENT_HELP,
-      placeholder: !activeModel || findingFirst || route.status !== 'ready' ? 'Message…' : computerName === 'Contributors' ? 'Message a contributor…'
-        : computerName === OWN_DESKTOP_TITLE ? `Message ${OWN_DESKTOP}…` : `Message ${computerName}…`,
+      placeholder: 'Message…',
       send: { visible: !busy, disabled: sendDisabled, mode: route.send },
       route,
       // Stop stays reachable when the reader scrolls away from the active answer; the transcript row has its own.
