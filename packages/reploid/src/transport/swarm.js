@@ -284,13 +284,13 @@ const WebRTCSwarm = {
       _logicalClock = Math.max(_logicalClock, remoteClock) + 1;
     };
 
-    const textEncoder = new TextEncoder();
-    const utf8ByteLength = (value) => (typeof value === 'string' ? textEncoder.encode(value).byteLength : 0);
+    // Deeply nested input can exceed the serializer's stack; it is then over any limit.
+    const textLength = value => { try { return JSON.stringify(value ?? {}).length; } catch { return Infinity; } };
 
     /**
      * Validate message envelope
      */
-    const validateEnvelope = (envelope) => {
+    const validateEnvelope = (envelope, frameLength) => {
       if (!envelope || typeof envelope !== 'object') {
         return { valid: false, reason: 'Invalid envelope format' };
       }
@@ -306,18 +306,15 @@ const WebRTCSwarm = {
       if (typeof envelope.timestamp !== 'number') {
         return { valid: false, reason: 'Missing or invalid timestamp' };
       }
-      let payloadStr;
-      try {
-        payloadStr = JSON.stringify(envelope.payload ?? {});
-      } catch {
-        return { valid: false, reason: 'Invalid payload format' };
+      if (envelope.payloadSize > MAX_PAYLOAD_SIZE) {
+        return { valid: false, reason: `Payload too large: ${envelope.payloadSize}` };
       }
-      if (typeof payloadStr !== 'string') {
-        return { valid: false, reason: 'Invalid payload format' };
-      }
-      const actualPayloadBytes = utf8ByteLength(payloadStr);
-      if (actualPayloadBytes > MAX_PAYLOAD_SIZE) {
-        return { valid: false, reason: `Payload too large: ${actualPayloadBytes}` };
+      // payloadSize is the sender's claim. The limit applies to the payload received, in the unit every sender
+      // checks before sending (JSON text length in UTF-16 units; at most three UTF-8 bytes each), so no honest
+      // frame is refused. A frame within the limit carries a payload within it.
+      if (frameLength > MAX_PAYLOAD_SIZE) {
+        const length = textLength(envelope.payload);
+        if (length > MAX_PAYLOAD_SIZE) return { valid: false, reason: `Payload too large: ${length}` };
       }
       return { valid: true };
     };
@@ -327,9 +324,8 @@ const WebRTCSwarm = {
      */
     const wrapMessage = (type, payload) => {
       const payloadStr = JSON.stringify(payload || {});
-      const payloadBytes = utf8ByteLength(payloadStr);
-      if (payloadBytes > MAX_PAYLOAD_SIZE) {
-        throw new Error(`Payload exceeds max size: ${payloadBytes} > ${MAX_PAYLOAD_SIZE}`);
+      if (payloadStr.length > MAX_PAYLOAD_SIZE) {
+        throw new Error(`Payload exceeds max size: ${payloadStr.length} > ${MAX_PAYLOAD_SIZE}`);
       }
       return {
         protocolVersion: PROTOCOL_VERSION,
@@ -337,7 +333,7 @@ const WebRTCSwarm = {
         peerId: _peerId,
         timestamp: tick(),
         payload: payload || {},
-        payloadSize: payloadBytes
+        payloadSize: payloadStr.length
       };
     };
 
@@ -1278,21 +1274,21 @@ const WebRTCSwarm = {
       _pendingIceCandidates.clear();
     };
 
+    const isFrameTooLarge = (remotePeerId, length) => {
+      if (length <= MAX_PAYLOAD_SIZE * 2) return false;
+      logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${length}`);
+      _stats.rejected++;
+      return true;
+    };
+
     /**
      * Handle incoming peer message
      */
     const handlePeerMessage = (remotePeerId, data, path = 0) => {
       let envelope;
-      const rawBytes = typeof data === 'string'
-        ? utf8ByteLength(data)
-        : (data && typeof data.byteLength === 'number' ? data.byteLength : 0);
       try {
-        // Size check before parse (actual received bytes)
-        if (rawBytes > MAX_PAYLOAD_SIZE * 2) {
-          logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${rawBytes}`);
-          _stats.rejected++;
-          return;
-        }
+        // Size check before parse
+        if (isFrameTooLarge(remotePeerId, data.length)) return;
 
         envelope = JSON.parse(data);
       } catch (e) {
@@ -1301,33 +1297,18 @@ const WebRTCSwarm = {
         return;
       }
 
-      handlePeerEnvelope(remotePeerId, envelope, rawBytes, path);
+      handlePeerEnvelope(remotePeerId, envelope, data.length, path);
     };
 
     /**
      * Handle a parsed envelope from either WebRTC or signaling relay transport.
      */
     const handlePeerEnvelope = (remotePeerId, envelope, sizeHint = null, path = 0) => {
-      let serializedLength = Number.isFinite(sizeHint) ? sizeHint : null;
-      if (serializedLength === null) {
-        let serialized;
-        try {
-          serialized = JSON.stringify(envelope ?? {});
-        } catch {
-          logger.warn(`[WebRTCSwarm] Unserializable envelope from ${remotePeerId}`);
-          _stats.rejected++;
-          return;
-        }
-        serializedLength = utf8ByteLength(serialized || '');
-      }
-      if (serializedLength > MAX_PAYLOAD_SIZE * 2) {
-        logger.warn(`[WebRTCSwarm] Message too large from ${remotePeerId}: ${serializedLength}`);
-        _stats.rejected++;
-        return;
-      }
+      const serializedLength = Number.isFinite(sizeHint) ? sizeHint : textLength(envelope);
+      if (isFrameTooLarge(remotePeerId, serializedLength)) return;
 
       // Validate envelope
-      const validation = validateEnvelope(envelope);
+      const validation = validateEnvelope(envelope, serializedLength);
       if (!validation.valid || envelope.peerId !== remotePeerId) {
         logger.warn(`[WebRTCSwarm] Invalid message from ${remotePeerId}: ${validation.reason}`);
         _stats.rejected++;

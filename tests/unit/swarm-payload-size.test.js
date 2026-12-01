@@ -104,7 +104,7 @@ describe('WebRTCSwarm payload size enforcement', () => {
         })
       });
 
-      // Multi-byte UTF-8 payload: 160 chars (< 256 UTF-16 units) but 320+ UTF-8 bytes (> 256).
+      // The limit counts JSON text in UTF-16 units, as every sender does: 160 two-byte characters are within it.
       channel.onmessage({
         data: JSON.stringify({
           protocolVersion: 1,
@@ -127,8 +127,8 @@ describe('WebRTCSwarm payload size enforcement', () => {
         })
       });
 
-      expect(received).toEqual([['remote', { text: 'ok' }]]);
-      expect(swarm.getStats().rejected).toBe(3);
+      expect(received).toEqual([['remote', { text: 'é'.repeat(160) }], ['remote', { text: 'ok' }]]);
+      expect(swarm.getStats().rejected).toBe(2);
     } finally {
       swarm.disconnect();
     }

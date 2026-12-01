@@ -108,7 +108,8 @@ export function createMinimalRequester({ link, identity, timeoutMs = constants.g
     let envelope;
     try { envelope = JSON.parse(text); } catch { return; }
     if (!envelope || typeof envelope !== 'object' || envelope.protocolVersion !== constants.rtc.envelopeProtocolVersion || typeof envelope.type !== 'string'
-      || envelope.peerId !== link.peerId || typeof envelope.timestamp !== 'number' || envelope.payloadSize > constants.rtc.maxPayloadSize) return;
+      || envelope.peerId !== link.peerId || typeof envelope.timestamp !== 'number' || envelope.payloadSize > constants.rtc.maxPayloadSize
+      || JSON.stringify(envelope.payload ?? {}).length > constants.rtc.maxPayloadSize) return;
     clock = Math.max(clock, envelope.timestamp) + 1;
     seenTypes.push(envelope.type);
     const payload = envelope.payload ?? {};
