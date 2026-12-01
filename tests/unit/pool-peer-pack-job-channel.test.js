@@ -1,19 +1,11 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
-class Channel extends EventTarget {
-  ordered = true;
-  maxRetransmits = null;
-  maxPacketLifeTime = null;
-  readyState = 'open';
-  bufferedAmount = 0;
-  send(data) { queueMicrotask(() => this.peer.dispatchEvent(new MessageEvent('message', { data: structuredClone(data) }))); }
-  close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); }
-}
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function pair(options = {}) {
-  const left = new Channel(), right = new Channel(); left.peer = right; right.peer = left;
+  const [left, right] = channels();
   const a = createPackJobDataChannel({ channel: left, ...options }), b = createPackJobDataChannel({ channel: right, ...options });
   return { left, right, a, b, close() { a.close(); b.close(); } };
 }

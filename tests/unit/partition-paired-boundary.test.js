@@ -8,6 +8,7 @@ import fixture from '../fixtures/paired-activation-contract.json' with { type: '
 import { createLayerPartitionRunner } from '../../packages/reploid/src/mesh/partitions/partition-runner.js';
 import { createPartitionPeer } from '../../packages/reploid/src/mesh/partitions/partition-peer.js';
 import { partitionFingerprint } from '../../packages/reploid/src/mesh/partitions/partition-contract.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Optional exact-package codec replay; the application dependency remains unchanged.
 const providers = [['injected codecs', null]];
@@ -72,14 +73,9 @@ it('charges both components to the unchanged transfer allowance',async()=>{
 });
 
 it.each([false,true,'scalar-fields'])('validates paired headers and preserves low bits over peer RPC (corrupt=%s)',async corrupt=>{
-  const f=setup(), channels=[new EventTarget(),new EventTarget()];
+  const f=setup(), pair=channels();
   const scalar = corrupt === 'scalar-fields';
   if (scalar) f.runtime.getPartitionActivationContract = () => fixture.legacyContract;
-  channels.forEach((channel,index)=>Object.assign(channel,{readyState:'open',ordered:true,
-    maxRetransmits:null,maxPacketLifeTime:null,bufferedAmount:0,
-    send(data){queueMicrotask(()=>channels[1-index].dispatchEvent(new MessageEvent('message',{data:structuredClone(data)})));},
-    close(){if(this.readyState==='closed')return;this.readyState='closed';this.dispatchEvent(new Event('close'));}
-  }));
   const identity={modelId:fixture.plan.modelId,modelIdentity:'sha256:'+'a'.repeat(64),planId:fixture.planId,
     participantA:'a',participantB:'b',threadId:'thread',attemptId:'attempt'};
   const generation={maxTokens:1}, generationDigest=await partitionFingerprint(generation);
@@ -92,8 +88,8 @@ it.each([false,true,'scalar-fields'])('validates paired headers and preserves lo
     authority:{verify:async()=>true},receiverLimits:{maxAttempts:2,maxSteps:2},
     limits:{maxFrameBytes:1024,maxControlBytes:8192,maxPayloadBytes:32768,maxPendingBytes:65536,
       maxPendingRequests:4,maxRequestsPerChannel:8,maxBufferedBytes:65536,maxTransferBytes:131072,timeoutMs:1000}};
-  const a=createPartitionPeer({...base,channel:channels[0],localParticipantId:'a',remoteParticipantId:'b'});
-  const b=createPartitionPeer({...base,channel:channels[1],localParticipantId:'b',remoteParticipantId:'a',
+  const a=createPartitionPeer({...base,channel:pair[0],localParticipantId:'a',remoteParticipantId:'b'});
+  const b=createPartitionPeer({...base,channel:pair[1],localParticipantId:'b',remoteParticipantId:'a',
     contributor:{id:'b',index:1,canAccept:()=>true,getState:()=>({ready:true,descriptor:null}),executeGroup1,closeAttempt:async()=>{}}});
   try{
     const frame={...fixture.frame,buffer:f.original.slice().buffer,step:0,seqOffset:0,

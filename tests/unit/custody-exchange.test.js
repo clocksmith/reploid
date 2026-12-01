@@ -9,16 +9,8 @@ import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/p
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifacts/delivery-attestation.js';
 import { verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/signatures.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
-function channelPair() {
-  const channels = [new EventTarget(), new EventTarget()];
-  for (const [i, channel] of channels.entries()) Object.assign(channel, {
-    ordered: true, maxRetransmits: null, maxPacketLifeTime: null, readyState: 'open', bufferedAmount: 0,
-    send(data) { queueMicrotask(() => channels[1 - i].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) }))); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); }
-  });
-  return channels;
-}
 async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '' } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
@@ -45,7 +37,7 @@ async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, m
       },
       broadcast(type, payload) { for (const peer of this.getConnectedPeers()) this.sendToPeer(peer.id, type, payload); },
       onDataChannel: (_, callback) => { callbacks[i] = callback; return () => {}; },
-      openDataChannel(peer) { const [left, right] = channelPair(); callbacks[index(peer)](id(i), right); return left; }
+      openDataChannel(peer) { const [left, right] = channels(); callbacks[index(peer)](id(i), right); return left; }
     };
     owners.push(createCustodyExchange({ transport, identity: { peerId: id(i), privateKey: pair.privateKey, publicKey },
       policy: { ...policy, grantMs: grantMs[i] ?? policy.grantMs },

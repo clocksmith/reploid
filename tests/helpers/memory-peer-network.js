@@ -1,14 +1,17 @@
 // In-memory peer network for automatic-partition tests. Peers are indexed by position; each
 // peer's networks are kept in registry.get(String(index)) keyed by network label, so a test can
 // reach a peer's network (and its endpoints) directly. Data channels are open EventTarget pairs
-// that deliver structured clones on a microtask; closing one side closes the other.
+// that copy what they send, deliver it on a microtask while the peer is open; closing one side closes the other.
 
 /** An open, ordered in-memory data channel pair. */
 export function channels() {
   const pair = [new EventTarget(), new EventTarget()];
   pair.forEach((channel, index) => Object.assign(channel, {
     readyState: 'open', ordered: true, maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
+    send(data) {
+      const sent = structuredClone(data);
+      queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: sent })); });
+    },
     close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - index].close()); }
   }));
   return pair;

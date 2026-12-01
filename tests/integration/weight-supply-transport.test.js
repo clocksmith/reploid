@@ -20,6 +20,7 @@ import { createPeerPackDataChannel } from '../../apps/poolday/pool/peer-pack-dat
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { ROOM_POLICY } from '../fixtures/weight-supply-room.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 const quiet = { info() {}, debug() {}, warn() {}, error() {} };
 const PIECE_BYTES = 65536;
@@ -34,17 +35,6 @@ function broadcastChannels() {
     }
     close() { open.delete(this); }
   };
-}
-
-/** An in-memory pair of open data channels: the room transport has no data channel without WebRTC. */
-function channelPair() {
-  const channels = [new EventTarget(), new EventTarget()];
-  for (const [i, channel] of channels.entries()) Object.assign(channel, {
-    ordered: true, maxRetransmits: null, maxPacketLifeTime: null, readyState: 'open', bufferedAmount: 0,
-    send(data) { const copy = structuredClone(data); queueMicrotask(() => channels[1 - i].dispatchEvent(new MessageEvent('message', { data: copy }))); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); }
-  });
-  return channels;
 }
 
 /** Waits for macrotasks until nothing is left to deliver (every hop is a microtask or an awaited promise). */
@@ -85,7 +75,7 @@ async function twoPeers({ withoutType = null } = {}) {
         return room.sendToPeer(peerId, type, payload);
       },
       onDataChannel: (_, handler) => { dataHandlers.set(id, handler); return () => dataHandlers.delete(id); },
-      openDataChannel(peerId) { const [left, right] = channelPair(); dataHandlers.get(peerId)?.(id, right); return left; } };
+      openDataChannel(peerId) { const [left, right] = channels(); dataHandlers.get(peerId)?.(id, right); return left; } };
     const keys = await createSigningKeyPair(), publicKey = await exportPublicKey(keys.publicKey);
     let reserved = 0;
     const exchange = createCustodyExchange({ transport, identity: { peerId: id, privateKey: keys.privateKey, publicKey }, policy: ROOM_POLICY, ports: {

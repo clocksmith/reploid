@@ -15,18 +15,9 @@ import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../apps/
 import { createPeerPackDataChannel } from '../../apps/poolday/pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-function channelPair() {
-  const channels = [new EventTarget(), new EventTarget()];
-  for (const [i, channel] of channels.entries()) Object.assign(channel, {
-    ordered: true, maxRetransmits: null, maxPacketLifeTime: null, readyState: 'open', bufferedAmount: 0,
-    send(data) { const copy = structuredClone(data); queueMicrotask(() => channels[1 - i].dispatchEvent(new MessageEvent('message', { data: copy }))); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); }
-  });
-  return channels;
-}
 
 /** Exchange policy sized for 4 MiB model pieces (apps/poolday/config/chat-files.json channel limits). */
 export const ROOM_POLICY = Object.freeze({ maxTransfers: 4, maxPeers: 16, maxAcquisitionAttempts: 4, maxSupplyBytes: 1 << 30,
@@ -80,7 +71,7 @@ export function createRoom() {
       getConnectedPeers: () => room.getConnectedPeers().filter(peer => members.has(peer.id)),
       sendToPeer: (peer, type, payload) => members.has(peer) && members.has(id) && room.sendToPeer(peer, type, payload),
       onDataChannel: (_, callback) => { onChannel = callback; return () => {}; },
-      openDataChannel(peer) { const [left, right] = channelPair(); members.get(peer)?.open(id, right); return left; }
+      openDataChannel(peer) { const [left, right] = channels(); members.get(peer)?.open(id, right); return left; }
     };
     members.set(id, member);
     // Discovery over the room transport: this peer and every member already here see each other.
