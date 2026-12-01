@@ -65,7 +65,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     const model = getState().models?.find(row => modelKey(row) === modelId && reviewable(row, mode));
     const cached = !!model && (model.localCached === true || model.localStored === true || mode === 'contribute' && model.localReady === true);
     download = { ...download, title: titleOf(model, mode), cached, size: cached ? 'Downloaded' : 'Checking download size…',
-      ready: cached && !model.localLoadError, retry: false, fit: model?.localLoadError || '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
+      ready: cached && (mode === 'contribute' || !model.localLoadError), retry: false, fit: model?.localLoadError || '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
       confirm: confirmLabel(mode, sharingValues, cached), explanation: downloadExplanation(mode, sharingValues, cached) };
     notify();
     if (cached) return;

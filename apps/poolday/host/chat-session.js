@@ -1017,7 +1017,7 @@ export function createChatSession({
             return network;
           };
           sharingAllowed();
-          if (!model.partition && !model.adapters?.length && !isCached(model)) {
+          if (!model.partition && !model.adapters?.length && !hasStoredFiles(model)) {
             assert(!cacheOnly, 'The cached model changed. Review the download again.');
             await acquireApprovedModel(model);
           }
