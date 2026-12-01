@@ -14,7 +14,7 @@ import { channels } from '../helpers/memory-peer-network.js';
 async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '' } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
-  const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], owners = [], receipts = [], requests = [], deliveries = [];
+  const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], opened = [], owners = [], receipts = [], requests = [], deliveries = [];
   const file = { path: 'shard.bin', role: 'model-weights', sizeBytes: 5, hash: (await sha256Hex(bytes)).slice(7), hashAlgorithm: 'sha256' };
   const policy = { maxTransfers: 2, maxPeers, maxAcquisitionAttempts: 4, maxSupplyBytes, maxArtifactBytes: 20, maxInventoryFiles: 128, grantMs: 5000,
     channel: { maxFrameBytes: 128, maxControlBytes: 4096, maxChunkBytes: 2,
@@ -37,7 +37,7 @@ async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, m
       },
       broadcast(type, payload) { for (const peer of this.getConnectedPeers()) this.sendToPeer(peer.id, type, payload); },
       onDataChannel: (_, callback) => { callbacks[i] = callback; return () => {}; },
-      openDataChannel(peer) { const [left, right] = channels(); callbacks[index(peer)](id(i), right); return left; }
+      openDataChannel(peer) { const [left, right] = channels(); opened.push([left, right]); callbacks[index(peer)](id(i), right); return left; }
     };
     owners.push(createCustodyExchange({ transport, identity: { peerId: id(i), privateKey: pair.privateKey, publicKey },
       policy: { ...policy, grantMs: grantMs[i] ?? policy.grantMs },
@@ -56,7 +56,7 @@ async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, m
         ...(certify?.(i) ? { certificate: certify(i)({ custodyPeerId: id(i), custodyPublicKey: publicKey, privateKey: pair.privateKey }) } : {}),
         onChange: () => onChange(i) } }));
   }
-  return { owners, file, bytes, reads, receipts, stores, requests, deliveries, close: () => owners.forEach(owner => owner.close()) };
+  return { owners, opened, file, bytes, reads, receipts, stores, requests, deliveries, close: () => owners.forEach(owner => owner.close()) };
 }
 
 it('cannot renew the supply allowance by refreshing inventory or stopping and restarting', async () => {
@@ -245,6 +245,20 @@ it('coalesces auxiliary channel creation for simultaneous transfers in both dire
     await vi.waitFor(() => { expect(a.has(f.file)).toBe(true); expect(b.has(f.file)).toBe(true); });
     const results = await Promise.all([a, b].map(owner => owner.acquire(f.file, { signal: new AbortController().signal })));
     expect(results).toEqual([f.bytes, f.bytes]);
+  } finally { f.close(); }
+});
+
+it('opens a new channel after the supplier closes its end', async () => {
+  const f = await fixture({ commitArtifact: async () => {} }), [a, b] = f.owners;
+  const acquire = () => a.acquire(f.file, { signal: new AbortController().signal });
+  try {
+    b.offer([f.file]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    expect(await acquire()).toEqual(f.bytes);
+    f.opened[0][1].close();
+    await vi.waitFor(() => expect(f.opened[0][0].readyState).toBe('closed'));
+    expect(await acquire()).toEqual(f.bytes);
+    expect(f.opened).toHaveLength(2);
+    expect(f.receipts.map(receipt => receipt.receivedBytes)).toEqual([5, 5]);
   } finally { f.close(); }
 });
 

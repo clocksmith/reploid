@@ -39,6 +39,17 @@ describe('bounded complete-job WebRTC framing', () => {
     }
   });
 
+  it('disconnects when the other end closes', async () => {
+    const f = pair();
+    try {
+      let disconnects = 0; f.b.onDisconnect(() => { disconnects++; });
+      f.a.close();
+      await pause(0);
+      expect(f.b.getState().closed).toBe(true); expect(disconnects).toBe(1);
+      await expect(f.b.send({ body: 'late' })).rejects.toThrow();
+    } finally { f.close(); }
+  });
+
   it('settles a blocked send on deadline and releases its pending budget', async () => {
     const f = pair({ timeoutMs: 15 });
     try {
