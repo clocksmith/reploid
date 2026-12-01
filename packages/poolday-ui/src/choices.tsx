@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon, IconGlyph, type IconName } from './icon.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 import { RowText, SettingHelp } from './rows.js';
@@ -157,16 +157,21 @@ type SingleChoiceSegmentedProps<T extends string> = SingleChoiceCommonProps<T> &
 
 export type SingleChoiceProps<T extends string> = SingleChoiceListProps<T> | SingleChoiceSegmentedProps<T>;
 
-function ChoiceGroupRows<T extends string>({ group, compact, row }: {
+function ChoiceGroupRows<T extends string>({ group, compact, row, open, rememberOpen }: {
   readonly group: ChoiceGroup<T>;
   readonly compact: boolean;
   readonly row: (option: ChoiceOption<T>) => ReactNode;
+  readonly open: boolean;
+  readonly rememberOpen: (open: boolean) => void;
 }) {
   const heading = <>{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</>;
   const common = { className: 'pool-stack pool-gap-xs pool-option-group', role: 'group', 'aria-label': group.label, 'data-choice-group': group.id };
   return group.folded ? (
-    <details {...common} open={group.open || undefined}>
-      <summary className="pool-options-label"><span>{heading}</span>{compact && <IconGlyph name="next" />}</summary>
+    <details {...common} open={open}>
+      <summary className="pool-options-label" onClick={(event) => {
+        event.preventDefault();
+        rememberOpen(!open);
+      }}><span>{heading}</span>{compact && <IconGlyph name="next" />}</summary>
       {group.options.map(row)}
     </details>
   ) : (
@@ -183,6 +188,9 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
   const { label, value, onChange, disabled = false, data } = props;
   const baseId = useId();
   const browsing = useRef(false);
+  // Group readiness and which groups are present can change with each network observation.
+  // The selected row defaults its group open; an explicit fold or unfold stays with that group.
+  const [groupOpen, setGroupOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const onCommit = props.layout === 'segmented' ? undefined : props.onCommit;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     browsing.current = event.key.startsWith('Arrow');
@@ -249,7 +257,10 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
       <p className={cx('pool-options-label', labelHidden && 'pool-visually-hidden')} id={labelId}>
         {label}
       </p>
-      {groups ? groups.map(group => <ChoiceGroupRows key={group.id} group={group} compact={density === 'compact'} row={row} />) : options.map(row)}
+      {groups ? groups.map(group => <ChoiceGroupRows key={group.id} group={group} compact={density === 'compact'} row={row}
+        open={groupOpen.get(group.id) ?? Boolean(group.open)}
+        rememberOpen={(open) => setGroupOpen(previous => new Map(previous).set(group.id, open))}
+      />) : options.map(row)}
     </div>
   );
 }

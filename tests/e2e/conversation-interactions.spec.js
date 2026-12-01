@@ -200,3 +200,48 @@ test('picker separates demo, medium and large models and offers a LoRA on the In
   await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', adapter.name);
   await page.evaluate(() => window.adapterPickerFixture.close());
 });
+
+test('large-model group stays open and keeps the staged Inkling choice while discovery changes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
+    const { mountPoolday } = await import('/ui/react/app.js');
+    const inkling = CANONICAL_CHAT_MODELS.find(model => model.family === 'Inkling');
+    const qwen = CANONICAL_CHAT_MODELS[0];
+    let peers = [];
+    const session = createChatSession({ storage: null, swarm: { getState: () => ({ consumer: { peers } }) } });
+    const root = document.createElement('div'); document.body.replaceChildren(root);
+    const dispose = mountPoolday(root, { host: { chat: session, close: () => session.close() } });
+    window.inklingPickerFixture = {
+      inkling: inkling.id,
+      ready(which) {
+        peers = which.map(key => {
+          const model = ({ qwen, inkling })[key];
+          return { peerId: 'fixture-' + key, model: model.id, modelIdentity: model.identity,
+            readiness: 'ready', hasInference: true, availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 };
+        });
+        session.refreshNetwork();
+      },
+      async close() { dispose(); await session.close(); }
+    };
+  });
+  await page.locator('[data-open-model]').click();
+  const large = page.getByRole('group', { name: 'Large models', exact: true });
+  const summary = large.locator('summary');
+  const inklingId = await page.evaluate(() => window.inklingPickerFixture.inkling);
+  const inkling = large.locator(`[data-model-choice="${inklingId}"]`);
+  if (await large.getAttribute('open') === null) await summary.click();
+  await expect(inkling).toBeVisible();
+  await page.evaluate(() => window.inklingPickerFixture.ready(['inkling']));
+  await expect(inkling).toContainText('Ready');
+  await page.evaluate(() => window.inklingPickerFixture.ready(['qwen']));
+  await expect(inkling).toBeVisible();
+  await inkling.locator('input').check();
+  await page.evaluate(() => window.inklingPickerFixture.ready(['qwen', 'inkling']));
+  await expect(inkling.locator('input')).toBeChecked();
+  await expect(inkling).toContainText('Ready');
+  await page.locator('[data-change-model]').click();
+  await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', 'Inkling 2 Mini');
+  await page.evaluate(() => window.inklingPickerFixture.close());
+});
