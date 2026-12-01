@@ -1,15 +1,17 @@
-import { compactAgreementForAcceptance, ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, canonicalAcceptanceAgreement, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/acceptance.js';
+import { ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/acceptance.js';
 export { compactAgreementForAcceptance, ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, canonicalAcceptanceAgreement, canonicalAcceptanceTerms, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/acceptance.js';
 /**
  * @fileoverview Canonical receipt helpers for Reploid browser inference pool.
  */
 
+import { priceAcceptance } from './acceptance-pricing.js';
 import { POOL_CONFIG, POOL_CONFIG_VERSION } from './config.js';
 import { canonicalize } from './canonical-json.js';
 import { exactModelContractKey } from './model-contract.js';
 import { isSequenceWorkload } from './sequence-workload.js';
 
 import { sha256Hex, hashJson, createSigningKeyPair, exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload, signCanonical, verifyCanonicalSignature } from '../vendor/reploid/artifacts/signatures.js';
+export { calculateReceiptPoints } from './acceptance-pricing.js';
 export { sha256Hex, hashJson, createSigningKeyPair, exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload, signCanonical, verifyCanonicalSignature };
 
 export const RECEIPT_VERSION = 'reploid_browser_inference/v1';
@@ -216,52 +218,11 @@ export async function signProviderReceipt(receipt, privateKey) {
   };
 }
 
-export function calculateReceiptPoints(receiptRecord, { multiplier = 1 } = {}) {
-  const receipt = receiptRecord?.receipt || {};
-  const outputTokens = Number(receipt?.tokenCounts?.output || 0);
-  const inputTokens = Number(receipt?.tokenCounts?.input || 0);
-  const basePoints = Math.max(1, outputTokens + Math.floor(inputTokens / 4));
-  return Math.max(1, Math.floor(basePoints * multiplier));
-}
-
+/** `receiptRecords` are the records the coordinator returned: one without a recorded cap carries the cap it resolved. */
 export async function buildAcceptanceSummary({ job, receiptHash, receiptRecords = [], version = 2 } = {}) {
-  const selectedHashes = Array.isArray(job?.agreement?.receiptHashes) && job.agreement.status === 'accepted'
-    ? job.agreement.receiptHashes
-    : version === 2 && Array.isArray(job?.receiptHashes) && job.receiptHashes.length > 0
-      ? job.receiptHashes : [receiptHash];
-  const receiptHashes = version === 2 ? [...selectedHashes].sort() : selectedHashes;
-  const recordByHash = new Map(receiptRecords.map((record) => [record.receiptHash, record]));
-  const agreedRecords = receiptHashes
-    .map((currentReceiptHash) => recordByHash.get(currentReceiptHash))
-    .filter((record) => record?.verifierDecision?.accepted);
-  const multiplier = 1 / Math.max(1, receiptHashes.length);
-  const providerPoints = agreedRecords.map((record) => {
-    const uncappedPoints = calculateReceiptPoints(record, { multiplier });
-    const cap = record.providerAdmission?.earningsCapPerAcceptance
-      ?? record.providerAdmission?.lane?.earningsCapPerAcceptance;
-    return {
-      receiptHash: record.receiptHash,
-      providerId: record.providerId,
-      points: Number.isFinite(Number(cap)) ? Math.min(uncappedPoints, Number(cap)) : uncappedPoints
-    };
-  });
-  const pointSpend = providerPoints.reduce((sum, entry) => sum + entry.points, 0);
-  const policyConfigVersion = job?.policyConfigVersion || POOL_CONFIG_VERSION;
-  const policyConfigHash = job?.policyConfigHash || await hashJson(POOL_CONFIG);
-  const legacyPayload = {
-    jobId: job?.jobId || null,
-    requesterId: job?.requesterId || null,
-    policyId: job?.policyId || null,
-    policyConfigVersion,
-    policyConfigHash,
-    receiptHash,
-    receiptHashes,
-    agreement: compactAgreementForAcceptance(job?.agreement || null),
-    pointSpend,
-    providerPoints
-  };
-  const payload = version === 2 ? canonicalAcceptanceAgreement({ ...legacyPayload,
-    assignmentAttemptId: job?.assignmentAttemptId ?? null, ringAttemptId: job?.ringAttemptId ?? null }) : legacyPayload;
+  const { payload, agreedRecords, multiplier, pointSpend } = priceAcceptance({ job, receiptHash, records: receiptRecords, version,
+    policyConfigVersion: POOL_CONFIG_VERSION, policyConfigHash: job?.policyConfigHash || await hashJson(POOL_CONFIG),
+    resolvedCaps: new Map(receiptRecords.map((record) => [record.receiptHash, record.resolvedEarningsCap])) });
   return {
     ...payload,
     receiptHash,

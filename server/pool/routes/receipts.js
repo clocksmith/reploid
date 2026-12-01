@@ -1,4 +1,5 @@
 import { createAssignmentEntryReader } from './assignment-entry.js';
+import { pricedReceiptView } from '../services/acceptance.js';
 /**
  * @fileoverview Receipt, failure, acceptance, and receipt-read route registration.
  *
@@ -430,7 +431,7 @@ export function registerReceiptRoutes(router, {
         || authMatchesAnyRoleId(req.poolAuth, ['requester', 'agent'], receipt.requesterId);
       if (!participant) return res.status(403).json({ error: 'authenticated identity is not a receipt participant' });
     }
-    return res.json(receipt);
+    return res.json(await pricedReceiptView({ store, record: receipt }));
   }));
 
 }

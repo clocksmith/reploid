@@ -271,12 +271,15 @@ const buildAssignmentInput = ({
   providerParticipationProfileHash: provider.participationProfile?.profileHash || null,
   providerLimits: providerAssignmentLimits(provider),
   runtimeProfileBucket: ring?.runtimeProfileBuckets?.[0] || null,
-  providerAdmission: ring ? {
-    policyId: ring.providerAdmissionPolicyId || null,
+  // The admission this work is priced under. With `earningsCapResolved` a null cap means "no cap"; records made before
+  // that marker leave a null cap to the provider's admission at acceptance (shared/pool/acceptance-pricing.js).
+  providerAdmission: {
+    policyId: (ring ? ring.providerAdmissionPolicyId : admission?.policyId) || null,
     laneId: admission?.laneId || provider.admissionLane || null,
     earningsCapPerAcceptance: admission?.lane?.earningsCapPerAcceptance ?? null,
+    earningsCapResolved: Boolean(admission),
     maxEffectiveTrustTier: admission?.lane?.maxEffectiveTrustTier || null
-  } : null,
+  },
   redundancyGroupSize: groupSize,
   requiredAgreement,
   expiresAt: new Date(Date.now() + ASSIGNMENT_EXPIRY_MS).toISOString(),

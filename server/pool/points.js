@@ -2,13 +2,8 @@
  * @fileoverview Points ledger mutations for accepted and penalized pool work.
  */
 
-export function calculateReceiptPoints(receiptRecord, { multiplier = 1 } = {}) {
-  const receipt = receiptRecord.receipt;
-  const outputTokens = Number(receipt?.tokenCounts?.output || 0);
-  const inputTokens = Number(receipt?.tokenCounts?.input || 0);
-  const basePoints = Math.max(1, outputTokens + Math.floor(inputTokens / 4));
-  return Math.max(1, Math.floor(basePoints * multiplier));
-}
+import { calculateReceiptPoints } from '../../shared/pool/acceptance-pricing.js';
+export { calculateReceiptPoints };
 
 export async function awardAcceptedReceipt({ store, receiptRecord, acceptance, multiplier = 1, reason = 'accepted_receipt', points = null }) {
   const receipt = receiptRecord.receipt;
