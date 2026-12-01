@@ -1371,19 +1371,22 @@ export function createConversationController(session, {
     openRename: threadList.openRename, setRenameValue: threadList.setRenameValue,
     closeRename: threadList.closeRename, saveRename: threadList.saveRename,
     // The transcript.
-    retryAttempt(attemptId) {
+    retryAttempt(attemptId, { longAnswer = false } = {}) {
       void act(async () => {
         const current = thread();
         const failed = current.attempts.find(item => item.id === attemptId);
-        if (!session.searchRetryNeedsPermission?.(failed)) return session.retry(current.id, attemptId,
-          ...(sessionState.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
+        const options = longAnswer === true ? { longAnswer: true } : {};
+        if (!session.searchRetryNeedsPermission?.(failed)) {
+          if (sessionState.remoteAnswersEnabled === false) options.askBeforeRemote = true;
+          return session.retry(current.id, attemptId, ...(Object.keys(options).length ? [options] : []));
+        }
         const allowed = await prepareSearch(current.model, failed.request?.permissions?.sharingScope ?? current.permissions?.sharingScope,
           failed.request?.retrieval?.route, failed.request?.permissions?.executionLocation ?? 'auto', failed.request?.retrieval?.query || '');
         const previous = failed.searchPermission;
         if (!previous || ['networkId', 'searchProvider', 'searchPeer', 'searchServer'].some(key => (previous[key] ?? null) !== (allowed[key] ?? null))) {
           throw new Error('Search destination changed. Send a new message to review it.');
         }
-        return session.retry(current.id, attemptId, { search: searchRetryGrant(failed, previous, allowed) });
+        return session.retry(current.id, attemptId, { ...options, search: searchRetryGrant(failed, previous, allowed) });
       });
     },
     async copyMessage(messageId) {

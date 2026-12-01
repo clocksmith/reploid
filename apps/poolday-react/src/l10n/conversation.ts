@@ -29,6 +29,8 @@ export const conversation = {
   copyError: 'Copy error',
   retry: 'Retry',
   retryResponse: 'Retry response',
+  retryLongAnswer: 'Retry with more room',
+  retryLongAnswerTitle: 'Start a new answer with a higher limit if the conversation fits.',
   context: {
     label: 'Context',
     reply: (tokens: number | null, estimated: boolean) => tokens === null ? '' : ` · ${estimated ? '≈ ' : ''}${tokens.toLocaleString('en-US')} for reply`,

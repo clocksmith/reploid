@@ -7,6 +7,7 @@
  * Each record is kept until its own message or attempt changes, so a streaming answer re-projects only itself and
  * the cost of an update does not grow with the length of the conversation or the number of threads.
  */
+import { canRetryLongAnswer } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
 import { failureLabel } from '../../ui/pool-home/message-list.js';
@@ -39,7 +40,7 @@ function attemptSignature(attempt) {
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
-    attempt.provenance?.supply ?? null]);
+    attempt.provenance?.supply ?? null, canRetryLongAnswer(attempt)]);
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
@@ -183,7 +184,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     activity, toolActivity,
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
-    retry: retryable ? { attemptId: attempt.id, disabled: !usable } : null,
+    retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(canRetryLongAnswer(attempt) ? { longAnswer: true } : {}) } : null,
     copy: !!message.content,
     error: attempt?.error && failed ? attempt.error : null
   });

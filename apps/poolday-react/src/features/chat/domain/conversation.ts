@@ -210,7 +210,7 @@ export type MessageView = {
   readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
   readonly previousAttempts: ReadonlyArray<string>;
   readonly sources: ReadonlyArray<{ readonly number: number; readonly title: string; readonly url: string; readonly anchor: string }>;
-  readonly retry: { readonly attemptId: string; readonly disabled: boolean } | null;
+  readonly retry: { readonly attemptId: string; readonly disabled: boolean; readonly longAnswer?: true } | null;
   readonly copy: boolean;
   readonly error: string | null;
 };
@@ -285,7 +285,7 @@ export type ConversationCommands = {
   readonly setRenameValue: (value: string) => void;
   readonly closeRename: () => void;
   readonly saveRename: () => void;
-  readonly retryAttempt: (attemptId: string) => void;
+  readonly retryAttempt: (attemptId: string, options?: { readonly longAnswer?: boolean }) => void;
   readonly copyMessage: (messageId: string) => Promise<void>;
   readonly copyText: (text: string) => Promise<void>;
   readonly copyError: (attemptId: string) => Promise<void>;

@@ -838,7 +838,7 @@ export function createChatSession({
         workspace.cancel(tid);
       }
     },
-    retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false } = {}) {
+    retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false, longAnswer = false } = {}) {
       assertOpen();
       const thread = workspace.view().threads.find(item => item.id === threadId);
       const attempt = thread?.attempts.find(item => item.id === attemptId);
@@ -849,6 +849,7 @@ export function createChatSession({
       allowConfiguredRemote(threadId, askBeforeRemote === true && !attempt?.request.retrieval);
       const options = {};
       if (freshSearch) options.freshSearch = true;
+      if (longAnswer === true) options.longAnswer = true;
       if (search) {
         const retryRoute = search.route ?? attempt?.request?.retrieval?.route ?? SEARCH_ROUTE;
         options.retrievalQuery = search.query ?? null;

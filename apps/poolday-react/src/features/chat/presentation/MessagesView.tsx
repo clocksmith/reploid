@@ -72,10 +72,11 @@ export const Message = memo(function Message({ message, actions }: { readonly me
       {message.retry && (
         <Button
           icon="retry"
-          label={t.retry}
-          accessibleLabel={t.retryResponse}
-          title={t.retryTitle}
-          onPress={message.retry.disabled ? undefined : () => actions.retryAttempt(message.retry?.attemptId ?? '')}
+          label={message.retry.longAnswer ? t.retryLongAnswer : t.retry}
+          accessibleLabel={message.retry.longAnswer ? t.retryLongAnswer : t.retryResponse}
+          title={message.retry.longAnswer ? t.retryLongAnswerTitle : t.retryTitle}
+          onPress={message.retry.disabled ? undefined : () => actions.retryAttempt(message.retry?.attemptId ?? '',
+            message.retry?.longAnswer ? { longAnswer: true } : undefined)}
           data={{ 'data-retry-attempt': message.retry.attemptId }}
         />
       )}
