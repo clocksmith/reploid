@@ -134,6 +134,8 @@ type SingleChoiceCommonProps<T extends string> = {
 
 type SingleChoiceListProps<T extends string> = SingleChoiceCommonProps<T> & {
   readonly layout?: 'list';
+  /** For short picker rows that can share a line with their status. */
+  readonly density?: 'compact';
   readonly labelHidden?: boolean;
   /** In a dialog: the chosen option takes focus when it opens, as a list picker should. */
   readonly autoFocusChecked?: boolean;
@@ -145,6 +147,7 @@ type SingleChoiceListProps<T extends string> = SingleChoiceCommonProps<T> & {
 
 type SingleChoiceSegmentedProps<T extends string> = SingleChoiceCommonProps<T> & {
   readonly layout: 'segmented';
+  readonly density?: never;
   readonly options: ReadonlyArray<ChoiceOption<T>>;
   readonly labelHidden?: never;
   readonly autoFocusChecked?: never;
@@ -153,6 +156,27 @@ type SingleChoiceSegmentedProps<T extends string> = SingleChoiceCommonProps<T> &
 };
 
 export type SingleChoiceProps<T extends string> = SingleChoiceListProps<T> | SingleChoiceSegmentedProps<T>;
+
+function ChoiceGroupRows<T extends string>({ group, compact, row }: {
+  readonly group: ChoiceGroup<T>;
+  readonly compact: boolean;
+  readonly row: (option: ChoiceOption<T>) => ReactNode;
+}) {
+  const heading = <>{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</>;
+  const common = { className: 'pool-stack pool-gap-xs pool-option-group', role: 'group', 'aria-label': group.label, 'data-choice-group': group.id };
+  return group.folded ? (
+    <details {...common} open={group.open || undefined}>
+      <summary className="pool-options-label"><span>{heading}</span>{compact && <IconGlyph name="next" />}</summary>
+      {group.options.map(row)}
+    </details>
+  ) : (
+    <div {...common}>
+      <p className="pool-options-label">{heading}</p>
+      {group.options.length === 0 && group.empty ? <p className="pool-small pool-muted pool-option-empty">{group.empty}</p> : null}
+      {group.options.map(row)}
+    </div>
+  );
+}
 
 /** Exactly one of a set. With `groups`, the options sit under headings in one group of radios. */
 export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
@@ -198,7 +222,7 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
       </div>
     );
   }
-  const { labelHidden = false, options = [], groups, autoFocusChecked = false } = props;
+  const { labelHidden = false, options = [], groups, autoFocusChecked = false, density } = props;
   const labelId = `${baseId}-label`;
   const row = (option: ChoiceOption<T>) => (
     <OptionRow
@@ -215,7 +239,7 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
   );
   return (
     <div
-      className="pool-options"
+      className={cx('pool-options', density === 'compact' && 'pool-options-compact')}
       role="radiogroup"
       aria-labelledby={labelId}
       onKeyDown={onKeyDown}
@@ -225,22 +249,7 @@ export function SingleChoice<T extends string>(props: SingleChoiceProps<T>) {
       <p className={cx('pool-options-label', labelHidden && 'pool-visually-hidden')} id={labelId}>
         {label}
       </p>
-      {groups
-        ? groups.map((group) =>
-            group.folded ? (
-              <details key={group.id} className="pool-stack pool-gap-xs pool-option-group" open={group.open || undefined} role="group" aria-label={group.label} data-choice-group={group.id}>
-                <summary className="pool-options-label">{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</summary>
-                {group.options.map(row)}
-              </details>
-            ) : (
-              <div key={group.id} className="pool-stack pool-gap-xs pool-option-group" role="group" aria-label={group.label} data-choice-group={group.id}>
-                <p className="pool-options-label">{group.label}{group.note && <span className="pool-small pool-muted"> · {group.note}</span>}</p>
-                {group.options.length === 0 && group.empty ? <p className="pool-small pool-muted pool-option-empty">{group.empty}</p> : null}
-                {group.options.map(row)}
-              </div>
-            ),
-          )
-        : options.map(row)}
+      {groups ? groups.map(group => <ChoiceGroupRows key={group.id} group={group} compact={density === 'compact'} row={row} />) : options.map(row)}
     </div>
   );
 }

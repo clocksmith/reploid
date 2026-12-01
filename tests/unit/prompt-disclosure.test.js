@@ -74,7 +74,7 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
       },
       "finding": {
         "composer": "A network provider could read your prompt.",
-        "outcome": "Finding computers… This model becomes Ready here when one shares it.",
+        "outcome": "Finding computers…",
         "sheet": "The answering computer can read your prompt.",
       },
       "invite": {
@@ -114,7 +114,7 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
       },
       "unusable": {
         "composer": "A network provider could read your prompt.",
-        "outcome": "No contributor serves this model now. Download it to run it here; you see its size first.",
+        "outcome": "No contributor serves this model now.",
         "sheet": "The answering computer can read your prompt.",
       },
     }
@@ -160,8 +160,8 @@ it('states who can read it in the sheet outcome sentence', () => {
       "blockedContributors": "Only your devices can read this chat, so contributors can’t answer. Using contributors lets the answering computer read your messages.",
       "blockedPool": "Only your devices can read this chat, so your private pool can’t answer. Using it lets the answering pool computer read your messages.",
       "guestOtherModel": "Only Ada’s laptop may read your messages. Choose a model it runs.",
-      "onContributorsFromThisDevice": "This model runs on contributors’ computers, not this device. The answering computer reads your messages.",
-      "onPoolFromThisDevice": "This model runs on your private computers, not this device. The answering computer reads your messages.",
+      "onContributorsFromThisDevice": "Available from contributors. The answering computer reads your messages.",
+      "onPoolFromThisDevice": "Available from your private computers. The answering computer reads your messages.",
     }
   `);
 });

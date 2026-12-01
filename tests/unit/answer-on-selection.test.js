@@ -68,7 +68,7 @@ describe('Answer on selection', () => {
     // The owner's state: this device pressed with a public-network model.
     const contradiction = describeAnswerChoice(shared, 'local', { state });
     expect(contradiction).toMatchObject({ action: 'use-contributors', label: 'Use contributors' });
-    expect(contradiction.issue).toMatch(/runs on contributors’ computers.*reads your messages/);
+    expect(contradiction.issue).toMatch(/Available from contributors.*reads your messages/);
     // Under Only your devices the same choice explains the preset and offers the change explicitly.
     const preset = describeAnswerChoice(shared, 'local', { state, block: 'own-devices' });
     expect(preset).toMatchObject({ action: 'use-contributors', label: 'Use contributors' });
@@ -86,7 +86,7 @@ describe('Answer on selection', () => {
     // While searching, a network choice does not imply a local download.
     expect(describeAnswerChoice(download, 'network', { state: { discoveryPhase: 'searching' }, canDownload: true }).action).toBeNull();
     expect(describeAnswerChoice(download, 'network', { state: { discoveryPhase: 'searching' }, canDownload: true, sending: true }))
-      .toEqual({ issue: 'Finding computers… This model becomes Ready here when one shares it.', action: null, label: 'Send to contributors' });
+      .toEqual({ issue: 'Finding computers…', action: null, label: 'Send to contributors' });
     expect(describeAnswerChoice(shared, 'network', { state, block: 'guest', locked: { label: 'Studio' } }).action).toBe('commit');
     expect(describeAnswerChoice(missing, 'network', { state, block: 'guest', locked: { label: 'Studio' } }).issue).toBe('Only Studio may read your messages. Choose a model it runs.');
     // Only a choice with no fix on this sheet disables the button, and it still says why.

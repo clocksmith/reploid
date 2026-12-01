@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, SingleChoice, Stack, Swap, Text, TextArea, Toggle } from '@reploid/poolday-ui';
+import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, Section, SingleChoice, Stack, Swap, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { AdapterChoices } from './AdapterChoices';
@@ -104,13 +104,17 @@ export function DownloadDialog({ download, commands, presentation = 'modal' }: {
       {download && (
         <Stack gap="md">
           {download.choose && (
-            <SingleChoice
-              label={t.download.model}
-              value={selected}
-              onChange={(value) => commands.selectDownloadModel(value)}
-              groups={modelFamilyGroups(download.models, selected)}
-              data={{ 'data-download-model': true }}
-            />
+            <Section title={t.download.model}>
+              <SingleChoice
+                label={t.download.model}
+                labelHidden
+                density="compact"
+                value={selected}
+                onChange={(value) => commands.selectDownloadModel(value)}
+                groups={modelFamilyGroups(download.models, selected)}
+                data={{ 'data-download-model': true }}
+              />
+            </Section>
           )}
           <AdapterChoices download options={selectedModel?.adapterOptions} value={download.modelId}
             onChange={commands.selectDownloadModel} />

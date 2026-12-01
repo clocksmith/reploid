@@ -96,29 +96,29 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   const ready = { issue: null, action: 'commit', label };
   const stuck = text => ({ issue: text, action: null, label: ready.label });
   const fix = (text, action, label) => ({ issue: text, action, label });
-  if (!model) return stuck('No model is available right now. Models appear here as computers share them.');
+  if (!model) return stuck('No models available.');
   if (acquiring?.phase === 'downloading') return stuck(acquiring.progress?.message || 'Downloading to this device…');
   const downloadLabel = `Download ${model.name || model.id}`;
   if (side === 'local') {
     if (here) return ready;
     // On this device, the runnable route for a model that is not stored is its download; the network comes only by choice.
-    if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'Not on this device yet. You see its size before it downloads.', 'download', downloadLabel);
+    if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'Download required on this device.', 'download', downloadLabel);
     if ((there || model.fleet) && block !== 'guest') {
       return block ? fix(blockText(model), 'use-contributors', useRemote)
-        : fix(`This model runs on ${model.fleet ? 'your private computers' : 'contributors’ computers'}, not this device. ${promptDisclosure({ site: 'outcome' })}`, 'use-contributors', useRemote);
+        : fix(`Available from ${model.fleet ? 'your private computers' : 'contributors'}. ${promptDisclosure({ site: 'outcome' })}`, 'use-contributors', useRemote);
     }
-    return stuck(state.localDownloadIssue || 'Nothing can run this model right now. Choose a model marked Ready or On this device.');
+    return stuck(state.localDownloadIssue || 'Choose a model marked Ready or On this device.');
   }
   if (block === 'guest') return there || choice === 'desktop' ? ready : stuck(promptDisclosure({ site: 'outcome', operator: locked?.label || 'the inviting computer' }));
   if (block && there) return fix(blockText(model), 'use-contributors', useRemote);
   if (there || choice === 'desktop') return ready;
-  if (here) return fix('No contributor serves this model now. It is on this device.', 'use-device', 'Use this device');
-  if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model. It becomes Ready here when it can answer.');
-  if (searching) return stuck('Finding computers… This model becomes Ready here when one shares it.');
-  if (!block && alternative) return fix('No contributor serves this model now. Another model is ready.',
+  if (here) return fix('It is on this device.', 'use-device', 'Use this device');
+  if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model.');
+  if (searching) return stuck('Finding computers…');
+  if (!block && alternative) return fix('No contributor serves this model now.',
     'use-available', `Review ${alternative.name || alternative.id}`);
-  if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now. Download it to run it here; you see its size first.', 'download', downloadLabel);
-  return stuck('No shared computer can answer with this model right now. Choose a model marked Ready.');
+  if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now.', 'download', downloadLabel);
+  return stuck('Choose a model marked Ready.');
 }
 
 

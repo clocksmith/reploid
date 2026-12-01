@@ -1,4 +1,4 @@
-import { Button, Disclosure, Section, Sheet, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
+import { Button, Disclosure, List, ListItem, Section, Sheet, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
 import type { ComposerView, ComputerChoice, ConversationCommands, ModelRow, ModelSection, SheetView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { AdapterChoices } from './AdapterChoices';
@@ -73,11 +73,12 @@ export function AnswerOnSheet({
       }
     >
       {open && (
-        <Stack gap="lg">
+        <Stack gap="md">
           <Section title={t.sheet.computer} note={<Text as="span" variant="small" muted data={{ 'data-sheet-disclosure': true }}>{open.disclosure}</Text>}>
             <SingleChoice<ComputerChoice>
               label={t.sheet.computer}
               labelHidden
+              density="compact"
               value={open.computers.find((computer) => computer.checked)?.choice ?? null}
               onChange={(choice) => commands.pickComputer(choice)}
               options={open.computers.map((computer) => ({
@@ -90,15 +91,11 @@ export function AnswerOnSheet({
               data={{ 'data-execution-location': true }}
             />
           </Section>
-          {open.threadNote && (
-            <Text variant="small" muted data={{ 'data-picker-thread-note': true }}>
-              {t.sheet.threadNote}
-            </Text>
-          )}
-          <Section title={t.sheet.model}>
+          <Section title={t.sheet.model} note={open.threadNote ? <Text as="span" variant="small" muted data={{ 'data-picker-thread-note': true }}>{t.sheet.threadNote}</Text> : undefined}>
             <SingleChoice<string>
               label={t.sheet.model}
               labelHidden
+              density="compact"
               value={selected}
               onChange={(value, input) => {
                 const row = rows.find(item => item.value === value);
@@ -109,19 +106,20 @@ export function AnswerOnSheet({
               autoFocusChecked={presentation !== 'inline'}
               data={{ 'data-next-model': true }}
             />
-            <AdapterChoices options={selectedRow?.adapterOptions} value={open.selectedKey}
-              disabled={selectedRow?.disabled} onChange={(value) => commands.pickModel(value, { browsing: true })} />
             {localDownloadLabel && open.outcome.action !== 'download' && (
               <Button variant="quiet" label={localDownloadLabel} hasPopup="dialog" onPress={commands.downloadLocal} data={{ 'data-optional-download': true }} />
             )}
           </Section>
+          <AdapterChoices options={selectedRow?.adapterOptions} value={open.selectedKey}
+            disabled={selectedRow?.disabled} onChange={(value) => commands.pickModel(value, { browsing: true })} />
           {routeAlternatives.length > 0 && (
-            <Stack gap="xs" data={{ 'data-route-alternatives': true }}>
-              <Text variant="small" muted>{t.alternativesHeading}</Text>
-              {routeAlternatives.map((offer) => (
-                <Button key={offer.key} variant="quiet" label={`${offer.title} · ${offer.reads}`} onPress={() => commands.takeRouteAlternative(offer.key)} data={{ 'data-route-alternative': offer.key }} />
-              ))}
-            </Stack>
+            <Section title={t.alternativesHeading} data={{ 'data-route-alternatives': true }}>
+              <List>
+                {routeAlternatives.map((offer) => (
+                  <ListItem key={offer.key} title={offer.title} status={offer.reads} onPress={() => commands.takeRouteAlternative(offer.key)} data={{ 'data-route-alternative': offer.key }} />
+                ))}
+              </List>
+            </Section>
           )}
           <Disclosure summary={t.sheet.details} onToggle={commands.setSheetDetails} data={{ 'data-model-details': true }}>
             {open.adapter && (

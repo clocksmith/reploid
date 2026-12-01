@@ -536,11 +536,11 @@ export function createConversationController(session, {
     const lockedComputers = changingModel || !!state.activeThread?.closed || (state.runningIds || []).includes(state.selectedId);
     const computerState = computer => {
       if (computer === 'desktop') return { online: 'Ready', pairing: 'Connecting…', joining: 'Connecting…', connecting: 'Connecting…', offline: 'Offline', invited: 'Tap Join' }[locked?.status] || 'Not connected';
-      if (computer === 'local') return runsHere(selected) ? 'Ready' : selected && canDownloadModelHere(selected, state, canDownload) ? 'Download needed' : 'Runs stored models';
-      if (block === 'own-devices') return 'Off · Only your devices';
+      if (computer === 'local') return runsHere(selected) ? 'Ready' : selected && canDownloadModelHere(selected, state, canDownload) ? 'Download required' : 'No local model';
+      if (block === 'own-devices') return 'Off for this thread';
       if (runsOnNetwork(selected)) return 'Ready';
       if (discovering) return 'Finding computers…';
-      return (state.models || []).some(runsOnNetwork) ? 'Not serving this model' : 'None available';
+      return (state.models || []).some(runsOnNetwork) ? 'Model unavailable' : 'None available';
     };
     const computers = [
       { choice: 'local', title: 'This device' },
@@ -550,8 +550,8 @@ export function createConversationController(session, {
     const alternative = !locked && !block ? recoverySharedModel(state, modelKey(pickerModel), side, explicitPrivacy(state)) : null;
     const outcome = describeAnswerChoice(selected || (pickerModel ? unavailableModelChoice(pickerModel) : null), side,
       { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: discovering });
-    const keep = { local: 'No model is stored on this device.',
-      shared: discovering ? 'Finding computers…' : 'No contributor shares a model right now.' };
+    const keep = { local: 'No downloaded models.',
+      shared: discovering ? 'Finding computers…' : 'No shared models.' };
     const sections = projectModelChoices(models, { value: modelKey(pickerModel), grouped: true, preferNetwork: false, variants: true, compact: true,
       location: side === 'local' ? 'local' : 'auto', describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
       discovering });

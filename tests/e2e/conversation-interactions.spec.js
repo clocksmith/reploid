@@ -170,11 +170,11 @@ test('picker separates demo, medium and large models and offers a LoRA on the In
   });
   await page.locator('[data-open-model]').click();
   const families = page.locator('[data-next-model]');
-  const demos = families.getByRole('group', { name: 'Demo and chat', exact: true });
-  await expect(demos).toContainText('Quick demos and lightweight chat.');
+  const demos = families.getByRole('group', { name: 'Small models', exact: true });
+  await expect(demos).toContainText('Demos and chat');
   await expect(demos.locator('[data-model-choice]')).toHaveCount(2);
   const medium = families.getByRole('group', { name: 'Medium models', exact: true });
-  await expect(medium).toContainText('General chat and running an agent harness.');
+  await expect(medium).toContainText('Chat and agents');
   await expect(medium.locator('[data-model-choice]')).toHaveCount(2);
   const large = families.getByRole('group', { name: 'Large models', exact: true });
   if (await large.getAttribute('open') === null) await large.locator('summary').click();

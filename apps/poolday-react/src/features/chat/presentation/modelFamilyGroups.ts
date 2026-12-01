@@ -1,10 +1,7 @@
 import type { ChoiceGroup, ChoiceOption } from '@reploid/poolday-ui';
+import { conversation as t } from '../../../l10n/conversation';
 
-const usageGroups = new Map([
-  ['demo', { label: 'Demo and chat', note: 'Quick demos and lightweight chat.' }],
-  ['medium', { label: 'Medium models', note: 'General chat and running an agent harness.' }],
-  ['large', { label: 'Large models', note: 'Coding and longer agent tasks. Choose a LoRA where available.' }],
-]);
+const usageGroups = new Map(Object.entries(t.sheet.usage));
 
 export function modelFamilyGroups(
   options: ReadonlyArray<ChoiceOption<string> & { readonly family?: string | undefined; readonly usageTier?: string | undefined }>,
