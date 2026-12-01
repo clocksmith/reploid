@@ -37,7 +37,7 @@ export function ComposerBar({
   focusSignal,
   answerOnFocus,
 }: {
-  /** The running answer's own Stop is in view, so the composer's steps aside. */
+  /** Send and Stop share one fixed composer slot. */
   readonly composer: ComposerView;
   readonly commands: ConversationCommands;
   readonly focusSignal: number;
