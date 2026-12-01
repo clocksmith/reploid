@@ -252,6 +252,16 @@ than the entire network or a room the user must manage.
    Loss of bootstrap does not terminate existing peer sessions. A new isolated
    participant still requires a reachable entrypoint; this limitation is explicit.
 
+Poolday reads optional public introduction routes from `introductionRoutes` in
+[`swarm-bootstrap.json`](../shared/config/swarm-bootstrap.json). Each entry contains
+an `id`, a WebSocket `url`, and the endpoint's pinned signing identity in
+`expectedParticipantId`. The endpoint exchanges signed contacts and sealed
+WebRTC signaling. Ordinary room-signaling URLs and ICE configuration endpoints
+speak different protocols. On startup Poolday tries the configured routes.
+If its last peer disconnects, the next health check tries them again. Private
+rooms keep their own invitation. The published default has an empty list and
+retries the configured public signaling Worker.
+
 For directory lookup, use content-derived keys binding protocol namespace, model
 identity, plan and capability kind. Partition hot provider lists into fixed
 provider-hash buckets; query buckets incrementally with a cursor instead of

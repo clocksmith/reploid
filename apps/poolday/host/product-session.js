@@ -173,6 +173,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     const autoconnect = startSwarmAutoconnect({ connect: async options => { await swarm.connect(options); void swarm.shareCachedModels(cachedModels); },
       enabled: () => swarm.autoConnectEnabled(), isConnected: () => {
         const state = swarm.getState();
+        if (swarm.needsBootstrapRecovery()) return false;
         return state.connecting || ['connected', 'connecting', 'retrying'].includes(state.consumer?.connectionState);
       }, policy: swarmPolicy, eventTarget,
       onError: error => console.warn('[Reploid Swarm] Discovery connection failed', error) });

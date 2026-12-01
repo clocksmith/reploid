@@ -4,6 +4,7 @@
   "publicJoinMarker": "reploid-public-namespace-not-a-secret-v1",
   "path": "/swarm",
   "signalingUrl": "wss://reploid-swarm.reploid.workers.dev/swarm",
+  "introductionRoutes": [],
   "rtcConfigUrl": "https://reploid-swarm.reploid.workers.dev/rtc-config",
   "rtcRefreshSkewMs": 60000,
   "autoConnect": true,

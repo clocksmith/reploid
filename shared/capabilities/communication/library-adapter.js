@@ -4,6 +4,7 @@ import { getCurrentReploidStorage } from '../../instance.js';
 import policy from '../../config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveSwarmJoin, resolveSwarmSignalingUrl } from './swarm-join-policy.js';
 import { resolveRtcConfig } from '../../pool/p2p-transport.js';
+import { createWebSocketIntroductionRoute } from '../../vendor/reploid/transport/introduction-bootstrap.js';
 import { isParticipantId } from '../../vendor/reploid/contracts/identifiers.js';
 import { getPoolRtcConfig } from '../../pool/rtc-config.js';
 
@@ -45,6 +46,10 @@ export function createLegacyNetworkOptions(deps = {}, { enabled } = {}) {
   } });
   return {
     ...deps, config, ...(enrolledRelay ? { enrolledRelay } : {}), rtcConfig: deps.rtcConfig || resolveRtcConfig(),
+    // Published deployment policy owns the public bootstrap identities. Private rooms use their own invitation.
+    ...(join.scope === 'public' && policy.introductionRoutes?.length ? { introductionBootstrap: {
+      routes: policy.introductionRoutes.map(route => createWebSocketIntroductionRoute(route))
+    } } : {}),
     // Fetch expiring credentials at negotiation, not import or discovery time.
     // Public localhost nodes use the same credential service as hosted nodes.
     // Explicit RTC configuration and private local test networks remain independent.

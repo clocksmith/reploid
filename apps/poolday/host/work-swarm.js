@@ -5,6 +5,7 @@ import { operationObserverEvidence } from '../../../shared/vendor/reploid/mesh/j
 import { createWebAccessNetwork } from '../../../shared/vendor/reploid/mesh/web-access-network.js';
 import { createPeerGenerationMesh, createAutomaticPartitions } from '../../../shared/vendor/reploid/mesh/index.js';
 import {
+  bootstrapIntroductions,
   createSwarmTransport,
   createRoomIntroductionAdmission,
   ownerPairingRoomId,
@@ -80,6 +81,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     });
     return {
       ...options,
+      introductionBootstrap: isPublic ? options.introductionBootstrap : undefined,
       config: nextConfig,
       discoveryScope: isPublic ? 'public' : 'private',
       getRoomCredentials() {
@@ -122,6 +124,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     if (failures.length) throw new AggregateError(failures, 'Contribution cleanup remains unsettled');
   };
   let partitionNetworks = null;
+  let bootstrapRecovery = null;
   let consumerTransport = null, supplierTransport = null, discovery = null, webNetwork = null;
   const capabilityPublications = new WeakMap();
   const blocked = id => (getBlockedComputers() || []).includes(id);
@@ -454,6 +457,22 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     }
     finally { connecting = false; notify(); }
   };
+  function needsBootstrapRecovery() {
+    return !closed && !paused && !connecting && activeOptions.discoveryScope === 'public'
+      && !!activeOptions.introductionBootstrap?.routes.length
+      && !!consumerTransport?.getIntroductions() && !consumerTransport.getConnectedPeers().length;
+  }
+  async function recoverBootstrap() {
+    const transport = consumerTransport;
+    const controller = new AbortController();
+    bootstrapRecovery = controller;
+    try {
+      await bootstrapIntroductions({ ...activeOptions.introductionBootstrap, introductions: transport.getIntroductions(),
+        signal: controller.signal, isConnected: id => transport.getConnectedPeers().some(peer => peer.id === id),
+        onState: state => eventBus.emit('swarm:bootstrap-state', state) });
+      return getState();
+    } finally { if (bootstrapRecovery === controller) bootstrapRecovery = null; }
+  }
   const connect = async ({ automatic = false, roomId = null } = {}) => {
     if (disconnecting) await disconnecting;
     if (closed) throw new Error('Text swarm is closed');
@@ -472,7 +491,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       paused = false; automaticAllowed = true;
       storage?.setItem(WEB_SETTINGS.publicNetwork.storageKey, 'true');
     }
-    if (!connection) connection = connectOnce().finally(() => { connection = null; });
+    if (!connection) connection = (automatic && needsBootstrapRecovery() ? recoverBootstrap() : connectOnce())
+      .finally(() => { connection = null; });
     return connection;
   };
   // Builds this connection's weight supply and reloads its saved state. A fresh profile has none: nothing is built
@@ -572,6 +592,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     if (!automatic) { paused = true; storage?.setItem(WEB_SETTINGS.publicNetwork.storageKey, 'false'); }
     if (disconnecting) return disconnecting;
     generation++;
+    bootstrapRecovery?.abort(new Error('Swarm bootstrap recovery stopped'));
     discovery?.close(); discovery = null;
     connectionFailure = null;
     const finishReadiness = retireReadiness('disconnected');
@@ -605,7 +626,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       if (closed || paused || !partitionNetworks) throw new Error('Connect before opening partition channels');
       return partitionNetworks.open({ createEndpoint, maxPeers, timeoutMs, onPeer, label, ...(ordered ? { ordered } : {}) });
     }
-  const api = Object.freeze({ getState, connect, disconnect, partitions, getWebNetwork: () => webNetwork,
+  const api = Object.freeze({ getState, connect, disconnect, needsBootstrapRecovery, partitions, getWebNetwork: () => webNetwork,
     getTrainingPeers: () => (consumerTransport?.getConnectedPeers() || []).map(peer => ({ id: peer.id, name: peer.id })),
     async verifyPeerIdentity(peerId, signal) {
       const active = consumer;
