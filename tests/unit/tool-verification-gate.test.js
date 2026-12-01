@@ -207,17 +207,46 @@ describe('required L0 static verification', () => {
     await expect(exportVfs(files)).rejects.toThrow('Missing text source');
   });
 
+  // CreateTool reaches the runner's install authority only as a tool the runner itself executes. The bridge
+  // module gives the runner the real CreateTool without resolving its imports from a data: URL.
+  function installing(VFS, files, writer) {
+    vi.stubGlobal('window', { getReploidMode: () => 'x' });
+    vi.stubGlobal('__createToolForGate', CreateTool);
+    files.set('/tools/CreateTool.js', 'export default (args, deps) => globalThis.__createToolForGate(args, deps);');
+    return ToolRunner.factory({ Utils, VFS, ToolWriter: writer,
+      SchemaRegistry: { registerToolSchema() {}, unregisterToolSchema() {} }, EventBus: { emit() {} } });
+  }
+
+  it('installs through the runner when every read returns the approved bytes', async () => {
+    const { writer, VFS, files } = setup(approving);
+    const runner = installing(VFS, files, writer);
+    await expect(runner.execute('CreateTool', { name: 'Echo', code })).resolves.toMatchObject({ activated: true });
+    await expect(runner.execute('Echo', { value: 'ok' })).resolves.toEqual({ value: 'ok' });
+  });
+
   it('refuses a final ToolRunner read changed after CreateTool checked installed bytes', async () => {
     const { writer, VFS, files } = setup(approving);
-    vi.stubGlobal('window', { getReploidMode: () => 'x' });
+    const runner = installing(VFS, files, writer);
     let installedReads = 0;
     VFS.read.mockImplementation(async path => {
       if (path === '/self/tools/Echo.js' && ++installedReads === 2) return `${code}\nglobalThis.__unapprovedImport = true;`;
       return files.get(path);
     });
-    const runner = ToolRunner.factory({ Utils, VFS, ToolWriter: writer,
-      SchemaRegistry: { registerToolSchema() {}, unregisterToolSchema() {} }, EventBus: { emit() {} } });
-    await expect(CreateTool({ name: 'Echo', code }, { ToolWriter: writer, VFS, ToolRunner: runner, Utils })).rejects.toThrow('source hash mismatch');
+    await expect(runner.execute('CreateTool', { name: 'Echo', code })).rejects.toThrow('source hash mismatch');
+    expect(installedReads).toBe(2);
+    expect(globalThis.__unapprovedImport).toBeUndefined();
+    expect(runner.has('Echo')).toBe(false);
+    expect(files.has('/self/tools/Echo.js')).toBe(false);
+  });
+
+  it('gives a caller outside the runner no install authority, whatever hash it names', async () => {
+    const { writer, VFS, files } = setup(approving);
+    const runner = installing(VFS, files, writer);
+    await expect(CreateTool({ name: 'Echo', code }, { ToolWriter: writer, VFS, ToolRunner: runner, Utils })).rejects.toThrow();
+    files.set('/self/tools/Echo.js', `${code}\nglobalThis.__unapprovedImport = true;`);
+    files.delete('/artifacts/Echo-evidence.json');
+    await expect(runner.loadPath('/self/tools/Echo.js', 'Echo', { allow: true,
+      expectedSha256: await sha256(files.get('/self/tools/Echo.js')) })).rejects.toThrow();
     expect(globalThis.__unapprovedImport).toBeUndefined();
     expect(runner.has('Echo')).toBe(false);
   });
