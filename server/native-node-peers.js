@@ -197,16 +197,15 @@ export function peersText({ model, summary, rows }) {
   if (summary.pending) lines.push(`${plural(summary.pending, 'more computer')} had not answered when the wait ended. Try a longer --wait-ms.`);
   if (rows.length) {
     const cells = rows.map(row => [row.role, row.short ?? '-', row.model ?? '-', row.serves === 'stage' ? `stage ${row.stage ?? '?'}` : row.serves ?? '-',
-      STATE_TEXT[row.state](row), String(row.freeSlots ?? (row.serves ? '?' : '-')), row.reploidVersion ?? '-', hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs),
+      STATE_TEXT[row.state](row), String(row.freeSlots ?? (row.serves ? '?' : '-')), row.sharesFiles === true ? 'Yes' : row.sharesFiles === false ? 'No' : '?',
+      row.reploidVersion ?? '-', hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs),
       (row.shortId ?? '(unproven)') + (row.sameIdentity ? ' (yours)' : '')]);
-    cells.unshift(['ROLE', 'SHORT', 'MODEL', 'SERVES', 'STATE', 'FREE', 'REPLOID', 'HARDWARE', 'LAST SEEN', 'ID']);
+    cells.unshift(['ROLE', 'SHORT', 'MODEL', 'SERVES', 'STATE', 'FREE', 'FILES', 'REPLOID', 'HARDWARE', 'LAST SEEN', 'ID']);
     const widths = cells[0].map((_, i) => Math.max(...cells.map(row => row[i].length)));
     lines.push('', ...cells.map(row => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()));
   }
   const notes = [];
-  if (rows.some(row => row.state === 'connected' && row.sharesFiles === null)) {
-    notes.push('A computer that only shares files is listed as connected only: discovery does not report who offers files.');
-  }
+  if (rows.some(row => row.sharesFiles === null)) notes.push('FILES ? means no weight inventory was observed.');
   if (rows.some(row => row.sameIdentity)) notes.push('(yours) uses the same identity file as this command.');
   if (notes.length) lines.push('', ...notes);
   return lines.join('\n');

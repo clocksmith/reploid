@@ -73,9 +73,9 @@ digits of its proven identity (`(unproven)` until the proof arrives):
 A whole model is named in the computer's advertisement. A split stage is read
 from the stage description that partition discovery requests from a bounded
 number of connected computers (`maxPeers` in the partition policy); a stage that
-has not been described yet is listed as `connected`. Discovery does not report
-which computers offer files, so today a computer that only shares files is also
-listed as `connected` and `files-only` does not appear. `--json` prints one
+has not been described yet is listed as `connected`. The `FILES` column shows
+`Yes` for an observed weight offer, `No` for an empty inventory, and `?` while
+the requester has received no inventory from that peer. `--json` prints one
 `reploid.peers/v1` object and nothing else on standard output: `capturedAt`, the
 room, the `summary` (`computers`, `visible`, `ready`, `pending` for connections
 that had not advertised yet, and per-model `models`) and the `rows` with the

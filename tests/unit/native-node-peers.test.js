@@ -167,15 +167,15 @@ describe('reploid peers: the roster', () => {
       advert('c-requester', '3', { participantId: null, identityVerified: false })]));
     const lines = text.split('\n');
     expect(lines[0]).toBe('3 computers, 1 ready to serve: small 1, ?[31mred? 0.');
-    expect(lines[2]).toMatch(/^ROLE\s+SHORT\s+MODEL\s+SERVES\s+STATE\s+FREE\s+REPLOID\s+HARDWARE\s+LAST SEEN\s+ID$/);
-    expect(lines[3]).toMatch(/^provider\s+small\s+small-model\s+whole\s+ready to serve\s+1\s+0\.2\.4\s+Example GPU 1\s+3s ago\s+11111111$/);
-    expect(lines[4]).toMatch(/^provider\s+-\s+\?\[31mred\?\s+whole\s+reports ready, not usable: model not in this catalog\s+1\s+-\s+GPU\?\]0;title\?\s+3s ago\s+22222222$/);
-    expect(lines[5]).toMatch(/^consumer\s+-\s+-\s+-\s+connected only\s+-\s+-\s+-\s+3s ago\s+\(unproven\)$/);
-    expect(text).toContain('only shares files is listed as connected only');
+    expect(lines[2]).toMatch(/^ROLE\s+SHORT\s+MODEL\s+SERVES\s+STATE\s+FREE\s+FILES\s+REPLOID\s+HARDWARE\s+LAST SEEN\s+ID$/);
+    expect(lines[3]).toMatch(/^provider\s+small\s+small-model\s+whole\s+ready to serve\s+1\s+\?\s+0\.2\.4\s+Example GPU 1\s+3s ago\s+11111111$/);
+    expect(lines[4]).toMatch(/^provider\s+-\s+\?\[31mred\?\s+whole\s+reports ready, not usable: model not in this catalog\s+1\s+\?\s+-\s+GPU\?\]0;title\?\s+3s ago\s+22222222$/);
+    expect(lines[5]).toMatch(/^consumer\s+-\s+-\s+-\s+connected only\s+-\s+\?\s+-\s+-\s+3s ago\s+\(unproven\)$/);
+    expect(text).toContain('FILES ? means no weight inventory was observed.');
     expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f]/);
     // The device name is the hardware; without one the vendor and architecture are, and the driver text is not.
     const unnamed = { vendor: 'example', architecture: 'arch-2', device: 'unknown', description: 'Example driver 2.0' };
-    expect(peersText(roster([provider('c-unnamed', '4', { hardware: unnamed })]))).toMatch(/\s1\s+-\s+example arch-2\s+3s ago/);
+    expect(peersText(roster([provider('c-unnamed', '4', { hardware: unnamed })]))).toMatch(/\s1\s+\?\s+-\s+example arch-2\s+3s ago/);
     expect(peersText(roster([]))).toBe('0 computers, 0 ready to serve.');
   });
 });
