@@ -2,12 +2,80 @@
  * @fileoverview Swarm State Synchronization
  * Last-Writer-Wins merge with Lamport timestamps for goals, reflections, and artifacts.
  * Supports artifact chunking and pull-based transfer.
+ *
+ * Entries and reflections a peer sends are checked, attributed to that peer, and bounded; the rest is ignored.
  */
 
 const MAX_ARTIFACT_SIZE = 256 * 1024; // 256KB
 const CHUNK_SIZE = 32 * 1024; // 32KB
 const MAX_CONCURRENT_TRANSFERS = 3;
 const TRANSFER_TIMEOUT = 30000; // 30s
+
+const MAX_ID = 256;
+const MAX_ENTRY_SIZE = 32 * 1024; // JSON text of one entry value or reflection
+const MAX_REMOTE_ENTRIES = 512;
+const MAX_ENTRIES_PER_PEER = 128;
+const MAX_SYNC_RESPONSE = 60 * 1024; // JSON text, below the transport's 64KB message limit
+// A remote clock may lead the highest accepted clock by this much, so one message cannot end the order.
+const MAX_CLOCK_ADVANCE = 2 ** 20;
+const MAX_TAGS = 32;
+
+// Requests and log lines per minute.
+const WINDOW_MS = 60000;
+const MAX_TRACKED = 1024;
+const LOG_LIMIT = 20;
+const SYNC_LIMIT = 10;
+const REFLECTION_LIMIT = 20;
+const REFLECTION_TOTAL_LIMIT = 60;
+
+const isRecord = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+const isText = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
+const isOptionalText = (value, max) => value === undefined || (typeof value === 'string' && value.length <= max);
+
+/** A bounded plain JSON copy, or undefined. */
+const boundedJson = (value) => {
+  try {
+    const text = JSON.stringify(value);
+    return text !== undefined && text.length <= MAX_ENTRY_SIZE ? JSON.parse(text) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Counts requests and log lines by key, in one window at a time. */
+const createLimiter = () => {
+  const counts = new Map();
+  let windowStart = 0;
+  return (key, limit) => {
+    const now = Date.now();
+    if (now - windowStart >= WINDOW_MS || now < windowStart) {
+      counts.clear();
+      windowStart = now;
+    }
+    const count = counts.get(key) || 0;
+    if (count >= limit || (count === 0 && counts.size >= MAX_TRACKED)) return false;
+    counts.set(key, count + 1);
+    return true;
+  };
+};
+
+/**
+ * Read a reflection a peer sent, attributed to that peer; null if it is malformed.
+ */
+const readReflection = (peerId, sent) => {
+  if (!isRecord(sent) || !isText(sent.content, MAX_ENTRY_SIZE)) return null;
+  if (!isOptionalText(sent.type, 64) || !isOptionalText(sent.description, MAX_ENTRY_SIZE)) return null;
+  const { tags = [], context = {} } = sent;
+  if (!Array.isArray(tags) || tags.length > MAX_TAGS || !tags.every(tag => isText(tag, 128))) return null;
+  if (!isRecord(context)) return null;
+  return boundedJson({
+    type: sent.type,
+    content: sent.content,
+    description: sent.description,
+    tags: [...tags.filter(tag => !tag.startsWith('shared_from_')), `shared_from_${peerId}`],
+    context: { ...context, sharedFrom: peerId, sharedAt: Date.now() }
+  }) ?? null;
+};
 
 const SwarmSync = {
   metadata: {
@@ -23,12 +91,26 @@ const SwarmSync = {
     const { Utils, EventBus, SwarmTransport, VFS, ReflectionStore } = deps;
     const { logger, generateId } = Utils;
 
-    // LWW State Store: id -> { value, clock, peerId, updatedAt }
+    // LWW State Store: id -> { id, value, clock, peerId, origin?, updatedAt, sharedFrom }
+    // peerId is this instance or the peer that sent the entry. origin, when that peer relayed it, is the
+    // author it named: unverified, and used only so that every instance breaks a tie the same way.
     const _syncedState = new Map();
+    let _highestClock = 0;
 
     // Artifact transfer tracking
     const _pendingTransfers = new Map(); // transferId -> { chunks, received, timeout }
     const _activeTransfers = new Set(); // peerId:artifactId
+
+    const allow = createLimiter();
+
+    /** Log something a peer caused; peers cannot cause an unbounded log. */
+    const note = (level, message) => {
+      if (allow('log', LOG_LIMIT)) logger[level](`[SwarmSync] ${message}`);
+    };
+    const refuse = (peerId, reason) => note('warn', `Ignored from ${peerId}: ${reason}`);
+
+    const isClock = (clock) => Number.isSafeInteger(clock) && clock > 0 && clock <= _highestClock + MAX_CLOCK_ADVANCE;
+    const authorOf = (entry) => entry.origin ?? entry.peerId;
 
     /**
      * LWW Merge - returns winner
@@ -42,21 +124,24 @@ const SwarmSync = {
       if (remote.clock < local.clock) {
         return { winner: 'local', value: local };
       }
-      // Same clock - lexicographic tiebreak on peerId
-      if (remote.peerId > local.peerId) {
+      // Same clock - lexicographic tiebreak on author
+      if (authorOf(remote) > authorOf(local)) {
         return { winner: 'remote', value: remote };
       }
       return { winner: 'local', value: local };
     };
 
     /**
-     * Create LWW entry with incremented clock
+     * Create LWW entry with incremented clock, newer than any entry it replaces
      */
     const createEntry = (id, value) => {
+      const tick = SwarmTransport.tick(); // Increment clock on local write
+      const clock = Math.max(isClock(tick) ? tick : _highestClock + 1, (_syncedState.get(id)?.clock ?? 0) + 1);
+      _highestClock = Math.max(_highestClock, clock);
       return {
         id,
         value,
-        clock: SwarmTransport.tick(), // Increment clock on local write
+        clock,
         peerId: SwarmTransport.getPeerId(),
         updatedAt: Date.now(),
         sharedFrom: null
@@ -84,36 +169,59 @@ const SwarmSync = {
     };
 
     /**
+     * Make room for a new entry from a peer: its own oldest entry gives way, never another's.
+     */
+    const makeRoomFor = (peerId) => {
+      let total = 0;
+      const own = [];
+      for (const [id, entry] of _syncedState) {
+        if (!entry.sharedFrom) continue;
+        total += 1;
+        if (entry.sharedFrom === peerId) own.push(id);
+      }
+      if (total < MAX_REMOTE_ENTRIES && own.length < MAX_ENTRIES_PER_PEER) return true;
+      if (!own.length) return false;
+      _syncedState.delete(own[0]);
+      return true;
+    };
+
+    /**
      * Apply remote state with LWW merge
      */
     const applyRemote = (id, remoteEntry) => {
       const local = _syncedState.get(id);
-
-      if (!local) {
-        // No local entry - accept remote
-        const entry = {
-          ...remoteEntry,
-          sharedFrom: remoteEntry.peerId
-        };
-        _syncedState.set(id, entry);
-        EventBus.emit('swarm:state-updated', { id, entry, source: 'remote' });
-        return { accepted: true, entry };
+      const isNewer = isClock(remoteEntry.clock) && (!local || merge(local, remoteEntry).winner === 'remote');
+      if (!isNewer || (!local?.sharedFrom && !makeRoomFor(remoteEntry.peerId))) {
+        return { accepted: false, entry: local };
       }
 
-      // Merge with existing
-      const { winner } = merge(local, remoteEntry);
+      const entry = {
+        ...remoteEntry,
+        id,
+        sharedFrom: remoteEntry.peerId
+      };
+      _highestClock = Math.max(_highestClock, entry.clock);
+      _syncedState.set(id, entry);
+      EventBus.emit('swarm:state-updated', { id, entry, source: 'remote' });
+      return { accepted: true, entry };
+    };
 
-      if (winner === 'remote') {
-        const entry = {
-          ...remoteEntry,
-          sharedFrom: remoteEntry.peerId
-        };
-        _syncedState.set(id, entry);
-        EventBus.emit('swarm:state-updated', { id, entry, source: 'remote' });
-        return { accepted: true, entry };
-      }
-
-      return { accepted: false, entry: local };
+    /**
+     * Read an entry a peer sent, attributed to that peer; null if it is malformed.
+     */
+    const readEntry = (peerId, id, sent, author = peerId) => {
+      if (!isText(id, MAX_ID) || !isRecord(sent)) return null;
+      const value = boundedJson(sent.value);
+      if (value === undefined || !isClock(sent.clock)) return null;
+      const isRelayed = author !== peerId && author !== SwarmTransport.getPeerId() && isText(author, MAX_ID);
+      return {
+        id,
+        value,
+        clock: sent.clock,
+        peerId,
+        ...(isRelayed ? { origin: author } : {}),
+        updatedAt: Number.isSafeInteger(sent.updatedAt) ? sent.updatedAt : Date.now()
+      };
     };
 
     /**
@@ -179,74 +287,76 @@ const SwarmSync = {
     };
 
     /**
-     * Handle sync request - send full state snapshot
+     * Handle sync request - send a state snapshot, own entries first
      */
-    const handleSyncRequest = (peerId, payload) => {
-      logger.info(`[SwarmSync] Sync request from ${peerId}`);
+    const handleSyncRequest = (peerId) => {
+      if (!allow(`sync:${peerId}`, SYNC_LIMIT)) return refuse(peerId, 'too many sync requests');
+      note('info', `Sync request from ${peerId}`);
 
-      const snapshot = {
-        state: Array.from(_syncedState.entries()),
-        timestamp: Date.now()
-      };
+      const state = [];
+      let length = 0;
+      const entries = getAll();
+      for (const entry of [...entries.filter(e => !e.sharedFrom), ...entries.filter(e => e.sharedFrom)]) {
+        // On the wire peerId is the author; the receiver attributes the entry to the peer that sent it.
+        const { id, value, clock, updatedAt } = entry;
+        const item = [id, { id, value, clock, peerId: authorOf(entry), updatedAt }];
+        const size = (JSON.stringify(item)?.length ?? 0) + 1;
+        if (length + size > MAX_SYNC_RESPONSE) continue;
+        length += size;
+        state.push(item);
+      }
 
-      SwarmTransport.sendToPeer(peerId, 'sync-response', snapshot);
+      SwarmTransport.sendToPeer(peerId, 'sync-response', { state, timestamp: Date.now() });
     };
 
     /**
      * Handle sync response - merge incoming state
      */
     const handleSyncResponse = (peerId, payload) => {
-      logger.info(`[SwarmSync] Sync response from ${peerId}: ${payload.state?.length || 0} entries`);
+      if (!Array.isArray(payload?.state)) return refuse(peerId, 'malformed sync response');
+      note('info', `Sync response from ${peerId}: ${payload.state.length} entries`);
 
-      for (const [id, entry] of (payload.state || [])) {
+      let count = 0;
+      for (const item of payload.state.slice(0, MAX_REMOTE_ENTRIES)) {
+        const [id, sent] = Array.isArray(item) ? item : [];
+        const entry = readEntry(peerId, id, sent, sent?.peerId);
+        if (!entry) {
+          refuse(peerId, 'malformed synced entry');
+          continue;
+        }
         applyRemote(id, entry);
+        count += 1;
       }
 
-      EventBus.emit('swarm:sync-complete', { peerId, count: payload.state?.length || 0 });
+      EventBus.emit('swarm:sync-complete', { peerId, count });
     };
 
     /**
      * Handle goal update
      */
     const handleGoalUpdate = (peerId, payload) => {
-      const { id, value, clock, updatedAt } = payload;
+      const entry = readEntry(peerId, payload?.id, payload);
+      if (!entry) return refuse(peerId, 'malformed goal update');
 
-      logger.debug(`[SwarmSync] Goal update from ${peerId}: ${id}`);
-
-      applyRemote(id, {
-        id,
-        value,
-        clock,
-        peerId,
-        updatedAt
-      });
+      logger.debug(`[SwarmSync] Goal update from ${peerId}: ${entry.id}`);
+      applyRemote(entry.id, entry);
     };
 
     /**
      * Handle reflection share
      */
     const handleReflectionShare = async (peerId, payload) => {
-      const { reflection } = payload;
-
-      if (!reflection || !reflection.content) {
-        logger.warn(`[SwarmSync] Invalid reflection from ${peerId}`);
-        return;
+      const reflection = readReflection(peerId, payload?.reflection);
+      if (!reflection) return refuse(peerId, 'malformed reflection');
+      if (!allow(`reflection:${peerId}`, REFLECTION_LIMIT) || !allow('reflections', REFLECTION_TOTAL_LIMIT)) {
+        return refuse(peerId, 'too many reflections');
       }
 
-      logger.info(`[SwarmSync] Reflection from ${peerId}: ${reflection.type}`);
+      note('info', `Reflection from ${peerId}`);
 
       // Add to local reflection store with provenance
       try {
-        await ReflectionStore.add({
-          ...reflection,
-          tags: [...(reflection.tags || []), `shared_from_${peerId}`],
-          context: {
-            ...reflection.context,
-            sharedFrom: peerId,
-            sharedAt: Date.now()
-          }
-        });
-
+        await ReflectionStore.add(reflection);
         EventBus.emit('swarm:reflection-received', { peerId, reflection });
       } catch (e) {
         logger.error(`[SwarmSync] Failed to store shared reflection:`, e);

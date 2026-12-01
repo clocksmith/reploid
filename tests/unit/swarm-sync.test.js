@@ -1,5 +1,6 @@
 // SwarmSync over the real EventBus, Utils and VFS. Peers share an in-memory transport with the five calls SwarmSync
 // makes; every message is cloned, and the receiver learns the sender from the connection, never from a payload.
+import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SwarmSync from '../../self/capabilities/communication/swarm-sync.js';
 import { createMemoryStore, createVfs } from '../../packages/reploid/src/artifacts/store.js';
@@ -20,7 +21,7 @@ async function swarm(...ids) {
   for (const id of ids) {
     const handlers = new Map(), events = [];
     let clock = 0;
-    const Utils = { ...UtilsModule.factory(), logger: { info() {}, warn() {}, error: vi.fn(), debug() {} } };
+    const Utils = { ...UtilsModule.factory(), logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug() {} } };
     const bus = EventBusModule.factory({ Utils });
     const EventBus = { on: bus.on, emit: (name, data) => { events.push({ name, data }); bus.emit(name, data); } };
     const SwarmTransport = {
@@ -28,19 +29,24 @@ async function swarm(...ids) {
       getPeerId: () => id,
       onMessage: (type, handler) => handlers.set(type, handler),
       sendToPeer: (to, type, payload) => deliver(id, to, type, payload),
-      broadcast: (type, payload) => ids.filter(to => to !== id).map(to => deliver(id, to, type, payload)).length
+      broadcast: (type, payload) => ids.filter(to => to !== id).map(to => deliver(id, to, type, payload)).length,
+      getStats: () => ({ transport: 'webrtc', connectionState: 'connected' }),
+      getConnectedPeers: () => ids.filter(to => to !== id).map(to => ({ id: to }))
     };
-    const VFS = createVfs({ store: createMemoryStore() });
+    const store = createMemoryStore(), reads = [];
+    const VFS = createVfs({ store: { ...store, get: key => { reads.push(key); return store.get(key); } } });
     const ReflectionStore = { add: vi.fn(async reflection => { EventBus.emit('reflection:added', reflection); }) };
     const sync = SwarmSync.factory({ Utils, EventBus, SwarmTransport, VFS, ReflectionStore });
-    peers.set(id, { id, sync, handlers, VFS, events, EventBus, ReflectionStore,
+    peers.set(id, { id, sync, handlers, VFS, reads, events, EventBus, ReflectionStore, logger: Utils.logger,
+      deps: { SwarmSync: sync, SwarmTransport, VFS },
       setClock: value => { clock = value; },
       of: name => events.filter(event => event.name === name).map(event => event.data) });
     await sync.init();
   }
   return { ...Object.fromEntries(peers), sent, deliver, of: type => sent.filter(message => message.type === type) };
 }
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+// Real time, also under fake timers: SHA-256 settles on a thread, not on a timer.
+const settle = () => delay(20);
 
 describe('last-writer-wins state', () => {
   it.each([
@@ -90,7 +96,8 @@ describe('last-writer-wins state', () => {
     b.sync.applyRemote('old', { clock: 2, peerId: 'b', value: 'kept' });
     deliver('b', 'a', 'sync-request', {});
     expect(b.sync.get('old').value).toBe('kept');
-    expect(b.sync.get('new')).toMatchObject({ value: 'from c', peerId: 'c', sharedFrom: 'c' });
+    // The relaying peer is the one this connection can vouch for; the author it names only breaks ties.
+    expect(b.sync.get('new')).toMatchObject({ value: 'from c', peerId: 'a', origin: 'c', sharedFrom: 'a' });
     expect(b.of('swarm:sync-complete')).toEqual([{ peerId: 'a', count: 2 }]);
     expect(b.sync.getAll()).toHaveLength(2);
     expect(b.sync.getStats().syncedEntries).toBe(2);
@@ -116,6 +123,136 @@ describe('reflections', () => {
     for (const reflection of [undefined, {}, { type: 'insight', content: '' }]) deliver('a', 'b', 'reflection-share', { reflection });
     await settle();
     expect(b.ReflectionStore.add).not.toHaveBeenCalled();
+  });
+});
+
+describe('entries from peers', () => {
+  const update = { id: 'goal', value: { goal: 'ship' }, clock: 1, updatedAt: 1 };
+  const refused = [
+    ['no clock', { clock: undefined }], ['a text clock', { clock: '5' }], ['NaN', { clock: NaN }], ['Infinity', { clock: Infinity }],
+    ['a fractional clock', { clock: 1.5 }], ['a negative clock', { clock: -1 }], ['an unsafe clock', { clock: 2 ** 60 }],
+    ['a clock far beyond any seen', { clock: Number.MAX_SAFE_INTEGER }],
+    ['no id', { id: undefined }], ['an empty id', { id: '' }], ['an object id', { id: {} }], ['a huge id', { id: 'x'.repeat(10_000) }],
+    ['no value', { value: undefined }], ['a huge value', { value: 'x'.repeat(LIMIT) }], ['an unserializable value', { value: 1n }]
+  ];
+
+  it.each(refused)('ignores an update with %s', async (_case, fields) => {
+    const { b, deliver } = await swarm('a', 'b');
+    deliver('a', 'b', 'goal-update', { ...update, ...fields });
+    expect(b.sync.getAll()).toEqual([]);
+    expect(b.of('swarm:state-updated')).toEqual([]);
+  });
+
+  it.each(refused)('ignores a synced entry with %s and keeps the valid ones beside it', async (_case, fields) => {
+    const { b, deliver } = await swarm('a', 'b');
+    const bad = { ...update, peerId: 'a', ...fields }, good = { ...update, id: 'kept', peerId: 'a' };
+    deliver('a', 'b', 'sync-response', { state: [[bad.id, bad], ['kept', good]] });
+    expect(b.sync.getAll().map(entry => entry.id)).toEqual(['kept']);
+  });
+
+  it('attributes a synced entry to the peer that sent it, whoever it names', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    deliver('a', 'b', 'sync-response', { state: [['goal', { ...update, peerId: 'b', sharedFrom: 'b', extra: 'x' }],
+      ['other', { ...update, peerId: { evil: 1 } }]] });
+    for (const id of ['goal', 'other']) {
+      expect(b.sync.get(id)).toEqual({ id, value: { goal: 'ship' }, clock: 1, peerId: 'a', sharedFrom: 'a', updatedAt: 1 });
+    }
+  });
+
+  it('a relayed entry loses and wins the same ties as the original', async () => {
+    const { a, b, c, deliver } = await swarm('a', 'b', 'c', 'z');
+    const fromB = { ...update, value: 'from b' };
+    // z relays b's write; c's own write has the same clock and a greater author.
+    deliver('z', 'a', 'sync-response', { state: [['goal', { ...fromB, peerId: 'b' }]] });
+    deliver('c', 'a', 'goal-update', { ...update, value: 'from c' });
+    deliver('b', 'c', 'goal-update', fromB);
+    deliver('c', 'c', 'goal-update', { ...update, value: 'from c' });
+    deliver('c', 'b', 'goal-update', { ...update, value: 'from c' });
+    expect([a, b, c].map(peer => peer.sync.get('goal').value)).toEqual(['from c', 'from c', 'from c']);
+  });
+
+  it('a local write replaces the newest remote entry, and peers accept it', async () => {
+    const { a, b } = await swarm('a', 'b');
+    a.setClock(5000);
+    a.sync.setLocal('goal', 'from a');
+    b.sync.setLocal('goal', 'from b');
+    expect(b.sync.get('goal')).toMatchObject({ value: 'from b', clock: 5002 });
+    expect(a.sync.get('goal')).toMatchObject({ value: 'from b', peerId: 'b' });
+  });
+
+  it('an unusable transport clock never reaches an entry', async () => {
+    const { a, b } = await swarm('a', 'b');
+    a.setClock(Infinity);
+    a.sync.setLocal('goal', 'from a');
+    expect(a.sync.get('goal').clock).toBe(1);
+    expect(b.sync.get('goal')).toMatchObject({ value: 'from a', clock: 1 });
+  });
+
+  it('keeps a bounded number of entries from a peer, newest last, and never drops a local one', async () => {
+    const { b, deliver } = await swarm('a', 'b', 'c');
+    b.sync.setLocal('mine', 'kept');
+    deliver('c', 'b', 'goal-update', { ...update, id: 'from c' });
+    for (let i = 0; i < 2000; i += 1) deliver('a', 'b', 'goal-update', { ...update, id: `goal-${i}`, clock: 1 });
+    const held = b.sync.getAll();
+    expect(held.filter(entry => entry.sharedFrom === 'a')).toHaveLength(128);
+    expect(b.sync.get('goal-1999')).toBeDefined();
+    expect(b.sync.get('goal-0')).toBeUndefined();
+    expect(b.sync.get('mine')).toBeDefined();
+    expect(b.sync.get('from c')).toBeDefined();
+  });
+
+  it('bounds the entries of any number of peers', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    for (let i = 0; i < 2000; i += 1) deliver(`peer-${i}`, 'b', 'goal-update', { ...update, id: `goal-${i}` });
+    expect(b.sync.getStats().syncedEntries).toBe(512);
+  });
+
+  it('answers a sync request within one message, its own entries first, and only so often', async () => {
+    const { b, deliver, of } = await swarm('a', 'b');
+    for (let i = 0; i < 20; i += 1) deliver('a', 'b', 'goal-update', { ...update, id: `big-${i}`, value: 'x'.repeat(20 * KIB) });
+    b.sync.setLocal('mine', 'kept');
+    for (let i = 0; i < 200; i += 1) deliver('a', 'b', 'sync-request', {});
+    const answers = of('sync-response');
+    expect(JSON.stringify(answers[0].payload).length).toBeLessThanOrEqual(64 * KIB);
+    expect(answers[0].payload.state.map(([id]) => id)).toEqual(['mine', 'big-0', 'big-1']);
+    expect(answers.length).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('reflections from peers', () => {
+  const reflection = { type: 'insight', content: 'Cache it', tags: ['perf'], context: { cycle: 2 } };
+
+  it.each([
+    ['content that is not text', { content: { text: 1 } }], ['oversized content', { content: 'x'.repeat(LIMIT) }],
+    ['a type that is not text', { type: {} }], ['tags that are not a list', { tags: 'perf' }], ['a tag that is not text', { tags: [1] }],
+    ['many tags', { tags: Array(1000).fill('t') }], ['a long tag', { tags: ['t'.repeat(10_000)] }],
+    ['context that is not an object', { context: 'x' }], ['a list as context', { context: [] }], ['oversized context', { context: { x: 'x'.repeat(LIMIT) } }],
+    ['a description that is not text', { description: {} }]
+  ])('ignores one with %s', async (_case, fields) => {
+    const { b, deliver } = await swarm('a', 'b');
+    deliver('a', 'b', 'reflection-share', { reflection: { ...reflection, ...fields } });
+    await settle();
+    expect(b.ReflectionStore.add).not.toHaveBeenCalled();
+  });
+
+  it('keeps only known fields and names the sending peer, whoever the reflection names', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    deliver('a', 'b', 'reflection-share', { reflection: { ...reflection, id: 'ref_1', ts: 9e15, extra: 'x',
+      tags: ['perf', 'shared_from_z'], context: { cycle: 2, sharedFrom: 'z', sharedAt: 1 } } });
+    await settle();
+    expect(b.ReflectionStore.add).toHaveBeenCalledExactlyOnceWith({ type: 'insight', content: 'Cache it', tags: ['perf', 'shared_from_a'],
+      context: { cycle: 2, sharedFrom: 'a', sharedAt: expect.any(Number) } });
+    expect(b.ReflectionStore.add.mock.calls[0][0].context.sharedAt).toBeGreaterThan(1);
+  });
+
+  it('stores a bounded number per minute from one peer and from all peers', async () => {
+    const { b, deliver } = await swarm('a', 'b');
+    for (let i = 0; i < 100; i += 1) deliver('a', 'b', 'reflection-share', { reflection });
+    await settle();
+    expect(b.ReflectionStore.add).toHaveBeenCalledTimes(20);
+    for (let i = 0; i < 100; i += 1) deliver(`peer-${i}`, 'b', 'reflection-share', { reflection });
+    await settle();
+    expect(b.ReflectionStore.add).toHaveBeenCalledTimes(60);
   });
 });
 
