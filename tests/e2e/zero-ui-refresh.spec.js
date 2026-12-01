@@ -76,35 +76,17 @@ test.describe('Zero runtime UI refresh', () => {
 
   test('keeps tool returns and denials separate through a manual UI reload', async ({ page }, testInfo) => {
     const instanceId = sanitizeInstanceId(`zero-tool-stats-${testInfo.project.name}-${Date.now()}`);
-    const createToolResponse = `REPLOID/0
+    const toolBatchResponse = [
+      'REPLOID/0', '',
+      'TOOL: ReadFile', 'path: /self/boot-spec.js', '',
+      'TOOL: ReadFile', 'path: /self/image/manifest.js', '',
+      'TOOL: MissingCounterProbe'
+    ].join('\n');
 
-TOOL: CreateTool
-name: CounterProbe
-code <<EOF
-export const tool = {
-  name: 'CounterProbe',
-  description: 'Tool counter probe',
-  activation: {
-    checks: [{ name: 'returns ok', args: {}, expected: { ok: true } }]
-  },
-  inputSchema: { type: 'object', properties: {} }
-};
-
-export default async function() {
-  return { ok: true };
-}
-EOF`;
-    const toolBatchResponse = `REPLOID/0
-
-TOOL: CounterProbe
-
-TOOL: MissingCounterProbe`;
-
-    await awakenWithMockGoal(page, '/zero', instanceId, 'Exercise tool metrics.', [
-      createToolResponse,
+    await awakenWithMockGoal(page, '/x', instanceId, 'Exercise tool metrics.', [
       toolBatchResponse,
       'DONE: tool metrics observed'
-    ], { maxIterations: 2 });
+    ], { maxIterations: 1 });
 
     await expect(page.locator('.zero-goal-text')).toHaveText('Exercise tool metrics.');
     await expect(page.locator('.zero-runtime-strip')).toBeHidden();
