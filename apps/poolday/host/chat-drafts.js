@@ -1,7 +1,7 @@
 /** Bounded local draft persistence, separate from execution and disclosure. */
 export function createChatDrafts({ storage, key, maxThreads, maxCharacters, maxFiles, maxFileBytes, maxInputBytes, persist = null, journal = null }) {
   if (persist !== null && typeof persist !== 'function') throw Error('Invalid draft persistence port.');
-  let drafts = {}, tail = Promise.resolve(), failure = null, closed = false;
+  let drafts = {}, tail = null, failure = null, closed = false;
   try { const value = JSON.parse(storage?.getItem?.(key) || '{}'); if (value && typeof value === 'object' && !Array.isArray(value)) drafts = value; } catch { /* Unreadable draft storage is never executed. */ }
   // An asynchronous store can lose the last edit when the page unloads first. The journal
   // keeps the latest requested drafts synchronously until the store confirms them, and a
@@ -19,7 +19,34 @@ export function createChatDrafts({ storage, key, maxThreads, maxCharacters, maxF
       }
     } catch { /* An unreadable journal is never executed. */ }
   }
-  let intended = drafts;
+  let intended = drafts, flushing = null, dirty = false;
+  const runWrite = () => {
+    dirty = false;
+    const next = structuredClone(intended);
+    const raw = JSON.stringify(next);
+    return Promise.resolve(persist(raw)).then(() => {
+      drafts = next;
+      if (useJournal) clearJournal(raw);
+    });
+  };
+  const drain = async () => {
+    while (dirty) {
+      if (failure) throw Error('Draft storage outcome is unknown; reopen history.');
+      await runWrite();
+    }
+  };
+  const flush = () => {
+    if (flushing) return flushing;
+    const started = tail === null ? runWrite().then(drain) : tail.then(drain);
+    flushing = started.catch(error => {
+      failure = error;
+      throw error;
+    }).finally(() => {
+      flushing = null;
+    });
+    tail = flushing.catch(() => {});
+    return flushing;
+  };
   const validate = value => {
     if (!value || typeof value.text !== 'string' || value.text.length > maxCharacters || !Array.isArray(value.files) || value.files.length > maxFiles) throw Error('Draft exceeds its allowance.');
     let total = 0;
@@ -42,27 +69,21 @@ export function createChatDrafts({ storage, key, maxThreads, maxCharacters, maxF
       if (closed) throw Error('Draft storage is closed.');
       if (failure) throw Error('Draft storage outcome is unknown; reopen history.');
       const id = threadId || 'new', captured = value === null ? null : validate(value);
+      const next = { ...intended };
+      if (captured === null) delete next[id]; else Object.defineProperty(next, id, { value: captured, enumerable: true, configurable: true, writable: true });
+      if (Object.keys(next).length > maxThreads + 1) throw Error('Draft conversation allowance reached.');
+      intended = next;
+      const raw = JSON.stringify(next);
       if (useJournal) {
-        const next = { ...intended };
-        if (captured === null) delete next[id]; else Object.defineProperty(next, id, { value: captured, enumerable: true, configurable: true, writable: true });
-        if (Object.keys(next).length <= maxThreads + 1) {
-          intended = next;
-          try { journal.setItem(journalKey, JSON.stringify(next)); } catch { /* the store write still proceeds */ }
-        }
+        try { journal.setItem(journalKey, raw); } catch { /* the store write still proceeds */ }
       }
-      const save = asyncMode => {
-        if (failure) throw Error('Draft storage outcome is unknown; reopen history.');
-        const next = { ...drafts };
-        if (captured === null) delete next[id]; else Object.defineProperty(next, id, { value: captured, enumerable: true, configurable: true, writable: true });
-        if (Object.keys(next).length > maxThreads + 1) throw Error('Draft conversation allowance reached.');
-        const raw = JSON.stringify(next);
-        if (asyncMode) return Promise.resolve(persist(raw)).then(() => { drafts = next; if (useJournal) clearJournal(raw); });
-        storage?.setItem?.(key, raw); drafts = next;
-      };
-      if (!persist) return save(false);
-      const operation = tail.then(() => save(true));
-      tail = operation.catch(error => { failure = error; });
-      return operation;
+      if (!persist) {
+        storage?.setItem?.(key, raw);
+        drafts = next;
+        return;
+      }
+      dirty = true;
+      return flush();
     },
     async close() {
       closed = true; await tail;

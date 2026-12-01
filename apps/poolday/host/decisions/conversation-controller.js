@@ -938,6 +938,7 @@ export function createConversationController(session, {
     const searchTarget = files.length ? null : searchDestination();
     send = SUBMITTING;
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
+    let draftCleared = false;
     const dispatch = async () => {
       try {
         const sharingScope = location === 'local' ? 'local' : 'mesh';
@@ -985,12 +986,20 @@ export function createConversationController(session, {
           if (origin == null) await session.saveDraft?.(null, null);
           await session.saveDraft?.(threadId, null);
           if (composerRevision === revision && selectedId === threadId) {
+            draftCleared = true;
             draftText = ''; files = [];
             if (origin == null) { drafts.delete(null); viewState.draftModel = null; }
             drafts.delete(threadId);
           }
         }
         endSubmit(); notify(); await completion;
+      } catch (cause) {
+        if (!draftCleared && !disposed && composerRevision === revision) {
+          draftText = original;
+          files = attachments;
+          drafts.set(selectedId, { text: original, files: attachments });
+        }
+        throw cause;
       } finally { endSubmit(); notify(); }
     };
     notify();

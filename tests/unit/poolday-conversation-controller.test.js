@@ -221,4 +221,21 @@ describe('conversation controller', () => {
     // The controller works from the state each notification delivers; it never rebuilds the host's state itself.
     expect(many.reads).toBe(0);
   });
+
+  it('keeps the full draft intact when Send fails during thread creation', async () => {
+    const fixture = fixtureSession();
+    fixture.peer();
+    fixture.api.createThread = async () => {
+      fixture.set({ selectedId: 'thread-failed' });
+      throw new Error('Workspace history outcome is unknown; reopen and reconcile');
+    };
+    const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+    controller.setDraft('What is 2+2?');
+    controller.send();
+    await tick(); await tick();
+    const snap = controller.getSnapshot();
+    expect(snap.composer.draft).toBe('What is 2+2?');
+    expect(snap.composer.error).toMatch(/Workspace history outcome is unknown/);
+    controller.dispose();
+  });
 });

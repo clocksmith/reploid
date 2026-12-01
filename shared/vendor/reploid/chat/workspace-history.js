@@ -58,16 +58,20 @@ export async function openCanonicalWorkspaceHistory({ store, key, meshId, partic
     state.writerEpoch = writerEpoch;
     return { state: bounded(state), result: null };
   });
-  let closed = false, failure = null;
+  let closed = false, failure = null, queue = Promise.resolve();
   const pending = new Set(), owners = new Map(), rejections = new WeakSet();
   const current = () => { assert(!closed, 'Workspace history is closed'); assert(!failure, 'Workspace history outcome is unknown; reopen and reconcile'); };
   const owned = value => { const state = check(value); assert(state.writerEpoch === writerEpoch, 'Stale workspace writer'); return state; };
   // A reducer that throws aborts its transaction before any write: a known
   // rejection (for example cancellation revoking publication). Only storage
   // failures leave an unknown outcome that fences every later operation.
+  // Serialize reads and transactions so concurrent draft saves and thread
+  // writes never overlap on the same transactional store entry.
   const run = operation => {
     current();
-    const promise = Promise.resolve().then(() => { current(); return operation(); }); pending.add(promise);
+    const promise = queue.then(() => { current(); return operation(); });
+    pending.add(promise);
+    queue = promise.catch(() => {});
     promise.then(() => pending.delete(promise), error => { pending.delete(promise); if (!rejections.has(error)) failure = error; });
     return promise;
   };

@@ -62,3 +62,28 @@ it('keeps drafts out of the journal when none is supplied', async () => {
   await drafts.save('new', { text: 'x', files: [] });
   expect(journal.values.size).toBe(0);
 });
+it('coalesces rapid keystrokes while a write is in flight and preserves full text in journal', async () => {
+  let release;
+  const writes = [], journal = memoryStorage();
+  const drafts = createChatDrafts({
+    ...options,
+    storage: { getItem: () => '{}' },
+    journal,
+    persist(raw) {
+      writes.push(raw);
+      return writes.length === 1 ? new Promise(resolve => { release = resolve; }) : Promise.resolve();
+    }
+  });
+  const text = 'What is 2+2?';
+  let last;
+  for (let i = 1; i <= text.length; i++) {
+    last = drafts.save(null, { text: text.slice(0, i), files: [] });
+  }
+  expect(JSON.parse(journal.getItem('drafts:journal')).new.text).toBe(text);
+  expect(writes.length).toBe(1);
+  release();
+  await last;
+  expect(writes.length).toBe(2);
+  expect(JSON.parse(writes[1]).new.text).toBe(text);
+  expect(drafts.get(null).text).toBe(text);
+});

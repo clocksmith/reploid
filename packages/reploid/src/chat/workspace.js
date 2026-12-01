@@ -838,8 +838,16 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       assert(Array.isArray(members) && members.every(member => typeof member === 'string' && member), 'Invalid conversation members');
       const thread = { id: id(), ...(automaticModel ? { automaticModel: true } : {}), model: modelIdentity(model), purpose, systemContext: validateSystemContext(systemContext), members: [...new Set([participantId, ...members])],
         privacy: privacy === null ? createExecutionPolicy() : requestExecutionPolicy({ privacy }), permissions: copy(permissions), grants: [], messages: [], attempts: [], closed: false, createdAt: now() };
+      const previousSelectedId = selectedId;
       threads.push(thread); selectedId = thread.id; const saved = persist([thread]);
-      return transactional ? saved.then(() => thread.id) : thread.id;
+      if (!transactional) return thread.id;
+      return saved.then(() => thread.id, error => {
+        const index = threads.indexOf(thread);
+        if (index >= 0) threads.splice(index, 1);
+        if (selectedId === thread.id) selectedId = previousSelectedId;
+        notify();
+        throw error;
+      });
     },
     /** Adds conversations from an export file. A conversation whose id is already here is skipped, never
      * overwritten or merged. Nothing is sent, selected or resumed, and no grant is restored. `dryRun`

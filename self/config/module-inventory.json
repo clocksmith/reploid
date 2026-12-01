@@ -2938,7 +2938,7 @@
     {
       "path": "self/host/chat-drafts.js",
       "owner": "self",
-      "sha256": "sha256:a1be12c5935f36cd32b02baf8259027685b0fd1b0c0466708f2d0f78b8f1df76",
+      "sha256": "sha256:8a6c63bcb869b917ef159222e8efb01663c5217be598c06eaa6dabcf2838ea98",
       "imports": []
     },
     {
@@ -3223,7 +3223,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:04eeb6af9fcac1fc4c4e2799a1adf1831c5fbfa5aac9b14d38823994c8962604",
+      "sha256": "sha256:3748eea043bc988b8cfb46da23273437053bc6bfa586aad75191df6711f4cfcf",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:624fc6087a6a85ad2147bae7fd4cf5f1d255b9778b66b8b01ca28b67c0fdcbc7",
+      "sha256": "sha256:ebe701ad4ddc062a9807f7e4c13e3de047d9bee56c52b7226d4ea792413821ee",
       "imports": []
     },
     {
@@ -18708,7 +18708,7 @@
     {
       "path": "vendor/reploid/chat/workspace-history.js",
       "owner": "vendor",
-      "sha256": "sha256:67260b55c4d847296b9fd06568d6a659682a2b781794707fccc66c1fc4e709c5",
+      "sha256": "sha256:3e8dc22de8cd2d27584254607228302e9d5f3db6f7437ab2e3a59acfb701d95c",
       "imports": [
         "./workspace-publication.js"
       ]
@@ -18725,7 +18725,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:1cc6d4b67d1edb851e7c17bcdf47ab07d57b94bed544f7b2f67a27ff7d43a138",
+      "sha256": "sha256:95661baf1153d933e0a038ec111181907902775307bf80b0fafbcadaef046f87",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
