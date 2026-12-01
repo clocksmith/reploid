@@ -27,3 +27,6 @@ export function selectableStatus(status: string | null | undefined): boolean;
 export function storedHere(model: ModelLike | null | undefined): boolean;
 export function servesPublicAnswers(model: ModelLike): boolean;
 export function sharedModelChoice(model: ModelLike): boolean;
+
+/** A short recovery hint for device binding limits; other errors are not rewritten. */
+export function localBindingLimitMessage(error: unknown, modelName?: string): string | null;
