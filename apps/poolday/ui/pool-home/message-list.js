@@ -42,6 +42,7 @@ function failureReason(attempt) {
   if (attempt.retrieval?.outcome === 'failed' || /^Could not retrieve sources:/i.test(attempt.error || '')) {
     return `${attempt.error || 'Source retrieval failed.'} No model answer was generated.`;
   }
+  if (attempt.error === 'This browser couldn’t verify this computer’s identity.') return attempt.error;
   if (attempt.error === 'Disclosure declined') return 'Not sent. You declined sharing this request.';
   if (attempt.error === 'The model reached its answer limit before producing visible text.') {
     return 'The model ran out of room before writing an answer. Try a shorter prompt or choose another model.';
