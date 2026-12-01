@@ -2980,7 +2980,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:e64fbdeb85d34e05e6a66f1dbad6f6e54988aa763dfdd873c9b5c03b572a951d",
+      "sha256": "sha256:b2e3fd31b194ce5f953237851332917785ca19a6691738a5561a41890b5db371",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3257,7 +3257,7 @@
     {
       "path": "self/host/decisions/conversation-details.js",
       "owner": "self",
-      "sha256": "sha256:2ae0ed1f75ff50b71fd41c76104a2627ecd1ff370628cb043c6e948b9e05ba81",
+      "sha256": "sha256:a64947886ade1685780f69ca1fd2ddc184e3ee4fba19524343ae914accb5975f",
       "imports": [
         "../../config/web-settings.js",
         "../../ui/pool-home/computer-labels.js",
@@ -3494,7 +3494,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:09f5186e3b95ef9b3bd8efc4d8edde72fa92a62d465d51feb26e712a7b4ae875",
+      "sha256": "sha256:559876b13477366a246ded8134fd2d5641c4fcc83101715229a683c00be53929",
       "imports": [
         "../../config/chat-execution-policy.json",
         "../../ui/pool-home/execution-activity.js",
@@ -5374,13 +5374,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:6cdf240a36477f8a48e77d693aafb8387e8f9348046bef0719afe3c202e32754",
+      "sha256": "sha256:cb5f96742afb4dfe03f6901b49097726d8d85e420d7e06f54ea31ce486b3df5e",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:cae4b5f1a6b41520b126fc6e8a11fd7796b1295a57bdcc936042380badd062af",
+      "sha256": "sha256:9d29e6d3b5993db31660a8d457272bcbe8b7980ffff8a4e4af5482873e313acd",
       "imports": []
     },
     {
@@ -18734,7 +18734,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:95661baf1153d933e0a038ec111181907902775307bf80b0fafbcadaef046f87",
+      "sha256": "sha256:c57a74b96df2b2e118b0bfb161dede73fe4aabb774155626170ea366418f5e2f",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
