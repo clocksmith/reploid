@@ -147,3 +147,6 @@ docs/diagrams/reploid-diagram/test/*-preview.png
 !/docs/status/esm2-attempt-v2-2026-09-06/**
 !/docs/status/esm2-capability-plan-2026-09-06/
 !/docs/status/esm2-capability-plan-2026-09-06/**
+
+# Local bytecode from the answer regression harness
+/tests/answer-regression/**/__pycache__/
