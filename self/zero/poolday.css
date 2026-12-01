@@ -431,6 +431,9 @@
 .pool-home .pool-dot.pool-dot-phase-preparing::before { animation: pool-dot-pulse var(--pool-duration-ambient) var(--pool-ease-standard) infinite; }
 .pool-home .pool-dot.pool-dot-phase-thinking::before { animation: pool-phase-thinking var(--pool-duration-loop) var(--pool-ease-emphasis) infinite; }
 .pool-home .pool-dot.pool-dot-phase-writing::before { animation: pool-phase-writing var(--pool-duration-loop) var(--pool-ease-standard) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pool-home .pool-dot:is(.pool-dot-pulse, .pool-dot-phase-preparing, .pool-dot-phase-thinking, .pool-dot-phase-writing)::before { animation-name: none; }
+}
 @keyframes pool-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pool-alpha-32); } }
 @keyframes pool-phase-thinking { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-32); transform: scale(0.72); } }
 @keyframes pool-phase-writing { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-48); transform: scale(1.16); } }
@@ -1516,6 +1519,7 @@
   padding-inline: var(--pool-size-16);
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   overflow-wrap: anywhere;
   scrollbar-gutter: stable both-edges;
   display: flex;
@@ -1525,10 +1529,13 @@
 .pool-home .pool-transcript-footer { flex: none; margin-block-start: auto; padding-block: var(--pool-size-8); }
 .pool-home .pool-transcript-footer .pool-row { flex-wrap: wrap; }
 .pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; text-align: start; white-space: normal; }
-.pool-home .pool-transcript-log { display: flex; flex: none; flex-direction: column; gap: var(--pool-size-32); padding-block: var(--pool-size-16); }
+/* Normal block flow avoids laying out the whole flex list when the final answer grows. */
+.pool-home .pool-transcript-log { display: flow-root; flex: none; padding-block: var(--pool-size-16); }
+.pool-home .pool-transcript-log > * + * { margin-block-start: var(--pool-size-32); }
 .pool-home .pool-transcript-log:empty { padding: 0; }
 .pool-home .pool-message { display: grid; gap: var(--pool-size-8); inline-size: 100%; min-inline-size: 0; }
 .pool-home .pool-message-user { inline-size: fit-content; max-inline-size: 85%; align-self: flex-end; }
+.pool-home .pool-transcript-log > .pool-message-user { margin-inline-start: auto; }
 .pool-home .pool-message-user .pool-message-footer { justify-content: flex-end; }
 .pool-home .pool-message-text { padding: var(--pool-size-16) var(--pool-size-24); white-space: pre-wrap; }
 .pool-home .pool-message-footer { flex-wrap: wrap; min-block-size: var(--pool-size-44); }
@@ -1567,16 +1574,23 @@
 .pool-home .pool-menu-panel > .pool-button { justify-content: flex-start; }
 
 .pool-home .pool-thread { position: relative; display: block; inline-size: 100%; min-inline-size: 0; }
-.pool-home .pool-thread > .pool-menu { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
+.pool-home .pool-thread > .pool-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  block-size: var(--pool-size-44);
+  margin-block: auto;
+}
 .pool-home .pool-thread-item {
   display: grid;
   grid-template-columns: var(--pool-size-32) minmax(0, 1fr) auto;
   align-items: center;
+  align-content: center;
   column-gap: var(--pool-size-8);
   row-gap: 0;
   inline-size: 100%;
   min-block-size: var(--pool-size-56);
-  padding-block: var(--pool-size-4) var(--pool-size-12);
+  padding-block: var(--pool-size-12);
   padding-inline: var(--pool-size-8) calc(var(--pool-size-32) + var(--pool-size-8));
   text-align: start;
 }
