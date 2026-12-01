@@ -3167,7 +3167,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:33059bf924261bd6a0810dc076bd1f4c181d504e14625cc804727a8ed61f3be3",
+      "sha256": "sha256:15ba62124e5a3263a465e619ff067a623efedcdba470965b289e7ae4024d7151",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -5348,13 +5348,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ee855e3d3086b99fe2fd63caa02da15f00c2f5acbe284c403ce55de80f1e711c",
+      "sha256": "sha256:d69b7346939ab948b8deabe31069b242e68d1f9e0e887eb0b0d456ae207dadd0",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:00197dd06fa3c18b3803a4fd27cfd491c909c65a7ceadea12f1d55ffdc933bf0",
+      "sha256": "sha256:cae4b5f1a6b41520b126fc6e8a11fd7796b1295a57bdcc936042380badd062af",
       "imports": []
     },
     {
