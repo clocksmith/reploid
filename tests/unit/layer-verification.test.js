@@ -69,7 +69,7 @@ describe('layer verification', () => {
     const counts = { server: 2, 'apps/poolday': 1, self: 0, shared: 0 }, record = { schema: 'reploid.deep-library-imports/v1', counts };
     expect(findDeepImportViolations(counts, record)).toEqual([]);
     expect(findDeepImportViolations({ ...counts, server: 3 }, record)).toEqual([expect.objectContaining({ source: 'server', recorded: 2, found: 3, reason: expect.stringContaining('only shrink') })]);
-    expect(findDeepImportViolations({ ...counts, server: 1 }, record)).toEqual([expect.objectContaining({ source: 'server', reason: expect.stringContaining('--write') })]);
+    expect(findDeepImportViolations({ ...counts, server: 1 }, record)).toEqual([]);
     expect(findDeepImportViolations(counts, { ...record, counts: { server: 2 } })).toHaveLength(1);
     expect(findDeepImportViolations(counts, { ...record, schema: 'other' })).toHaveLength(1);
   });

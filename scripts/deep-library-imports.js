@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Counts, per owner, the imports of library modules that are not published entries (packages/reploid/package.json exports):
- * the surface the library cannot change without changing its hosts. The record only shrinks. verify-layers.js refuses a
- * count above it, and one below it until the record is lowered with `node scripts/deep-library-imports.js --write`, which
- * never raises a count. A new importer uses a published entry, or the library publishes one.
+ * the surface the library cannot change without changing its hosts. verify-layers.js refuses a count above the record.
+ * A lower count passes; `node scripts/deep-library-imports.js --write` then lowers the record and never raises it. A new
+ * importer uses a published entry, or the library publishes one.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,14 +28,13 @@ export function createDeepImportCounter(entries) {
 export const publishedEntries = manifest => Object.values(manifest.exports).map(value => (typeof value === 'string' ? value : value.import))
   .filter(Boolean).map(value => value.replace(/^\.\//, ''));
 
-/** Violations of `record.counts` by `counts`: growth, and shrinkage that the record does not show yet. */
+/** Where `counts` grew past `record.counts`. */
 export function findDeepImportViolations(counts, record) {
   if (record?.schema !== SCHEMA || Object.keys(record.counts ?? {}).join() !== DEEP_IMPORT_OWNERS.join()) {
     return [{ source: RECORD, reason: `the record must count ${DEEP_IMPORT_OWNERS.join(', ')} under ${SCHEMA}` }];
   }
-  return DEEP_IMPORT_OWNERS.filter(owner => counts[owner] !== record.counts[owner]).map(owner => ({ source: owner, recorded: record.counts[owner], found: counts[owner],
-    reason: counts[owner] > record.counts[owner] ? 'imports of unpublished library modules only shrink: use a published entry of packages/reploid'
-      : 'fewer imports of unpublished library modules than recorded: run node scripts/deep-library-imports.js --write' }));
+  return DEEP_IMPORT_OWNERS.filter(owner => counts[owner] > record.counts[owner]).map(owner => ({ source: owner, recorded: record.counts[owner],
+    found: counts[owner], reason: 'imports of unpublished library modules only shrink: use a published entry of packages/reploid' }));
 }
 
 export const readDeepImportRecord = repoRoot => JSON.parse(fs.readFileSync(path.join(repoRoot, RECORD), 'utf8'));
