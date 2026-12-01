@@ -238,6 +238,8 @@
 }
 .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
   block-size: calc(3 * var(--pool-text-sm) * var(--pool-leading-snug));
+  align-content: safe center;
+  text-align: start;
   overflow-y: auto;
 }
 .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
