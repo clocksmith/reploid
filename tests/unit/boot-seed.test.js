@@ -161,7 +161,20 @@ describe('boot seed manifest', () => {
     expect(xBootFiles).toContain('self/image/export.js');
     expect(xBootFiles).toContain('config/self-source-manifest.json');
     expect(xBootFiles.some(file => file.startsWith('pool/'))).toBe(false);
-    expect(xBootFiles.some(file => file.startsWith('vendor/reploid/mesh/'))).toBe(false);
+    // Zero can ask the mesh for an answer (zero/mesh.js, request-only). The seed carries exactly the mesh
+    // modules that client imports.
+    const files = ['self/zero/mesh.js'];
+    for (const file of files) {
+      const directory = path.posix.dirname(file);
+      const source = readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+      for (const [, specifier] of source.matchAll(/(?:\bfrom|^import)\s*['"](\.[^'"]+)['"]/gm)) {
+        const target = path.posix.join(directory, specifier);
+        if (!files.includes(target)) files.push(target);
+      }
+    }
+    const meshFiles = files.filter(file => file.startsWith('shared/vendor/reploid/mesh/')).map(file => file.slice('shared/'.length));
+    expect(meshFiles).toContain('vendor/reploid/mesh/peer-generation.js');
+    expect(xBootFiles.filter(file => file.startsWith('vendor/reploid/mesh/')).sort()).toEqual(meshFiles.sort());
     expect(zeroBootFiles).not.toContain('tools/DeleteFile.js');
     expect(zeroBootFiles).not.toContain('tools/CopyFile.js');
     expect(zeroBootFiles).not.toContain('tools/git.js');
