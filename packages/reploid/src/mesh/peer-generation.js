@@ -18,6 +18,7 @@ import { hashJson } from '../artifacts/signatures.js';
 import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { wholeModelOperationPlanDigest } from './operation-envelope.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
+import { createInboundQueue } from './whole-model/queue.js';
 import { createGenerationRecovery, createMemoryGenerationJournal } from './generation-recovery.js';
 import { assertSettingsSupported, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings,
   normalizeGenerationSettingsCapability } from './generation-settings.js';
@@ -64,8 +65,6 @@ const promptCommitment = (salt, messages, settings) => {
 };
 /** Version of the signed settlement records a provider advertises it produces (settlement/charge.js). */
 const SETTLEMENT_PROTOCOL = 1;
-/** How often a provider that is not ready looks again at the requests queued beside a free slot. */
-const STALLED_QUEUE_POLL_MS = 1000;
 /**
  * Codes on the reason an admitted job is aborted with when its requester ended it: a stop frame, or its connection
  * going away (a closed tab sends no frame). What the provider signs for an unfinished answer is decided on these codes
@@ -109,7 +108,7 @@ export function createPeerGenerationMesh({ config, ports }) {
   const contextProviders = new Map();
   const identificationAttempts = new Map(), identifying = new Set();
   let observationSequence = 0;
-  const inbound = new Map(), inboundQueued = new Map(), completed = new Map();
+  const completed = new Map();
   const validatingInbound = new Map();
   // Requests a provider admitted from their details alone and whose prompt has not arrived yet.
   const admitted = new Map(), admitting = new Set();
@@ -149,8 +148,6 @@ export function createPeerGenerationMesh({ config, ports }) {
   // Requester side: the charges of recent requests, so a provider's closing record that arrives after the request
   // ended here (a stop, a timeout) is still kept with the caller's records.
   const openCharges = new Map();
-  const consumerOrder = [], consumerBuckets = new Map();
-  let stalledQueueTimer = null;
   const inboundSettlements = new Set();
   const receiptSettlements = new Set();
   const executions = new Set();
@@ -370,8 +367,8 @@ export function createPeerGenerationMesh({ config, ports }) {
     if (version) advertisement.reploidVersion = version;
     advertisement.adapterIdentities = executionState().adapterIdentities || [];
     // A slot that a queued request is owed is not offered to anyone else.
-    advertisement.availableSlots = accepting && ready() && !inboundQueued.size ? Math.max(0, policy.mesh.maxInboundJobs - inbound.size) : 0;
-    advertisement.queuedJobs = inboundQueued.size;
+    advertisement.availableSlots = accepting && ready() ? inbound.freeSlots() : 0;
+    advertisement.queuedJobs = inbound.counts().queued;
     advertisement.modelContract = policy.models.contract;
     advertisement.identityProtocol = 1;
     // This provider can decide on a request from its details before the prompt is sent. Advertised only
@@ -818,119 +815,16 @@ export function createPeerGenerationMesh({ config, ports }) {
     await updateProviderContribution(payload.receipt);
   };
 
-  const removeQueuedBucketEntry = entry => {
-    const bucket = consumerBuckets.get(entry.consumer);
-    if (!bucket) return;
-    const queue = bucket.lanes.get(entry.laneKey);
-    if (queue) {
-      const index = queue.indexOf(entry);
-      if (index >= 0) queue.splice(index, 1);
-      if (!queue.length) {
-        bucket.lanes.delete(entry.laneKey);
-        const laneIndex = bucket.laneOrder.indexOf(entry.laneKey);
-        if (laneIndex >= 0) bucket.laneOrder.splice(laneIndex, 1);
-      }
-    }
-    if (!bucket.laneOrder.length) {
-      consumerBuckets.delete(entry.consumer);
-      const consumerIndex = consumerOrder.indexOf(entry.consumer);
-      if (consumerIndex >= 0) consumerOrder.splice(consumerIndex, 1);
-    }
-  };
-
-  const cancelQueuedInbound = (key, reason, notifyPeer = true) => {
-    const entry = inboundQueued.get(key);
-    if (!entry) return false;
-    inboundQueued.delete(key);
-    clearTimeout(entry.timer);
-    removeQueuedBucketEntry(entry);
-    entry.controller.abort(reason);
-    if (notifyPeer && !closed) {
-      swarmTransport?.sendToPeer(entry.remotePeerId, 'reploid:generation-error', {
-        requestId: entry.requestId,
+  // The requests this provider runs and the ones waiting for a slot.
+  const inbound = createInboundQueue({ maxRunning: policy.mesh.maxInboundJobs, maxQueued: policy.mesh.maxPendingJobs,
+    timeoutMs: policy.mesh.generationTimeoutMs, ready, onChange: () => { advertiseSelf(); },
+    onCancelled: ({ key, requestId, remotePeerId }, reason) => {
+      if (closed) return;
+      swarmTransport?.sendToPeer(remotePeerId, 'reploid:generation-error', {
+        requestId,
         error: reason?.message || 'Queued request cancelled'
       }, replyOn(key));
-    }
-    advertiseSelf();
-    entry.resolve(false);
-    return true;
-  };
-
-  const drainInboundQueue = () => {
-    while (!closed && ready() && inbound.size < policy.mesh.maxInboundJobs && consumerOrder.length > 0) {
-      const consumer = consumerOrder.shift();
-      const bucket = consumerBuckets.get(consumer);
-      if (!bucket || !bucket.laneOrder.length) {
-        consumerBuckets.delete(consumer);
-        continue;
-      }
-      const laneKey = bucket.laneOrder.shift();
-      const queue = bucket.lanes.get(laneKey);
-      if (!queue || !queue.length) {
-        bucket.lanes.delete(laneKey);
-        if (bucket.laneOrder.length) consumerOrder.push(consumer);
-        else consumerBuckets.delete(consumer);
-        continue;
-      }
-      const entry = queue.shift();
-      if (queue.length) bucket.laneOrder.push(laneKey);
-      else bucket.lanes.delete(laneKey);
-      if (bucket.laneOrder.length) consumerOrder.push(consumer);
-      else consumerBuckets.delete(consumer);
-      inboundQueued.delete(entry.key);
-      clearTimeout(entry.timer);
-      inbound.set(entry.key, entry.controller);
-      entry.resolve(true);
-    }
-  };
-
-  /**
-   * Drains the queue, and while requests still wait beside a free slot (this host is deferring, or not ready) looks again:
-   * readiness is the host's to change, and it need not announce that it did.
-   */
-  const resumeInboundQueue = () => {
-    drainInboundQueue();
-    if (stalledQueueTimer || closed || !inboundQueued.size || inbound.size >= policy.mesh.maxInboundJobs) return;
-    stalledQueueTimer = setTimeout(() => {
-      stalledQueueTimer = null;
-      const waiting = inboundQueued.size;
-      resumeInboundQueue();
-      if (inboundQueued.size !== waiting) advertiseSelf();
-    }, STALLED_QUEUE_POLL_MS);
-    stalledQueueTimer.unref?.();
-  };
-
-  const enqueueInboundSlot = (key, requestId, remotePeerId, consumer, contextId) => new Promise(resolve => {
-    const laneKey = contextId || key;
-    const entry = {
-      key,
-      requestId,
-      remotePeerId,
-      consumer,
-      laneKey,
-      controller: new AbortController(),
-      resolve,
-      timer: setTimeout(() => {
-        cancelQueuedInbound(key, new Error('Remote job deadline exceeded'), true);
-      }, policy.mesh.generationTimeoutMs)
-    };
-    let bucket = consumerBuckets.get(consumer);
-    if (!bucket) {
-      bucket = { laneOrder: [], lanes: new Map() };
-      consumerBuckets.set(consumer, bucket);
-      consumerOrder.push(consumer);
-    }
-    let queue = bucket.lanes.get(laneKey);
-    if (!queue) {
-      queue = [];
-      bucket.lanes.set(laneKey, queue);
-      bucket.laneOrder.push(laneKey);
-    }
-    queue.push(entry);
-    inboundQueued.set(key, entry);
-    resumeInboundQueue();
-    advertiseSelf();
-  });
+    } });
 
   // Everything a provider decides about a request without reading its prompt. A request and its
   // admission both pass through here, so whatever is refused here is refused the same way before the
@@ -1013,7 +907,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       noteArrival(key, path);
       acknowledgeFrame(remotePeerId, requestId, 'admit', delivery, path);
       // A repeated question is answered from what this provider already decided, never decided twice.
-      if (admitArrivals.has(key) || admitting.has(key) || validatingInbound.has(key) || inbound.has(key) || inboundQueued.has(key) || completed.has(key)) return;
+      if (admitArrivals.has(key) || admitting.has(key) || validatingInbound.has(key) || inbound.has(key) || completed.has(key)) return;
       const entry = admitted.get(key);
       if (entry) {
         if (entry.commitment === payload.promptCommitment && entry.channel === canonicalConnection(remotePeerId)) {
@@ -1032,9 +926,9 @@ export function createPeerGenerationMesh({ config, ports }) {
     if (!request) return;
     const { requestId, key, refuse } = request;
     if (payload.messages !== undefined || payload.settings !== undefined || payload.admission !== undefined || !PROMPT_COMMITMENT.test(payload.promptCommitment || '')
-      || admitted.has(key) || admitting.has(key) || inbound.has(key) || inboundQueued.has(key) || completed.has(key)) return void refuse('Execution admission rejected');
+      || admitted.has(key) || admitting.has(key) || inbound.has(key) || completed.has(key)) return void refuse('Execution admission rejected');
     if (admitted.size + admitting.size >= policy.mesh.maxPendingJobs
-      || inbound.size >= policy.mesh.maxInboundJobs && inboundQueued.size >= policy.mesh.maxPendingJobs) return void refuse('Provider is busy');
+      || inbound.isFull()) return void refuse('Provider is busy');
     if (!payload.recoverable && await generationJournal.get({ provider: identityBundle.peerId, consumer: request.consumer, requestId })) {
       return void refuse('Previously admitted execution requires recovery');
     }
@@ -1049,7 +943,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     // A cancellation that arrived while the host was deciding withdraws the question.
     if (!admitting.delete(key) || closed) return;
     if (!allowed || !channel || channel !== canonicalConnection(remotePeerId) || !ready() || !bindingAvailable(request.binding, request.adapters)) return void refuse('The provider declined this request. The prompt was not sent.');
-    if (admitted.has(key) || inbound.has(key) || inboundQueued.has(key)) return;
+    if (admitted.has(key) || inbound.has(key)) return;
     // The requester sent signed settlement terms: this provider signs its acceptance of exactly those terms, with
     // the account it is paid into, before the prompt is sent. Terms it cannot accept are refused here.
     let settlement = null;
@@ -1060,9 +954,9 @@ export function createPeerGenerationMesh({ config, ports }) {
           planDigest: await wholeModelOperationPlanDigest({ operation: 'generate', modelId: request.binding.model, manifestDigest: request.binding.modelIdentity,
             recipient: identityBundle.peerId }) });
       } catch { return void refuse('The provider declined the settlement terms. The prompt was not sent.'); }
-      if (closed || channel !== canonicalConnection(remotePeerId) || admitted.has(key) || inbound.has(key) || inboundQueued.has(key)) return;
+      if (closed || channel !== canonicalConnection(remotePeerId) || admitted.has(key) || inbound.has(key)) return;
       await keepSettlementRecords(settlement);
-      if (closed || channel !== canonicalConnection(remotePeerId) || admitted.has(key) || inbound.has(key) || inboundQueued.has(key)) return;
+      if (closed || channel !== canonicalConnection(remotePeerId) || admitted.has(key) || inbound.has(key)) return;
     }
     const entry = { commitment: payload.promptCommitment, digest, channel, settlement,
       timer: setTimeout(() => { if (admitted.get(key) === entry) admitted.delete(key); }, policy.mesh.generationTimeoutMs) };
@@ -1109,7 +1003,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     const key = `${remotePeerId}:${requestId}`;
     const delivery = readDelivery(payload); delete payload.delivery;
     if (delivery) {
-      const repeated = validatingInbound.has(key) || inbound.has(key) || inboundQueued.has(key) || completed.has(key);
+      const repeated = validatingInbound.has(key) || inbound.has(key) || completed.has(key);
       const path = delivery.protocol === PATH_DELIVERY_PROTOCOL ? arrivalPath(context) : 0;
       if (repeated || admitted.has(key)) noteArrival(key, path);
       // Only an admitted request, or a repeat of one already received, is acknowledged.
@@ -1117,7 +1011,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       // A repeat of a request already received is dropped here: it runs and is charged once.
       if (repeated) return;
     }
-    if (validatingInbound.has(key) || inbound.has(key) || inboundQueued.has(key)) return;
+    if (validatingInbound.has(key) || inbound.has(key)) return;
     if (validatingInbound.size >= policy.mesh.maxInboundJobs + policy.mesh.maxPendingJobs) {
       swarmTransport.sendToPeer(remotePeerId, 'reploid:generation-error', { requestId, error: 'Provider is busy' }, replyOn(key));
       return;
@@ -1157,19 +1051,15 @@ export function createPeerGenerationMesh({ config, ports }) {
       sendOutput(previous.type, previous.payload);
       return;
     }
-    if (inbound.has(key) || inboundQueued.has(key)) return;
+    if (inbound.has(key)) return;
 
-    let controller;
-    if (inbound.size < policy.mesh.maxInboundJobs && inboundQueued.size === 0) {
-      controller = new AbortController();
-      inbound.set(key, controller);
-    } else if (inboundQueued.size >= policy.mesh.maxPendingJobs) {
-      swarmTransport.sendToPeer(remotePeerId, 'reploid:generation-error', { requestId, error: 'Provider is busy' }, replyOn(key));
-      return;
-    } else {
-      const acquired = await enqueueInboundSlot(key, requestId, remotePeerId, consumer, contextId);
-      if (!acquired) return;
-      controller = inbound.get(key);
+    let controller = inbound.start(key);
+    if (!controller) {
+      if (inbound.isQueueFull()) {
+        swarmTransport.sendToPeer(remotePeerId, 'reploid:generation-error', { requestId, error: 'Provider is busy' }, replyOn(key));
+        return;
+      }
+      controller = await inbound.enqueue({ key, requestId, remotePeerId, consumer, lane: contextId || key });
       if (!controller) return;
     }
 
@@ -1323,8 +1213,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     } finally {
       while (completed.size > policy.mesh.maxRetainedJobs) completed.delete(completed.keys().next().value);
       clearTimeout(deadline);
-      inbound.delete(key);
-      resumeInboundQueue();
+      inbound.release(key);
       inboundSettlements.delete(settlement);
       finishSettlement();
       advertiseSelf();
@@ -1379,7 +1268,7 @@ export function createPeerGenerationMesh({ config, ports }) {
           const reason = requesterEnded(REQUESTER_CANCELLED, 'Requester stopped this job');
           forgetAdmission(key);
           validatingInbound.get(key)?.abort(reason);
-          if (!cancelQueuedInbound(key, reason, true)) inbound.get(key)?.abort(reason);
+          if (!inbound.cancel(key, reason)) inbound.abort(key, reason);
         });
         swarmTransport.onMessage('reploid:receipt', (peer, payload) => {
           if (closed) return;
@@ -1408,8 +1297,8 @@ export function createPeerGenerationMesh({ config, ports }) {
           for (const key of [...admitted.keys(), ...admitting]) if (key.startsWith(`${peerId}:`)) forgetAdmission(key);
           const gone = () => requesterEnded(REQUESTER_DISCONNECTED, 'Requester disconnected');
           for (const [key, controller] of validatingInbound) if (key.startsWith(`${peerId}:`)) controller.abort(gone());
-          for (const key of [...inboundQueued.keys()]) if (key.startsWith(`${peerId}:`)) cancelQueuedInbound(key, gone(), false);
-          for (const [key, controller] of inbound) if (key.startsWith(`${peerId}:`)) controller.abort(gone());
+          for (const key of inbound.queuedKeys()) if (key.startsWith(`${peerId}:`)) inbound.cancel(key, gone(), { notify: false });
+          for (const key of inbound.runningKeys()) if (key.startsWith(`${peerId}:`)) inbound.abort(key, gone());
           emitSwarmState();
         };
         subscriptions.push(eventBus.on('swarm:peer-left', retirePeer, 'self-bridge'));
@@ -1805,17 +1694,17 @@ export function createPeerGenerationMesh({ config, ports }) {
     if (closing) return closing;
     // Withdraw admission immediately; cancellation is a request, not settlement.
     closed = true;
+    inbound.stop();
     closing = Promise.resolve().then(async () => {
       lifetime.abort(new Error('Mesh closed'));
-      clearTimeout(stalledQueueTimer);
       peerIdentity?.close();
       const recoveryClose = recovery?.close();
       for (const finish of providerWaiters) finish(false);
       remoteRequests.close();
-      for (const key of [...inboundQueued.keys()]) cancelQueuedInbound(key, new Error('Mesh closed'), false);
+      for (const key of inbound.queuedKeys()) inbound.cancel(key, new Error('Mesh closed'), { notify: false });
       for (const key of [...admitted.keys()]) forgetAdmission(key);
       for (const controller of validatingInbound.values()) controller.abort(new Error('Mesh closed'));
-      for (const controller of inbound.values()) controller.abort(new Error('Mesh closed'));
+      for (const key of inbound.runningKeys()) inbound.abort(key, new Error('Mesh closed'));
       for (const unsubscribe of subscriptions.splice(0)) unsubscribe?.();
       swarmTransport?.disconnect();
       // Keep every close caller waiting while an admitted executor drains, even
@@ -1829,7 +1718,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     return closing;
   };
   return Object.freeze({ connect: initialize, initialize, generate, recoverGeneration, rotateIdentity, getSwarmSnapshot,
-    getInboundWork: () => inbound.size + inboundQueued.size + validatingInbound.size + admitting.size + admitArrivals.size + admitted.size + inboundSettlements.size,
+    getInboundWork: () => inbound.counts().running + inbound.counts().queued + validatingInbound.size + admitting.size + admitArrivals.size + admitted.size + inboundSettlements.size,
     identifyComputer: (peerId, options = {}) => {
       if (closed || !peerIdentity) throw new Error('Peer identity verification is unavailable');
       return identifyComputer(peerId, { ...options,
@@ -1841,7 +1730,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (closed || !peerIdentity) throw new Error('Peer identity verification is unavailable');
       return peerIdentity.verify(peerId, signal);
     },
-    refreshAdvertisement: () => { resumeInboundQueue(); advertiseSelf(); return emitSwarmState(); },
+    refreshAdvertisement: () => { inbound.resume(); advertiseSelf(); return emitSwarmState(); },
     hasAvailableProvider(modelId, { modelIdentity = null, peerId = null, recipientIds = null, adapterIdentities = [], includeBusy = true } = {}) {
       if (closed) return false;
       return compatibleProviders(modelId, includeBusy, modelIdentity, adapterIdentities).some(peer => {
