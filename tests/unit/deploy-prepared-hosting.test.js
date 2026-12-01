@@ -14,6 +14,7 @@ describe('isolated deployment preparation', () => {
       await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
       for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js']) await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
       const config = await readFile(path.resolve('firebase.json'), 'utf8');
+      expect(Object.keys(JSON.parse(config))).toEqual(['hosting']);
       await writeFile(path.join(root, 'firebase.json'), config);
       const command = `#!/usr/bin/env node
 import fs from 'node:fs'; import path from 'node:path';

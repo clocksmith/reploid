@@ -208,7 +208,10 @@ const checkLocalFiles = () => {
   }
   const firebaseConfig = readJson(path.join(repoRoot, 'firebase.json'));
   const hosting = Array.isArray(firebaseConfig.hosting) ? firebaseConfig.hosting[0] : firebaseConfig.hosting;
-  const firebaseRoots = [...BROWSER_ROOTS, hosting.public, firebaseConfig.functions.source];
+  if (Object.keys(firebaseConfig).some(key => key !== 'hosting')) {
+    reasons.push('firebase.json must deploy only Firebase Hosting');
+  }
+  const firebaseRoots = [...BROWSER_ROOTS, hosting.public];
   const cloudBuild = ignore().add(readText(path.join(repoRoot, '.gcloudignore')));
   const bundledModelBytes = findBundledModelBytes(repoRoot).filter(file =>
     rootOf(file, firebaseRoots) || !cloudBuild.ignores(file));

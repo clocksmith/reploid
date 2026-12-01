@@ -1,11 +1,4 @@
 {
-  "functions": {
-    "source": "packages/functions"
-  },
-  "firestore": {
-    "rules": "deploy/firestore.rules",
-    "indexes": "deploy/firestore.indexes.json"
-  },
   "hosting": [
     {
       "target": "reploid",
