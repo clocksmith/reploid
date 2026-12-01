@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
+import { createChatWorkspace, canRetryLongAnswer } from '../../packages/reploid/src/chat/workspace.js';
 import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import policy from '../../packages/reploid/src/chat/policy.json';
 
@@ -17,6 +17,53 @@ const result = (request, content) => ({ threadId: request.threadId, attemptId: r
   modelIdentity: request.model.identity, adapterIdentities: (request.model.adapters || []).map(adapter => adapter.identity), content });
 
 describe('conversation workspace', () => {
+  it('starts an explicitly longer answer without changing the original request or partial answer', async () => {
+    const execute = vi.fn(async request => ({ ...result(request, request.longAnswer ? 'Finished answer' : 'Partial answer'),
+      execution: { provider: 'doppler', placement: 'local-webgpu', stopReason: request.longAnswer ? 'eos-token' : 'max-tokens' } }));
+    const { app, options } = fixture(execute);
+    const thread = app.createThread({ model });
+    const failed = await app.send(thread, 'Write a function.');
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(failed.status).toBe('failed');
+    expect(canRetryLongAnswer(failed)).toBe(true);
+    const finished = await app.retry(thread, failed.id, { longAnswer: true });
+    expect(finished.error).toBeNull();
+    expect(finished).toMatchObject({ status: 'completed', retryOf: failed.id, request: { ...failed.request, longAnswer: true } });
+    expect(execute.mock.calls[1][0]).toMatchObject({ ...failed.request, longAnswer: true });
+    expect(app.getState().threads[0].messages.map(message => message.content))
+      .toEqual(['Write a function.', 'Partial answer', 'Finished answer']);
+    await app.close();
+    const restored = createChatWorkspace(options);
+    expect(restored.getState().threads[0].attempts.map(attempt => attempt.request.longAnswer)).toEqual([undefined, true]);
+    await restored.close();
+  });
+
+  it('only offers longer replies on supported whole-model routes with evidence of output exhaustion', () => {
+    const request = { model, privacy: openPolicy, permissions: { sharingScope: 'mesh' } };
+    const failed = { status: 'failed', request, execution: { stopReason: 'max-tokens', placement: 'peer-whole-request' } };
+    expect(canRetryLongAnswer(failed)).toBe(true);
+    const noVisible = { ...failed, execution: null, error: 'The model reached its answer limit before producing visible text.' };
+    expect(canRetryLongAnswer(noVisible)).toBe(true);
+    expect(canRetryLongAnswer({ ...noVisible, error: 'GPU unavailable' })).toBe(false);
+    expect(canRetryLongAnswer({ ...failed, execution: { ...failed.execution, stopReason: 'context-limit' } })).toBe(false);
+    expect(canRetryLongAnswer({ ...failed, execution: { ...failed.execution, placement: 'peer-split' } })).toBe(false);
+    expect(canRetryLongAnswer({ ...failed, request: { ...request, model: { ...model, fleet: {} } } })).toBe(false);
+    expect(canRetryLongAnswer({ ...failed, request: { ...request, longAnswer: true } })).toBe(false);
+    expect(canRetryLongAnswer({ ...failed, request: { ...request, privacy: { ...openPolicy, recipients: { kind: 'named' } } } })).toBe(false);
+  });
+
+  it('uses the normal limit on later ordinary retries and rejects upgrades from a context-limited answer', async () => {
+    const { app } = fixture(async request => ({ ...result(request, 'Partial answer'), execution: { provider: 'doppler', placement: 'local-webgpu',
+      stopReason: request.longAnswer ? 'context-limit' : 'max-tokens' } }));
+    const thread = app.createThread({ model });
+    const first = await app.send(thread, 'Question');
+    const longer = await app.retry(thread, first.id, { longAnswer: true });
+    expect(() => app.retry(thread, longer.id, { longAnswer: true })).toThrow('cannot be retried with a longer limit');
+    const normal = await app.retry(thread, longer.id);
+    expect(normal.request).not.toHaveProperty('longAnswer');
+    await app.close();
+  });
+
   it('checkpoints a stream without saving all history on every token, and flushes terminal text', async () => {
     let writes, during;
     const holder = fixture(async (request, controls) => {

@@ -1147,7 +1147,7 @@ describe('Conversation workspace', () => {
     const answer = view.snapshot().messages.at(-1);
     expect(answer.content).toBe('Partial code');
     expect(answer.systemText).toBe('Reached the output limit. The answer may be incomplete.');
-    expect(answer.retry).not.toBeNull();
+    expect(answer.retry).toMatchObject({ longAnswer: true });
     expect(session.getState().threads[0].attempts[0].status).toBe('failed');
   });
 
