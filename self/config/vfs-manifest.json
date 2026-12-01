@@ -401,6 +401,7 @@
     "lab/profiles.js",
     "lab/runtime-ui.js",
     "lab/surface.js",
+    "mesh-lab.html",
     "personas/code-architect.md",
     "personas/config.json",
     "plugins/model-imitation/manifest.json",

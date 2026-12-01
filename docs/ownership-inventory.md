@@ -14,14 +14,14 @@ and JSON. A file reached from the product entries and the substrate entries is s
 traversal stops at the documented substrate entry points (`zero/boot.js`, `host/boot-x.js`, `kernel/boot.js`).
 Files no entry reaches are assigned by the rules in the generator, with the reason shown.
 
-Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study.html`, `repair-smoke.html`.
+Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study.html`, `repair-smoke.html`, `mesh-lab.html`.
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 361 |
+| apps/poolday | 362 |
 | self | 458 |
 | shared | 2604 |
-| total | 3423 |
+| total | 3424 |
 
 Every file lives in its owner's root.
 
@@ -587,6 +587,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `lab/runtime-ui.js` | `self/lab/runtime-ui.js` | self | Reached only from substrate entries. |
 | `lab/surface.js` | `self/lab/surface.js` | self | Reached only from substrate entries. |
 | `manifest.js` | `self/manifest.js` | self | Reached only from substrate entries. |
+| `mesh-lab.html` | `apps/poolday/mesh-lab.html` | apps/poolday | Reached only from product entries. |
 | `personas/code-architect.md` | `self/personas/code-architect.md` | self | Reached only from substrate entries. |
 | `personas/config.json` | `self/personas/config.json` | self | Reached only from substrate entries. |
 | `plugins/model-imitation/manifest.json` | `apps/poolday/plugins/model-imitation/manifest.json` | apps/poolday | Reached only from product entries. |

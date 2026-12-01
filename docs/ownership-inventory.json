@@ -10,7 +10,8 @@
     "pool-entry.html",
     "design.html",
     "document-study.html",
-    "repair-smoke.html"
+    "repair-smoke.html",
+    "mesh-lab.html"
   ],
   "selfEntryPoints": [
     "zero/boot.js",
@@ -18,7 +19,7 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 361,
+    "apps/poolday": 362,
     "self": 458,
     "shared": 2604
   },
@@ -3323,6 +3324,12 @@
       "source": "self/manifest.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "mesh-lab.html",
+      "source": "apps/poolday/mesh-lab.html",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
     },
     {
       "served": "personas/code-architect.md",

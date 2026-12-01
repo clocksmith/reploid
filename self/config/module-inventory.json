@@ -3216,7 +3216,7 @@
     {
       "path": "self/host/decisions/examples.js",
       "owner": "self",
-      "sha256": "sha256:69c2fb0629792a0d14834418811a2b669b77d13d6a87c45445ede159bdeac92e",
+      "sha256": "sha256:e916a5f87d677e71e33d990052a815d56004c58656987534665b441706f38d0f",
       "imports": [
         "../../config/surface-intents.js",
         "../../pool/document-search-policy.json",
@@ -5276,13 +5276,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:eb3bf6ff6dabf47c36623eac860447247cb0337d9ca040ba862412448bc81aee",
+      "sha256": "sha256:ccd2a3046c606c2af74a30d8878ee1b6daea94e729d17cdead08c2205aabf4c1",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:7f748d9610f96d365941b768039831e07c8664fe24431272e3be98f47d3c03f3",
+      "sha256": "sha256:fbef43c6ba0b66e0ee772fe420ba84359b5d4e76cf88c6f75005fb1006026ed8",
       "imports": []
     },
     {
