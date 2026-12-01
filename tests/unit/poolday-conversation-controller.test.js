@@ -238,4 +238,91 @@ describe('conversation controller', () => {
     expect(snap.composer.error).toMatch(/Workspace history outcome is unknown/);
     controller.dispose();
   });
+
+  describe('a Send that fails after the person switched conversations', () => {
+    // The real chat session and its draft storage; only discovery and the send outcome are supplied.
+    function open(storage) {
+      const host = createChatSession({ storage, models: [CANONICAL_CHAT_MODELS[0]] });
+      const ready = state => ({ ...state, discoveryPhase: 'observed', peerDiscoveryTimedOut: true, localDownloadIssue: null,
+        models: [{ ...state.models[0], availability: 'ready', networkAvailability: 'ready',
+          providerIds: ['fixture-peer'], reachableProviderIds: ['fixture-peer'] }] });
+      const api = { ...host, getState: () => ready(host.getState()), subscribe: listener => host.subscribe(state => listener(ready(state))),
+        connect: async () => {}, getModelDownload: async id => ({ id, sizeBytes: 123000000 }), downloadLocalModel: async () => {} };
+      return { host, api, controller: () => createConversationController(api, { href: () => 'http://localhost/' }) };
+    }
+    const draftOf = controller => controller.getSnapshot().composer.draft;
+
+    it('leaves both drafts where they were, also after a reload', async () => {
+      const storage = memoryStorage(), thread = { model: CANONICAL_CHAT_MODELS[0], sharingScope: 'mesh', executionLocation: 'network',
+        privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) };
+      const first = open(storage);
+      const a = await first.host.createThread(thread);
+      const b = await first.host.createThread(thread);
+      const controller = first.controller();
+      await first.host.select(b); await tick();
+      controller.setDraft('draft for B'); await tick();
+      controller.selectThread(a); await tick();
+      controller.setDraft('question for A'); await tick();
+      const sends = [];
+      first.api.send = (threadId, content) => {
+        let reject;
+        const completion = new Promise((resolve, refuse) => { reject = refuse; });
+        completion.admitted = completion;
+        completion.admitted.catch(() => {});
+        sends.push({ threadId, content, reject });
+        return completion;
+      };
+      controller.send(); await tick();
+      expect(sends).toMatchObject([{ threadId: a, content: 'question for A' }]);
+
+      controller.selectThread(b); await tick();
+      expect(draftOf(controller)).toBe('draft for B');
+      sends[0].reject(new Error('Computer disconnected'));
+      await tick(); await tick();
+      expect(draftOf(controller)).toBe('draft for B');
+      controller.selectThread(a); await tick();
+      expect(draftOf(controller)).toBe('question for A');
+      controller.selectThread(b); await tick();
+      expect(draftOf(controller)).toBe('draft for B');
+      controller.dispose(); await first.host.close?.();
+
+      const second = open(storage), reloaded = second.controller();
+      for (const [id, text] of [[a, 'question for A'], [b, 'draft for B']]) {
+        await second.host.select(id); await tick();
+        expect(draftOf(reloaded)).toBe(text);
+      }
+      reloaded.dispose(); await second.host.close?.();
+    });
+
+    it('leaves the other draft alone when the failed Send was starting a conversation, also after a reload', async () => {
+      const storage = memoryStorage(), thread = { model: CANONICAL_CHAT_MODELS[0], sharingScope: 'mesh', executionLocation: 'network',
+        privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) };
+      const first = open(storage), b = await first.host.createThread(thread);
+      const controller = first.controller();
+      await first.host.select(b); await tick();
+      controller.setDraft('draft for B'); await tick();
+      controller.newThread(); await tick();
+      controller.setDraft('first question'); await tick();
+      let refuse;
+      first.api.createThread = () => new Promise((resolve, reject) => { refuse = reject; });
+      controller.send(); await tick();
+      expect(refuse).toBeTypeOf('function');
+
+      controller.selectThread(b); await tick();
+      refuse(new Error('Conversation could not be saved'));
+      await tick(); await tick();
+      expect(draftOf(controller)).toBe('draft for B');
+      controller.newThread(); await tick();
+      expect(draftOf(controller)).toBe('first question');
+      controller.selectThread(b); await tick();
+      controller.dispose(); await first.host.close?.();
+
+      const second = open(storage), reloaded = second.controller();
+      for (const [id, text] of [[b, 'draft for B'], [null, 'first question']]) {
+        await second.host.select(id); await tick();
+        expect(draftOf(reloaded)).toBe(text);
+      }
+      reloaded.dispose(); await second.host.close?.();
+    });
+  });
 });

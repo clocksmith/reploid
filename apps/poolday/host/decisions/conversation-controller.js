@@ -938,6 +938,9 @@ export function createConversationController(session, {
     const searchTarget = files.length ? null : searchDestination();
     send = SUBMITTING;
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
+    // A failed Send restores its draft only where it started, or in the conversation it was creating there.
+    const earlier = new Set((state.threads || []).map(item => item.id));
+    const startedHere = () => selectedId === origin || origin == null && !earlier.has(selectedId);
     let draftCleared = false;
     const dispatch = async () => {
       try {
@@ -994,7 +997,7 @@ export function createConversationController(session, {
         }
         endSubmit(); notify(); await completion;
       } catch (cause) {
-        if (!draftCleared && !disposed && composerRevision === revision) {
+        if (!draftCleared && !disposed && composerRevision === revision && startedHere()) {
           draftText = original;
           files = attachments;
           drafts.set(selectedId, { text: original, files: attachments });
