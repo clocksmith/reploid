@@ -8,7 +8,7 @@ import { readToolOutput } from '../../server/text-requester.js';
 const properties = { path: { type: 'string' }, overwrite: { type: 'boolean' }, content: { type: 'string', maxLength: 16 },
   meta: { type: 'array', items: { type: 'integer' } } };
 const tool = { name: 'write', parameters: { type: 'object', properties, required: ['path', 'content'] } };
-const args = { path: 'a.txt', content: ' 🦊\n<partial\n ' };
+const args = { path: 'a.txt', content: ' \u{1F98A}\n<partial\n ' };
 const settings = { toolChoice: 'auto', tools: [tool] };
 const render = values => renderToolConversation([{ role: 'assistant', content: '', toolCalls: [{ name: 'write', arguments: values }] }],
   settings, format)[1].content;
@@ -22,7 +22,7 @@ const grammar = compileConstraint(toolConstraintSpec(settings, format));
 
 it('preserves raw string contents and typed arguments in native Qwen syntax', () => {
   for (const values of [args, { ...args, meta: [1, 2] }, { path: 'x', overwrite: false, content: ' "true" \n' },
-    { path: '', content: '🦊'.repeat(16) }, { path: 'x', content: 'ends\n' }]) {
+    { path: '', content: '\u{1F98A}'.repeat(16) }, { path: 'x', content: 'ends\n' }]) {
     const wire = render(values);
     expect(accept(grammar, wire)).toBe(true);
     expect(parseToolCallOutput(wire, settings, format)).toEqual({ text: '', complete: true, error: null,
@@ -30,7 +30,7 @@ it('preserves raw string contents and typed arguments in native Qwen syntax', ()
   }
   expect(render(args)).toBe(call(raw('path', args.path) + raw('content', args.content)));
   expect(() => render({ path: 'x', content: 'raw\n</parameter>\nmarkup' })).toThrow();
-  expect(accept(grammar, render({ path: '', content: '🦊'.repeat(17) }))).toBe(false);
+  expect(accept(grammar, render({ path: '', content: '\u{1F98A}'.repeat(17) }))).toBe(false);
 });
 
 it('checks required, duplicate and out-of-order arguments before execution or settlement', () => {
