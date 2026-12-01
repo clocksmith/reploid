@@ -29,7 +29,7 @@ const downloadExplanation = (mode, sharingValues, cached) => {
 };
 // The session's network switches: compute (current and earlier name) and file sharing.
 const computeOn = network => !!(network.computeEnabled ?? network.sharing);
-const filesOn = network => !!(network.files?.enabled ?? network.files?.sharing);
+const filesOn = network => !!(network.filesEnabled ?? network.files?.enabled ?? network.files?.sharing);
 /** The dialog's title: the model to download or share, or what choosing one does. */
 function titleOf(chosen, mode) {
   if (!chosen) return mode === 'local' ? 'Download model' : 'Start sharing';

@@ -3,9 +3,9 @@ import { createDownloadDialog } from '../../apps/poolday/host/decisions/download
 
 const base = { id: 'base', identity: 'base-hash', name: 'Base', source: {baseUrl: '/models/'} };
 
-function fixture(models, getModelDownload) {
-  const state = {models, network: {computeEnabled: true, files: {enabled: true}}};
-  const session = {getModelDownload, setSharing: vi.fn(), downloadLocalModel: vi.fn()};
+function fixture(models, getModelDownload, network = {computeEnabled: true, files: {enabled: true}}) {
+  const state = {models, network};
+  const session = {getModelDownload, setSharing: vi.fn(), downloadLocalModel: vi.fn(), setCachedFileContribution: vi.fn()};
   const act = vi.fn(work => work());
   const dialog = createDownloadDialog({session, getState: () => state, act, notify() {}, requestFocus() {}, sheetOpen: () => false, disposed: () => false});
   return {dialog, session, act};
@@ -69,4 +69,16 @@ it('applies a cached local choice without rereading its manifest or downloading 
   expect(onStored).toHaveBeenCalledOnce();
   expect(read).not.toHaveBeenCalled();
   expect(session.downloadLocalModel).not.toHaveBeenCalled();
+});
+
+it.each([true, false])('keeps saved model-file sharing %s when approving a chat download', async filesEnabled => {
+  const {dialog, session} = fixture([base], async id => ({id, sizeBytes: 200}), {
+    computeEnabled: true, filesEnabled, files: {enabled: !filesEnabled}
+  });
+  dialog.open(base.id);
+  await vi.waitFor(() => expect(dialog.view().ready).toBe(true));
+  expect(dialog.view().sharingValues.includes('files')).toBe(filesEnabled);
+  dialog.confirm();
+  await vi.waitFor(() => expect(session.downloadLocalModel).toHaveBeenCalledOnce());
+  expect(session.setCachedFileContribution).not.toHaveBeenCalled();
 });

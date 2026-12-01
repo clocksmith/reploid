@@ -17,7 +17,7 @@ import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-acc
 import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
-import { automaticSharingModel, modelKey } from './model-state.js';
+import { automaticSharingModel, modelKey, localBindingLimitMessage } from './model-state.js';
 import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../computer-records.js';
 
 export { creditAccounts, accountText, creditActivity } from '../../ui/pool-home/service-credit-text.js';
@@ -436,7 +436,7 @@ function deviceView(state, network) {
     computeDisabled: !!network.stopping || cleanupPending,
     retryStop: cleanupPending,
     retryStopDisabled: !!network.stopping,
-    progress: network.contribution?.error || progressText,
+    progress: localBindingLimitMessage(network.contribution?.error) || network.contribution?.error || progressText,
     introductions,
     limits: network.limits ? 'Serving limits: ' + network.limits.maxInboundJobs + (network.limits.maxInboundJobs === 1 ? ' request' : ' requests')
       + ' at a time · ' + network.limits.maxOutputTokens + ' output tokens per request' : ''
@@ -501,7 +501,7 @@ function productionView(state) {
   const hasCompute = !!state.network?.sharing || last.completed > 0 || last.outputTokens > 0;
   return {
     attention: preparing || !!last.error || last.cancellationPending,
-    error: last.error || '',
+    error: localBindingLimitMessage(last.error) || last.error || '',
     local: last.phase === 'loading' ? [] : last.local.map(model => `${model.name || model.id} · ${model.localReady || state.network?.contribution?.ready
       && model.id === state.network.contribution.modelId ? 'Prepared' : 'Downloaded'}`),
     work: !last.active || preparing ? '' : activeWork(last, state.network),
