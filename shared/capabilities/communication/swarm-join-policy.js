@@ -1,13 +1,26 @@
+const refusesSwarm = mode => ['off', 'false'].includes(mode?.trim().toLowerCase());
+
+/** An explicit off in the URL, or a saved choice to stay off the network, refuses every connection. */
+export function isSwarmRefused({ location, storage }) {
+  return refusesSwarm(new URL(location.href).searchParams.get('swarm')) || storage?.getItem('REPLOID_NETWORK_ENABLED_V2') === 'false';
+}
+
+/** Whether a page that joins only on request was asked to: by its URL, or by the saved setting. */
+export function isSwarmRequested({ location, storage }) {
+  if (isSwarmRefused({ location, storage })) return false;
+  return !!new URL(location.href).searchParams.get('swarm') || storage?.getItem('REPLOID_SWARM_ENABLED') === 'true';
+}
+
 /** Pure discovery selection. Namespace membership grants no resource permission. */
 export function resolveSwarmJoin({ location, storage, policy }) {
   const url = new URL(location.href);
   const mode = url.searchParams.get('swarm');
-  const disabled = ['off', 'false'].includes(mode) || storage?.getItem('REPLOID_NETWORK_ENABLED_V2') === 'false';
+  const disabled = isSwarmRefused({ location, storage });
   const room = url.searchParams.get('room');
   // Application room links are not invitations. Preserve explicitly scoped legacy links.
   const legacyInvitation = room && (room.startsWith('reploid-swarm-') || url.searchParams.has('swarmToken'))
     ? room : null;
-  const privateRoom = mode && !['true', 'public', 'off', 'false'].includes(mode)
+  const privateRoom = mode && !['true', 'public'].includes(mode) && !refusesSwarm(mode)
     ? mode : mode === 'public' ? null : legacyInvitation;
   if (!privateRoom) return { scope: 'public', roomId: policy.publicRoomId,
     token: policy.publicJoinMarker, autoConnect: policy.autoConnect && !disabled };

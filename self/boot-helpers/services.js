@@ -3,6 +3,8 @@
  * Resolves critical services and exposes global REPLOID object.
  */
 
+import { isSwarmRequested } from '../../shared/capabilities/communication/swarm-join-policy.js';
+
 /**
  * Create genesis snapshot for rollback.
  * @param {Object} container - DI container
@@ -37,11 +39,7 @@ export async function initializeSwarm(container, resolvedModules, logger) {
   if (!resolvedModules.includes('SwarmTransport')) return;
 
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const swarmParam = urlParams.get('swarm');
-    const swarmEnabled = swarmParam || localStorage.getItem('REPLOID_SWARM_ENABLED') === 'true';
-
-    if (!swarmEnabled) {
+    if (!isSwarmRequested({ location: window.location, storage: localStorage })) {
       logger.info('[Boot] Swarm disabled (add ?swarm=true or set REPLOID_SWARM_ENABLED=true)');
       return;
     }
