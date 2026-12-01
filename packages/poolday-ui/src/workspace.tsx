@@ -157,15 +157,16 @@ export function WorkspaceBar({ label, compactLabel, lead, children, data }: {
   );
 }
 
-/** A phone page's header: the drawer's button and any way back at the start, one action at the end. */
-export function WorkspaceHeader({ label, start, end, data }: {
+/** A phone page’s header: keep its controls out of tab order while a drawer covers it. */
+export function WorkspaceHeader({ label, start, end, covered = false, data }: {
   readonly label: string;
   readonly start: ReactNode;
   readonly end?: ReactNode;
+  readonly covered?: boolean;
   readonly data?: DataAttributes;
 }) {
   return (
-    <nav className="pool-workspace-bar pool-workspace-header" aria-label={label} {...dataProps(data)}>
+    <nav className="pool-workspace-bar pool-workspace-header" aria-label={label} inert={covered} {...dataProps(data)}>
       <div className="pool-workspace-header-start">{start}</div>
       {end}
     </nav>
@@ -253,7 +254,11 @@ export function Drawer({
   useEffect(() => {
     const document = panel.current?.ownerDocument;
     if (open && !wasOpen.current) {
-      opener.current = document?.activeElement ?? null;
+      const active = document?.activeElement;
+      // The phone header may already be inert when this runs. Its control still identifies the drawer.
+      opener.current = active && active !== document?.body && !panel.current?.contains(active) ? active
+        : id && document ? [...document.querySelectorAll('button[aria-controls]')].find(button => button.getAttribute('aria-controls') === id) ?? null
+          : null;
       heading.current?.focus({ preventScroll: true });
     } else if (!open && wasOpen.current) {
       // Closing returns focus to what opened it (its destination in the bar) when focus was inside or lost.
@@ -263,7 +268,7 @@ export function Drawer({
       if (lost && target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true });
     }
     wasOpen.current = open;
-  }, [open]);
+  }, [id, open]);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {

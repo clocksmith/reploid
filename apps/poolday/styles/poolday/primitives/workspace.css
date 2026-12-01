@@ -118,6 +118,15 @@
   .pool-home .pool-workspace-main,
   .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
   .pool-home .pool-workspace > .pool-drawer { inline-size: auto; margin: 0; }
+  .pool-home .pool-workspace:has(> [data-full-height-navigation]) { position: relative; }
+  .pool-home .pool-workspace > .pool-drawer[data-full-height-navigation] {
+    grid-area: auto;
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    padding-block: max(var(--pool-size-16), env(safe-area-inset-top)) max(var(--pool-size-16), env(safe-area-inset-bottom));
+    padding-inline: max(var(--pool-size-16), env(safe-area-inset-left)) max(var(--pool-size-16), env(safe-area-inset-right));
+  }
   .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
   .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
 }

@@ -83,6 +83,7 @@ export const conversation = {
   },
   threads: {
     newThread: 'New thread',
+    newChat: 'New chat',
     history: 'Thread history',
     active: 'Active',
     archived: 'Archived',

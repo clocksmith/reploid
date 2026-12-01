@@ -84,18 +84,16 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     await start(page, baseURL, privateRoom('phone-drawer'));
     const input = page.locator('[data-composer-input]');
     await input.fill('Keep my draft');
-    const header = page.getByRole('navigation', { name: 'Workspace destinations' });
-    const menu = header.getByRole('button', { name: 'Menu', exact: true });
+    const header = page.locator('[data-chat-rail-toolbar]');
+    const menu = header.locator('[data-workspace-menu]');
     const drawer = page.locator('[data-threads-dialog]');
-    // Two actions and no words in the header; nothing at the bottom but the composer.
-    await expect(header.getByRole('button')).toHaveCount(2);
-    await expect(header).toHaveText('');
-    for (const name of ['Menu', 'New thread']) {
-      const box = await header.getByRole('button', { name, exact: true }).boundingBox();
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      expect(box.y).toBeLessThan(60);
-      if (name === 'Menu') expect(box.x).toBeLessThan(width / 4); else expect(box.x + box.width).toBeGreaterThan(width * 0.75);
-    }
+    await expect(header.getByRole('button')).toHaveCount(1);
+    await expect(menu).toHaveAccessibleName('Menu');
+    await expect(page.locator('[data-header-new-thread]')).toHaveCount(0);
+    const menuBox = await menu.boundingBox();
+    expect(Math.min(menuBox.width, menuBox.height)).toBeGreaterThanOrEqual(44);
+    expect(menuBox.y).toBeLessThan(60);
+    expect(menuBox.x).toBeLessThan(width / 4);
     const composer = await page.locator('[data-composer-area]').boundingBox();
     expect(height - composer.y - composer.height).toBeLessThanOrEqual(16);
 
@@ -103,7 +101,13 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     await expect(drawer).toBeVisible();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(drawer.getByRole('heading')).toBeFocused();
-    await expect(drawer.locator('[data-new-thread]')).toBeVisible();
+    await expect(header).toHaveAttribute('inert', '');
+    await expect(drawer.getByRole('button', { name: 'New chat', exact: true })).toBeVisible();
+    await expect(drawer.locator('[data-thread-panel] > :first-child')).toHaveAttribute('data-new-thread', '');
+    await expect.poll(async () => {
+      const box = await drawer.boundingBox();
+      return box && [box.x, box.y, box.width, box.height].map(Math.round);
+    }).toEqual([0, 0, width, height]);
     await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveText(['Computers', 'Settings']);
     expect(await drawer.evaluate(node => {
       const nodes = ['[data-new-thread]', '[data-thread-list]', '[data-show-archived]', '.pool-drawer-footer'].map(selector => node.querySelector(selector));
@@ -157,10 +161,12 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
       await expect(input).toHaveValue('My very first message');
     }
     // New thread on an unsent first draft does not throw it away, from Chat or from another page.
-    await page.locator('[data-header-new-thread]').click();
+    await page.locator('[data-workspace-menu]').click();
+    await page.locator('[data-threads-dialog]').getByRole('button', { name: 'New chat', exact: true }).click();
     await expect(input).toHaveValue('My very first message');
     await navigateWorkspace(page, 'settings');
-    await page.locator('[data-header-new-thread]').click();
+    await page.locator('[data-workspace-menu]').click();
+    await page.locator('[data-threads-dialog]').getByRole('button', { name: 'New chat', exact: true }).click();
     await expect(input).toBeVisible();
     await expect(input).toHaveValue('My very first message');
     await page.locator('[data-workspace-menu]').click();

@@ -2,7 +2,6 @@ import { useSyncExternalStore } from 'react';
 import { BarButton, IconButton, WorkspaceBar, WorkspaceHeader } from '@reploid/poolday-ui';
 import { compactWorkspace, subscribeViewport } from '../features/shell/infrastructure/workspaceLocation';
 import type { WorkspaceView } from '../features/shell/domain/navigation';
-import { conversation } from '../l10n/conversation';
 import { strings } from '../l10n/strings';
 
 const t = strings.workspace;
@@ -36,24 +35,23 @@ export function WorkspaceNavigation({ phone, current, ...links }: Links & { read
   );
 }
 
-/** The phone's workspace header: one drawer for everything else, the way back to the conversation, and a new thread. */
-export function PhoneHeader({ current, open, onMenu, onChat, onNewThread }: {
+/** The phone's workspace header: one menu that opens navigation and a way back to the conversation. */
+export function PhoneHeader({ current, open, onMenu, onChat }: {
   readonly current: Page;
   readonly open: boolean;
   readonly onMenu: () => void;
   readonly onChat: () => void;
-  readonly onNewThread: () => void;
 }) {
   return (
     <WorkspaceHeader
       label={t.destinations}
+      covered={open}
       data={{ 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true }}
       start={<>
-        <IconButton label={t.menu} icon="menu" expanded={open} controls="workspace-threads" onPress={onMenu}
+        <IconButton label={t.menu} icon="menu" variant="secondary" expanded={open} controls="workspace-threads" onPress={onMenu}
           data={{ 'data-workspace-menu': true, 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true }} />
         {current !== 'chat' && <IconButton label={t.chat} icon="back" onPress={onChat} data={{ 'data-workspace-view': 'chat' }} />}
       </>}
-      end={<IconButton label={conversation.threads.newThread} icon="compose" onPress={onNewThread} data={{ 'data-header-new-thread': true }} />}
     />
   );
 }

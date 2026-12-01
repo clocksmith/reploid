@@ -1,4 +1,4 @@
-import { Button, EmptyState, Menu, Row, SingleChoice, Stack, ThreadItem } from '@reploid/poolday-ui';
+import { Button, EmptyState, ListItem, Menu, Row, SingleChoice, Stack, ThreadItem } from '@reploid/poolday-ui';
 import { conversation as t } from '../../../l10n/conversation';
 import { useConversation } from './conversationContext';
 
@@ -6,9 +6,10 @@ import { useConversation } from './conversationContext';
  * The Threads drawer: New thread, active or archived history, one row per conversation with its state and its
  * Rename and Archive actions. Selecting a thread never cancels work in another.
  */
-export function ThreadsPanel({ onDone, historyLast = false }: { readonly onDone: () => void; readonly historyLast?: boolean }) {
+export function ThreadsPanel({ onDone, historyLast = false, phoneNavigation = false }: { readonly onDone: () => void; readonly historyLast?: boolean; readonly phoneNavigation?: boolean }) {
   const [snapshot, port] = useConversation();
   const { threads } = snapshot;
+  const newThread = () => { port.newThread(); onDone(); };
   const history = (
     <SingleChoice<'active' | 'archived'>
       layout="segmented"
@@ -23,18 +24,9 @@ export function ThreadsPanel({ onDone, historyLast = false }: { readonly onDone:
   );
   return (
     <Stack gap="md" data={{ 'data-thread-panel': true }}>
-      <Row>
-        <Button
-          variant="quiet"
-          icon="plus"
-          label={t.threads.newThread}
-          onPress={() => {
-            port.newThread();
-            onDone();
-          }}
-          data={{ 'data-new-thread': true }}
-        />
-      </Row>
+      {phoneNavigation
+        ? <ListItem icon="compose" title={t.threads.newChat} onPress={newThread} data={{ 'data-new-thread': true }} />
+        : <Row><Button variant="quiet" icon="plus" label={t.threads.newThread} onPress={newThread} data={{ 'data-new-thread': true }} /></Row>}
       {!historyLast && history}
       {threads.items.length === 0 && (
         <EmptyState title={threads.empty} data={{ 'data-thread-empty': true }} />

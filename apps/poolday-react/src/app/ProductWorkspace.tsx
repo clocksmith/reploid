@@ -167,10 +167,6 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
           open={threads}
           onMenu={() => press('threads')}
           onChat={() => leaveDrawer('chat')}
-          onNewThread={() => {
-            port.newThread();
-            leaveDrawer('chat');
-          }}
         />
       ) : (
         <WorkspaceNavigation phone={false} current={page} hrefOf={hrefOf} press={press} />
@@ -185,10 +181,10 @@ function WorkspaceBody({ product, services, computers, details, settings }: Work
             onClose={() => go(close(location, 'threads'))}
             closeLabel={strings.common.close}
             closeData={{ 'data-close-threads': true }}
-            data={{ 'data-threads-dialog': true }}
+            data={{ 'data-threads-dialog': true, 'data-full-height-navigation': isPhone || undefined }}
             footer={isPhone ? <DrawerDestinations current={page} hrefOf={hrefOf} press={leaveDrawer} /> : undefined}
           >
-            <ThreadsPanel historyLast={isPhone} onDone={() => (isPhone ? leaveDrawer('chat') : isWide() ? undefined : go(close(location, 'threads')))} />
+            <ThreadsPanel phoneNavigation={isPhone} historyLast={isPhone} onDone={() => (isPhone ? leaveDrawer('chat') : isWide() ? undefined : go(close(location, 'threads')))} />
           </Drawer>
         ) : undefined
       }
