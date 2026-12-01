@@ -69,6 +69,19 @@ export function composeSendMessages(thread, message, searched = false) {
 const publishedDisclosures = new Set(['partition-activations-and-tokens', 'ordered-partition-activations-and-tokens']);
 const DISCLOSURE_MISMATCH = 'Peer disclosure does not match the selected model and verified recipients';
 
+export function canRetryLongAnswer(attempt) {
+  const { status, request, execution, error } = attempt ?? {};
+  if (status !== 'failed' || !request?.model || request.longAnswer === true || request.model.partition
+    || request.model.fleet || execution?.privateDelegation || request.privacy?.computation !== 'plaintext') return false;
+  const marker = error === 'The model reached its answer limit before producing visible text.';
+  if (!['max-tokens', 'length'].includes(execution?.stopReason) && !(marker && !execution?.stopReason)) return false;
+  const local = request.privacy.placement === 'local-only' || request.permissions?.executionLocation === 'local'
+    || request.permissions?.sharingScope === 'local';
+  const open = request.permissions?.sharingScope === 'mesh' && request.privacy.recipients?.kind === 'open';
+  if (!execution?.placement) return marker && (local || open);
+  return execution.placement === 'local-webgpu' || (execution.placement === 'peer-whole-request' && open);
+}
+
 // participantId owns history. requesterIdentity is the host-authenticated peer identity that execution
 // binds into ordered requester disclosure; null until authenticated. Hosts whose participant is that peer keep the default.
 // remotePermissions, when supplied, returns the host's stored remote contributor permissions
@@ -454,6 +467,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       // text is a call for the host and never becomes answer text. `later` marks a turn after the first.
       const dispatch = async (input, { execution = attempt.id, tool = false, later = false } = {}) => {
         const matches = envelope => envelope?.threadId === thread.id && envelope?.attemptId === execution;
+        // A longer reply only changes answer generation, not the model turn that selects a search tool.
+        if (tool && input.longAnswer === true) {
+          input = { ...input };
+          delete input.longAnswer;
+        }
         disclosing = input;
         if (transactional) await store.assertCurrentWriter();
         if (!tool) publication = published ? await store.publication(thread.id) : undefined;
@@ -920,7 +938,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
      * When a failed or interrupted search attempt already completed retrieval and emitted a visible partial answer
      * from a verified recipient, retrying with the same query and route starts a new synthesis on the original
      * digest-checked source record pinned to that verified recipient unless `freshSearch` is true. */
-    retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false } = {}) {
+    retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false, longAnswer = false } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1);
       assert(!thread.closed && attempt?.id === attemptId && ['cancelled', 'failed', 'interrupted'].includes(attempt.status), 'Only the latest interrupted or unsuccessful response can be retried');
       const previousRouteName = attempt.request.retrieval?.route ?? 'default';
@@ -928,6 +946,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const routeChanged = !!attempt.request.retrieval && nextRouteName !== previousRouteName;
       if (retrievalRoute !== null) assert(!!attempt.request.retrieval, 'Only a search-backed response can change search routes');
       const request = copy(attempt.request);
+      if (longAnswer === true) {
+        assert(canRetryLongAnswer(attempt), 'This answer cannot be retried with a longer limit');
+        assert(!freshSearch && !routeChanged, 'A longer retry cannot change the search request');
+        request.longAnswer = true;
+      } else delete request.longAnswer;
       validateExecutionPolicy(request.privacy); // Old attempts are readable, never executable.
       if (routeChanged) {
         if (nextRouteName === 'default') delete request.retrieval.route;
@@ -940,7 +963,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       if (retrievalQuery !== null) {
         assert(route, 'Only a search-backed response can change search queries');
         const normalized = route.retriever.request({ query: retrievalQuery, limits: request.retrieval.limits }, retrievalQuery);
-        queryChanged = normalized.query !== attempt.retrieval?.query;
+        queryChanged = normalized.query !== (attempt.retrieval?.query ?? request.retrieval?.query);
+        assert(longAnswer !== true || !queryChanged, 'A longer retry cannot change the search request');
         if (queryChanged || !searchPermission) assert(route && searchPermission, 'Changing a retry query requires fresh search permission');
         request.retrieval = { ...request.retrieval, ...normalized };
       }

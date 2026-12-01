@@ -1,5 +1,5 @@
 export { openCanonicalWorkspaceHistory } from './workspace-history.js';
-export { createChatWorkspace } from './workspace.js';
+export { createChatWorkspace, canRetryLongAnswer } from './workspace.js';
 export { createChatScheduler } from './scheduler.js';
 export { createConversationPublication } from './workspace-publication.js';
 export { REMOTE_PERMISSION_SCHEMA, PERMISSION_KINDS, REMOTE_DISCLOSURES, remoteDisclosureKind, remotePermissionNeed, remotePermissionCovers,
