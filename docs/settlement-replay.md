@@ -6,9 +6,8 @@ each stage earns from the participants' own signed records, without reading the
 operator's journal or balance.
 
 This page is meant to be enough to write a second verifier. The reference
-implementation is `server/fleet/settlement-replay.js`; the signers are
-`server/fleet/settlement-terms.js` and
-`packages/reploid/src/mesh/partitions/partition-attempt-evidence.js`.
+implementation is `server/fleet/settlement-replay.js`; the signers are in
+`packages/reploid/src/settlement/` (`terms.js` and `records.js`).
 
 ## Rules at a glance
 
@@ -1172,7 +1171,7 @@ test key in one process.
 An ordinary request that one computer answers with the whole model signs the
 same records with one stage (`shares` has one entry, `partitionIndex` 0), so
 every step above applies unchanged. Source:
-[`packages/reploid/src/mesh/operation-envelope.js`](../packages/reploid/src/mesh/operation-envelope.js).
+[`packages/reploid/src/settlement/charge.js`](../packages/reploid/src/settlement/charge.js).
 
 - `attemptId` is the request ID. `routeHash` is the digest of
   `{ schema: "reploid.mesh-operation-attempt/v1", requesterId, requestId, planDigest }`,

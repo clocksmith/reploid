@@ -15,6 +15,16 @@ const forbidden = {
   'self/ui': ['server'], server: ['self/core', 'self/ui'],
   'self/providers': ['self/ui', 'server']
 };
+const SETTLEMENT = 'packages/reploid/src/settlement/';
+// Paths that keep exporting settlement names for existing importers; everything else uses the package's entry.
+const SETTLEMENT_COMPATIBILITY = ['mesh/settlement-terms.js', 'mesh/partitions/partition-attempt-evidence.js', 'mesh/operation-envelope.js']
+  .map(name => 'packages/reploid/src/' + name);
+const SETTLEMENT_DEPENDENCIES = [SETTLEMENT, 'packages/reploid/src/artifacts/', 'packages/reploid/src/contracts/',
+  // K is published in the receiver policy the stages enforce; data only.
+  'packages/reploid/src/mesh/partitions/partition-receiver-policy.json'];
+/** The checkers an outsider runs. They recompute settlement from the documents, never through the code that signs it. */
+export const INDEPENDENT_VERIFIERS = Object.freeze(['independent/replay.js', 'verify-records.js', 'outsider-package-verify.mjs',
+  'outsider-records-inputs.mjs', 'outsider-records-verify.mjs', 'outsider-result-compare.mjs'].map(name => 'scripts/settlement/' + name));
 const posix = value => value.split(path.sep).join('/');
 export function classifyLayer(value) {
   const normalized = posix(value).replace(/^\.\//, '');
@@ -80,6 +90,13 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
     if (relative.startsWith('packages/reploid/src/chat/') && target.startsWith('packages/reploid/src/mesh/')) {
       reason = 'chat consumes shared wire contracts, not mesh execution implementations';
     }
+    if (relative.startsWith(SETTLEMENT) && resolved && !SETTLEMENT_DEPENDENCIES.some(allowed => target.startsWith(allowed))) {
+      reason = 'settlement depends only on artifacts and contracts';
+    }
+    if (sourceLayer === 'packages/reploid/src' && !relative.startsWith(SETTLEMENT) && target.startsWith(SETTLEMENT)
+      && target !== SETTLEMENT + 'index.js' && !SETTLEMENT_COMPATIBILITY.includes(relative)) {
+      reason = 'settlement is imported through its entry, settlement/index.js';
+    }
     const partitionRoot = 'packages/reploid/src/mesh/partitions/';
     const partitionDependencies = {
       'partition-discovery.js': [partitionRoot + 'partition-contract.js', 'packages/reploid/src/transport/partition-data-channel.js'],
@@ -100,6 +117,13 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
       && target !== 'self/vendor/reploid/chat/index.js') reason = 'chat hosts must use the public chat entry';
     return reason ? [{ source: relative, sourceLayer, specifier, target, targetLayer, reason }] : [];
   });
+}
+/** An independent verifier imports Node built-ins and other independent verifiers, and nothing else. */
+export function findIndependentVerifierViolations(relative, source) {
+  if (!INDEPENDENT_VERIFIERS.includes(relative)) return [];
+  return extractModuleSpecifiers(source).filter(specifier => !specifier.startsWith('node:')
+    && !INDEPENDENT_VERIFIERS.includes(path.posix.join(path.posix.dirname(relative), specifier)))
+    .map(specifier => ({ source: relative, specifier, reason: 'an independent settlement verifier imports only Node and other independent verifiers' }));
 }
 function filesUnder(directory) {
   if (!fs.existsSync(directory)) return [];
@@ -209,6 +233,10 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
         violations.push({ source: relative, reason: 'undeclared dynamic loader', expression: edge.expression });
       }
     }
+  }
+  for (const verifier of INDEPENDENT_VERIFIERS) {
+    const file = path.join(repoRoot, verifier);
+    if (fs.existsSync(file)) violations.push(...findIndependentVerifierViolations(verifier, fs.readFileSync(file, 'utf8')));
   }
   for (const cycle of findCycles(graph)) {
     if (!exceptions.cycles.some(entry => entry.owner && entry.contract && JSON.stringify(entry.path) === JSON.stringify(cycle))) {

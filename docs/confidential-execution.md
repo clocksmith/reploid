@@ -726,7 +726,7 @@ Source: [`chat/execution-policy.js`](../packages/reploid/src/chat/execution-poli
 [`contracts/partition-disclosure.js`](../packages/reploid/src/contracts/partition-disclosure.js),
 [`mesh/partitions/partition-route-execution.js`](../packages/reploid/src/mesh/partitions/partition-route-execution.js)
 and [`partition-ordered-peer.js`](../packages/reploid/src/mesh/partitions/partition-ordered-peer.js),
-[`partition-attempt-evidence.js`](../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js),
+[`settlement/records.js`](../packages/reploid/src/settlement/records.js),
 [`inference/contract.js`](../packages/reploid/src/inference/contract.js).
 
 ### Why this placement rule

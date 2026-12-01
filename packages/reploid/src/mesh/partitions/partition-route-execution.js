@@ -3,7 +3,7 @@ import { canonicalPartitionJson, partitionActivationContract,
   matchingPartitionActivation, validatePartitionRoute, canonicalRouteAttemptBinding,
   sameRouteAttemptIdentity, assertCapacity, partitionFailure } from './partition-contract.js';
 import failureMessages from '../../transport/partition-errors.json' with { type: 'json' };
-import { MAX_UNACKNOWLEDGED_OUTPUTS, acknowledgmentOverdue } from './partition-attempt-evidence.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS, acknowledgmentOverdue } from '../../settlement/index.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 // A stage port reports CONNECTION_LOST only after its authenticated channel has

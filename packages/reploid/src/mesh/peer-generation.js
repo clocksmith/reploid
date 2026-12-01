@@ -15,8 +15,8 @@ import { rankProviderPeers, applyReceiptToContribution } from './contribution.js
 import { createReceiptDraft, countersignReceipt, signReceiptDraft, verifyReceipt } from '../artifacts/receipt.js';
 import { measureWholeModelReceipt, matchesWholeModelReceipt } from '../artifacts/whole-model-receipt.js';
 import { hashJson } from '../artifacts/signatures.js';
-import { createAttemptEvidenceSigner } from './partitions/partition-attempt-evidence.js';
-import { acceptMeshOperationCharge, wholeModelOperationPlanDigest } from './operation-envelope.js';
+import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
+import { wholeModelOperationPlanDigest } from './operation-envelope.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
 import { createGenerationRecovery, createMemoryGenerationJournal } from './generation-recovery.js';
 import { assertSettingsSupported, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings,
@@ -62,7 +62,7 @@ const promptCommitment = (salt, messages, settings) => {
   if (!ADMISSION_SALT.test(salt || '')) throw Error('Admission salt is invalid');
   return hashJson({ schema: 'reploid.prompt-commitment/v1', salt, messages, settings: settings ?? null });
 };
-/** Version of the signed settlement records a provider advertises it produces (operation-envelope.js). */
+/** Version of the signed settlement records a provider advertises it produces (settlement/charge.js). */
 const SETTLEMENT_PROTOCOL = 1;
 /** How often a provider that is not ready looks again at the requests queued beside a free slot. */
 const STALLED_QUEUE_POLL_MS = 1000;
@@ -378,7 +378,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     // by a host that answers `mesh.admit`, so other advertisements are unchanged.
     if (admitsBeforeDisclosure) advertisement.admissionProtocol = 2;
     // This provider signs the settlement records of a charged request: an acceptance of the requester's signed terms
-    // before the prompt is sent, and a closing receipt (operation-envelope.js). Advertised only by a host that can
+    // before the prompt is sent, and a closing receipt (settlement/charge.js). Advertised only by a host that can
     // name the account it is paid into, so other advertisements are unchanged.
     if (signsSettlement) advertisement.settlementProtocol = SETTLEMENT_PROTOCOL;
     // This provider acknowledges each request frame on arrival and ignores a repeated one, so a requester
@@ -709,7 +709,7 @@ export function createPeerGenerationMesh({ config, ports }) {
         // One step with no await in it: the receipt and the acknowledgment leave, and the request completes. A stop
         // either came before it, and then nothing is sent or acknowledged, or comes after it, and then the answer has
         // already completed and the stop changes nothing. The charge calls this at the moment it holds the
-        // acknowledgment, and refuses a stop from then on (operation-envelope.js).
+        // acknowledgment, and refuses a stop from then on (settlement/charge.js).
         let delivered = false;
         const deliver = acknowledgment => {
           if (delivered) return true;

@@ -16,8 +16,7 @@ import { createReceiptDraft, signReceiptDraft, verifyReceipt } from '../artifact
 import { hashJson } from '../artifacts/signatures.js';
 import { MESH_OPERATION_CANCEL, MESH_OPERATION_RECEIPT, MESH_OPERATION_REQUEST, MESH_OPERATION_RESULT } from '../transport/message-types.js';
 import { AUTO_ROUTES, PROTECTIONS, PROTECTION_ROUTES } from '../chat/execution-policy.js';
-import { createAttemptEvidenceSigner } from '../settlement/records.js';
-import { acceptMeshOperationCharge } from '../settlement/charge.js';
+import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { DIGEST_PATTERN, PARTICIPANT_ID_PATTERN } from '../contracts/identifiers.js';
 
 // The signed records of a charged whole-model attempt are owned by settlement/; these names stay exported here.

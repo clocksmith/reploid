@@ -5,7 +5,7 @@ import failureMessages from '../../transport/partition-errors.json' with { type:
 import { createPartitionReservations } from './partition-reservations.js';
 import { assertPartition as assert, assertCapacity, canonicalPartitionJson } from './partition-contract.js';
 import { verifyPartitionStageCommit } from './partition-stage-commit.js';
-import { openStageReceipts } from './partition-attempt-evidence.js';
+import { openStageReceipts } from '../../settlement/index.js';
 
 /** Owns an explicitly contributed runtime session; never implements model computation. An optional
  * shared `device` admission (Launch 3, ordered only) charges this resident's weights once and every
