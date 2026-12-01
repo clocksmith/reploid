@@ -1,0 +1,1667 @@
+/* ============================================
+   Poolday Design System - Tokens
+   tokens -> primitives -> compositions
+
+   Tokens are values: a few small scales and the semantic values each theme
+   maps. Only primitives read tokens. Compositions arrange primitive classes
+   and read no token. Tokens reference only other tokens.
+
+   What is not a token: a value used once inside one primitive (a stacking
+   order, an angle, a scale step, a dash length) is written in that
+   primitive. A token exists only for a value people tune across the system.
+   ============================================ */
+
+:root.pool-page,
+.pool-home {
+  /* Space and size: one ramp in px. */
+  --pool-size-2: 2px;
+  --pool-size-4: 4px;
+  --pool-size-8: 8px;
+  --pool-size-12: 12px;
+  --pool-size-16: 16px;
+  --pool-size-20: 20px;
+  --pool-size-24: 24px;
+  --pool-size-32: 32px;
+  --pool-size-44: 44px;
+  --pool-size-48: 48px;
+  --pool-size-56: 56px;
+  --pool-size-64: 64px;
+  --pool-size-80: 80px;
+  --pool-size-128: 128px;
+  --pool-size-160: 160px;
+  --pool-size-240: 240px;
+  --pool-size-320: 320px;
+  --pool-size-360: 360px;
+  --pool-size-480: 480px;
+  --pool-size-640: 640px;
+  --pool-size-720: 720px;
+  --pool-size-1280: 1280px;
+  /* Page rhythm: the one spacing that changes with the viewport. */
+  --pool-space-page-gap: var(--pool-size-24);
+  --pool-space-page-gutter: var(--pool-size-32);
+
+  /* Shape */
+  --pool-radius-xs: 4px;
+  --pool-radius-control: 10px;
+  --pool-radius-panel: 16px;
+  --pool-radius-pill: 999px;
+  --pool-border-hairline: 0.5px;
+  --pool-border-thin: 1px;
+  --pool-border-thick: 2px;
+
+  /* Type */
+  --pool-font-ui: Inter, 'Avenir Next', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --pool-font-mono: 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --pool-text-micro: 10px;
+  --pool-text-xs: 12px;
+  --pool-text-sm: 14px;
+  --pool-text-base: 16px;
+  --pool-text-lg: 18px;
+  --pool-text-xl: 24px;
+  --pool-text-display: 32px;
+  --pool-leading-solid: 1;
+  --pool-leading-tight: 1.2;
+  --pool-leading-snug: 1.4;
+  --pool-leading-read: 1.6;
+  --pool-weight-regular: 400;
+  --pool-weight-medium: 500;
+  --pool-weight-semibold: 600;
+  --pool-weight-bold: 700;
+  --pool-tracking-tight: -0.025em;
+  --pool-tracking-wide: 0.05em;
+  --pool-tracking-label: 0.1em;
+
+  /* Alpha steps, for opacity and color-mix. */
+  --pool-alpha-4: 4%;
+  --pool-alpha-12: 12%;
+  --pool-alpha-32: 32%;
+  --pool-alpha-48: 48%;
+  --pool-alpha-64: 64%;
+
+  /* Motion: two durations for transitions, two for loops, two easings. */
+  --pool-duration-instant: 0.01ms;
+  --pool-duration-fast: 160ms;
+  --pool-duration-base: 240ms;
+  --pool-duration-loop: 1.2s;
+  --pool-duration-ambient: 2400ms;
+  --pool-ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --pool-ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layering above the page: menus, drawers and dialogs. Order inside a primitive is a literal. */
+  --pool-z-overlay: 100;
+
+  /* Dark theme (charcoal and prism). */
+  --pool-color-page: #141619;
+  --pool-color-raised: rgb(28 30 34 / 82%);
+  --pool-color-inset: #101215;
+  --pool-color-line: rgb(255 255 255 / 9%);
+  --pool-color-ink: #f8fafc;
+  --pool-color-muted: #94a3b8;
+  --pool-color-focus: #38bdf8;
+  --pool-color-on-primary: #030712;
+  --pool-color-scrim: rgb(0 0 0 / 48%);
+  --pool-color-group: color-mix(in srgb, var(--pool-color-ink) var(--pool-alpha-4), transparent);
+  --pool-color-button-fill: rgb(255 255 255 / 12%);
+  /* Status tones, used sparingly: a dot or badge, never a whole surface. Unavailable is muted. */
+  --pool-color-status-ready: #34d399;
+  --pool-color-status-pending: #fbbf24;
+  --pool-color-status-error: #fb7185;
+
+  --pool-surface-primary: linear-gradient(135deg, #38bdf8, #c084fc);
+  --pool-surface-backdrop: blur(20px) saturate(180%);
+  /* Fine grid and sparse hexagons recede into charcoal; prism light stays peripheral. */
+  --pool-surface-page: radial-gradient(ellipse at 50% 32%, transparent 12%, color-mix(in srgb, var(--pool-color-page) 75%, transparent) 100%) fixed, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='216' height='216' viewBox='0 0 216 216'%3E%3Cpath d='M108 81 131.4 94.5V121.5L108 135 84.6 121.5V94.5Z' fill='none' stroke='%2395abc2' stroke-opacity='.09' stroke-width='.7'/%3E%3C/svg%3E") 0 0 / 216px 216px repeat fixed, radial-gradient(rgb(177 196 215 / 15%) 0.65px, transparent 1px) 0 0 / 18px 18px repeat fixed, radial-gradient(ellipse at 12% 8%, rgb(56 189 248 / 7%), transparent 48%), radial-gradient(ellipse at 90% 84%, rgb(168 85 247 / 8%), transparent 52%), var(--pool-color-page);
+  --pool-surface-optical-edge: linear-gradient(135deg, rgb(56 189 248 / 34%), rgb(192 132 252 / 29%) 45%, rgb(251 113 133 / 32%) 75%, rgb(52 211 153 / 27%));
+  --pool-surface-optical-focus: linear-gradient(135deg, rgb(56 189 248 / 75%), rgb(192 132 252 / 65%) 45%, rgb(251 113 133 / 70%) 75%, rgb(52 211 153 / 60%));
+  --pool-surface-optical-signal: linear-gradient(90deg, transparent, rgb(56 189 248 / 80%), rgb(192 132 252 / 75%), rgb(251 113 133 / 70%), transparent);
+
+  /* Depth is optical: a long soft drop, a 1px chromatic split (cyan up-left, rose down-right)
+     and a glint on the top edge. Insets are a thin cut into the crystal. */
+  --pool-shadow-raised: 0 20px 50px -12px rgb(0 0 0 / 85%), -1px -1px 0 rgb(56 189 248 / 35%), 1px 1px 0 rgb(251 113 133 / 35%), inset 0 1px 1px rgb(255 255 255 / 14%);
+  --pool-shadow-inset: inset 0 1px 2px rgb(0 0 0 / 60%), inset 0 0 0 1px rgb(255 255 255 / 6%);
+  --pool-shadow-primary: 0 3px 10px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 -1px 0 rgb(0 0 0 / 12%);
+  --pool-shadow-primary-hover: 0 5px 14px rgb(0 0 0 / 28%), inset 0 1px 0 rgb(255 255 255 / 40%), inset 0 -1px 0 rgb(0 0 0 / 12%);
+  --pool-shadow-primary-pressed: inset 0 2px 4px rgb(0 0 0 / 25%), inset 0 -1px 0 rgb(255 255 255 / 16%);
+  --pool-shadow-button-pressed: 0 0 0 transparent, 0 0 0 transparent, 0 0 0 transparent, var(--pool-shadow-inset);
+  --pool-shadow-switch-thumb: 0 2px 4px color-mix(in srgb, var(--pool-color-ink) var(--pool-alpha-12), transparent), inset 0 1px 0 var(--pool-color-page);
+}
+
+/* The decorative prism: pale glass with prism-tinted edges; owned by the artwork, same in both themes. */
+.pool-home .pool-prism-art {
+  --pool-param-prism-glass-light: #ffffff;
+  --pool-param-prism-glass-mid: #e6ecf5;
+  --pool-param-prism-glass-cool: color-mix(in srgb, #c084fc var(--pool-alpha-12), #f7f9fd);
+  --pool-param-prism-glass-warm: color-mix(in srgb, #fbbf24 var(--pool-alpha-12), #f7f9fd);
+  --pool-param-prism-edge-green: color-mix(in srgb, #34d399 var(--pool-alpha-32), #ffffff);
+  --pool-param-prism-edge-cyan: color-mix(in srgb, #38bdf8 var(--pool-alpha-48), #ffffff);
+  --pool-param-prism-edge-violet: color-mix(in srgb, #c084fc var(--pool-alpha-48), #ffffff);
+  --pool-param-prism-shadow: color-mix(in srgb, #818cf8 var(--pool-alpha-32), transparent);
+}
+
+:root.pool-page[data-reploid-theme='light'],
+.pool-home[data-pool-theme='light'] {
+  /* Light theme (dichroic silica): frosted lab quartz with iridescent foil edges. The bright
+     prism primary and its dark label keep their contrast in both themes. */
+  --pool-color-page: #eef2f9;
+  --pool-color-raised: rgb(255 255 255 / 72%);
+  --pool-color-inset: #f7f9fd;
+  --pool-color-line: rgb(15 23 42 / 9%);
+  --pool-color-ink: #0f172a;
+  --pool-color-muted: #475569;
+  --pool-color-focus: #4f46e5;
+  --pool-color-group: color-mix(in srgb, #ffffff var(--pool-alpha-48), transparent);
+  --pool-color-status-ready: #047857;
+  --pool-color-status-pending: #b45309;
+  --pool-color-status-error: #be123c;
+
+  --pool-surface-backdrop: blur(24px) saturate(180%);
+  --pool-surface-page: radial-gradient(ellipse at 50% 32%, transparent 12%, color-mix(in srgb, var(--pool-color-page) 75%, transparent) 100%) fixed, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='216' height='216' viewBox='0 0 216 216'%3E%3Cpath d='M108 81 131.4 94.5V121.5L108 135 84.6 121.5V94.5Z' fill='none' stroke='%2395abc2' stroke-opacity='.09' stroke-width='.7'/%3E%3C/svg%3E") 0 0 / 216px 216px repeat fixed, radial-gradient(rgb(51 65 85 / 16%) 0.65px, transparent 1px) 0 0 / 18px 18px repeat fixed, radial-gradient(circle at 15% 15%, rgb(99 102 241 / 14%), transparent 45%), radial-gradient(circle at 85% 25%, rgb(6 182 212 / 16%), transparent 45%), radial-gradient(circle at 60% 85%, rgb(236 72 153 / 11%), transparent 50%), var(--pool-color-page);
+  --pool-surface-optical-edge: linear-gradient(125deg, rgb(56 189 248 / 55%), rgb(129 140 248 / 50%) 32%, rgb(244 114 182 / 50%) 66%, rgb(45 212 191 / 50%));
+  --pool-surface-optical-focus: linear-gradient(125deg, #38bdf8, rgb(129 140 248) 32%, rgb(244 114 182) 66%, rgb(45 212 191));
+  --pool-surface-optical-signal: linear-gradient(90deg, transparent, rgb(79 70 229 / 70%), rgb(8 145 178 / 65%), rgb(219 39 119 / 55%), transparent);
+  --pool-shadow-raised: 0 18px 40px -15px rgb(30 41 59 / 16%), -1.5px -1.5px 0 rgb(56 189 248 / 55%), 1.5px 1.5px 0 rgb(244 114 182 / 55%), inset 0 1px 2px rgb(255 255 255 / 95%);
+  --pool-shadow-inset: inset 0 1px 3px rgb(15 23 42 / 10%), inset 0 0 0 1px rgb(15 23 42 / 6%);
+}
+
+@media (max-width: 760px) {
+  :root.pool-page,
+  .pool-home {
+    --pool-space-page-gap: var(--pool-size-16);
+    --pool-space-page-gutter: var(--pool-size-16);
+  }
+}
+
+/* Element defaults for everything inside .pool-home. rd.css and boot.css never match inside
+   .pool-home, so Poolday owns its resets, inherited type and native-control defaults here.
+   :where(.pool-home) keeps each rule at the specificity of the element default it replaces,
+   so every later component rule still wins. Controls carry no outline; depth is shadow only. */
+
+/* The Poolday page root owns the rem base, page material and color scheme, so the Poolday
+   entry loads no stylesheet outside these layers. */
+:root.pool-page {
+  font-size: var(--pool-text-sm);
+  background: var(--pool-color-page);
+  color: var(--pool-color-ink);
+  color-scheme: dark;
+  font-family: var(--pool-font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+:root.pool-page[data-reploid-theme='light'] { color-scheme: light; }
+:root.pool-page body { margin: 0; }
+:root.pool-page #app { display: block; }
+:where(.pool-home).pool-boot-failure { justify-content: center; align-items: center; text-align: center; }
+.pool-home {
+  background: var(--pool-surface-page);
+  color: var(--pool-color-ink);
+  font-family: var(--pool-font-ui);
+}
+/* The Poolday root is a column at least one viewport tall inside the page gutters. Narrow screens
+   keep the safe-area insets and leave room under the content for the docked app bar. */
+.pool-home {
+  min-height: min(100vh, 100dvh);
+  position: relative;
+  padding: var(--pool-space-page-gap) var(--pool-space-page-gutter) 0;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pool-space-page-gap);
+}
+@media (max-width: 760px) {
+  .pool-home {
+    --pool-param-app-bar-gap: var(--pool-size-8);
+    --pool-param-app-bar-inset: max(var(--pool-param-app-bar-gap), env(safe-area-inset-bottom));
+    padding-left: max(var(--pool-size-16), env(safe-area-inset-left));
+    padding-right: max(var(--pool-size-16), env(safe-area-inset-right));
+    padding-bottom: calc(var(--pool-size-64) + var(--pool-param-app-bar-inset) + var(--pool-param-app-bar-gap));
+  }
+}
+/* A theme scope inside a page: the tokens of its theme, without the page material. */
+.pool-home.pool-theme-inline { display: inline-grid; padding: var(--pool-size-4); border-radius: var(--pool-radius-control); background: var(--pool-color-page); }
+:where(.pool-home) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  color-scheme: dark;
+  font-family: var(--pool-font-ui);
+  font-size: var(--pool-text-lg);
+  font-weight: var(--pool-weight-regular);
+  line-height: var(--pool-leading-read);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.pool-home[data-pool-theme='light']) { color-scheme: light; }
+:where(.pool-home) *,
+:where(.pool-home) *::before,
+:where(.pool-home) *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.pool-home) [hidden] { display: none !important; }
+:where(.pool-home)::selection,
+:where(.pool-home) ::selection {
+  background: var(--pool-color-ink);
+  color: var(--pool-color-page);
+}
+
+/* Text */
+:where(.pool-home) a {
+  color: var(--pool-color-ink);
+  text-decoration: none;
+  border-bottom: var(--pool-border-hairline) dotted currentColor;
+}
+:where(.pool-home) :is(strong, b) { font-weight: var(--pool-weight-bold); }
+:where(.pool-home) small { font-size: var(--pool-text-xs); }
+:where(.pool-home) :is(pre, code) {
+  font-family: var(--pool-font-mono);
+  font-size: var(--pool-text-sm);
+  letter-spacing: var(--pool-tracking-tight);
+}
+:where(.pool-home) pre { padding: var(--pool-size-16); overflow-x: auto; white-space: pre; }
+:where(.pool-home) code { padding: var(--pool-size-2) var(--pool-size-4); }
+
+/* Fields */
+:where(.pool-home) :is(input, textarea, select) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding: var(--pool-size-12);
+  border: var(--pool-border-thin) solid transparent;
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-inset);
+  font-size: var(--pool-text-lg);
+  letter-spacing: 0;
+}
+:where(.pool-home) :is(input, textarea, select):-webkit-autofill {
+  -webkit-text-fill-color: var(--pool-color-ink);
+  box-shadow: 0 0 0 var(--pool-size-1280) var(--pool-color-inset) inset;
+}
+:where(.pool-home) :is(input, textarea, select):disabled {
+  opacity: var(--pool-alpha-48);
+  cursor: not-allowed;
+}
+:where(.pool-home) textarea { resize: vertical; min-height: var(--pool-size-80); }
+:where(.pool-home) ::placeholder { color: var(--pool-color-muted); opacity: 1; }
+:where(.pool-home) dialog { border: 0; color: var(--pool-color-ink); }
+:where(.pool-home) dialog::backdrop { background: var(--pool-color-scrim); }
+.pool-home dialog:not([open]) { display: none; }
+.pool-home dialog[open] { animation: pool-dialog-enter var(--pool-duration-fast) ease-out; }
+@keyframes pool-dialog-enter { from { opacity: 0; transform: translateY(var(--pool-size-4)); } to { opacity: 1; transform: translateY(0); } }
+/* For a dialog whose box must stay put from its first frame: it fades in without travel. */
+@keyframes pool-dialog-fade { from { opacity: 0; } to { opacity: 1; } }
+:where(.pool-home) select { cursor: pointer; padding-right: var(--pool-size-24); }
+:where(.pool-home) input:is([type='checkbox'], [type='radio']) {
+  appearance: auto;
+  -webkit-appearance: auto;
+  width: var(--pool-size-16);
+  height: var(--pool-size-16);
+  padding: 0;
+  margin: 0;
+  accent-color: var(--pool-color-ink);
+}
+
+/* Groups carry no outline either. */
+:where(.pool-home) fieldset { min-width: 0; border: 0; }
+
+/* Buttons */
+:where(.pool-home) button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.pool-home),
+  :where(.pool-home) *,
+  :where(.pool-home) *::before,
+  :where(.pool-home) *::after {
+    animation-duration: var(--pool-duration-instant) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--pool-duration-instant) !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Field and code defaults every screen shares. */
+.pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
+.pool-home :is(pre, code) { font-family: var(--pool-font-mono); }
+.pool-home input,
+.pool-home select,
+.pool-home textarea {
+  border-color: transparent;
+  border-radius: var(--pool-radius-xs);
+  background: var(--pool-color-inset);
+  box-shadow: var(--pool-shadow-inset);
+}
+
+.pool-home input:not([type='checkbox']):not([type='radio']),
+.pool-home select {
+  min-height: var(--pool-size-48);
+  padding: var(--pool-size-16);
+  border: var(--pool-border-thin) solid transparent;
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  font-size: var(--pool-text-sm);
+  font-weight: var(--pool-weight-regular);
+  box-shadow: var(--pool-shadow-inset);
+}
+
+.pool-home :is(input, select, textarea):focus:not(:focus-visible) {
+  outline: var(--pool-border-thick) solid color-mix(in srgb, var(--pool-color-muted) var(--pool-alpha-32), transparent);
+  outline-offset: var(--pool-border-thick);
+}
+@media (forced-colors: active) { .pool-home { background-image: none; } }
+/* Checkboxes and radios keep their native look; file pickers get a raised button. */
+.pool-home input:is([type='checkbox'], [type='radio']) { box-shadow: none; }
+.pool-home input::file-selector-button {
+  min-height: var(--pool-size-44);
+  margin-inline-end: var(--pool-size-8);
+  padding: var(--pool-size-4) var(--pool-size-8);
+  border: var(--pool-border-thin) solid transparent;
+  border-radius: var(--pool-radius-xs);
+  background: var(--pool-color-raised);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Native progress semantics with the shared monochrome materials. */
+.pool-progress { appearance: none; border: none; background: var(--pool-color-raised); color: var(--pool-color-ink); }
+.pool-progress::-webkit-progress-bar { background: var(--pool-color-raised); }
+.pool-progress::-webkit-progress-value { background: var(--pool-color-ink); }
+.pool-progress::-moz-progress-bar { background: var(--pool-color-ink); }
+
+/* Surface primitives: the material a composition places content on.
+   pool-surface  raised panel material; the composition owns padding and layout
+   pool-card     raised panel with its own padding
+   pool-well     inset area for grouped or quoted content
+   pool-divider  hairline separator
+   pool-prose    rendered markdown: headings, links, code blocks, tables
+   pool-bar      proportional bar; each child span sets --pool-param-share
+   pool-dot      leading status dot (pool-dot-open: hollow)
+   pool-reveal   hidden until its pool-reveal-host is hovered or focused
+ */
+.pool-home :is(.pool-surface, .pool-card) {
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-panel);
+  background: var(--pool-color-raised);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised);
+  -webkit-backdrop-filter: var(--pool-surface-backdrop);
+  backdrop-filter: var(--pool-surface-backdrop);
+}
+.pool-home .pool-card { padding: var(--pool-size-24); }
+.pool-home .pool-well {
+  padding: var(--pool-size-16);
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-inset);
+}
+.pool-home .pool-divider { height: 0; margin: 0; border: 0; border-top: var(--pool-border-hairline) solid var(--pool-color-line); }
+.pool-home .pool-prose :is(h1, h2, h3, h4, h5, h6) { font-size: var(--pool-text-lg); font-weight: var(--pool-weight-medium); }
+.pool-home .pool-prose a { color: inherit; text-decoration: underline; border-bottom: 0; }
+.pool-home .pool-prose pre { border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+.pool-home .pool-prose :is(th, td) { border: var(--pool-border-hairline) solid var(--pool-color-line); }
+.pool-home .pool-bar { display: flex; gap: var(--pool-size-2); height: var(--pool-size-4); overflow: hidden; border-radius: var(--pool-radius-control); }
+.pool-home .pool-bar > span { flex: var(--pool-param-share) 1 0; background: var(--pool-color-ink); }
+.pool-home .pool-bar > span:nth-child(even) { background: var(--pool-color-muted); }
+.pool-home .pool-dot { display: inline-flex; align-items: center; gap: var(--pool-size-4); }
+.pool-home .pool-dot::before { content: ''; flex: none; width: var(--pool-size-8); height: var(--pool-size-8); border-radius: 50%; background: currentColor; }
+.pool-home .pool-dot.pool-dot-open::before { background: transparent; border: var(--pool-border-hairline) solid currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .pool-home .pool-reveal-host .pool-reveal { opacity: 0; pointer-events: none; }
+  .pool-home .pool-reveal-host:is(:hover, :focus-within) .pool-reveal { opacity: 1; pointer-events: auto; }
+}
+
+/* Pulse only for observed active work; waiting and attention remain static. */
+.pool-home .pool-dot.pool-dot-pulse::before { animation: pool-dot-pulse var(--pool-duration-loop) ease-in-out infinite; }
+.pool-home .pool-dot.pool-dot-phase-preparing::before { animation: pool-dot-pulse var(--pool-duration-ambient) var(--pool-ease-standard) infinite; }
+.pool-home .pool-dot.pool-dot-phase-thinking::before { animation: pool-phase-thinking var(--pool-duration-loop) var(--pool-ease-emphasis) infinite; }
+.pool-home .pool-dot.pool-dot-phase-writing::before { animation: pool-phase-writing var(--pool-duration-loop) var(--pool-ease-standard) infinite; }
+@keyframes pool-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: var(--pool-alpha-32); } }
+@keyframes pool-phase-thinking { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-32); transform: scale(0.72); } }
+@keyframes pool-phase-writing { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: var(--pool-alpha-48); transform: scale(1.16); } }
+/* Motion looks used by compositions; compositions reference them by name only. */
+@keyframes pool-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+/* Progress, spinner and token swatches.
+   pool-progress-line  a full-width measured bar on the native progress element
+   pool-spinner        work of unknown length; still under reduced motion
+   pool-swatch         a live token preview; pool-swatch-<kind> reads --pool-param-swatch */
+.pool-home .pool-progress-line { display: block; inline-size: 100%; block-size: var(--pool-size-4); border-radius: var(--pool-radius-pill); overflow: hidden; }
+.pool-home .pool-spinner-host { display: inline-flex; align-items: center; }
+.pool-home .pool-spinner {
+  display: inline-block;
+  inline-size: var(--pool-size-16);
+  block-size: var(--pool-size-16);
+  border: var(--pool-border-thick) solid var(--pool-color-line);
+  border-block-start-color: var(--pool-color-ink);
+  border-radius: 50%;
+  animation: pool-spin var(--pool-duration-loop) linear infinite;
+}
+.pool-home .pool-swatch { display: inline-grid; place-items: center; flex: none; inline-size: var(--pool-size-44); block-size: var(--pool-size-44); border-radius: var(--pool-radius-control); color: var(--pool-color-ink); }
+.pool-home :is(.pool-swatch-color, .pool-swatch-image) { background: var(--pool-param-swatch); box-shadow: inset 0 0 0 var(--pool-border-thin) var(--pool-color-line); }
+.pool-home .pool-swatch-shadow { background: var(--pool-color-raised); box-shadow: var(--pool-param-swatch); }
+.pool-home .pool-swatch-length { justify-items: start; inline-size: var(--pool-size-128); }
+.pool-home .pool-swatch-length::before { content: ''; inline-size: min(100%, var(--pool-param-swatch)); block-size: var(--pool-size-4); border-radius: var(--pool-radius-pill); background: var(--pool-color-ink); }
+.pool-home .pool-swatch-radius { border: var(--pool-border-thick) solid var(--pool-color-ink); border-radius: var(--pool-param-swatch); }
+.pool-home .pool-swatch-border { border: var(--pool-param-swatch) solid var(--pool-color-ink); border-radius: 0; }
+.pool-home .pool-swatch-text { font-size: var(--pool-param-swatch); line-height: var(--pool-leading-solid); }
+.pool-home .pool-swatch-weight { font-size: var(--pool-text-lg); font-weight: var(--pool-param-swatch); }
+.pool-home .pool-swatch-family { font-size: var(--pool-text-lg); font-family: var(--pool-param-swatch); }
+/* Rendered Markdown blocks (the Prose component): spaced blocks, wrapped text, scrolling code. */
+.pool-home .pool-prose-blocks { display: grid; gap: var(--pool-size-8); min-inline-size: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pool-home .pool-prose-blocks :is(ul, ol, table) { white-space: normal; }
+.pool-home .pool-prose-blocks :is(ul, ol) { padding-inline-start: var(--pool-size-24); }
+.pool-home .pool-prose-blocks pre { max-inline-size: 100%; padding: var(--pool-size-8); overflow-x: auto; white-space: pre; }
+.pool-home .pool-prose-blocks table { border-collapse: collapse; }
+.pool-home .pool-prose-blocks :is(th, td) { padding: var(--pool-size-8); text-align: start; }
+
+/* Compact empty state surface. */
+.pool-home .pool-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pool-size-8);
+}
+.pool-home .pool-empty-state-action { margin-block-start: var(--pool-size-4); }
+
+/* Control primitives: buttons, fields, choices and disclosures.
+   pool-button (+ btn-primary, btn-ghost, pool-icon), pool-input, pool-segmented + pool-segment,
+   pool-chip, pool-badge, pool-disclosure. Focus rings are shared. */
+/* Legacy action markup shares the same recipe; no second button material. */
+.pool-home .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--pool-size-8); text-decoration: none; }
+.pool-home :is(.pool-button, :where(.btn)) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: var(--pool-size-44);
+  padding: var(--pool-size-8) var(--pool-size-16);
+  border: var(--pool-border-hairline) solid transparent;
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-raised);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised), inset 0 0 0 transparent;
+  font: inherit;
+  font-size: var(--pool-text-sm);
+  font-weight: var(--pool-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--pool-duration-base) var(--pool-ease-standard), box-shadow var(--pool-duration-base) var(--pool-ease-standard), border-color var(--pool-duration-base) var(--pool-ease-standard);
+}
+.pool-home :is(.pool-button, :where(.btn)).btn-primary {
+  background: var(--pool-surface-primary);
+  color: var(--pool-color-on-primary);
+  box-shadow: var(--pool-shadow-primary);
+  font-weight: var(--pool-weight-semibold);
+}
+.pool-home :is(.pool-button, :where(.btn))::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--pool-param-pointer-x, 50%) var(--pool-param-pointer-y, 50%), var(--pool-color-button-fill), color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-4), transparent));
+  opacity: 0;
+  transition: opacity var(--pool-duration-base) var(--pool-ease-standard);
+}
+.pool-home :is(.pool-button, :where(.btn)):hover:not(:disabled)::before { opacity: 1; }
+/* Hover feedback fills the surface without moving the control. */
+.pool-home :is(.pool-button, :where(.btn)):is(:active, [aria-pressed='true'], [aria-current='true'], [aria-expanded='true']):not(:disabled) { box-shadow: var(--pool-shadow-button-pressed); }
+.pool-home details[open] > summary.pool-button { box-shadow: var(--pool-shadow-button-pressed); }
+.pool-home :is(.pool-button, :where(.btn)):disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
+.pool-home .pool-input {
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  border: var(--pool-border-hairline) solid transparent;
+  border-radius: var(--pool-radius-control);
+  box-shadow: var(--pool-shadow-inset);
+  font: inherit;
+}
+/* Single source of truth for keyboard focus rings across direct controls and focus-proxy containers. */
+.pool-home :focus-visible,
+.pool-home .pool-focus-within:focus-within,
+.pool-home :is(.pool-option, label.pool-segment):has(input:focus-visible) {
+  outline: var(--pool-border-thick) solid var(--pool-color-focus);
+  outline-offset: var(--pool-border-thick);
+}
+/* Containers that receive focus programmatically (dialogs, panels) show no ring; their controls do. */
+.pool-home :is(dialog, [tabindex='-1']):focus-visible { outline: none; }
+/* Keep keyboard focus inside soft controls, including those in scroll regions. */
+.pool-home .pool-button:focus-visible {
+  outline: var(--pool-border-hairline) solid var(--pool-color-focus);
+  outline-offset: calc(-1 * var(--pool-size-4));
+  box-shadow: var(--pool-shadow-button-pressed);
+}
+.pool-home .pool-button.btn-primary:focus-visible {
+  outline: var(--pool-border-thick) solid var(--pool-color-on-primary);
+  box-shadow: var(--pool-shadow-primary);
+}
+/* Primary text and icon controls share material; the control itself never moves. */
+.pool-home :is(.pool-button, :where(.btn)).btn-primary:hover:not(:disabled) {
+  box-shadow: var(--pool-shadow-primary-hover);
+}
+.pool-home :is(.pool-button, :where(.btn)).btn-primary:is(:active, [aria-pressed='true']):not(:disabled) {
+  box-shadow: 0 0 0 transparent, var(--pool-shadow-primary-pressed);
+}
+/* An icon beside a label is centred on the label's line, never on its baseline. */
+.pool-home .pool-button:not(.pool-icon):has(> svg) { display: inline-flex; align-items: center; gap: var(--pool-size-8); }
+.pool-home .pool-button > svg { display: block; flex: none; }
+/* A square icon button at the touch-target size. */
+.pool-home .pool-button.pool-icon { display: inline-grid; place-items: center; width: var(--pool-size-44); padding: 0; }
+.pool-home :is(.pool-button, :where(.btn)):not(.pool-icon) { text-align: start; }
+.pool-home .pool-button.btn-ghost { background: transparent; box-shadow: none; }
+.pool-home .pool-button.btn-ghost:is([aria-pressed='true'], [aria-current='true']) { background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+/* A field inside another field's material (the composer) carries no material of its own;
+   the container shows focus with pool-focus-within. */
+.pool-home .pool-bare { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.pool-home .pool-bare:focus-visible { outline: none; }
+
+.pool-home .pool-segmented {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--pool-size-4);
+  margin: 0;
+  padding: var(--pool-size-4);
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  box-shadow: var(--pool-shadow-inset);
+}
+
+.pool-home .pool-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+  min-height: var(--pool-size-44);
+  padding: var(--pool-size-4) var(--pool-size-16);
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-control);
+  background: transparent;
+  color: var(--pool-color-muted);
+  font-size: var(--pool-text-sm);
+  font-weight: var(--pool-weight-semibold);
+  text-align: center;
+  text-decoration: none;
+  transition: background var(--pool-duration-fast), color var(--pool-duration-fast), box-shadow var(--pool-duration-fast);
+}
+
+.pool-home .pool-segment:hover:not(:disabled) {
+  color: var(--pool-color-ink);
+  background: var(--pool-color-inset);
+}
+
+/* The chosen segment is raised; the focus colour is kept for focus alone. */
+.pool-home .pool-segment:where([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
+  color: var(--pool-color-ink);
+  background: var(--pool-color-raised);
+  border-color: var(--pool-color-line);
+  box-shadow: var(--pool-shadow-raised);
+}
+
+.pool-home .pool-segment:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
+.pool-home .pool-segment:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
+
+/* Chips and badges: small inline labels. A chip is an inset choice; a badge is raised status. */
+.pool-home .pool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pool-size-4);
+  min-height: var(--pool-size-24);
+  padding: 0 var(--pool-size-8);
+  border-radius: var(--pool-radius-pill);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-inset);
+  font-size: var(--pool-text-xs);
+}
+/* Action chips suggest input without taking on a raised button surface. */
+.pool-home button.pool-chip {
+  min-height: var(--pool-size-44); padding: var(--pool-size-8) var(--pool-size-16);
+  border: var(--pool-border-hairline) solid var(--pool-color-line); box-shadow: none;
+  font: inherit; font-size: var(--pool-text-sm); cursor: pointer;
+  transition: background-color var(--pool-duration-base) var(--pool-ease-standard), border-color var(--pool-duration-base) var(--pool-ease-standard);
+}
+.pool-home button.pool-chip:hover { background: var(--pool-color-raised); border-color: var(--pool-color-muted); }
+.pool-home button.pool-chip:active { background: var(--pool-color-page); }
+.pool-home .pool-badge {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--pool-size-20);
+  padding: 0 var(--pool-size-8);
+  white-space: nowrap;
+  border-radius: var(--pool-radius-pill);
+  background: var(--pool-color-raised);
+  color: var(--pool-color-muted);
+  box-shadow: var(--pool-shadow-raised);
+  font-size: var(--pool-text-micro);
+  font-weight: var(--pool-weight-semibold);
+  letter-spacing: var(--pool-tracking-wide);
+}
+
+.pool-home .pool-disclosure { margin: 0; min-width: 0; border: var(--pool-border-hairline) solid var(--pool-color-line); border-radius: var(--pool-radius-control); background: var(--pool-color-raised); }
+.pool-home .pool-disclosure > summary { display: flex; align-items: center; gap: var(--pool-size-8); min-height: var(--pool-size-48); padding: var(--pool-size-8) var(--pool-size-16); cursor: pointer; list-style: none; font-size: var(--pool-text-sm); font-weight: var(--pool-weight-semibold); }
+.pool-home .pool-disclosure > summary::-webkit-details-marker { display: none; }
+.pool-home .pool-disclosure > summary::before { content: none; }
+.pool-home .pool-disclosure > summary::after {
+  content: '';
+  flex: none;
+  width: var(--pool-size-8);
+  height: var(--pool-size-8);
+  margin-left: auto;
+  border-right: var(--pool-border-thick) solid var(--pool-color-muted);
+  border-bottom: var(--pool-border-thick) solid var(--pool-color-muted);
+  transform: translateY(calc(-1 * var(--pool-size-2))) rotate(45deg);
+  transition: transform var(--pool-duration-fast);
+}
+.pool-home .pool-disclosure[open] > summary::after {
+  transform: translateY(var(--pool-size-2)) rotate(225deg);
+}
+.pool-home .pool-disclosure[open] > summary { border-bottom: var(--pool-border-hairline) solid var(--pool-color-line); }
+.pool-home .pool-disclosure > :not(summary) { box-sizing: border-box; max-width: calc(100% - (var(--pool-size-16) * 2)); margin: var(--pool-size-16); }
+.pool-home .pool-disclosure > summary span { font-weight: var(--pool-weight-regular); color: var(--pool-color-muted); }
+
+/* Quiet switches: one track and thumb shared by button[role="switch"] and input.pool-switch[type="checkbox"]. */
+.pool-home .pool-switch {
+  position: relative; flex: none; width: calc(var(--pool-size-48) + var(--pool-size-4)); height: var(--pool-size-48);
+  padding: 0; border: 0; border-radius: var(--pool-radius-control);
+  background: transparent; box-shadow: none; cursor: pointer;
+}
+.pool-home input.pool-switch[type='checkbox'] { appearance: none; margin: 0; }
+.pool-home .pool-switch::before {
+  content: ''; position: absolute; inset-inline: 0; top: 50%; box-sizing: border-box;
+  height: calc(var(--pool-size-24) + var(--pool-size-4)); transform: translateY(-50%);
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-pill); background: var(--pool-color-inset);
+  box-shadow: none; pointer-events: none;
+  transition: background var(--pool-duration-fast);
+}
+.pool-home .pool-switch > span,
+.pool-home input.pool-switch::after {
+  content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
+  width: var(--pool-size-20); height: var(--pool-size-20); transform: translateY(-50%);
+  border: 0; border-radius: 50%; background: var(--pool-color-muted);
+  box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
+  transition: left var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
+}
+.pool-home .pool-switch[aria-checked='true']::before,
+.pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
+.pool-home .pool-switch[aria-checked='true'] > span,
+.pool-home input.pool-switch:checked::after {
+  left: calc(100% - var(--pool-size-4) - var(--pool-size-20)); background: var(--pool-color-page);
+}
+.pool-home .pool-switch:focus-visible { outline: var(--pool-size-2) solid var(--pool-color-ink); outline-offset: var(--pool-size-2); }
+.pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
+@media (forced-colors: active) {
+  .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }
+}
+
+/* An input group: one field made of several controls (the composer), laid out as a column. */
+.pool-home .pool-input-group { display: grid; gap: var(--pool-size-4); padding: var(--pool-size-8) var(--pool-size-8) var(--pool-size-8) var(--pool-size-12); border-radius: var(--pool-radius-panel); }
+/* A page's one main action stands at the action height. */
+.pool-home .pool-button.pool-button-action { min-block-size: var(--pool-size-48); }
+
+/* Choice, row, status and dialog-shell primitives. One row grid serves every list:
+   [icon box] [title over one status line] [trailing mark, switch, fix or chevron].
+
+   Alignment grid
+   pool-icon-box       a centred 24px square holding one 20px icon
+                       (pool-icon-box-sm: 16px); icons never sit on a text baseline
+   pool-row-text       title over one status line; both lines keep their height when empty
+   pool-row-title      row title: small text, medium weight
+   pool-row-status     one status line, reserved even when empty; carries the disabled reason
+
+   Choices
+   pool-options        a list of choices: role="radiogroup" (exactly one) or role="group" (several)
+   pool-option         one choice row around a native radio or checkbox input; the input
+                       covers the row, the label names it, the mark sits in the trailing box
+   pool-option-mark    trailing check (radio) or check box (checkbox, in pool-options-multi)
+   pool-option-fix     the fix action for a disabled option, in the trailing slot
+   pool-segmented      2 to 4 mutually exclusive modes: role="radiogroup" of label.pool-segment
+   pool-toggle-row     an on/off setting with immediate effect: text and a role="switch"
+   pool-action-row     an action or destination: icon, text and a trailing chevron
+   pool-status-line    status text whose line is reserved, so it never moves its neighbours
+   pool-reserve        alternatives in one cell; the tallest reserves the height
+
+   Sections and groups
+   pool-section        a panel section: a small heading, then its group; sections are spaced, never boxed twice
+   pool-section-title  the section heading: small, semibold, muted, above its rows
+   pool-group          rows that belong together on one quiet film, separated by hairlines
+   pool-disclosure-quiet  a disclosure that reads as a row: no box, a chevron at the trailing edge
+
+   Status tones (sparingly: a dot or badge, never a whole surface)
+   pool-tone-ready, pool-tone-pending, pool-tone-unavailable
+
+   Dialog shell
+   pool-dialog         a dialog: fixed header, scrolling body, pinned footer
+   pool-dialog-fixed   a dialog whose body is live data: its height is fixed at first paint
+   pool-dialog-header, pool-dialog-body, pool-dialog-footer */
+
+.pool-home .pool-icon-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--pool-size-24);
+  block-size: var(--pool-size-24);
+}
+.pool-home .pool-icon-box > svg { display: block; inline-size: var(--pool-size-20); block-size: var(--pool-size-20); }
+.pool-home .pool-icon-box.pool-icon-box-sm > svg { inline-size: var(--pool-size-16); block-size: var(--pool-size-16); }
+
+.pool-home .pool-row-text { display: grid; align-content: center; row-gap: var(--pool-size-2); min-inline-size: 0; }
+.pool-home .pool-row-title {
+  margin: 0;
+  font-size: var(--pool-text-sm);
+  font-weight: var(--pool-weight-medium);
+  line-height: var(--pool-leading-snug);
+  overflow-wrap: anywhere;
+}
+.pool-home .pool-row-status {
+  display: block;
+  margin: 0;
+  min-block-size: calc(var(--pool-text-xs) * var(--pool-leading-snug));
+  color: var(--pool-color-muted);
+  font-size: var(--pool-text-xs);
+  font-weight: var(--pool-weight-regular);
+  line-height: var(--pool-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+/* Every row: icon slot, text and trailing slot at fixed positions. */
+.pool-home :is(.pool-option, .pool-toggle-row, .pool-action-row) {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--pool-size-12);
+  min-block-size: var(--pool-size-56);
+  margin: 0;
+  padding: var(--pool-size-8) var(--pool-size-12);
+  border: var(--pool-border-hairline) solid transparent;
+  border-radius: var(--pool-radius-control);
+  color: var(--pool-color-ink);
+  text-align: start;
+  text-decoration: none;
+}
+.pool-home :is(.pool-option, .pool-toggle-row, .pool-action-row):has(> .pool-icon-box:first-child) {
+  grid-template-columns: var(--pool-size-24) minmax(0, 1fr) auto;
+}
+
+/* Choice lists. The native input is the control; the row is its target and its look. */
+/* Named for assistive technology only; takes no space. */
+.pool-home .pool-visually-hidden { position: absolute; inline-size: var(--pool-border-thin); block-size: var(--pool-border-thin); margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pool-home .pool-options { display: grid; gap: var(--pool-size-4); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.pool-home .pool-options-label { margin: 0; padding: 0; color: var(--pool-color-muted); font-size: var(--pool-text-xs); line-height: var(--pool-leading-snug); }
+.pool-home .pool-option { cursor: pointer; transition: background-color var(--pool-duration-fast); }
+.pool-home .pool-option > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.pool-home .pool-option > label { cursor: inherit; }
+.pool-home .pool-option:hover:not(:has(> input:disabled), :disabled) { background: var(--pool-color-inset); }
+/* A row can also be a role="radio" button with aria-checked, where a caller owns the choice logic. */
+.pool-home button.pool-option { inline-size: 100%; background: transparent; font: inherit; cursor: pointer; }
+.pool-home button.pool-option[aria-checked='true'] .pool-option-mark > svg { visibility: visible; }
+.pool-home .pool-option:is(:has(> input:checked), button[aria-checked='true']) {
+  border-color: var(--pool-color-line);
+  background: var(--pool-color-inset);
+  box-shadow: var(--pool-shadow-inset);
+}
+.pool-home .pool-option:is(:disabled, :has(> input:disabled)) { cursor: not-allowed; }
+.pool-home .pool-option:is(:disabled, :has(> input:disabled)) .pool-row-title { color: var(--pool-color-muted); }
+.pool-home .pool-option-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--pool-size-24);
+  block-size: var(--pool-size-24);
+  color: var(--pool-color-ink);
+  pointer-events: none;
+}
+.pool-home .pool-option-mark > svg { display: block; inline-size: var(--pool-size-20); block-size: var(--pool-size-20); visibility: hidden; }
+.pool-home .pool-option:has(> input:checked) .pool-option-mark > svg { visibility: visible; }
+.pool-home .pool-options-multi .pool-option-mark {
+  box-sizing: border-box;
+  inline-size: var(--pool-size-20);
+  block-size: var(--pool-size-20);
+  margin-inline: var(--pool-size-2);
+  border: var(--pool-border-thick) solid var(--pool-color-muted);
+  border-radius: var(--pool-radius-xs);
+}
+.pool-home .pool-options-multi .pool-option-mark > svg { inline-size: var(--pool-size-16); block-size: var(--pool-size-16); }
+.pool-home .pool-options-multi .pool-option:has(> input:checked) .pool-option-mark { border-color: var(--pool-color-ink); background: var(--pool-color-raised); }
+/* A disabled option shows its fix where the mark would be; the fix sits above the input. */
+.pool-home .pool-option-fix { position: relative; z-index: 2; }
+.pool-home .pool-option:has(> .pool-option-fix:not([hidden])) .pool-option-mark { display: none; }
+
+/* Segmented control: equal segments, one selected; the selected segment is raised, focus is a ring. */
+/* Segments share the row equally; on a narrow screen a long label wraps inside its segment instead of pushing the row past the edge. */
+.pool-home .pool-segmented[role='radiogroup'] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); }
+.pool-home label.pool-segment { white-space: normal; text-align: center; }
+.pool-home label.pool-segment { position: relative; cursor: pointer; }
+.pool-home label.pool-segment > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.pool-home label.pool-segment:has(> input:checked) {
+  border-color: var(--pool-color-line);
+  background: var(--pool-color-raised);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised);
+}
+.pool-home label.pool-segment:has(> input:disabled) { opacity: var(--pool-alpha-48); cursor: not-allowed; }
+.pool-home .pool-segmented:has(input:disabled):not(:has(input:enabled)) { opacity: var(--pool-alpha-64); }
+
+/* Toggle rows: the switch shares the row's centre line with the title (switch track/thumb live in controls.css). */
+.pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
+.pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
+.pool-home label.pool-toggle-row { cursor: pointer; }
+
+/* Action rows: a whole-row button or link; destinations end in a chevron. */
+.pool-home .pool-action-row { cursor: pointer; background: transparent; font: inherit; inline-size: 100%; }
+.pool-home .pool-action-row:hover:not(:disabled) { background: var(--pool-color-inset); }
+.pool-home .pool-action-row:disabled { cursor: not-allowed; }
+.pool-home .pool-action-row:disabled .pool-row-title { color: var(--pool-color-muted); }
+.pool-home .pool-action-row:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: calc(-1 * var(--pool-border-thick)); }
+.pool-home .pool-action-row > .pool-icon-box:last-child { color: var(--pool-color-muted); }
+
+/* Status text reserves its line: a hidden or empty status keeps its height. */
+.pool-home .pool-status-line {
+  display: block;
+  margin: 0;
+  min-block-size: calc(var(--pool-text-sm) * var(--pool-leading-snug));
+  font-size: var(--pool-text-sm);
+  line-height: var(--pool-leading-snug);
+  overflow-wrap: anywhere;
+}
+/* Surfaces hide [hidden] with !important; a reserved status line keeps its space. */
+.pool-home .pool-status-line[hidden] { display: block !important; visibility: hidden; }
+
+/* Dialog shell. The header and footer never scroll; the body does. */
+.pool-home .pool-dialog {
+  box-sizing: border-box;
+  inline-size: min(var(--pool-size-480), calc(100vw - var(--pool-space-page-gutter) * 2));
+  max-inline-size: none;
+  max-block-size: calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap) * 2);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+}
+.pool-home .pool-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(100dvh - var(--pool-space-page-gap) * 2)); }
+.pool-home .pool-dialog.pool-dialog-fixed[open] { animation-name: pool-dialog-fade; }
+.pool-home .pool-dialog.pool-dialog-tall { --pool-param-dialog-height: var(--pool-size-720); }
+.pool-home .pool-dialog.pool-dialog-wide { inline-size: min(var(--pool-size-640), calc(100vw - var(--pool-space-page-gutter) * 2)); }
+.pool-home .pool-dialog-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--pool-size-12);
+  min-block-size: var(--pool-size-56);
+  padding: var(--pool-size-8) var(--pool-size-8) var(--pool-size-8) var(--pool-size-24);
+  border-bottom: var(--pool-border-hairline) solid var(--pool-color-line);
+}
+.pool-home .pool-dialog-header > :is(h2, h3) { margin: 0; font-size: var(--pool-text-sm); font-weight: var(--pool-weight-semibold); line-height: var(--pool-leading-snug); }
+.pool-home .pool-dialog-header:not(:has(> .pool-button)) { padding-inline-end: var(--pool-size-24); }
+.pool-home .pool-dialog-body {
+  display: grid;
+  align-content: start;
+  gap: var(--pool-size-16);
+  min-block-size: 0;
+  margin: 0;
+  padding: var(--pool-size-16) var(--pool-size-24);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pool-home .pool-dialog-body > :is(p, h3, fieldset) { margin: 0; }
+.pool-home .pool-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pool-size-12);
+  padding: var(--pool-size-16) var(--pool-size-24);
+  border-top: var(--pool-border-hairline) solid var(--pool-color-line);
+}
+/* A footer reason or status sits at the start; the actions stay at the end. */
+.pool-home .pool-dialog-footer > .pool-status-line { flex: 1 1 var(--pool-size-160); min-inline-size: 0; color: var(--pool-color-muted); }
+@media (max-width: 760px) {
+  /* Narrow screens show every dialog as a bottom sheet of the same structure. */
+  .pool-home .pool-dialog {
+    inline-size: 100%;
+    max-block-size: calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap));
+    margin-block-end: var(--pool-param-visible-below, 0);
+    /* The page draws under the system navigation bar (viewport-fit=cover); the sheet's content stays above it. */
+    padding-block-end: env(safe-area-inset-bottom, 0);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .pool-home .pool-dialog.pool-dialog-wide { inline-size: 100%; }
+  /* The footer's reason takes its own line above the actions, which stay together. */
+  .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
+  .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }
+}
+@media (forced-colors: active) {
+  .pool-home .pool-option:has(> input:checked), .pool-home label.pool-segment:has(> input:checked) { outline: var(--pool-border-thick) solid Highlight; }
+}
+
+/* Sections and groups. A panel is a column of sections; a section is a heading over one group of rows. */
+.pool-home .pool-section { display: grid; gap: var(--pool-size-8); min-inline-size: 0; }
+.pool-home .pool-section > .pool-segmented, .pool-home .pool-section > * > .pool-segmented { inline-size: 100%; max-inline-size: none; }
+.pool-home .pool-section-title {
+  margin: 0;
+  padding-inline: var(--pool-size-16);
+  color: var(--pool-color-muted);
+  font-size: var(--pool-text-xs);
+  font-weight: var(--pool-weight-semibold);
+  letter-spacing: var(--pool-tracking-wide);
+  line-height: var(--pool-leading-snug);
+  text-transform: uppercase;
+}
+.pool-home .pool-section-note { margin: 0; padding-inline: var(--pool-size-16); color: var(--pool-color-muted); font-size: var(--pool-text-xs); line-height: var(--pool-leading-snug); }
+.pool-home .pool-group {
+  display: grid;
+  gap: var(--pool-param-gap, 0);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 var(--pool-size-16);
+  border: 0;
+  border-radius: var(--pool-radius-panel);
+  background: var(--pool-color-group);
+  list-style: none;
+}
+.pool-home .pool-group > * { min-inline-size: 0; }
+.pool-home .pool-group > :not([hidden]) ~ :not([hidden]) { border-block-start: var(--pool-border-hairline) solid var(--pool-color-line); }
+.pool-home .pool-group > :is(p, form, .pool-stack, .pool-segmented, .pool-row) { margin: 0; padding-block: var(--pool-size-12); }
+.pool-home .pool-group > .pool-segmented { inline-size: 100%; max-inline-size: none; margin-block: var(--pool-size-12); padding-block: var(--pool-size-4); }
+.pool-home .pool-group > :is(.pool-option, .pool-action-row) { padding-inline: 0; border-radius: 0; }
+.pool-home .pool-group .pool-segmented[role='radiogroup'] { inline-size: 100%; }
+
+/* A quiet disclosure: a row with a trailing chevron; its content follows without another box. */
+.pool-home .pool-disclosure.pool-disclosure-quiet { border: 0; border-radius: 0; background: transparent; }
+/* The rotated chevron needs a few pixels at the trailing edge so it never overflows the row. */
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary { min-block-size: var(--pool-size-48); padding: 0 var(--pool-size-4) 0 0; font-weight: var(--pool-weight-medium); }
+.pool-home .pool-disclosure.pool-disclosure-quiet[open] > summary { border-block-end: 0; }
+.pool-home .pool-disclosure.pool-disclosure-quiet > :not(summary) { max-inline-size: 100%; margin: 0 0 var(--pool-size-12); }
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary:hover { color: var(--pool-color-ink); }
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary .pool-row-title { color: var(--pool-color-ink); font-weight: var(--pool-weight-medium); }
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary .pool-row-status { font-weight: var(--pool-weight-regular); }
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary:focus-visible { outline-offset: calc(-1 * var(--pool-border-thick)); }
+
+/* Status tones: the dot before a status, or a badge's text. */
+.pool-home :is(.pool-tone-ready, .pool-tone-pending, .pool-tone-unavailable, .pool-tone-error)::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  inline-size: var(--pool-size-8);
+  block-size: var(--pool-size-8);
+  margin-inline-end: var(--pool-size-8);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.pool-home .pool-tone-ready::before { background: var(--pool-color-status-ready); }
+.pool-home .pool-tone-pending::before { background: var(--pool-color-status-pending); }
+.pool-home .pool-tone-unavailable::before { background: transparent; box-shadow: inset 0 0 0 var(--pool-border-thin) var(--pool-color-muted); }
+.pool-home .pool-tone-error::before { background: var(--pool-color-status-error); }
+.pool-home .pool-badge:is(.pool-tone-ready, .pool-tone-pending, .pool-tone-unavailable, .pool-tone-error) { background: transparent; box-shadow: none; padding-inline: 0; letter-spacing: 0; font-size: var(--pool-text-xs); font-weight: var(--pool-weight-medium); }
+.pool-home .pool-badge:is(.pool-tone-ready, .pool-tone-pending, .pool-tone-unavailable, .pool-tone-error)::before { margin-inline-end: var(--pool-size-4); }
+
+/* Row states. The one current row of a navigation list is inset, the same look as a chosen option.
+   pool-row-static   a row that is neither an action nor a destination
+   pool-row-trailing the trailing slot of an action row: a badge, a time or a count */
+.pool-home .pool-action-row:is([aria-current='true'], [aria-current='page']) { background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+.pool-home .pool-row-static { cursor: default; }
+.pool-home .pool-row-static:hover { background: transparent; }
+.pool-home .pool-row-trailing { display: inline-flex; align-items: center; gap: var(--pool-size-8); color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
+/* The dialog shell in the page flow: a panel, or a specimen of a sheet on the design page. */
+.pool-home .pool-dialog.pool-dialog-inline { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; inline-size: 100%; max-inline-size: var(--pool-size-480); margin: 0; }
+.pool-home .pool-dialog.pool-dialog-wide.pool-dialog-inline { max-inline-size: var(--pool-size-640); }
+@media (max-width: 760px) {
+  .pool-home .pool-dialog.pool-dialog-inline { border-end-start-radius: var(--pool-radius-panel); border-end-end-radius: var(--pool-radius-panel); }
+}
+
+/* An option with one step deeper (pool-option-action) shares the row's cell: the action sits at the row's
+   trailing edge, after the check, and the row leaves room for it. Nothing floats beside the row.
+   pool-option-group holds options under a heading; pool-option-empty is the line an empty group keeps. */
+.pool-home .pool-choice-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pool-home .pool-choice-row > * { grid-area: 1 / 1; }
+.pool-home .pool-choice-row > .pool-option { padding-inline-end: calc(var(--pool-size-44) + var(--pool-size-8)); }
+.pool-home .pool-option-action { position: relative; z-index: 2; justify-self: end; align-self: center; }
+.pool-home .pool-option-group > .pool-options-label { padding-inline: var(--pool-size-12); }
+.pool-home details.pool-option-group > summary { cursor: pointer; }
+.pool-home .pool-option-empty { display: flex; align-items: center; min-block-size: var(--pool-size-56); margin: 0; padding-inline: var(--pool-size-12); }
+
+.pool-home .pool-options-compact :is(.pool-option, .pool-option-empty) {
+  min-block-size: var(--pool-size-44);
+}
+.pool-home .pool-section:has(> .pool-options-compact) > :is(.pool-section-title, .pool-section-note),
+.pool-home .pool-options-compact .pool-option-group > .pool-options-label {
+  padding-inline: calc(var(--pool-size-12) + var(--pool-border-hairline));
+}
+.pool-home .pool-options-compact .pool-row-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pool-size-2) var(--pool-size-12);
+}
+.pool-home .pool-options-compact .pool-row-status:empty { display: none; }
+.pool-home .pool-options-compact .pool-choice-row > .pool-option { padding-inline-end: var(--pool-size-12); }
+.pool-home .pool-options-compact .pool-choice-row .pool-row-text { padding-inline-end: var(--pool-size-44); }
+.pool-home .pool-options-compact .pool-option-action { margin-inline-end: calc(var(--pool-size-12) + var(--pool-size-24)); }
+.pool-home .pool-options-compact .pool-option-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pool-size-8);
+  min-block-size: var(--pool-size-44);
+  list-style: none;
+}
+.pool-home .pool-options-compact .pool-option-group > summary::-webkit-details-marker { display: none; }
+.pool-home .pool-options-compact .pool-option-group > summary > svg {
+  flex: none;
+  inline-size: var(--pool-size-16);
+  block-size: var(--pool-size-16);
+}
+.pool-home .pool-options-compact .pool-option-group[open] > summary > svg { transform: rotate(90deg); }
+
+.pool-home .pool-setting-label { display: flex; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
+.pool-home .pool-help-trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: var(--pool-size-32);
+  min-block-size: var(--pool-size-32);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pool-radius-pill);
+  background: transparent;
+  color: var(--pool-color-muted);
+  cursor: pointer;
+}
+.pool-home .pool-help-trigger:hover, .pool-home .pool-help-trigger:focus-visible { color: var(--pool-color-ink); }
+.pool-home .pool-help-text {
+  box-sizing: border-box;
+  inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-32)));
+  padding: var(--pool-size-12);
+  border: var(--pool-border-thin) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-color-inset);
+  color: var(--pool-color-ink);
+  box-shadow: var(--pool-shadow-raised);
+  font-size: var(--pool-text-sm);
+  line-height: var(--pool-leading-snug);
+}
+@supports (position-area: block-end) {
+  .pool-home .pool-help-text { margin: var(--pool-size-4); position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline; }
+}
+
+/* Layout primitives arrange children with token gaps and carry no material.
+   pool-stack    vertical flow
+   pool-row      horizontal flow that wraps; pool-row-between and pool-row-end align it
+   pool-columns  equal responsive columns at least --pool-param-column wide
+   pool-gap-*    xs 4, sm 8, md 16, lg 24, xl 32
+   pool-grow     takes the remaining space in a row */
+.pool-home .pool-stack { display: flex; flex-direction: column; gap: var(--pool-param-gap, var(--pool-size-16)); min-width: 0; }
+.pool-home .pool-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pool-param-gap, var(--pool-size-8)); min-width: 0; }
+.pool-home .pool-row-nowrap { flex-wrap: nowrap; }
+.pool-home .pool-row-nowrap > .pool-button { flex: none; white-space: nowrap; }
+.pool-home .pool-row-between { justify-content: space-between; }
+.pool-home .pool-row-end { justify-content: flex-end; }
+.pool-home .pool-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pool-param-column, var(--pool-size-240))), 1fr));
+  gap: var(--pool-param-gap, var(--pool-size-16));
+}
+.pool-home .pool-gap-xs { --pool-param-gap: var(--pool-size-4); }
+.pool-home .pool-gap-sm { --pool-param-gap: var(--pool-size-8); }
+.pool-home .pool-gap-md { --pool-param-gap: var(--pool-size-16); }
+.pool-home .pool-gap-lg { --pool-param-gap: var(--pool-size-24); }
+.pool-home .pool-gap-xl { --pool-param-gap: var(--pool-size-32); }
+.pool-home .pool-grow { flex: 1 1 auto; min-width: 0; }
+
+/* Page and navigation layout.
+   pool-sidebar-layout  a sticky side navigator beside the main column; narrow screens pin it as a bar above
+   pool-nav-list        navigator destinations; pool-nav-list-nested indents one step
+   pool-frame           a specimen frame on page material; pool-frame-narrow holds it at phone width */
+.pool-home .pool-sidebar-layout {
+  display: grid;
+  grid-template-columns: var(--pool-size-320) minmax(0, 1fr);
+  gap: var(--pool-space-page-gap);
+  max-inline-size: var(--pool-size-1280);
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: var(--pool-space-page-gutter);
+}
+.pool-home .pool-sidebar-nav {
+  position: sticky;
+  top: var(--pool-space-page-gutter);
+  align-self: start;
+  max-block-size: calc(100dvh - var(--pool-space-page-gutter) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pool-home .pool-sidebar-main { display: grid; gap: var(--pool-space-page-gap); min-inline-size: 0; }
+.pool-home .pool-nav-list { display: grid; gap: var(--pool-size-2); margin: 0; padding: 0; list-style: none; }
+.pool-home .pool-nav-list-nested { margin-block: var(--pool-size-2); padding-inline-start: var(--pool-size-12); }
+.pool-home .pool-nav-item { display: flex; inline-size: 100%; }
+.pool-home .pool-nav-list-nested .pool-nav-item { min-block-size: var(--pool-size-32); padding-block: var(--pool-size-4); }
+.pool-home .pool-frame {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--pool-size-16);
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: var(--pool-radius-panel);
+  background: var(--pool-color-page);
+}
+.pool-home .pool-frame-narrow { inline-size: 100%; max-inline-size: var(--pool-size-360); }
+/* A frame contains its specimen: fixed bars and drawers place themselves in it, and a whole workspace takes a
+   specimen's height rather than the window's. */
+.pool-home .pool-frame { contain: layout paint; }
+.pool-home .pool-frame .pool-workspace { block-size: var(--pool-size-640); }
+@media (max-width: 760px) {
+  .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); padding-block-start: 0; }
+  /* The navigator is pinned as a bar here: a section it jumps to stops below the bar, not under it. */
+  .pool-home .pool-sidebar-main [id] { scroll-margin-block-start: var(--pool-size-64); }
+  .pool-home .pool-sidebar-nav {
+    top: 0;
+    z-index: 10;
+    max-block-size: none;
+    margin-inline: calc(-1 * var(--pool-space-page-gutter));
+    padding: var(--pool-size-8) var(--pool-space-page-gutter);
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-bottom: var(--pool-border-hairline) solid var(--pool-color-line);
+    background: var(--pool-color-page);
+  }
+  .pool-home .pool-sidebar-nav > .pool-nav-list { grid-auto-flow: column; grid-auto-columns: max-content; }
+  .pool-home .pool-sidebar-nav .pool-nav-list-nested { display: none; }
+  .pool-home .pool-sidebar-nav .pool-nav-item[data-contains-current] { background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+}
+
+/* Single-column page shell primitives (used by standalone Poolday surfaces such as Daily). */
+.pool-home .pool-page-header { max-width: var(--pool-size-1280); margin-inline: auto; padding: var(--pool-size-16) var(--pool-space-page-gutter); }
+.pool-home .pool-page-main { width: min(calc(100% - var(--pool-size-32)), var(--pool-size-640)); margin: clamp(var(--pool-size-24), 10vh, calc(var(--pool-size-48) * 2)) auto var(--pool-size-32); }
+.pool-home .pool-page-dialog { width: min(calc(100% - var(--pool-size-32)), var(--pool-size-480)); max-height: 85svh; margin: auto; overflow: auto; }
+.pool-home .pool-ordered-list { padding-inline-start: var(--pool-size-24); }
+.pool-home .pool-disclosure-padded > :not(summary) { padding: var(--pool-size-16); }
+@media (max-width: 760px) {
+  .pool-home .pool-page-header { padding: var(--pool-size-8) var(--pool-size-16); }
+  .pool-home .pool-page-main { margin-block-start: var(--pool-size-24); }
+}
+
+/* Text primitives. Compositions pick one per element instead of setting type themselves.
+   pool-title    page or panel title
+   pool-heading  section heading
+   pool-subheading  group heading at body size
+   pool-body     reading text
+   pool-small    secondary text one step below body
+   pool-caption  small supporting text
+   pool-label    small uppercase label
+   pool-muted    secondary color, combinable with any of the above
+   pool-mono     code and identifiers
+   pool-break    a long identifier wraps anywhere instead of widening its container
+   pool-mark     the 7 to the 7 brand mark
+   pool-wordmark the REPLOID wordmark
+   pool-facts    definition list: muted terms, values below
+   pool-table    data table: small text, label headers, hairline rows
+   pool-stats    metric tiles: inset tiles with a caption and a large value
+   pool-plain    a link that reads as text */
+.pool-home .pool-title { font-size: var(--pool-text-xl); font-weight: var(--pool-weight-medium); line-height: var(--pool-leading-tight); letter-spacing: var(--pool-tracking-tight); }
+.pool-home .pool-heading { font-size: var(--pool-text-lg); font-weight: var(--pool-weight-medium); line-height: var(--pool-leading-snug); letter-spacing: var(--pool-tracking-tight); }
+.pool-home .pool-subheading { font-size: var(--pool-text-sm); font-weight: var(--pool-weight-semibold); line-height: var(--pool-leading-snug); }
+.pool-home .pool-body { font-size: var(--pool-text-sm); line-height: var(--pool-leading-read); }
+.pool-home .pool-small { font-size: var(--pool-text-sm); line-height: var(--pool-leading-snug); }
+.pool-home .pool-caption { font-size: var(--pool-text-xs); line-height: var(--pool-leading-snug); }
+.pool-home .pool-label { font-size: var(--pool-text-xs); font-weight: var(--pool-weight-semibold); letter-spacing: var(--pool-tracking-label); text-transform: uppercase; }
+.pool-home .pool-muted { color: var(--pool-color-muted); }
+.pool-home .pool-mono { font-family: var(--pool-font-mono); }
+.pool-home .pool-break { overflow-wrap: anywhere; }
+.pool-home .pool-mark { font-family: var(--pool-font-mono); font-size: var(--pool-text-xl); font-weight: var(--pool-weight-semibold); line-height: var(--pool-leading-solid); }
+.pool-home .pool-mark sup { font-size: 62%; }
+.pool-home .pool-facts dt { color: var(--pool-color-muted); }
+.pool-home .pool-facts code { font-size: var(--pool-text-xs); }
+.pool-home .pool-plain { color: inherit; text-decoration: none; border-bottom: 0; }
+.pool-home .pool-wordmark { font-family: var(--pool-font-ui); font-size: var(--pool-text-display); font-weight: var(--pool-weight-medium); line-height: var(--pool-leading-solid); letter-spacing: 0; text-transform: uppercase; }
+/* A table wider than its column scrolls inside its own region, never the page. */
+.pool-home .pool-table { max-inline-size: 100%; overflow-x: auto; }
+.pool-home .pool-table table { width: 100%; border-collapse: collapse; font-size: var(--pool-text-sm); }
+.pool-home .pool-table :is(th, td) { padding: var(--pool-size-8); border-bottom: var(--pool-border-hairline) solid var(--pool-color-line); text-align: start; }
+.pool-home .pool-table th { color: var(--pool-color-muted); font-size: var(--pool-text-xs); font-weight: var(--pool-weight-semibold); letter-spacing: var(--pool-tracking-label); text-transform: uppercase; }
+.pool-home .pool-table tbody th[scope="row"] { font-size: var(--pool-text-sm); font-weight: var(--pool-weight-regular); letter-spacing: 0; text-transform: none; }
+.pool-home .pool-stats { --pool-param-column: var(--pool-size-128); margin: 0; }
+.pool-home .pool-stats dd { margin: 0; }
+.pool-home .pool-stats > div { padding: var(--pool-size-12); border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+.pool-home .pool-stats dt { color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
+.pool-home .pool-stats dd { font-size: var(--pool-text-xl); font-weight: var(--pool-weight-bold); }
+
+/* Quiet measured values: inspectable, without a button surface. */
+.pool-home .pool-readout { font-variant-numeric: tabular-nums; cursor: help; }
+
+/* Optical accents stay on model choice and the composer. */
+.pool-home .pool-glass,
+.pool-home .pool-glass-focus:focus {
+  border: var(--pool-border-hairline) solid transparent;
+  background: linear-gradient(var(--pool-color-inset), var(--pool-color-inset)) padding-box, var(--pool-surface-optical-edge) border-box;
+}
+.pool-home .pool-glass:focus,
+.pool-home .pool-glass-focus:focus {
+  background: linear-gradient(var(--pool-color-inset), var(--pool-color-inset)) padding-box, var(--pool-surface-optical-focus) border-box;
+}
+.pool-activity-edge { position: relative; min-width: 0; display: grid; }
+.pool-activity-edge::after {
+  content: '';
+  position: absolute;
+  left: var(--pool-size-16);
+  right: var(--pool-size-16);
+  bottom: 0;
+  height: var(--pool-size-2);
+  border-radius: var(--pool-radius-control);
+  background: var(--pool-surface-optical-signal);
+  background-size: 200% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.pool-activity-edge[data-activity='ready']::after {
+  animation: pool-optical-ready var(--pool-duration-loop) ease-out;
+}
+.pool-activity-edge[data-activity='executing']::after {
+  opacity: 1;
+  animation: pool-optical-flow var(--pool-duration-ambient) ease-in-out infinite alternate;
+}
+@keyframes pool-optical-ready {
+  0% { opacity: 0; background-position: 100% 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; background-position: -100% 0; }
+}
+@keyframes pool-optical-flow {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (forced-colors: active) {
+  .pool-home .pool-glass,
+  .pool-home .pool-glass-focus:focus { border-color: ButtonText; }
+  .pool-activity-edge::after { display: none; }
+}
+
+[data-context-peers] { fill: none; stroke: currentColor; stroke-width: var(--pool-border-thin); }
+
+/* Workspace primitives: the application frame of the product routes.
+   pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
+   pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
+   pool-bar-button       a destination in the header: icon and 1-word label on one line
+   pool-drawer           contextual side pane in its own column (start: Chat Threads; end: Details); covers the page on mobile
+   pool-workspace-main   the active destination page (Chat, Computers, Settings, or specialist page) */
+.pool-home .pool-workspace {
+  --pool-param-workspace-gutter: var(--pool-size-16);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  block-size: var(--pool-param-workspace-height, 100dvh);
+  min-block-size: 0;
+  padding: var(--pool-param-workspace-gutter);
+  overflow: hidden;
+}
+.pool-home .pool-workspace *, .pool-home .pool-workspace *::before, .pool-home .pool-workspace *::after { box-sizing: border-box; }
+.pool-home .pool-workspace [hidden] { display: none; }
+.pool-home .pool-workspace-main { display: flex; grid-area: 2 / 2; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
+.pool-home .pool-workspace-bar {
+  display: flex;
+  grid-area: 1 / 1 / auto / -1;
+  align-items: center;
+  gap: var(--pool-size-4);
+  min-inline-size: 0;
+  margin-block-end: var(--pool-param-workspace-gutter);
+  padding: var(--pool-size-4);
+}
+.pool-home .pool-workspace-bar-lead,
+.pool-home .pool-workspace-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pool-size-4);
+  min-inline-size: 0;
+}
+.pool-home .pool-bar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pool-size-8);
+  block-size: auto;
+  min-block-size: var(--pool-size-44);
+  min-inline-size: var(--pool-size-44);
+  margin: 0;
+  padding: var(--pool-size-4) var(--pool-size-16);
+  font-size: var(--pool-text-sm);
+  text-align: center;
+  white-space: nowrap;
+}
+.pool-home .pool-bar-button > .pool-icon-box,
+.pool-home .pool-bar-button > .pool-mark { flex: none; }
+.pool-home .pool-bar-button[aria-current='page'] {
+  font-weight: var(--pool-weight-semibold);
+  background: var(--pool-color-button-fill);
+  box-shadow: var(--pool-shadow-inset);
+}
+.pool-home .pool-bar-label { display: inline; line-height: var(--pool-leading-tight); }
+.pool-home .pool-drawer {
+  z-index: var(--pool-z-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pool-size-16);
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: var(--pool-size-16);
+  overflow: hidden;
+}
+.pool-home .pool-drawer-start {
+  grid-area: 2 / 1;
+  inline-size: min(var(--pool-size-320), 40vw);
+  margin-inline-end: var(--pool-param-workspace-gutter);
+}
+.pool-home .pool-drawer-end {
+  grid-area: 2 / 3;
+  inline-size: min(var(--pool-size-360), 40vw);
+  margin-inline-start: var(--pool-param-workspace-gutter);
+}
+.pool-home .pool-drawer-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
+.pool-home .pool-drawer-header > h2 { margin: 0; }
+.pool-home .pool-drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--pool-size-16);
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pool-home .pool-drawer-footer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding-block-start: var(--pool-size-8);
+  border-block-start: var(--pool-border-hairline) solid var(--pool-color-line);
+}
+.pool-home .pool-drawer-footer .pool-bar-button:has(> .pool-icon-box) { display: flex; justify-content: flex-start; padding-inline: var(--pool-size-8); }
+.pool-home .pool-workspace-header { justify-content: space-between; }
+.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-4); }
+
+@media (max-width: 760px) {
+  .pool-home .pool-workspace {
+    --pool-param-workspace-gutter: var(--pool-size-8);
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: max(var(--pool-size-8), env(safe-area-inset-top)) max(var(--pool-size-8), env(safe-area-inset-bottom));
+    padding-inline: max(var(--pool-size-8), env(safe-area-inset-left)) max(var(--pool-size-8), env(safe-area-inset-right));
+  }
+  .pool-home .pool-workspace-bar {
+    grid-area: 1 / 1;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+  }
+  .pool-home .pool-workspace-main,
+  .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
+  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; margin: 0; }
+  .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
+  .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
+}
+.pool-home .pool-navigation-links {
+  position: fixed;
+  inset: max(var(--pool-size-56), calc(env(safe-area-inset-top) + var(--pool-size-44))) auto auto max(var(--pool-size-8), env(safe-area-inset-left));
+  margin: 0;
+  inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-16)));
+  max-block-size: calc(100dvh - var(--pool-size-64));
+  overflow-y: auto;
+  padding: var(--pool-size-4);
+  color: var(--pool-color-ink);
+  background: var(--pool-color-inset);
+}
+@supports (position-area: block-end) {
+  .pool-home .pool-navigation-links { inset: auto; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; }
+}
+/* A Poolday root holding the workspace gives the page to it: the frame owns its gutters and height. */
+.pool-home:has(> .pool-workspace) { padding: 0; gap: 0; min-block-size: 0; }
+/* Buttons that carry an icon box keep the icon and the label on one centre line. */
+.pool-home .pool-button:has(> .pool-icon-box) { display: inline-flex; align-items: center; justify-content: center; gap: var(--pool-size-8); }
+/* For anyone who prefers reduced motion, the header and the drawers change state without any transition. */
+
+/* A page's main column scrolls (pool-workspace-scroll). */
+.pool-home .pool-workspace-scroll { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.pool-home .pool-workspace-scroll > * { inline-size: min(100%, var(--pool-size-720)); margin-inline: auto; padding-block: var(--pool-size-16); }
+.pool-home .pool-navigation-links .pool-bar-button:has(> .pool-icon-box) { justify-content: flex-start; }
+/* Drawers expand snappily from their own edge; reduced motion turns it off above. */
+.pool-home .pool-drawer-start:not([hidden]) { animation: pool-expand-ltr var(--pool-duration-fast) var(--pool-ease-emphasis); }
+.pool-home .pool-drawer-end:not([hidden]) { animation: pool-expand-rtl var(--pool-duration-fast) var(--pool-ease-emphasis); }
+@keyframes pool-expand-ltr {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes pool-expand-rtl {
+  from { opacity: 0; clip-path: inset(0 0 0 100%); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+
+/* Conversation primitives: the transcript, its messages and the composer's controls.
+   pool-conversation        the conversation column: transcript, notices, then the composer, one reading width
+   pool-transcript          the scrolling transcript; pool-transcript-log holds its messages
+   pool-message             one message (pool-message-user on an inset bubble at the end, pool-message-assistant across)
+   pool-message-text        the person's words, kept as typed
+   pool-message-footer      an answer's activity, measurements and actions
+   pool-selector            a control that names a choice: dot, parts joined by a separator, chevron
+   pool-readouts            measurements: icon and value pairs
+   pool-menu                a small actions menu behind one button
+   pool-thread              one conversation in the Threads list: monogram, title over digest, time, menu */
+.pool-home .pool-conversation {
+  --pool-param-reading: min(100%, var(--pool-size-720));
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--pool-size-24);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.pool-home .pool-conversation-notices,
+.pool-home .pool-conversation-composer { flex: none; inline-size: var(--pool-param-reading); align-self: center; min-inline-size: 0; }
+/* The page has one scroll area, the transcript. The composer never scrolls on its own: when height runs out (a phone
+   keyboard) the transcript gives it up, and the field keeps its size and its place at the bottom. */
+.pool-home .pool-conversation-composer { display: flex; flex-direction: column; gap: var(--pool-size-8); }
+.pool-home .pool-conversation-composer > .pool-stack > .pool-input-group { flex: none; }
+.pool-home .pool-transcript {
+  flex: 1;
+  min-block-size: var(--pool-size-64);
+  inline-size: min(100%, calc(var(--pool-size-720) + var(--pool-size-32)));
+  align-self: center;
+  padding-inline: var(--pool-size-16);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable both-edges;
+  display: flex;
+  flex-direction: column;
+}
+/* Suggestions for an empty conversation sit at the end of the transcript, just above the composer, and scroll with it. */
+.pool-home .pool-transcript-footer { flex: none; margin-block-start: auto; padding-block: var(--pool-size-8); }
+.pool-home .pool-transcript-footer .pool-row { flex-wrap: wrap; }
+.pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; text-align: start; white-space: normal; }
+.pool-home .pool-transcript-log { display: flex; flex: none; flex-direction: column; gap: var(--pool-size-32); padding-block: var(--pool-size-16); }
+.pool-home .pool-transcript-log:empty { padding: 0; }
+.pool-home .pool-message { display: grid; gap: var(--pool-size-8); inline-size: 100%; min-inline-size: 0; }
+.pool-home .pool-message-user { inline-size: fit-content; max-inline-size: 85%; align-self: flex-end; }
+.pool-home .pool-message-user .pool-message-footer { justify-content: flex-end; }
+.pool-home .pool-message-text { padding: var(--pool-size-16) var(--pool-size-24); white-space: pre-wrap; }
+.pool-home .pool-message-footer { flex-wrap: wrap; min-block-size: var(--pool-size-44); }
+
+.pool-home .pool-selector {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--pool-size-8);
+  min-inline-size: 0;
+  padding-inline: var(--pool-size-8);
+}
+.pool-home .pool-selector-parts { display: flex; align-items: center; gap: var(--pool-size-4); min-inline-size: 0; white-space: nowrap; }
+.pool-home .pool-selector-part { display: flex; min-inline-size: 0; overflow: hidden; }
+.pool-home .pool-selector-part > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.pool-home .pool-selector-part:first-of-type { flex: none; }
+.pool-home .pool-selector-chevron { display: grid; flex: none; margin-inline-start: auto; }
+.pool-home .pool-selector-chevron > svg { inline-size: var(--pool-size-16); block-size: var(--pool-size-16); }
+.pool-home .pool-selector .pool-dot { flex: none; }
+.pool-home .pool-selector-compact-label { display: none; }
+@media (max-width: 30em) {
+  .pool-home .pool-toolbar-compact > .pool-selector-has-compact-label .pool-selector-parts { display: none; }
+  .pool-home .pool-toolbar-compact > .pool-selector-has-compact-label .pool-selector-compact-label { display: block; }
+}
+
+.pool-home .pool-readouts { flex-wrap: wrap; }
+.pool-home .pool-readout { min-block-size: var(--pool-size-44); flex-wrap: nowrap; white-space: nowrap; }
+.pool-home .pool-readout > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+
+.pool-home .pool-menu { position: relative; flex: none; }
+.pool-home .pool-menu > summary { display: grid; place-items: center; inline-size: var(--pool-size-32); min-inline-size: 0; block-size: var(--pool-size-44); padding: 0; list-style: none; }
+.pool-home .pool-menu > summary::-webkit-details-marker { display: none; }
+.pool-home .pool-menu > summary > svg { inline-size: var(--pool-size-20); block-size: var(--pool-size-20); }
+.pool-home .pool-menu-panel { position: absolute; inset-inline-end: 0; z-index: 2; min-inline-size: var(--pool-size-128); padding: var(--pool-size-4); }
+.pool-home .pool-menu-panel > .pool-button { justify-content: flex-start; }
+
+.pool-home .pool-thread { position: relative; display: block; inline-size: 100%; min-inline-size: 0; }
+.pool-home .pool-thread > .pool-menu { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
+.pool-home .pool-thread-item {
+  display: grid;
+  grid-template-columns: var(--pool-size-32) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--pool-size-8);
+  row-gap: 0;
+  inline-size: 100%;
+  block-size: var(--pool-size-44);
+  min-block-size: var(--pool-size-44);
+  padding: var(--pool-size-4) calc(var(--pool-size-32) + var(--pool-size-8)) var(--pool-size-4) var(--pool-size-8);
+  text-align: start;
+}
+.pool-home .pool-thread-title { grid-column: 2 / 4; grid-row: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pool-home .pool-thread-digest { grid-column: 2; grid-row: 2; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pool-home .pool-thread-time { grid-column: 3; grid-row: 2; white-space: nowrap; }
+.pool-home .pool-thread-monogram {
+  position: relative;
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  place-items: center;
+  inline-size: var(--pool-size-32);
+  block-size: var(--pool-size-32);
+  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border-radius: 50%;
+}
+.pool-home .pool-thread-mark { position: absolute; inset-inline-start: 50%; inset-block-end: calc(-1 * var(--pool-size-4)); transform: translateX(-50%); pointer-events: none; }
+
+/* The composer field: text above, its controls in one row below; the text grows with what is typed. */
+.pool-home .pool-input-group > .pool-stack > textarea.pool-bare {
+  field-sizing: content;
+  inline-size: 100%;
+  min-block-size: var(--pool-size-44);
+  max-block-size: 22dvh;
+  padding: calc((var(--pool-size-44) - var(--pool-text-sm) * var(--pool-leading-read)) / 2) var(--pool-size-8);
+  resize: none;
+  overflow-y: auto;
+}
+.pool-home .pool-input-group { display: flex; flex-direction: column; gap: var(--pool-size-8); min-inline-size: 0; padding: var(--pool-size-8); }
+.pool-home .pool-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--pool-size-4); inline-size: 100%; min-inline-size: 0; }
+.pool-home .pool-toolbar > :last-child { margin-inline-start: auto; }
+
+@media (max-width: 760px) {
+  .pool-home .pool-conversation { gap: var(--pool-size-16); }
+  .pool-home .pool-message { max-inline-size: 100%; }
+  /* On phones an answer's measurements fold into its execution details. */
+  .pool-home .pool-message-footer .pool-readouts { display: none; }
+}
+/* On a phone, and at any width where enlarged text leaves the same room (the query is in em, so it follows the
+   browser's text size), "Answer on" takes its own line above the other controls and its computer and model wrap
+   rather than truncate. */
+@media (max-width: 30em) {
+  .pool-home .pool-selector .pool-selector-chevron { display: none; }
+  .pool-home .pool-toolbar:not(.pool-toolbar-compact):has(> .pool-selector) { flex-wrap: wrap; row-gap: var(--pool-size-4); }
+  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector { order: -1; flex: 1 0 100%; }
+  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-parts { flex-wrap: wrap; white-space: normal; text-align: start; }
+  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-part,
+  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-part > span:last-child { overflow: visible; white-space: normal; }
+}
+.pool-home .pool-workspace[data-compact] .pool-conversation { gap: var(--pool-size-8); }
+/* pool-concealed keeps an element's space while it is not shown. */
+.pool-home .pool-concealed { visibility: hidden; }
+/* pool-swap holds alternatives in one place, sized for the largest. */
+.pool-home .pool-swap { display: grid; }
+.pool-home .pool-swap > * { grid-area: 1 / 1; min-inline-size: 0; }
+/* The compact toolbar keeps its tap targets in one row without clipping the fixed controls. */
+.pool-home .pool-toolbar-compact > .pool-selector { overflow: hidden; white-space: nowrap; }
+.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part:first-of-type { flex: 0 1 auto; }
+/* In the composer's toolbar, labelled controls keep one line; the selector takes what is left and truncates. */
+.pool-home .pool-toolbar > .pool-button:not(.pool-selector) { flex: 0 1 auto; min-inline-size: var(--pool-size-44); white-space: nowrap; }
+.pool-home .pool-toolbar > .pool-button:not(.pool-selector) > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.pool-home .pool-toolbar > .pool-icon { flex: none; }
+
+/* Range primitive (RangeField).
+   pool-range: a native slider on the control colour, at the touch-target height; pool-range-field lays out its
+   label, track and written value on one line. */
+.pool-home .pool-range { flex: 1 1 var(--pool-size-160); min-inline-size: 0; block-size: var(--pool-size-44); accent-color: var(--pool-color-ink); }
+.pool-home .pool-range-field { flex-wrap: nowrap; }
+
+/* The decorative prism (pool-prism-art): glass artwork beside a page title. Artwork only: it never signals
+   execution. The still takes the prism tokens; an optional light effect draws on pool-prism-canvas once the prism is
+   data-prism-state="ready" (under reduced motion it stays still; never under forced colours). */
+.pool-home .pool-prism-art { display: inline-grid; position: relative; flex: none; inline-size: var(--pool-size-128); aspect-ratio: 8 / 7; }
+.pool-home .pool-prism-art > :is(.pool-prism-still, .pool-prism-canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.pool-home .pool-prism-art .pool-prism-canvas { visibility: hidden; }
+.pool-home .pool-prism-art[data-prism-state='ready'] .pool-prism-canvas { visibility: visible; }
+.pool-home .pool-prism-art[data-prism-state='ready'] .pool-prism-still { visibility: hidden; }
+.pool-home .pool-prism-stop-light { stop-color: var(--pool-param-prism-glass-light); }
+.pool-home .pool-prism-stop-mid { stop-color: var(--pool-param-prism-glass-mid); }
+.pool-home .pool-prism-stop-cool { stop-color: var(--pool-param-prism-glass-cool); }
+.pool-home .pool-prism-stop-warm { stop-color: var(--pool-param-prism-glass-warm); }
+.pool-home .pool-prism-stop-green { stop-color: var(--pool-param-prism-edge-green); }
+.pool-home .pool-prism-stop-cyan { stop-color: var(--pool-param-prism-edge-cyan); }
+.pool-home .pool-prism-stop-violet { stop-color: var(--pool-param-prism-edge-violet); }
+.pool-home .pool-prism-shadow { fill: var(--pool-param-prism-shadow); }
+.pool-home .pool-prism-facets { stroke-width: var(--pool-border-thick); stroke-linejoin: round; }
+.pool-home .pool-prism-facet-light { fill: var(--pool-param-prism-glass-light); fill-opacity: var(--pool-alpha-64); }
+.pool-home .pool-prism-facet-mid { fill: var(--pool-param-prism-glass-mid); fill-opacity: var(--pool-alpha-48); }
+.pool-home .pool-prism-facet-cool { fill: var(--pool-param-prism-glass-cool); fill-opacity: var(--pool-alpha-48); }
+.pool-home .pool-prism-facet-warm { fill: var(--pool-param-prism-glass-warm); fill-opacity: var(--pool-alpha-48); }
+@media (max-width: 760px) { .pool-home .pool-prism-art { inline-size: var(--pool-size-80); } }
+@media (forced-colors: active) {
+  .pool-home .pool-prism-art .pool-prism-canvas { display: none; }
+  .pool-home .pool-prism-art .pool-prism-still { visibility: visible; }
+  .pool-home .pool-prism-art path { fill: Canvas; stroke: CanvasText; }
+}

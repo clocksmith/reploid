@@ -508,7 +508,7 @@
     {
       "path": "core/agent-loop.js",
       "owner": "core",
-      "sha256": "sha256:99183648966494bdc6f4f39de6be024e0ef7eb89ec99f8231b9c32222bdb052b",
+      "sha256": "sha256:902f9f2c986caf5052b8344ee6a67ef527a64ef845a88a86555c092d279a5e83",
       "imports": [
         "../config/reploid-library.json",
         "../config/surface-intents.js",
@@ -617,7 +617,7 @@
     {
       "path": "core/llm-client.js",
       "owner": "core",
-      "sha256": "sha256:ab232b3681f6f61c3e8f36c7baa1bea7644631139de2b3a44a7b5cc1d3f42028",
+      "sha256": "sha256:e2bd6dd9fdd6eade2033623b7f45bf74a16a0cc6e5e32019b7ddfd887d20e28f",
       "imports": [
         "../instance.js"
       ]
@@ -657,8 +657,10 @@
     {
       "path": "core/provider-registry.js",
       "owner": "core",
-      "sha256": "sha256:2391b8042d209260bba091e9a436651f8b45f3d638da80d5f736b6aa421a1c99",
-      "imports": []
+      "sha256": "sha256:8bcc0747706e3a0dee64e81254a373aa4b185348926dfe74cac73dab66508aa0",
+      "imports": [
+        "../providers/reploid-mesh.js"
+      ]
     },
     {
       "path": "core/response-parser.js",
@@ -738,7 +740,7 @@
     {
       "path": "core/tool-runner.js",
       "owner": "core",
-      "sha256": "sha256:59b8e8ad4ef61ff558270cb309a7b661143fe425ec9f7bfbff510df2adca9534",
+      "sha256": "sha256:b92999c8d0c2fd70e976263d6aa3dbd9fe753bcea497daf8891393256eb9e398",
       "imports": [
         "../config/lab-upgrades.js",
         "../config/tool-surfaces.js",
@@ -2728,6 +2730,16 @@
       ]
     },
     {
+      "path": "providers/reploid-mesh.js",
+      "owner": "providers",
+      "sha256": "sha256:504cebc958bc9dc7884cc8dbac12631101a616b3f5860ea2f93a3208a9fc6122",
+      "imports": [
+        "../instance.js",
+        "../zero/config.json",
+        "../zero/mesh.js"
+      ]
+    },
+    {
       "path": "providers/work-adapter.js",
       "owner": "providers",
       "sha256": "sha256:4b7b4d34c5350e540bcaacdcef466ffd70bd303385a71932ba1cb6df14f49f33",
@@ -2873,7 +2885,7 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:2bae4c50da132f627d1c33796f444e932feb7ab471e086c463b4df195614f8ef",
+      "sha256": "sha256:0fe7c0dc76d4517674c34ea3826bfb2ee5c0846f8c0ac625ff301e7713aff842",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
@@ -3801,7 +3813,7 @@
     {
       "path": "self/host/seed-vfs.js",
       "owner": "self",
-      "sha256": "sha256:c3794f79fd2479d2559fc7250578760069178cb9ab21e1c052ef9c4f761b6e82",
+      "sha256": "sha256:f890d4d80f0d3523cd2199d72366d891d2cf475e5a121fe508143b78f27718cf",
       "imports": [
         "../boot-spec.js",
         "../config/boot-seed.js",
@@ -3809,6 +3821,7 @@
         "../instance.js",
         "../lab/mirrors.js",
         "../lab/profiles.js",
+        "../ui/poolday-primitives.js",
         "./vfs-bootstrap.js"
       ]
     },
@@ -3832,7 +3845,7 @@
     {
       "path": "self/host/start-app.js",
       "owner": "self",
-      "sha256": "sha256:6e8d9396231c5274cba20addf775e9253d279e157191d95d071fdb98520b31c0",
+      "sha256": "sha256:78d43953a73704bef95df2156ee50b42b8529f0f1c7640e2800eb619eba945ae",
       "imports": [
         "../boot-spec.js",
         "../config/doppler-local-models.js",
@@ -3840,6 +3853,8 @@
         "../core/utils.js",
         "../instance.js",
         "../lab/profiles.js",
+        "../providers/reploid-mesh.js",
+        "../vendor/reploid/retrieval/search-tool.js",
         "./reploid-launch.js"
       ]
     },
@@ -5224,6 +5239,20 @@
       "imports": []
     },
     {
+      "path": "ui/poolday-control-contract.js",
+      "owner": "ui",
+      "sha256": "sha256:25018aaa67198259a1c2180655ad76da3bceb7df5426d2894812bee20c7e2f87",
+      "imports": []
+    },
+    {
+      "path": "ui/poolday-primitives.js",
+      "owner": "ui",
+      "sha256": "sha256:e887f28e8c5821c0e5b93905c568c539b542b90058168b984001ed61fcfc46eb",
+      "imports": [
+        "./poolday-control-contract.js"
+      ]
+    },
+    {
       "path": "ui/proto/index.js",
       "owner": "ui",
       "sha256": "sha256:a6465b953ef8f291a4c8a415e1a8ab3ea5fda918c22b47cab0fff48d4b03679d",
@@ -5293,13 +5322,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:548178906c7e4164587b0407ffc4ae46960c34ae1f4027e25c8be79b09b74052",
+      "sha256": "sha256:975a1a420cad0e79908cfc33a38e7756744773c869f2b663b3d4a12269b1b734",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:58ee0e2ac3730fc6c81309f8f8e3927b9e77bd4bdaa7ea37d5d56265966381e1",
+      "sha256": "sha256:9fe6f81af7703eb86fa7ef0cb9bf60657f86bb22afb0029b602ac3f198d087ba",
       "imports": []
     },
     {
@@ -5330,29 +5359,37 @@
     {
       "path": "ui/zero-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:f19e6aea55bf849c2f87bac2be9fc7fa39487a45292430d88d4d530d1219309e",
+      "sha256": "sha256:f0d7d17a0724976678e09d9c2328bd81cc53061fdef5a9b471b388f67f03c22b",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
+        "../../capabilities/communication/swarm-join-policy.js",
         "../../config/boot-seed.js",
         "../../config/doppler-local-models.js",
         "../../config/lab-upgrades.js",
+        "../../config/swarm-bootstrap.json",
         "../../config/zero-goals.js",
         "../../config/zero-inference.js",
         "../../core/agent-loop-policies.js",
         "../../instance.js",
+        "../../providers/reploid-mesh.js",
         "../components/vfs-progress.js",
+        "../poolday-control-contract.js",
+        "../poolday-primitives.js",
         "../zero/replay-panel.js"
       ]
     },
     {
       "path": "ui/zero/index.js",
       "owner": "ui",
-      "sha256": "sha256:47479d9bf91206f3af47078c8ce81819f718ce29cdbfab0b210aef00abb1e3dc",
+      "sha256": "sha256:2987ddfee830ac6a782ec0f6a34fa1d4ca5e813b6ce8ae70857e4ff2d989c2ad",
       "imports": [
         "../../image/export.js",
         "../../instance.js",
+        "../../providers/reploid-mesh.js",
         "../../vendor/reploid/agent/tool-activity.js",
         "../../zero/tool-activity-view.js",
+        "../poolday-control-contract.js",
+        "../poolday-primitives.js",
         "./replay-panel.js",
         "./trace-view.js"
       ]
@@ -20381,9 +20418,10 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:41286910c1db1b1a7c254becf3b56e58a7cc0a44907da7aaa7583051bbeb5501",
+      "sha256": "sha256:a645aa0e7615ee93b6a0a47936c63619fe4c2935d9af38512acd3149bf9faebe",
       "imports": [
         "../instance.js",
+        "../ui/poolday-primitives.js",
         "./image.js",
         "./store.js"
       ]
@@ -20391,13 +20429,13 @@
     {
       "path": "zero/image.js",
       "owner": "zero",
-      "sha256": "sha256:67d05a4e10b9b1d806b6d784f2c5b987995887e073383427863b0dbfdc6afd08",
+      "sha256": "sha256:ae36b93b84fc3ddf7939b4b35974c06a46ca593324c18465db088915d29fc87b",
       "imports": []
     },
     {
       "path": "zero/main.js",
       "owner": "zero",
-      "sha256": "sha256:4fe18935cb706295e724f0a234f22b72e6ac1ea86c6f6bdaa5248c4b9f98d18e",
+      "sha256": "sha256:f2742dc09ec5e7f6c07c1806d96c3ba26614d63b6808dcb2c02bb334f1413055",
       "imports": [
         "./image.js",
         "./provider.js",
@@ -20407,7 +20445,7 @@
     {
       "path": "zero/mesh.js",
       "owner": "zero",
-      "sha256": "sha256:08ae2cc4039f689340f58cb57c37c33ff5de354c8f27673008ed1a1f1bca0b82",
+      "sha256": "sha256:e4bc04615b31cb36c268be5fc69a3695be29fca962c12cba9cdb96fa09f45f60",
       "imports": [
         "../capabilities/communication/swarm-join-policy.js",
         "../config/reploid-library.json",
@@ -20423,7 +20461,7 @@
     {
       "path": "zero/provider.js",
       "owner": "zero",
-      "sha256": "sha256:0c3cbf8bb56d3cc2934676c463d4eb7f44aff79fceacb7d96a3c00a022b87baf",
+      "sha256": "sha256:39683bddfa0fe1c67a13ce36ce74e01013980006d1a55236557addcf36d05686",
       "imports": [
         "../instance.js",
         "../providers/external-brain.js",
@@ -20467,8 +20505,9 @@
     {
       "path": "zero/ui.js",
       "owner": "zero",
-      "sha256": "sha256:5777222ee7db1d8e6689ed6f0c6270539890c47b1696966e79254ab93d136523",
+      "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8",
       "imports": [
+        "../ui/poolday-primitives.js",
         "./tool-activity-view.js"
       ]
     }

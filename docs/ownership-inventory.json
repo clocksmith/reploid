@@ -20,10 +20,10 @@
   ],
   "counts": {
     "apps/poolday": 362,
-    "self": 458,
+    "self": 462,
     "shared": 2610
   },
-  "pendingMoves": 0,
+  "pendingMoves": 2,
   "violations": [],
   "packageMirrors": {
     "prefix": "vendor/",
@@ -4394,6 +4394,12 @@
       "basis": "Reached only from product entries."
     },
     {
+      "served": "providers/reploid-mesh.js",
+      "source": "self/providers/reploid-mesh.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
       "served": "providers/work-adapter.js",
       "source": "apps/poolday/providers/work-adapter.js",
       "owner": "apps/poolday",
@@ -5316,6 +5322,18 @@
       "source": "apps/poolday/ui/pool-home/web-search-settings.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "ui/poolday-control-contract.js",
+      "source": "shared/ui/poolday-control-contract.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "ui/poolday-primitives.js",
+      "source": "shared/ui/poolday-primitives.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
     },
     {
       "served": "ui/proto/index.js",
@@ -18049,6 +18067,12 @@
     {
       "served": "zero/mesh.js",
       "source": "self/zero/mesh.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "zero/poolday.css",
+      "source": "self/zero/poolday.css",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },

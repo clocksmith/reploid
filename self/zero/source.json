@@ -128,6 +128,16 @@
       "sha256": "2b4aabf6249a54b11022523ee79efa0652024c41217f8f90117108d74c62c86c"
     },
     {
+      "path": "ui/poolday-control-contract.js",
+      "bytes": 646,
+      "sha256": "25018aaa67198259a1c2180655ad76da3bceb7df5426d2894812bee20c7e2f87"
+    },
+    {
+      "path": "ui/poolday-primitives.js",
+      "bytes": 14562,
+      "sha256": "e887f28e8c5821c0e5b93905c568c539b542b90058168b984001ed61fcfc46eb"
+    },
+    {
       "path": "vendor/reploid/agent/engine.js",
       "bytes": 9446,
       "sha256": "0e245f1d09ac6ef6ce0a174a3a91d4409bb32f8d2b2675bdc73aa67e42cfefc5"
@@ -479,8 +489,8 @@
     },
     {
       "path": "zero/boot.js",
-      "bytes": 5605,
-      "sha256": "41286910c1db1b1a7c254becf3b56e58a7cc0a44907da7aaa7583051bbeb5501"
+      "bytes": 6200,
+      "sha256": "a645aa0e7615ee93b6a0a47936c63619fe4c2935d9af38512acd3149bf9faebe"
     },
     {
       "path": "zero/config.json",
@@ -489,28 +499,33 @@
     },
     {
       "path": "zero/image.js",
-      "bytes": 9173,
-      "sha256": "67d05a4e10b9b1d806b6d784f2c5b987995887e073383427863b0dbfdc6afd08"
+      "bytes": 9237,
+      "sha256": "ae36b93b84fc3ddf7939b4b35974c06a46ca593324c18465db088915d29fc87b"
     },
     {
       "path": "zero/index.html",
-      "bytes": 541,
-      "sha256": "b187d02ac1a720d14ca08d85c378cb165d60313e5567ec48f32b0d9b84098b3b"
+      "bytes": 610,
+      "sha256": "3b0e9c40fd3de30a3cd872a9a785f94857f252da985d444921cdf0642b2d6ead"
     },
     {
       "path": "zero/main.js",
-      "bytes": 1851,
-      "sha256": "4fe18935cb706295e724f0a234f22b72e6ac1ea86c6f6bdaa5248c4b9f98d18e"
+      "bytes": 1861,
+      "sha256": "f2742dc09ec5e7f6c07c1806d96c3ba26614d63b6808dcb2c02bb334f1413055"
     },
     {
       "path": "zero/mesh.js",
-      "bytes": 6970,
-      "sha256": "08ae2cc4039f689340f58cb57c37c33ff5de354c8f27673008ed1a1f1bca0b82"
+      "bytes": 7957,
+      "sha256": "e4bc04615b31cb36c268be5fc69a3695be29fca962c12cba9cdb96fa09f45f60"
+    },
+    {
+      "path": "zero/poolday.css",
+      "bytes": 91533,
+      "sha256": "d8f4ff44004cc0faeb218b2a4e05f71e722a20ebea343d632c76b54a4a5d385e"
     },
     {
       "path": "zero/provider.js",
-      "bytes": 6669,
-      "sha256": "0c3cbf8bb56d3cc2934676c463d4eb7f44aff79fceacb7d96a3c00a022b87baf"
+      "bytes": 16787,
+      "sha256": "39683bddfa0fe1c67a13ce36ce74e01013980006d1a55236557addcf36d05686"
     },
     {
       "path": "zero/store.js",
@@ -519,8 +534,8 @@
     },
     {
       "path": "zero/style.css",
-      "bytes": 2480,
-      "sha256": "28aed20ccf0d1f6834e095d67b2c3f2bb5c12cf78c05b8c2abba78f93e5241b1"
+      "bytes": 1214,
+      "sha256": "56046675b3579c97d0d8fed8c90a203ab115118e0adce813b42f7f690c9460eb"
     },
     {
       "path": "zero/tool-activity-view.js",
@@ -534,8 +549,8 @@
     },
     {
       "path": "zero/ui.js",
-      "bytes": 6223,
-      "sha256": "5777222ee7db1d8e6689ed6f0c6270539890c47b1696966e79254ab93d136523"
+      "bytes": 16715,
+      "sha256": "7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
   "boot": {
