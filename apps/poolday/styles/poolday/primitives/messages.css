@@ -82,16 +82,23 @@
 .pool-home .pool-menu-panel > .pool-button { justify-content: flex-start; }
 
 .pool-home .pool-thread { position: relative; display: block; inline-size: 100%; min-inline-size: 0; }
-.pool-home .pool-thread > .pool-menu { position: absolute; inset-inline-end: 0; inset-block-start: 0; }
+.pool-home .pool-thread > .pool-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  block-size: var(--pool-size-44);
+  margin-block: auto;
+}
 .pool-home .pool-thread-item {
   display: grid;
   grid-template-columns: var(--pool-size-32) minmax(0, 1fr) auto;
   align-items: center;
+  align-content: center;
   column-gap: var(--pool-size-8);
   row-gap: 0;
   inline-size: 100%;
   min-block-size: var(--pool-size-56);
-  padding-block: var(--pool-size-4) var(--pool-size-12);
+  padding-block: var(--pool-size-12);
   padding-inline: var(--pool-size-8) calc(var(--pool-size-32) + var(--pool-size-8));
   text-align: start;
 }

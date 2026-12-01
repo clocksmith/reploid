@@ -268,7 +268,7 @@ async function mountScripted(page) {
   }, fixturePartition);
 }
 
-for (const width of NARROW) test(`Threads at ${width}px: rows have bottom space and the actions menu returns focus`, async ({ page }) => {
+for (const width of NARROW) test(`Threads at ${width}px: rows align their text and actions and the menu returns focus`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 });
   await mountScripted(page);
   await page.locator('[data-composer-input]').fill('A question for the thread list');
@@ -281,16 +281,27 @@ for (const width of NARROW) test(`Threads at ${width}px: rows have bottom space 
   await expect(row).toBeInViewport();
   const spacing = await row.evaluate(button => {
     const style = getComputedStyle(button);
+    const row = button.getBoundingClientRect();
+    const firstLine = button.querySelector('.pool-thread-title').getBoundingClientRect();
     const lastLine = button.querySelector('.pool-thread-digest').getBoundingClientRect();
+    const monogram = button.querySelector('[data-thread-monogram]').getBoundingClientRect();
+    const menuGlyph = button.parentElement.querySelector('.pool-menu summary svg').getBoundingClientRect();
+    const center = box => (box.top + box.bottom) / 2;
+    const textCenter = (firstLine.top + lastLine.bottom) / 2;
     return {
-      padding: style.paddingBlockEnd,
+      paddingStart: style.paddingBlockStart,
+      paddingEnd: style.paddingBlockEnd,
       token: style.getPropertyValue('--pool-size-12').trim(),
-      actualBottomSpace: button.getBoundingClientRect().bottom - lastLine.bottom,
-      height: button.getBoundingClientRect().height,
+      actualTopSpace: firstLine.top - row.top,
+      actualBottomSpace: row.bottom - lastLine.bottom,
+      alignments: [row, monogram, menuGlyph].map(box => Math.abs(textCenter - center(box))),
+      height: row.height,
     };
   });
-  expect(spacing.padding).toBe(spacing.token);
-  expect(spacing.actualBottomSpace).toBeGreaterThanOrEqual(parseFloat(spacing.token));
+  expect(spacing.paddingStart).toBe(spacing.token);
+  expect(spacing.paddingEnd).toBe(spacing.token);
+  expect(Math.min(spacing.actualTopSpace, spacing.actualBottomSpace)).toBeGreaterThanOrEqual(parseFloat(spacing.token));
+  expect(Math.max(...spacing.alignments)).toBeLessThanOrEqual(1);
   expect(spacing.height).toBeGreaterThanOrEqual(44);
   const menu = page.locator('.pool-drawer:not([hidden]) .pool-menu summary').first();
   await menu.focus();
