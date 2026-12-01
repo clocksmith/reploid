@@ -7,6 +7,8 @@ import SwarmSync from '../../self/capabilities/communication/swarm-sync.js';
 import { createMemoryStore, createVfs } from '../../packages/reploid/src/artifacts/store.js';
 import UtilsModule from '../../core/utils.js';
 import EventBusModule from '../../infrastructure/event-bus.js';
+import { tool as shareFile } from '../../self/tools/SwarmShareFile.js';
+import { tool as requestFile } from '../../self/tools/SwarmRequestFile.js';
 
 const KIB = 1024, CHUNK = 32 * KIB, LIMIT = 256 * KIB;
 
@@ -676,5 +678,27 @@ describe('transfer limits', () => {
     await settle();
     expect(b.of('swarm:artifact-received')).toEqual([]);
     expect(b.sync.getStats()).toMatchObject(IDLE);
+  });
+});
+
+describe('agent tools', () => {
+  it('share and request a file, then say why one cannot be shared or requested', async () => {
+    const { a, b } = await swarm('a', 'b');
+    await a.VFS.write('/data/report.txt', 'public');
+    await a.VFS.write('/data/large.txt', 'x'.repeat(LIMIT + 1));
+    expect(await requestFile.call({ peerId: 'a', path: '/data/report.txt' }, b.deps)).toMatch(/has not announced \/data\/report.txt with a SHA-256/);
+    expect(await shareFile.call({ path: 'data/report.txt' }, a.deps)).toMatch(/^Announced data\/report.txt to 1 peer/);
+    expect(await requestFile.call({ peerId: 'a', path: 'data/report.txt' }, b.deps)).toMatch(/saved to \/shared\/data\/report.txt/);
+    await until(() => b.of('swarm:artifact-received').length);
+    expect(await b.VFS.read('/shared/data/report.txt')).toBe('public');
+    expect(await shareFile.call({ path: '/data/large.txt' }, a.deps)).toMatch(/^Could not announce \/data\/large.txt/);
+  });
+
+  it('says an announced file waits for peers when nobody is connected', async () => {
+    const { a } = await swarm('a');
+    await a.VFS.write('/data/report.txt', 'public');
+    expect(await shareFile.call({ path: '/data/report.txt' }, a.deps)).toMatch(/no peers connected/);
+    await a.VFS.write('/data/report.txt', '');
+    expect(await shareFile.call({ path: '/data/report.txt' }, a.deps)).toMatch(/^Could not announce/);
   });
 });

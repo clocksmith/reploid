@@ -27,6 +27,11 @@ async function call(args = {}, deps = {}) {
     return `Peer ${peerId} not found. Connected peers: ${peerList}`;
   }
 
+  // Only a file the peer announced, with a hash to check it against, can be requested
+  if (!SwarmSync.getAnnouncement(peerId, path)) {
+    return `Peer ${peerId} has not announced ${path} with a SHA-256 since it connected. Ask it to share the file with SwarmShareFile; peers on an older version cannot send files to this one.`;
+  }
+
   // Request the file
   const requested = SwarmSync.requestArtifact(peerId, path);
 
@@ -42,7 +47,7 @@ async function call(args = {}, deps = {}) {
 
 export const tool = {
   name: "SwarmRequestFile",
-  description: "Request a file from a connected swarm peer. Use SwarmListPeers to find peer IDs. The file will be automatically saved to /shared/ when received.",
+  description: "Request a file from a connected swarm peer. Use SwarmListPeers to find peer IDs. The peer must have announced the file. It is saved to /shared/ once its content matches the announcement.",
   inputSchema: {
     type: 'object',
     required: ['peerId', 'path'],
