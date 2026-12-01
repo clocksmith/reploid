@@ -210,6 +210,8 @@ export type MessageView = {
     readonly count: number | null;
     readonly readable: string;
     readonly activeText: string;
+    readonly history?: ReadonlyArray<{ readonly text: string; readonly elapsedMs: number }>;
+    readonly durationMs?: number | null;
   } | null;
   readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
   readonly previousAttempts: ReadonlyArray<string>;

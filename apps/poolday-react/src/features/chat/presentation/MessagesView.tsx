@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Button, Disclosure, IconButton, List, ListItem, MessageRow, MessageText, Prose, Readout, Row, Stack, StatusDot, Text } from '@reploid/poolday-ui';
+import { Button, Disclosure, IconButton, List, ListItem, MessageRow, MessageText, Prose, Readout, Row, Stack, Text } from '@reploid/poolday-ui';
 import type { ConversationCommands, MessageView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 
@@ -19,6 +19,23 @@ function CopyButton({ label, onCopy, data }: { readonly label: string; readonly 
       }}
       data={data}
     />
+  );
+}
+
+/** A quiet, inline disclosure. A phase update never resets the person's open state. */
+function AnswerActivity({ activity }: { readonly activity: MessageView['activity'] }) {
+  const [open, setOpen] = useState(false);
+  if (!activity?.history?.length) return null;
+  return (
+    <Disclosure quiet summary={t.activity}
+      status={activity.durationMs == null ? undefined : t.activityTime(activity.durationMs)}
+      open={open} onToggle={setOpen} data={{ 'data-answer-activity': true }}>
+      <List>
+        {activity.history.map((event, index) => (
+          <ListItem key={index} title={event.text} status={t.activityTime(event.elapsedMs)} data={{ 'data-answer-activity-event': true }} />
+        ))}
+      </List>
+    </Disclosure>
   );
 }
 
@@ -51,12 +68,10 @@ export const Message = memo(function Message({ message, actions }: { readonly me
             onPress={message.attemptId ? () => actions.inspect(message.attemptId as string) : undefined}
             data={{ 'data-execution-trigger': true }}
           />
-          {/* The pulse follows the status, so the trigger's leading edge stays put when the answer settles. */}
-          {activity.active && !activity.stopDisabled ? (
-            <StatusDot state="waiting" phase={activity.phase ?? undefined} data={{ 'data-tool-status': true }} />
-          ) : null}
+
         </Row>
       )}
+      <AnswerActivity activity={activity} />
       {message.measurements && !message.systemOnly && (
         <Readout items={message.measurements.map((item) => ({ icon: item.icon, text: item.text, title: item.title, data: { 'data-metric': item.metric } }))} />
       )}

@@ -57,25 +57,25 @@ function projectAssistant({
   return rows[1] as MessageView;
 }
 
-describe('Poolday observed generation phase animation', () => {
-  it('shows and animates Preparing -> Thinking -> Writing only when observed', () => {
+describe('Poolday observed generation phase', () => {
+  it('shows Preparing -> Thinking -> Writing only when observed', () => {
     const preparing = projectAssistant({ status: 'executing', phase: 'preparing' });
     const { container, rerender } = render(<Message message={preparing} actions={actions} />);
     expect(screen.getByRole('button', { name: /Preparing/ })).toBeTruthy();
     expect(container.querySelector('[data-generation-phase="preparing"]')).toBeTruthy();
-    expect(container.querySelector('.pool-dot-phase-preparing')).toBeTruthy();
+    expect(container.querySelector('.pool-dot-phase-preparing')).toBeNull();
 
     const thinking = projectAssistant({ status: 'executing', phase: 'thinking' });
     rerender(<Message message={thinking} actions={actions} />);
     expect(screen.getByRole('button', { name: /Thinking/ })).toBeTruthy();
     expect(container.querySelector('[data-generation-phase="thinking"]')).toBeTruthy();
-    expect(container.querySelector('.pool-dot-phase-thinking')).toBeTruthy();
+    expect(container.querySelector('.pool-dot-phase-thinking')).toBeNull();
 
     const writing = projectAssistant({ status: 'executing', phase: 'writing', content: 'const x = 1;' });
     rerender(<Message message={writing} actions={actions} />);
     expect(screen.getByRole('button', { name: /Writing/ })).toBeTruthy();
     expect(container.querySelector('[data-generation-phase="writing"]')).toBeTruthy();
-    expect(container.querySelector('.pool-dot-phase-writing')).toBeTruthy();
+    expect(container.querySelector('.pool-dot-phase-writing')).toBeNull();
   });
 
   it('reports generic progress when a peer lacks phase support and never infers thinking from quiet stream or tags', () => {

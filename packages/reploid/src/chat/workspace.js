@@ -38,6 +38,23 @@ const modelSelection = model => {
 };
 const activeStatuses = new Set(['queued', 'loading', 'executing', 'approval', 'cancelling']);
 const GENERATION_PHASES = Object.freeze(['preparing', 'thinking', 'writing']);
+// Keep requester-observed events only. Never store provider payloads or model text here.
+const ACTIVITY_LIMIT = 16;
+const ACTIVITY_KINDS = new Set([...GENERATION_PHASES, 'queued', 'loading', 'executing', 'reconnecting', 'completed', 'failed', 'cancelled', 'interrupted']);
+const normalizeActivityHistory = attempt => {
+  const history = attempt.activityHistory;
+  if (history === undefined) return;
+  attempt.activityHistory = Array.isArray(history) ? history.slice(-ACTIVITY_LIMIT)
+    .filter(event => ACTIVITY_KINDS.has(event?.kind) && Number.isSafeInteger(event.elapsedMs) && event.elapsedMs >= 0)
+    .map(({ kind, elapsedMs }) => ({ kind, elapsedMs })) : [];
+};
+const recordActivity = (attempt, kind, at) => {
+  const history = attempt.activityHistory ?? [];
+  if (history.at(-1)?.kind === kind) return;
+  const elapsedMs = Math.max(history.at(-1)?.elapsedMs ?? 0, Math.round(at - attempt.createdAt));
+  if (!Number.isSafeInteger(elapsedMs)) return;
+  attempt.activityHistory = [...history.slice(1 - ACTIVITY_LIMIT), { kind, elapsedMs }];
+};
 const clearGenerationPhase = execution => {
   if (execution && Object.hasOwn(execution, 'generationPhase')) delete execution.generationPhase;
 };
@@ -200,7 +217,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     thread.grants ??= [];
     // Histories saved before load options left thread records shrink on their next save.
     thread.model = modelSelection(thread.model);
-    for (const attempt of thread.attempts) if (attempt?.request?.model) attempt.request.model = modelSelection(attempt.request.model);
+    for (const attempt of thread.attempts) {
+      if (attempt?.request?.model) attempt.request.model = modelSelection(attempt.request.model);
+      normalizeActivityHistory(attempt);
+    }
     resetUnrecognizedSecurity(thread);
     thread.systemContext = validateSystemContext(thread.systemContext);
     validateThreadGrants(thread.grants, thread.id, meshId, limits.maxThreadGrants, loadedRequester);
@@ -208,6 +228,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       attempt.status = 'interrupted'; attempt.error = 'Connection interrupted. Retry starts a new attempt.';
       attempt.approval = null; attempt.finishedAt = now();
       clearGenerationPhase(attempt.execution);
+      if (attempt.activityHistory?.length) recordActivity(attempt, 'interrupted', attempt.finishedAt);
       if (attempt.retrieval) attempt.retrieval = interruptRetrievalRecord(attempt.retrieval, attempt.finishedAt);
       if (attempt.toolCall?.status === 'pending') attempt.toolCall.status = 'interrupted';
       const message = thread.messages.find(item => item.id === attempt.responseId);
@@ -249,7 +270,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
   const ephemeralExecutions = () => [...runs.keys()].flatMap(threadId => {
     const attempt = threads.find(thread => thread.id === threadId)?.attempts.at(-1);
     return attempt && activeStatuses.has(attempt.status) ? [{ threadId, attemptId: attempt.id, status: attempt.status,
-      approval: attempt.approval, execution: attempt.execution }] : [];
+      approval: attempt.approval, execution: attempt.execution, activityHistory: attempt.activityHistory }] : [];
   });
   const snapshot = () => copy({ schema: 'reploid.chat-workspace/v1', meshId, participantId,
     selectedId, threads: transactional || storageError ? durableView() : threads, runningIds: [...runs.keys()], storageError,
@@ -358,6 +379,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     thread.createdAt = Number.isSafeInteger(thread.createdAt) ? thread.createdAt : now();
     for (const attempt of thread.attempts) {
       attempt.threadId = thread.id;
+      normalizeActivityHistory(attempt);
       if (attempt.request?.model) attempt.request.model = modelSelection(attempt.request.model);
       if (attempt.provenance === undefined) attempt.provenance = answerProvenance(thread, attempt, { localIds: localIds() });
       if (!activeStatuses.has(attempt.status)) continue;
@@ -414,6 +436,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       systemContext: copy(retryOf ? thread.attempts.find(item => item.id === retryOf)?.systemContext ?? null : thread.systemContext),
       ...retrievalFields,
       ...(searchPermission ? { searchPermission: copy(searchPermission) } : {}) };
+    recordActivity(attempt, 'queued', attempt.createdAt);
     const response = { id: attempt.responseId, attemptId: attempt.id, role: 'assistant', content: '', status: 'queued' };
     thread.attempts.push(attempt); thread.messages.push(response);
     const run = { controller, approval: null, completion: null, nextSequence: 0, requiresOwnApproval };
@@ -525,6 +548,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             if (!live() || !matches(envelope)) return;
             assert(GENERATION_PHASES.includes(envelope.phase), 'Invalid generation phase');
             if (attempt.execution?.generationPhase === envelope.phase) return;
+            if (!tool) recordActivity(attempt, envelope.phase, now());
             attempt.execution = { ...(attempt.execution || {}), generationPhase: envelope.phase };
             notify();
           },
@@ -535,6 +559,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             attempt.status = envelope.status; attempt.execution = copy(envelope.execution || null);
             if (previousPhase && attempt.status === 'executing' && attempt.execution && !attempt.execution.generationPhase) {
               attempt.execution.generationPhase = previousPhase;
+            }
+            if (!tool) {
+              const kind = attempt.execution?.delivery === 'reconnecting' ? 'reconnecting' : envelope.status;
+              const prior = attempt.activityHistory?.at(-1)?.kind;
+              if (kind !== 'executing' || ['queued', 'loading', 'reconnecting'].includes(prior)) recordActivity(attempt, kind, now());
             }
             const refusal = refusalOf(attempt.execution);
             if (refusal) { run.refused = true; controller.abort(new Error(refusal)); return; }
@@ -787,6 +816,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         clearTimeout(timer); controller.signal.removeEventListener('abort', aborted);
         run.approval?.(false); attempt.approval = null; attempt.finishedAt = now();
         clearGenerationPhase(attempt.execution);
+        recordActivity(attempt, attempt.status, attempt.finishedAt);
         attempt.provenance = answerProvenance(thread, attempt, { localIds: localIds() });
         runs.delete(thread.id); await persist([thread]);
         if (publishedResponses.delete(thread.id)) notify();

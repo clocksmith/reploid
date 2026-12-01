@@ -104,7 +104,9 @@ export interface ChatResult extends ChatEnvelope {
   /** Calls read from a model turn that offered tools; ignored on any other turn. */
   toolCalls?: import('../agent/engine-contracts.js').ToolCall[];
 }
+export type ChatActivityEvent = { kind: 'queued' | 'loading' | 'executing' | 'reconnecting' | 'preparing' | 'thinking' | 'writing' | 'completed' | 'failed' | 'cancelled' | 'interrupted'; elapsedMs: number };
 export interface ChatAttempt {
+  activityHistory?: ChatActivityEvent[];
   auxiliaryBindings?: import('./execution-policy.js').AuxiliaryBinding[]; privacyBinding?: ExecutionBinding;
   /** Text is authoritative only in requester-owned publication records (canonical or ordinary ordered). */
   publicationMode?: 'canonical' | 'whole-model';
@@ -150,7 +152,7 @@ export interface ChatSystemContext { content: string; metadata: Record<string, u
 export interface ChatState {
   schema: 'reploid.chat-workspace/v1'; meshId: string; participantId: string;
   threads: ChatThread[]; selectedId: string | null; runningIds: string[]; storageError: string | null;
-  ephemeralExecutions?: Array<ChatEnvelope & {status:string;approval:ChatApproval|null;execution:Record<string,unknown>|null}>;
+  ephemeralExecutions?: Array<ChatEnvelope & {status:string;approval:ChatApproval|null;execution:Record<string,unknown>|null;activityHistory?:ChatActivityEvent[]}>;
   limits: { maxThreads: number; maxMessageCharacters: number };
 }
 export interface ChatControls {

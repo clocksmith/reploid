@@ -20,6 +20,11 @@ const hasRoomForLongRetry = attempt => canRetryLongAnswer(attempt)
   && (catalogContextLimit(attempt?.request?.model) ?? Infinity) > answerBudget.defaultOutputTokens;
 const FAILED = new Set(['failed', 'cancelled', 'interrupted']);
 const PHASE_LABELS = Object.freeze({ preparing: 'Preparing', thinking: 'Thinking', writing: 'Writing' });
+const ACTIVITY_LABELS = Object.freeze({
+  queued: 'Waiting to run', loading: 'Loading model', executing: 'Starting generation', reconnecting: 'Reconnecting',
+  preparing: 'Preparing', thinking: 'Generating answer', writing: 'Writing answer',
+  completed: 'Answer complete', failed: 'Could not finish', cancelled: 'Stopped', interrupted: 'Interrupted'
+});
 const AUTHOR_STATUS = { queued: 'Waiting…', loading: 'Preparing…', executing: 'Working…', cancelling: 'Stopping…' };
 
 const observedPhaseOf = (active, status, execution, suppressed) => {
@@ -44,7 +49,7 @@ function attemptSignature(attempt) {
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
-    attempt.provenance?.supply ?? null, hasRoomForLongRetry(attempt)]);
+    attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, hasRoomForLongRetry(attempt)]);
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
@@ -56,7 +61,7 @@ function projectActivity(state) {
     ? progress?.stage === 'extraction' ? `Reading search results · ${progress.completed} of ${progress.total} pages`
       : progress?.stage === 'context' ? 'Preparing search results…' : 'Searching the web…'
     : '';
-  const hidden = !view.attempt || !view.active && !toolStatus && !view.nodes.length && !supply.answer && !view.attempt.error && !view.execution?.timing;
+  const hidden = !view.attempt || !view.active && !toolStatus && !view.nodes.length && !supply.answer && !view.attempt.error && !view.execution?.timing && !view.attempt.activityHistory?.length;
   if (hidden) return null;
   const admission = view.execution?.admission;
   const queueLabel = view.status === 'queued' && Number.isSafeInteger(admission?.queuePosition) && admission.queuePosition > 0
@@ -73,7 +78,11 @@ function projectActivity(state) {
   // The model named on the answer is the one its execution evidence names (answeredModel), not the conversation's.
   const readable = [view.model || (supplyText ? answeredModel(state, view.thread, view.attempt).name : ''), supplyText].filter(Boolean).join(' · ');
   const activeText = toolStatus || queueLabel || privateActivityText(view, phaseLabel) || statusText;
+  const history = (view.attempt.activityHistory ?? []).filter(event => Object.hasOwn(ACTIVITY_LABELS, event.kind))
+    .map(event => ({ text: ACTIVITY_LABELS[event.kind], elapsedMs: event.elapsedMs }));
   return {
+    history, durationMs: !view.active && Number.isFinite(view.attempt.finishedAt) && Number.isFinite(view.attempt.createdAt)
+      ? Math.max(0, view.attempt.finishedAt - view.attempt.createdAt) : null,
     active: view.active, stopDisabled: view.status === 'cancelling', phase, summary, label: `${summary}. Execution details`,
     title: summary + (view.nodes.length ? '\n' + view.nodes.map(node => node.label).join(' → ') : '') + (view.attempt.error ? '\n' + view.attempt.error : '') + '\nClick to inspect',
     icon: view.active ? null : toolStatus ? 'search' : view.local ? 'device' : view.nodes.length ? 'peers' : 'activity',

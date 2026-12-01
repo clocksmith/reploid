@@ -46,6 +46,8 @@ export const conversation = {
   },
   retryTitle: 'Retry this request; keeps any earlier response.',
   executionDetails: 'Execution details',
+  activity: 'Activity',
+  activityTime: (ms: number) => `${ms < 10000 ? (ms / 1000).toFixed(1) : Math.round(ms / 1000)}s`,
   sourcesSearched: (count: number) => `Sources searched (${count})`,
   previousAttempts: (count: number) => `Previous attempts (${count})`,
   attemptHistory: 'System attempt history',

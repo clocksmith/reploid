@@ -42,8 +42,12 @@ function projectRoute(view) {
 function projectExecutionFacts(view) {
   const facts = [['Requester / output recipient', view.requester], ['Model', view.model || 'No executor assigned']];
   if (view.adapter) facts.push(['Recorded adapter', view.adapter]);
-  facts.push(['Attempt duration', `${measuredMs(view.totalMs)}${view.totalMs === null && view.active ? ' · in progress' : ''}`]);
-  facts.push(['Activation transfer', `${view.activationBytes === null ? 'Not reported' : `${view.activationBytes.toLocaleString()} bytes`} · ${measuredMs(view.transferMs)}`]);
+  if (Number.isFinite(view.totalMs) && view.totalMs >= 0) facts.push(['Attempt duration', measuredMs(view.totalMs)]);
+  const transfer = [
+    ...(Number.isFinite(view.activationBytes) ? [`${view.activationBytes.toLocaleString()} bytes`] : []),
+    ...(Number.isFinite(view.transferMs) ? [measuredMs(view.transferMs)] : [])
+  ];
+  if (transfer.length) facts.push(['Activation transfer', transfer.join(' · ')]);
   const notes = [];
   if (view.split) notes.push('Output returns through the first executor. Step times include runtime and transport overhead; they are not GPU-only measurements.');
   if (!view.requesterExecutes && view.executors.length) notes.push('Receiving the answer does not require model weights on this device.');
@@ -54,7 +58,7 @@ function projectExecutionFacts(view) {
     executors: view.executors.map(node => ({ id: node.id, label: node.label, facts: [
       ['Assigned layers', node.layers], ['Contribution', node.contribution],
       ...(node.recordedGpu ? [['GPU', node.recordedGpu]] : []),
-      [view.split ? 'Recorded step time' : 'Compute time', measuredMs(node.duration)]
+      ...(Number.isFinite(node.duration) && node.duration >= 0 ? [[view.split ? 'Recorded step time' : 'Compute time', measuredMs(node.duration)]] : [])
     ] })),
     noExecutor: view.executors.length ? null : 'No executing participant has been assigned to this attempt.',
     notes,

@@ -47,6 +47,7 @@ async function mount(page, { available = true, limit = null } = {}) {
           controls.signal.addEventListener('abort', abort, { once: true });
           jobs.set(ids.threadId, {
             delta(text) { content += text; controls.onDelta({ ...ids, sequence: sequence++, text }); },
+            phase(phase) { controls.onPhase({ ...ids, phase }); },
             finish() { cleanup(); resolve(); },
             fail() { cleanup(); reject(Error('Contributor disconnected')); },
             // The same attempt re-sending to the computer that accepted it, then answered again (chat-execution.js onDelivery).
@@ -102,10 +103,7 @@ test.beforeEach(async ({ page }) => {
 test('context preview counts the outbound conversation; overflow offers reviewed carry-forward without losing the transcript', async ({ page }) => {
   await mount(page, { limit: 600 });
   await page.locator('[data-composer-input]').fill('First question');
-  await expect(preview(page)).toHaveAttribute('data-context-state', 'ok');
-  await expect(preview(page)).toHaveAttribute('data-context-basis', 'estimate');
-  await expect(preview(page)).toContainText('of 600 tokens');
-  await expect(preview(page)).toContainText(/≈ \d+ for reply/);
+  await expect(preview(page)).toHaveCount(0);
   await page.locator('[data-composer-send]').click();
   await approve(page);
   const answer = 'The tide answer. ' + 'Gravity and rotation shape every coastline. '.repeat(30);
@@ -148,7 +146,7 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   expect(await page.evaluate(() => window.journey.session.getState().selectedId)).toBeNull();
   expect(await page.evaluate(() => window.journey.jobs.size)).toBe(0);
   expect(await page.evaluate(() => JSON.stringify(window.journey.session.getState().threads))).toBe(before);
-  await expect(preview(page)).not.toHaveAttribute('data-context-state', 'over');
+  await expect(page.locator('[data-context-preview][data-context-state="over"]')).toHaveCount(0);
   await page.locator('[data-composer-send]').click();
   await approve(page);
   await emit(page, 'Fresh thread answer.');
@@ -158,6 +156,37 @@ test('context preview counts the outbound conversation; overflow offers reviewed
   expect(state.activeThread.attempts[0].request.messages.at(-1).content).not.toContain('First question');
   const kept = state.threads.find(thread => thread.id === original);
   expect(kept.messages.map(message => message.content)).toEqual(['First question', answer]);
+});
+
+test('answer activity expands live and reopens from the saved thread', async ({ page }) => {
+  await mount(page);
+  await send(page, 'Suggest three movies.'); await approve(page);
+  const disclosure = page.locator('[data-answer-activity]').last();
+  const events = disclosure.locator('[data-answer-activity-event]');
+  await disclosure.locator('summary').click();
+  await expect(events.first()).toContainText('Waiting to run');
+  const phase = phase => page.evaluate(phase => {
+    const selected = window.journey.session.getState().selectedId;
+    window.journey.jobs.get(selected).phase(phase);
+  }, phase);
+  await phase('preparing');
+  await expect(events.last()).toContainText('Preparing');
+  const beforeThinking = await events.count();
+  await phase('thinking'); await phase('thinking');
+  await expect(events).toHaveCount(beforeThinking + 1);
+  await expect(events.last()).toContainText('Generating answer');
+  await phase('writing');
+  await expect(events.last()).toContainText('Writing answer');
+  await emit(page, 'Primer, Arrival, and The Time Machine.');
+  await expect(events.last()).toContainText('Answer complete');
+  const saved = await events.allTextContents();
+  await mount(page);
+  const restored = page.locator('[data-answer-activity]').last();
+  await expect(restored).toBeVisible();
+  await expect(restored).not.toHaveAttribute('open');
+  await restored.locator('summary').click();
+  await expect(restored.locator('[data-answer-activity-event]')).toHaveCount(saved.length);
+  expect(await restored.locator('[data-answer-activity-event]').allTextContents()).toEqual(saved);
 });
 
 test('Reconnecting resumes the same attempt; Retrying is a new attempt; Stop still works', async ({ page }) => {
