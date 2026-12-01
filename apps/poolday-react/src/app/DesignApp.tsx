@@ -3,7 +3,6 @@ import type { Theme } from '@reploid/poolday-ui';
 import { DesignPage, type TokenValueState } from '../features/design/presentation/DesignPage';
 import { loadTokenValues } from '../features/design/infrastructure/tokenSource';
 import { designIndex } from './designIndex.generated';
-import { compositionSpecimens } from './designSpecimens';
 
 const THEME_KEY = 'poolday-design:theme';
 
@@ -42,5 +41,5 @@ export function DesignApp() {
     }
   }, [theme]);
 
-  return <DesignPage index={designIndex} tokenValues={tokenValues} compositions={compositionSpecimens} theme={theme} onTheme={setTheme} />;
+  return <DesignPage index={designIndex} tokenValues={tokenValues} compositions={[]} theme={theme} onTheme={setTheme} />;
 }

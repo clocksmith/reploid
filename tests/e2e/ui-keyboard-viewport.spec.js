@@ -294,22 +294,10 @@ test('Threads: the actions menu and Rename work from the keyboard and give focus
   await expect(page).toHaveURL(/view=threads/);
 });
 
-for (const width of [320, 1440]) test(`Answer on aligns model rows with and without a provider action at ${width}px`, async ({ page }) => {
+for (const width of [320, 1440]) test(`the design reference documents production components at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   await page.goto('/design');
-  const specimen = page.locator('[data-composition="AnswerOnSheet"]');
-  const state = specimen.getByRole('radiogroup', { name: 'AnswerOnSheet State' });
-  await state.getByRole('radio', { name: 'Contributors', exact: true }).check();
-  const sheet = specimen.locator('[data-model-picker]');
-  await expect(sheet).toBeVisible();
-  await sheet.locator('details').evaluateAll(groups => groups.forEach(group => { group.open = true; }));
-  const withProvider = sheet.locator('.pool-choice-row:has([data-inspect-model-providers]) [data-model-choice]').first();
-  const withoutProvider = sheet.locator('[data-model-choice]:not(.pool-choice-row [data-model-choice])').first();
-  await expect(withProvider).toBeVisible();
-  await expect(withoutProvider).toBeVisible();
-  for (const selector of ['.pool-row-title', '.pool-option-mark']) {
-    const first = await withProvider.locator(selector).boundingBox();
-    const second = await withoutProvider.locator(selector).boundingBox();
-    expect(first.x).toBeCloseTo(second.x, 0);
-  }
+  await expect(page.locator('[data-design-page]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AnswerOnSheet', exact: true })).toBeVisible();
+  await expect(page.locator('[data-composition], [data-model-picker]')).toHaveCount(0);
 });

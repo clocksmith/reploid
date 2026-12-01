@@ -8,7 +8,7 @@ import { PooldayRoot } from '@reploid/poolday-ui';
 import { createRoomModel, roomHref } from '../../apps/poolday/host/decisions/rooms.js';
 import { RoomPage } from '../../apps/poolday-react/src/features/rooms/presentation/RoomPage';
 import type { RoomServices } from '../../apps/poolday-react/src/features/rooms/domain/rooms';
-import { memoryStorage } from '../../apps/poolday-react/src/app/recordFixtures';
+import { memoryStorage } from '../fixtures/poolday-design/recordFixtures';
 import { createSignedResearchSubmission } from '../../apps/poolday/pool/evidence-network.js';
 import { appendResearchRecord, resetResearchStore } from '../../apps/poolday/ui/pool-home/research-store.js';
 import { createSigningKeyPair } from '../../shared/pool/inference-receipt.js';

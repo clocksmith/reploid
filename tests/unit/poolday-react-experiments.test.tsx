@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
 import { createExperimentsController } from '../../apps/poolday/host/decisions/experiments.js';
-import { createExperimentsHost } from '../../apps/poolday-react/src/app/pageFixtures';
+import { createExperimentsHost } from '../fixtures/poolday-design/pageFixtures';
 import type { ExperimentsServices } from '../../apps/poolday-react/src/features/experiments/domain/experiments';
 import { ExperimentsPage } from '../../apps/poolday-react/src/features/experiments/presentation/ExperimentsPage';
 

@@ -8,6 +8,7 @@
  * Uses a deterministic browser mock provider and requires no external key.
  */
 import { test, expect } from '@playwright/test';
+import { installScriptedModelEndpoint } from './reploid-lab-helpers.js';
 const ACTIVE_OR_SETTLED_AGENT_STATES = ['THINKING', 'ACTING', 'OBSERVING', 'WAITING', 'IDLE', 'DONE'];
 
 // 10 minutes per test timeout
@@ -48,7 +49,8 @@ async function runAgentWithGoal(page, goal, waitTime = 360000) {
     write('SELECTED_MODELS', JSON.stringify([{
       id: 'mock-model',
       name: 'Mock Model',
-      provider: 'mock',
+      provider: 'proxy',
+      endpoint: '/test-model-endpoint',
       hostType: 'direct'
     }]));
     write('REPLOID_X_UPGRADE_LEVEL', 'full');
@@ -62,37 +64,11 @@ async function runAgentWithGoal(page, goal, waitTime = 360000) {
 
   await page.waitForSelector('#goal-input:not([disabled])', { timeout: 10000 });
 
-  // Install Mock LLM Provider on the reloaded page
-  await page.evaluate(() => {
-    window.MockLLMProvider = {
-      calls: [],
-      responses: [],
-      chat(messages) {
-        const index = this.calls.length;
-        this.calls.push(messages);
-        
-        let content = '';
-        if (index === 0) {
-          content = `<thought>Listing files in workspace.</thought>\n<call:default_api:ListFiles>{}</call:default_api:ListFiles>`;
-        } else if (index === 1) {
-          content = `<thought>Writing report.</thought>\n<call:default_api:WriteFile>{"path":"/report.txt","content":"VFS mock report"}</call:default_api:WriteFile>`;
-        } else {
-          content = `<thought>Done.</thought>\nTask completed.`;
-        }
-        
-        return {
-          content,
-          raw: content,
-          provider: 'mock',
-          model: 'mock-model',
-          usage: { inputTokens: 10, outputTokens: 10 }
-        };
-      },
-      getCapabilities() {
-        return { available: true, initialized: true, currentModelId: 'mock-model' };
-      }
-    };
-  });
+  await installScriptedModelEndpoint(page, [
+    '<thought>Listing files in workspace.</thought><call:default_api:ListFiles>{}</call:default_api:ListFiles>',
+    '<thought>Writing report.</thought><call:default_api:WriteFile>{"path":"/report.txt","content":"VFS test report"}</call:default_api:WriteFile>',
+    '<thought>Done.</thought>Task completed.'
+  ]);
 
   await page.locator('#goal-input').fill(goal);
   await page.locator('#awaken-btn').click();

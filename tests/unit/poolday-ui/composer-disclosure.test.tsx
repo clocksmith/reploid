@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { composer as localComposer } from '../../../apps/poolday-react/src/app/designFixtures';
+import { composer as localComposer } from '../../fixtures/poolday-design/designFixtures';
 import type { ComposerView, ConversationCommands } from '../../../apps/poolday-react/src/features/chat/domain/conversation';
 import { ComposerBar } from '../../../apps/poolday-react/src/features/chat/presentation/ComposerBar';
 

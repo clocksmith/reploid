@@ -49,7 +49,7 @@ Worker before publishing a browser build that needs a new API capability.
 The static release manifest contains model metadata, not model weights. Keep
 the Doppler diagnostic closure while `/repair-smoke.html` and the Zero/X browser
 tools use the pinned browser tooling entry. `/design` uses a separate entry
-and renders the actual product components with fixture state. Do not delete
+and documents the component and token dependencies. Do not delete
 these paths or add a third-party CDN dependency as part of a static deploy.
 
 To check the coordinated release from the same revision used to publish both

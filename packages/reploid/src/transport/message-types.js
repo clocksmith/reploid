@@ -6,6 +6,7 @@ import { INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL } from './introductions.js';
 import { CAPABILITY_DIRECTORY_MESSAGE } from './capability-directory-wire.js';
 import { OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT } from './owner-pairing.js';
 import { CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT } from './circle-join.js';
+import { CONNECTION_ECHO_REQUEST, CONNECTION_ECHO_RECEIVED, CONNECTION_ECHO_REPLY } from './connection-diagnostic.js';
 export const PROTOCOL_VERSION = 1;
 // Non-generation mesh operations (mesh/operation-envelope.js). Defined here so transport/ never imports mesh/.
 export const MESH_OPERATION_REQUEST = 'reploid:mesh-operation-request';
@@ -39,5 +40,6 @@ export const APPLICATION_MESSAGE_TYPES = Object.freeze([
   'fl:hello', 'fl:round-start', 'fl:update', 'fl:round-commit', 'fl:round-failed'
 ]);
 export const RTC_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, INTRODUCTION_CONTACT, INTRODUCTION_SIGNAL, CAPABILITY_DIRECTORY_MESSAGE,
-  OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT, CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT]);
+  OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT, CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT,
+  CONNECTION_ECHO_REQUEST, CONNECTION_ECHO_RECEIVED, CONNECTION_ECHO_REPLY]);
 export const ROOM_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, 'peer-announce', 'peer-leave']);

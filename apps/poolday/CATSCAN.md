@@ -29,6 +29,7 @@ Outputs:
 - A route resolves to one declared surface and authority profile.
 - Recovery state and mutable state remain distinguishable.
 - Browser-local claims and UI labels cannot imply stronger evidence than the underlying record.
+- Product controls use live data and execution. Keep scripted peers, responses, and network scenarios in tests.
 - Errors, pending states, and unavailable evidence remain visible.
 - Served URLs do not depend on which source root holds a file.
 

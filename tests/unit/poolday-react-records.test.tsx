@@ -8,7 +8,7 @@ import { PooldayRoot } from '@reploid/poolday-ui';
 import { createRecordsModel, projectRoomActivity } from '../../apps/poolday/host/decisions/records.js';
 import { RecordsPage } from '../../apps/poolday-react/src/features/records/presentation/RecordsPage';
 import type { RecordsServices } from '../../apps/poolday-react/src/features/records/domain/records';
-import { memoryStorage, recordsSeed, RECORDS_ROOM } from '../../apps/poolday-react/src/app/recordFixtures';
+import { memoryStorage, recordsSeed, RECORDS_ROOM } from '../fixtures/poolday-design/recordFixtures';
 
 afterEach(() => cleanup());
 

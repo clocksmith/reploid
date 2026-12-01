@@ -64,7 +64,7 @@ describe('self-first boot shell', () => {
       const win = { REPLOID_BUILD_VERSION: buildVersion, location, history,
         setTimeout: (...args) => globalThis.setTimeout(...args), clearTimeout: (id) => globalThis.clearTimeout(id) };
       const appRoot = document.createElement('div');
-      const doc = { title: '', head: { appendChild() {} }, getElementById: (id) => (id === 'app' ? appRoot : null),
+      const doc = { title: '', documentElement: document.createElement('html'), head: { appendChild() {} }, getElementById: (id) => (id === 'app' ? appRoot : null),
         createElement: (tag) => document.createElement(tag) };
       const imports = [];
       const importModule = async (specifier) => {
@@ -183,7 +183,6 @@ describe('self-first boot shell', () => {
     const startApp = readRepoFile('self/host/start-app.js');
 
     expect(startApp).toContain('const stopBootBackgrounds = () =>');
-    expect(startApp).toContain('window.REPLOID_POOL_SIMULATION_STOP');
     expect(startApp).toContain('window.stopParticleBg');
     expect(startApp).not.toContain('if (stopParticleBg)');
     expect(startApp.replaceAll('window.stopParticleBg', '')).not.toContain('stopParticleBg = null');

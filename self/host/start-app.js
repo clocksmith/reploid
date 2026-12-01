@@ -58,15 +58,6 @@ const MODULE_INVALIDATION_EXTENSIONS = Object.freeze([
 ]);
 
 const stopBootBackgrounds = () => {
-  const stopPoolSimulation = window.REPLOID_POOL_SIMULATION_STOP;
-  if (typeof stopPoolSimulation === 'function') {
-    try {
-      stopPoolSimulation();
-    } finally {
-      window.REPLOID_POOL_SIMULATION_STOP = null;
-    }
-  }
-
   const stopLegacyParticleBg = window.stopParticleBg;
   if (typeof stopLegacyParticleBg === 'function') {
     try {

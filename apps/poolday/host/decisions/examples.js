@@ -44,10 +44,7 @@ export function examplesPageCopy() {
     name: POOLDAY_NAME,
     body: ROUTE_COPY.examples.body,
     recordsHref: `/records?room=${encodeURIComponent(getPeerRoomId())}`,
-    experiments: [
-      ...LAB_SURFACE_IDS.map(id => ({ id, label: SURFACE_INTENTS[id].label, href: SURFACE_INTENTS[id].route })),
-      { id: 'mesh-lab', label: 'Mesh Lab', href: '/mesh-lab.html' },
-    ]
+    experiments: LAB_SURFACE_IDS.map(id => ({ id, label: SURFACE_INTENTS[id].label, href: SURFACE_INTENTS[id].route }))
   };
 }
 

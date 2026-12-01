@@ -3,7 +3,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createDemoChat } from '../../../apps/poolday-react/src/app/demoChat';
+import { createDemoChat } from '../../fixtures/poolday-design/demoChat';
 import { createConversation } from '../../../apps/poolday-react/src/features/chat/infrastructure/conversation';
 import { ChatWorkspace } from '../../../apps/poolday-react/src/features/chat/presentation/ChatWorkspace';
 import { ConversationProvider } from '../../../apps/poolday-react/src/features/chat/presentation/ConversationProvider';

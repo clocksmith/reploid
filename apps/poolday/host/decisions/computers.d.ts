@@ -165,7 +165,7 @@ export type ComputersProjection = {
   /** A discovery error for the pane's network line, or empty. */
   readonly networkIssue: string;
   readonly privateComputers: PrivateComputersView;
-  readonly ownerPairing: { readonly status: string; readonly paired: boolean; readonly busy: boolean; readonly error: string } | null;
+  readonly ownerPairing: { readonly status: string; readonly paired: boolean; readonly busy: boolean; readonly error: string; readonly online?: boolean; readonly hostLabel?: string | null } | null;
   readonly device: DeviceView;
   readonly production: ProductionView;
 };

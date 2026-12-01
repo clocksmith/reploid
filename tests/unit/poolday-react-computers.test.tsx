@@ -276,7 +276,7 @@ describe('Computers pane', () => {
     let approve: (value: { hostLabel: string }) => void = () => undefined;
     fixture.chat.ownerPairing.pair.mockImplementation(() => new Promise((resolve) => (approve = resolve)));
     mount(fixture.host);
-    await userEvent.click(screen.getByText('Connect a desktop'));
+    await userEvent.click(screen.getByText('Pair a computer'));
     const link = `https://replo.id/#${new URLSearchParams({ pair: 'B'.repeat(24), host: `peer:${'a'.repeat(24)}`, name: 'Studio' })}`;
     await userEvent.type(screen.getByLabelText('Pairing link'), link);
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));

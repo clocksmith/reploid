@@ -2,7 +2,8 @@ import {
   ownerPairingCode,
   ownerPairingRoomId,
   ownerParticipantId,
-  requestOwnerPairing
+  requestOwnerPairing,
+  sendConnectionEcho
 } from '../../../shared/vendor/reploid/transport/index.js';
 import { describeCircleHost } from './circle-invites.js';
 import { findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
@@ -86,6 +87,9 @@ export function createBrowserOwnerPairing({
   let error = '';
   let closed = false;
   let activeAbort = null;
+  let diagnosticAbort = null;
+  let readinessProbe = null;
+  const checkedConnections = new WeakMap();
 
   const findAndVerifyHostPeer = (channel, hostParticipantId, targetRoomId, signal, waitMs) => findVerifiedHostPeer({
     getChannel, channel, hostParticipantId, targetRoomId, signal, waitMs, now, isClosed: () => closed,
@@ -234,12 +238,79 @@ export function createBrowserOwnerPairing({
     if (!channel || needsRoomSwitch) {
       await connect(saved.roomId ? { roomId: saved.roomId } : {});
     }
+    refreshConnection();
     if (!closed) onChange();
     return state();
   }
 
+  // Returning devices prove their identity again, even when they have no model to advertise.
+  function refreshConnection() {
+    const channel = getChannel(), target = saved;
+    if (closed || pairing || readinessProbe || !target || !channel?.transport
+      || (target.roomId && channel.roomId !== target.roomId) || resolveVerifiedPeer(channel, target.hostParticipantId)) return;
+    const transport = channel.transport;
+    let checked = checkedConnections.get(transport);
+    if (!checked) { checked = new Map(); checkedConnections.set(transport, checked); }
+    const connections = (channel.getPeerStates?.() || []).filter(peer => peer.channelState === 'open' && peer.attemptId);
+    const peers = connections.filter(peer => checked.get(peer.id) !== peer.attemptId);
+    if (!peers.length) return;
+    const controller = new AbortController();
+    readinessProbe = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]);
+    void (async () => {
+      for (const peer of peers) {
+        if (signal.aborted || saved !== target || getChannel()?.transport !== transport) return;
+        checked.set(peer.id, peer.attemptId);
+        const attempt = AbortSignal.any([signal, AbortSignal.timeout(500)]);
+        const participant = await channel.verifyPeer(peer.id, attempt).catch(() => {
+          // A failed proof leaves this computer offline while we check the next channel.
+          return null;
+        });
+        if (participant === target.hostParticipantId) {
+          onChange();
+          return;
+        }
+      }
+    })().finally(() => { readinessProbe = null; });
+  }
+
+  function connectionDetails() {
+    const channel = getChannel();
+    const live = saved && resolveVerifiedPeer(channel, saved.hostParticipantId);
+    return {
+      path: live?.transportPath || null,
+      introductions: channel?.getIntroductionState?.() || null
+    };
+  }
+
+  async function testConnection(requestedPath, onProgress) {
+    if (diagnosticAbort) throw Error('A test message is already in progress.');
+    const channel = getChannel(), participant = saved?.hostParticipantId;
+    if (!participant) throw Error('Pair a computer before sending a test message.');
+    const live = resolveVerifiedPeer(channel, participant);
+    if (closed || !live) throw Error('Open Reploid on the other computer.');
+    const controller = new AbortController();
+    diagnosticAbort = controller;
+    try {
+      return await sendConnectionEcho({ transport: channel.transport, peer: live.hostPeer, participant, requestedPath, onProgress,
+        currentPeer: peer => getChannel()?.transport === channel.transport && saved?.hostParticipantId === participant
+          ? channel.currentPeer(peer) : null,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]) });
+    } catch (cause) {
+      if (cause?.name === 'TimeoutError') throw Error('The paired computer did not finish the echo within 6 seconds. Check its connection and Reploid version.');
+      throw cause;
+    } finally { diagnosticAbort = null; }
+  }
+
+  async function retryRelay() {
+    await reconnect();
+    await getChannel()?.refreshRtcConfig?.();
+  }
+
   function unpair() {
     activeAbort?.abort(new Error('Owner pairing cancelled'));
+    diagnosticAbort?.abort(new Error('Computer forgotten.'));
+    readinessProbe?.abort();
     saved = null;
     error = '';
     storage?.removeItem?.(STORAGE_KEY);
@@ -250,8 +321,10 @@ export function createBrowserOwnerPairing({
     if (closed) return;
     closed = true;
     activeAbort?.abort(new Error('Owner pairing closed'));
+    diagnosticAbort?.abort(new Error('Connection closed.'));
+    readinessProbe?.abort();
     activeAbort = null;
   }
 
-  return Object.freeze({ state, pair, reconnect, unpair, close });
+  return Object.freeze({ state, pair, reconnect, unpair, close, refreshConnection, connectionDetails, testConnection, retryRelay });
 }

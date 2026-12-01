@@ -616,6 +616,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         transport,
         verifyPeer: (peerId, signal) => api.verifyPeerIdentity(peerId, signal),
         currentPeer: peerId => active.getVerifiedPeerIdentity?.(peerId) ?? null,
+        getIntroductionState: () => transport.getStats?.()?.introductionState ?? transport.getConnectionState?.() ?? null,
+        refreshRtcConfig: activeOptions.enrolledRelay ? null : () => activeOptions.getRtcConfig?.({ forceRefresh: true }),
         getPeers: () => active.getSwarmSnapshot()?.peers || [],
         getPeerStates: () => transport.getPeerStates?.() || []
       };

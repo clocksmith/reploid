@@ -2,14 +2,14 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT, ownerPairingCode, ownerPairingRequestId, ownerParticipantId }
+import { OWNER_PAIRING_REQUEST, OWNER_PAIRING_RESULT, ownerPairingCode, ownerPairingRequestId, ownerParticipantId, receiveConnectionEcho }
   from '../../shared/vendor/reploid/transport/index.js';
 
 // Long enough to scan the link on a phone, switch networks and confirm; codes stay single-use.
 const PAIRING_TTL_MS = 10 * 60 * 1000;
 
 /** Local desktop approval survives restarts. Codes and pending approvals do not. */
-export async function openOwnerPairing({ file, hostParticipantId, onRequest = () => {}, now = Date.now }) {
+export async function openOwnerPairing({ file, hostParticipantId, onRequest = () => {}, onDiagnostic = () => {}, now = Date.now }) {
   if (!path.isAbsolute(file) || !ownerParticipantId(hostParticipantId)) throw Error('An owner pairing file and desktop identity are required');
   await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const handle = await fs.open(file, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
@@ -33,6 +33,7 @@ export async function openOwnerPairing({ file, hostParticipantId, onRequest = ()
   const addOwner = db.prepare('INSERT OR IGNORE INTO owner_device (participant) VALUES (?)');
   const hasOwner = db.prepare('SELECT 1 FROM owner_device WHERE participant = ?');
   let offer, pending, version = 0, attached = false, closed = false;
+  const isOwner = participant => !closed && ownerParticipantId(participant) && !!hasOwner.get(participant);
   const assertOpen = () => { if (closed) throw Error('Owner pairing is closed'); };
   const clearPending = () => {
     const previous = pending;
@@ -41,7 +42,7 @@ export async function openOwnerPairing({ file, hostParticipantId, onRequest = ()
   };
   return Object.freeze({
     hostParticipantId,
-    isOwner: participant => !closed && ownerParticipantId(participant) && !!hasOwner.get(participant),
+    isOwner,
     issue() {
       assertOpen();
       clearPending();
@@ -71,6 +72,7 @@ export async function openOwnerPairing({ file, hostParticipantId, onRequest = ()
       assertOpen();
       if (attached) throw Error('Owner pairing is already connected');
       attached = true;
+      receiveConnectionEcho({ transport, verifyPeer, currentPeer, isOwner, onReceipt: onDiagnostic });
       transport.onMessage(OWNER_PAIRING_REQUEST, (peer, input) => {
         void (async () => {
           if (closed || !ownerPairingRequestId(input?.requestId) || !ownerPairingCode(input?.code)

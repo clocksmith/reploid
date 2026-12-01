@@ -1,7 +1,7 @@
 // Fixed records for the design page's still specimens: parts shown in one state each, worded as the host's
 // decisions word them. Live specimens run on the controller instead (designSpecimens.tsx).
-import type { ComposerView, DownloadView, PrivacyView } from '../features/chat/domain/conversation';
-import type { ComputersView, CreditActivity, PairingTarget } from '../features/computers/domain/services';
+import type { ComposerView, DownloadView, PrivacyView } from '../../../apps/poolday-react/src/features/chat/domain/conversation';
+import type { ComputersView, CreditActivity, PairingTarget } from '../../../apps/poolday-react/src/features/computers/domain/services';
 
 export const composer: ComposerView = {
   draft: '',

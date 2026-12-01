@@ -177,7 +177,7 @@ export function DesignPage({
       ],
     },
     { id: 'primitives', label: t.primitives, children: index.primitives.map((primitive) => ({ id: `primitive-${primitive.name}`, label: primitive.name })) },
-    { id: 'compositions', label: t.compositions, children: shownCompositions.map((specimen) => ({ id: `composition-${specimen.name}`, label: specimen.name })) },
+    { id: 'compositions', label: t.compositions, children: index.compositions.map((entry) => ({ id: `composition-${entry.name}`, label: entry.name })) },
   ];
   const spy = useScrollSpy(nav);
 
@@ -202,7 +202,7 @@ export function DesignPage({
               ]}
               data={{ 'data-design-theme': true }}
             />
-            <SingleChoice
+            {shownCompositions.length > 0 && <SingleChoice
               layout="segmented"
               label={t.width}
               value={width}
@@ -212,7 +212,7 @@ export function DesignPage({
                 { value: 'narrow', title: t.narrow },
               ]}
               data={{ 'data-design-width': true }}
-            />
+            />}
           </Row>
         </Stack>
 
@@ -263,9 +263,12 @@ export function DesignPage({
           <Text variant="title" as="h2" id="compositions">
             {t.compositions}
           </Text>
-          <Text variant="small" muted>
-            {t.compositionsNote}
-          </Text>
+          {shownCompositions.length === 0 && index.compositions.map((entry) => (
+            <Stack key={entry.name} gap="xs">
+              <Text variant="heading" as="h3" id={`composition-${entry.name}`}>{entry.name}</Text>
+              <Text variant="caption" muted>{`${t.composedOf}: ${entry.primitives.join(', ') || t.none}`}</Text>
+            </Stack>
+          ))}
           {shownCompositions.map((specimen) => (
             <CompositionBlock
               key={specimen.name}

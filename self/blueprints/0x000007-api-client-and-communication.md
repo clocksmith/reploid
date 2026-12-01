@@ -11,7 +11,7 @@
 **Owned Source Files:** `core/llm-client.js`
 
 **Former Blueprint Paths:** `self/blueprints/0x000007-api-client-and-communication.md`
-**Objective:** Give the agent one call, `LLMClient.chat`, that routes a request to a registered model provider (proxy, direct cloud API, in-browser WebLLM, Transformers.js, Doppler or a mock), streams or returns the reply in one response shape, and can be aborted.
+**Objective:** Give the agent one call, `LLMClient.chat`, that routes a request to a registered model provider (proxy, direct cloud API, in-browser WebLLM, Transformers.js, or Doppler), streams or returns the reply in one response shape, and can be aborted.
 
 **Prerequisites:** [0x000003](0x000003-core-utilities-and-error-handling.md) (Utils), [0x000029](0x000029-rate-limiting-strategies.md) (RateLimiter), [0x000039](0x000039-streaming-response-handler.md) (StreamParser), [0x00005D](0x00005D-transformers-client.md) (TransformersClient)
 
@@ -34,7 +34,7 @@ IDs are lowercased and trimmed. A provider is an object with `chat(messages, mod
 
 ### 3. Built-in providers
 
-On the first `chat`, `LLMClient` registers, unless already present: `proxy`, `webllm`, `transformers`, `mock` (delegates to a global `MockLLMProvider`), and cloud providers `openai`, `gemini`, `anthropic` and `other`. A cloud provider calls the vendor API directly from the browser when `modelConfig.hostType === 'browser-cloud'`, using the key stored as `<PROVIDER>_API_KEY` or `REPLOID_KEY_<PROVIDER>`; otherwise it goes through the proxy (`modelConfig.endpoint`, default `/api/chat`).
+On the first `chat`, `LLMClient` registers, unless already present: `proxy`, `webllm`, `transformers`, and cloud providers `openai`, `gemini`, `anthropic` and `other`. A cloud provider calls the vendor API directly from the browser when `modelConfig.hostType === 'browser-cloud'`, using the key stored as `<PROVIDER>_API_KEY` or `REPLOID_KEY_<PROVIDER>`; otherwise it goes through the proxy (`modelConfig.endpoint`, default `/api/chat`).
 
 `resolveProviderId(modelConfig)`: `doppler`, `transformers` and `webllm` by name; `other` with `browser-cloud`; `queryMethod: 'browser'` means `webllm`; a model ID that `TransformersClient.isTransformersModel` recognizes means `transformers`; `ollama` goes to `proxy`; any other registered provider name is used as is; the fallback is `proxy`.
 

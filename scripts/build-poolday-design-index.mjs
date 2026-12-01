@@ -22,10 +22,9 @@ const UI_SRC = path.join(ROOT, 'packages/poolday-ui/src');
 const FEATURES = path.join(ROOT, 'apps/poolday-react/src/features');
 const APP_DIR = path.join(ROOT, 'apps/poolday-react/src/app');
 const SPECIMEN_FILES = new Set([
-  path.join(APP_DIR, 'designSpecimens.tsx'),
   path.join(FEATURES, 'design/presentation/primitiveSpecimens.tsx'),
 ]);
-const NON_PRODUCTION_APP = new Set(['designIndex.generated.ts', 'designSpecimens.tsx', 'designFixtures.ts', 'demoChat.ts']);
+const NON_PRODUCTION_APP = new Set(['designIndex.generated.ts']);
 export const OUTPUT = path.join(ROOT, 'apps/poolday-react/src/app/designIndex.generated.ts');
 
 /** Simplest to most complex. Every component the package exports appears exactly once. */

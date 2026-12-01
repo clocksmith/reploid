@@ -11,6 +11,9 @@ import type {
   ComputersServices,
   ComputersView,
   CreditActivity,
+  DiagnosticPath,
+  DiagnosticProgress,
+  DiagnosticResult,
   GuestInvite,
   OperationView,
   PairingTarget,
@@ -75,6 +78,9 @@ type OwnerPort = {
   readonly state: () => { readonly transportPath?: string | null };
   readonly pair: (target: PairingTarget & { signal?: AbortSignal }) => Promise<{ hostLabel: string }>;
   readonly unpair: () => void;
+  readonly connectionDetails?: () => { path: string | null; introductions: string | null };
+  readonly testConnection?: (path: DiagnosticPath, onProgress: (progress: DiagnosticProgress) => void) => Promise<DiagnosticResult>;
+  readonly retryRelay?: () => Promise<void>;
 };
 type Session = {
   readonly getState: () => State;
@@ -391,6 +397,9 @@ export function createComputersServices(product: { readonly host: object; readon
       pair: (target, { signal } = {}) => need(session.ownerPairing, 'Desktop pairing').pair({ ...target, ...(signal ? { signal } : {}) }),
       unpair: () => session.ownerPairing?.unpair(),
       transportPath: () => session.ownerPairing?.state().transportPath ?? null,
+      connectionDetails: () => ({ path: null, introductions: null, ...session.ownerPairing?.connectionDetails?.(), relayUnavailable: !!host$.relayUnavailableReason() }),
+      testConnection: (path, onProgress) => need(session.ownerPairing?.testConnection, 'Connection diagnostics')(path, onProgress),
+      retryRelay: async () => { await session.ownerPairing?.retryRelay?.(); changed(); },
       linkTarget: () => (session.ownerPairing ? parseOwnerPairingUrl(window.location.href) : null),
       forgetLink: () => {
         if (parseOwnerPairingUrl(window.location.href)) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);

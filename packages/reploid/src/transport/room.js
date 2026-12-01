@@ -471,6 +471,7 @@ const SwarmTransport = {
       ensurePeer: (peerId, options) => _webrtcSwarm?.ensurePeer?.(peerId, options) ?? Promise.resolve(false),
       getIntroductions: () => _webrtcSwarm?.getIntroductions?.() || null,
       getPeerBinding: peerId => _webrtcSwarm?.getPeerBinding?.(peerId) || null,
+      observePeerPath: peerId => _webrtcSwarm?.observePeerPath(peerId) ?? Promise.resolve(null),
       // Fresh-path recovery exists only on a WebRTC connection; BroadcastChannel has no paths to change.
       supportsFreshPaths: () => _transport === 'webrtc' && _webrtcSwarm?.supportsFreshPaths?.() === true,
       openFreshPath: (peerId, options) => _transport === 'webrtc' && _webrtcSwarm?.openFreshPath

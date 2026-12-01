@@ -207,7 +207,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   try {
     if (values['owner-pairing']) {
       ownerPairing = await openOwnerPairing({ file: path.join(path.dirname(identityFile), 'owner-pairing.sqlite'),
-        hostParticipantId: identity.peerId, onRequest: request => console.error(ownerPairingPrompt(request)) });
+        hostParticipantId: identity.peerId, onRequest: request => console.error(ownerPairingPrompt(request)),
+        onDiagnostic: receipt => console.log(JSON.stringify({ event: 'connection-echo-received', ...receipt })) });
       // A paired host can also invite guests; each invite admits one device within its limits.
       guestInvites = await openCircleInvites({ file: path.join(path.dirname(identityFile), 'circle-invites.sqlite'),
         // Guests are strangers: the host is named by its peer ID, never by this machine's host name.

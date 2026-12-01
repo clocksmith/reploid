@@ -18,6 +18,7 @@ import {
 import type { ComputersServices, ComputersView, GuestInvite, PrivateAccount, PrivateComputersView } from '../domain/services';
 import { computers as t } from '../../../l10n/computers';
 import { ActivityList } from './FleetAccount';
+import { ConnectionDiagnostics } from './ConnectionDiagnostics';
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
@@ -70,8 +71,19 @@ function OwnerPairing({ view, services }: { readonly view: NonNullable<Computers
     );
   };
   const set = (name: keyof typeof fields) => (value: string) => setFields((current) => ({ ...current, [name]: value }));
+  if (view.paired) {
+    return (
+      <DetailSheet title={view.hostLabel || t.yours.title} status={view.status} closeLabel={t.close} data={{ 'data-owner-pairing': true }}>
+        <ConnectionDiagnostics key={view.hostLabel || 'paired'} owner={services.owner} online={view.online === true} />
+        <Button variant="quiet" label={t.owner.forget} onPress={() => {
+          services.owner.unpair();
+          setStatus(t.owner.forgotten);
+        }} data={{ 'data-owner-pairing-unpair': true }} />
+      </DetailSheet>
+    );
+  }
   return (
-    <Disclosure quiet summary={t.owner.title} status={view.status} open={open} onToggle={setOpen} data={{ 'data-owner-pairing': true }}>
+    <Disclosure quiet summary={t.diagnostics.pair} status={view.status} open={open} onToggle={setOpen} data={{ 'data-owner-pairing': true }}>
       <Stack gap="md">
         <Text variant="small" muted>
           {t.owner.explain}
@@ -89,19 +101,6 @@ function OwnerPairing({ view, services }: { readonly view: NonNullable<Computers
             <Field label={t.owner.room} placeholder="reploid-swarm-…" autoComplete="off" spellCheck={false} value={fields.roomId} onChange={set('roomId')} />
           </Disclosure>
         </Stack>
-        {view.paired && (
-          <Row>
-            <Button
-              variant="quiet"
-              label={t.owner.forget}
-              onPress={() => {
-                services.owner.unpair();
-                setStatus(t.owner.forgotten);
-              }}
-              data={{ 'data-owner-pairing-unpair': true }}
-            />
-          </Row>
-        )}
       </Stack>
     </Disclosure>
   );

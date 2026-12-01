@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesignPage, type TokenValueState } from '../../../apps/poolday-react/src/features/design/presentation/DesignPage';
 import { parseTokenValues } from '../../../apps/poolday-react/src/features/design/infrastructure/tokenSource';
 import { designIndex } from '../../../apps/poolday-react/src/app/designIndex.generated';
-import { compositionSpecimens } from '../../../apps/poolday-react/src/app/designSpecimens';
-import * as fixtures from '../../../apps/poolday-react/src/app/designFixtures';
+import { compositionSpecimens } from '../../fixtures/poolday-design/designSpecimens';
+import * as fixtures from '../../fixtures/poolday-design/designFixtures';
 import type { ConversationCommands } from '../../../apps/poolday-react/src/features/chat/domain/conversation';
 import { ComposerBar } from '../../../apps/poolday-react/src/features/chat/presentation/ComposerBar';
 import { DownloadDialog } from '../../../apps/poolday-react/src/features/chat/presentation/ChatDialogs';
@@ -33,7 +33,7 @@ describe('design index', () => {
       for (const name of primitive.tokens) expect(designIndex.tokens.find((token) => token.name === name)?.primitives).toContain(primitive.name);
       for (const name of primitive.compositions) expect(designIndex.compositions.find((entry) => entry.name === name)?.primitives).toContain(primitive.name);
     }
-    expect(designIndex.compositions.map((entry) => entry.name)).toEqual(compositionSpecimens.map((specimen) => specimen.name));
+    expect(designIndex.compositions.map((entry) => entry.name)).toEqual(expect.arrayContaining(compositionSpecimens.map((specimen) => specimen.name)));
   });
 
   it('reads declared values per theme from tokens.css', () => {
@@ -74,14 +74,14 @@ describe('design page', () => {
     expect(ink.textContent).toContain('Button');
   });
 
-  it('renders a live specimen for every primitive and every composition', () => {
+  it('renders every primitive and the composition fixtures supplied by tests', () => {
     renderPage();
     for (const primitive of designIndex.primitives) {
       const article = document.querySelector(`[data-primitive="${primitive.name}"]`) as HTMLElement;
       expect(article, primitive.name).toBeTruthy();
       expect(within(article).getByRole('heading', { level: 3, name: primitive.name })).toBeTruthy();
     }
-    for (const composition of designIndex.compositions) {
+    for (const composition of compositionSpecimens) {
       const article = document.querySelector(`[data-composition="${composition.name}"]`) as HTMLElement;
       const frame = within(article).getByRole('figure');
       expect(frame.textContent?.trim().length, composition.name).toBeGreaterThan(20);

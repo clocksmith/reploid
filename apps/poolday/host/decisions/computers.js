@@ -604,7 +604,7 @@ export function projectComputers(state, { filter = null, names, selected = null 
     networkIssue: network.discoveryScope !== 'private' && /invit/i.test(network.error || '') ? 'Public discovery could not connect. Retry the connection.' : network.error || '',
     privateComputers: projectPrivateComputers(state.privateComputers),
     ownerPairing: state.ownerPairing ? { status: ownerPairingStatus(state.ownerPairing), paired: !!state.ownerPairing.paired, busy: state.ownerPairing.status === 'pairing',
-      error: state.ownerPairing.error || '' } : null,
+      hostLabel: state.ownerPairing.hostLabel || null, online: state.ownerPairing.status === 'online', error: state.ownerPairing.error || '' } : null,
     device,
     production: productionView(state)
   };

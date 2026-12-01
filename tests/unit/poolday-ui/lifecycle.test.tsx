@@ -4,7 +4,7 @@ import { cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mountPoolday } from '../../../apps/poolday-react/src/main-app';
-import { createDemoChat } from '../../../apps/poolday-react/src/app/demoChat';
+import { createDemoChat } from '../../fixtures/poolday-design/demoChat';
 import { createComputersServices } from '../../../apps/poolday-react/src/features/computers/infrastructure/hostComputers';
 import { createDetailsServices } from '../../../apps/poolday-react/src/features/details/infrastructure/hostDetails';
 import { createSettingsServices } from '../../../apps/poolday-react/src/features/settings/infrastructure/hostSettings';

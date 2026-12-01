@@ -48,7 +48,7 @@ export function createLegacyNetworkOptions(deps = {}, { enabled } = {}) {
     // Fetch expiring credentials at negotiation, not import or discovery time.
     // Public localhost nodes use the same credential service as hosted nodes.
     // Explicit RTC configuration and private local test networks remain independent.
-    getRtcConfig: deps.getRtcConfig || (() => {
+    getRtcConfig: deps.getRtcConfig || (({ forceRefresh = false } = {}) => {
       if (enrolledRelay) throw new Error('Enrolled relay must be bound to the transport identity');
       if (deps.rtcConfig || globalThis.REPLOID_POOL_RTC_CONFIG
         || join.scope === 'private' && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(signalingUrl).hostname)) {
@@ -57,7 +57,7 @@ export function createLegacyNetworkOptions(deps = {}, { enabled } = {}) {
       // The relay-credential service being unreachable must not stop every new connection. Direct connection
       // was already permitted here, so the attempt continues with direct candidates only, and says so: the
       // state is published for the interface, never hidden. A caller that requires relay does not use this path.
-      return getPoolRtcConfig().then(config => { publishRelayState(null); return config; }, error => {
+      return getPoolRtcConfig({ forceRefresh }).then(config => { publishRelayState(null); return config; }, error => {
         publishRelayState(error?.message || 'Relay credentials are unavailable.');
         return resolveRtcConfig();
       });

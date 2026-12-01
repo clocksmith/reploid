@@ -201,7 +201,7 @@ export type ComputersView = {
   readonly message: string;
   readonly fleet: FleetAccountView;
   readonly privateComputers: PrivateComputersView;
-  readonly ownerPairing: { readonly status: string; readonly paired: boolean; readonly busy: boolean; readonly error: string } | null;
+  readonly ownerPairing: { readonly status: string; readonly paired: boolean; readonly busy: boolean; readonly error: string; readonly online?: boolean; readonly hostLabel?: string | null } | null;
   readonly circleInvites: boolean;
   readonly device: DeviceView;
   readonly production: ProductionView;
@@ -280,6 +280,9 @@ export type ComputersServices = {
     readonly pair: (target: PairingTarget, options?: { readonly signal?: AbortSignal }) => Promise<{ readonly hostLabel: string }>;
     readonly unpair: () => void;
     readonly transportPath: () => string | null;
+    readonly connectionDetails: () => { readonly path: string | null; readonly introductions: string | null; readonly relayUnavailable: boolean };
+    readonly testConnection: (path: DiagnosticPath, onProgress: (progress: DiagnosticProgress) => void) => Promise<DiagnosticResult>;
+    readonly retryRelay: () => Promise<void>;
     /** The pairing link this page was opened with, if any. */
     readonly linkTarget: () => PairingTarget | null;
     readonly forgetLink: () => void;
@@ -328,4 +331,15 @@ export type ComputersServices = {
     readonly start: (selection: ({ readonly modelId: string } | { readonly file: File }) & { readonly approved: boolean }) => Promise<unknown>;
     readonly stop: () => Promise<unknown>;
   };
+};
+export type DiagnosticPath = 'direct' | 'relayed';
+export type DiagnosticProgress = { readonly requestId: string; readonly stage: 'sent' | 'received'; readonly requestedPath: DiagnosticPath };
+export type DiagnosticResult = {
+  readonly requestId: string;
+  readonly elapsedMs: number;
+  readonly requestedPath: DiagnosticPath;
+  readonly path: DiagnosticPath | null;
+  readonly pathBefore: DiagnosticPath | null;
+  readonly pathAfter: DiagnosticPath | null;
+  readonly passed: boolean;
 };

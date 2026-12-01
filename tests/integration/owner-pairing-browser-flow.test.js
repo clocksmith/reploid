@@ -30,6 +30,8 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
   const rtcMesh = createPairingNetwork();
   let pairing = null;
   let activePhone = null;
+  const received = [];
+  const onDiagnostic = receipt => received.push(receipt);
 
   const channelFor = () => activePhone ? {
     transport: activePhone.transport,
@@ -44,7 +46,8 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
     pairing = await openOwnerPairing({
       file,
       hostParticipantId: desktop.peerId,
-      onRequest: req => pendingRequest.resolve(req)
+      onRequest: req => pendingRequest.resolve(req),
+      onDiagnostic
     });
     const desk = await rtcMesh.start('desktop-1', desktop);
     pairing.attach(desk);
@@ -55,6 +58,7 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
 
     const browser = createBrowserOwnerPairing({ storage, getChannel: channelFor });
     expect(browser.state().status).toBe('unpaired');
+    await expect(browser.testConnection('direct', () => {})).rejects.toThrow('Pair a computer');
 
     const offer = pairing.issue();
     const pairPromise = browser.pair({
@@ -86,6 +90,15 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
       readyModel: 'qwen-3-5-0-8b'
     });
     expect(JSON.stringify(storage.getItem('reploid.owner-paired-desktop:v1'))).not.toContain(offer.code);
+    const progress = [];
+    const direct = await browser.testConnection('direct', update => progress.push(update));
+    expect(progress.map(event => event.stage)).toEqual(['sent', 'received']);
+    expect(progress.every(event => event.requestId === direct.requestId)).toBe(true);
+    expect(received).toEqual([{ requestId: direct.requestId, bytes: direct.bytes }]);
+    expect(direct).toMatchObject({ path: 'direct', pathBefore: 'direct', pathAfter: 'direct', passed: true });
+    expect(direct.elapsedMs).toBeGreaterThanOrEqual(0);
+    const mismatch = await browser.testConnection('relayed', () => {});
+    expect(mismatch).toMatchObject({ path: 'direct', requestedPath: 'relayed', passed: false });
 
     // Reused code is rejected without disturbing the pairing.
     await expect(browser.pair({
@@ -99,19 +112,19 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
     pairing.close();
     await expect.poll(() => browser.state().status).toBe('offline');
     expect(browser.state().canSend).toBe(false);
+    await expect(browser.testConnection('direct', () => {})).rejects.toThrow('Open Reploid');
 
     // Simulate phone reload + network change + desktop restart under fresh DTLS sessions.
     activePhone.close();
     browser.close();
-    pairing = await openOwnerPairing({ file, hostParticipantId: desktop.peerId });
+    pairing = await openOwnerPairing({ file, hostParticipantId: desktop.peerId, onDiagnostic });
     const returnedDesk = await rtcMesh.start('desktop-2', desktop);
     pairing.attach(returnedDesk);
     activePhone = await rtcMesh.start('phone-2', phone);
     await expect.poll(() => activePhone.transport.getPeerBinding('desktop-2')).not.toBeNull();
-    expect(await activePhone.verifyPeer('desktop-2')).toBe(desktop.peerId);
-    expect(pairing.isOwner(await returnedDesk.verifyPeer('phone-2'))).toBe(true);
-
     const reloadedBrowser = createBrowserOwnerPairing({ storage, getChannel: channelFor });
+    reloadedBrowser.refreshConnection();
+    await expect.poll(() => reloadedBrowser.state().status).toBe('online');
     expect(reloadedBrowser.state()).toMatchObject({
       status: 'online',
       paired: true,
@@ -119,6 +132,9 @@ it('pairs browser controller to verified desktop over WebRTC, survives reload an
       hostParticipantId: desktop.peerId,
       hostLabel: "Alex's PC"
     });
+    const restored = await reloadedBrowser.testConnection('direct', () => {});
+    expect(restored.passed).toBe(true);
+    expect(received.at(-1)).toEqual({ requestId: restored.requestId, bytes: restored.bytes });
     other.close();
     reloadedBrowser.close();
   } finally {

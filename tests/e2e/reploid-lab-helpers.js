@@ -250,36 +250,16 @@ export async function runTransitiveImportSmoke(page, instanceId, prefix) {
   }, { instanceId, prefix, dbPrefix: DB_PREFIX });
 }
 
-export async function installMockLLMProvider(page, responses) {
-  const responseList = Array.isArray(responses) ? responses : [responses];
-  await page.evaluate((items) => {
-    window.MockLLMProvider = {
-      calls: [],
-      responses: [],
-      async chat(messages, modelConfig) {
-        const index = this.calls.length;
-        const fallback = 'DONE: mock complete';
-        const content = String(items[Math.min(index, items.length - 1)] || fallback);
-        this.calls.push({ messages, modelConfig, timestamp: Date.now() });
-        const response = {
-          content,
-          raw: content,
-          provider: 'mock',
-          model: modelConfig?.id || 'mock-model',
-          usage: {
-            inputTokens: Math.ceil(JSON.stringify(messages || []).length / 4),
-            outputTokens: Math.ceil(content.length / 4)
-          }
-        };
-        this.responses.push(response);
-        return response;
-      },
-      getCapabilities() {
-        return { available: true, initialized: true, currentModelId: 'mock-model' };
-      }
-    };
-    window.MOCK_LLM_INJECTED = true;
-  }, responseList);
+export async function installScriptedModelEndpoint(page, responses) {
+  const items = Array.isArray(responses) ? responses : [responses];
+  let calls = 0;
+  await page.route('**/test-model-endpoint', route => {
+    const content = items[Math.min(calls++, items.length - 1)] || 'DONE: test complete';
+    if (route.request().postDataJSON()?.stream) {
+      return route.fulfill({ contentType: 'text/event-stream', body: 'data: ' + JSON.stringify({ response: content }) + '\n\ndata: [DONE]\n\n' });
+    }
+    return route.fulfill({ json: { content } });
+  });
 }
 
 export async function setMockSelectedModel(page, instanceId, options = {}) {
@@ -288,8 +268,9 @@ export async function setMockSelectedModel(page, instanceId, options = {}) {
     localStorage.setItem(`${prefix}SELECTED_MODELS`, JSON.stringify([{
       id: options.id || 'mock-model',
       name: options.name || 'Mock Model',
-      provider: 'mock',
-      hostType: 'browser-local',
+      provider: 'proxy',
+      endpoint: '/test-model-endpoint',
+      hostType: 'direct',
       maxIterations: options.maxIterations || 1
     }]));
   }, { instanceId, options });
@@ -303,7 +284,7 @@ export async function awakenWithMockGoal(page, route, instanceId, goal, response
   await expect.poll(async () => page.evaluate(() => typeof window.triggerAwaken === 'function'), {
     timeout: 30000
   }).toBe(true);
-  await installMockLLMProvider(page, responses);
+  await installScriptedModelEndpoint(page, responses);
   await setMockSelectedModel(page, instanceId, modelOptions);
   await page.evaluate(async (nextGoal) => {
     await window.triggerAwaken(nextGoal);

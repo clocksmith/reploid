@@ -53,6 +53,16 @@ describe('Hosting dependency projection', () => {
     expect(selected.some(name => name.includes('/src/cli/'))).toBe(false);
   });
 
+  it('ships the live diagnostic handler and keeps the retired product simulations out', async () => {
+    const selected = await buildHostingFileSet();
+    expect(selected).toContain('vendor/reploid/transport/connection-diagnostic.js');
+    expect(selected).not.toContain('mesh-lab.html');
+    for (const name of ['core/llm-client.js', 'ui/react/design.js']) {
+      const source = await readFile(resolveServedFile(name), 'utf8');
+      expect(source).not.toMatch(/MockLLMProvider|A synthetic answer to:/);
+    }
+  });
+
   it('copies exact archive bytes, removes stale output and rejects a changed vendored module', async () => {
     const root = await fixture();
     const selfDir = path.join(root, 'self');

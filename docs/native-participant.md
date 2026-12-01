@@ -940,6 +940,17 @@ use the same declared observation settings. The worker does not silently change
 those settings. Neither operation replaces ordinary complete-request correctness,
 timing, allocation or lifecycle qualification, and both honor the request deadline.
 
+## Paired connection diagnostics
+
+In **Computers**, open the desktop you paired and choose **Send test message**.
+The browser sends a 32-byte random challenge over the authenticated WebRTC
+channel. The current native host logs `connection-echo-received` with the request
+ID and challenge. The browser distinguishes local queueing, remote receipt, and
+matching reply. Only the ICE-selected path can pass the Direct WebRTC or TURN
+relay test. The selector checks the existing connection's path. Configure
+relay-only ICE before connecting to require TURN. Echo works independently of the
+model, file sharing, and credits.
+
 ## Expiring TURN configuration
 
 Native participants default to the configured STUN-only transport. For networks

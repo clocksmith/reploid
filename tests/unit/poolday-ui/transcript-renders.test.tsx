@@ -18,7 +18,7 @@ vi.mock('@reploid/poolday-ui', async (load) => {
   };
 });
 
-const { createDemoChat } = await import('../../../apps/poolday-react/src/app/demoChat');
+const { createDemoChat } = await import('../../fixtures/poolday-design/demoChat');
 const { createConversation } = await import('../../../apps/poolday-react/src/features/chat/infrastructure/conversation');
 const { ChatWorkspace } = await import('../../../apps/poolday-react/src/features/chat/presentation/ChatWorkspace');
 const { ConversationProvider } = await import('../../../apps/poolday-react/src/features/chat/presentation/ConversationProvider');

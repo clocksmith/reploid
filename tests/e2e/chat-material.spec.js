@@ -1098,7 +1098,7 @@ test('a fresh mobile pairing link opens one action and returns to the workspace 
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
   await navigateWorkspace(page, 'computers');
   await expect(page.locator('[data-network-workspace]')).toBeVisible();
-  await expect(page.getByText('Connect a desktop', { exact: true })).toBeVisible();
+  await expect(page.getByText('Pair a computer', { exact: true })).toBeVisible();
   await navigateWorkspace(page, 'chat');
   await expect(page.locator('[data-composer-input]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

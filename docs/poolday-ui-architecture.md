@@ -109,8 +109,7 @@ Do not add exemptions: move a boundary by changing the policy and this document 
 `scripts/build-poolday-design-index.mjs` reads tokens, the components and the screens and
 records who uses what; the page reads token values from the served `tokens.css`. It shows
 tokens (raw scales, then semantic values per theme, with use counts and unused tokens marked),
-then primitives from simplest to most complex, then compositions from small pieces to whole
-screens. Each token lists the primitives that read it, and each primitive lists its tokens and
+then primitives from simplest to most complex and the dependency lists for product screens. Each token lists the primitives that read it, and each primitive lists its tokens and
 the compositions that use it. The Zero / X RD specimen is at `/x/design`.
 
 ## Current state

@@ -567,7 +567,7 @@ export function createChatSession({
       listener(getSessionState());
       return () => listeners.delete(listener);
     },
-    refreshNetwork: notifyAll,
+    refreshNetwork() { ownerPairing.refreshConnection(); notifyAll(); },
     setCachedModels(available) {
       if (closed) return;
       cacheInventoryReady = true;

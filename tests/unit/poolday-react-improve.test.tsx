@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
 import { createImproveController } from '../../apps/poolday/host/decisions/improve.js';
-import { createImproveHost } from '../../apps/poolday-react/src/app/pageFixtures';
+import { createImproveHost } from '../fixtures/poolday-design/pageFixtures';
 import type { ImproveServices } from '../../apps/poolday-react/src/features/improve/domain/improve';
 import { createImproveServices } from '../../apps/poolday-react/src/features/improve/infrastructure/hostImprove';
 import { ImprovePage } from '../../apps/poolday-react/src/features/improve/presentation/ImprovePage';
