@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
+import hostedApi from '../../shared/config/hosted-api.json' with { type: 'json' };
 
 const html = readFileSync(new URL('../../apps/poolday/index.html', import.meta.url), 'utf8');
 const boot = html.match(/<script id="reploid-landing-attribution">([\s\S]*?)<\/script>/)?.[1];
@@ -18,10 +19,10 @@ describe('tagged homepage', () => {
     const { history, fetch } = open(`https://replo.id/?room=room%20A&%76=${code}&x=%2f#ask`);
     expect(history.replaceState).toHaveBeenCalledExactlyOnceWith(history.state, '', '/?room=room%20A&x=%2f#ask');
     expect(fetch.mock.invocationCallOrder[0]).toBeGreaterThan(history.replaceState.mock.invocationCallOrder[0]);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/landing-attribution', {
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`${hostedApi.apiOrigin}/api/landing-attribution`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ v: code }), credentials: 'omit',
-      referrerPolicy: 'no-referrer', mode: 'same-origin', keepalive: true
+      referrerPolicy: 'no-referrer', mode: hostedApi.apiOrigin ? 'cors' : 'same-origin', keepalive: true
     });
     expect(html.indexOf('id="reploid-landing-attribution"')).toBeLessThan(html.indexOf('<link '));
   });
