@@ -77,6 +77,9 @@ const admissionSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(32)
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
 // not independent evaluation, durable job replay, or hardware attestation.
+const softwareVersion = value => typeof value === 'string' && value.length <= 48
+  && /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(value) ? value : null;
+
 export function createPeerGenerationMesh({ config, ports }) {
   const policy = requireResolvedConfig(config);
   for (const name of ['authorize', 'createTransport', 'generate']) {
@@ -338,7 +341,8 @@ export function createPeerGenerationMesh({ config, ports }) {
     advertisement.model = modelConfig?.id || null;
     advertisement.observationSession = instanceId;
     advertisement.observationSequence = ++observationSequence;
-    advertisement.readiness = executionState().phase;
+    const accepting = ports.acceptingInference?.() !== false;
+    advertisement.readiness = accepting ? executionState().phase : 'idle';
     const activity = executionState().activity;
     advertisement.activity = activity ? { phase: activity.phase,
       completed: Number.isSafeInteger(activity.completed) ? activity.completed : 0,
@@ -350,8 +354,10 @@ export function createPeerGenerationMesh({ config, ports }) {
     const operations = executionState().supportedOperations;
     if (operations !== undefined) advertisement.supportedOperations = supportedMeshOperations(operations);
     advertisement.hardware = publicProviderHardware(executionState().hardware);
+    const version = softwareVersion(ports.reploidVersion);
+    if (version) advertisement.reploidVersion = version;
     advertisement.adapterIdentities = executionState().adapterIdentities || [];
-    advertisement.availableSlots = ready() ? Math.max(0, policy.mesh.maxInboundJobs - inbound.size) : 0;
+    advertisement.availableSlots = accepting && ready() ? Math.max(0, policy.mesh.maxInboundJobs - inbound.size) : 0;
     advertisement.queuedJobs = inboundQueued.size;
     advertisement.modelContract = policy.models.contract;
     advertisement.identityProtocol = 1;
@@ -497,6 +503,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (payload.supportedOperations !== undefined) next.supportedOperations = supportedMeshOperations(payload.supportedOperations);
       else delete next.supportedOperations;
       next.hardware = publicProviderHardware(payload.hardware);
+      next.reploidVersion = softwareVersion(payload.reploidVersion);
       next.adapterIdentities = payload.adapterIdentities || [];
       // A missing count is unknown, not zero. Placement still sends work only to a computer that reports a free slot.
       next.availableSlots = Number.isSafeInteger(payload.availableSlots) && payload.availableSlots >= 0 ? payload.availableSlots : null;
@@ -1794,6 +1801,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     return closing;
   };
   return Object.freeze({ connect: initialize, initialize, generate, recoverGeneration, rotateIdentity, getSwarmSnapshot,
+    getInboundWork: () => inbound.size + inboundQueued.size + validatingInbound.size + admitting.size + admitArrivals.size + admitted.size + inboundSettlements.size,
     identifyComputer: (peerId, options = {}) => {
       if (closed || !peerIdentity) throw new Error('Peer identity verification is unavailable');
       return identifyComputer(peerId, { ...options,

@@ -200,6 +200,29 @@ repeat `--supply-to <computer-id>` for the permitted signing identities. Invento
 the room. The supplier verifies the requester's current connection before reserving upload bytes.
 Stop the sharing process with SIGTERM; its lifetime budget is kept in the cache directory.
 
+## Managed upgrades
+
+For a Linux whole-model service, give the service a private directory (mode
+`0700`). Put a `current` symlink in it pointing to the initial release and
+configure the user systemd unit to launch through it. Keep the existing identity,
+weight, cache and configuration paths outside the release directory. Add
+`--upgrade-socket /absolute/managed/control.sock` to the participant arguments
+and start a release that supports the socket once to enroll it.
+
+```sh
+reploid upgrade 0.2.4 --archive /path/to/reploid-native-0.2.4.tgz \
+  --sha256 EXPECTED_SHA256 --root /absolute/managed --unit my-reploid.service
+```
+
+Use the checksum from the trusted package build. The command installs the
+archive and its locked Doppler before asking the service to drain. It closes new
+inference and file-transfer admission, waits for admitted work, then switches
+`current` and starts the unit. A drain timeout leaves the current release
+available. The replacement must report readiness under the same peer identity
+and model, or the command restores the previous release. Use `--stage-only`
+to install without restarting. The default drain and readiness deadlines are
+120 and 600 seconds.
+
 ## Delivery archive
 
 To create an installable native delivery without a source checkout on its host:

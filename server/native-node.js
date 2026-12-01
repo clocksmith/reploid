@@ -98,6 +98,11 @@ async function main() {
     catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
     return;
   }
+  if (command.upgrade) {
+    const { runUpgrade } = await import('./native-upgrade.js');
+    console.log(JSON.stringify(await runUpgrade(command.upgrade)));
+    return;
+  }
   if (command.doctor) {
     // The adapter check compares against the model `reploid serve` runs without a model id.
     const result = await runDoctor({ model: DEFAULT_MODEL, ...command.doctor });

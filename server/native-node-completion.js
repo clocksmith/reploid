@@ -18,6 +18,7 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
     serve: [models, common],
     connect: [models, common],
     share: [models, common],
+    upgrade: [[], ['--archive', '--sha256', '--root', '--stage-only', '--unit', '--drain-seconds', '--ready-seconds', '--help']],
   };
   const pathFlags = ['--weights', '--model-directory', '--identity-file', '--room-token-file', '--owner-policy', '--model-config',
     '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log', '--shader-cache-root',

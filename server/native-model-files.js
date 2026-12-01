@@ -29,6 +29,7 @@ const assert = (ok, message) => { if (!ok) throw new Error(message); };
 const key = file => { assert(file.hashAlgorithm === 'sha256' && /^[a-f0-9]{64}$/.test(file.hash), 'Pinned SHA-256 file required'); return 'sha256-' + file.hash; };
 const fileAllowance = file => file?.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
 const offerableMetadata = file => /^[a-zA-Z0-9_.-]+$/.test(file.path)
+  && file.role !== 'model-shard'
   && (file.role !== 'adapter' || file.sizeBytes <= policy.maxArtifactBytes);
 const verify = async (file, bytes) => {
   assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= fileAllowance(file),
@@ -94,7 +95,7 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
  * `certifyCustodyKey` (packages/reploid/src/artifacts/custody-certificate.js) lets the persistent
  * participant identity certify this process's custody key; without it the key stays
  * unattributable to any device. */
-export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, owner = null, certifyCustodyKey = null, authorizeRequester = undefined,
+export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true,
   maxSupplyBytes = policy.maxSupplyBytes, modelOrigins = undefined, originFetch = undefined, peerGraceMs = PEER_GRACE_MS, authorizePeer, authorizeSupplier, reserveDownload, sourceFilePaths = undefined, artifactRuntime = null }) {
   assert(artifactRuntime === null || typeof artifactRuntime?.createVerifiedPieceStorage === 'function',
     'Native artifact runtime requires the verified piece storage factory');
@@ -153,7 +154,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       return { ...channel, requestChunk: (message, controls) =>
         payloadSlots.run(controls.signal, () => channel.requestChunk(message, controls)) };
     },
-    ...(owner ? { admitSupply: request => owner.admitSupply(request) } : {}), hash: hashDopplerEvidence, hashBytes: sha256Digest,
+    admitSupply: request => canSupply() && (!owner || owner.admitSupply(request)), hash: hashDopplerEvidence, hashBytes: sha256Digest,
     readArtifact: async file => {
       const local = localPieces.get(key(file));
       const bytes = await cache.get(file) || (local && await readLocal(local.path, { ...local, signal: lifetime.signal }));
@@ -220,7 +221,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
   };
   const getState = ({ includeReceipts = true } = {}) => ({ ...exchange.getState(), cache: cache.getState(), payloadSlots: payloadSlots.getStats(),
     supplyBudgetError: budgetError && { code: budgetError.code || 'CUSTODY_BUDGET_STORAGE', message: budgetError.message },
-    retainedFiles: retained.size, receiptCount: receipts.length,
+    retainedFiles: retained.size, offeredFileCount: offeredFiles.size, receiptCount: receipts.length,
     ...(includeReceipts ? { receipts: structuredClone(receipts) } : {}) });
   exchange.announce();
   return Object.freeze({ getState, announce: () => exchange.announce(), custodyCertificate, getDeliveryEvidence: () => structuredClone(deliveries),
@@ -259,8 +260,9 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           put: async (id, bytes) => {
             const file = pieceFile(descriptors.get(id)); await cache.put(file, bytes, { signal }); retained.set(key(file), file);
             if (!closed && suppliedModel === model.identity) {
-              assert(offeredFiles.has(key(file)) || offeredFiles.size < policy.maxInventoryFiles, 'Native inventory limit exceeded');
-              offeredFiles.set(key(file), file); exchange.offer([...offeredFiles.values()]);
+              if (offeredFiles.has(key(file)) || offeredFiles.size < policy.maxInventoryFiles) {
+                offeredFiles.set(key(file), file); exchange.offer([...offeredFiles.values()]);
+              }
             }
           } },
         authorize: async () => !signal.aborted, foregroundIdle: async current => current.throwIfAborted(),
@@ -445,7 +447,8 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         // lets existing requesters acquire each of its pieces through their pinned range.
         const compact = offered.length + data.index.files.reduce((sum, file) => sum + file.pieces.length, 0) > policy.maxInventoryFiles;
         const shards = new Map(data.manifest.shards.map(shard => [shard.filename, shard]));
-        for (const file of data.index.files) {
+        files: for (const file of data.index.files) {
+          if (offered.length >= policy.maxInventoryFiles) break;
           signal.throwIfAborted();
           const shard = compact && shards.get(file.path);
           if (shard && shard.size <= policy.maxArtifactBytes) {
@@ -456,11 +459,11 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
               await verify(descriptor, bytes);
               approvedLocalPieces.set(key(descriptor), { path: file.path, offset: 0, size: shard.size, pieces: file.pieces });
               offered.push(descriptor);
-              assert(offered.length <= policy.maxInventoryFiles, 'Native inventory limit exceeded');
               continue;
             }
           }
           for (const piece of file.pieces) {
+            if (offered.length >= policy.maxInventoryFiles) break files;
             signal.throwIfAborted();
             const descriptor = pieceFile(piece);
             const cached = await cache.get(descriptor);
@@ -469,7 +472,6 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
             await verify(descriptor, bytes);
             if (!cached) approvedLocalPieces.set(key(descriptor), { ...piece, path: file.path });
             offered.push(descriptor);
-            assert(offered.length <= policy.maxInventoryFiles, 'Native inventory limit exceeded');
           }
         }
         signal.throwIfAborted(); offeredFiles.clear(); localPieces.clear();

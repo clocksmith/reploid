@@ -146,7 +146,7 @@ describe('reploid peers: the roster', () => {
     expect(result).toMatchObject({ schema: 'reploid.peers/v1', capturedAt: new Date(NOW).toISOString(), model: null });
     expect(result.rows).toEqual([{ participantId: identity('1'), shortId: '11111111', identityVerified: true, sameIdentity: false, peerId: 'c-ready',
       role: 'provider', advertisedRole: 'provider', model: 'small-model', short: 'small', modelIdentity: hash('a'), inCatalog: true,
-      earlierRelease: false, serves: 'whole', stage: null, state: 'ready', detail: null, freeSlots: 1, queuedJobs: 0, sharesFiles: null,
+      earlierRelease: false, serves: 'whole', stage: null, state: 'ready', detail: null, freeSlots: 1, queuedJobs: 0, sharesFiles: null, reploidVersion: null,
       hardware: { vendor: 'example', architecture: 'arch-1', device: 'Example GPU 1', description: 'Example driver 1.0' },
       updatedAt: NOW - 3000, lastSeenMs: 3000 }]);
   });
@@ -162,20 +162,20 @@ describe('reploid peers: the roster', () => {
   });
 
   it('prints the summary line first, one row per computer, and only printable text from other computers', () => {
-    const text = peersText(roster([provider('c-ready', '1'),
+    const text = peersText(roster([provider('c-ready', '1', { reploidVersion: '0.2.4' }),
       provider('c-odd', '2', { model: '\u001b[31mred\u0007', modelIdentity: hash('d'), executionOffers: [], hardware: { description: 'GPU\u001b]0;title\u0007' } }),
       advert('c-requester', '3', { participantId: null, identityVerified: false })]));
     const lines = text.split('\n');
     expect(lines[0]).toBe('3 computers, 1 ready to serve: small 1, ?[31mred? 0.');
-    expect(lines[2]).toMatch(/^ROLE\s+SHORT\s+MODEL\s+SERVES\s+STATE\s+FREE\s+HARDWARE\s+LAST SEEN\s+ID$/);
-    expect(lines[3]).toMatch(/^provider\s+small\s+small-model\s+whole\s+ready to serve\s+1\s+Example GPU 1\s+3s ago\s+11111111$/);
-    expect(lines[4]).toMatch(/^provider\s+-\s+\?\[31mred\?\s+whole\s+reports ready, not usable: model not in this catalog\s+1\s+GPU\?\]0;title\?\s+3s ago\s+22222222$/);
-    expect(lines[5]).toMatch(/^consumer\s+-\s+-\s+-\s+connected only\s+-\s+-\s+3s ago\s+\(unproven\)$/);
+    expect(lines[2]).toMatch(/^ROLE\s+SHORT\s+MODEL\s+SERVES\s+STATE\s+FREE\s+REPLOID\s+HARDWARE\s+LAST SEEN\s+ID$/);
+    expect(lines[3]).toMatch(/^provider\s+small\s+small-model\s+whole\s+ready to serve\s+1\s+0\.2\.4\s+Example GPU 1\s+3s ago\s+11111111$/);
+    expect(lines[4]).toMatch(/^provider\s+-\s+\?\[31mred\?\s+whole\s+reports ready, not usable: model not in this catalog\s+1\s+-\s+GPU\?\]0;title\?\s+3s ago\s+22222222$/);
+    expect(lines[5]).toMatch(/^consumer\s+-\s+-\s+-\s+connected only\s+-\s+-\s+-\s+3s ago\s+\(unproven\)$/);
     expect(text).toContain('only shares files is listed as connected only');
     expect(text).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f]/);
     // The device name is the hardware; without one the vendor and architecture are, and the driver text is not.
     const unnamed = { vendor: 'example', architecture: 'arch-2', device: 'unknown', description: 'Example driver 2.0' };
-    expect(peersText(roster([provider('c-unnamed', '4', { hardware: unnamed })]))).toMatch(/\s1\s+example arch-2\s+3s ago/);
+    expect(peersText(roster([provider('c-unnamed', '4', { hardware: unnamed })]))).toMatch(/\s1\s+-\s+example arch-2\s+3s ago/);
     expect(peersText(roster([]))).toBe('0 computers, 0 ready to serve.');
   });
 });

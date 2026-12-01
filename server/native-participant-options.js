@@ -4,6 +4,7 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
       ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
+participantOptions['upgrade-socket'] = { type: 'string' };
 
 export function nativeWeightSupplyMode(values) {
   if (values['no-share-files'] && values['share-files']) throw Error('Choose --share-files or --no-share-files.');
@@ -26,6 +27,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--room <namespace>] [--room-token-file <absolute path>] [--origin <allowed origin>]
   [--owner-pairing] (private whole-model host with desktop terminal approval)
   [--no-share-files] (serve a catalog model without offering verified files)
+  [--upgrade-socket <absolute path>] (local control for a managed whole-model service)
   [--supply-limit-gib <GiB>] (lifetime file upload allowance for this cache; default 4)
   [--supply-to <peer:signing-identity>] (repeat to limit file grants to named computers)
   [--adapter <catalog adapter id>] (prepare this exact adapter with its base model)

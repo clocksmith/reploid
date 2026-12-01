@@ -28,6 +28,7 @@ import { createNativeGpuHost } from './native-gpu-host.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { createNativeParticipant } from './native-participant-runtime.js';
 import { createNativeShutdown } from './native-shutdown.js';
+import { createUpgradeGate, openUpgradeControl } from './native-upgrade-control.js';
 import { resolveNativeRoomToken } from './native-room-token.js';
 import { openNativeRuntimeSource, assertNativeRuntimeSourceMode } from './native-runtime-source.js';
 import { openOwnerPairing } from './circles/owner-pairing.js';
@@ -45,6 +46,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   }
   requireValue(values.contribute || values['share-files'] || values['connect-only'], 'Choose --contribute, --share-files or --connect-only explicitly');
   const supplyMode = nativeWeightSupplyMode(values);
+  const releaseDirectory = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  const { version: reploidVersion } = JSON.parse(await fs.readFile(path.join(releaseDirectory, 'package.json'), 'utf8'));
   requireValue(!values['web-search'] || !values['browser-search-profile'], 'Choose one search service');
   requireValue(!values['no-browser-search'] || !values['browser-search-profile'], '--no-browser-search cannot be combined with --browser-search-profile');
   if (values.contribute) requireValue(values['gpu-module'], '--gpu-module is required for compute');
@@ -66,6 +69,11 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   // A model reissued under a new name is still selected by the name it replaced.
   values.model = findCatalogModel(models, values.model)?.id ?? values.model;
   requireValue(values['execution-mode'] === undefined || ['partition', 'whole-model'].includes(values['execution-mode']), 'Unknown native execution mode');
+  const upgradeSocket = values['upgrade-socket'];
+  requireValue(upgradeSocket === undefined || !runOnce && values.contribute && values['execution-mode'] === 'whole-model',
+    '--upgrade-socket requires a whole-model contributor');
+  let refreshUpgradeAdvertisement = () => {};
+  const upgradeGate = upgradeSocket ? createUpgradeGate(() => refreshUpgradeAdvertisement()) : null;
   requireValue(values['execution-mode'] !== 'whole-model' || !values.canonical && !values['ordered-config'] && !values['readiness-log'],
     'Whole-model execution cannot inherit ordered, canonical or stage-readiness configuration');
   if (values['owner-pairing']) requireValue(!runOnce && process.stdin.isTTY && process.stderr.isTTY
@@ -234,7 +242,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     webWorker, ownerPairing, guestAccess,
     ordered, canonical: values.canonical ? { epochDirectory: path.join(path.dirname(identityFile), 'canonical-epochs',
       sha256Hex(values.room || bootstrap.publicRoomId)) } : null,
-    nativeGpu: request => gpuHost.open(request), owner, shaderCache, earning, readiness,
+    nativeGpu: request => gpuHost.open(request), owner, shaderCache, earning, readiness, upgradeGate, reploidVersion,
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {
       statusLog('partition-state', { ...summarizeNativePartitionState(state), owner: nativeOwnerStatus(owner) });
@@ -255,10 +263,11 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   const timer = setInterval(() => { participant.announceFiles(); logNetwork(); observeReadiness();
     participant.getCustodyCertificate().catch(error => console.error('Custody certificate renewal failed:', error.message)); }, policy.pollMs);
   const shutdown = createNativeShutdown(participant, gpuHost);
+  let closeUpgradeControl;
   // Readiness ends when shutdown begins and admission closes; admissions settled by shutdown are still recorded.
   const stop = () => { clearInterval(timer); logNetwork = () => {}; observeReadiness = () => {}; readiness?.end('shutdown');
     pairingTerminal?.close(); ownerPairing?.close(); guestAccess?.close(); guestInvites?.close();
-    return shutdown().finally(async () => { owner?.close(); await shaderCache?.close(); await closeReadiness('shutdown'); await webWorker?.close?.(); }); };
+    return shutdown().finally(async () => { await closeUpgradeControl?.(); owner?.close(); await shaderCache?.close(); await closeReadiness('shutdown'); await webWorker?.close?.(); }); };
   if (runOnce) {
     const controller = new AbortController();
     const cancel = () => controller.abort(new Error('Request cancelled'));
@@ -281,6 +290,14 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     owner: owner ? owner.declaration() : NO_OWNER_POLICY,
     shaderCache: shaderCache ? shaderCache.status() : defaultCacheStatus }));
   try {
+    if (upgradeGate) {
+      refreshUpgradeAdvertisement = () => participant.announceFiles();
+      closeUpgradeControl = await openUpgradeControl(upgradeSocket, { gate: upgradeGate, status: () => ({
+        version: reploidVersion, pid: process.pid, modelId: model.id, participantId: identity.peerId,
+        release: releaseDirectory,
+        ...upgradeGate.state(), ...participant.getUpgradeState()
+      }) });
+    }
     await Promise.all([completion, (async () => {
       if (supplyMode === 'explicit') await participant.shareFiles(true);
       if (values.contribute) await participant.contribute(true);

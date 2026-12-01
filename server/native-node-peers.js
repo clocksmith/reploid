@@ -100,6 +100,7 @@ export function meshRoster(observed = {}, { model = null, self = {}, executionCl
   const routeStages = new Set((observed.routes || []).filter(route => route?.partition && askableRoute(route, executionClass))
     .flatMap(route => route.partition.route?.stages?.map(stage => stage?.participantId) ?? [route.partition.participantA, route.partition.participantB]));
   const suppliers = Array.isArray(observed.fileSuppliers) ? new Set(observed.fileSuppliers) : null;
+  const observedFiles = Array.isArray(observed.fileObservers) ? new Set(observed.fileObservers) : null;
   const shortName = id => Object.hasOwn(shortNames, id) ? shortNames[id] : null;
   const order = id => { const at = catalog.findIndex(row => row.id === id); return at < 0 ? catalog.length : at; };
 
@@ -136,7 +137,8 @@ export function meshRoster(observed = {}, { model = null, self = {}, executionCl
       modelIdentity: hashes[0] ?? (SHA256.test(stage?.offer.identity) ? stage.offer.identity : null),
       inCatalog: named.entry !== null, earlierRelease: named.earlier,
       serves, stage: serves === 'stage' ? count(stage.index) : null, state, detail, freeSlots, queuedJobs: count(peer.queuedJobs),
-      sharesFiles: suppliers ? suppliers.has(peerId) : null, hardware: hardwareOf(peer.hardware),
+      sharesFiles: suppliers?.has(peerId) ? true : suppliers && (!observedFiles || observedFiles.has(peerId)) ? false : null,
+      hardware: hardwareOf(peer.hardware), reploidVersion: plain(peer.reploidVersion, 48),
       updatedAt, lastSeenMs: updatedAt === null ? null : Math.max(0, now - updatedAt) };
   });
 
@@ -195,9 +197,9 @@ export function peersText({ model, summary, rows }) {
   if (summary.pending) lines.push(`${plural(summary.pending, 'more computer')} had not answered when the wait ended. Try a longer --wait-ms.`);
   if (rows.length) {
     const cells = rows.map(row => [row.role, row.short ?? '-', row.model ?? '-', row.serves === 'stage' ? `stage ${row.stage ?? '?'}` : row.serves ?? '-',
-      STATE_TEXT[row.state](row), String(row.freeSlots ?? (row.serves ? '?' : '-')), hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs),
+      STATE_TEXT[row.state](row), String(row.freeSlots ?? (row.serves ? '?' : '-')), row.reploidVersion ?? '-', hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs),
       (row.shortId ?? '(unproven)') + (row.sameIdentity ? ' (yours)' : '')]);
-    cells.unshift(['ROLE', 'SHORT', 'MODEL', 'SERVES', 'STATE', 'FREE', 'HARDWARE', 'LAST SEEN', 'ID']);
+    cells.unshift(['ROLE', 'SHORT', 'MODEL', 'SERVES', 'STATE', 'FREE', 'REPLOID', 'HARDWARE', 'LAST SEEN', 'ID']);
     const widths = cells[0].map((_, i) => Math.max(...cells.map(row => row[i].length)));
     lines.push('', ...cells.map(row => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()));
   }
@@ -222,13 +224,13 @@ export async function observePeers(participant, { model = null, waitMs = PEERS_W
   let joined = false, observed, print = null, changedAt = started;
   for (;;) {
     signal?.throwIfAborted();
-    const network = participant.getNetworkState(), state = participant.getState();
+    const network = participant.getNetworkState(), state = participant.getState(), files = participant.getFileState?.({ includeReceipts: false });
     joined ||= network.connectionState === 'connected';
     observed = { peers: network.peers, connections: network.connections, stages: state.capabilities,
-      routes: (state.models || []).filter(route => route?.partition) };
+      routes: (state.models || []).filter(route => route?.partition), fileSuppliers: files?.offering, fileObservers: files?.peers };
     const everyone = meshRoster(observed, options);
     // Who is here and what each is doing; a moving load percentage or slot count is not a new arrival.
-    const next = JSON.stringify([joined, everyone.rows.map(row => [row.peerId, row.participantId, row.model, row.serves, row.stage, row.state])]);
+    const next = JSON.stringify([joined, everyone.rows.map(row => [row.peerId, row.participantId, row.model, row.serves, row.stage, row.state, row.sharesFiles])]);
     if (next !== print) { print = next; changedAt = Date.now(); }
     const elapsed = Date.now() - started;
     if (elapsed >= waitMs || joined && !everyone.summary.pending && Date.now() - changedAt >= quietMs) break;

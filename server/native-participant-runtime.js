@@ -47,7 +47,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
-  requesterModels = null }) {
+  requesterModels = null, upgradeGate = null, reploidVersion = undefined }) {
   requireValue(getRtcConfig === null || typeof getRtcConfig === 'function', 'RTC configuration provider must be a function');
   if (localStageWitness) requireValue(roomId && roomId !== bootstrap.publicRoomId && roomToken && ordered && !canonical && typeof localStageWitness.wrap === 'function',
     'Token parity witnesses require a private ordered stage');
@@ -59,6 +59,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     executionMode, canonical, earning, cacheDirectory, resolvePartitionSource, model });
   requireValue(['partition', 'whole-model'].includes(executionMode), 'Unknown native execution mode');
   const wholeMode = executionMode === 'whole-model';
+  requireValue(!upgradeGate || wholeMode, 'Managed upgrades require whole-model execution');
+  const accepting = () => !closed && (!upgradeGate || upgradeGate.open());
   requireValue(!guestAccess || ownerPairing, 'Guest invites require owner pairing on this host');
   requireValue(!ownerPairing || wholeMode && roomId && roomId !== bootstrap.publicRoomId && ownerPairing.hostParticipantId === identity?.peerId,
     'Owner pairing requires a private whole-model host bound to this desktop identity');
@@ -129,6 +131,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
 
   const formatFor = identity => (requesterModels ?? [model]).find(entry => entry.identity === identity)?.toolCallFormat;
   const mesh = createPeerGenerationMesh({ config, ports: {
+    reploidVersion,
+    acceptingInference: accepting,
     generationJournal,
     settleGeneration: whole ? async () => {
       // The resident returns ready only after generation-state reset succeeds.
@@ -156,7 +160,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     // This provider's own copy of a charged request's signed records, each time it signs or receives one (its host keeps them).
     ...(typeof onSettlementRecords === 'function' ? { onSettlementRecords } : {}),
     authorize: async request => !closed && (request.action === 'mesh.connect'
-      || request.action === 'mesh.admit' && whole?.getState().ready === true && wholeEarningReady
+      || request.action === 'mesh.admit' && accepting() && whole?.getState().ready === true && wholeEarningReady
         && await allowedOwner(request)
         // With a credit ledger, the reservation is checked here too, against the request's commitment.
         && (!executionAdmission || typeof executionAdmission.preadmit === 'function' && await executionAdmission.preadmit({ request: request.request,
@@ -279,7 +283,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     if (whole) meshOperations = attachMeshOperations({ transport, identity, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity,
       offer: () => ({ participantId: identity.peerId, protection: 'plaintext', route: 'remote', modelIdentity: whole.getState().ready ? whole.getState().modelIdentity : null,
         supportedOperations: whole.supportedOperations() }),
-      authorize: async ({ action, peerId, envelope }) => !closed && whole.getState().ready === true && wholeEarningReady
+      authorize: async ({ action, peerId, envelope }) => !closed && (action !== 'operation.admit' || accepting())
+        && whole.getState().ready === true && wholeEarningReady
         && await allowedOwner({ peerId, request: { requestId: envelope.requestId } }, action === 'operation.execute' ? 'execute' : 'admit'),
       maxRunning: 1,
       ...(executionAdmission ? { admit: input => executionAdmission.operation(input), onReceipt: receipt => executionAdmission.receipt(receipt) } : {}),
@@ -289,7 +294,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     webNetwork = createWebAccessNetwork({ transport, worker: webWorker, enabled: () => !closed && webWorker !== null,
       verifyPeer: (peer, signal) => mesh.verifyPeerIdentity(peer, signal) });
     if (cacheDirectory) {
-      files = await createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, maxSupplyBytes, sourceFilePaths: approvedSourceFilePaths, onChange: onFileChange, owner: ownerGate,
+      files = await createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, maxSupplyBytes, sourceFilePaths: approvedSourceFilePaths, onChange: onFileChange, owner: ownerGate, canSupply: accepting,
         authorizeRequester: supplyRecipients ? async (peer, signal) => {
           const participantId = mesh.getVerifiedPeerIdentity(peer) ?? await mesh.verifyPeerIdentity(peer, signal);
           return supplyRecipients.has(participantId);
@@ -393,6 +398,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       stop: ownerGate ? () => { endOwnerWait('contribute', 'Native contribution stopped'); return whole ? whole.stop() : partitions.stop(); } : () => whole ? whole.stop() : partitions.stop(), close,
       ...(privateCustodyPrefill ? { preparePrivateStageSource: controls => files.preparePartitionSource(model, controls) } : {}),
       getNetworkState: () => mesh.getSwarmSnapshot(), getFileState: options => files?.getState(options) || null,
+      getUpgradeState: () => ({ ready: whole?.getState().ready === true && wholeEarningReady,
+        active: mesh.getInboundWork() + (meshOperations?.running() ?? 0),
+        activeSupply: files?.getState({ includeReceipts: false }).activeSupply ?? 0, settling: earningWrites.size }),
       shareFiles: ownerGate ? async approved => {
         requireValue(files, 'Native cache directory required');
         if (approved === true && !await ownerAdmission('share')) return null;

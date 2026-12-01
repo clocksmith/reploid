@@ -11,6 +11,7 @@ import { participantHelp, participantOptions } from './native-participant-option
 import { shellCompletion } from './native-node-completion.js';
 import { askExecution, parseAskSendIntent } from './native-node-ask.js';
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
+import { upgradeHelp } from './native-upgrade.js';
 
 const commands = {
   ask: 'Send one prompt to a ready mesh provider',
@@ -23,6 +24,7 @@ const commands = {
   doctor: 'Check this computer and signaling',
   completion: 'Print tab completion for Bash, Zsh or Fish',
   join: 'Pair this computer with your replo.id account by code',
+  upgrade: 'Stage and switch a managed native service to a verified release',
 };
 export const shortNames = {
   'qwen-3-5-0-8b-q4k-ef16-af32-vf16': '0.8b',
@@ -94,6 +96,7 @@ In Zsh, initialize compinit first. For Bash:
   source ~/.reploid-completion.bash
 For Fish: npx reploid completion fish | source`,
   options: participantHelp,
+  upgrade: upgradeHelp,
 };
 
 function modelList() {
@@ -155,6 +158,7 @@ export function nativeCommand(argv) {
       splitModels: modelNames(catalog.filter(canSplit)), flags: Object.keys(participantOptions).map(k => '--' + k) }) };
   }
   if (command === 'join') return { join: rest };
+  if (command === 'upgrade') return { upgrade: rest };
   if (command === 'doctor') {
     const { values } = parseArgs({ args: rest, options: subset(doctorOptions) });
     return { doctor: { signalingUrl: values['signaling-url'], origin: values.origin } };

@@ -435,7 +435,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   });
   return Object.freeze({
     announce,
-    getState: () => { const ids = connected(); return { sharing: supply, suppliedBytes: Math.max(reserved, ports.supplyBudget?.getState()?.reservedBytes || 0), pending: acquiring, peers: [...peers.keys()],
+    getState: () => { const ids = connected(); return { sharing: supply, activeSupply: preparing + suppliers.size, suppliedBytes: Math.max(reserved, ports.supplyBudget?.getState()?.reservedBytes || 0), pending: acquiring, peers: [...peers.keys()],
       // Bytes this side served in transfers its requesters confirmed as completed and verified.
       servedBytes, servedTransfers,
       // Connected peers' latest demand announcements: the files each is fetching.
