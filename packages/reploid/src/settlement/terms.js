@@ -1,6 +1,6 @@
 /**
  * Signed settlement terms for one attempt: a split answer's stages, or the one stage of a whole-model operation
- * (mesh/operation-envelope.js). Framework-free and WebCrypto only, so a browser signs with the code a service verifies with.
+ * (charge.js). Framework-free and WebCrypto only, so a browser signs with the code a service verifies with.
  *
  * Today the price ceiling, the policy and each stage's share live only in the operator's journal (a hash, not a
  * signature), so whoever runs the ledger could move credit between stages without any participant noticing. Here
@@ -200,7 +200,7 @@ export async function signSettlementTerms({ signer, identity, reservationId, pol
 
 /**
  * The same terms for an attempt named by its own route hash rather than by an ordered split identity: `participants`
- * lists the stage signers in stage order, one for a whole-model operation (mesh/operation-envelope.js). Everything
+ * lists the stage signers in stage order, one for a whole-model operation (charge.js). Everything
  * signed is exactly what signSettlementTerms signs.
  */
 export async function signSettlementTermsFor({ signer, reservationId, attemptId, routeHash, requesterId, participants, weights, policy,
