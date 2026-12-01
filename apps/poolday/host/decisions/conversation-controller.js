@@ -29,7 +29,7 @@ import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-
 import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { projectModelChoices } from './model-choices.js';
 import { promptDisclosure } from './prompt-disclosure.js';
-import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere } from './model-state.js';
+import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
 import { createThreadList } from './threads.js';
@@ -438,7 +438,7 @@ export function createConversationController(session, {
   const unrefused = text => (refusal && text.includes(refusal) ? '' : text);
   const error = cause => {
     const text = String(cause?.message || cause || '');
-    errorText = unrefused(text);
+    errorText = unrefused(localBindingLimitMessage(text) || text);
     notify();
   };
   const act = operation => Promise.resolve().then(operation).catch(error);
@@ -703,7 +703,7 @@ export function createConversationController(session, {
       || catalogModels.some(publicAnswers));
     // A manual download remains available if automatic preparation hasn't acquired a model for this device.
     const localEligible = !!session.downloadLocalModel && !state.localDownloadIssue && !usable && !localPreparing && !busyAcquisition(state)
-      && !requestedModel?.fleet && isDownloadableBaseModel(requestedModel) && !publicCanAnswer && !blocked;
+      && !requestedModel?.fleet && !requestedModel?.localStored && isDownloadableBaseModel(requestedModel) && !publicCanAnswer && !blocked;
     const canAcquire = localEligible && location === 'local' && (phase === 'observed' || !freshVisitor || exhausted);
     const optionalDownload = localEligible && location !== 'local' && phase === 'observed' && !thread?.closed && !busy && !held();
     const acquisition = state.acquisition;
@@ -1044,7 +1044,7 @@ export function createConversationController(session, {
       || pickerLocation === 'local' && state.activeThread?.permissions?.sharingScope === 'local' && isDownloadableBaseModel(item) && !state.localDownloadIssue));
     if (!model) {
       const wanted = (state.models || []).find(item => modelKey(item) === next);
-      if (pickerLocation !== 'network' && wanted && downloadableHere(wanted, state)) { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; downloads.open(next); return; }
+      if (pickerLocation !== 'network' && wanted && downloadableHere(wanted, state)) { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; reviewLocalDownload(wanted); return; }
       notify(); return;
     }
     const staged = stagedDestination && stagedDestination !== destinationKey(state) ? stagedDestination : null;
@@ -1115,31 +1115,40 @@ export function createConversationController(session, {
     pickerModelImplied = true;
     commitPickerChoice();
   };
-  // Download to this device from the sheet. From Contributors the sheet stays open and moves to this device once
-  // stored; from this device the reviewed download opens in its own dialog.
+  // A confirmed chat download selects that exact artifact and this device, without sending the draft.
+  // A later navigation or model choice takes precedence over a download finishing in the background.
+  const reviewLocalDownload = (model, { keepSheet = false } = {}) => {
+    const state = sessionState;
+    const revision = ++pickerRevision;
+    const origin = state.selectedId, identity = modelIdentity(model);
+    dropHold();
+    sendAfterDestination = false;
+    downloads.open(modelKey(model), {
+      keepSheet,
+      isCurrent(id) {
+        const current = sessionState;
+        return !disposed && pickerRevision === revision && current.selectedId === origin && (!keepSheet || sheet.open) && id === modelKey(model)
+          && !current.activeThread?.closed && !(current.runningIds || []).includes(origin)
+          && current.models?.some(item => modelIdentity(item) === identity);
+      },
+      onStored() {
+        const stored = sessionState.models?.find(item => modelIdentity(item) === identity);
+        errorText = '';
+        if (!modelExecutionState(stored, 'local').usable) return;
+        pickerModel = stored; pickerTouched = true; pickerPicked = true; pickerModelImplied = false;
+        pickerLocation = 'local'; pickerChoice = 'device'; stagedDestination = 'device'; recoverySelection = null;
+        commitPickerChoice();
+      }
+    });
+  };
   const downloadHere = () => {
     if (changingModel || attachmentReader.pending) return;
     const state = sessionState;
     const model = state.models?.find(item => modelIdentity(item) === modelIdentity(pickerModel));
     if (!model || !downloadableHere(model, state) || busyAcquisition(state)) { notify(); return; }
-    if (pickerLocation !== 'network') { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; downloads.open(modelKey(model)); return; }
-    const revision = ++pickerRevision, scope = queueScope(state, model);
-    downloads.open(modelKey(model), {
-      keepSheet: true,
-      isCurrent(id) {
-        const current = sessionState;
-        return !disposed && sheet.open && pickerRevision === revision && pickerLocation === 'network' && id === modelKey(model)
-          && queueScope(current, model) === scope && !current.activeThread?.closed && !(current.runningIds || []).includes(current.selectedId)
-          && current.models?.some(item => modelIdentity(item) === modelIdentity(model));
-      },
-      onStored() {
-        const current = sessionState;
-        const stored = current.models?.find(item => modelIdentity(item) === modelIdentity(model));
-        if (!modelExecutionState(stored, 'local').usable) return;
-        pickerModel = stored; pickerTouched = true; pickerModelImplied = false; pickerLocation = 'local'; stagedDestination = null;
-        requestFocus('sheet-commit'); notify();
-      }
-    });
+    const keepSheet = pickerLocation === 'network';
+    if (!keepSheet) closePicker();
+    reviewLocalDownload(model, { keepSheet });
   };
 
   // ---- "Who can read it?" (privacy-dialog.js) ----
@@ -1204,7 +1213,7 @@ export function createConversationController(session, {
       const model = state.activeThread?.model || (state.models || []).find(item => modelKey(item) === currentKey) || choice.model || state.defaultModel;
       if (model) {
         if (sheet.open) closePicker();
-        downloads.open(modelKey(model));
+        reviewLocalDownload(model);
       }
     },
     reviewSharedModel() {

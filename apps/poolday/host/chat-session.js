@@ -28,7 +28,7 @@ import { createChatContext } from './chat-context.js';
 import { calibrationOf, catalogContextLimit, projectContextBudget } from './decisions/context-budget.js';
 import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
-import { modelDownloadKey, modelKey } from './decisions/model-state.js';
+import { modelDownloadKey, modelKey, localBindingLimitMessage } from './decisions/model-state.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
@@ -147,8 +147,9 @@ export function createChatSession({
   let unsavedDownloadOptOut = false;
   const downloadSizes = new Map();
   let fitRegistry;
-  const isCached = model => !zeroRequesterWeights && failedLocalModel !== model.id && !model.partition && !model.adapters?.length
+  const hasStoredFiles = model => !zeroRequesterWeights && !model.partition && !model.adapters?.length
     && cachedModels.some(item => item.id === model.id && item.identity === model.identity);
+  const isCached = model => failedLocalModel !== model.id && hasStoredFiles(model);
   let discovering = false, peerDiscoveryTimedOut = false;
   // The last failed file-sharing change, shown as network.files.error until the next change starts. The swarm's own
   // file error wins; this covers what fails before the swarm records anything (a refused approval, no network).
@@ -419,6 +420,9 @@ export function createChatSession({
     const local = execution.getLocalState();
     if (canonicalHistory && !publishable(historyState.publication, model) && !(canonicalHistory.supportsWholeModel && !model.partition)) return { ...model, availability: 'unavailable', networkAvailability: 'unavailable', localReady: false, localCached: false, reachableProviderIds: [] };
     if (model.partition) return { ...model, localReady: false, localCached: false };
+    const localLoadError = local?.phase === 'failed' && local.modelIdentity === model.identity
+      && localBindingLimitMessage(local.error, model.name);
+    if (localLoadError && hasStoredFiles(model)) return { ...model, localLoadError, localStored: true };
     return !zeroRequesterWeights && local?.ready && local.modelIdentity === model.identity && !(model.adapters?.length)
       ? { ...model, availability: 'ready', localReady: true }
       : isCached(model) ? { ...model, availability: 'cached', localCached: true } : model;
@@ -598,7 +602,7 @@ export function createChatSession({
       assert(model?.source, 'Choose a catalog model');
       assert(approved === true, 'Approve the model download first');
       if (review) assert(review.downloadKey === modelDownloadKey(model) && review.sizeBytes === downloadSizes.get(review.downloadKey), 'The download changed. Review it again.');
-      if (isCached(model)) return Promise.resolve({id: model.id, identity: model.identity});
+      if (hasStoredFiles(model)) return Promise.resolve({id: model.id, identity: model.identity});
       return acquireApprovedModel(model);
     },
     cancelModelDownload: () => acquisition.cancel(),

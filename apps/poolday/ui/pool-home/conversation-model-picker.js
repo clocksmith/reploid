@@ -6,7 +6,7 @@ import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, preparingStatus, storedHere } from '../../host/decisions/model-state.js';
 
 export const canDownloadModelHere = (model, state, canDownload) => canDownload && isDownloadableBaseModel(model)
-  && !model.fleet && !storedHere(model) && !state.localDownloadIssue;
+  && !model.fleet && !model.localStored && !storedHere(model) && !state.localDownloadIssue;
 
 // A recovery suggestion requires a free, connected provider for this exact variant.
 // The ordinary picker also lists downloadable, busy and advertised models.
@@ -23,7 +23,7 @@ export function localFitText(model, info, { cached = false, sizeBytes = info?.si
   const size = Number.isFinite(sizeBytes) ? formatByteSize(sizeBytes) : 'size checked before download';
   const space = Number.isFinite(info?.freeBytes) ? ` · ${formatByteSize(info.freeBytes)} browser storage available` : '';
   const insufficient = !cached && Number.isFinite(info?.freeBytes) && Number.isFinite(sizeBytes) && info.freeBytes < sizeBytes;
-  const fit = insufficient ? 'Remaining browser storage is smaller than a fresh download.' : model.localReady ? 'Model is loaded on this device.'
+  const fit = insufficient ? 'Remaining browser storage is smaller than a fresh download.' : model.localLoadError ? model.localLoadError : model.localReady ? 'Model is loaded on this device.'
     : 'Fit unknown. Available GPU memory is not reported.';
   const memory = Number.isFinite(info?.gpuBytes) ? `Estimated GPU memory ${formatByteSize(info.gpuBytes)}. ` : 'Working memory estimate unavailable for this model. ';
   return `${cached ? 'Stored on this device' : 'Download: ' + size}${space}. ${memory}${fit} Usable context depends on the workload and available memory.`;
@@ -101,6 +101,7 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   const downloadLabel = `Download ${model.name || model.id}`;
   if (side === 'local') {
     if (here) return ready;
+    if (model.localLoadError) return stuck(model.localLoadError);
     // On this device, the runnable route for a model that is not stored is its download; the network comes only by choice.
     if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'Download required on this device.', 'download', downloadLabel);
     if ((there || model.fleet) && block !== 'guest') {

@@ -33,3 +33,9 @@ export const selectableStatus = status => usableStatus(status) || preparingStatu
 
 /** Listed under the public network: serving or being prepared there. */
 export const sharedModelChoice = model => servingStatus(model.networkAvailability) || preparingStatus(model.networkAvailability);
+
+/** A storage binding limit is not a failed download or a shortage of browser disk space. */
+export const localBindingLimitMessage = (error, modelName = 'This model') =>
+  /exceeds (?:device )?maxStorageBufferBindingSize/i.test(String(error ?? ''))
+    ? `${modelName} exceeds this device’s GPU limit. Choose another model or computer.`
+    : null;

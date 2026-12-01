@@ -64,7 +64,7 @@ test('saved contributions remain available after reload without active sharing',
 // Controlled execution ports exercise real chat host/scheduler/permission code.
 // These are deterministic UI contracts, not physical inference or peer evidence.
 async function installExecutionFixture(page, mode) {
-  await page.goto('/network');
+  await page.goto('/');
   await expect(page.locator('[data-composer-input]')).toBeVisible();
   await page.evaluate(async mode => {
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
@@ -74,6 +74,7 @@ async function installExecutionFixture(page, mode) {
     const evidence = { opens: 0, disclosures: 0, model: model.id };
     const service = { async open() {
       evidence.opens++;
+      if (mode === 'binding-limit') throw new Error('Storage buffer size 143032320 exceeds device maxStorageBufferBindingSize (134217728).');
       return { loaded: true, modelId: model.id, manifestHash: model.identity.slice(7), resetGenerationState() {},
         async *stream() {
           yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: 'Controlled local answer' };
@@ -97,14 +98,23 @@ async function installExecutionFixture(page, mode) {
         controls.onPartial('Controlled peer answer');
         return { model: controls.modelId, modelIdentity: controls.modelIdentity, adapterIdentities: [], provider: 'doppler', peerId: peer, content: 'Controlled peer answer' };
       } };
-    const session = createChatSession({ storage: null, service, swarm, models: [model] });
-    session.setCachedModels([model]);
+    const host = createChatSession({ storage: null, service, swarm, models: [model] });
+    const acquiring = mode === 'download' || mode === 'binding-limit';
+    const session = acquiring ? { ...host,
+      async getModelDownload(id) { return { id, sizeBytes: 123000000 }; },
+      async downloadLocalModel(id, approved) {
+        if (id !== model.id || approved !== true) throw new Error('Wrong download');
+        evidence.downloads = (evidence.downloads ?? 0) + 1;
+        host.setCachedModels([model]);
+      }
+    } : host;
+    host.setCachedModels(acquiring ? [] : [model]);
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     // Choosing the network in "Answer on" sets both the location and who can read it (Standard: any approved computer).
     const viewState = mode === 'remote'
       ? { executionLocation: 'network', privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) }
-      : { executionLocation: 'auto' };
+      : { executionLocation: acquiring ? 'local' : 'auto' };
     const dispose = mountPoolday(root, { host: { chat: session, close: () => session.close() }, viewState });
     window.executionFixture = { session, evidence, async close() { dispose(); await session.close(); } };
   }, mode);
@@ -122,6 +132,36 @@ test('a downloaded model prepares on Send without enabling contribution', async 
     .toMatchObject({ opens: 1, disclosures: 0, sharing: false, placement: 'local-webgpu' });
   await page.evaluate(() => window.executionFixture.close());
 });
+
+for (const mode of ['download', 'binding-limit']) {
+  test(`phone download selects the exact local model and handles first Send (${mode})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installExecutionFixture(page, mode);
+    const input = page.locator('[data-composer-input]');
+    await input.fill('Keep this question through download');
+    await page.locator('[data-download-local]').click();
+    await expect(page.locator('[data-download-confirm]')).toHaveText('Download and use');
+    await page.locator('[data-download-confirm]').click();
+    await expect(input).toHaveValue('Keep this question through download');
+    const send = page.locator('[data-composer-send]');
+    await expect(send).toBeEnabled();
+    expect(await page.evaluate(() => window.executionFixture.evidence)).toMatchObject({ downloads: 1, disclosures: 0, opens: 0 });
+    await send.click();
+    if (mode === 'download') {
+      await expect(page.locator('[data-message-stream]')).toContainText('Controlled local answer');
+      expect(await page.evaluate(() => {
+        const thread = window.executionFixture.session.getState().activeThread;
+        return [thread.model.id, thread.attempts.at(-1).execution.placement];
+      })).toEqual(['qwen-3-5-0-8b-q4k-ef16-af32-vf16', 'local-webgpu']);
+    } else {
+      await expect(page.locator('[data-chat-error]')).toContainText('exceeds this device’s GPU limit');
+      await expect(page.locator('[data-chat-error]')).not.toContainText('maxStorageBufferBindingSize');
+      await expect(page.locator('[data-download-local]')).toHaveCount(0);
+    }
+    expect(await page.evaluate(() => window.executionFixture.evidence)).toMatchObject({ downloads: 1, disclosures: 0, opens: 1 });
+    await page.evaluate(() => window.executionFixture.close());
+  });
+}
 
 test('network chat uses a permitted peer even with downloaded weights and respects opt-out', async ({ page }) => {
   await installExecutionFixture(page, 'remote');

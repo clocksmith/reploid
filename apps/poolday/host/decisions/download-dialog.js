@@ -13,13 +13,14 @@ import { modelDownloadKey, modelKey } from './model-state.js';
 import { adapterOptionLabel, modelFamilyLabel } from './model-choices.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
+  if (mode === 'local') return cached ? 'Use on this device' : 'Download and use';
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
-  if (compute && (mode === 'contribute' || !cached)) return cached ? 'Start sharing' : 'Download & share';
+  if (compute) return cached ? 'Start sharing' : 'Download & share';
   if (files && !compute) return cached ? 'Share model files' : 'Download and share model files';
   return cached ? 'Apply settings' : 'Download model';
 };
 const downloadExplanation = (mode, sharingValues, cached) => {
-  if (mode === 'local') return 'Store this model on this device to answer when network capacity is unavailable. Sharing choices apply to cached models on this device when you confirm.';
+  if (mode === 'local') return 'Use this model for your next answer on this device. Sharing settings apply separately to downloaded models.';
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
   if (compute) return cached ? 'Answer public requests while this page is open. Pause anytime.' : 'Download a model to answer public requests while this page is open. Pause anytime.';
   if (files) return cached ? 'Share this model’s files with other computers while this page is open. This device does not answer requests. Pause anytime.'
@@ -62,9 +63,9 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     downloadRequest?.abort(); const request = downloadRequest = new AbortController();
     const { modelId, mode, sharingValues } = download;
     const model = getState().models?.find(row => modelKey(row) === modelId && reviewable(row, mode));
-    const cached = !!model && (model.localCached === true || mode === 'contribute' && model.localReady === true);
+    const cached = !!model && (model.localCached === true || model.localStored === true || mode === 'contribute' && model.localReady === true);
     download = { ...download, title: titleOf(model, mode), cached, size: cached ? 'Downloaded' : 'Checking download size…',
-      ready: cached, retry: false, fit: '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
+      ready: cached && !model.localLoadError, retry: false, fit: model?.localLoadError || '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
       confirm: confirmLabel(mode, sharingValues, cached), explanation: downloadExplanation(mode, sharingValues, cached) };
     notify();
     if (cached) return;
@@ -126,6 +127,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
         return;
       }
       const initial = initialSharing;
+      downloadRequest?.abort();
       download = null; downloadReview = null; notify();
       if (review && !review.isCurrent(modelId)) return;
       const compute = sharingValues.includes('compute'), shareFiles = sharingValues.includes('files');

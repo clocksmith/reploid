@@ -366,7 +366,7 @@ describe('Conversation workspace', () => {
     expect(JSON.stringify(view.snapshot())).not.toMatch(/Mesh Active|Distributed Intelligence|Contributing|Scope:|Recent Improvements|LoRA/);
   });
 
-  it('holds Network through model selection and discovery, then reviews a local download only on an explicit switch', async () => {
+  it('holds Network through model selection and discovery, then uses the exact local model after an explicit download', async () => {
     await session.close();
     const [small, medium] = CANONICAL_CHAT_MODELS;
     let peers = [peerFor(medium)];
@@ -402,21 +402,17 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
 
     // Cancel returns to the same Network choice. Finishing the reviewed download
-    // stages local execution for this exact model; only the primary commits it.
+    // selects this exact model locally without an extra click or sending the draft.
     expect(sheet().open).toBe(true);
     expect(checked()).toBe('network');
     downloadLocalModel.mockImplementation(async () => session.setCachedModels([small]));
     c().runSheetAction();
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
     c().confirmDownload();
-    await vi.waitFor(() => expect(checked()).toBe('local'));
-    expect(downloadLocalModel).toHaveBeenCalledWith(small.id, true, expect.objectContaining({ downloadKey: JSON.stringify([small.id, small.identity]) }));
-    expect(sheet().selectedKey).toBe(small.id);
-    expect(sheet().outcome.label).toBe('Answer on this device');
-    expect(view.snapshot().download).toBeNull();
-    expect(viewState.chosenModel.id).toBe(medium.id);
-    c().runSheetAction();
     await vi.waitFor(() => expect(viewState.executionLocation).toBe('local'));
+    expect(downloadLocalModel).toHaveBeenCalledWith(small.id, true, expect.objectContaining({ downloadKey: JSON.stringify([small.id, small.identity]) }));
+    expect(sheet().open).toBe(false);
+    expect(view.snapshot().download).toBeNull();
     expect(viewState.chosenModel.id).toBe(small.id);
     expect(composer().draft).toBe('Keep this draft');
     expect(service.calls).toHaveLength(0);

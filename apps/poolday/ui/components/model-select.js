@@ -30,11 +30,11 @@ export function modelChoiceGroups(models, { preferNetwork = true, location = 'au
   for (const model of models) {
     if (model.fleet) privateModels.push(model);
     // On this device, a stored or downloadable model is listed as such even when the network also shares it.
-    else if (location === 'local' && storedHere(model)) local.push(model);
+    else if (location === 'local' && (storedHere(model) || model.localStored)) local.push(model);
     else if (location === 'local' && isDownloadableBaseModel(model)) downloads.push(model);
     else if (isSharedModelChoice(model)) shared.push(model);
     else if (location === 'network') unavailable.push(model);
-    else if (storedHere(model)) local.push(model);
+    else if (storedHere(model) || model.localStored) local.push(model);
     else if (isDownloadableBaseModel(model)) downloads.push(model);
     else unavailable.push(model);
   }

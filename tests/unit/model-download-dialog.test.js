@@ -36,12 +36,12 @@ it('keeps a cached review intact when the previous model returns a late size quo
 });
 
 it('requires a fresh review when the selected adapter changes under the same base identity', async () => {
-  const model = {...base, selectionId: 'adapted', adapters: [{identity: 'first'}]};
+  const model = {...base, selectionId: 'adapted', adapters: [{id: 'Test adapter', identity: 'first'}]};
   const read = vi.fn(async () => ({id: 'adapted', sizeBytes: 200}));
   const {dialog, session} = fixture([model], read);
   dialog.open('adapted', null, 'contribute');
   await vi.waitFor(() => expect(dialog.view().ready).toBe(true));
-  model.adapters = [{identity: 'replacement'}];
+  model.adapters = [{id: 'Test adapter', identity: 'replacement'}];
   dialog.confirm();
   expect(session.setSharing).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(dialog.view().ready).toBe(true));
