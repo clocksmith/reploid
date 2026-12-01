@@ -1089,11 +1089,12 @@ What it does not establish:
 
 `server/fleet/settlement-statement.js` signs and checks the record. A native host
 takes a statement only when it verifies, names the reservation and one of the
-requester's terms among the records the host holds, and is signed by the ledger
-key the host's owner pinned (`ledgerCoordinatorKey`,
-[fleet-service.md](fleet-service.md)); it checks that when the statement arrives
+requester's terms among the records the host holds. When the host's owner pinned
+the ledger's key (`ledgerCoordinatorKey`, [fleet-service.md](fleet-service.md)), it
+must also be signed by that key; a host without a pin leaves that to the outside
+verifier. The host checks this when the statement arrives
 and again each time it reads a stored one. Otherwise it exports none and says
-why in `statementProblem` (`coordinator-key-not-pinned`, `statement-…`). It
+why in `statementProblem` (`statement-…`). It
 does not judge the amounts: a wrong amount the ledger really signed is kept, as
 its own contradiction.
 

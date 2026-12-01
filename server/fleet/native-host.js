@@ -155,8 +155,8 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   assert(config.cacheDirectory === undefined || path.isAbsolute(config.cacheDirectory), 'Absolute piece cache directory required');
   assert(config.maxCacheBytes === undefined || (config.cacheDirectory && Number.isSafeInteger(config.maxCacheBytes) && config.maxCacheBytes > 0),
     'maxCacheBytes requires a piece cache directory and a positive integer byte count');
-  // The ledger's published coordinator key, as this host's owner pinned it (coordinator-key.js). Settlement statements
-  // are taken from that key only; without it none is.
+  // The ledger's published coordinator key, when this host's owner pinned it (coordinator-key.js). Settlement statements
+  // are then taken from that key only.
   const ledgerCoordinatorKey = await readPinnedCoordinatorKey(config.ledgerCoordinatorKey);
   const identity = await openComputerIdentity(config.identityFile);
   const tokenWitness = config.localTokenWitness ? await openStageTokenWitness(config.localTokenWitness,

@@ -10,8 +10,8 @@ import { SETTLEMENT_TERMS_SCHEMA, termsDigest, verifySettlementTerms } from './s
 /** `verifySettlementStatement`'s problems as the stable codes a host reports. */
 const DAMAGE_CODES = Object.freeze({ statement_malformed: 'statement-malformed', encoding_not_canonical: 'statement-encoding-not-canonical',
   signer_key_mismatch: 'statement-key-mismatch', signature_invalid: 'statement-signature-invalid' });
-/** A statement that may be sound but is not by a ledger key this host knows. */
-const NOT_THE_LEDGER = Object.freeze(['coordinator-key-not-pinned', 'statement-other-coordinator']);
+/** A statement that is sound but is not by the ledger key this host pinned. */
+const NOT_THE_LEDGER = 'statement-other-coordinator';
 
 /** The host's `ledgerCoordinatorKey` setting: its ledger's published coordinator key, or null when the owner pinned none. */
 export async function readPinnedCoordinatorKey(value) {
@@ -34,8 +34,8 @@ async function namesHeldTerms(body, records) {
 /**
  * Why a host does not take `statement` as its ledger's word on reservation `reservationId`, or `null` when it does:
  * the signature holds, it names this reservation and terms among the host's signed `records`, and its key is the
- * ledger key the host pinned (`coordinatorKey`). Without a pinned key no statement is taken: one carries its own key,
- * so verifying it alone shows only that somebody signed it.
+ * ledger key the host pinned (`coordinatorKey`). A host that pinned none takes a statement by any key: it carries its own
+ * key, so who signed it is then left to an outside verifier, who holds it to the ledger's published key.
  *
  * It does not compare the amounts with a replay. A statement the ledger really signed for this trade is kept whatever
  * it says: a wrong amount in it is the ledger's own signed contradiction, for an outside verifier to show.
@@ -45,7 +45,7 @@ export async function heldStatementProblem(statement, { reservationId, records, 
   if (!checked.ok) return DAMAGE_CODES[checked.problem];
   if (checked.body.reservationId !== reservationId) return 'statement-other-reservation';
   if (!await namesHeldTerms(checked.body, records)) return 'statement-other-records';
-  if (!coordinatorKey) return 'coordinator-key-not-pinned';
+  if (!coordinatorKey) return null;
   const signed = normalizeParticipantPublicKey(statement.publicJwk), pinned = normalizeParticipantPublicKey(coordinatorKey.publicJwk);
   return checked.body.coordinatorId === coordinatorKey.coordinatorId && Object.keys(signed).every(member => signed[member] === pinned[member])
     ? null : 'statement-other-coordinator';
@@ -69,6 +69,6 @@ export async function takeSettlementStatement({ kept, problemOf, issue, keep }) 
   catch (error) { return { statement: null, statementProblem: keptProblem ?? refusalOf(error) }; }
   const problem = await problemOf(issued);
   if (problem) return { statement: null, statementProblem: problem };
-  await keep(issued, keptProblem && !NOT_THE_LEDGER.includes(keptProblem) ? kept : null);
+  await keep(issued, keptProblem && keptProblem !== NOT_THE_LEDGER ? kept : null);
   return { statement: issued, statementProblem: null };
 }

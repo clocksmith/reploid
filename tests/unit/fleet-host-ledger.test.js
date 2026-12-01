@@ -133,15 +133,17 @@ it('verifies a stored settlement statement when it reads it, and replaces one th
   expect(await stored()).toEqual(good);
 });
 
-it('trusts no settlement statement when this host pins no ledger key, and leaves a stored one as it is', async () => {
+it('verifies a settlement statement but not whose key it is when this host pins no ledger key', async () => {
   const { host, ledger, sign, stored, statementFile, id } = await hostWithTrade({ pinned: false });
   const good = await sign();
-  ledger.settlementStatement = () => ({ statement: good });
-  expect(await host.tradeRecords(id)).toMatchObject({ statement: null, statementProblem: 'coordinator-key-not-pinned' });
+  ledger.settlementStatement = () => ({ statement: { ...good, debit: 1 } });
+  expect(await host.tradeRecords(id)).toMatchObject({ statement: null, statementProblem: 'statement-signature-invalid' });
   expect(await stored()).toBeNull();
-  await statementFile(value => ({ ...value, statement: good }));
-  expect(await host.tradeRecords(id)).toMatchObject({ statement: null, statementProblem: 'coordinator-key-not-pinned' });
+  ledger.settlementStatement = () => ({ statement: good });
+  expect((await host.tradeRecords(id)).statement).toEqual(good);
   expect(await stored()).toEqual(good);
+  await statementFile(value => ({ ...value, statement: { ...good, reservationId: 'another' } }));
+  expect((await host.tradeRecords(id)).statement).not.toMatchObject({ reservationId: 'another' });
   // The ledger's own refusal stays the more useful answer.
   await statementFile(value => ({ ...value, statement: null }));
   ledger.settlementStatement = () => { throw Error('Unknown fleet operation'); };
