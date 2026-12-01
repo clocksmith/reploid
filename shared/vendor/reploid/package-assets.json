@@ -1615,13 +1615,13 @@
     },
     {
       "path": "mesh/peer-generation.d.ts",
-      "bytes": 9031,
-      "sha256": "cb0abb7967e7c7d9e133c53dff30905c2d83d5c3286908f75187e1457ce86902"
+      "bytes": 9061,
+      "sha256": "6e93ccc85a784ae77d5403dfc45a0b515f935d822c40fb942b4acb2e1cae3fb1"
     },
     {
       "path": "mesh/peer-generation.js",
-      "bytes": 117127,
-      "sha256": "9357f1e66592802cc111e21c853f45fd63e2e93f6614863d81db6065a4dd383d"
+      "bytes": 117205,
+      "sha256": "1c3ff7431c88019b3e0d71654c8ff57f038bcb3c114f8e4d9458d8682bc9e716"
     },
     {
       "path": "mesh/peer-identity.js",

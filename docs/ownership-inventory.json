@@ -21,7 +21,7 @@
   "counts": {
     "apps/poolday": 362,
     "self": 458,
-    "shared": 2604
+    "shared": 2606
   },
   "pendingMoves": 0,
   "violations": [],
@@ -3192,6 +3192,18 @@
       "source": "self/infrastructure/policy-engine.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "infrastructure/qwen-tool-format.js",
+      "source": "shared/infrastructure/qwen-tool-format.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
+    },
+    {
+      "served": "infrastructure/qwen-tool-grammar.js",
+      "source": "shared/infrastructure/qwen-tool-grammar.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
     },
     {
       "served": "infrastructure/rate-limiter.js",

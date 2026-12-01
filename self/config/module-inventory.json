@@ -1016,9 +1016,11 @@
     {
       "path": "infrastructure/output-constraint.js",
       "owner": "infrastructure",
-      "sha256": "sha256:056d5d5a918aea50ac1d44efe18e5c278235d120dad7653a4cbd69f9dbea51e8",
+      "sha256": "sha256:1659405afb801b8e8f8a85ae1d394066732e23d69ec0499f5b8cf53ce98f9926",
       "imports": [
-        "../vendor/reploid/hashing.js"
+        "../vendor/reploid/hashing.js",
+        "./qwen-tool-format.js",
+        "./qwen-tool-grammar.js"
       ]
     },
     {
@@ -1050,6 +1052,20 @@
       "imports": []
     },
     {
+      "path": "infrastructure/qwen-tool-format.js",
+      "owner": "infrastructure",
+      "sha256": "sha256:63a2bb1add1bedf7e354a5288c33b10aafd4440dfec4e6c2448ee0f4523c7295",
+      "imports": []
+    },
+    {
+      "path": "infrastructure/qwen-tool-grammar.js",
+      "owner": "infrastructure",
+      "sha256": "sha256:084811c2158c8fabb83bc6d090febaece0a8c909122aaf5842fe2ded1a68e962",
+      "imports": [
+        "./qwen-tool-format.js"
+      ]
+    },
+    {
       "path": "infrastructure/rate-limiter.js",
       "owner": "infrastructure",
       "sha256": "sha256:83c92711fab9aa4837865a0794131ed8044f251103cf4c708dea369558648b41",
@@ -1072,7 +1088,7 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:a3646c29f40634b9169a00fcc0c6118c94b306275da6eedf1255de3ca97a74f1",
+      "sha256": "sha256:388cc099afaa6dd8846b0e79115e68e3d69f9d1089b217d6897a516e6108b9be",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/hosted-api.js",
@@ -1106,18 +1122,20 @@
     {
       "path": "infrastructure/tool-call-constraint.js",
       "owner": "infrastructure",
-      "sha256": "sha256:64fe0acb8dce0762bfc146b0e2d87a97a5671c0e36880b2c7e808e418ece827c",
+      "sha256": "sha256:97d8728ce1ecd272e5a1a83688aa8dea00bbe8648a3394a0f5f4da2e76f7c41d",
       "imports": [
         "./output-constraint.js",
+        "./qwen-tool-format.js",
         "./tool-call-format.js"
       ]
     },
     {
       "path": "infrastructure/tool-call-format.js",
       "owner": "infrastructure",
-      "sha256": "sha256:ef15d5b90b2ba82e60f2f3e1a2d593fd4098fe6393b4d160e7454e0506221187",
+      "sha256": "sha256:e9735f70bf78368dd151c82fa0808580dd53cb425a2903b56206a606b9ed0c2e",
       "imports": [
-        "./output-constraint.js"
+        "./output-constraint.js",
+        "./qwen-tool-format.js"
       ]
     },
     {
@@ -5276,13 +5294,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ccd2a3046c606c2af74a30d8878ee1b6daea94e729d17cdead08c2205aabf4c1",
+      "sha256": "sha256:e69331cbc266e007af4fa771c3531c01aeee7367014fdb9112842062e0dfd618",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:fbef43c6ba0b66e0ee772fe420ba84359b5d4e76cf88c6f75005fb1006026ed8",
+      "sha256": "sha256:88efbaec6404cb98745067eb66e71ec972b64215270291409a3283f406d61149",
       "imports": []
     },
     {
@@ -19780,7 +19798,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:9357f1e66592802cc111e21c853f45fd63e2e93f6614863d81db6065a4dd383d",
+      "sha256": "sha256:1c3ff7431c88019b3e0d71654c8ff57f038bcb3c114f8e4d9458d8682bc9e716",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",

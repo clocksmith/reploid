@@ -20,8 +20,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | --- | ---: |
 | apps/poolday | 362 |
 | self | 458 |
-| shared | 2604 |
-| total | 3424 |
+| shared | 2606 |
+| total | 3426 |
 
 Every file lives in its owner's root.
 
@@ -565,6 +565,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `infrastructure/pack-release-storage.js` | `apps/poolday/infrastructure/pack-release-storage.js` | apps/poolday | Reached only from product entries. |
 | `infrastructure/pack-transfer-storage.js` | `apps/poolday/infrastructure/pack-transfer-storage.js` | apps/poolday | Reached only from product entries. |
 | `infrastructure/policy-engine.js` | `self/infrastructure/policy-engine.js` | self | Reached only from substrate entries. |
+| `infrastructure/qwen-tool-format.js` | `shared/infrastructure/qwen-tool-format.js` | shared | Reached from native hosts and browser entries. |
+| `infrastructure/qwen-tool-grammar.js` | `shared/infrastructure/qwen-tool-grammar.js` | shared | Reached from native hosts and browser entries. |
 | `infrastructure/rate-limiter.js` | `self/infrastructure/rate-limiter.js` | self | Reached only from substrate entries. |
 | `infrastructure/replay-engine.js` | `self/infrastructure/replay-engine.js` | self | Reached only from substrate entries. |
 | `infrastructure/reverse-prompt-profile.js` | `shared/infrastructure/reverse-prompt-profile.js` | shared | Reached from native hosts and browser entries. |

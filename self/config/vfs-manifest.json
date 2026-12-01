@@ -386,6 +386,8 @@
     "infrastructure/pack-release-storage.js",
     "infrastructure/pack-transfer-storage.js",
     "infrastructure/policy-engine.js",
+    "infrastructure/qwen-tool-format.js",
+    "infrastructure/qwen-tool-grammar.js",
     "infrastructure/rate-limiter.js",
     "infrastructure/replay-engine.js",
     "infrastructure/reverse-prompt-profile.js",
