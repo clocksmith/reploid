@@ -118,7 +118,9 @@ export function analyzeZeroModule(file, source, inZeroClosure) {
       const parent = ancestors.at(-1);
       const keyFields = parent?.type === 'ArrayExpression' && ['kty', 'crv', 'y']
         .every(key => parent.elements.some(element => strings(element).includes(key)));
-      if (isX(value) && !keyFields && !symmetric(ancestors)) {
+      // The pinned Ed25519 bundle uses "x" to name a curve coordinate. It has no product modes.
+      const curveCoordinate = file === 'vendor/reploid/artifacts/vendor/ed25519.js' && value === 'x';
+      if (isX(value) && !curveCoordinate && !keyFields && !symmetric(ancestors)) {
         found.push({ rule: 'c', kind: 'x-branch-in-zero-module', key: `${file}: ${snippet(node)}`, at: where(node) });
       }
       // (c) X's upgrade levels are X's extension; Zero's modules never name them.
