@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 695961,
-      "sha256": "sha256:ee8db54a31137e99514d37fc7951b4d2f331cb5fc7208128b0619080d2c7ac04"
+      "sha256": "sha256:a0002d22791174aa3fbe50f1d64865eb268b2c0ccec002316ec79a8cd6ad4ea2"
     },
     {
       "path": "config/module-registry.json",
@@ -1995,8 +1995,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 98037,
-      "sha256": "sha256:3748eea043bc988b8cfb46da23273437053bc6bfa586aad75191df6711f4cfcf"
+      "byteLength": 98335,
+      "sha256": "sha256:ebf8f4f978e40cd826aec708966f8ccc46598d881099344e66bb2e5f9c54d2aa"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:d29df13dbeef688422ad7463ff456f370047cedd2afcc414e731fe1993d6c113"
+      "sha256": "sha256:d5d1bbfb467f002a7057900dbb9bf2df7ef42ea5e5c66514f144b83cea2e2644"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:d5a4dfa7ecfbed0e0ef9d7c9dabffbd91de901648e8c4642a3eddd3ac1b7abc8"
+      "sha256": "sha256:8c6d5783522df1e74ff70e3688788912ed6acdf10cd172d80267019e5768c404"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3311054,
-      "sha256": "sha256:ebe701ad4ddc062a9807f7e4c13e3de047d9bee56c52b7226d4ea792413821ee"
+      "byteLength": 3311142,
+      "sha256": "sha256:f863bd0157d61465cbac253483bf2fb8f943c9c6433715c98064ab77ea6ce10b"
     },
     {
       "path": "ui/react/design.js",
@@ -13064,5 +13064,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:e41da581dbfbf2432de4a9e7e16135ce97e40209480cbdc6ced662fba09ac0cb"
+  "bundleHash": "sha256:0d9710e10d78c1e329f6abab5c2e965de533693a8f7fbf995f35d56b7b18f212"
 }
