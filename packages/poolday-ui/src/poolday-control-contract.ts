@@ -12,6 +12,6 @@ export function toneClass(tone = 'neutral') {
   return !tone || tone === 'neutral' ? '' : `pool-tone-${tone}`;
 }
 
-export function shouldSubmitComposer(event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'>) {
-  return event.key === 'Enter' && !event.shiftKey && !event.isComposing;
+export function shouldSubmitComposer({ key = '', shiftKey = false, isComposing = false }) {
+  return key === 'Enter' && !shiftKey && !isComposing;
 }

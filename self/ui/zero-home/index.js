@@ -4,7 +4,7 @@
  */
 
 import { buildZeroProxyConfig, getProxyHealthEndpoint, getProxyChatEndpoint } from '../../config/zero-inference.js';
-import { INPUT_GROUP_CLASS, shouldSubmitComposer, toneClass } from '../../../shared/ui/poolday-control-contract.js';
+import { INPUT_GROUP_CLASS, shouldSubmitComposer, toneClass } from '../poolday-control-contract.js';
 import { createRunReplayPanel } from '../zero/replay-panel.js';
 import { getLabUpgradeLevel, LAB_UPGRADE_LEVELS, LAB_UPGRADE_STORAGE_KEY } from '../../config/lab-upgrades.js';
 import { normalizeVfsProgress, getCurrentFullSeedProgress, createVfsProgressBinding } from '../components/vfs-progress.js';
@@ -46,7 +46,7 @@ import {
 } from '../../providers/reploid-mesh.js';
 import { resolveSwarmJoin } from '../../../shared/capabilities/communication/swarm-join-policy.js';
 import swarmBootstrapPolicy from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
-import { mapReadinessState } from '../../../shared/ui/poolday-primitives.js';
+import { mapReadinessState } from '../poolday-primitives.js';
 
 const { setVfsProgress, attachVfsProgressListener } = createVfsProgressBinding((progress) => setState({ vfsProgress: progress }));
 

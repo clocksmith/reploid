@@ -26,7 +26,7 @@ import ZeroUI from '../../self/ui/zero/index.js';
 import { initZeroBootHome } from '../../self/ui/zero-home/index.js';
 import { LAB_UPGRADE_LEVELS, LAB_UPGRADE_STORAGE_KEY } from '../../self/config/lab-upgrades.js';
 import { getCurrentReploidSessionStorage, getCurrentReploidStorage } from '../../shared/instance.js';
-import { mapReadinessState } from '../../shared/ui/poolday-primitives.js';
+import { mapReadinessState } from '../../self/ui/poolday-primitives.js';
 import { createExecutionEngine } from '../../shared/vendor/reploid/agent/engine.js';
 import { createToolRegistry, runToolTurns } from '../../shared/vendor/reploid/agent/tool-exchange.js';
 import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
@@ -550,7 +550,7 @@ describe('Zero and X unified design system, network default, and overrides', () 
       ['zero/provider.js', 'self/zero/provider.js'],
       ['zero/mesh.js', 'self/zero/mesh.js'],
       ['zero/main.js', 'self/zero/main.js'],
-      ['ui/poolday-primitives.js', 'shared/ui/poolday-primitives.js']
+      ['ui/poolday-primitives.js', 'self/ui/poolday-primitives.js']
     ]) {
       const source = readFileSync(path.join(ROOT, relPath), 'utf8');
       expect(analyzeZeroModule(served, source, inClosure), served).toEqual([]);

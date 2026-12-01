@@ -20,7 +20,7 @@ import {
   setTone,
   updateNotice,
   updateStatusDot
-} from '../../shared/ui/poolday-primitives.js';
+} from '../ui/poolday-primitives.js';
 
 export function mountZero(mount, { agent, config, source, restored, exportSource, provider = null, host = null }) {
   const document = mount.ownerDocument;

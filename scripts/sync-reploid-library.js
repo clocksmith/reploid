@@ -78,11 +78,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const count = await syncReploidLibrary({ check });
   // The standalone agents ship the same framework-free controls as the React package.
   const controls = 'poolday-control-contract.js';
-  const { transform } = await import('esbuild');
-  const typescript = await readFile(path.join(repoRoot, 'packages/poolday-ui/src/poolday-control-contract.ts'), 'utf8');
-  const { code } = await transform(typescript, { loader: 'ts', format: 'esm', target: 'es2022' });
-  const source = Buffer.from(code);
-  const target = path.join(repoRoot, 'shared/ui', controls);
+  // This module is valid TypeScript and JavaScript. Its exact bytes can be checked before npm install.
+  const source = await readFile(path.join(repoRoot, 'packages/poolday-ui/src/poolday-control-contract.ts'));
+  const target = path.join(repoRoot, 'self/ui', controls);
   // A standalone Zero export carries its own copy of the public design styles.
   const styles = path.join(repoRoot, 'apps/poolday/styles/poolday');
   const layers = JSON.parse(await readFile(path.join(styles, 'layers.json'), 'utf8'));

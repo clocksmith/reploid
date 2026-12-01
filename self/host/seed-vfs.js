@@ -12,7 +12,7 @@ import {
   getCurrentReploidStorage as getScopedLocalStorage,
   getSurfaceIdFromUrl
 } from '../../shared/instance.js';
-import { renderBootErrorShell } from '../../shared/ui/poolday-primitives.js';
+import { renderBootErrorShell } from '../ui/poolday-primitives.js';
 import {
   loadVfsManifest,
   seedVfsFromManifest,

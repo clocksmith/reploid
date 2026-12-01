@@ -1,5 +1,5 @@
 import { ensureReploidWindowInstance } from '../../shared/instance.js';
-import { renderBootErrorShell, renderBootLoadingShell } from '../../shared/ui/poolday-primitives.js';
+import { renderBootErrorShell, renderBootLoadingShell } from '../ui/poolday-primitives.js';
 import { openZeroStore } from './store.js';
 import { validateZeroSource, hashZeroSource } from './image.js';
 

@@ -2,7 +2,7 @@
  * @fileoverview Compact runtime shell for X and Zero.
  */
 
-import { INPUT_GROUP_CLASS } from '../../../shared/ui/poolday-control-contract.js';
+import { INPUT_GROUP_CLASS } from '../poolday-control-contract.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/instance.js';
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
@@ -15,7 +15,7 @@ import {
   mapReadinessState,
   setTone,
   updateStatusDot
-} from '../../../shared/ui/poolday-primitives.js';
+} from '../poolday-primitives.js';
 
 const ZeroUI = {
   factory: (deps) => {
