@@ -1175,11 +1175,11 @@ for (const [width, height] of [[1280, 900], [390, 844]]) test(`Answer on keeps i
   expect(moved.filter(step => step.dx || step.dy || step.dw || step.dh)).toEqual([]);
 });
 
-test('phone composer keeps the same controls and positions across retry and completion', async ({ page }) => {
+for (const network of [true, false]) test(`phone composer keeps the same controls and positions across retry and completion (${network ? 'contributors' : 'this device'})`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
-  await installConversation(page, 'dark');
+  await installConversation(page, 'dark', { network });
   const toolbar = page.locator('[data-composer-toolbar]');
   const controls = ['[data-open-model]', '[data-open-privacy]', '[data-composer-audience]'];
   const positions = () => Promise.all(controls.map(async selector => {
