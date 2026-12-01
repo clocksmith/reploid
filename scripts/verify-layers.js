@@ -6,6 +6,7 @@ import { parse } from 'acorn';
 import { browserModuleReferences } from '../server/browser-module-references.js';
 import { SURFACE_INTENTS } from '../shared/config/surface-intents.js';
 import { serverLibraryCopyAllowed, serverLibraryImportAllowed, SERVER_LIBRARY_BOUNDARY, SERVER_LIBRARY_COPY } from './server-library-imports.js';
+import { createDeepImportCounter, findDeepImportViolations, publishedEntries, readDeepImportRecord } from './deep-library-imports.js';
 import { BROWSER_ROOTS, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
 
 const SOURCE_ROOTS = ['packages/reploid/src', 'self/core', 'self/pool', 'self/host', 'self/lab',
@@ -205,8 +206,21 @@ export function validateArchitectureExceptions(exceptions, repoRoot) {
   return violations;
 }
 
+/** Deep library imports of every production module, by owner (deep-library-imports.js). */
+export function countRepositoryDeepImports(repoRoot, sources = null) {
+  const counter = createDeepImportCounter(publishedEntries(JSON.parse(fs.readFileSync(path.join(repoRoot, 'packages/reploid/package.json'), 'utf8'))));
+  const files = sources ?? [...BROWSER_ROOTS, 'server'].flatMap(root => filesUnder(path.join(repoRoot, root)))
+    .filter(file => !toLayerPath(path.relative(repoRoot, file)).startsWith('self/ui/react/'))
+    .map(file => ({ file, edges: moduleEdges(fs.readFileSync(file, 'utf8')) }));
+  for (const { file, edges } of files) for (const { specifier } of edges) {
+    const target = specifier && resolveEdge(repoRoot, file, specifier);
+    if (target) counter.add(posix(path.relative(repoRoot, file)), posix(path.relative(repoRoot, target)));
+  }
+  return counter.counts();
+}
+
 export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery = true } = {}) {
-  const violations = [], graph = new Map();
+  const violations = [], graph = new Map(), sources = [];
   const exceptionsFile = path.join(repoRoot, 'scripts/architecture-exceptions.json');
   const exceptions = fs.existsSync(exceptionsFile) ? JSON.parse(fs.readFileSync(exceptionsFile, 'utf8')) : { loaders: [], cycles: [] };
   violations.push(...validateArchitectureExceptions(exceptions, repoRoot));
@@ -227,6 +241,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
       violations.push({ source: relative, reason: `dependency references could not be parsed: ${error.message}` });
       continue;
     }
+    sources.push({ file, edges });
     graph.set(relative, edges.filter(edge => edge.specifier).map(edge => resolveEdge(repoRoot, file, edge.specifier))
       .filter(Boolean).map(target => toLayerPath(path.relative(repoRoot, target))));
     for (const edge of edges.filter(edge => !edge.specifier)) {
@@ -235,6 +250,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
       }
     }
   }
+  violations.push(...findDeepImportViolations(countRepositoryDeepImports(repoRoot, sources), readDeepImportRecord(repoRoot)));
   for (const verifier of INDEPENDENT_VERIFIERS) {
     const file = path.join(repoRoot, verifier);
     if (fs.existsSync(file)) violations.push(...findIndependentVerifierViolations(verifier, fs.readFileSync(file, 'utf8')));

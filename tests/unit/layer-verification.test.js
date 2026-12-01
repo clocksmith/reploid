@@ -1,5 +1,6 @@
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { createDeepImportCounter, findDeepImportViolations } from '../../scripts/deep-library-imports.js';
 import {
   classifyLayer,
   extractModuleSpecifiers,
@@ -53,6 +54,24 @@ describe('layer verification', () => {
   ])('refuses a test file loaded by %s', (file, source) => {
     expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, file), source }).map(row => row.reason))
       .toEqual(['production code does not load tests, their fixtures or helpers']);
+  });
+  it('counts each owner\'s imports of unpublished library modules once per file and module', () => {
+    const counter = createDeepImportCounter(['src/mesh/index.js']);
+    for (const [source, target] of [
+      ['server/a.js', 'shared/vendor/reploid/mesh/peer-generation.js'], ['server/a.js', 'shared/vendor/reploid/mesh/peer-generation.js'],
+      ['server/b.js', 'shared/vendor/reploid/mesh/peer-generation.js'], ['apps/poolday/host/a.js', 'shared/vendor/reploid/settlement/index.js'],
+      ['self/zero/a.js', 'shared/vendor/reploid/mesh/index.js'], ['shared/vendor/reploid/mesh/index.js', 'shared/vendor/reploid/mesh/peer-generation.js'],
+      ['packages/reploid/src/mesh/index.js', 'packages/reploid/src/mesh/peer-generation.js'], ['shared/a.js', 'shared/b.js']
+    ]) counter.add(source, target);
+    expect(counter.counts()).toEqual({ server: 2, 'apps/poolday': 1, self: 0, shared: 0 });
+  });
+  it('only lets the recorded deep imports shrink', () => {
+    const counts = { server: 2, 'apps/poolday': 1, self: 0, shared: 0 }, record = { schema: 'reploid.deep-library-imports/v1', counts };
+    expect(findDeepImportViolations(counts, record)).toEqual([]);
+    expect(findDeepImportViolations({ ...counts, server: 3 }, record)).toEqual([expect.objectContaining({ source: 'server', recorded: 2, found: 3, reason: expect.stringContaining('only shrink') })]);
+    expect(findDeepImportViolations({ ...counts, server: 1 }, record)).toEqual([expect.objectContaining({ source: 'server', reason: expect.stringContaining('--write') })]);
+    expect(findDeepImportViolations(counts, { ...record, counts: { server: 2 } })).toHaveLength(1);
+    expect(findDeepImportViolations(counts, { ...record, schema: 'other' })).toHaveLength(1);
   });
   it('classifies architectural source roots', () => {
     expect(classifyLayer('self/pool/config.js')).toBe('self/pool');
