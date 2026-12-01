@@ -159,8 +159,8 @@ for (const mode of ['download', 'binding-limit']) {
         return [thread.model.id, thread.attempts.at(-1).execution.placement];
       })).toEqual(['qwen-3-5-0-8b-q4k-ef16-af32-vf16', 'local-webgpu']);
     } else {
-      await expect(page.locator('[data-chat-error]')).toContainText('exceeds this device’s GPU limit');
-      await expect(page.locator('[data-chat-error]')).not.toContainText('maxStorageBufferBindingSize');
+      await expect(page.locator('[data-model-status]')).toContainText('exceeds this device’s GPU limit');
+      await expect(page.locator('[data-model-status]')).not.toContainText('maxStorageBufferBindingSize');
       await expect(page.locator('[data-download-local]')).toHaveCount(0);
     }
     expect(await page.evaluate(() => window.executionFixture.evidence)).toMatchObject({ downloads: 1, disclosures: 0, opens: 1 });

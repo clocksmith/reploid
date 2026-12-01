@@ -733,7 +733,7 @@ export function createConversationController(session, {
       } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
-      else if (location === 'local') statusText = state.localModel?.error || state.localDownloadIssue
+      else if (location === 'local') statusText = requestedModel?.localLoadError || localBindingLimitMessage(state.localModel?.error, requestedModel?.name) || state.localModel?.error || state.localDownloadIssue
         || (publicCanAnswer ? 'Not on this device. A public computer can answer.' : 'Model not downloaded yet.');
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
