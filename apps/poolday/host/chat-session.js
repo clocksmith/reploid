@@ -572,6 +572,15 @@ export function createChatSession({
       return () => listeners.delete(listener);
     },
     refreshNetwork() { ownerPairing.refreshConnection(); notifyAll(); },
+    async discoverPublicModel(modelId, { signal } = {}) {
+      assertOpen();
+      signal?.throwIfAborted();
+      const network = swarm?.getState();
+      if (network?.discoveryScope !== 'public' || network.paused || !remoteAccess.enabled()) return false;
+      const model = getCatalogModels().find(item => modelKey(item) === modelId && !item.partition && !item.fleet);
+      if (!model || !models.some(item => item.id === model.id && item.identity === model.identity)) return false;
+      return swarm.discoverProvider(model.identity, { signal, adapterIdentities: (model.adapters || []).map(adapter => adapter.identity) });
+    },
     setCachedModels(available) {
       if (closed) return;
       cacheInventoryReady = true;

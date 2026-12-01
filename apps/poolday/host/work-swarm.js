@@ -632,9 +632,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       }
       notify();
     },
-    async discoverProvider(modelIdentity, { signal } = {}) {
+    async discoverProvider(modelIdentity, { signal, adapterIdentities = [] } = {}) {
       signal?.throwIfAborted();
-      return discovery ? discovery.discover(modelIdentity, { signal }) : false;
+      return discovery ? discovery.discover(modelIdentity, { signal, adapterIdentities }) : false;
     },
     getIntroductions: () => consumerTransport?.getIntroductions?.() || null,
     getPartitionState: () => partitionMesh?.getState() || null,

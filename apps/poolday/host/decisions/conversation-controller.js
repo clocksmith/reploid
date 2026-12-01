@@ -499,6 +499,8 @@ export function createConversationController(session, {
   // pin, the held Send, the sheet's staged model) and returns the frame project() reads. project() only reads: it
   // builds the snapshot record from that frame and changes nothing. notify() runs both.
   let fitRequest, fitKey, fitInfo, sendDisabled = true;
+  let modelLookup;
+  const stopModelLookup = () => { modelLookup?.abort(); modelLookup = null; };
   const localFitShown = model => !!model?.source && !model.partition && !model.fleet
     && (hasBrowserModelOrigin(model) || model.localCached || model.localReady);
   /** The sheet's staged computer and model follow the session until the person touches them; details fetch the fit. */
@@ -506,6 +508,7 @@ export function createConversationController(session, {
     if (pickerLocation === 'local') pickerChoice = 'device';
     else if (!pickerChoice || pickerChoice === 'device') pickerChoice = 'contributors';
     const block = blockFor(state);
+    if (block || state.remoteAnswersEnabled === false || pickerChoice !== 'contributors') stopModelLookup();
     if (pickerModelImplied && pickerLocation === 'network' && pickerChoice === 'contributors' && !block) {
       const current = state.models?.find(model => modelKey(model) === modelKey(pickerModel)) || pickerModel;
       pickerModel = modelForLocation(state.models, current, 'network', { state, canDownload });
@@ -983,6 +986,7 @@ export function createConversationController(session, {
   }
 
   const openPicker = (alternative = null) => {
+    stopModelLookup();
     pickerRevision++;
     dropHold();
     recoverySelection = alternative;
@@ -1012,7 +1016,7 @@ export function createConversationController(session, {
     const state = sessionState, thread = state.activeThread;
     return (state.runningIds || []).includes(thread?.id) || !!state.comparisonPhase || !!thread?.closed;
   };
-  const closePicker = () => { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; fitRequest?.abort(); fitKey = null; requestFocus('answer-on'); notify(); };
+  const closePicker = () => { stopModelLookup(); sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; fitRequest?.abort(); fitKey = null; requestFocus('answer-on'); notify(); };
   const desktopRecipient = state => lockedDestination(state)?.id ?? state.ownerPairing?.hostParticipantId ?? null;
   const destinationPolicy = (key, state) => {
     if (key === 'device') return localPolicy;
@@ -1244,6 +1248,7 @@ export function createConversationController(session, {
     closeSheet() { sendAfterDestination = false; closePicker(); },
     setSheetDetails(open) { sheet = { ...sheet, detailsOpen: open }; notify(); },
     pickComputer(computer) {
+      stopModelLookup();
       const current = sessionState;
       if (computer === 'desktop' && !desktopRecipient(current)) { error('That desktop is no longer available. Nothing was changed.'); return; }
       pickerTouched = true; pickerRevision++;
@@ -1262,6 +1267,7 @@ export function createConversationController(session, {
     },
     /** A model row: `browsing` (arrow keys) stages it without committing; a tap, click or Enter applies it. */
     pickModel(key, { browsing = false } = {}) {
+      stopModelLookup();
       pickerRevision++;
       if (modelKey(recoverySelection) !== key) recoverySelection = null;
       pickerTouched = true; pickerModelImplied = false;
@@ -1272,7 +1278,16 @@ export function createConversationController(session, {
       const moved = side !== (pickerLocation === 'local' ? 'local' : 'network');
       if (moved) { pickerLocation = side; pickerChoice = side === 'local' ? 'device' : 'contributors'; stagedDestination = side === 'network' ? 'contributors' : null; }
       notify();
-      if ((!moved || pickerModel?.fleet) && !browsing && pickerModel && modelExecutionState(pickerModel, pickerLocation).usable && !recoverySelection) commitPickerChoice();
+      const usable = modelExecutionState(pickerModel, pickerLocation).usable;
+      if (sheet.open && !browsing && pickerPicked && !usable && pickerChoice === 'contributors' && !blockFor(state)
+        && !lockedDestination(state) && state.remoteAnswersEnabled !== false && session.discoverPublicModel) {
+        // Only the selected catalog identity goes to discovery. It cannot send the draft or change the selection.
+        const request = modelLookup = new AbortController();
+        void session.discoverPublicModel(key, { signal: request.signal }).catch(() => {}).finally(() => {
+          if (modelLookup === request) modelLookup = null;
+        });
+      }
+      if ((!moved || pickerModel?.fleet) && !browsing && pickerModel && usable && !recoverySelection) commitPickerChoice();
     },
     commitSheet() { commitPickerChoice(); },
     runSheetAction() { runAnswerAction(snapshot.sheet.open ? snapshot.sheet.outcome.action || 'commit' : 'commit'); },
@@ -1384,7 +1399,7 @@ export function createConversationController(session, {
       dropHold();
       disposed = true;
       clearTimeout(retryDeadline);
-      fitRequest?.abort(); clearTimeout(contextTimer); contextAbort?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
+      stopModelLookup(); fitRequest?.abort(); clearTimeout(contextTimer); contextAbort?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
       unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); listeners.clear();
     }
   };

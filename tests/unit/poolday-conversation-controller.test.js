@@ -34,6 +34,59 @@ const memoryStorage = () => { const map = new Map(); return { getItem: key => ma
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('conversation controller', () => {
+  it('rejects exact model discovery for private, paused, opted-out or unknown selections', async () => {
+    const model = CANONICAL_CHAT_MODELS[0];
+    const calls = [];
+    let discoveryScope = 'private', paused = false;
+    const swarm = { getState: () => ({ discoveryScope, paused }),
+      async discoverProvider(identity, options) { calls.push({ identity, options }); return true; } };
+    const session = createChatSession({ storage: memoryStorage(), models: [model], swarm });
+    const signal = new AbortController().signal;
+    expect(await session.discoverPublicModel(model.id, { signal })).toBe(false);
+    discoveryScope = 'public';
+    paused = true;
+    expect(await session.discoverPublicModel(model.id, { signal })).toBe(false);
+    paused = false;
+    expect(await session.discoverPublicModel('not-a-catalog-model', { signal })).toBe(false);
+    session.setRemoteAnswersEnabled(false);
+    expect(await session.discoverPublicModel(model.id, { signal })).toBe(false);
+    expect(calls).toEqual([]);
+    session.setRemoteAnswersEnabled(true);
+    expect(await session.discoverPublicModel(model.id, { signal })).toBe(true);
+    expect(calls).toEqual([{ identity: model.identity, options: { adapterIdentities: [], signal } }]);
+  });
+
+  it('looks up the exact explicitly selected unavailable contributor model without sending the draft', () => {
+    const model = CANONICAL_CHAT_MODELS[0];
+    const fixture = fixtureSession({ models: [model] });
+    const calls = [];
+    fixture.api.discoverPublicModel = (id, { signal }) => {
+      calls.push({ id, signal });
+      return new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }));
+    };
+    const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+    controller.setDraft('Do not send this');
+    controller.openSheet();
+    const key = fixture.api.getState().models[0].selectionId || model.id;
+    controller.pickModel(key, { browsing: true });
+    expect(calls).toHaveLength(0);
+    controller.pickModel(key);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].id).toBe(key);
+    expect(calls[0].signal.aborted).toBe(false);
+    expect(fixture.api.getState().activeThread).toBeNull();
+    fixture.set({ remoteAnswersEnabled: false });
+    expect(calls[0].signal.aborted).toBe(true);
+    controller.pickModel(key);
+    expect(calls).toHaveLength(1);
+    fixture.set({ remoteAnswersEnabled: true });
+    controller.pickModel(key);
+    expect(calls).toHaveLength(2);
+    controller.closeSheet();
+    expect(calls[1].signal.aborted).toBe(true);
+    controller.dispose();
+  });
+
   it('starts a first visitor on contributors, says nothing can answer yet, and keeps the download optional', () => {
     const fixture = fixtureSession();
     const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
