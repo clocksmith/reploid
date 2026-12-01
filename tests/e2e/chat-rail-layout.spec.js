@@ -60,22 +60,21 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390, 320]) {
     }, theme);
     await openComputers(page);
     const row = page.locator('[data-computer-id="transport-a"]');
-    const details = row.locator('[data-computer-details]');
-    await expect(details.getByText('128', { exact: true })).toBeHidden();
-    await details.locator(':scope > summary').click();
+    const details = page.locator('[data-computer-details-dialog]');
+    await expect(details).toBeHidden();
+    await row.click();
     await expect(details).toContainText('Direct');
     await expect(details).toContainText('Authenticated');
     await expect(details.getByText('128', { exact: true })).toBeVisible();
     await expect(details.getByText('sha256:' + 'a'.repeat(64))).toBeHidden();
     await expect(page.locator('[data-computer-usage-help]')).toHaveCount(1);
-    await row.scrollIntoViewIfNeeded();
-    await row.screenshot({ path: info.outputPath('computer-details.png') });
+    await details.screenshot({ path: info.outputPath('computer-details.png') });
     const preferences = details.locator('[data-computer-preferences]');
     if (await preferences.count()) {
       await preferences.locator(':scope > summary').click();
-      await row.locator('[data-computer-name-input] input, input[data-computer-name-input]').first().fill('Desk');
+      await details.locator('[data-computer-name-input] input, input[data-computer-name-input]').first().fill('Desk');
       await page.evaluate(() => { window.railState.network.consumer.peers[0].contribution.providedOutputTokens = 4; window.emitRailState(); });
-      await expect(row.locator('[data-computer-name-input] input, input[data-computer-name-input]').first()).toHaveValue('Desk');
+      await expect(details.locator('[data-computer-name-input] input, input[data-computer-name-input]').first()).toHaveValue('Desk');
       await expect(details.getByText('4', { exact: true })).toBeVisible();
       await preferences.locator(':scope > summary').click();
     }
@@ -102,56 +101,58 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
     }, theme);
     await page.locator('[data-composer-input]').fill('Keep the draft while computers connect.');
     await openComputers(page); await showQuiet(page);
-    const row = page.locator('[data-insp-device-list] [data-computer-id]');
+    const row = page.locator('[data-insp-device-list] [data-computer-id]:not([data-local-roster-computer])');
     await expect(row).toHaveCount(1);
     await expect(row).toContainText('Preparing connection');
-    await expect(row).toContainText('Waiting for connection configuration');
+    await row.click();
+    const details = page.locator('[data-computer-details-dialog]');
+    await expect(details).toContainText('Waiting for connection configuration');
     await expect(row).toBeInViewport();
     await page.screenshot({ path: info.outputPath('pending.png') });
-    await update(page, () => { window.railState.network.consumer.connections[0].phase = 'awaiting-answer'; window.emitRailState(); });
-    await expect(row).toContainText('Waiting for computer');
-    await update(page, () => { window.railState.network.consumer.connections[0].phase = 'connected'; window.emitRailState(); });
-    await expect(row).toContainText('Waiting for this computer to report its model status');
+    await page.evaluate(() => { window.railState.network.consumer.connections[0].phase = 'awaiting-answer'; window.emitRailState(); });
+    await expect(details).toContainText('Waiting for computer');
+    await page.evaluate(() => { window.railState.network.consumer.connections[0].phase = 'connected'; window.emitRailState(); });
+    await expect(details).toContainText('Waiting for this computer to report its model status');
     await expect(page.locator('[data-peer-readiness]')).toContainText('0 computers ready');
-    await update(page, () => {
+    await page.evaluate(() => {
       window.railState.network.consumer.peers = [{ peerId: 'transport-a', model: 'qwen', readiness: 'loading',
         preparation: { kind: 'receiving', receivedBytes: 25, totalBytes: 100 } }]; window.emitRailState();
     });
-    await expect(row).toContainText('Receiving files');
-    await expect(row.locator('progress')).toHaveAttribute('value', '25');
-    await row.locator('summary').first().click();
-    await update(page, () => { window.railState.network.consumer.peers[0].preparation.receivedBytes = 75; window.emitRailState(); });
-    await expect(row.locator('progress')).toHaveAttribute('value', '75');
-    await expect(row.locator('details').first()).toHaveAttribute('open', '');
+    await expect(details).toContainText('Receiving files');
+    await expect(details.locator('progress')).toHaveAttribute('value', '25');
+    await page.evaluate(() => { window.railState.network.consumer.peers[0].preparation.receivedBytes = 75; window.emitRailState(); });
+    await expect(details.locator('progress')).toHaveAttribute('value', '75');
+    await expect(details).toBeVisible();
     await page.screenshot({ path: info.outputPath('receiving.png') });
-    await update(page, () => {
+    await page.evaluate(() => {
       window.railState.network.consumer.connections[0].authenticated = true;
       window.railState.network.consumer.peers[0].preparation = { kind: 'pipelines', prepared: 2, total: 4 };
       window.emitRailState();
     });
-    await expect(row).toContainText(/Identity\s*Authenticated/);
-    await expect(row).toContainText('Preparing GPU');
-    await expect(row.locator('progress')).toHaveAttribute('value', '2');
-    await update(page, () => { window.railState.network.consumer.peers[0].readiness = 'ready'; window.emitRailState(); });
+    await expect(details).toContainText(/Identity\s*Authenticated/);
+    await expect(details).toContainText('Preparing GPU');
+    await expect(details.locator('progress')).toHaveAttribute('value', '2');
+    await page.evaluate(() => { window.railState.network.consumer.peers[0].readiness = 'ready'; window.emitRailState(); });
     await expect(page.locator('[data-peer-readiness]')).toContainText('1 computer ready');
-    await expect(row.locator('[data-computer-status]')).toHaveText('Ready');
+    await expect(details.locator('.pool-badge')).toHaveText('Ready');
     await page.screenshot({ path: info.outputPath('ready.png') });
-    await update(page, () => { window.railState.network.consumer.peers[0].activity = { phase: 'executing' }; window.emitRailState(); });
-    await expect(row.locator('[data-computer-status]')).toHaveText('Working');
-    await update(page, () => { window.railState.network.consumer.peers[0].activity.phase = 'stopping'; window.emitRailState(); });
-    await expect(row.locator('[data-computer-status]')).toHaveText('Stopping');
-    await update(page, () => { window.railState.network.consumer.connections[0].phase = 'interrupted'; window.emitRailState(); });
-    await expect(row).toContainText('Connection interrupted');
+    await page.evaluate(() => { window.railState.network.consumer.peers[0].activity = { phase: 'executing' }; window.emitRailState(); });
+    await expect(details.locator('.pool-badge')).toHaveText('Working');
+    await page.evaluate(() => { window.railState.network.consumer.peers[0].activity.phase = 'stopping'; window.emitRailState(); });
+    await expect(details.locator('.pool-badge')).toHaveText('Stopping');
+    await page.evaluate(() => { window.railState.network.consumer.connections[0].phase = 'interrupted'; window.emitRailState(); });
+    await expect(details).toContainText('Connection interrupted');
     await expect(page.locator('[data-peer-readiness]')).toContainText('0 computers ready');
     await page.screenshot({ path: info.outputPath('interrupted.png') });
-    await expect(row.locator('[data-computer-status]')).not.toHaveText('Ready');
-    await update(page, () => {
+    await expect(details.locator('.pool-badge')).not.toHaveText('Ready');
+    await page.evaluate(() => {
       window.railState.network.consumer.connections[0] = { id: 'transport-a', attemptId: 'connection-2', phase: 'connected' };
       window.railState.network.consumer.peers[0].attemptId = 'connection-1';
       window.emitRailState();
     });
-    await expect(row).toContainText('Waiting for this computer to report its model status');
-    await expect(row).toContainText(/Identity\s*Not observed/);
+    await expect(details).toContainText('Waiting for this computer to report its model status');
+    await expect(details).toContainText(/Identity\s*Not observed/);
+    await details.getByRole('button', { name: 'Close' }).click();
     await expect(page.locator('[data-peer-readiness]')).toContainText('0 computers ready');
     await update(page, () => {
       window.railState.network.consumer.connections = []; window.railState.network.consumer.peers = [];
@@ -159,6 +160,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
       window.railState.network.connectionFailure = { peerId: 'transport-a', message: 'Connection timed out' };
       window.emitRailState();
     });
+    await showQuiet(page);
     await expect(row).toContainText('Connection failed');
     await expect(page.locator('[data-connection-detail]')).toContainText('Retrying');
     await page.screenshot({ path: info.outputPath('failed.png') });

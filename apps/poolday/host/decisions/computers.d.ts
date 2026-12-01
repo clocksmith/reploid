@@ -65,6 +65,7 @@ export type PeerView = {
   readonly eligibility: string;
   readonly selection: ReadonlyArray<Fact>;
   readonly offers: string;
+  readonly sharingFiles: boolean;
   /** The verified computer this row shows (reploid.computer/1); null for an unverified connection. */
   readonly computer: Computer | null;
   /** Whether this computer offers compute now, and, separately, whether it has capacity for new work (contracts offerAvailability). */
@@ -100,6 +101,7 @@ export type DeviceView = {
   readonly filesLabel: string;
   readonly filesDisabled: boolean;
   readonly offers: string;
+  readonly sharingFiles: boolean;
   readonly pauseAll: boolean;
   readonly retryStop: boolean;
   readonly retryStopDisabled: boolean;
@@ -190,7 +192,7 @@ export function creditAccounts(snapshot: unknown, ownId: string | undefined): { 
 export function accountText(row: unknown): string;
 
 export function relayUnavailableReason(): string | null;
-export const RELAY_UNAVAILABLE_TEXT: string;
+export declare const RELAY_UNAVAILABLE_TEXT: string;
 
 export function withComputerLabels<S extends State>(state: S, session: object): S;
 export function setComputerNames(session: object, names: Readonly<Record<string, string>>): void;
@@ -200,6 +202,6 @@ export type OperationPhase = 'idle' | 'starting' | 'sharing' | 'stopping';
 export function operationModels(): ReadonlyArray<{ readonly modelId: string; readonly label?: string }>;
 export function operationLimitsText(): string;
 export function operationStatusText(state: { readonly phase: OperationPhase; readonly modelId?: string; readonly error?: string }): string;
-export const OPERATION_APPROVAL_REQUIRED: string;
+export declare const OPERATION_APPROVAL_REQUIRED: string;
 export function operationSelection(input?: { readonly modelId?: string; readonly file?: File | null; readonly approved?: boolean }): Promise<object & { readonly approved: true }>;
 export function preparationCancel(state: unknown): 'cancel-download' | 'stop-sharing';

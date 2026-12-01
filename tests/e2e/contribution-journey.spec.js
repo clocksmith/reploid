@@ -210,7 +210,7 @@ async function rosterRow(observer, contributorName) {
     const rows = [...pane.querySelectorAll('[data-computer-id]')];
     // A name is "<words> · <four hex>"; the observer may show the words only or with the suffix.
     const row = rows.find(node => text(node.querySelector('[data-computer-name]')).startsWith(name));
-    const offers = [...(row?.querySelectorAll('dt') || [])].find(dt => dt.textContent.trim() === 'Offers')?.nextElementSibling?.textContent?.trim() ?? null;
+    const offers = row?.getAttribute('data-computer-offers') ?? null;
     return { found: !!row, offers, text: text(row).slice(0, 400), status: text(row?.querySelector('[data-computer-status]')) || null,
       state: row?.getAttribute('data-computer-state') ?? null, readiness: text(pane.querySelector('[data-peer-readiness]')) || null,
       others: rows.map(node => text(node.querySelector('[data-computer-name]')) + ' · ' + text(node.querySelector('[data-computer-status]'))) };

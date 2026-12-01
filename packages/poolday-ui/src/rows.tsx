@@ -105,6 +105,8 @@ export function ListItem({
   current = false,
   disabled = false,
   label,
+  compact = false,
+  opensDialog = false,
   data,
 }: {
   readonly id?: string;
@@ -120,6 +122,9 @@ export function ListItem({
   readonly disabled?: boolean;
   /** Accessible name, when the visible title and status are not enough. */
   readonly label?: string;
+  /** Constrain title and status to a single line each when the full text is available on activation. */
+  readonly compact?: boolean;
+  readonly opensDialog?: boolean;
   readonly data?: DataAttributes;
 }) {
   const text = <RowText title={title} status={status} />;
@@ -128,7 +133,7 @@ export function ListItem({
     return (
       <a
         id={id}
-        className="pool-action-row pool-plain"
+        className={cx('pool-action-row', 'pool-plain', compact && 'pool-action-row-compact')}
         href={href}
         aria-current={current ? 'page' : undefined}
         aria-label={label}
@@ -145,10 +150,11 @@ export function ListItem({
       <button
         id={id}
         type="button"
-        className="pool-action-row"
+        className={cx('pool-action-row', compact && 'pool-action-row-compact')}
         onClick={onPress}
         disabled={disabled}
         aria-current={current ? 'true' : undefined}
+        aria-haspopup={opensDialog ? 'dialog' : undefined}
         aria-label={label}
         {...dataProps(data)}
       >
@@ -159,7 +165,7 @@ export function ListItem({
     );
   }
   return (
-    <div id={id} className={cx('pool-action-row', 'pool-row-static')} aria-label={label} {...dataProps(data)}>
+    <div id={id} className={cx('pool-action-row', 'pool-row-static', compact && 'pool-action-row-compact')} aria-label={label} {...dataProps(data)}>
       {leading}
       {text}
       <span className="pool-row-trailing">{trailing}</span>

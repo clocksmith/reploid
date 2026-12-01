@@ -991,11 +991,15 @@ test('a model’s computer count opens the matching hardware and returns to the 
   await count.click();
   const pane = page.locator('[data-inspector-pane="participants"]');
   await expect(pane).toBeVisible();
-  await expect(pane.locator('[data-computer-id]:visible')).toHaveCount(2);
+  await expect(pane.locator('[data-computer-id]:not([data-local-roster-computer]):visible')).toHaveCount(2);
   await expect(pane.locator('[data-computer-id="unrelated"]')).toBeHidden();
   // The reported GPU is among the computer's facts (its name is generated from its ID and never says intel).
-  await expect(pane.locator('[data-computer-id="intel"]')).toContainText(/intel/i);
-  await pane.locator('..').getByRole('button', { name: 'Close', exact: true }).click();
+  const computer = pane.locator('[data-computer-id="intel"]');
+  await computer.click();
+  const details = page.locator('[data-computer-details-dialog]');
+  await expect(details).toContainText(/intel/i);
+  await details.getByRole('button', { name: 'Close' }).click();
+  await navigateWorkspace(page, 'chat');
   await expect(draft).toHaveValue('Return to this draft');
   await expect(draft).toBeInViewport();
 });

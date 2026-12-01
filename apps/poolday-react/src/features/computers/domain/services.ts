@@ -70,6 +70,7 @@ export type PeerView = {
   readonly outputTokens?: { readonly consumed: string; readonly provided: string };
   /** What it offers, with readiness for each: compute, model files, both, or Nothing. */
   readonly offers: string;
+  readonly sharingFiles: boolean;
   /** The verified signing identity, when there is one: names and blocks attach to it. */
   readonly identity: string;
   /** Every connection of this computer, the one that names it first (a computer may join as requester and contributor). */

@@ -154,6 +154,10 @@ export function offerText({ compute = '', files = '' } = {}) {
   return [compute && 'Compute · ' + compute, files && 'Model files · ' + files].filter(Boolean).join(' / ') || 'Nothing';
 }
 
+function rosterOffers(offers) {
+  return { offers: offerText(offers), sharingFiles: offers.files === 'Sharing' };
+}
+
 /**
  * Connections that are one computer, by what each connection proves: its verified signing key, or a verified link
  * from its computer's requester key to that key (peer-identity.js signComputerLink, the snapshot's `computerId`).
@@ -256,7 +260,7 @@ function peerRows(state, filter, names, selected) {
       computer: record,
       // Two facts, kept apart: whether this computer offers compute now, and whether it has capacity for new work.
       inference: offerAvailability({ offers }, 'inference', now),
-      offers: offerText({ compute: members.map(member => computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
+      ...rosterOffers({ compute: members.map(member => computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
         files: sharingFiles ? 'Sharing' : '' }),
       name: same.length > 1 ? `${label} · connection ${own.id.slice(-suffix)}` : label,
       status: peer.status,
@@ -329,7 +333,7 @@ function localRosterRow(state, network, device) {
     model: model?.name || modelId || 'None sharing',
     hardware: hardwareText(contribution.hardware || state.localModel?.hardware), detail: '', progress: null,
     quiet: false, blocked: false, reachable: !!connected, eligibility: '', selection: [],
-    offers: device.offers, identity: '', members: [], localName: '', blockNote: '',
+    sharingFiles: device.sharingFiles, offers: device.offers, identity: '', members: [], localName: '', blockNote: '',
     connection: [['Connection', connected ? 'Connected' : 'Not connected'], ['Usage window', device.usageScope]],
     outputTokens: localOutputTokenUsage(state.computerUsage),
     usage: localRosterUsage(state),
@@ -432,7 +436,7 @@ function deviceView(state, network) {
     filesOn,
     filesLabel,
     filesDisabled: !network.files || !!network.files.stopping,
-    offers: offerText({ compute: computeOffer && !computeOffer.paused && computeOn ? computeLabel : '', files: filesOffer && !filesOffer.paused && filesOn ? filesLabel : '' }),
+    ...rosterOffers({ compute: computeOffer && !computeOffer.paused && computeOn ? computeLabel : '', files: filesOffer && !filesOffer.paused && filesOn ? filesLabel : '' }),
     pauseAll: computeOn || filesOn,
     computeDisabled: !!network.stopping || cleanupPending,
     retryStop: cleanupPending,

@@ -141,6 +141,7 @@ export const computers = {
     gpu: 'GPU (reported)',
     offers: 'Offers',
     details: 'Details',
+    sharingFiles: 'Sharing files',
     connectionDetails: 'Connection details',
     tokensProvided: 'Output tokens provided',
     tokensConsumed: 'Output tokens consumed',

@@ -44,11 +44,13 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
     const self = panel.locator('[data-insp-device-list] [data-local-roster-computer]');
     await expect(self.locator('[data-computer-name]')).toHaveText('This computer');
-    await expect(self.getByText('Output tokens provided')).toBeVisible();
-    await expect(self.getByText('Output tokens consumed')).toBeVisible();
-    await self.locator('[data-computer-details] > summary').click();
-    await expect(self).toContainText('Verified shard pieces stored');
-    await expect(self).toContainText('Adapters ready for inference');
+    const details = panel.getByRole('dialog', { name: 'This computer' });
+    await self.click();
+    await expect(details.getByText('Output tokens provided')).toBeVisible();
+    await expect(details.getByText('Output tokens consumed')).toBeVisible();
+    await expect(details).toContainText('Verified shard pieces stored');
+    await expect(details).toContainText('Adapters ready for inference');
+    await details.getByRole('button', { name: 'Close' }).click();
 
     // This computer: the contribution switches and the models this device could share.
     await panel.locator('[data-production-device] > summary').click();
@@ -184,14 +186,28 @@ test('measured output tokens are visible in Computers and Answer on at phone wid
       peers: [{ peerId: 'remote-a', contribution: { providedOutputTokens: 17 } }] } },
   });
   const self = pane(page).locator('[data-local-roster-computer]');
-  await expect(self).toContainText('Output tokens provided45');
-  await expect(self).toContainText('Output tokens consumed90');
-  await expect(self.locator('[data-computer-details]')).not.toHaveAttribute('open', '');
+  const details = page.locator('[data-computer-details-dialog]');
+  await expect(details).toBeHidden();
+  await expect(self).not.toContainText('Output tokens');
+  await expect(self).toHaveAttribute('aria-haspopup', 'dialog');
+  const rowHeight = await self.evaluate(row => row.getBoundingClientRect().height);
+  expect(rowHeight).toBeLessThanOrEqual(64);
+  await self.focus();
+  await self.press('Enter');
+  await expect(details).toBeVisible();
+  await expect(details).toContainText('Output tokens provided45');
+  await expect(details).toContainText('Output tokens consumed90');
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(self).toBeFocused();
   const quiet = pane(page).locator('[data-quiet-computers]');
   if (await quiet.isVisible()) await quiet.click();
   const peer = pane(page).locator('[data-computer-id="remote-a"]');
-  await expect(peer).toContainText('Output tokens provided17');
-  await expect(peer).toContainText('Output tokens consumedNot reported');
+  await expect(peer).not.toContainText('Output tokens');
+  await peer.click();
+  await expect(details).toContainText('Output tokens provided17');
+  await expect(details).toContainText('Output tokens consumedNot reported');
+  await details.getByRole('button', { name: 'Close' }).click();
   await expect(pane(page).getByText('Why not used')).toHaveCount(0);
   await (await workspaceControl(page, 'chat')).click();
   await page.getByRole('button', { name: /^Answer on/ }).click();

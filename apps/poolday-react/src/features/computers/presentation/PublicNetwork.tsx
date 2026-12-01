@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Button, Disclosure, Facts, Field, List, Progress, Row, Section, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
+import { Badge, Button, Dialog, Disclosure, Facts, Field, Icon, List, ListItem, Progress, Row, Section, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import type { ComputersServices, ComputersView, PeerView } from '../domain/services';
 import { computers as t } from '../../../l10n/computers';
 
@@ -63,42 +63,52 @@ function LocalPreferences({ peer, services, onError }: { readonly peer: PeerView
   );
 }
 
-/** One computer on the network: its status, model and reported GPU, then its connection and contribution facts. */
-function PeerRow({ peer, model, preferences, services, onError, local = false }: {
+/** A two-line card opens the full computer record. Keep the summary to current offers and model. */
+function PeerRow({ peer, model, onPress, local = false }: {
+  readonly peer: PeerView;
+  readonly model: string;
+  readonly onPress: () => void;
+  readonly local?: boolean;
+}) {
+  const summary = [peer.sharingFiles ? t.network.sharingFiles : '', model].filter(Boolean).join(' · ');
+  return (
+    <ListItem
+      compact
+      opensDialog
+      title={<Text as="span" variant="small" data={{ 'data-computer-name': true }}>{peer.name}</Text>}
+      status={summary}
+      label={`${peer.name}, ${peer.status} · ${summary} · ${t.network.details}`}
+      trailing={<><Badge tone={peer.tone} data={{ 'data-computer-status': true }}>{peer.status.split(':', 1)[0]}</Badge><Icon name="next" size="sm" /></>}
+      onPress={onPress}
+      data={{ 'data-computer-id': peer.id, 'data-computer-details': true, 'data-computer-offers': peer.offers,
+        'data-local-roster-computer': local, 'data-computer-connections': peer.members.map((member) => member.id).join(' '),
+        'data-peer-phase': peer.phase, 'data-computer-state': peer.state, 'data-blocked': String(peer.blocked),
+        'data-quiet': String(peer.quiet), 'data-computer-reachable': String(peer.reachable), 'data-computer-eligibility': peer.eligibility }}
+    />
+  );
+}
+
+function PeerDetails({ peer, model, preferences, services, onError }: {
   readonly peer: PeerView;
   readonly model: { readonly label: string; readonly value: string };
   readonly preferences: boolean;
   readonly services: ComputersServices;
   readonly onError: (message: string) => void;
-  readonly local?: boolean;
 }) {
   return (
-    <Stack gap="xs" data={{ 'data-computer-id': peer.id, 'data-local-roster-computer': local, 'data-computer-connections': peer.members.map((member) => member.id).join(' '), 'data-peer-phase': peer.phase, 'data-computer-state': peer.state, 'data-blocked': String(peer.blocked), 'data-quiet': String(peer.quiet), 'data-computer-reachable': String(peer.reachable), 'data-computer-eligibility': peer.eligibility }}>
-      <Row justify="between">
-        <Text variant="small" data={{ 'data-computer-name': true }}>
-          {peer.name}
-        </Text>
-        <Badge tone={peer.tone} data={{ 'data-computer-status': true }}>
-          {peer.status}
-        </Badge>
-      </Row>
-      <Facts items={[[t.network.offers, peer.offers], [model.label, model.value], ...(peer.hardware ? [[t.network.gpu, peer.hardware] as const] : []), ...peer.selection,
-        ...(peer.outputTokens ? [[t.network.tokensProvided, peer.outputTokens.provided], [t.network.tokensConsumed, peer.outputTokens.consumed]] as const : [])]} />
-      {peer.detail && (
-        <Text variant="caption" muted data={{ 'data-computer-detail': true }}>
-          {peer.detail}
-        </Text>
-      )}
+    <Stack gap="sm">
+      <Row><Badge tone={peer.tone}>{peer.status}</Badge></Row>
+      {peer.detail && <Text variant="caption" muted data={{ 'data-computer-detail': true }}>{peer.detail}</Text>}
       {peer.progress && <Progress label={peer.status} value={peer.progress.value} max={peer.progress.max} />}
-      <Disclosure quiet summary={t.network.details} data={{ 'data-computer-details': true }}>
-        <Facts items={peer.connection} />
-        <Text variant="small">{t.network.contribution}</Text>
-        <Facts items={peer.usage} />
-        <Disclosure quiet summary={t.network.technicalIds} data={{ 'data-computer-identifiers': true }}>
-          <Facts items={peer.ids} />
-        </Disclosure>
-        {preferences && <LocalPreferences peer={peer} services={services} onError={onError} />}
+      <Facts items={[[t.network.offers, peer.offers], [model.label, model.value], ...(peer.hardware ? [[t.network.gpu, peer.hardware] as const] : []),
+        ...peer.selection, ...(peer.outputTokens ? [[t.network.tokensProvided, peer.outputTokens.provided], [t.network.tokensConsumed, peer.outputTokens.consumed]] as const : [])]} />
+      <Facts items={peer.connection} />
+      <Text variant="small">{t.network.contribution}</Text>
+      <Facts items={peer.usage} />
+      <Disclosure quiet summary={t.network.technicalIds} data={{ 'data-computer-identifiers': true }}>
+        <Facts items={peer.ids} />
       </Disclosure>
+      {preferences && <LocalPreferences peer={peer} services={services} onError={onError} />}
     </Stack>
   );
 }
@@ -115,14 +125,13 @@ function useRosterOrder(peers: ComputersView['peers']) {
   return [...peers].sort((a, b) => (order.current.get(rosterId(a)) ?? 0) - (order.current.get(rosterId(b)) ?? 0));
 }
 
-/** Public network: the discovery connection, the computers it found and how many can answer now. */
-export function PublicNetwork({ view, services, onClearFilter, onError }: {
+function ComputerRoster({ view, services, onError, showQuiet }: {
   readonly view: ComputersView;
   readonly services: ComputersServices;
-  readonly onClearFilter: () => void;
   readonly onError: (message: string) => void;
+  readonly showQuiet: boolean;
 }) {
-  const [showQuiet, setShowQuiet] = useState(false);
+  const [selection, setSelection] = useState<{ readonly roster: string; readonly connection: string } | null>(null);
   // A computer whose status is pending keeps showing the model it last reported.
   const lastModels = useRef(new Map<string, string>());
   const modelOf = (peer: PeerView) => {
@@ -136,6 +145,47 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
   };
   const visible = useRosterOrder(view.peers).filter((peer) => showQuiet || !peer.quiet);
   const local = view.localPeer;
+  const selected = selection && (
+    (local && rosterId(local) === selection.roster ? local : view.peers.find(peer => rosterId(peer) === selection.roster))
+    ?? view.peers.find(peer => peer.id === selection.connection || peer.members.some(member => member.id === selection.connection))
+  );
+  const selectedVisible = !!selected;
+  useEffect(() => {
+    if (!selectedVisible) setSelection(null);
+  }, [selectedVisible]);
+  const renderPeer = (peer: PeerView, isLocal = false) => {
+    const id = rosterId(peer);
+    const model = modelOf(peer);
+    const summary = model.label === t.network.lastModel ? `${model.label}: ${model.value}` : model.value;
+    return <PeerRow key={id} peer={peer} local={isLocal} model={summary} onPress={() => setSelection({ roster: id, connection: peer.id })} />;
+  };
+  return (
+    <>
+      <Stack gap="xs" data={{ 'data-insp-device-list': true }}>
+        {local && renderPeer(local, true)}
+        {view.empty ? (
+          <Text variant="small" muted>
+            {view.empty}
+          </Text>
+        ) : visible.map(peer => renderPeer(peer))}
+      </Stack>
+      <Dialog title={selected?.name ?? t.network.details} open={!!selected} closeLabel={t.close} onClose={() => setSelection(null)}
+        data={{ 'data-computer-details-dialog': true }}>
+        {selected && <PeerDetails peer={selected} model={modelOf(selected)} preferences={selected !== local && view.diagnostic.available}
+          services={services} onError={onError} />}
+      </Dialog>
+    </>
+  );
+}
+
+/** Public network: the discovery connection, the computers it found and how many can answer now. */
+export function PublicNetwork({ view, services, onClearFilter, onError }: {
+  readonly view: ComputersView;
+  readonly services: ComputersServices;
+  readonly onClearFilter: () => void;
+  readonly onError: (message: string) => void;
+}) {
+  const [showQuiet, setShowQuiet] = useState(false);
   return (
     <Section title={t.network.title}>
       <List>
@@ -158,18 +208,7 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
         <Text variant="small" muted data={{ 'data-peer-readiness': true }}>
           {view.readiness}
         </Text>
-        <Stack gap="md" data={{ 'data-insp-device-list': true }}>
-          {local && <PeerRow local peer={local} model={modelOf(local)} preferences={false} services={services} onError={onError} />}
-          {view.empty ? (
-            <Text variant="small" muted>
-              {view.empty}
-            </Text>
-          ) : (
-            visible.map((peer) => (
-              <PeerRow key={rosterId(peer)} peer={peer} model={modelOf(peer)} preferences={view.diagnostic.available} services={services} onError={onError} />
-            ))
-          )}
-        </Stack>
+        <ComputerRoster view={view} services={services} onError={onError} showQuiet={showQuiet} />
         {view.quiet && (
           <Row>
             <Button variant="quiet" label={showQuiet ? view.quiet.hide : view.quiet.show} expanded={showQuiet} onPress={() => setShowQuiet((value) => !value)} data={{ 'data-quiet-computers': true }} />

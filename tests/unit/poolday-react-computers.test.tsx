@@ -236,13 +236,13 @@ describe('Computers pane', () => {
     const rows = () => [...document.querySelectorAll('[data-insp-device-list] [data-computer-id]')];
     const initial = rows();
     expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['this-computer', 'peer-a', 'peer-b']);
-    const details = initial[1]?.querySelector<HTMLDetailsElement>('[data-computer-details]');
-    if (!details) throw new Error('Peer details are missing');
-    details.open = true;
+    await userEvent.click(initial[1] as HTMLElement);
+    const details = screen.getByRole('dialog');
     act(() => fixture.set({ network: network([peer('peer-b', 'ready'), peer('peer-a', 'executing')]) }));
     await waitFor(() => expect(initial[1]?.getAttribute('data-peer-phase')).toBe('executing'));
     expect(rows()).toEqual(initial);
-    expect(details.open).toBe(true);
+    expect(details.hasAttribute('open')).toBe(true);
+    expect(within(details).getByText('Working')).toBeTruthy();
   });
 
   it('turns compute contribution and peer introductions on through the host', async () => {
@@ -436,8 +436,12 @@ describe('the roster against the selected model', () => {
     const view = render(panel('qwen-0-8b'));
     const row = (id: string) => document.querySelector(`[data-computer-id="${id}"]`) as HTMLElement;
     expect(row('free').dataset.computerEligibility).toBe('eligible');
-    expect(within(row('free')).getByText('Ready for Qwen 0.8B')).toBeTruthy();
-    expect(within(row('free')).queryByText('Why not used')).toBeNull();
+    expect(within(row('free')).queryByText('Ready for Qwen 0.8B')).toBeNull();
+    await userEvent.click(row('free'));
+    const details = screen.getByRole('dialog');
+    expect(within(details).getByText('Ready for Qwen 0.8B')).toBeTruthy();
+    expect(within(details).queryByText('Why not used')).toBeNull();
+    await userEvent.click(within(details).getByRole('button', { name: 'Close' }));
     // Computers that are not serving stay folded under "Show others", as before.
     await userEvent.click(document.querySelector('[data-quiet-computers]') as HTMLElement);
     expect(row('full').dataset.computerReachable).toBe('true');

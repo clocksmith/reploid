@@ -341,6 +341,20 @@
 .pool-home .pool-row-static { cursor: default; }
 .pool-home .pool-row-static:hover { background: transparent; }
 .pool-home .pool-row-trailing { display: inline-flex; align-items: center; gap: var(--pool-size-8); color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
+.pool-home .pool-action-row-compact {
+  border-color: var(--pool-color-line);
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+}
+.pool-home .pool-action-row-compact:has(> .pool-icon-box:first-child) {
+  grid-template-columns: var(--pool-size-24) minmax(0, 1fr) fit-content(45%);
+}
+.pool-home .pool-action-row-compact .pool-badge { min-inline-size: 0; }
+.pool-home .pool-action-row-compact :is(.pool-row-title, .pool-row-status, .pool-badge) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The dialog shell in the page flow: a panel, or a specimen of a sheet on the design page. */
 .pool-home .pool-dialog.pool-dialog-inline { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; inline-size: 100%; max-inline-size: var(--pool-size-480); margin: 0; }
 .pool-home .pool-dialog.pool-dialog-wide.pool-dialog-inline { max-inline-size: var(--pool-size-640); }
