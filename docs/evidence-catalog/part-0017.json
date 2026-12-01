@@ -2240,6 +2240,14 @@
     "sha256": "07d4c2e807c1c4b9e052bca5b0fbe58e2357a320cb40c785830e26b8c9258771"
   },
   {
+    "path": "deploy/artifacts/dopplerx-0.2.3.tgz",
+    "gitBlob": "fa4d6102bde73fd7c8e32f66f05c4936f6c68358",
+    "bytes": 3963786,
+    "mode": "100644",
+    "sourceCommit": "3947abacae6be70183dcf87d798b1ef91cb2275b",
+    "sha256": "ea41675cc05cb756e10ed5d82be512a5578f213362462cbb2eec87ef1060dba4"
+  },
+  {
     "path": "reports/local/capacity-failover-20261012/final-state.json",
     "gitBlob": "8b01e2ba75e8c5ff2057764ccd0c26f7ad135b54",
     "bytes": 129277,

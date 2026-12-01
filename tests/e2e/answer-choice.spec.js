@@ -159,7 +159,7 @@ test('first visit at 390px: no idle status strip, late offer and typed draft fal
   const [first, second] = await page.evaluate(() => window.fixture.models.map(({ id, name }) => ({ id, name })));
   await page.evaluate(() => window.fixture.serve([0]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${first.name}, Ready`);
-  const audience = page.locator('[data-open-privacy] > span:last-child');
+  const audience = page.locator('[data-composer-audience]');
   await expect(audience).toHaveText('Peer can read');
   expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.evaluate(() => window.fixture.serve([1]));
