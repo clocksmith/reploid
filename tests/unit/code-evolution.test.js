@@ -2,13 +2,14 @@ import { describe, it, expect } from 'vitest';
 import vm from 'node:vm';
 import { createCodeEvolution, createImprovementLedger } from '../../packages/reploid/src/improvement/index.js';
 import { ensureIdentityBundle } from '../../shared/identity.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const candidate = '({value}) => value.trim().toLowerCase()';
 async function fixture() {
-  const files = new Map(), identities = new Map(); let state = null, approved = true, failSave = false;
+  const files = new Map(), identities = memoryStorage(); let state = null, approved = true, failSave = false;
   let queue = Promise.resolve();
   const ledger = createImprovementLedger({ VFS: { exists: async p => files.has(p), read: async p => files.get(p), write: async (p, v) => files.set(p,v) },
-    getIdentity: () => ensureIdentityBundle({ instanceId: 'unit-evolution', storage: {getItem:k=>identities.get(k)||null,setItem:(k,v)=>identities.set(k,v),key:i=>[...identities.keys()][i],get length(){return identities.size;}} }) });
+    getIdentity: () => ensureIdentityBundle({ instanceId: 'unit-evolution', storage: identities }) });
   const options = { targets: [{ id:'Normalize', description:'Trim and lowercase a string', code:'({value}) => value.toLowerCase()',
     tests:[{input:{value:'A'},expected:'a'},{input:{value:' B '},expected:'b'}] }], policy:{maxCodeCharacters:500,maxCandidates:8,offers:{maxBytes:4096,maxReasonCharacters:500}}, ports:{ledger,
     load:async()=>state?structuredClone(state):null, save:async next=>{if(failSave)throw new Error('Storage full');state=structuredClone(next);},

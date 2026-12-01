@@ -2,16 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createPoolIdentity } from '../../shared/pool/identity.js';
 import { exportPublicKey } from '../../shared/pool/inference-receipt.js';
-
-const storage = () => {
-  const values = new Map();
-  return {
-    getItem: vi.fn((key) => values.get(key) || null),
-    setItem: vi.fn((key, value) => values.set(key, String(value))),
-    removeItem: vi.fn((key) => values.delete(key)),
-    clear: vi.fn(() => values.clear())
-  };
-};
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,7 +10,7 @@ afterEach(() => {
 
 describe('pool identity', () => {
   it('rehydrates an exportable public role key for signed evidence attribution', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const first = createPoolIdentity('reviewer');
     const firstKey = await first.getSigningKeyPair();
     const firstPublicKey = await exportPublicKey(firstKey.publicKey);
@@ -30,7 +21,7 @@ describe('pool identity', () => {
   });
 
   it('supports local-only peer identities without Firebase auth resolution', async () => {
-    const localStorage = storage();
+    const localStorage = memoryStorage();
     vi.stubGlobal('localStorage', localStorage);
     vi.stubGlobal('firebase', {
       auth() {
@@ -49,6 +40,6 @@ describe('pool identity', () => {
     });
     expect(resolved.roleId).toMatch(/^requester_/);
     expect(token).toBeNull();
-    expect(localStorage.setItem).toHaveBeenCalled();
+    expect(localStorage.values.size).toBeGreaterThan(0);
   });
 });

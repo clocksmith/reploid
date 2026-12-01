@@ -5,6 +5,7 @@ import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/hos
 import { createChatTestService } from '../fixtures/chat-service.js';
 
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 const OPEN_POLICY = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
 const model = { id: 'verified-model', name: 'Verified model', identity: 'sha256:' + 'a'.repeat(64) };
@@ -92,7 +93,7 @@ describe('optional application context', () => {
   });
 
   it('host updates and restores context without changing model or generation allowances', async () => {
-    const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+    const storage = memoryStorage();
     const session = createChatSession({ storage, service: createChatTestService() });
     const thread = session.createThread({ model: CANONICAL_CHAT_MODELS[1], sharingScope: 'local' });
     const attempt = await session.send(thread, 'Hello');

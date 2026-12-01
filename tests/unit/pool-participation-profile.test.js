@@ -11,15 +11,7 @@ import {
   writeParticipationPreferences
 } from '../../shared/pool/participation-profile.js';
 import { createSigningKeyPair, exportPublicKey } from '../../shared/pool/inference-receipt.js';
-
-const createStorage = () => {
-  const values = new Map();
-  return {
-    getItem: vi.fn((key) => values.get(key) || null),
-    setItem: vi.fn((key, value) => values.set(key, String(value))),
-    removeItem: vi.fn((key) => values.delete(key))
-  };
-};
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -42,7 +34,7 @@ describe('Poolday participation profile', () => {
   });
 
   it('persists bounded resource consent without enabling publisher or trainer authority', () => {
-    vi.stubGlobal('localStorage', createStorage());
+    vi.stubGlobal('localStorage', memoryStorage());
     writeParticipationPreferences({
       mode: 'both',
       permissions: { relayArtifacts: true, verifyResults: true },

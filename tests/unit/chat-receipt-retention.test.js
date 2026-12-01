@@ -7,6 +7,7 @@ import { createChatTestService } from '../fixtures/chat-service.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { operationRolesFromReceipt } from '../../packages/reploid/src/contracts/computer-records.js';
 import { answeredProvider } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const OPEN_POLICY = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
@@ -17,7 +18,7 @@ it.each(['public', 'private'])('retains a %s whole-model receipt through history
   const model = { ...CANONICAL_CHAT_MODELS[0], ...(kind === 'private' ? {
     selectionId: 'private:fixture:model', fleet: { poolIdentity: 'fixture', requester: { participantId: consumer.peerId } }, availability: 'ready'
   } : {}) };
-  const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  const storage = memoryStorage();
   let receipt, roles;
   const answer = vi.fn(async messages => {
     const content = 'Receipt-backed fixture';

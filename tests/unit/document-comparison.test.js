@@ -3,7 +3,7 @@ import { attachmentInput, comparisonInput, comparisonSources, comparisonExport }
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import sample from '../../apps/poolday/config/document-comparison-sample.json' with { type: 'json' };
-const storage = () => { const values = new Map(); return { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }; };
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 describe('Document workflow ownership', () => {
   it('preserves the complete multiline question while separating generated instructions', () => {
@@ -17,7 +17,7 @@ describe('Document workflow ownership', () => {
   });
 
   it('gives ordinary attachments stable passages without starting a comparison or checking pass', async () => {
-    const store = storage();
+    const store = memoryStorage();
     const session = createChatSession({ storage: store, service: createChatTestService() });
     const id = session.createThread({ sharingScope: 'local' });
     await session.send(id, 'What was promised?', [{ name: 'notes.txt', text: 'May deliver Friday.\n\nNo guarantee.' }]);
@@ -50,7 +50,7 @@ describe('Document workflow ownership', () => {
     expect(text).not.toMatch(/Document comparison|Passage links|second model pass/);
   });
   it('runs the checking pass as a separate retained attempt using injected execution', async () => {
-    const session = createChatSession({ storage: storage(), service: createChatTestService() });
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService() });
     const id = session.createThread({ sharingScope: 'local' });
     const result = await session.compareDocuments(id, sample.question, sample.files);
     expect(result.status).toBe('completed');
@@ -62,7 +62,7 @@ describe('Document workflow ownership', () => {
     await session.close();
   });
   it('keeps the selected conversation while a background comparison starts checking', async () => {
-    const session = createChatSession({ storage: storage(), service: createChatTestService() });
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService() });
     const first = session.createThread({ sharingScope: 'local' });
     const completion = session.compareDocuments(first, sample.question, sample.files);
     const second = session.createThread({ sharingScope: 'local' });
@@ -74,7 +74,7 @@ describe('Document workflow ownership', () => {
   });
   it('does not launch checking after cancellation', async () => {
     const service = createChatTestService({ delayMs: 100 });
-    const session = createChatSession({ storage: storage(), service });
+    const session = createChatSession({ storage: memoryStorage(), service });
     const id = session.createThread({ sharingScope: 'local' });
     const completion = session.compareDocuments(id, sample.question, sample.files);
     session.cancel(id); await completion;
@@ -83,7 +83,7 @@ describe('Document workflow ownership', () => {
     await session.close();
   });
   it('restores drafts without executing or mixing threads', async () => {
-    const store = storage(), service = createChatTestService();
+    const store = memoryStorage(), service = createChatTestService();
     const session = createChatSession({ storage: store, service });
     session.saveDraft('thread-a', { text: 'A', files: sample.files });
     session.saveDraft('thread-b', { text: 'B', files: [] });

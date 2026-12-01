@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const peerRoomMocks = vi.hoisted(() => ({
   DEFAULT_PEER_ROOM_ID: 'reploid-default',
@@ -60,14 +61,6 @@ const mountLocalFallbackRequest = (policyId = 'fastest_receipt') => {
     <pre id="pool-home-run-result-raw"></pre></section></section>`;
 };
 
-const createMemoryStorage = (entries = []) => {
-  const values = new Map(entries);
-  return {
-    getItem: (key) => values.get(key) || null,
-    setItem: (key, value) => values.set(key, String(value))
-  };
-};
-
 describe('Poolday home ask controls', () => {
   const adapterPublication = {
     packHash: 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
@@ -113,16 +106,16 @@ describe('Poolday home ask controls', () => {
 
   it('does not reuse a duplicated tab identity namespace but restores it after reload', () => {
     const key = 'REPLOID_POOL_REQUESTER_NAMESPACE';
-    const storage = createMemoryStorage();
+    const storage = memoryStorage();
     const sourceTab = { sessionStorage: storage, crypto: { randomUUID: () => 'source' } };
     const sourceNamespace = getPageIdentityNamespace(key, {
       windowRef: sourceTab,
       navigationType: 'navigate'
     });
     const duplicateTab = {
-      sessionStorage: createMemoryStorage(Object.entries({
+      sessionStorage: memoryStorage({
         [`reploid.pool.page-identity.${key}`]: sourceNamespace
-      })),
+      }),
       crypto: { randomUUID: () => 'duplicate' }
     };
     const duplicateNamespace = getPageIdentityNamespace(key, {

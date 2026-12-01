@@ -10,6 +10,7 @@ import {
   validateRunReplayBundle,
   writeImportedRunReplaySummary
 } from '../../self/core/run-replay-bundle.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 describe('run replay bundle helpers', () => {
   it('validates replay JSON and redacts model secrets', () => {
@@ -190,11 +191,7 @@ describe('run replay bundle helpers', () => {
   });
 
   it('stores and reads a small imported replay summary', () => {
-    const values = new Map();
-    const storage = {
-      getItem: (key) => values.get(key) || null,
-      setItem: (key, value) => values.set(key, value)
-    };
+    const storage = memoryStorage();
 
     const summary = writeImportedRunReplaySummary(storage, {
       schema: RUN_REPLAY_SCHEMA,

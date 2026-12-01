@@ -23,17 +23,7 @@ import {
   publishResearchRecord,
   resetResearchStore
 } from '../../apps/poolday/ui/pool-home/research-store.js';
-
-const storage = () => {
-  const values = new Map();
-  return {
-    getItem: vi.fn((key) => values.get(key) || null),
-    setItem: vi.fn((key, value) => values.set(key, String(value))),
-    seed(key, value) {
-      values.set(key, String(value));
-    }
-  };
-};
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const makeRecord = async (roomId = 'store-room') => {
   const keyPair = await createSigningKeyPair();
@@ -102,18 +92,18 @@ const makeResult = async (submission) => {
 
 describe('Poolday research store', () => {
   it('persists immutable records by room and treats duplicate publication as idempotent', async () => {
-    const localStorage = storage();
+    const localStorage = memoryStorage();
     vi.stubGlobal('localStorage', localStorage);
     const record = await makeRecord();
     await appendResearchRecord(record);
     await appendResearchRecord(record);
     expect(loadResearchRecords('store-room')).toEqual([record]);
     expect(getResearchSyncState('store-room')).toMatchObject({ phase: 'local_only', remote: 'unknown' });
-    expect(localStorage.setItem).toHaveBeenCalled();
+    expect(localStorage.values.size).toBeGreaterThan(0);
   });
 
   it('notifies the active room after a verified local append', async () => {
-    const localStorage = storage();
+    const localStorage = memoryStorage();
     const dispatchEvent = vi.fn();
     vi.stubGlobal('localStorage', localStorage);
     vi.stubGlobal('dispatchEvent', dispatchEvent);
@@ -132,7 +122,7 @@ describe('Poolday research store', () => {
   });
 
   it('preserves locally before a failed remote publication and merges remote evidence on hydration', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const local = await makeRecord('store-room');
     const remote = await makeRecord('store-room');
     const failed = await publishResearchRecord(local, {
@@ -155,10 +145,10 @@ describe('Poolday research store', () => {
   });
 
   it('exposes verified local history before coordinator hydration completes', async () => {
-    const localStorage = storage();
+    const localStorage = memoryStorage();
     vi.stubGlobal('localStorage', localStorage);
     const local = await makeRecord('store-room');
-    localStorage.seed('reploid.pool.research-evidence.v1::store-room', JSON.stringify([local]));
+    localStorage.setItem('reploid.pool.research-evidence.v1::store-room', JSON.stringify([local]));
     let resolveRemote;
     const remote = new Promise((resolve) => { resolveRemote = resolve; });
     const onLocalHydrated = vi.fn();
@@ -178,7 +168,7 @@ describe('Poolday research store', () => {
   });
 
   it('hydrates linked evidence regardless of remote record order', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const submission = await makeRecord('store-room');
     const result = await makeResult(submission);
     const hydrated = await hydrateResearchRecords('store-room', {
@@ -193,7 +183,7 @@ describe('Poolday research store', () => {
   });
 
   it('rejects stale checkpoint publication and replays a current checkpoint after reload', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const question = await makeRecord('checkpoint-store-room');
     await appendResearchRecord(question);
     const staleCheckpoint = await createDiscoveryContractCheckpoint({
@@ -248,7 +238,7 @@ describe('Poolday research store', () => {
   });
 
   it('verifies cross-room sequence evidence without adding it to current-room state', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const current = await makeRecord('current-room');
     const prior = await makeRecord('prior-room');
     const payload = projectCrossRoomSequenceEvidence([current, prior], current.sequence.hash, {
@@ -325,14 +315,14 @@ describe('Poolday research store', () => {
   });
 
   it('rejects a structurally valid but disabled candidate model before local persistence', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const record = await makeRecord('store-room');
     const candidateRecord = await makeCandidateRecord(record.roomId);
     await expect(appendResearchRecord(candidateRecord)).rejects.toThrow('model contract is not a currently enabled Poolday model');
   });
 
   it('contains a remote candidate record while hydrating the remaining valid evidence', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const candidate = await makeCandidateRecord();
     const admitted = await makeRecord();
     const hydrated = await hydrateResearchRecords('store-room', {
@@ -354,14 +344,14 @@ describe('Poolday research store', () => {
   });
 
   it('does not project a persisted record until signature and admission checks pass', async () => {
-    const localStorage = storage();
+    const localStorage = memoryStorage();
     vi.stubGlobal('localStorage', localStorage);
     const record = await makeRecord('store-room');
     const tampered = {
       ...record,
       requesterIntent: { ...record.requesterIntent, text: 'tampered after persistence' }
     };
-    localStorage.seed('reploid.pool.research-evidence.v1::store-room', JSON.stringify([tampered]));
+    localStorage.setItem('reploid.pool.research-evidence.v1::store-room', JSON.stringify([tampered]));
 
     expect(loadResearchRecords('store-room')).toEqual([]);
     const hydrated = await hydrateResearchRecords('store-room', {
@@ -391,7 +381,7 @@ describe('Poolday research store', () => {
   });
 
   it('rejects a candidate result even when its question uses the enabled ESM-2 contract', async () => {
-    vi.stubGlobal('localStorage', storage());
+    vi.stubGlobal('localStorage', memoryStorage());
     const source = await makeRecord('store-room');
     const candidate = getPoolModelContract('amplify-120m-f16-af32');
     const vector = Array.from({ length: candidate.embeddingDimensions }, (_, index) => (index === 0 ? 1 : 0));

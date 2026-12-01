@@ -8,6 +8,7 @@ import EventBusModule from '../../infrastructure/event-bus.js';
 import WebRTCSwarmModule from '../../capabilities/communication/webrtc-swarm.js';
 import { openSwarm } from '../helpers/open-swarm.js';
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const { value: config } = resolveConfig();
 const MAX_BACKOFF_MS = config.webrtc.maxBackoffMs;
@@ -16,7 +17,7 @@ describe('WebRTCSwarm', () => {
   let swarm;
   let utils;
   let eventBus;
-  let mockLocalStorage;
+  let localStorage;
   let emittedEvents;
 
   beforeEach(() => {
@@ -42,12 +43,8 @@ describe('WebRTCSwarm', () => {
     };
 
     // Mock localStorage
-    mockLocalStorage = {};
-    vi.stubGlobal('localStorage', {
-      getItem: vi.fn((key) => mockLocalStorage[key] || null),
-      setItem: vi.fn((key, value) => { mockLocalStorage[key] = value; }),
-      removeItem: vi.fn((key) => { delete mockLocalStorage[key]; })
-    });
+    localStorage = memoryStorage();
+    vi.stubGlobal('localStorage', localStorage);
 
     // Create swarm instance
     swarm = WebRTCSwarmModule.factory({ Utils: utils, EventBus: eventBus });
@@ -216,11 +213,11 @@ describe('WebRTCSwarm', () => {
 
   describe('Feature Flag', () => {
     it('honors an explicitly disabled transport configuration', async () => {
-      mockLocalStorage['REPLOID_SWARM_ENABLED'] = 'false';
+      localStorage.setItem('REPLOID_SWARM_ENABLED', 'false');
       swarm.disconnect();
       swarm = WebRTCSwarmModule.factory({ Utils: utils, EventBus: eventBus,
         config: resolveConfig({ overrides: { mesh: { enabled: false } } }) });
-      mockLocalStorage['REPLOID_SWARM_ENABLED'] = 'true';
+      localStorage.setItem('REPLOID_SWARM_ENABLED', 'true');
 
       const result = await swarm.init();
 

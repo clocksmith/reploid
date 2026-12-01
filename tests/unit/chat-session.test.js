@@ -3,15 +3,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute, createChatScheduler } from '../../shared/vendor/reploid/chat/index.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 const networkPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
-const storage = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
-};
 
 describe('Chat host with injected execution, not actual inference', () => {
   it('restores consumed output tokens from saved attempts without executing or billing again', async () => {
-    const saved = storage(), service = createChatTestService();
+    const saved = memoryStorage(), service = createChatTestService();
     const scheduler = { getState: () => ({}), schedule: vi.fn(async request => ({ content: 'Measured answer',
       model: request.model.id, modelIdentity: request.model.identity, adapterIdentities: [],
       completion: { schema: 'doppler.generation-completion/v1', stopReason: 'eos-token', promptTokenCount: 12, generatedTokenCount: 4 } })) };
@@ -29,7 +26,7 @@ describe('Chat host with injected execution, not actual inference', () => {
     const model = { ...CANONICAL_CHAT_MODELS[0], selectionId: 'private:fixture:model',
       fleet: { poolIdentity: 'fixture', requester: { participantId: 'peer:'.padEnd(29, 'a') } }, availability: 'ready' };
     const recipients = ['peer:'.padEnd(29, 'a'), 'peer:'.padEnd(29, 'b')];
-    const saved = storage(), fleet = { state: () => ({ connected: true }), models: () => [model], close() {},
+    const saved = memoryStorage(), fleet = { state: () => ({ connected: true }), models: () => [model], close() {},
       describeRoute: async () => ({ shape: 'remote', backend: 'doppler-plaintext/v1', participants: recipients, selection: 'all', maxCharge: { kind: 'capped', maximum: 48, unit: 'noncash-service-credit' } }),
       execute: vi.fn(async (request, controls) => {
         const privacyBinding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients,
@@ -74,7 +71,7 @@ describe('Chat host with injected execution, not actual inference', () => {
   });
 
   it('persists multiple turns and restores history without dispatching', async () => {
-    const store = storage(), service = createChatTestService();
+    const store = memoryStorage(), service = createChatTestService();
     const session = createChatSession({ storage: store, service });
     const id = session.createThread({ sharingScope: 'local' });
     expect((await session.send(id, 'First')).status).toBe('completed');
@@ -91,7 +88,7 @@ describe('Chat host with injected execution, not actual inference', () => {
   it('archives and renames during execution without aborting or losing drafts', async () => {
     let release, signal;
     const gate = new Promise(resolve => { release = resolve; });
-    const store = storage();
+    const store = memoryStorage();
     const session = createChatSession({ storage: store, service: createChatTestService(), scheduler: {
       getState: () => ({}), close: async () => {},
       async schedule(request, controls) { signal = controls.signal; await gate; return { content: 'Complete', model: request.model.id, modelIdentity: request.model.identity, adapterIdentities: [] }; }
@@ -165,7 +162,7 @@ describe('Chat host with injected execution, not actual inference', () => {
         return { model: controls.modelId, modelIdentity: controls.modelIdentity, adapterIdentities: [], provider: 'doppler', peerId: peer, content: 'Peer answer' };
       }
     };
-    const store = storage(), service = createChatTestService(), session = createChatSession({ storage: store, service, swarm });
+    const store = memoryStorage(), service = createChatTestService(), session = createChatSession({ storage: store, service, swarm });
     session.setRemoteAnswersEnabled(false);
     session.setCachedModels(CANONICAL_CHAT_MODELS);
     const id = session.createThread({ executionLocation: 'network', privacy: networkPolicy }), model = session.getState().activeThread.model;
@@ -265,7 +262,7 @@ describe('Chat host ownership boundaries', () => {
   });
 
   it('restores placement from accepted attempts and does not retain a rejected provider claim', async () => {
-    const store = storage(), service = createChatTestService();
+    const store = memoryStorage(), service = createChatTestService();
     const session = createChatSession({ storage: store, service });
     const id = session.createThread({ sharingScope: 'local' });
     const result = await session.send(id, 'Retain this result');
@@ -491,7 +488,7 @@ it('uses another tab’s cached model locally without marking it GPU-ready or as
 });
 
 it('persists measured local timing with the completed attempt through reload', async () => {
-  const store = storage();
+  const store = memoryStorage();
   const timing = { totalMs: 500, generatedTokenCount: 10, prefillMs: 100, decodeMs: 400, firstTokenMs: 120 };
   const session = createChatSession({ storage: store, service: createChatTestService(), scheduler: {
     getState: () => ({}),
@@ -522,7 +519,7 @@ it('does not fall back to a cached model when Network has no capacity', async ()
 });
 
 it('resolves an implicit empty thread after discovery and reload, preserving explicit choices', async () => {
-  const store = storage(), service = createChatTestService(); let peers = [];
+  const store = memoryStorage(), service = createChatTestService(); let peers = [];
   const swarm = { getState: () => ({ consumer: { peers } }) };
   const session = createChatSession({ storage: store, service, swarm });
   const implicit = session.createThread(), initial = session.getState().activeThread.model;
@@ -594,7 +591,7 @@ it('prefers ready shared models over locally ready or cached defaults, respectin
 it('bounds stalled discovery and starts a new healthy observation window after recovery and manual retry', async () => {
   vi.useFakeTimers();
   const network = { connecting: true, introductionState: 'connecting', consumer: { connectionState: 'connected', peers: [] } };
-  const session = createChatSession({ storage: storage(), service: createChatTestService(),
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(),
     swarm: { getState: () => network, connect: async () => {} } });
   try {
     const phase = () => session.getState().discoveryPhase;
@@ -629,7 +626,7 @@ it('settles discovery on the first served-model advertisement instead of waiting
     availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 };
   const link = (id, phase, channelState) => ({ id, phase, channelState, iceState: channelState === 'open' ? 'connected' : 'checking' });
   const network = { introductionState: 'connected', connections: [], consumer: { connectionState: 'connected', peers: [] } };
-  const session = createChatSession({ storage: storage(), service: createChatTestService(), models: [model],
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model],
     swarm: { getState: () => network, connect: async () => {} } });
   try {
     const phase = () => session.getState().discoveryPhase;
@@ -665,7 +662,7 @@ it('settles discovery only on a model the automatic first-visit path accepts, no
   const served = { peerId: 'served', model: model.id, modelIdentity: model.identity, readiness: 'ready', hasInference: true,
     availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 };
   const network = { introductionState: 'connected', connections: [], consumer: { connectionState: 'connected', peers: [] } };
-  const session = createChatSession({ storage: storage(), service: createChatTestService(), models: [model],
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model],
     privateComputers: { models: () => [pool], state: () => ({}), close() {} }, fleetAccount: { close() {} },
     swarm: { getState: () => network, connect: async () => {} } });
   try {

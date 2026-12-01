@@ -6,15 +6,7 @@ import {
 } from '../../shared/pool/device-identity.js';
 import { createPoolIdentity } from '../../shared/pool/identity.js';
 import { writeParticipationPreferences } from '../../shared/pool/participation-profile.js';
-
-const createStorage = () => {
-  const values = new Map();
-  return {
-    getItem: vi.fn((key) => values.get(key) || null),
-    setItem: vi.fn((key, value) => values.set(key, String(value))),
-    removeItem: vi.fn((key) => values.delete(key))
-  };
-};
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 afterEach(() => {
   resetDeviceIdentityForTests();
@@ -23,7 +15,7 @@ afterEach(() => {
 
 describe('Poolday device identity', () => {
   it('keeps one device root while delegating distinct requester and provider roles', async () => {
-    vi.stubGlobal('localStorage', createStorage());
+    vi.stubGlobal('localStorage', memoryStorage());
     vi.stubGlobal('indexedDB', undefined);
     writeParticipationPreferences({ mode: 'both' });
     const requester = createPoolIdentity('requester', { localOnly: true, namespace: 'tab_a' });
@@ -60,7 +52,7 @@ describe('Poolday device identity', () => {
   });
 
   it('refuses a provider delegation when the signed mode is request-only', async () => {
-    vi.stubGlobal('localStorage', createStorage());
+    vi.stubGlobal('localStorage', memoryStorage());
     vi.stubGlobal('indexedDB', undefined);
     writeParticipationPreferences({ mode: 'request' });
     const provider = createPoolIdentity('provider', { localOnly: true, namespace: 'tab_b' });
@@ -69,7 +61,7 @@ describe('Poolday device identity', () => {
   });
 
   it('refuses locally requested capabilities outside the signed profile', async () => {
-    vi.stubGlobal('localStorage', createStorage());
+    vi.stubGlobal('localStorage', memoryStorage());
     vi.stubGlobal('indexedDB', undefined);
     writeParticipationPreferences({ mode: 'request' });
     const requester = createPoolIdentity('requester', { localOnly: true, namespace: 'tab_c' });

@@ -10,6 +10,7 @@ import {
 } from '../../apps/poolday/pool/peer-rendezvous.js';
 import { createSigningKeyPair, exportPublicKey } from '../../shared/pool/inference-receipt.js';
 import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../apps/poolday/pool/peer-protocol.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 describe('pool peer rendezvous', () => {
   it('reports bounded local BroadcastChannel delivery counters', async () => {
@@ -628,10 +629,7 @@ describe('pool peer rendezvous', () => {
 
   it('restores pending direct-delivery acknowledgement state after reload', async () => {
     const entries = new Map();
-    const storage = {
-      getItem: (key) => entries.get(key) || null,
-      setItem: (key, value) => entries.set(key, value)
-    };
+    const storage = memoryStorage(entries);
     const sdk = {
       publishPeerRoomMessage: () => Promise.resolve({}),
       listPeerRoomMessages: () => Promise.resolve({ messages: [] })
@@ -663,11 +661,7 @@ describe('pool peer rendezvous', () => {
 
   it('clears malformed pending acknowledgement recovery state', () => {
     const entries = new Map();
-    const storage = {
-      getItem: (key) => entries.get(key) || null,
-      setItem: (key, value) => entries.set(key, value),
-      removeItem: (key) => entries.delete(key)
-    };
+    const storage = memoryStorage(entries);
     const roomId = 'malformed-ack-recovery-room';
     const localPeerId = 'requester_1';
     const storageKey = `reploid.peer-room.pending-acks/v1:${roomId}:${localPeerId}`;
@@ -692,10 +686,7 @@ describe('pool peer rendezvous', () => {
     const entries = new Map();
     const statuses = [];
     let timestamp = 0;
-    const storage = {
-      getItem: (key) => entries.get(key) || null,
-      setItem: (key, value) => entries.set(key, value)
-    };
+    const storage = memoryStorage(entries);
     const bus = createSdkPeerRoomRelayBus({
       sdk: {
         publishPeerRoomMessage: () => Promise.resolve({}),

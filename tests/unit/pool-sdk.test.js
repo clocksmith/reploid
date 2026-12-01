@@ -5,6 +5,7 @@ import {
   getDefaultPoolClientId
 } from '../../shared/pool/sdk.js';
 import { verifyPublicRelayProof } from '../../shared/pool/public-relay-proof.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 describe('Pool SDK client identity', () => {
   afterEach(() => {
@@ -34,15 +35,7 @@ describe('Pool SDK client identity', () => {
   });
 
   it('keeps the generated browser-tab client id stable in session storage', () => {
-    const values = new Map();
-    vi.stubGlobal('sessionStorage', {
-      getItem(key) {
-        return values.get(key) || null;
-      },
-      setItem(key, value) {
-        values.set(key, value);
-      }
-    });
+    vi.stubGlobal('sessionStorage', memoryStorage());
 
     const first = getDefaultPoolClientId();
     const second = getDefaultPoolClientId();
