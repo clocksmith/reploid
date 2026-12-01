@@ -46,6 +46,7 @@ const ZeroUI = {
       error: 0
     };
     let _models = [];
+    let lastMeshModel = null;
     const _approvals = new Map();
     const getModeLabel = () => {
       if (mode === 'reploid') return 'Reploid';
@@ -260,7 +261,8 @@ const ZeroUI = {
           : String(_tokens.used || 0);
       }
       if (modelEl) {
-        const names = _models.map((item) => formatInferenceModelLabel(item)).filter(Boolean);
+        const names = _models.map(item => formatInferenceModelLabel(item?.provider === 'reploid' && item.autoModel && lastMeshModel
+          ? { ...item, activeModel: lastMeshModel } : item)).filter(Boolean);
         modelEl.textContent = names.join(', ') || '-';
       }
       const audienceEl = _root.querySelector('.zero-audience');
@@ -491,6 +493,7 @@ const ZeroUI = {
         pushHistory(mapHistoryEntry(entry));
         if (!readsToolActivity && entry.type === 'tool_batch') applyToolBatchStats(entry);
         if (entry.type === 'llm_response') {
+          if (entry.provider === 'reploid' && entry.model) lastMeshModel = entry.model;
           traceView.resetStreamTrace();
         }
         renderSummary();
@@ -633,6 +636,7 @@ const ZeroUI = {
     };
 
     const setModels = (models = []) => {
+      lastMeshModel = null;
       _models = Array.isArray(models) ? models : [];
       renderSummary();
     };

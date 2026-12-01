@@ -389,6 +389,33 @@ describe('Zero and X unified design system, network default, and overrides', () 
     expect(storage.getItem('REPLOID_KEY_OPENAI')).toBeNull();
   });
 
+  it('keeps an unavailable saved route offline until its owner chooses another connection', async () => {
+    const storage = getCurrentReploidStorage();
+    const saved = JSON.stringify([{ provider: 'retired-adapter', id: 'saved-choice' }]);
+    storage.setItem('SELECTED_MODELS', saved);
+    storage.setItem('REPLOID_GOAL', 'Use my saved connection');
+    const host = document.createElement('div');
+    document.body.append(host);
+    initZeroBootHome(host);
+    await flushFrame();
+    expect(host.querySelector('#awaken-btn').disabled).toBe(true);
+    expect(host.querySelector('.zero-audience').textContent).toContain('unavailable');
+    expect(storage.getItem('SELECTED_MODELS')).toBe(saved);
+    host.querySelector('[data-action="choose-reploid"]').click();
+    await flushFrame();
+    expect(host.querySelector('#awaken-btn').disabled).toBe(false);
+  });
+
+  it('honors a chosen network model and preserves the complete system instruction', async () => {
+    const generate = vi.fn();
+    const provider = createReploidMeshProvider({ createMesh: () => ({ generate }) });
+    const selected = buildDefaultReploidNetworkModelConfig({ id: REPLOID_NETWORK_MODELS[1].id });
+    expect(selected.models.map(model => model.id)).toEqual([REPLOID_NETWORK_MODELS[1].id]);
+    await expect(provider.chat([{ role: 'system', content: '測'.repeat(30000) }, { role: 'user', content: 'hello' }], selected))
+      .rejects.toThrow('No configured Reploid network model fits');
+    expect(generate).not.toHaveBeenCalled();
+  });
+
   it('honors a saved browser mesh opt-out in Zero mesh and higher X onboarding without overriding it', async () => {
     const storage = getCurrentReploidStorage();
     storage.setItem(LAB_UPGRADE_STORAGE_KEY, 'reflection');
@@ -472,9 +499,10 @@ describe('Zero and X unified design system, network default, and overrides', () 
   it('surfaces unified Poolday shell, model label, and who-can-read disclosure in ZeroUI', async () => {
     const root = document.createElement('main');
     document.body.append(root);
+    const eventListeners = new Map();
     const ui = ZeroUI.factory({
       Utils: createUtils(),
-      EventBus: { on: vi.fn(() => () => {}), emit: vi.fn() },
+      EventBus: { on: (name, callback) => { eventListeners.set(name, callback); return () => eventListeners.delete(name); }, emit: vi.fn() },
       AgentLoop: {
         getRecentActivities: vi.fn(() => []),
         hasPendingProviderResume: vi.fn(() => false),
@@ -494,6 +522,9 @@ describe('Zero and X unified design system, network default, and overrides', () 
     expect(root.querySelector('.zero-audience').textContent).toBe(
       describeInferenceAudience('reploid')
     );
+
+    eventListeners.get('agent:history')({ type: 'llm_response', provider: 'reploid', model: 'actual-fixture', content: 'reply' });
+    expect(root.querySelector('#agent-model').textContent).toBe('Reploid network (actual-fixture)');
 
     ui.setModels([{ id: 'fixture-model', provider: 'openai', hostType: 'browser-cloud' }]);
     expect(root.querySelector('#agent-model').textContent).toBe('openai override (fixture-model)');

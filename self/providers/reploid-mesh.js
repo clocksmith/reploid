@@ -33,13 +33,14 @@ export function buildDefaultReploidNetworkModelConfig(overrides = {}) {
     : null;
   const active = matched || primary;
   const orderedModels = matched
-    ? [matched, ...REPLOID_NETWORK_MODELS.filter((model) => model.id !== matched.id)]
+    ? [matched]
     : REPLOID_NETWORK_MODELS;
 
   return {
     ...overrides,
     id: active.id,
     name: overrides.name || active.id,
+    autoModel: !requestedId,
     provider: 'reploid',
     hostType: 'reploid-mesh',
     modelIdentity: active.identity,
@@ -53,6 +54,7 @@ export function describeInferenceAudience(connectionType, modelConfig = null) {
   if (connectionType === 'reploid' || provider === 'reploid' || hostType === 'reploid-mesh') {
     return 'The answering computer can read this.';
   }
+  if (connectionType === 'unavailable') return 'Choose a connection before sending.';
   if (connectionType === 'direct' || hostType === 'browser-cloud') {
     return 'The selected API provider can read this.';
   }
@@ -71,7 +73,7 @@ export function formatInferenceModelLabel(modelConfig) {
     return 'Connected agent';
   }
   if (modelConfig.provider === 'reploid' || modelConfig.hostType === 'reploid-mesh') {
-    const modelId = modelConfig.activeModel || modelConfig.id;
+    const modelId = modelConfig.activeModel || (modelConfig.autoModel ? null : modelConfig.id);
     return modelId ? `Reploid network (${modelId})` : 'Reploid network (Auto)';
   }
   if (modelConfig.hostType === 'browser-cloud') {
@@ -121,20 +123,7 @@ function normalizeMeshMessages(messages, maxBytes = DEFAULT_MAX_BYTES) {
     candidate = [...systemMessage, ...turns.slice(start)];
   }
   if (measure(candidate) > limit) {
-    // Preserve the latest turn and trim system prompt only if the combined single turn still exceeds model limit.
-    const latest = turns.at(-1);
-    const latestBytes = byteLength(JSON.stringify(latest)) + 4;
-    if (latestBytes > limit) {
-      const error = new Error('Message exceeds this Reploid network model budget.');
-      error.code = 'context_limit';
-      throw error;
-    }
-    const budgetForSystem = Math.max(0, limit - latestBytes - 48);
-    if (systemMessage.length && budgetForSystem > 128) {
-      const trimmedSystem = systemMessage[0].content.slice(0, budgetForSystem);
-      return [{ role: 'system', content: trimmedSystem }, latest];
-    }
-    return [latest];
+    throw Object.assign(new Error('System instructions and the latest message exceed this network model budget.'), { code: 'context_limit' });
   }
   return candidate;
 }

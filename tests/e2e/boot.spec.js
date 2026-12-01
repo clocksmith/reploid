@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 import { createHash } from 'node:crypto';
 import { DEFAULT_DOPPLER_MODEL_ID } from '../../shared/config/doppler-local-models.js';
-import { bootLegacyZeroInstance, bootRouteWithServiceWorker, readInstanceVfs, sanitizeInstanceId } from './reploid-lab-helpers.js';
+import { bootLegacyZeroInstance, bootRouteWithServiceWorker, readInstanceVfs, sanitizeInstanceId, selectLabUpgradeBeforeBoot } from './reploid-lab-helpers.js';
 
 const APP_PATH = '/index.html';
 const HOME_PATH = '/index.html?profile=reploid-home';
@@ -912,6 +912,61 @@ export default async function(args) {
     await expect(page.locator('#goal-input')).toHaveValue('Carry goal into reflection upgrade');
     expect(pageErrors).toEqual([]);
   });
+
+  for (const level of ['zero', 'spark', 'reflection', 'cognition', 'substrate', 'full']) {
+    test(`answers on ${level} through an explicit fixture API after displaying the default recipient`, async ({ page }, testInfo) => {
+      const route = level === 'zero' ? '/zero' : '/x';
+      const capsule = level === 'zero' || level === 'spark';
+      const instance = sanitizeInstanceId(`ui-api-${level}-${testInfo.workerIndex}-${Date.now()}`);
+      const answer = `Verified ${level} answer`;
+      // A loopback-only transport, including after the service worker takes control.
+      await page.addInitScript(({ answer, capsule }) => {
+        const fetchNormally = window.fetch.bind(window);
+        window.fixtureCalls = [];
+        window.fetch = async (url, init) => {
+          if (String(url) !== location.origin + '/ui-fixture/chat/completions') return fetchNormally(url, init);
+          const body = JSON.parse(init.body);
+          window.fixtureCalls.push({ model: body.model, messages: body.messages });
+          const content = capsule ? JSON.stringify({ content: answer, toolCalls: [] }) : `DONE: ${answer}`;
+          if (!body.stream) return Response.json({ choices: [{ message: { role: 'assistant', content } }] });
+          return new Response('data: ' + JSON.stringify({ choices: [{ delta: { content }, finish_reason: null }] })
+            + '\n\ndata: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
+        };
+      }, { answer, capsule });
+      if (!capsule) await selectLabUpgradeBeforeBoot(page, instance, level);
+      await bootRouteWithServiceWorker(page, route, instance);
+      await expect(page.locator('.zero-audience').first()).toHaveText('The answering computer can read this.');
+      if (level !== 'zero') await expect(page.locator('#zero-upgrade-level')).toHaveValue(level);
+      for (const [width, height] of [[1440, 900], [390, 844], [320, 640]]) {
+        await page.setViewportSize({ width, height });
+        for (const theme of ['light', 'dark']) {
+          const layout = await page.evaluate(theme => {
+            const root = document.documentElement;
+            root.dataset.reploidTheme = theme;
+            return { width: root.scrollWidth, viewport: innerWidth, scheme: getComputedStyle(root).colorScheme };
+          }, theme);
+          expect(layout.width, `${level}, ${width}px, ${theme}`).toBeLessThanOrEqual(layout.viewport);
+          expect(layout.scheme).toContain(theme);
+        }
+      }
+      if (capsule) await page.locator('.zero-inspect-panel > summary').click();
+      await page.locator('[data-zero-advanced] > summary').click();
+      const prefix = capsule ? 'zero-override' : 'direct';
+      await page.locator(`#${prefix}-model`).fill('fixture-model');
+      await page.locator(`#${prefix}-key`).fill('fixture-key');
+      await page.locator(capsule ? '#zero-override-url' : '#direct-base-url').fill(new URL('/ui-fixture', page.url()).href);
+      await page.locator(capsule ? '[data-zero-override-apply]' : '[data-action="apply-direct-override"]').click();
+      await expect(page.locator('.zero-audience').first()).toHaveText('The selected API provider can read this.');
+      const prompt = page.locator(capsule ? '#zero-prompt' : '#goal-input');
+      const goal = `Return the fixture marker for ${level}`;
+      await prompt.fill(goal);
+      await prompt.press('Enter');
+      await expect.poll(() => page.evaluate(() => window.fixtureCalls.length), { timeout: 25000 }).toBeGreaterThan(0);
+      expect(await page.evaluate(() => window.fixtureCalls[0].model)).toBe('fixture-model');
+      expect(await page.evaluate(() => JSON.stringify(window.fixtureCalls[0].messages))).toContain(goal);
+      await expect(page.locator(capsule ? '.zero-messages' : '#zero-conversation')).toContainText(answer);
+    });
+  }
 
   test('/zero and /x keep Poolday design-system primitives, focus rings, and zero horizontal overflow on desktop and phone', async ({ page }, testInfo) => {
     const viewports = [

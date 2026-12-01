@@ -142,160 +142,45 @@ const isMeshOptedOut = () => {
 
 const resolveInitialConnection = () => {
   const saved = readSavedPrimaryModel();
-  if (!saved) {
-    return {
-      connectionType: 'reploid',
-      savedLegacyType: null,
-      reploidModel: 'auto',
-      directConfig: {
-        provider: 'openai',
-        model: DIRECT_DEFAULT_MODELS.openai,
-        apiKey: '',
-        baseUrl: '',
-        hasSavedKey: hasStoredDirectApiKey('openai')
-      },
-      proxyConfig: withProxyState(),
-      dopplerConfig: {
-        model: DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  if (saved.provider === 'reploid' || saved.hostType === 'reploid-mesh') {
-    const matched = REPLOID_NETWORK_MODELS.find((item) => item.id === saved.id);
-    const reploidModel = !saved.autoModel && matched ? matched.id : 'auto';
-    return {
-      connectionType: 'reploid',
-      savedLegacyType: null,
-      reploidModel,
-      directConfig: {
-        provider: 'openai',
-        model: DIRECT_DEFAULT_MODELS.openai,
-        apiKey: '',
-        baseUrl: '',
-        hasSavedKey: hasStoredDirectApiKey('openai')
-      },
-      proxyConfig: withProxyState(),
-      dopplerConfig: {
-        model: DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  if (saved.hostType === 'browser-cloud') {
-    const provider = String(saved.provider || 'openai').toLowerCase();
-    return {
-      connectionType: 'direct',
-      savedLegacyType: null,
-      reploidModel: 'auto',
-      directConfig: {
-        provider,
-        model: saved.id || DIRECT_DEFAULT_MODELS[provider] || '',
-        apiKey: '',
-        baseUrl: saved.baseUrl || '',
-        hasSavedKey: hasStoredDirectApiKey(provider) || !!saved.apiKey
-      },
-      proxyConfig: withProxyState(),
-      dopplerConfig: {
-        model: DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  if (saved.provider === 'external' && externalAvailable()) {
-    return {
-      connectionType: 'external',
-      savedLegacyType: 'external',
-      reploidModel: 'auto',
-      directConfig: {
-        provider: 'openai',
-        model: DIRECT_DEFAULT_MODELS.openai,
-        apiKey: '',
-        baseUrl: '',
-        hasSavedKey: hasStoredDirectApiKey('openai')
-      },
-      proxyConfig: withProxyState(),
-      dopplerConfig: {
-        model: DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  if (saved.provider === 'doppler' || saved.queryMethod === 'browser') {
-    return {
-      connectionType: 'browser',
-      savedLegacyType: 'browser',
-      reploidModel: 'auto',
-      directConfig: {
-        provider: 'openai',
-        model: DIRECT_DEFAULT_MODELS.openai,
-        apiKey: '',
-        baseUrl: '',
-        hasSavedKey: hasStoredDirectApiKey('openai')
-      },
-      proxyConfig: withProxyState(),
-      dopplerConfig: {
-        model: saved.id || DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  if (saved.hostType === 'proxy-cloud' || saved.proxyUrl || saved.endpoint) {
-    return {
-      connectionType: 'proxy',
-      savedLegacyType: 'proxy',
-      reploidModel: 'auto',
-      directConfig: {
-        provider: 'openai',
-        model: DIRECT_DEFAULT_MODELS.openai,
-        apiKey: '',
-        baseUrl: '',
-        hasSavedKey: hasStoredDirectApiKey('openai')
-      },
-      proxyConfig: withProxyState({
-        url: saved.proxyUrl || saved.endpoint,
-        endpoint: saved.endpoint || saved.proxyUrl,
-        serverType: saved.serverType,
-        provider: saved.provider,
-        model: saved.id || saved.name,
-        agentThrottle: saved.agentThrottle
-      }),
-      dopplerConfig: {
-        model: DEFAULT_DOPPLER_MODEL_ID,
-        verifyState: VERIFY_STATE.UNVERIFIED
-      }
-    };
-  }
-
-  return {
-    connectionType: 'reploid',
-    savedLegacyType: null,
-    reploidModel: 'auto',
+  const defaults = {
+    connectionType: 'reploid', reploidModel: 'auto',
     directConfig: {
-      provider: 'openai',
-      model: DIRECT_DEFAULT_MODELS.openai,
-      apiKey: '',
-      baseUrl: '',
+      provider: 'openai', model: DIRECT_DEFAULT_MODELS.openai, apiKey: '', baseUrl: '',
       hasSavedKey: hasStoredDirectApiKey('openai')
     },
     proxyConfig: withProxyState(),
-    dopplerConfig: {
-      model: DEFAULT_DOPPLER_MODEL_ID,
-      verifyState: VERIFY_STATE.UNVERIFIED
-    }
+    dopplerConfig: { model: DEFAULT_DOPPLER_MODEL_ID, verifyState: VERIFY_STATE.UNVERIFIED }
   };
+  if (!saved) return defaults;
+  if (saved.provider === 'reploid' || saved.hostType === 'reploid-mesh') {
+    if (saved.autoModel) return defaults;
+    if (REPLOID_NETWORK_MODELS.some(item => item.id === saved.id)) return { ...defaults, reploidModel: saved.id };
+    return { ...defaults, connectionType: 'unavailable' };
+  }
+  if (saved.hostType === 'browser-cloud') {
+    const provider = String(saved.provider || 'openai').toLowerCase();
+    return { ...defaults, connectionType: 'direct', directConfig: {
+      provider, model: saved.id || DIRECT_DEFAULT_MODELS[provider] || '', apiKey: '', baseUrl: saved.baseUrl || '',
+      hasSavedKey: hasStoredDirectApiKey(provider) || Boolean(saved.apiKey)
+    } };
+  }
+  if (saved.provider === 'external') return { ...defaults, connectionType: externalAvailable() ? 'external' : 'unavailable' };
+  if (saved.provider === 'doppler' || saved.queryMethod === 'browser') {
+    return { ...defaults, connectionType: 'browser', dopplerConfig: { ...defaults.dopplerConfig, model: saved.id || DEFAULT_DOPPLER_MODEL_ID } };
+  }
+  if ((saved.proxyUrl || saved.endpoint) && saved.serverType === 'reploid') {
+    return { ...defaults, connectionType: 'proxy', proxyConfig: withProxyState({
+      url: saved.proxyUrl || saved.endpoint, serverType: saved.serverType, provider: saved.provider, model: saved.id || saved.name
+    }) };
+  }
+  return { ...defaults, connectionType: 'unavailable' };
 };
 
 const createInitialState = () => {
   const initial = resolveInitialConnection();
   return {
     connectionType: initial.connectionType,
-    savedLegacyType: initial.savedLegacyType,
+    connectionChanged: false,
     reploidModel: initial.reploidModel,
     directConfig: initial.directConfig,
     meshOptedOut: isMeshOptedOut(),
@@ -379,7 +264,8 @@ const getActiveConnectionBadge = () => {
   }
   if (state.connectionType === 'external') return 'Connected agent';
   if (state.connectionType === 'browser') return `Saved local Doppler · ${state.dopplerConfig.model}`;
-  return `Saved server proxy · ${state.proxyConfig.model}`;
+  if (state.connectionType === 'proxy') return `Saved server proxy · ${state.proxyConfig.model}`;
+  return 'Saved connection unavailable';
 };
 
 const getActiveAudienceText = () => describeInferenceAudience(state.connectionType, {
@@ -453,6 +339,7 @@ const renderReploidNetworkPanel = () => {
 };
 
 const renderSavedLegacyPanel = () => {
+  if (state.connectionType === 'unavailable') return '<p class="zero-audience pool-caption pool-muted">The saved connection is unavailable. Choose a connection before sending.</p>';
   if (state.connectionType === 'proxy') {
     const proxy = state.proxyConfig;
     return `
@@ -465,7 +352,7 @@ const renderSavedLegacyPanel = () => {
         <div class="pool-stack pool-gap-xs">
           <label class="pool-caption pool-muted" for="proxy-url">Server URL</label>
           <div class="pool-row pool-gap-sm">
-            <input type="text" id="proxy-url" class="pool-input pool-grow" placeholder="/zero/gemini" value="${escapeText(proxy.url || '')}" />
+            <input type="text" id="proxy-url" class="pool-input pool-grow" placeholder="https://your-proxy.example" value="${escapeText(proxy.url || '')}" />
             <button class="pool-button" type="button" data-action="test-proxy">
               ${proxy.verifyState === VERIFY_STATE.TESTING ? 'Testing...' : 'Test'}
             </button>
@@ -803,7 +690,7 @@ const saveZeroConfig = () => {
   storage.setItem('REPLOID_GENESIS_LEVEL', getLabUpgradeLevel(getMode()));
   storage.setItem('REPLOID_CYCLE_INTERVAL_SECONDS', String(cycleIntervalSeconds));
   storage.setItem('REPLOID_GOAL', String(state.goal || '').trim());
-  if (models.length > 0) {
+  if (models.length && (state.connectionChanged || !readSavedPrimaryModel())) {
     storage.setItem('SELECTED_MODELS', JSON.stringify(models));
   }
 };
@@ -850,7 +737,7 @@ async function prepareVfsForAwaken(captureRollback) {
 }
 
 async function handleAwaken() {
-  if (state.isAwakening) return;
+  if (state.isAwakening || !canAwaken()) return;
   const goalPacket = formatGoalPacket(state.goal);
   if (!goalPacket) return;
   const storage = getReploidStorage();
@@ -900,11 +787,11 @@ async function handleAwaken() {
 }
 
 async function handleTestProxy() {
-  const { url, serverType } = state.proxyConfig;
+  const { url } = state.proxyConfig;
   if (!url) return;
   setProxyConfig({ verifyState: VERIFY_STATE.TESTING, verifyError: null });
   try {
-    const response = await fetch(getProxyHealthEndpoint(url, serverType), {
+    const response = await fetch(getProxyHealthEndpoint(url), {
       method: 'GET',
       credentials: 'omit',
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS)
@@ -935,7 +822,7 @@ function handleInput(event) {
       break;
     }
     case 'reploid-model-select':
-      setState({ reploidModel: value || 'auto' });
+      setState({ reploidModel: value || 'auto', connectionChanged: true });
       break;
     case 'direct-provider': {
       const provider = String(value || 'openai').toLowerCase();
@@ -1001,6 +888,7 @@ async function handleClick(event) {
   event.preventDefault();
   switch (action) {
     case 'choose-reploid':
+      setState({ connectionChanged: true }, { render: false });
       setState({
         connectionType: 'reploid',
         meshOptedOut: isMeshOptedOut(),
@@ -1029,6 +917,7 @@ async function handleClick(event) {
       }
       setState({
         connectionType: 'direct',
+        connectionChanged: true,
         error: null,
         directConfig: {
           ...state.directConfig,

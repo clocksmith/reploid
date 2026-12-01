@@ -288,7 +288,7 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
     }
 
     inspectMeta.textContent = `${info.label} · ${source.files.length} source files · ${config.maxIterations} turns per run`;
-    let noteText = 'Uses the configured managed inference endpoint.';
+    let noteText = 'Choose an available connection to send a goal.';
     if (info.mode === 'direct') {
       noteText = 'Direct browser API override is active in this tab only.';
     } else if (info.mode === 'external') {
