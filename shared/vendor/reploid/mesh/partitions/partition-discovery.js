@@ -4,7 +4,7 @@ import { assertPartition as assert, validateOrderedPartitionCapability, isOrdere
 /** Owns bounded capability observation, never placement, loading or permission. */
 export function createPartitionDiscovery({ identity, catalog, policy, peers, createNetwork,
   describe, onChange = () => {}, now = () => Date.now() }) {
-  const connections = new Map(), lifetime = new AbortController();
+  const connections = new Map(), dialing = new Map(), lifetime = new AbortController();
   let refreshing = null, closed = false, closing = null, networkSettled = false;
   const snapshot = () => [...connections.entries()].map(([transportId, peer]) => {
     const expiresAt = peer.observedAt + policy.inputLimits.descriptorTtlMs;
@@ -48,13 +48,9 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       if (closed) return Promise.resolve(snapshot());
       if (refreshing) return refreshing;
       refreshing = (async () => {
-        for (const peer of peers().slice(0, policy.maxPeers)) {
-          if (closed) break;
-          if (!connections.has(peer.id) && peer.localTransportId < peer.id) {
-            try { await network.connect(peer.id); } catch { /* The next bounded refresh may retry. */ }
-          }
-        }
-        await Promise.allSettled([...connections.values()].map(async peer => {
+        const candidates = peers().filter(peer => !connections.has(peer.id) && !dialing.has(peer.id) && peer.localTransportId < peer.id)
+          .slice(0, Math.max(0, policy.maxPeers - connections.size - dialing.size));
+        async function refreshPeer(peer) {
           const revision = peer.revision;
           try {
             const description = await peer.endpoint.request({ operation: 'describe' }, new Uint8Array(), { signal: lifetime.signal });
@@ -74,7 +70,15 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
             // newer authoritative entry check. The next observation may restore it.
             if (!closed && revision === peer.revision) { peer.description = structuredClone(description); peer.observedAt = now(); peer.reason = null; }
           } catch { if (revision === peer.revision) { peer.description = null; peer.reason = 'description-unavailable'; } }
-        }));
+        }
+        // A non-contributor can take longer to time out than a stage's
+        // descriptor lasts. Keep refreshing established channels meanwhile.
+        for (const peer of candidates) {
+          const attempt = Promise.resolve().then(() => network.connect(peer.id))
+            .catch(() => { /* The next refresh can retry an unavailable peer. */ }).finally(() => dialing.delete(peer.id));
+          dialing.set(peer.id, attempt);
+        }
+        await Promise.allSettled([...connections.values()].map(refreshPeer));
         notify(); return snapshot();
       })().finally(() => { refreshing = null; });
       return refreshing;
@@ -85,7 +89,7 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       closing = (async () => {
         const results = await Promise.allSettled([Promise.resolve().then(async () => {
           if (!networkSettled) { await network.close(); networkSettled = true; }
-        }), refreshing]);
+        }), refreshing, ...dialing.values()]);
         connections.clear();
         const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
         if (failures.length) throw new AggregateError(failures, 'Partition discovery settlement failed');

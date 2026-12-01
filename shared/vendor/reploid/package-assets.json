@@ -1365,8 +1365,8 @@
     },
     {
       "path": "mesh/partitions/partition-discovery.js",
-      "bytes": 5979,
-      "sha256": "a6272c1a70108f95f8186a7e0e20dcab9d384a231b71aa02eef77401b9e5dd61"
+      "bytes": 6431,
+      "sha256": "48d27e6180304d042fafa6bb739c9f4a27625bff35cfd9d29dcf93421113ab2d"
     },
     {
       "path": "mesh/partitions/partition-entry-publication.d.ts",
