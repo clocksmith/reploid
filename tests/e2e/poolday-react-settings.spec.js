@@ -135,8 +135,8 @@ test('Settings lists measured downloads from the installed storage API and remov
 });
 
 /** A real chat session whose state carries one thread with two recorded answers, mounted through mountPoolday. */
-async function mountRecordedConversation(page) {
-  await page.evaluate(async () => {
+async function mountRecordedConversation(page, failure = false) {
+  await page.evaluate(async failure => {
     const { createChatSession } = await import('/host/chat-session.js');
     const { mountPoolday } = await import('/ui/react/app.js');
     const session = createChatSession({ storage: null, models: [] });
@@ -144,9 +144,12 @@ async function mountRecordedConversation(page) {
     const attempt = (id, prompt, output, totalMs, createdAt) => ({ id, status: 'completed', createdAt, finishedAt: createdAt + totalMs,
       execution: { placement: 'local-webgpu', requesterId: 'requester', completion: { promptTokenCount: prompt, generatedTokenCount: output },
         timing: { generatedTokenCount: output, totalMs, firstTokenMs: 250, prefillMs: 200 } } });
+    const answer = failure ? { id: 'a1', status: 'failed', createdAt: 1000, finishedAt: 13360,
+      error: 'GPU storage buffer limit', execution: { placement: 'local-webgpu', requesterId: 'fixture-private-id' } }
+      : attempt('a1', 256, 768, 21700, 1000);
     const thread = { id: 'thread-1', title: 'Recorded', model, createdAt: 1, permissions: { executionLocation: 'local', sharingScope: 'local' },
       messages: [{ id: 'u1', role: 'user', content: 'Hi' }, { id: 'r1', role: 'assistant', content: 'Hello.', attemptId: 'a1' }],
-      attempts: [attempt('a1', 256, 768, 21700, 1000)], grants: [] };
+      attempts: [answer], grants: [] };
     const base = session.getState();
     const listeners = new Set();
     let state = { ...base, threads: [thread], selectedId: thread.id, activeThread: thread, models: [{ ...model, contextLength: 4096 }] };
@@ -162,7 +165,7 @@ async function mountRecordedConversation(page) {
     const root = document.createElement('div');
     document.body.replaceChildren(root);
     mountPoolday(root, { host: { chat, close: async () => {} } });
-  });
+  }, failure);
 }
 
 test('Chat opens Details for the selected answer and keeps its receipt when a later answer arrives', async ({ page, baseURL }) => {
@@ -189,6 +192,25 @@ test('Chat opens Details for the selected answer and keeps its receipt when a la
   await page.keyboard.press('Escape');
   await expect(pane).toBeHidden();
 });
+
+for (const width of [390, 1280]) {
+  test(`failed answer Details keeps only recorded facts before diagnostics at ${width}px`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, baseURL, null);
+    await mountRecordedConversation(page, true);
+    await page.locator('[data-execution-trigger]').first().click();
+    const pane = page.locator('[data-inspector-pane="conversation"]');
+    await expect(pane.locator('[data-inspector-route]')).toHaveText('FailedThis device');
+    await expect(pane.locator('[data-inspected-activity]')).toHaveText('Attempt total12.36 s');
+    await expect(pane.locator('[data-inspector-context-detail]')).toHaveCount(0);
+    await expect(pane.getByText('GPU storage buffer limit', { exact: true })).toBeHidden();
+    await expect(pane.getByText('fixture-private-id', { exact: true }).first()).toBeHidden();
+    await pane.locator('[data-attempt-details] > summary').click();
+    await expect(pane.locator('[data-attempt-error]')).toContainText('GPU storage buffer limit');
+    await expect(pane.getByRole('button', { name: 'Copy error' })).toBeVisible();
+    await expect(pane.getByText('fixture-private-id', { exact: true }).first()).toBeVisible();
+  });
+}
 
 test('file-sharing download choices require explicit confirmation from Settings', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });

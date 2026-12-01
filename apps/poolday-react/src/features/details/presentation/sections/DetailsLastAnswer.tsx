@@ -20,67 +20,48 @@ export function LastAnswer({ services, view, act }: { readonly services: Details
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const activity = view.activity;
+  if (!activity) return null;
   return (
     <Section title={t.lastAnswer} data={{ 'data-last-answer': true }}>
-      {view.route && (
-        <List gap="xs" data={{ 'data-inspector-route': true }}>
-          {view.route.requester && <ListItem icon="device" title={view.route.requester.label} status={view.route.requester.caption} />}
-          {view.route.executors.map((node, index) => (
-            <ListItem
-              key={`${node.id}:${index}`}
-              icon={node.caption ? 'device' : 'peers'}
-              title={node.label}
-              status={node.caption || view.route?.model || undefined}
-            />
-          ))}
-        </List>
+      <Row gap="sm" data={{ 'data-inspector-route': true }}>
+        <StatusLine muted={false} data={{ 'data-inspector-status': true }}>{view.statusLabel}</StatusLine>
+        {view.route && <Text variant="small" muted>{view.route}</Text>}
+      </Row>
+      {(activity.facts.length > 0 || activity.distribution || activity.attemptSupply || activity.adapter) && (
+        <Stack gap="sm" data={{ 'data-inspected-activity': true }}>
+          {activity.distribution && activity.distributionLabel && (
+            <ShareBar label={activity.distributionLabel} shares={activity.distribution.map((node) => node.share)} />
+          )}
+          {activity.nodes.length > 0 && (
+            <Facts items={activity.nodes.map((node) => [node.label, node.gpu ? `${node.value} · ${node.gpu}` : node.value] as const)} />
+          )}
+          {activity.footnote && (
+            <Text variant="caption" muted>
+              {activity.footnote}
+            </Text>
+          )}
+          {activity.attemptSupply && (
+            <Text variant="caption" muted data={{ 'data-attempt-supply': true }}>
+              {activity.attemptSupply}
+            </Text>
+          )}
+          {activity.adapter && (
+            <Text variant="caption" muted data={{ 'data-recorded-adapter': true }}>
+              {activity.adapter}
+            </Text>
+          )}
+          {activity.facts.length > 0 && <Facts items={activity.facts} />}
+        </Stack>
       )}
-      <StatusLine muted={false} data={{ 'data-inspector-status': true }}>
-        {view.statusLabel}
-      </StatusLine>
-      <Stack gap="sm" data={{ 'data-inspected-activity': true }}>
-        {activity && (
-          <>
-            <Text variant="small">{activity.summary}</Text>
-            {activity.distribution && activity.distributionLabel && (
-              <ShareBar label={activity.distributionLabel} shares={activity.distribution.map((node) => node.share)} />
-            )}
-            {activity.nodes.length > 0 && (
-              <Facts items={activity.nodes.map((node) => [node.label, node.gpu ? `${node.value} · ${node.gpu}` : node.value] as const)} />
-            )}
-            {activity.footnote && (
-              <Text variant="caption" muted>
-                {activity.footnote}
-              </Text>
-            )}
-            {activity.attemptSupply && (
-              <Text variant="caption" muted data={{ 'data-attempt-supply': true }}>
-                {activity.attemptSupply}
-              </Text>
-            )}
-            {activity.adapter && (
-              <Text variant="caption" muted data={{ 'data-recorded-adapter': true }}>
-                {activity.adapter}
-              </Text>
-            )}
-            {activity.facts.length > 0 && <Facts items={activity.facts} />}
-            {activity.error && (
-              <Row gap="xs">
-                <CodeBlock>{activity.error}</CodeBlock>
-                <IconButton label={t.copyError} icon="copy" onPress={() => act(() => services.copyError(activity.attemptId))} data={{ 'data-copy-error': activity.attemptId }} />
-              </Row>
-            )}
-          </>
-        )}
-      </Stack>
       {view.execution && (
         <List>
           <Disclosure quiet summary={t.executionDetails} data={{ 'data-attempt-details': true }}>
             <Stack gap="sm" data={{ 'data-ribbon-facts': true }}>
               {view.execution.error && (
-                <Text variant="small" data={{ 'data-attempt-error': true }}>
-                  {view.execution.error}
-                </Text>
+                <Stack gap="xs" data={{ 'data-attempt-error': true }}>
+                  <CodeBlock>{view.execution.error}</CodeBlock>
+                  <IconButton label={t.copyError} icon="copy" onPress={() => act(() => services.copyError(activity.attemptId))} data={{ 'data-copy-error': activity.attemptId }} />
+                </Stack>
               )}
               <Facts items={view.execution.facts} />
               {view.execution.executors.map((node) => (
@@ -122,13 +103,13 @@ export function LastAnswer({ services, view, act }: { readonly services: Details
                 {receiptStatus}
               </Text>
             )}
-            <Disclosure quiet summary={t.timeline}>
-              <List data={{ 'data-ribbon-timeline': true }}>
-                {view.timeline.map((event, index) => (
-                  <ListItem key={`${index}:${event}`} title={event} />
-                ))}
-              </List>
-            </Disclosure>
+            {view.timeline.length > 0 && (
+              <Disclosure quiet summary={t.timeline}>
+                <List data={{ 'data-ribbon-timeline': true }}>
+                  {view.timeline.map((event, index) => <ListItem key={`${index}:${event}`} title={event} />)}
+                </List>
+              </Disclosure>
+            )}
           </Disclosure>
         </List>
       )}

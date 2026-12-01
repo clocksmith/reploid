@@ -326,7 +326,7 @@ test('bounded inspector and reduced viewport preserve a long conversation and co
   for (let i = 0; i < 3; i++) {
     // Conversation details opens from its stable toolbar destination and restores focus on Escape.
     await page.locator('[data-inspector-section="conversation"]').click();
-    await expect(page.locator('[data-inspector-route]')).toContainText(participantLabel('fixture-A'));
+    await expect(page.locator('[data-inspector-route]')).toContainText('Split across 2 computers');
     await page.keyboard.press('Escape'); await expect(page.locator('[data-inspector-section="conversation"]')).toBeFocused();
   }
   expect(await page.locator('[data-composer-area]').boundingBox()).toEqual(before);

@@ -6,7 +6,7 @@
  */
 import { projectExecutionRibbon, RECORDED_GPU_TITLE } from '../../ui/pool-home/execution-ribbon.js';
 import { projectExecutionActivity, projectSupplyLabel } from '../../ui/pool-home/execution-activity.js';
-import { projectContextIndicator } from '../../ui/pool-home/context-indicator.js';
+import { projectThreadContext } from '../../ui/pool-home/context-indicator.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
 import { withComputerLabels } from '../../ui/pool-home/computer-labels.js';
 import { WEB_SETTINGS } from '../../config/web-settings.js';
@@ -31,14 +31,11 @@ export function inspectedState(state, inspected) {
   return attempt ? { ...state, activeThread: { ...state.activeThread, attempts: [attempt] } } : state;
 }
 
-/** The route as nodes: the requester (unless it executes), then each executor, with the model over the executors. */
+/** One plain-language placement summary. Computer identities stay in the recorded diagnostics. */
 function projectRoute(view) {
-  if (!view.executors.length) return null; // No invented route before admission.
-  return {
-    requester: view.requesterExecutes ? null : { label: 'You', caption: 'Request / output' },
-    model: view.model,
-    executors: view.executors.map(node => ({ id: node.id, label: node.label, caption: node.id === view.requester ? 'Request / output' : '' }))
-  };
+  if (!view.executors.length) return projectSupplyLabel(view.attempt).answer;
+  if (view.split) return `Split across ${new Set(view.executors.map(node => node.id)).size} computers`;
+  return view.executors[0].label;
 }
 
 /** The execution facts the vanilla "Execution details" disclosure lists (execution-ribbon.js detailMarkup). */
@@ -69,8 +66,6 @@ function projectExecutionFacts(view) {
 export function projectExecutionDetail(state) {
   const view = projectExecutionActivity(state), supply = projectSupplyLabel(view.attempt);
   if (!view.attempt) return null;
-  const summary = [view.statusLabel, ...(view.nodes.length ? [`${view.computerCount} computer${view.computerCount === 1 ? '' : 's'}`] : []),
-    ...(view.split ? ['Partitioned'] : []), ...(supply.answer ? [supply.answer] : [])].join(' · ');
   const measured = view.nodes.length > 0 && view.nodes.every(node => node.share !== null);
   const timings = view.execution?.timing;
   const facts = [
@@ -112,23 +107,19 @@ export function projectExecutionDetail(state) {
   const distribution = measured && view.split ? view.nodes.map(node => ({ label: node.label, share: node.share })) : null;
   return {
     attemptId: view.attempt.id,
-    summary,
     distribution,
     distributionLabel: distribution ? `Recorded step time share: ${distribution.map(node => `${node.label} ${Math.round(node.share * 100)}%`).join(', ')}` : null,
-    // A hosted or unreported executor has no computers to list; only its supply label is shown.
-    nodes: view.nodes.map(node => ({
+    // Per-computer rows add information only when there is a measured split.
+    nodes: view.split && measured ? view.nodes.map(node => ({
       id: node.id,
-      label: `${node.label}${view.split ? ` · ${node.layers}` : ''}`,
-      value: `${measured && view.split ? `${Math.round(node.share * 100)}% · ` : ''}${node.speed === null ? view.split ? 'Timing not recorded' : node.layers : `${node.speed.toFixed(1)} ${view.split ? 'steps/s' : 'tok/s'}`}`,
+      label: `${node.label} · ${node.layers}`,
+      value: `${Math.round(node.share * 100)}% · ${node.speed.toFixed(1)} steps/s`,
       gpu: node.recordedGpu || null
-    })),
-    footnote: !view.nodes.length ? null : measured && !view.split ? 'Generation average · includes prompt processing'
-      : measured ? 'Step-time share · includes overhead' : view.active ? 'Timing pending' : 'Timing not recorded',
-    footnoteTitle: measured && view.split ? 'Includes runtime and transport overhead, not GPU-only speed or completion progress.' : null,
+    })) : [],
+    footnote: distribution ? 'Step-time share includes runtime and transport overhead.' : null,
     attemptSupply: supply.attempt ? `This attempt: ${supply.attempt}` : null,
     adapter: view.adapter ? `Adapter · ${view.adapter}` : null,
-    facts,
-    error: view.attempt.error || null
+    facts
   };
 }
 
@@ -142,7 +133,7 @@ function projectTimeline(view) {
     events.push(`${TIMELINE_STEPS[step]} ${new Date(at).toISOString().slice(11, 23)} UTC${since}${clock === 'host' ? ' · host clock' : ''}`);
   }
   if (Number.isFinite(view.attempt?.finishedAt)) events.push(`${view.statusLabel} ${new Date(view.attempt.finishedAt).toLocaleTimeString()}`);
-  return events.length ? events : ['No recorded attempt events.'];
+  return events;
 }
 
 /**
@@ -154,7 +145,7 @@ export function projectConversationDetails(snapshot, { labels = snapshot, inspec
   const selected = inspectedState(state, inspected);
   const selecting = selected !== state;
   const view = projectExecutionRibbon(selected);
-  const contextTitle = projectContextIndicator(selected, labels).title;
+  const context = projectThreadContext(view.thread, selected.models);
   const grants = (state.activeThread?.grants || []).filter(grant => grant.revokedAt === null);
   const serviceCredit = view.execution?.serviceCredit || null;
   return {
@@ -169,9 +160,8 @@ export function projectConversationDetails(snapshot, { labels = snapshot, inspec
     creditRequest: serviceCredit?.id || null,
     creditPending: !!serviceCredit && typeof serviceCredit.settledAt !== 'number' && !view.active,
     receiptAvailable: !!serviceCredit?.id && !!state.privateComputers?.connected,
-    contextDetail: view.attempt
-      ? (selecting ? contextTitle.replace('Last answer', 'Selected answer').replace('Last execution', 'Selected execution') : contextTitle)
-      : 'Context usage appears after an answer.',
+    contextDetail: view.attempt && context.percent !== null
+      ? (selecting ? context.usage.replace('Last answer', 'Selected answer') : context.usage) : null,
     grants: grants.map((grant, index) => ({ id: grant.id, title: `Recipient ${index + 1}`, status: state.activeThread.model.name,
       record: JSON.stringify(grant, null, 2) })),
     canDownload: !!state.activeThread?.messages?.length,

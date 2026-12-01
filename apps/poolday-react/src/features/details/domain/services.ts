@@ -8,24 +8,17 @@ export type DetailsView = {
   readonly threadId: string | null;
   readonly hasAttempt: boolean;
   readonly statusLabel: string;
-  /** The recorded route: the requester (unless it executes), then each executor. Null before admission. */
-  readonly route: {
-    readonly requester: { readonly label: string; readonly caption: string } | null;
-    readonly model: string | null;
-    readonly executors: ReadonlyArray<{ readonly id: string; readonly label: string; readonly caption: string }>;
-  } | null;
+  /** The recorded execution placement, labeled for the main view. */
+  readonly route: string | null;
   readonly activity: {
     readonly attemptId: string;
-    readonly summary: string;
     readonly distribution: ReadonlyArray<{ readonly label: string; readonly share: number }> | null;
     readonly distributionLabel: string | null;
     readonly nodes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly value: string; readonly gpu: string | null }>;
     readonly footnote: string | null;
-    readonly footnoteTitle: string | null;
     readonly attemptSupply: string | null;
     readonly adapter: string | null;
     readonly facts: ReadonlyArray<readonly [string, string]>;
-    readonly error: string | null;
   } | null;
   readonly execution: {
     readonly error: string | null;
@@ -39,7 +32,7 @@ export type DetailsView = {
   readonly creditRequest: string | null;
   readonly creditPending: boolean;
   readonly receiptAvailable: boolean;
-  readonly contextDetail: string;
+  readonly contextDetail: string | null;
   readonly grants: ReadonlyArray<{ readonly id: string; readonly title: string; readonly status: string; readonly record: string }>;
   readonly canDownload: boolean;
   readonly busy: boolean;

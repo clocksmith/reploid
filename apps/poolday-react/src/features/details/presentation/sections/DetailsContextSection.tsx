@@ -26,11 +26,12 @@ export function ContextSection({
     else setOwnDraft(next);
   };
   const locked = view.busy || view.closed;
+  if (!view.contextDetail && !context) return null;
   return (
     <Section title={t.context} data={{ 'data-conversation-context': true }}>
-      <Text variant="caption" muted data={{ 'data-inspector-context-detail': true }}>
+      {view.contextDetail && <Text variant="caption" muted data={{ 'data-inspector-context-detail': true }}>
         {view.contextDetail}
-      </Text>
+      </Text>}
       {context && (
         <List gap="sm" data={{ 'data-context-controls': true }}>
           <Toggle

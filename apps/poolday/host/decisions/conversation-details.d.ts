@@ -9,23 +9,16 @@ export type DetailsView = {
   readonly threadId: string | null;
   readonly hasAttempt: boolean;
   readonly statusLabel: string;
-  readonly route: {
-    readonly requester: { readonly label: string; readonly caption: string } | null;
-    readonly model: string | null;
-    readonly executors: ReadonlyArray<{ readonly id: string; readonly label: string; readonly caption: string }>;
-  } | null;
+  readonly route: string | null;
   readonly activity: {
     readonly attemptId: string;
-    readonly summary: string;
     readonly distribution: ReadonlyArray<{ readonly label: string; readonly share: number }> | null;
     readonly distributionLabel: string | null;
     readonly nodes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly value: string; readonly gpu: string | null }>;
     readonly footnote: string | null;
-    readonly footnoteTitle: string | null;
     readonly attemptSupply: string | null;
     readonly adapter: string | null;
     readonly facts: Facts;
-    readonly error: string | null;
   } | null;
   readonly execution: {
     readonly error: string | null;
@@ -39,7 +32,7 @@ export type DetailsView = {
   readonly creditRequest: string | null;
   readonly creditPending: boolean;
   readonly receiptAvailable: boolean;
-  readonly contextDetail: string;
+  readonly contextDetail: string | null;
   readonly grants: ReadonlyArray<{ readonly id: string; readonly title: string; readonly status: string; readonly record: string }>;
   readonly canDownload: boolean;
   readonly busy: boolean;
@@ -56,7 +49,7 @@ export const CONTEXT_WORD_LIMITS: ReadonlyArray<number>;
 /** Recorded steps of a paired private answer, by step name. */
 export const TIMELINE_STEPS: Readonly<Record<string, string>>;
 export function inspectedState<S extends State>(state: S, inspected: Inspected | null): S;
-export function projectExecutionDetail(state: State): DetailsView['execution'];
+export function projectExecutionDetail(state: State): DetailsView['activity'];
 export function projectConversationDetails(snapshot: State, options?: { readonly labels?: object; readonly inspected?: Inspected | null }): DetailsView;
 /** A ledger receipt's outcome as one line, after `prefix`. */
 export function ledgerOutcomeText(receipt: unknown, prefix: string): string;
