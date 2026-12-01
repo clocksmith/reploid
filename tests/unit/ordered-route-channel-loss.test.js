@@ -4,19 +4,13 @@ import { createAutomaticPartitions } from '../../packages/reploid/src/mesh/parti
 import { createPartitionNetwork } from '../../packages/reploid/src/mesh/partitions/partition-network.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { fixture as stageFixture } from '../fixtures/ordered-partition-ports.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Run 7 (2026-10-14): a Mac-side stall closed the coordinator's ordered channels while stage 1 still
 // held a reservation. Both contributors stayed up on the same transports, so the route could only
 // recover if stage 1 retired its old route channel. It never did: its retirement acknowledgment
 // could not be delivered over the closed channel, and every new channel for the route was refused
 // ("Ordered route channel already exists"), so capacity never returned without a restart.
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel,index)=>Object.assign(channel,{readyState:'open',ordered:true,maxRetransmits:null,maxPacketLifeTime:null,bufferedAmount:0,
-    send(data){queueMicrotask(()=>{if(pair[1-index].readyState==='open')pair[1-index].dispatchEvent(new MessageEvent('message',{data:structuredClone(data)}));});},
-    close(){if(this.readyState==='closed')return;this.readyState='closed';this.dispatchEvent(new Event('close'));queueMicrotask(()=>pair[1-index].close());}}));
-  return pair;
-}
 it('re-forms the same route after its ordered channel is lost while both contributors stay up', async () => {
   const count = 3, f = stageFixture(count), identities = await Promise.all(Array.from({length:count}).map(()=>createSigningIdentity({algorithm:'ECDSA'})));
   const listeners = identities.map(()=>new Map()), ordered = [], meshes = [], models = [{id:f.route.modelId,identity:f.route.modelIdentity,name:'Synthetic'}];

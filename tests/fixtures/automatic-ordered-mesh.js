@@ -3,6 +3,7 @@ import { createAutomaticPartitions } from '../../packages/reploid/src/mesh/parti
 import { createPartitionNetwork } from '../../packages/reploid/src/mesh/partitions/partition-network.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { fixture as stageFixture } from './ordered-partition-ports.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Real protocol owners, synthetic channels/certificate observations and numerical
 // state. These responses are test data, never evidence of model task quality.
@@ -10,15 +11,6 @@ export const tasks = [
   { prompt: 'Write a Python function double(x) that returns twice x.', chunks: ['def double(x):\n', '    return x * 2', '\n'] },
   { prompt: 'Explain what a closure retains in one sentence.', chunks: ['A closure ', 'retains access to variables ', 'from its enclosing scope.'] }
 ];
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, {
-    readyState: 'open', ordered: true, maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1-index].readyState === 'open') pair[1-index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1-index].close()); }
-  }));
-  return pair;
-}
 // modelFields adds catalog metadata, such as provider, that host composition requires.
 export async function automaticOrderedMesh({ modelFields = {}, channelPair = channels } = {}) {
   const base = stageFixture(3), identities = await Promise.all(Array.from({ length: 8 }, () => createSigningIdentity({ algorithm: 'ECDSA' })));

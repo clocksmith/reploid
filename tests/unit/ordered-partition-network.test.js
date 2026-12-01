@@ -2,13 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createPartitionDataChannel } from '../../packages/reploid/src/transport/partition-data-channel.js';
 import { createPartitionNetwork } from '../../packages/reploid/src/mesh/partitions/partition-network.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel,index)=>Object.assign(channel,{readyState:'open',ordered:true,maxRetransmits:null,maxPacketLifeTime:null,bufferedAmount:0,
-    send(data){queueMicrotask(()=>{if(pair[1-index].readyState==='open')pair[1-index].dispatchEvent(new MessageEvent('message',{data:structuredClone(data)}));});},
-    close(){if(this.readyState==='closed')return;this.readyState='closed';this.dispatchEvent(new Event('close'));queueMicrotask(()=>pair[1-index].close());}}));
-  return pair;
-}
+import { channels } from '../helpers/memory-peer-network.js';
 function fixture({maxPeers=4,timeoutMs=1000,mutate,verify,validate,makeEndpoint}={}) {
   const f=routeFixture(3), route=structuredClone(f.route), ids=['peer:'+'a'.repeat(24),'peer:'+'b'.repeat(24)];
   route.stages[0].participantId=ids[0];route.stages[1].participantId=ids[1];
@@ -128,7 +122,6 @@ describe('authenticated immutable route-keyed network (injected certificate veri
     finally{await f.close();}
   });
   it('coalesces header and activation into a single binary frame when within maxFrameBytes and fragments cleanly above it',async()=>{
-    const { channels } = await import('../helpers/memory-peer-network.js');
     const { partitionBinaryResult } = await import('../../packages/reploid/src/transport/partition-data-channel.js');
     const [left, right] = channels();
     const wideLimits = { maxFrameBytes: 65536, maxControlBytes: 65536, maxPayloadBytes: 262144,

@@ -12,18 +12,12 @@ import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.j
 import { bindExecutionRoute, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createRemotePermission, remotePermissionNeed } from '../../packages/reploid/src/chat/remote-permission.js';
 import { fixture as stageFixture } from '../fixtures/ordered-partition-ports.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Real automatic owners, entry channels, ordered peers and resident admission records over
 // synthetic channels; injected stage arithmetic. Proves admission, queueing and failure codes
 // across every hop, not GPU execution, physical capacity or answer quality.
 const WORDING = Object.freeze({ id: 'remote-contributors-test', version: 'test/1', text: 'Test-only remote contributor permission wording.' });
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, { readyState: 'open', ordered: true, maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - index].close()); } }));
-  return pair;
-}
 const abortable = (promise, signal) => new Promise((resolve, reject) => {
   if (signal?.aborted) return reject(signal.reason);
   signal?.addEventListener('abort', () => reject(signal.reason), { once: true });

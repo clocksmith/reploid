@@ -18,15 +18,8 @@ import { createPartitionEntry } from '../../packages/reploid/src/mesh/partitions
 import { createPartitionGrantAuthority } from '../../packages/reploid/src/mesh/partitions/partition-grants.js';
 import { createPartitionPeer } from '../../packages/reploid/src/mesh/partitions/partition-peer.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, { readyState: 'open', ordered: true,
-    maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - index].close()); } }));
-  return pair;
-}
 
 const LIMITS = { maxFrameBytes: 64, maxControlBytes: 131072, maxPayloadBytes: 4096, maxPendingBytes: 16384, maxPendingRequests: 8,
   maxRequestsPerChannel: 256, maxBufferedBytes: 262144, maxTransferBytes: 4194304, timeoutMs: 10000 };

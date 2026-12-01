@@ -14,6 +14,7 @@ import { createPartitionChat } from '../../packages/reploid/src/mesh/partitions/
 import { createPartitionPeer } from '../../packages/reploid/src/mesh/partitions/partition-peer.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
 import { vi } from 'vitest';
+import { channels } from '../helpers/memory-peer-network.js';
 
 const hash = c => 'sha256:' + c.repeat(64);
 const model = { id: 'tiny', identity: hash('a') };
@@ -130,13 +131,6 @@ describe('requester-edges through reploid/inference', () => {
 });
 
 describe('ordered route under an edges binding', () => {
-  function channels() {
-    const pair = [new EventTarget(), new EventTarget()];
-    pair.forEach((channel, index) => Object.assign(channel, { readyState: 'open', ordered: true, maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-      send(data) { queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-      close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - index].close()); } }));
-    return pair;
-  }
   it('sends token IDs only to the first and last stage; middle stages run on activations with no token context', async () => {
     const count = 4, f = routeFixture(count), signer = await createSigningIdentity({ algorithm: 'ECDSA' });
     f.route.stages[0].participantId = signer.peerId; f.stages[0].id = signer.peerId;

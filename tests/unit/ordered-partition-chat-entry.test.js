@@ -6,14 +6,7 @@ import { createPartitionChat } from '../../packages/reploid/src/mesh/partitions/
 import { createPartitionPeer } from '../../packages/reploid/src/mesh/partitions/partition-peer.js';
 import { createPartitionEntry, createPartitionRequester } from '../../packages/reploid/src/mesh/partitions/partition-entry.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, { readyState: 'open', ordered: true,
-    maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1-index].readyState === 'open') pair[1-index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1-index].close()); } }));
-  return pair;
-}
+import { channels } from '../helpers/memory-peer-network.js';
 async function fixture(count = 3, peerMode = false) {
   const f = routeFixture(count), signer = await createSigningIdentity({ algorithm: 'ECDSA' });
   f.route.stages[0].participantId = signer.peerId; f.stages[0].id = signer.peerId;

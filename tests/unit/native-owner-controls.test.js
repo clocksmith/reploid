@@ -12,6 +12,7 @@ import { custodyRateFloor, custodySupplyTransfers, scheduleOpen, validateNativeO
 import { createByteRateLimiter, createTransferMeter, paceCustodyChannel } from '../../server/native-owner/rate.js';
 import { openNativeOwnerControls, nativeOwnerStatus, NO_OWNER_POLICY } from '../../server/native-owner/controls.js';
 import { createNativeModelFiles } from '../../server/native-model-files.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Injected sensors, clocks and Doppler sessions: these prove the gate's contract, not
 // installed sensors, physical temperature, sleep behavior or GPU residency.
@@ -370,13 +371,6 @@ async function files({ supplier }) {
   const model = { id: 'owner-fixture', identity: 'sha256:' + hash(manifest), source: { files: [
     { path: 'manifest.json', role: 'model-manifest', sizeBytes: manifest.length, hashAlgorithm: 'sha256', hash: hash(manifest) },
     { path: 'pieces.json', role: 'model-piece-index', sizeBytes: index.length, hashAlgorithm: 'sha256', hash: hash(index) }] } };
-  const channel = index => {
-    const pair = [new EventTarget(), new EventTarget()];
-    pair.forEach((end, side) => Object.assign(end, { ordered: true, maxRetransmits: null, maxPacketLifeTime: null, readyState: 'open', bufferedAmount: 0,
-      send(data) { queueMicrotask(() => { if (pair[1 - side].readyState === 'open') pair[1 - side].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-      close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - side].close()); } }));
-    return pair;
-  };
   for (let i = 0; i < 2; i++) {
     stores.push(new Map());
     const directory = await folder(), cacheDirectory = await folder();
@@ -387,7 +381,7 @@ async function files({ supplier }) {
       sendToPeer(peer, type, payload) { const message = structuredClone(payload); writes.push({ from: i, type, message }); network.intercept({ from: i, type, message });
         queueMicrotask(() => stores[Number(peer)]?.get(type)?.(String(i), message)); return true; },
       broadcast(type, payload) { this.sendToPeer(String(1 - i), type, payload); },
-      openDataChannel(peer) { const [left, right] = channel(); callbacks[Number(peer)](String(i), right); return left; } };
+      openDataChannel(peer) { const [left, right] = channels(); callbacks[Number(peer)](String(i), right); return left; } };
     const host = await createNativeModelFiles({ transport, modelDirectory: directory, cacheDirectory, owner: i === 1 ? supplier : null });
     hosts.push(host); result.push(host);
   }

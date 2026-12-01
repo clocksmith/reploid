@@ -10,6 +10,7 @@ import { orderedPublicationAttempt, orderedGenerationBounds, orderedPublicationR
   from '../../packages/reploid/src/mesh/partitions/partition-ordered-publication.js';
 import { createChatWorkspace, openCanonicalWorkspaceHistory, createConversationPublication } from '../../packages/reploid/src/chat/index.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
+import { channels } from '../helpers/memory-peer-network.js';
 
 // Requester-owned transactional publication of a three-stage ordinary ordered
 // route. Stage computation is injected; this proves coordination, durable
@@ -69,15 +70,6 @@ it('persists whole-model streams alongside ordered history without inventing pub
   expect(reopened.load().threads).toEqual(snapshot);
   await reopened.close();
 });
-
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, { readyState: 'open', ordered: true,
-    maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1 - index].close()); } }));
-  return pair;
-}
 
 /** Serialized transactional store. `hook(prior, next)` sees each transaction's
  * would-be state first and returns: 'before' (fail, nothing written), 'after'

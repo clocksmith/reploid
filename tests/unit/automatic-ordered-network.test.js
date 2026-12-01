@@ -4,14 +4,8 @@ import { createPartitionNetwork } from '../../packages/reploid/src/mesh/partitio
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { fixture as stageFixture } from '../fixtures/ordered-partition-ports.js';
 import { partitionTestPolicy } from "../fixtures/partition-execution-policy.js";
+import { channels } from '../helpers/memory-peer-network.js';
 
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel,index)=>Object.assign(channel,{readyState:'open',ordered:true,maxRetransmits:null,maxPacketLifeTime:null,bufferedAmount:0,
-    send(data){queueMicrotask(()=>{if(pair[1-index].readyState==='open')pair[1-index].dispatchEvent(new MessageEvent('message',{data:structuredClone(data)}));});},
-    close(){if(this.readyState==='closed')return;this.readyState='closed';this.dispatchEvent(new Event('close'));queueMicrotask(()=>pair[1-index].close());}}));
-  return pair;
-}
 it.each([2,3,4,5,6,7])('discovers a complete %i-stage route and serves local plus weightless remote conversations through actual authenticated protocol owners', async count => {
   const f = stageFixture(count), identities = await Promise.all(Array.from({length:count+1}).map(()=>createSigningIdentity({algorithm:'ECDSA'})));
   const listeners = identities.map(()=>new Map()), opens = [], meshes = [], loads = [], models = [{id:f.route.modelId,identity:f.route.modelIdentity,name:'Synthetic'}];

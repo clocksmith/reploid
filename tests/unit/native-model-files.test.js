@@ -9,17 +9,11 @@ import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCust
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
 import { createBlake3Hasher } from 'dopplerx/tooling/storage';
+import { channels } from '../helpers/memory-peer-network.js';
 const roots = [], hosts = [];
 afterEach(async () => { await Promise.allSettled(hosts.splice(0).map(host => host.close())); await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 async function folder() { const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-native-files-')); roots.push(root); return root; }
-function channels() {
-  const pair = [new EventTarget(), new EventTarget()];
-  pair.forEach((channel, index) => Object.assign(channel, { ordered: true, maxRetransmits: null, maxPacketLifeTime: null, readyState: 'open', bufferedAmount: 0,
-    send(data) { queueMicrotask(() => { if (pair[1-index].readyState === 'open') pair[1-index].dispatchEvent(new MessageEvent('message', { data: structuredClone(data) })); }); },
-    close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1-index].close()); } }));
-  return pair;
-}
 async function fixture(count = 2, { certify = null, hostOptions = () => ({}), directSource = false, hashAlgorithm = 'sha256', chunks = [Buffer.from([1,2,3,4]), Buffer.from([5,6,7,8])] } = {}) {
   const stores = [], callbacks = [], owners = [], directories = [], cacheDirectories = [], writes = [];
   const whole = Buffer.concat(chunks);
