@@ -370,8 +370,11 @@ Host configuration uses schema `reploid.fleet-native/v1`, explicit `computerId`,
 `name`, `identityFile`, private `roomId`, `roomTokenFile`, `signalingUrl`,
 `serviceUrl`, `maxOutputTokens` and `models`. Optional `tradeRecordsDirectory`
 names where the host keeps the signed settlement records of charged whole-model
-requests (by default `trade-records/` beside the identity file), and
-`requireVerifiableCharge: true` sends whole-model requests only to a contributor
+requests (by default `trade-records/` beside the identity file),
+`ledgerCoordinatorKey` pins the ledger's published coordinator key
+(`reploid.coordinator-key/v1`; `trade.js` writes the one it fetched and showed),
+and without it the host neither stores nor exports a settlement statement
+(`coordinator-key-not-pinned`), and `requireVerifiableCharge: true` sends whole-model requests only to a contributor
 that signs them. Each model entry supplies the exact
 catalog `model`, local artifact `directory`, `mode`, and, for ordered shards,
 `ordered` stage configuration. Doppler's public partition API owns the layer plan.

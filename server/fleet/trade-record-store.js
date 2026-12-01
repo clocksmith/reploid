@@ -8,7 +8,9 @@
  * longer than a record field, is refused before anything is written.
  *
  * - Append-only per reservation: a save adds the records it has not seen (by signature) and never removes or replaces
- *   one. A statement, once kept, is not replaced.
+ *   one. A statement, once kept, is not replaced, unless the caller found the kept one does not verify and names it
+ *   (`replacesStatement`). The store checks shapes only: the host verifies a statement before saving it and after
+ *   reading it (held-statement.js).
  * - Atomic: each save writes a temporary file, syncs it, renames it over the old one and syncs the directory, so a
  *   crash leaves the earlier file or the new one, never part of either.
  * - Bounded: at most `maxRecords` records and `maxBytes` per reservation, and at most `maxReservations` files. When
@@ -126,10 +128,11 @@ export async function openTradeRecordStore({ directory, maxReservations = 2048, 
   /**
    * Adds what is new to the reservation's file. `role` is `requester` or `provider`; `records` the signed records held
    * now; `policy` the public credit policy the hold was quoted under, when known; `statement` the coordinator's signed
-   * statement, when the ledger has issued it; `reason` a short code for why records are missing, when they are.
+   * statement, when the ledger has issued it, verified; `replacesStatement` a kept statement that does not verify,
+   * which `statement` then replaces; `reason` a short code for why records are missing, when they are.
    * Returns the file's content after the save.
    */
-  const save = ({ reservationId, role, records = [], policy = null, statement = null, reason = null }) => serial(async () => {
+  const save = ({ reservationId, role, records = [], policy = null, statement = null, replacesStatement = null, reason = null }) => serial(async () => {
     assert(typeof reservationId === 'string' && reservationId.length > 0 && reservationId.length <= 512, 'Reservation identity required');
     assert(['requester', 'provider'].includes(role), 'Trade-record role must be requester or provider');
     assert(reason === null || typeof reason === 'string' && /^[a-z0-9-]{1,64}$/.test(reason), 'A missing-records reason is a short code');
@@ -140,15 +143,17 @@ export async function openTradeRecordStore({ directory, maxReservations = 2048, 
     const kept = prior && !prior.unreadable && prior.reservationId === reservationId ? prior : null;
     const held = kept ? [...kept.records] : [], seen = new Set(held.map(record => record.signature));
     let added = 0;
+    const offered = statement && statement.reservationId === reservationId ? structuredClone(statement) : null;
+    const replaced = Boolean(offered && replacesStatement && kept?.statement) && JSON.stringify(kept.statement) === JSON.stringify(replacesStatement);
     for (const record of records) {
       if (record.reservationId !== reservationId || seen.has(record.signature)) continue;
       seen.add(record.signature); held.push(structuredClone(record)); added += 1;
     }
     const next = { schema: TRADE_RECORD_FILE_SCHEMA, reservationId, role: kept?.role ?? role, policy: kept?.policy ?? (policy ? structuredClone(policy) : null),
       reason: reason ?? (held.length ? null : kept?.reason ?? 'records-not-held'), records: held,
-      statement: kept?.statement ?? (statement && statement.reservationId === reservationId ? structuredClone(statement) : null),
+      statement: replaced ? offered : kept?.statement ?? offered,
       firstSavedAt: kept?.firstSavedAt ?? new Date(now()).toISOString(), savedAt: new Date(now()).toISOString() };
-    if (kept && added === 0 && Boolean(kept.statement) === Boolean(next.statement) && Boolean(kept.policy) === Boolean(next.policy) && kept.reason === next.reason) return kept;
+    if (kept && added === 0 && !replaced && Boolean(kept.statement) === Boolean(next.statement) && Boolean(kept.policy) === Boolean(next.policy) && kept.reason === next.reason) return kept;
     assert(held.length <= maxRecords, `More than ${maxRecords} records for one reservation`);
     const text = JSON.stringify(next, null, 2) + '\n';
     assert(Buffer.byteLength(text) <= maxBytes, `The records of one reservation exceed ${maxBytes} bytes`);

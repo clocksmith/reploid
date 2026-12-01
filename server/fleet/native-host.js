@@ -21,6 +21,7 @@ import { startFleetBrowserBridge } from './browser-bridge.js';
 import { startFleetTextApi } from './text-api.js';
 import { createFleetClient } from './service.js';
 import { createFleetRequester, buildFleetRequestOutcome } from './requester.js';
+import { heldStatementProblem, readPinnedCoordinatorKey, takeSettlementStatement } from './held-statement.js';
 import { isCompletedOutcome } from './outcomes.js';
 import { buildTradeExport, buildTradeReceipt } from './trade-records.js';
 import { openTradeRecordStore, summarizeTradeRecords } from './trade-record-store.js';
@@ -154,6 +155,9 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   assert(config.cacheDirectory === undefined || path.isAbsolute(config.cacheDirectory), 'Absolute piece cache directory required');
   assert(config.maxCacheBytes === undefined || (config.cacheDirectory && Number.isSafeInteger(config.maxCacheBytes) && config.maxCacheBytes > 0),
     'maxCacheBytes requires a piece cache directory and a positive integer byte count');
+  // The ledger's published coordinator key, as this host's owner pinned it (coordinator-key.js). Settlement statements
+  // are taken from that key only; without it none is.
+  const ledgerCoordinatorKey = await readPinnedCoordinatorKey(config.ledgerCoordinatorKey);
   const identity = await openComputerIdentity(config.identityFile);
   const tokenWitness = config.localTokenWitness ? await openStageTokenWitness(config.localTokenWitness,
     { roomId: config.roomId, participantId: identity.peerId }) : null;
@@ -680,7 +684,9 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
      * A request whose contributor signed nothing, or whose records this host does not hold, is labelled
      * `no-verifiable-receipt` with the reason and what is missing, and never verifies. A ledger that predates the
      * `trace` operation is reported as `ledgerRecord: 'not-available'`; one that signs no statement leaves the hold's
-     * release unproven, and the export says so.
+     * release unproven, and the export says so. A statement is verified when it arrives and each time it is read from
+     * disk: one that does not verify, is not about these records, or is not by the pinned ledger key
+     * (`ledgerCoordinatorKey`) is neither stored nor exported, and `statementProblem` says which.
      */
     async tradeRecords(id, { format = 'receipt' } = {}) {
       assert(credits, 'Service credits are not configured');
@@ -690,16 +696,10 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       try { trace = await credits.call('trace', { id }); } catch { /* An earlier ledger, or not a reservation this host took part in. */ }
       // A provider's own copy carries no policy: the ledger's record names the one it ran.
       if (records.records.length && !records.policy && trace?.policy) records.policy = structuredClone(trace.policy);
-      let statement = file?.statement ?? null, statementProblem = null;
-      if (!statement && records.records.length && trace) {
-        try {
-          ({ statement } = await credits.call('settlementStatement', { id, records: records.records }));
-          await persistRecords(file?.role ?? 'requester', { reservationId: id, statement });
-        } catch (error) {
-          statement = null;
-          statementProblem = error.statementRefusal ?? (/Unknown fleet operation/.test(error.message) ? 'ledger-predates-statements' : 'ledger-unreachable');
-        }
-      }
+      const { statement, statementProblem } = await takeSettlementStatement({ kept: file?.statement ?? null,
+        problemOf: value => heldStatementProblem(value, { reservationId: id, records: records.records, coordinatorKey: ledgerCoordinatorKey }),
+        issue: records.records.length && trace ? async () => (await credits.call('settlementStatement', { id, records: records.records })).statement : null,
+        keep: (value, replacesStatement) => persistRecords(file?.role ?? 'requester', { reservationId: id, statement: value, replacesStatement }) });
       if (format === 'records') return buildTradeExport({ id, records, trace, statement, statementProblem });
       return { ...buildTradeReceipt({ records, trace }), statement, ...(statementProblem ? { statementProblem } : {}) };
     },

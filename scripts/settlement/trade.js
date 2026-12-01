@@ -137,6 +137,16 @@ export async function fetchCoordinatorKey(serviceUrl, { ca = null } = {}) {
 }
 
 /**
+ * The ledger key a host pins for settlement statements: the one an earlier run pinned for this ledger, else the one the
+ * ledger publishes now. A later run never replaces a pin. `changed` says the ledger now publishes another key.
+ */
+export function pinnedCoordinatorKey({ prior = null, service, published = null }) {
+  const earlier = prior?.serviceUrl === service ? prior.ledgerCoordinatorKey ?? null : null;
+  const key = earlier ?? (published && { schema: published.schema, coordinatorId: published.coordinatorId, publicJwk: published.publicJwk });
+  return { key, changed: Boolean(earlier && published) && coordinatorFingerprint(earlier.publicJwk) !== coordinatorFingerprint(published.publicJwk) };
+}
+
+/**
  * Checks the ledger and writes the host configuration for one role. Returns `{ status: 'needs-enrollment', entry }`
  * when the ledger does not know this key yet, otherwise `{ status: 'ready', hostFile, config, account, computerId,
  * coordinator, notes }`. Starts nothing.
@@ -192,6 +202,13 @@ export async function prepareTradeHost({ role, state, service, signaling, room, 
       : { models: [{ model, directory, mode: 'partition', ordered: null }], initialContribution: false, requireVerifiableCharge: true,
         browserBridge: { port: bridgePort, tokenFile: bridgeTokenFile, origins: [pageOrigin] } }) };
   const hostFile = path.join(state, 'host.json');
+  const prior = existsSync(hostFile) ? JSON.parse(await fs.readFile(hostFile, 'utf8')) : null;
+  const pin = pinnedCoordinatorKey({ prior, service, published: coordinator });
+  if (pin.key) config.ledgerCoordinatorKey = pin.key;
+  if (pin.changed) {
+    notes.push(`The ledger now publishes another coordinator key than the one this host pinned (${pin.key.coordinatorId}). Its statements are not taken. `
+      + `If its operator published the new fingerprint elsewhere, remove ledgerCoordinatorKey from ${hostFile} and run this again.`);
+  }
   await ownerFile(hostFile, JSON.stringify(config, null, 2) + '\n');
   return { status: 'ready', role, hostFile, config, participantId: identity.peerId, account: statement.accountId, computerId: mine.id, coordinator, policy, notes,
     ...(role === 'spender' ? { bridge: { url: `http://127.0.0.1:${bridgePort}`, secretFile: bridgeTokenFile, origin: pageOrigin } } : {}) };

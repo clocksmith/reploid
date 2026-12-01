@@ -1087,7 +1087,15 @@ What it does not establish:
 - **Other reservations.** It speaks for one reservation's hold, not for the
   account's total.
 
-`server/fleet/settlement-statement.js` signs and checks the record.
+`server/fleet/settlement-statement.js` signs and checks the record. A native host
+takes a statement only when it verifies, names the reservation and one of the
+requester's terms among the records the host holds, and is signed by the ledger
+key the host's owner pinned (`ledgerCoordinatorKey`,
+[fleet-service.md](fleet-service.md)); it checks that when the statement arrives
+and again each time it reads a stored one. Otherwise it exports none and says
+why in `statementProblem` (`coordinator-key-not-pinned`, `statement-…`). It
+does not judge the amounts: a wrong amount the ledger really signed is kept, as
+its own contradiction.
 
 **Who issues it.** The fleet ledger service, through its signed
 `settlementStatement` operation, to a participant of the reservation that

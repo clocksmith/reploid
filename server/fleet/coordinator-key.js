@@ -16,6 +16,7 @@ import path from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSigningIdentity, createPeerIdFromPublicJwk } from '../../shared/vendor/reploid/artifacts/identity.js';
+import { normalizeParticipantPublicKey, participantIdFor } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import { readOwnFile } from './computer-identity.js';
 import { assert } from './contract.js';
@@ -24,6 +25,15 @@ export const COORDINATOR_KEY_SCHEMA = 'reploid.coordinator-key/v1';
 
 /** The public part of a coordinator identity, as it is published and as a verifier is given it. */
 export const publicCoordinatorKey = identity => ({ schema: COORDINATOR_KEY_SCHEMA, coordinatorId: identity.peerId, publicJwk: structuredClone(identity.publicJwk) });
+
+/** A published coordinator key (`publicCoordinatorKey`) as a host pins it: exactly its members, and an ID that derives from its key. */
+export async function readPublicCoordinatorKey(value) {
+  assert(value && typeof value === 'object' && Object.keys(value).sort().join() === 'coordinatorId,publicJwk,schema' && value.schema === COORDINATOR_KEY_SCHEMA,
+    `A coordinator key is exactly { schema: "${COORDINATOR_KEY_SCHEMA}", coordinatorId, publicJwk }`);
+  assert(normalizeParticipantPublicKey(value.publicJwk) && await participantIdFor(value.publicJwk) === value.coordinatorId,
+    'A coordinator key\'s ID derives from its public key');
+  return structuredClone(value);
+}
 
 async function checked(identity) {
   assert(identity?.privateJwk && identity.publicJwk && await createPeerIdFromPublicJwk(identity.publicJwk) === identity.peerId,
