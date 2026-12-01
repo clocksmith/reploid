@@ -1227,10 +1227,14 @@
       "fl:round-failed",
       "reploid:introduction-contact",
       "reploid:introduction-signal",
+      "reploid:capability-directory",
       "reploid:owner-pairing-request",
       "reploid:owner-pairing-result",
       "reploid:circle-join-request",
-      "reploid:circle-join-result"
+      "reploid:circle-join-result",
+      "reploid:connection-echo-request",
+      "reploid:connection-echo-received",
+      "reploid:connection-echo-reply"
     ],
     "required": [
       "protocolVersion",
@@ -4184,10 +4188,10 @@
     },
     {
       "channel": "turn HTTP status",
-      "text": "401 Firebase auth token required",
+      "text": "401 Firebase auth token or relay proof required",
       "source": "server/cloudflare/turn.js",
       "promptSent": "not applicable: no request travels on this path; a request in flight on an open data channel is unaffected",
-      "meaning": "No or malformed Authorization header (\"Firebase auth token invalid\" for a bad token). Connect without relay.",
+      "meaning": "Missing or unsupported Authorization. An invalid Firebase token or public relay proof returns its own 401 error. Connect without relay.",
       "match": "status"
     },
     {

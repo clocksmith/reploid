@@ -6099,6 +6099,8 @@
       "model": {
         "id": "qwen-3-5-2b-q4k-ef16-af32",
         "name": "Qwen 3.5 2B",
+        "family": "Qwen",
+        "usageTier": "demo",
         "partitionSplitLayer": 4,
         "identity": "sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
         "supersedes": [
