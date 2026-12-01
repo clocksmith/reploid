@@ -1,3 +1,15 @@
 {
-  "approvals": []
+  "approvals": [
+    {
+      "modelId": "qwen-3-5-2b-q4k-ef16-af32",
+      "modelIdentity": "sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
+      "adapterIdentities": [],
+      "partition": {
+        "planId": "sha256:ccb264cc526d2ac9612505f83e9275f18c86a0c149940658589fe7d50fe4a778",
+        "participantA": "peer:9a720808645433e5e67878b2",
+        "participantB": "peer:d801587a94d835354900cadd"
+      },
+      "evidence": "reports/fleet-split/20261201/bee-orin-public-2b.json"
+    }
+  ]
 }

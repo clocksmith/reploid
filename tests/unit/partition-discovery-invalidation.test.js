@@ -1,6 +1,29 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createPartitionDiscovery } from '../../packages/reploid/src/mesh/partitions/partition-discovery.js';
 
+it('refreshes an established contributor while another public neighbor is still connecting', async () => {
+  const model = { id: 'model', identity: 'sha256:fixture', availability: 'ready' };
+  const stalled = Promise.withResolvers();
+  let options, now = 0;
+  const discovery = createPartitionDiscovery({ identity: { peerId: 'requester' }, catalog: [model],
+    policy: { maxPeers: 2, connectTimeoutMs: 30000, inputLimits: { descriptorTtlMs: 1000 } },
+    peers: () => [{ id: 'silent', localTransportId: 'requester' }], describe: () => ({}), now: () => now,
+    createNetwork(input) {
+      options = input;
+      return { connect: () => stalled.promise, close: () => stalled.resolve() };
+    } });
+  options.onPeer('healthy', { participantId: 'healthy', description: null, observedAt: 0, revision: 0,
+    endpoint: { async request() { return { participantId: 'healthy', models: [model], index: 0, phase: 'ready' }; } } });
+  try {
+    await discovery.refresh();
+    expect(discovery.getModels()).toEqual([model]);
+    now = 1200;
+    expect(discovery.getModels()).toEqual([]);
+    await discovery.refresh();
+    expect(discovery.getModels()).toEqual([model]);
+  } finally { await discovery.close(); }
+});
+
 describe('authoritative entry unavailability', () => {
   it('withdraws only the rejected model and does not resurrect it from an older in-flight observation', async () => {
     const selected = { id: 'selected', identity: 'sha256:selected', availability: 'ready' };

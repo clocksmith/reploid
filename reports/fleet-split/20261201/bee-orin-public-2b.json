@@ -1,0 +1,50 @@
+{
+  "schema": "reploid.public-split-qualification/v1",
+  "checkedAt": "2026-12-01T01:48:09.006Z",
+  "room": "reploid-swarm-public",
+  "modelId": "qwen-3-5-2b-q4k-ef16-af32",
+  "modelIdentity": "sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541",
+  "adapterIdentities": [],
+  "partition": {
+    "planId": "sha256:ccb264cc526d2ac9612505f83e9275f18c86a0c149940658589fe7d50fe4a778",
+    "participantA": "peer:9a720808645433e5e67878b2",
+    "participantB": "peer:d801587a94d835354900cadd"
+  },
+  "stages": [
+    {
+      "index": 0,
+      "version": "0.2.4",
+      "platform": "Windows AMD"
+    },
+    {
+      "index": 1,
+      "version": "0.2.4",
+      "platform": "Linux NVIDIA"
+    }
+  ],
+  "requester": {
+    "loadsWeights": false,
+    "surface": "native CLI"
+  },
+  "cases": [
+    {
+      "prompt": "What is 7 multiplied by 8? Reply with only the number.",
+      "expected": "56",
+      "actual": "56",
+      "elapsedMs": 29255
+    },
+    {
+      "prompt": "Count from 1 to 100, with only spaces separating the numbers.",
+      "expected": "cancel after first output",
+      "actual": "cancelled",
+      "sawOutput": true,
+      "elapsedMs": 3399
+    },
+    {
+      "prompt": "Reply with exactly the word PONG.",
+      "expected": "PONG",
+      "actual": "PONG",
+      "elapsedMs": 3176
+    }
+  ]
+}
