@@ -123,22 +123,20 @@ export function ComposerBar({
           data={{ 'data-composer-input': true }}
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>
-          {chip.visible && (
-            <IconButton
-              label={chip.label}
-              icon={composer.route.destination === 'contributors' ? 'peers' : 'device'}
-              hasPopup="dialog"
-              onPress={commands.openSheet}
-              describedBy={statusText ? statusId : undefined}
-              focusSignal={answerOnFocus}
-              data={{
-                'data-open-model': true,
-                'data-composer-model-source': chip.source,
-                'data-composer-model-name': chip.name,
-                'data-availability': chip.availability,
-              }}
-            />
-          )}
+          <IconButton
+            label={chip.label}
+            icon={composer.route.destination === 'contributors' ? 'peers' : 'device'}
+            hasPopup="dialog"
+            onPress={chip.visible ? commands.openSheet : undefined}
+            describedBy={statusText ? statusId : undefined}
+            focusSignal={answerOnFocus}
+            data={{
+              'data-open-model': true,
+              'data-composer-model-source': chip.source,
+              'data-composer-model-name': chip.name,
+              'data-availability': chip.availability,
+            }}
+          />
           <IconButton
             label={composer.privacy.label + '. ' + composer.disclosure}
             icon="privacy"

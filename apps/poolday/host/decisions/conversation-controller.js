@@ -816,7 +816,7 @@ export function createConversationController(session, {
       placeholder: 'Message…',
       send: { visible: !busy, disabled: sendDisabled, mode: route.send },
       route,
-      // Stop stays reachable when the reader scrolls away from the active answer; the transcript row has its own.
+      // Send and Stop share the same composer slot, even when the active answer is offscreen.
       stop: { visible: busy },
       // The host's held Send, as it reports it: held until `expiresAt`, or expired with nothing sent.
       sendIntent: held() ? { status: 'held', expiresAt: intents.state().intent.expiresAt }
