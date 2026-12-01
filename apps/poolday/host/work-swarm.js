@@ -24,6 +24,7 @@ import { createWorkResidentProvider } from '../providers/work-resident-provider.
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
+import { GENERATION_SETTINGS_CAPABILITY } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
 import { createWorkModelFiles, getFileContributionLimits } from './work-model-files.js';
 import { loadWorkPartition } from './work-partitions.js';
@@ -261,6 +262,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       // A contributor connection is linked to this browser's requester key, so other peers list one computer.
       ...(model ? { computerIdentity: () => consumerIdentity } : {}),
       ...(rankProviders ? { rankProviders } : {}),
+      getGenerationSettingsCapability: () => model ? { ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true } : null,
       getExecutionState: () => {
         const state = execution?.getState();
         return { phase: sharing && state?.ready ? 'ready' : state?.phase || 'idle',
@@ -351,7 +353,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           if (!selected) throw new Error('Adapter contribution is not authorized');
           return selected;
         });
-        return execution.generate(messages, onUpdate, { ...controls, adapters });
+        const maxOutputTokens = controls.settings?.maxOutputTokens;
+        return execution.generate(messages, onUpdate, { ...controls, adapters,
+          ...(maxOutputTokens == null ? {} : { maxOutputTokens }) });
       }
     } });
     return contributorIdentity ? { ...mesh, async close() {
@@ -522,6 +526,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       const result = await active.generate(messages, controls.onPartial, {
         signal: controls.signal, modelId: controls.modelId, modelIdentity: controls.modelIdentity,
         adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null,
+        ...(controls.settings ? { settings: controls.settings } : {}),
         // Reject a missing or invalid answer before countersigning or acknowledging the provider output.
         acceptResult: response => requirePeerAnswerText(response, profile.maxOutcomeCharacters),
         ...(typeof controls.onPhase === 'function' ? { onPhase: controls.onPhase } : {}),

@@ -5,6 +5,8 @@ import { createChatScheduler, remoteDisclosureKind } from '../../../shared/vendo
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { createWorkAdapterResolver } from '../providers/work-adapter.js';
 import { generateOnPeer } from '../providers/peer-inference.js';
+import { requirePeerAnswerText } from './work-peer-result.js';
+import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../config/chat-execution-policy.json' with { type: 'json' };
 import { publicProviderHardware } from '../../../shared/vendor/reploid/mesh/provider-hardware.js';
@@ -125,7 +127,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
 
     if (request.privacy.placement === 'local-only' || runsHere(model, request.permissions?.sharingScope, request.permissions?.executionLocation)) {
       const binding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { local: true }));
-      const requestedTokens = request.maxOutputTokens ?? profile.generation?.maxTokens ?? limits.defaultOutputTokens;
+      const requestedTokens = request.maxOutputTokens ?? (request.longAnswer ? limits.maxOutputTokens : limits.defaultOutputTokens);
       assert(Number.isSafeInteger(requestedTokens) && requestedTokens > 0, 'Invalid chat output token count');
       const maxOutputTokens = Math.min(requestedTokens, limits.maxOutputTokens);
       state('queued', { provider: 'doppler', placement: 'local-webgpu' });
@@ -139,6 +141,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         onState: status => state(status, { provider: 'doppler', placement: 'local-webgpu' }),
         ...(typeof controls.onPhase === 'function' ? { onPhase: phase => controls.onPhase({ threadId, attemptId, phase }) } : {})
       });
+      requirePeerAnswerText(result, profile.maxOutcomeCharacters);
       return chatResult(request, result, { provider: 'doppler', placement: 'local-webgpu' });
     }
 
@@ -148,6 +151,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     // This port runs inside the conversation's reploid/inference run, so it calls the internal peer binding directly.
     const result = await generateOnPeer({
       swarm, model, privacy: request.privacy, messages: request.messages, signal: controls.signal, contextId: threadId,
+      ...(request.longAnswer ? { settings: { schema: GENERATION_SETTINGS_SCHEMA, maxOutputTokens: limits.maxOutputTokens } } : {}),
       ...(controls.expectedRecipient ? { requiredRecipient: controls.expectedRecipient } : {}),
       async approve(preview) {
         const approved = await controls.requestApproval({ ...preview, peerId: preview.providerId, threadId, attemptId });
@@ -228,11 +232,8 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     if (!local?.ready || local.modelIdentity !== model.identity || !residentOf?.measurePrompt) return null;
     const measured = await residentOf.measurePrompt(request.messages);
     if (!measured) return null;
-    const requestedTokens = profile.generation?.maxTokens ?? limits.defaultOutputTokens;
-    const ceiling = Math.min(requestedTokens, limits.maxOutputTokens);
-    // The provider takes the smaller of the model's own default and this request's limit (scoped-model-provider.js).
-    const outputTokens = Math.min(measured.defaultOutputTokens ?? ceiling, ceiling);
-    return { promptTokens: measured.promptTokens, limit: measured.maxSeqLen, outputTokens, outputShrinks: false,
+    const outputTokens = Math.min(measured.defaultOutputTokens ?? limits.defaultOutputTokens, limits.defaultOutputTokens);
+    return { promptTokens: measured.promptTokens, limit: measured.maxSeqLen, outputTokens, outputShrinks: true,
       chatTemplate: measured.useChatTemplate };
   };
 

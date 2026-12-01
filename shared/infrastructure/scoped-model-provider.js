@@ -1,17 +1,23 @@
 /** Shared scoped Doppler/provider bridge; hosts supply catalog and execution policy. */
 import { createGenerationContextCache } from '../vendor/reploid/mesh/generation-context-cache.js';
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
-import { DOPPLER_PACKAGE_VERSION } from '../config/doppler-local-models.js';
+import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS } from '../config/doppler-local-models.js';
 import { publicProviderHardware } from '../vendor/reploid/mesh/provider-hardware.js';
 import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
 export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
-  resolveAdapter, source = model.id, loadOptions = {}, providerPolicy }) {
+  resolveAdapter, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
   signal.throwIfAborted();
   generation = { ...generation, ...model.generation };
+  // Whole chat uses the common cap for pinned product models. Operator-supplied ceilings still apply.
+  // Partition generation continues using its separately qualified catalog settings.
+  const catalogChat = answerBudget && LOCAL_DOPPLER_MODELS.some(row => row.id === model.id && row.identity === model.identity);
+  const modelCeiling = catalogChat ? generation.maxSeqLen : generation.maxTokens;
+  const outputCeiling = Math.min(modelCeiling ?? Infinity, answerBudget?.maxOutputTokens ?? Infinity);
+  const defaultOutput = Math.min(outputCeiling, answerBudget?.defaultOutputTokens ?? Infinity);
   requireValue(model.provider === 'doppler', 'Scoped model execution requires a Doppler model');
   const session = await service.open({ scope, source, options: { ...model.loadOptions, ...loadOptions, onProgress } });
   signal.throwIfAborted();
@@ -153,15 +159,15 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
       const tooling = await toolCalls.prepare(structuredClone(messages), settings, { endTokenIds: () => sessionEndTokenIds(session) });
       const useChatTemplate = { ...generation, ...tooling.generation }.useChatTemplate !== false;
       return { promptTokens: advanced.tokenizePrompt(tooling.messages, { useChatTemplate }).length, maxSeqLen, useChatTemplate,
-        defaultOutputTokens: Number.isSafeInteger(generation.maxTokens) && generation.maxTokens > 0 ? generation.maxTokens : null };
+        defaultOutputTokens: Number.isSafeInteger(defaultOutput) && defaultOutput > 0 ? defaultOutput : null };
     },
     async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage, onPhase }) {
       const combined = AbortSignal.any([signal, attemptSignal]);
       combined.throwIfAborted();
       requireValue(maxOutputTokens === undefined || Number.isSafeInteger(maxOutputTokens) && maxOutputTokens > 0,
         'Request maxOutputTokens must be a positive integer');
-      let requestGeneration = maxOutputTokens === undefined ? generation
-        : { ...generation, maxTokens: Math.min(generation.maxTokens ?? maxOutputTokens, maxOutputTokens) };
+      const outputLimit = maxOutputTokens === undefined ? defaultOutput : Math.min(outputCeiling, maxOutputTokens);
+      let requestGeneration = Number.isFinite(outputLimit) ? { ...generation, maxTokens: outputLimit } : generation;
       // Tool settings: Doppler's chat templates carry no tools, so the conversation is rendered to
       // plain messages here, and a call that may or must be made is enforced by a token mask whose
       // identity is returned for the receipt. A request without tools or tool messages is untouched.
@@ -210,9 +216,11 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
             const promptTokens = promptTokenCount = advanced.tokenizePrompt(messages, { useChatTemplate: requestGeneration.useChatTemplate !== false }).length;
             const requiredOutputTokens = Number.isSafeInteger(requestGeneration.maxTokens) && requestGeneration.maxTokens > 0
               ? requestGeneration.maxTokens : 1;
-            // A request's own output budget must fit whole. The configured default is only a ceiling
-            // (contributor profiles set it to the full context): it shrinks to the remaining context.
-            if (promptTokens + requiredOutputTokens > maxSeqLen && maxOutputTokens === undefined && promptTokens < maxSeqLen) {
+            // Chat treats the answer budget as a ceiling; the actual prompt and template take priority.
+            // Outside chat keep the exact-request semantics, including constrained 16-token probes.
+            const canShrink = maxOutputTokens === undefined || (answerBudget && !reversePrompt
+              && [answerBudget.defaultOutputTokens, answerBudget.maxOutputTokens].includes(maxOutputTokens));
+            if (promptTokens + requiredOutputTokens > maxSeqLen && canShrink && promptTokens < maxSeqLen) {
               requestGeneration = { ...requestGeneration, maxTokens: maxSeqLen - promptTokens };
             } else if (promptTokens + requiredOutputTokens > maxSeqLen) {
               throw Object.assign(

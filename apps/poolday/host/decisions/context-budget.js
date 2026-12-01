@@ -4,6 +4,8 @@
  * this device's loaded session would answer. Everything else is a labelled estimate; the answering computer still
  * makes the final check and nothing here is ever sent anywhere.
  */
+import chatBudget from '../../config/chat-execution-policy.json' with { type: 'json' };
+
 const positive = value => Number.isSafeInteger(value) && value > 0;
 // Rough tokens per character and chat-template tokens per message, used only until this conversation has a measured
 // answer to calibrate from. Deliberately on the high side so an estimate warns early rather than late.
@@ -52,7 +54,7 @@ const format = value => value.toLocaleString('en-US');
  * - `outputPolicy`: this deployment's `{ defaultOutputTokens, maxOutputTokens }`.
  * - `searched`: search results are added at dispatch and cannot be counted here.
  */
-export function projectContextBudget({ messages, model, measured = null, route = 'remote', calibration = null, outputPolicy = null, searched = false }) {
+export function projectContextBudget({ messages, model, measured = null, route = 'remote', calibration = null, outputPolicy = chatBudget, searched = false }) {
   const name = model?.name || model?.id || 'This model';
   if (measured && positive(measured.promptTokens) && positive(measured.limit)) {
     return budget({ basis: 'exact', name, prompt: measured.promptTokens, limit: measured.limit,
@@ -64,11 +66,10 @@ export function projectContextBudget({ messages, model, measured = null, route =
       detail: `${name} does not declare a context limit, so this message cannot be checked here. The computer that answers checks it.`,
       carryForward: false };
   }
-  // A whole-model peer receives no output limit from this browser: its own default shrinks to the remaining context.
-  const configured = positive(model?.generation?.maxTokens) ? model.generation.maxTokens : outputPolicy?.defaultOutputTokens;
+  const configured = model?.partition || model?.fleet ? model?.generation?.maxTokens : outputPolicy?.defaultOutputTokens;
   const output = Math.min(positive(configured) ? configured : 1, limit);
   return budget({ basis: 'estimate', name, prompt: estimatePromptTokens(messages, calibration), limit, output,
-    shrinks: route === 'remote', calibrated: calibration !== null, searched, route });
+    shrinks: !model?.partition && !model?.fleet, calibrated: calibration !== null, searched, route });
 }
 
 function fitState(prompt, output, limit, shrinks) {

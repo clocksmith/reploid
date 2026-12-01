@@ -1,4 +1,4 @@
 {
-  "defaultOutputTokens": 1024,
+  "defaultOutputTokens": 2048,
   "maxOutputTokens": 4096
 }
