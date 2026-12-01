@@ -66,9 +66,9 @@ function fixture(meshOverrides = {}, execution = {}) {
     { requestId: request.payload.requestId, response: { model, modelIdentity: request.payload.modelIdentity, content: 'response' } });
   const prepareInbound = async (peer, requestId, metadata = {}) => {
     const provider = (await signingIdentity('fixture-local')).peerId, consumer = (await signingIdentity(peer)).peerId;
-    const { model = 'qwen', modelIdentity = artifactA, adapterIdentities = [], messages = [{ role: 'user', content: 'hello' }] } = metadata;
+    const { model = 'qwen', modelIdentity = artifactA, adapterIdentities = [], messages = [{ role: 'user', content: 'hello' }], contextId = null } = metadata;
     const input = { model: { id: model, identity: modelIdentity, adapters: adapterIdentities.map(identity => ({ identity })) }, privacy: openPolicy };
-    const details = { requestId, consumer, provider, model, modelIdentity, adapterIdentities, admissionProtocol: 2,
+    const details = { requestId, consumer, provider, ...(contextId ? { contextId } : {}), model, modelIdentity, adapterIdentities, admissionProtocol: 2,
       modelContract: null, privacy: openPolicy, offerId: 'ordinary-generation',
       privacyBinding: await bindExecutionRoute(input, plaintextExecutionRoute(input, { recipients: [provider], route: {
         schema: 'reploid.mesh-route/v1', providerId: provider, offerId: 'ordinary-generation', backend: 'doppler-plaintext/v1'
@@ -796,4 +796,81 @@ it('offers no slot while requests wait in a queue it cannot drain yet, and drops
     f.mesh.refreshAdvertisement();
     expect(advertised(f)).toMatchObject({ availableSlots: 1, queuedJobs: 0 });
   } finally { await f.mesh.close(); }
+});
+
+/** A provider that runs one request at a time and records the order it starts them in; `ask` resolves once the request has arrived. */
+async function orderedProvider(meshOverrides = {}, { stoppable = true } = {}) {
+  const started = [], finish = new Map();
+  const f = fixture({ executeJobs: true, maxInboundJobs: 1, ...meshOverrides }, { modelConfig: { id: 'qwen' }, generate: (_messages, _onUpdate, controls) => {
+    started.push(controls.requestId);
+    return new Promise((resolve, reject) => {
+      finish.set(controls.requestId, () => resolve({ model: 'qwen', modelIdentity: artifactA, content: 'done' }));
+      if (stoppable) controls.signal.addEventListener('abort', () => reject(controls.signal.reason), { once: true });
+    });
+  } });
+  await f.mesh.connect();
+  const runs = [], asked = [];
+  const ask = async (peer, requestId, contextId = null) => {
+    const request = await f.prepareInbound(peer, requestId, { contextId });
+    const before = advertised(f);
+    runs.push(f.handlers.get('reploid:generation-request')(peer, request));
+    asked.push(requestId);
+    await vi.waitFor(() => expect(started.includes(requestId) || (advertised(f) !== before && advertised(f).queuedJobs > 0)
+      || f.sent.some(frame => frame.payload.requestId === requestId)).toBe(true));
+  };
+  const errors = () => f.sent.filter(frame => frame.name === 'reploid:generation-error').map(({ peer, payload }) => ({ peer, ...payload }));
+  return { ...f, started, finish, runs, ask, errors };
+}
+
+it('takes turns between requesters, and between one requester\'s conversations, in the order they asked', async () => {
+  const f = await orderedProvider();
+  try {
+    await f.ask('one', 'running');
+    for (const [peer, id, context] of [['a', 'a1-first', 'a1'], ['a', 'a1-second', 'a1'], ['a', 'a2-first', 'a2'], ['b', 'b-first', null], ['b', 'b-second', null], ['a', 'a1-third', 'a1']]) {
+      await f.ask(peer, id, context);
+    }
+    expect(advertised(f)).toMatchObject({ availableSlots: 0, queuedJobs: 6 });
+    for (let index = 0; index < 7; index++) {
+      await vi.waitFor(() => expect(f.started).toHaveLength(index + 1));
+      f.finish.get(f.started[index])();
+    }
+    await Promise.all(f.runs);
+    expect(f.started).toEqual(['running', 'a1-first', 'b-first', 'a2-first', 'b-second', 'a1-second', 'a1-third']);
+  } finally { await f.mesh.close(); }
+});
+
+it('refuses a request beyond its queue as busy, ends a cancelled queued one with the requester\'s reason, and runs the rest', async () => {
+  const f = await orderedProvider({ maxPendingJobs: 2 });
+  try {
+    await f.ask('one', 'running'); await f.ask('two', 'queued-first'); await f.ask('three', 'queued-second');
+    await expect(f.prepareInbound('four', 'refused')).resolves.toBeTruthy();
+    expect(f.errors()).toEqual([{ peer: 'four', requestId: 'refused', error: 'Provider is busy' }]);
+    f.handlers.get('reploid:generation-cancel')('two', { requestId: 'queued-first' });
+    await f.runs[1];
+    expect(f.errors().at(-1)).toEqual({ peer: 'two', requestId: 'queued-first', error: 'Requester stopped this job' });
+    expect(advertised(f)).toMatchObject({ availableSlots: 0, queuedJobs: 1 });
+    // A cancel from another connection names another request: nothing ends.
+    f.handlers.get('reploid:generation-cancel')('two', { requestId: 'queued-second' });
+    f.finish.get('running')(); await f.runs[0];
+    await vi.waitFor(() => expect(f.started).toEqual(['running', 'queued-second']));
+    f.finish.get('queued-second')(); await f.runs[2];
+    expect(advertised(f)).toMatchObject({ availableSlots: 1, queuedJobs: 0 });
+  } finally { await f.mesh.close(); }
+});
+
+it('ends a request that waited out the generation timeout in the queue, and one still queued when the provider closes ends silently', async () => {
+  // The running request outlives its own deadline, so the queued one can only end in the queue.
+  const f = await orderedProvider({ generationTimeoutMs: 400 }, { stoppable: false });
+  await f.ask('one', 'running'); await f.ask('two', 'late');
+  await vi.waitFor(() => expect(f.errors().filter(row => row.requestId === 'late')).toEqual([{ peer: 'two', requestId: 'late', error: 'Remote job deadline exceeded' }]), { timeout: 3000 });
+  await f.runs[1];
+  expect(f.started).toEqual(['running']);
+  f.finish.get('running')();
+  await f.mesh.close();
+  const closing = await orderedProvider();
+  await closing.ask('one', 'running'); await closing.ask('two', 'waiting');
+  await closing.mesh.close();
+  await Promise.all(closing.runs);
+  expect(closing.started).toEqual(['running']);
+  expect(closing.errors()).toEqual([]);
 });
