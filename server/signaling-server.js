@@ -12,7 +12,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { sha256Hex } from './hashing.js';
 import {
   PEER_ID_PATTERN, boundIdentityError, forwardedNegotiation, frameError, joinIdentityError,
-  negotiationError, parseFrame
+  negotiationError, parseFrame, peerUnavailable
 } from './swarm-protocol.js';
 
 export const SIGNALING_MESSAGE_TYPES = new Set([
@@ -504,26 +504,22 @@ class SignalingServer extends EventEmitter {
     }
   }
 
+  /** The message's target when it shares the sender's room; otherwise the sender is told it is unavailable. */
+  targetInRoom(sourcePeer, message, meta) {
+    const targetPeer = this.peers.get(message.targetPeer);
+    if (targetPeer?.roomId === meta.roomId && sourcePeer.roomId === meta.roomId) return targetPeer;
+    this.sendMessage(sourcePeer.ws, peerUnavailable(message.targetPeer));
+    return null;
+  }
+
   handleSignaling(message, meta) {
     const sourcePeer = this.peers.get(meta.peerId);
-    const targetPeer = this.peers.get(message.targetPeer);
     if (!sourcePeer) {
       return;
     }
 
-    if (this.isPublicRoom(meta.roomId) && targetPeer?.roomId !== meta.roomId) {
-      this.sendMessage(sourcePeer.ws, { type: 'peer-unavailable', targetPeer: message.targetPeer, error: 'Target peer is not in this namespace' });
-      return;
-    }
-    if (!targetPeer) {
-      this.sendError(sourcePeer.ws, 'Target peer is not available');
-      return;
-    }
-
-    if (targetPeer.roomId !== meta.roomId || sourcePeer.roomId !== meta.roomId) {
-      this.sendError(sourcePeer.ws, 'Peers must be in the same room');
-      return;
-    }
+    const targetPeer = this.targetInRoom(sourcePeer, message, meta);
+    if (!targetPeer) return;
 
     const forwarded = { ...forwardedNegotiation(message, meta.peerId), timestamp: Date.now() };
 
@@ -643,16 +639,8 @@ class SignalingServer extends EventEmitter {
       return;
     }
 
-    const targetPeer = this.peers.get(message.targetPeer);
-    if (!targetPeer) {
-      this.sendError(sourcePeer.ws, 'Target peer is not available');
-      return;
-    }
-
-    if (targetPeer.roomId !== meta.roomId || sourcePeer.roomId !== meta.roomId) {
-      this.sendError(sourcePeer.ws, 'Peers must be in the same room');
-      return;
-    }
+    const targetPeer = this.targetInRoom(sourcePeer, message, meta);
+    if (!targetPeer) return;
 
     sourcePeer.lastSeen = Date.now();
     targetPeer.lastSeen = Date.now();

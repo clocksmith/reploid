@@ -93,6 +93,45 @@ describe('SignalingServer', () => {
     port = server.address().port;
   }
 
+  it('answers an absent target and a target in another private room alike, without ending the sender', async () => {
+    await bootServer();
+    const join = async (peerId, roomId) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/signaling`, { perMessageDeflate: false });
+      const frames = [];
+      socket.on('message', raw => frames.push(JSON.parse(raw.toString())));
+      await new Promise(resolve => socket.once('open', resolve));
+      const send = message => socket.send(JSON.stringify({ peerId, ...message }));
+      send({ type: 'join', roomId, token: ROOM_CAPABILITY });
+      await waitForCollectedMessage(frames, frame => frame.type === 'joined');
+      return { socket, frames, send };
+    };
+    const sender = await join('peer-sender', 'reploid-swarm-one'), neighbor = await join('peer-neighbor', 'reploid-swarm-one');
+    const departed = await join('peer-departed', 'reploid-swarm-one'), other = await join('peer-elsewhere', 'reploid-swarm-two');
+    departed.socket.close();
+    await waitForCollectedMessage(sender.frames, frame => frame.type === 'peer-left');
+    sender.frames.length = 0;
+
+    const requests = [
+      { type: 'offer', offer: { type: 'offer', sdp: 'late' } }, { type: 'answer', answer: { type: 'answer', sdp: 'late' } },
+      { type: 'ice-candidate', candidate: { candidate: '' } },
+      { type: 'relay-message', envelope: { protocolVersion: 1, type: 'ping', peerId: 'peer-sender', timestamp: 1, payload: {}, payloadSize: 2 } }
+    ];
+    const targets = ['peer-never-joined', 'peer-departed', 'peer-elsewhere'];
+    for (const request of requests) for (const targetPeer of targets) sender.send({ ...request, targetPeer });
+    const expected = requests.flatMap(() => targets.map(targetPeer => ({
+      type: 'peer-unavailable', targetPeer, error: 'Target peer is not in this namespace', code: 'peer_unavailable' })));
+    await expect.poll(() => sender.frames.length).toBeGreaterThanOrEqual(expected.length);
+    expect(sender.frames).toEqual(expected);
+    expect(other.frames.map(frame => frame.type)).not.toContain('offer');
+    expect(other.frames.map(frame => frame.type)).not.toContain('relay-message');
+
+    // The sender keeps its membership and its other negotiations.
+    sender.send({ ...requests[0], targetPeer: 'peer-neighbor' });
+    expect((await waitForCollectedMessage(neighbor.frames, frame => frame.type === 'offer')).peerId).toBe('peer-sender');
+    expect(sender.socket.readyState).toBe(WebSocket.OPEN);
+    for (const peer of [sender, neighbor, other]) peer.socket.close();
+  });
+
   it('forwards strict WebRTC signaling messages between peers in the same room', async () => {
     await bootServer();
 
@@ -106,11 +145,13 @@ describe('SignalingServer', () => {
       new Promise((resolve) => peerB.once('open', resolve))
     ]);
 
+    // Each join is awaited before the next, so no reply can arrive before its listener.
+    const joinedA = waitForMessage(peerA, (message) => message.type === 'joined');
     peerA.send(JSON.stringify({ type: 'join', peerId: 'peer_alpha', roomId, token }));
+    await joinedA;
+    const joinB = waitForMessage(peerB, (message) => message.type === 'joined');
     peerB.send(JSON.stringify({ type: 'join', peerId: 'peer_beta', roomId, token }));
-
-    await waitForMessage(peerA, (message) => message.type === 'joined');
-    const joinedB = await waitForMessage(peerB, (message) => message.type === 'joined');
+    const joinedB = await joinB;
 
     expect(joinedB.peers).toContain('peer_alpha');
 

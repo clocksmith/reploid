@@ -90,6 +90,15 @@ export function negotiationError(message) {
   return isObject(message[field]) ? null : `${field} payload is required`;
 }
 
+/**
+ * The reply when a target is not a member of the sender's room. It rejects only that message: clients treat every
+ * error frame as fatal, and a late negotiation can race a normal departure. It is the same for an absent peer and a
+ * peer in another room, so it never tells which peers are elsewhere.
+ */
+export function peerUnavailable(targetPeer) {
+  return { type: 'peer-unavailable', targetPeer, error: 'Target peer is not in this namespace', code: 'peer_unavailable' };
+}
+
 /** The record a target receives; nothing but the negotiation payload is forwarded. */
 export function forwardedNegotiation(message, fromPeerId) {
   const field = NEGOTIATION_FIELDS[message.type];

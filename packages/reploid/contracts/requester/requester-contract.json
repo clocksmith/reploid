@@ -1129,6 +1129,9 @@
           "type": {
             "const": "peer-unavailable"
           },
+          "targetPeer": {
+            "$ref": "#/objects/transportPeerId"
+          },
           "error": {
             "type": "string"
           },
@@ -1146,7 +1149,7 @@
           "code"
         ]
       },
-      "notes": "Hosted service only: the target of an offer, answer or candidate is not in the room. Not fatal; only that negotiation is lost."
+      "notes": "The target of an offer, answer or candidate is not in the room. The frame is the same for an absent peer and a peer in another room. Not fatal; only that negotiation is lost."
     },
     "server-shutdown": {
       "direction": "server-to-client",
@@ -4139,13 +4142,6 @@
       "source": "server/swarm-protocol.js",
       "promptSent": "not applicable: no request travels on this path; a request in flight on an open data channel is unaffected",
       "meaning": "The frame was JSON but not an object."
-    },
-    {
-      "channel": "signaling error frame",
-      "text": "Target peer is not available",
-      "source": "server/signaling-server.js",
-      "promptSent": "not applicable: no request travels on this path; a request in flight on an open data channel is unaffected",
-      "meaning": "Local Node server: the target left. The hosted service sends peer-unavailable instead."
     },
     {
       "channel": "signaling error frame",

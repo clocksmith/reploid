@@ -103,6 +103,22 @@ describe('public discovery signaling, not application relay', () => {
     } finally { await f.close(); }
   });
 
+  it.each(['public', 'private'])('tells a %s member nothing more about a target elsewhere than about an absent one', async scope => {
+    const f = await fixture();
+    try {
+      const invite = { type: 'join', peerId: 'member-a', roomId: 'reploid-swarm-private', token: 'a'.repeat(32) };
+      const member = await f.open(scope), elsewhere = await f.open(scope === 'public' ? 'private' : 'public');
+      member.send(scope === 'public' ? publicJoin('member-a') : invite); await wait(member, 'joined');
+      elsewhere.send(scope === 'public' ? { ...invite, peerId: 'elsewhere' } : publicJoin('elsewhere')); await wait(elsewhere, 'joined');
+      member.messages.length = 0;
+      for (const targetPeer of ['absent', 'elsewhere']) member.send({ type: 'offer', peerId: 'member-a', targetPeer, offer: {} });
+      await expect.poll(() => member.messages.length).toBe(2);
+      expect(member.messages).toEqual(['absent', 'elsewhere'].map(targetPeer => ({
+        type: 'peer-unavailable', targetPeer, error: 'Target peer is not in this namespace', code: 'peer_unavailable' })));
+      expect(member.ws.readyState).toBe(WebSocket.OPEN);
+    } finally { await f.close(); }
+  });
+
   it('rejects absent or non-exact origins', async () => {
     const f = await fixture();
     try {
