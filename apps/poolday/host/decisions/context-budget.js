@@ -69,7 +69,7 @@ export function projectContextBudget({ messages, model, measured = null, route =
   const configured = model?.partition || model?.fleet ? model?.generation?.maxTokens : outputPolicy?.defaultOutputTokens;
   const output = Math.min(positive(configured) ? configured : 1, limit);
   return budget({ basis: 'estimate', name, prompt: estimatePromptTokens(messages, calibration), limit, output,
-    shrinks: !model?.partition && !model?.fleet, calibrated: calibration !== null, searched, route });
+    shrinks: route === 'remote' || (!model?.partition && !model?.fleet), calibrated: calibration !== null, searched, route });
 }
 
 function fitState(prompt, output, limit, shrinks) {

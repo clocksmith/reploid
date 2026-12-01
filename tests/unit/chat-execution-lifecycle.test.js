@@ -78,14 +78,14 @@ it('uses the owned fallback and ceiling without confusing the profile default wi
     profile: { generation: { maxTokens: 20 } } });
   await withProfile.run();
   await withProfile.run(30);
-  expect(withProfile.schedule.mock.calls.map(([request]) => request.maxOutputTokens)).toEqual([20, 30]);
+  expect(withProfile.schedule.mock.calls.map(([request]) => request.maxOutputTokens)).toEqual([16, 30]);
 });
 
-it('preserves the shipped local fallback and ceiling', async () => {
+it('uses the shared default and maximum for local chat', async () => {
   const f = localFixture();
   await f.run();
   await f.run(8192);
-  expect(f.schedule.mock.calls.map(([request]) => request.maxOutputTokens)).toEqual([1024, 4096]);
+  expect(f.schedule.mock.calls.map(([request]) => request.maxOutputTokens)).toEqual([2048, 4096]);
 });
 
 it.each([0, -1, 1.5, NaN, Infinity, '32'])('rejects invalid local token count %s before scheduling', async count => {

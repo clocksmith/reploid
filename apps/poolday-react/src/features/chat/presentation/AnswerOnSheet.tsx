@@ -125,6 +125,9 @@ export function AnswerOnSheet({
             </Section>
           )}
           <Disclosure summary={t.sheet.details} onToggle={commands.setSheetDetails} data={{ 'data-model-details': true }}>
+            {open.computers.some(computer => computer.checked && computer.choice === 'network') && (
+              <Text variant="small" muted data={{ 'data-shared-answer-time-limit': true }}>{t.sharedAnswerTimeLimit}</Text>
+            )}
             {open.adapter && (
               <Stack gap="xs" data={{ 'data-model-adapter-details': true }}>
                 <Text variant="small">{open.adapter.title}</Text>
