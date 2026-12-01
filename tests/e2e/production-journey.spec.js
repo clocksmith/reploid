@@ -67,6 +67,7 @@ async function installExecutionFixture(page, mode) {
   await page.goto('/');
   await expect(page.locator('[data-composer-input]')).toBeVisible();
   await page.evaluate(async mode => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { mountPoolday } = await import('/ui/react/app.js');
     const { createExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute } = await import('/vendor/reploid/chat/execution-policy.js');
@@ -114,7 +115,7 @@ async function installExecutionFixture(page, mode) {
     // Choosing the network in "Answer on" sets both the location and who can read it (Standard: any approved computer).
     const viewState = mode === 'remote'
       ? { executionLocation: 'network', privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) }
-      : { executionLocation: acquiring ? 'local' : 'auto' };
+      : acquiring ? { executionLocation: 'local', chosenModel: model, privacy: createExecutionPolicy() } : { executionLocation: 'auto' };
     const dispose = mountPoolday(root, { host: { chat: session, close: () => session.close() }, viewState });
     window.executionFixture = { session, evidence, async close() { dispose(); await session.close(); } };
   }, mode);
@@ -134,12 +135,16 @@ test('a downloaded model prepares on Send without enabling contribution', async 
 });
 
 for (const mode of ['download', 'binding-limit']) {
-  test(`phone download selects the exact local model and handles first Send (${mode})`, async ({ page }) => {
+  test(`phone download selects the exact local model and handles first Send (${mode})`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
+    await page.routeWebSocket('**/*', socket => socket.close());
     await installExecutionFixture(page, mode);
     const input = page.locator('[data-composer-input]');
     await input.fill('Keep this question through download');
-    await page.locator('[data-download-local]').click();
+    await page.locator('[data-open-model]').click({ timeout: 6000 });
+    await page.locator('[data-execution-choice="local"]').click({ timeout: 6000 });
+    await page.getByRole('button', { name: 'Download Qwen 3.5 0.8B' }).click({ timeout: 8000 });
     await expect(page.locator('[data-download-confirm]')).toHaveText('Download and use');
     await page.locator('[data-download-confirm]').click();
     await expect(input).toHaveValue('Keep this question through download');

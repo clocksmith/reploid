@@ -11,7 +11,7 @@ import { hardwareText } from '../../ui/pool-home/execution-ribbon.js';
 import { preparationStatus } from '../../ui/pool-home/model-preparation.js';
 import { localOutputTokenUsage, recordedOutputTokenText, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { formatByteSize } from './byte-size.js';
-import { fileSharingStatus, WEB_SETTINGS } from './settings.js';
+import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
 import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
