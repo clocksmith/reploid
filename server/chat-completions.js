@@ -170,10 +170,23 @@ export function canonicalTextRequest({ model, stream, messages, convert, tools =
     ...(settings === undefined ? {} : { settings }) });
 }
 
+// This is an HTTP presentation option. The provider receives the same generation settings in all modes.
+function parseStreamUsage({ stream, stream_options: options }) {
+  if (options == null) return undefined;
+  if (stream !== true || !object(options)) throw fail(400, 'stream_options requires an object and stream: true', 'stream_options');
+  for (const key of Object.keys(options)) {
+    if (key !== 'include_usage') throw fail(400, `Unsupported stream option: ${key}`, `stream_options.${key}`);
+  }
+  if (options.include_usage !== undefined && typeof options.include_usage !== 'boolean') {
+    throw fail(400, 'include_usage must be boolean', 'stream_options.include_usage');
+  }
+  return options.include_usage === true;
+}
+
 export function parseTextChatCompletion(body) {
   if (!object(body)) throw fail(400, 'A JSON object is required');
   for (const key of Object.keys(body)) {
-    if (!['model', 'messages', 'stream', 'max_completion_tokens', 'max_tokens', 'tools', 'tool_choice', 'parallel_tool_calls'].includes(key)) {
+    if (!['model', 'messages', 'stream', 'stream_options', 'max_completion_tokens', 'max_tokens', 'tools', 'tool_choice', 'parallel_tool_calls'].includes(key)) {
       throw fail(400, `Unsupported parameter: ${key}`, key);
     }
   }
@@ -190,9 +203,11 @@ export function parseTextChatCompletion(body) {
   }
   // Accepted for compatibility. A forced call is constrained to exactly one call either way.
   if (![undefined, null, true, false].includes(body.parallel_tool_calls)) throw fail(400, 'parallel_tool_calls must be boolean', 'parallel_tool_calls');
-  return canonicalTextRequest({ model: body.model, stream: body.stream, messages: body.messages, convert: parseMessage,
+  const includeUsage = parseStreamUsage(body);
+  const input = canonicalTextRequest({ model: body.model, stream: body.stream, messages: body.messages, convert: parseMessage,
     tools: parseTools(body), toolChoice: parseToolChoice(body.tool_choice), maxOutputTokens,
     toolParam: index => `tools[${index}].function.parameters` });
+  return includeUsage === undefined ? input : Object.freeze({ ...input, includeUsage });
 }
 
 /** Tool calls in the Chat Completions result shape; arguments are a JSON string. */
@@ -203,8 +218,15 @@ export function createChatCompletions(options) {
   return createTextRequester(options, { path: '/v1/chat/completions', idPrefix: 'chatcmpl-', parse: parseTextChatCompletion,
     output({ id, created, model, input, write, end, json }) {
       let started = false;
-      const chunk = (delta, finishReason = null, usage = undefined, evidence = undefined) => write(`data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model, ...(usage ? { usage } : {}),
-        choices: [{ index: 0, delta, logprobs: null, finish_reason: finishReason }], ...(evidence ? { reploid: evidence } : {}) })}\n\n`);
+      const send = (choices, usage, evidence) => write(`data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model,
+        choices, usage, ...(evidence ? { reploid: evidence } : {}) })}\n\n`);
+      const chunk = (delta, finishReason = null, usage = undefined, evidence = undefined) =>
+        send([{ index: 0, delta, logprobs: null, finish_reason: finishReason }], input.includeUsage ? null : usage, evidence);
+      const finishStream = (reason, usage, evidence) => {
+        chunk({}, reason, input.includeUsage === undefined ? usage : undefined, evidence);
+        if (input.includeUsage && usage) send([], usage);
+        end('data: [DONE]\n\n');
+      };
       return {
         delta(text) { chunk({ ...(started ? {} : { role: 'assistant' }), content: text }); started = true; },
         complete(content, finishReason, _reason, measured, evidence, toolCalls = [], timing = null) {
@@ -232,7 +254,7 @@ export function createChatCompletions(options) {
               chunk({ tool_calls: [{ index, function: { arguments: call.function.arguments.slice(at, at + ARGUMENT_FRAGMENT) } }] });
             }
           });
-          chunk({}, finishReason, usage, evidence); end('data: [DONE]\n\n');
+          finishStream(finishReason, usage, evidence);
         },
         error(error) { end(`data: ${JSON.stringify({ error })}\n\n`); }
       };

@@ -82,13 +82,15 @@ sdk('streams the same round trip: nothing until the call has validated, then the
   const f = await trip.open();
   try {
     const chunks = [];
-    const stream = client(f).beta.chat.completions.stream({ model: f.model.id, messages: [user], tools, tool_choice: 'required', stream: true });
+    const stream = client(f).beta.chat.completions.stream({ model: f.model.id, messages: [user], tools, tool_choice: 'required', stream: true, stream_options: { include_usage: true } });
     for await (const chunk of stream) chunks.push(chunk);
     const first = await stream.finalChatCompletion();
     expect(first.choices[0]).toMatchObject({ finish_reason: 'tool_calls',
       message: { role: 'assistant', tool_calls: [{ type: 'function', function: { name: 'add', arguments: '{"a":2,"b":3}' } }] } });
     // The wire: one announcement with the id and name, argument fragments, then the finish chunk.
-    const deltas = chunks.map(chunk => chunk.choices[0]);
+    expect(chunks.at(-1).choices).toEqual([]);
+    expect(chunks.slice(0, -1).every(chunk => chunk.usage === null)).toBe(true);
+    const deltas = chunks.slice(0, -1).map(chunk => chunk.choices[0]);
     expect(deltas.every(choice => !choice.delta.content)).toBe(true);
     expect(deltas[0]).toMatchObject({ finish_reason: null, delta: { role: 'assistant', content: null,
       tool_calls: [{ index: 0, id: first.choices[0].message.tool_calls[0].id, type: 'function', function: { name: 'add', arguments: '' } }] } });
@@ -105,9 +107,12 @@ sdk('streams the same round trip: nothing until the call has validated, then the
     // The stream helper adds its own `parsed` fields to the message, so the turn is sent back in the wire shape.
     const assistant = { role: 'assistant', content: null,
       tool_calls: [{ id: call.id, type: 'function', function: { name: call.function.name, arguments: call.function.arguments } }] };
-    const next = client(f).beta.chat.completions.stream({ model: f.model.id, tools, stream: true,
+    const next = client(f).beta.chat.completions.stream({ model: f.model.id, tools, stream: true, stream_options: { include_usage: false },
       messages: [user, assistant, { role: 'tool', tool_call_id: call.id, content: execute(call) }] });
-    for await (const chunk of next) if (chunk.choices[0].delta.content) text.push(chunk.choices[0].delta.content);
+    for await (const chunk of next) {
+      expect(chunk).not.toHaveProperty('usage');
+      if (chunk.choices[0].delta.content) text.push(chunk.choices[0].delta.content);
+    }
     const second = await next.finalChatCompletion();
     expect(second.choices[0]).toMatchObject({ finish_reason: 'stop', message: { content: 'The sum is 5.' } });
     // Text that cannot be a call is released as the provider's own deltas, not as one block.
@@ -180,7 +185,9 @@ it('ends a call cut off by the output limit with length and nothing executable, 
     const streamed = await (await f.post('/chat/completions', { ...body, stream: true })).text();
     const chunks = streamed.trim().split('\n\n').map(row => row.slice(6));
     expect(chunks.pop()).toBe('[DONE]');
-    expect(chunks.map(JSON.parse).map(chunk => chunk.choices[0])).toEqual([{ index: 0, delta: {}, logprobs: null, finish_reason: 'length' }]);
+    expect(chunks.map(JSON.parse)).toEqual([expect.objectContaining({
+      choices: [{ index: 0, delta: {}, logprobs: null, finish_reason: 'length' }], usage: completion.usage
+    })]);
     await f.settled(2);
   } finally { await f.close(); }
 });

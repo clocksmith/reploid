@@ -80,8 +80,16 @@ it.each([
   expect(f.authorize.mock.calls[0][0].request.model.partition).toBeUndefined();
   expect(f.authorize.mock.calls[1][0].preview.input.settings?.maxOutputTokens).toBe(cap);
 });
-it.each(['response_format','temperature','seed','top_p','n','stream_options','logprobs','reasoning_effort','functions','function_call'])('rejects unsupported %s explicitly',parameter=>{
+it.each(['response_format','temperature','seed','top_p','n','logprobs','reasoning_effort','functions','function_call'])('rejects unsupported %s explicitly',parameter=>{
   expect(()=>parseTextChatCompletion({...input,[parameter]:null})).toThrow(`Unsupported parameter: ${parameter}`);
+});
+it.each([
+  [{ stream_options: {} }, 'stream_options'],
+  [{ stream: true, stream_options: [] }, 'stream_options'],
+  [{ stream: true, stream_options: { include_usage: 1 } }, 'stream_options.include_usage'],
+  [{ stream: true, stream_options: { custom: true } }, 'stream_options.custom']
+])('rejects invalid stream options %j before generation', (opts, param) => {
+  expect(() => parseTextChatCompletion({ ...input, ...opts })).toThrow(expect.objectContaining({ status: 400, param }));
 });
 it.each([{role:'developer',content:'x'},{role:'user',content:[{type:'text',text:'x'}]},{role:'user',content:'x',name:'n'},{role:'assistant',content:null},{role:'assistant',content:'x',refusal:'no'},{role:'tool',tool_call_id:'call_1',content:[{type:'text',text:'x'}]}])('rejects unsupported message shape %j',message=>{
   expect(()=>parseTextChatCompletion({...input,messages:[message]})).toThrow('Only system/user/assistant');
@@ -142,6 +150,16 @@ it('streams ordered deltas and one terminal reason with a stable completion iden
   const chunks=rows.map(JSON.parse);expect(new Set(chunks.map(row=>row.id)).size).toBe(1);
   expect(chunks.map(row=>row.choices[0].delta.content||'').join('')).toBe('hello');
   expect(chunks[0].choices[0].delta.role).toBe('assistant');expect(chunks.at(-1).choices[0].finish_reason).toBe('stop');
+});
+it('keeps missing token measurements unknown when streaming usage is requested', async () => {
+  const f = await boot();
+  const response = await f.post({ ...input, stream: true, stream_options: { include_usage: true } });
+  const rows = (await response.text()).trim().split('\n\n').map(row => row.slice(6));
+  expect(rows.pop()).toBe('[DONE]');
+  const chunks = rows.map(JSON.parse);
+  expect(chunks.at(-1).choices[0].finish_reason).toBe('stop');
+  expect(chunks.every(chunk => chunk.usage === null)).toBe(true);
+  expect(f.generate).toHaveBeenCalledOnce();
 });
 it.each([['stop-token','stop'],['stop-sequence','stop'],['max-tokens','length'],['context-limit','length']])('maps actual %s termination to %s',async(reason,expected)=>{
   const f=await boot({participant:{generate:async(request,controls)=>{await controls.requestApproval(await preview(request));return {...request,modelId:model.id,modelIdentity:model.identity,content:'text',execution:{stopReason:reason}};}}});
