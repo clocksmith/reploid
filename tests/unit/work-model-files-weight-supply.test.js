@@ -19,13 +19,15 @@ vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
     if (!ports.budget) throw Object.assign(new Error('none'), { code: 'CUSTODY_BUDGET_MISSING' });
     return ports.budget(maxBytes);
   } }));
-vi.mock('/vendor/doppler/0.2.4/src/partitions.js', () => ({ createVerifiedPieceStorage: async () => ({ storage: { close: async () => {} } }) }));
 
 import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
-import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_PARTITIONS_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { pieceFile } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { browserModelStorage } from '../fixtures/browser-model-storage.js';
 import { sha256Hex } from '../fixtures/weight-supply-room.js';
+
+// The host imports this lazily; follow the runtime pin instead of a release-specific URL.
+vi.doMock(DOPPLER_PARTITIONS_MODULE_URL, () => ({ createVerifiedPieceStorage: async () => ({ storage: { close: async () => {} } }) }));
 
 const MODEL = LOCAL_DOPPLER_MODELS.find(model => model.id === 'qwen-3-5-0-8b-q4k-ef16-af32-vf16');
 const INDEX = MODEL.source.files.find(file => file.role === 'model-piece-index');
