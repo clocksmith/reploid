@@ -3,7 +3,7 @@ import type { PartitionActivity } from './partition-summary.js';
 import type { OrderedPartitionPlan, OrderedPartitionRuntime, PartitionRoute, RouteAttemptBinding } from './partition-contract.js';
 import type { ActivationTensor, ActivationFrame } from './partition-runner.js';
 import type { OrderedPublicationStep } from './partition-ordered-publication.js';
-import type { AcknowledgedOutput, OutputAcknowledgment, StageReceipt } from './partition-attempt-evidence.js';
+import type { AcknowledgedOutput, OutputAcknowledgment, StageReceipt } from '../../settlement/index.js';
 export interface OrderedExecutionPlan extends OrderedPartitionPlan {
   hiddenSize: number; vocabSize: number; totalLayers: number;
 }

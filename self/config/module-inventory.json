@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:b196b8f2d34f89f26954fc7cda501ed8bf11aeede543f4581645ca483c5202a0",
+      "sha256": "sha256:023cb6cc7be883287cd6cdb6e881623a3071579e398c48038c873925e6a130bc",
       "imports": []
     },
     {
@@ -19164,9 +19164,9 @@
     {
       "path": "vendor/reploid/contracts/attempt-report.js",
       "owner": "vendor",
-      "sha256": "sha256:3c8095f0fcca92bd97a78cda8cb19a4996f1bca15b27c31270cb5717e2305249",
+      "sha256": "sha256:641af954595d8697b0623132eb5a6b9fd409fe8c17590ddc8db9b1b9effd5d95",
       "imports": [
-        "../mesh/partitions/partition-contract.js"
+        "./partition.js"
       ]
     },
     {
@@ -19514,15 +19514,15 @@
     {
       "path": "vendor/reploid/mesh/operation-envelope.js",
       "owner": "vendor",
-      "sha256": "sha256:503591f652ef8da8687514706a1c3524fe60e8270f5a39fd51e844434d1ea64f",
+      "sha256": "sha256:cdfb2ef8df3f6d89bf8501ab033173672d36ffcf7adf066464fe3e8651255111",
       "imports": [
         "../artifacts/receipt.js",
         "../artifacts/signatures.js",
         "../chat/execution-policy.js",
         "../contracts/identifiers.js",
-        "../transport/message-types.js",
-        "./partitions/partition-attempt-evidence.js",
-        "./settlement-terms.js"
+        "../settlement/charge.js",
+        "../settlement/index.js",
+        "../transport/message-types.js"
       ]
     },
     {
@@ -19571,12 +19571,9 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-attempt-evidence.js",
       "owner": "vendor",
-      "sha256": "sha256:df7b15337e88b25201c1dbd2aee2c8668676f01edd5095ff31ca40a4324b5341",
+      "sha256": "sha256:d95f523ba7cedd087275a4bffe5be2b0e804c60cb0dc3e083a054ecc3ca3658d",
       "imports": [
-        "../../artifacts/participant-proofs.js",
-        "../../artifacts/signatures.js",
-        "./partition-contract.js",
-        "./partition-receiver-policy.json"
+        "../../settlement/records.js"
       ]
     },
     {
@@ -19671,11 +19668,11 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-entry.js",
       "owner": "vendor",
-      "sha256": "sha256:cdc853b8909fffc605b7a2be1d70b0d9382100afb3970c306bcaa554456621fa",
+      "sha256": "sha256:e6fbcab322349d249af5706db4df5037e8ad6d0bab9e5a0e4f0fe0a995ed9ae5",
       "imports": [
         "../../chat/execution-policy.js",
+        "../../settlement/index.js",
         "../../transport/partition-data-channel.js",
-        "./partition-attempt-evidence.js",
         "./partition-contract.js",
         "./partition-entry-publication.js",
         "./partition-generation-request.js",
@@ -19806,10 +19803,10 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-route-execution.js",
       "owner": "vendor",
-      "sha256": "sha256:c6ebf3e4cbdb49b9caed8e2ab67caec91dcc227bfdd3ff3e07c553db4e0e7c92",
+      "sha256": "sha256:e77f146dacc41cd6ca3e064cf3534c5c22f0cd36370e68c74d7e96a7dedf1c7e",
       "imports": [
+        "../../settlement/index.js",
         "../../transport/partition-errors.json",
-        "./partition-attempt-evidence.js",
         "./partition-contract.js"
       ]
     },
@@ -19884,11 +19881,11 @@
     {
       "path": "vendor/reploid/mesh/partitions/resident-partition.js",
       "owner": "vendor",
-      "sha256": "sha256:2aeb6232db533f90f83d5e9c3fb2d64a78a2d48ea9aaa3d0f58897f8b6e83b7d",
+      "sha256": "sha256:32fa8592def8973705448c5b4d7ec33f7db7ca4ed349688fd83f9fb29c319fdc",
       "imports": [
         "../../observation.js",
+        "../../settlement/index.js",
         "../../transport/partition-errors.json",
-        "./partition-attempt-evidence.js",
         "./partition-contract.js",
         "./partition-reservations.js",
         "./partition-stage-commit.js",
@@ -19913,7 +19910,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:f38b69aa77ba9e17de6e884c8875e84f9a61002cac032eaafc888d870aa22b07",
+      "sha256": "sha256:81a1c79b8ab5b2dbfe9df301a4a892d4d85b7b0d7ece6c4de7a08224e1d245f1",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",
@@ -19924,19 +19921,21 @@
         "../config/index.js",
         "../contracts/computer-records.js",
         "../contracts/identifiers.js",
+        "../settlement/index.js",
         "./computer-identity.js",
         "./computer-identity.policy.json",
         "./contribution.js",
         "./generation-recovery.js",
         "./generation-settings.js",
         "./operation-envelope.js",
-        "./partitions/partition-attempt-evidence.js",
         "./peer-identity.js",
-        "./preparation-progress.js",
-        "./provider-hardware.js",
         "./remote-generation-requests.js",
         "./request-delivery.js",
-        "./swarm-coordination.js"
+        "./swarm-coordination.js",
+        "./whole-model/acceptance.js",
+        "./whole-model/advertisement.js",
+        "./whole-model/bindings.js",
+        "./whole-model/queue.js"
       ]
     },
     {
@@ -19997,13 +19996,9 @@
     {
       "path": "vendor/reploid/mesh/settlement-terms.js",
       "owner": "vendor",
-      "sha256": "sha256:60524853e490ee6e070a6babfda150278c7f4f479a0c4af4aba8b853a2daeac6",
+      "sha256": "sha256:9674aff0038b3cccf8b3445f8376e993337f2423a347211e8951354dd8915b22",
       "imports": [
-        "../artifacts/canonical-json.js",
-        "../artifacts/participant-proofs.js",
-        "../artifacts/signatures.js",
-        "./partitions/partition-attempt-evidence.js",
-        "./partitions/partition-contract.js"
+        "../settlement/terms.js"
       ]
     },
     {
@@ -20034,6 +20029,43 @@
         "./remote-generation-requests.js",
         "./web-access-policy.json"
       ]
+    },
+    {
+      "path": "vendor/reploid/mesh/whole-model/acceptance.js",
+      "owner": "vendor",
+      "sha256": "sha256:9e55bd0b56c35ebb3a14021ec42b6098e519e087cbf6b27a43c280f4a016bd37",
+      "imports": []
+    },
+    {
+      "path": "vendor/reploid/mesh/whole-model/advertisement.js",
+      "owner": "vendor",
+      "sha256": "sha256:0c7166907ee81bb24c208436f7ed5a9c94fdeb376cd9d4bdd419a2058325f53d",
+      "imports": [
+        "../../chat/execution-offers.js",
+        "../../config/index.js",
+        "../../contracts/computer-records.js",
+        "../generation-settings.js",
+        "../operation-envelope.js",
+        "../preparation-progress.js",
+        "../provider-hardware.js",
+        "../request-delivery.js",
+        "../swarm-coordination.js",
+        "./bindings.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/mesh/whole-model/bindings.js",
+      "owner": "vendor",
+      "sha256": "sha256:6ab26fbe43a248952114213ddc7087639eb27d3ec8248369354c650e0fe052b9",
+      "imports": [
+        "../../contracts/identifiers.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/mesh/whole-model/queue.js",
+      "owner": "vendor",
+      "sha256": "sha256:0a35b84b9701dd63787fad2110903963099148c004d6054deaa6f08e8c18b6c6",
+      "imports": []
     },
     {
       "path": "vendor/reploid/observation.js",
@@ -20215,6 +20247,50 @@
       "sha256": "sha256:d14ac094de99fe77a95c5570d6bb6e5b5e7eb4d8af6eea9efdb321a0054222af",
       "imports": [
         "../artifacts/signatures.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/settlement/charge.js",
+      "owner": "vendor",
+      "sha256": "sha256:8e24d3be56ee49f5d67ba37856e780719d0955ba77342bef432222e4df30a748",
+      "imports": [
+        "../artifacts/signatures.js",
+        "../contracts/identifiers.js",
+        "./records.js",
+        "./terms.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/settlement/index.js",
+      "owner": "vendor",
+      "sha256": "sha256:7e7303ef1d2a9c7641b2766edf7f5e4b173e34400a44f8491b81766f606abe37",
+      "imports": [
+        "./charge.js",
+        "./records.js",
+        "./terms.js"
+      ]
+    },
+    {
+      "path": "vendor/reploid/settlement/records.js",
+      "owner": "vendor",
+      "sha256": "sha256:4b25fb77a5c97f4096a8907c6f724d9622c164af2c32e8dfa3e837f553c0d39c",
+      "imports": [
+        "../artifacts/participant-proofs.js",
+        "../artifacts/signatures.js",
+        "../contracts/partition.js",
+        "../mesh/partitions/partition-receiver-policy.json"
+      ]
+    },
+    {
+      "path": "vendor/reploid/settlement/terms.js",
+      "owner": "vendor",
+      "sha256": "sha256:500697a2a87042a9d965865f86024f0c53b82269c3dda8ff0ca3526466595326",
+      "imports": [
+        "../artifacts/canonical-json.js",
+        "../artifacts/participant-proofs.js",
+        "../artifacts/signatures.js",
+        "../contracts/partition.js",
+        "./records.js"
       ]
     },
     {

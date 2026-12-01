@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 363,
     "self": 462,
-    "shared": 2614
+    "shared": 2626
   },
   "pendingMoves": 0,
   "violations": [],
@@ -17665,6 +17665,26 @@
       "owner": "shared"
     },
     {
+      "served": "vendor/reploid/mesh/whole-model/acceptance.js",
+      "source": "shared/vendor/reploid/mesh/whole-model/acceptance.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/mesh/whole-model/advertisement.js",
+      "source": "shared/vendor/reploid/mesh/whole-model/advertisement.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/mesh/whole-model/bindings.js",
+      "source": "shared/vendor/reploid/mesh/whole-model/bindings.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/mesh/whole-model/queue.js",
+      "source": "shared/vendor/reploid/mesh/whole-model/queue.js",
+      "owner": "shared"
+    },
+    {
       "served": "vendor/reploid/observation.d.ts",
       "source": "shared/vendor/reploid/observation.d.ts",
       "owner": "shared"
@@ -17812,6 +17832,46 @@
     {
       "served": "vendor/reploid/rules/routing.rules.json",
       "source": "shared/vendor/reploid/rules/routing.rules.json",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/charge.d.ts",
+      "source": "shared/vendor/reploid/settlement/charge.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/charge.js",
+      "source": "shared/vendor/reploid/settlement/charge.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/index.d.ts",
+      "source": "shared/vendor/reploid/settlement/index.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/index.js",
+      "source": "shared/vendor/reploid/settlement/index.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/records.d.ts",
+      "source": "shared/vendor/reploid/settlement/records.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/records.js",
+      "source": "shared/vendor/reploid/settlement/records.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/terms.d.ts",
+      "source": "shared/vendor/reploid/settlement/terms.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/settlement/terms.js",
+      "source": "shared/vendor/reploid/settlement/terms.js",
       "owner": "shared"
     },
     {

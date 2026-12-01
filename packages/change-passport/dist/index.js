@@ -215,207 +215,6 @@ var AUTO_ROUTES = Object.freeze({
 });
 var plaintextBackends = Object.keys(EXECUTION_BACKENDS);
 
-// shared/vendor/reploid/transport/capability-directory-wire.js
-var CAPABILITY_DIRECTORY_MESSAGE = "reploid:capability-directory";
-
-// shared/vendor/reploid/transport/introductions.js
-var INTRODUCTION_CONTACT = "reploid:introduction-contact";
-var INTRODUCTION_SIGNAL = "reploid:introduction-signal";
-
-// shared/vendor/reploid/transport/owner-pairing.js
-var OWNER_PAIRING_REQUEST = "reploid:owner-pairing-request";
-var OWNER_PAIRING_RESULT = "reploid:owner-pairing-result";
-
-// shared/vendor/reploid/transport/circle-join.js
-var CIRCLE_JOIN_REQUEST = "reploid:circle-join-request";
-var CIRCLE_JOIN_RESULT = "reploid:circle-join-result";
-
-// shared/vendor/reploid/transport/connection-diagnostic.js
-var CONNECTION_ECHO_REQUEST = "reploid:connection-echo-request";
-var CONNECTION_ECHO_RECEIVED = "reploid:connection-echo-received";
-var CONNECTION_ECHO_REPLY = "reploid:connection-echo-reply";
-
-// shared/vendor/reploid/transport/message-types.js
-var MESH_OPERATION_REQUEST = "reploid:mesh-operation-request";
-var MESH_OPERATION_RESULT = "reploid:mesh-operation-result";
-var MESH_OPERATION_CANCEL = "reploid:mesh-operation-cancel";
-var MESH_OPERATION_RECEIPT = "reploid:mesh-operation-receipt";
-var APPLICATION_MESSAGE_TYPES = Object.freeze([
-  "sync-request",
-  "sync-response",
-  "goal-update",
-  "reflection-share",
-  "artifact-announce",
-  "artifact-request",
-  "artifact-chunk",
-  "artifact-ack",
-  "reploid:peer-advertisement",
-  "reploid:identity-challenge",
-  "reploid:identity-proof",
-  "reploid:generation-admit",
-  "reploid:generation-admitted",
-  // Delivery protocol 1: a provider acknowledges a request frame on arrival (see mesh/request-delivery.js).
-  "reploid:request-received",
-  "reploid:generation-request",
-  "reploid:generation-update",
-  "reploid:generation-result",
-  "reploid:generation-error",
-  "reploid:generation-cancel",
-  "reploid:generation-recover",
-  "reploid:generation-recovery",
-  "reploid:receipt",
-  "reploid:target-score-request",
-  "reploid:target-score-result",
-  MESH_OPERATION_REQUEST,
-  MESH_OPERATION_RESULT,
-  MESH_OPERATION_CANCEL,
-  MESH_OPERATION_RECEIPT,
-  "reploid:web-offer",
-  "reploid:web-request",
-  "reploid:web-response",
-  "reploid:web-cancel",
-  "reploid:tool-offer",
-  "reploid:tool-offer-ack",
-  "reploid:custody-request",
-  "reploid:custody-response",
-  "reploid:custody-offer",
-  // Weight supply (artifacts/custody/exchange.js): a consumer's demand announcement and its signed delivery confirmation.
-  "reploid:custody-demand",
-  "reploid:custody-delivered",
-  "ping",
-  "pong",
-  "raft:request-vote",
-  "raft:request-vote-response",
-  "raft:append-entries",
-  "raft:append-entries-response",
-  "raft:client-request",
-  "raft:client-response",
-  "fl:hello",
-  "fl:round-start",
-  "fl:update",
-  "fl:round-commit",
-  "fl:round-failed"
-]);
-var RTC_MESSAGE_TYPES = Object.freeze([
-  ...APPLICATION_MESSAGE_TYPES,
-  INTRODUCTION_CONTACT,
-  INTRODUCTION_SIGNAL,
-  CAPABILITY_DIRECTORY_MESSAGE,
-  OWNER_PAIRING_REQUEST,
-  OWNER_PAIRING_RESULT,
-  CIRCLE_JOIN_REQUEST,
-  CIRCLE_JOIN_RESULT,
-  CONNECTION_ECHO_REQUEST,
-  CONNECTION_ECHO_RECEIVED,
-  CONNECTION_ECHO_REPLY
-]);
-var ROOM_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, "peer-announce", "peer-leave"]);
-
-// shared/vendor/reploid/artifacts/participant-proofs.js
-var DEVICE_HOSTS = Object.freeze(["browser", "native"]);
-var PROOF_KEYS = Object.freeze(["schema", "challengeId", "nonce", "accountId", "audience", "participantId", "publicJwk", "host", "signature"]);
-var SESSION_BINDING_KEYS = Object.freeze(["schema", "challengeId", "nonce", "accountId", "sessionId", "participantId", "signature"]);
-var P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
-var P256_HALF_ORDER = P256_ORDER >> 1n;
-
-// shared/vendor/reploid/mesh/partitions/partition-receiver-policy.json
-var partition_receiver_policy_default = {
-  maxControlBytes: 65536,
-  maxCompletedSequences: 2,
-  maxRetentionMs: 6e4,
-  maxRetainedBytes: 1048576,
-  maxUnacknowledgedOutputs: 2
-};
-
-// shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js
-var STAGE_RECEIPT_SCHEMA = "reploid.stage-receipt/v1";
-var OUTPUT_ACKNOWLEDGMENT_SCHEMA = "reploid.output-acknowledgment/v1";
-var STAGE_RECEIPT_STATUSES = Object.freeze(["executing", "settled", "failed"]);
-var MAX_UNACKNOWLEDGED_OUTPUTS = partition_receiver_policy_default.maxUnacknowledgedOutputs;
-if (!Number.isSafeInteger(MAX_UNACKNOWLEDGED_OUTPUTS) || MAX_UNACKNOWLEDGED_OUTPUTS < 0) {
-  throw new Error("partition-receiver-policy.json must declare maxUnacknowledgedOutputs as a non-negative integer");
-}
-var RECEIPT_KEYS = Object.freeze([
-  "schema",
-  "reservationId",
-  "attemptId",
-  "routeHash",
-  "partitionIndex",
-  "participantId",
-  "sequence",
-  "status",
-  "steps",
-  "tokens",
-  "timing",
-  "output",
-  "signedAt"
-]);
-var ACKNOWLEDGMENT_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "routeHash", "requesterId", "count", "chain", "signedAt"]);
-var TIMING_KEYS = Object.freeze(["reservedAt", "firstStepAt", "lastStepAt", "closedAt"]);
-var OUTPUT_KEYS = Object.freeze(["count", "chain", "done", "stopReason"]);
-var BUNDLE_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "identity", "receipts", "acknowledged"]);
-
-// shared/vendor/reploid/mesh/settlement-terms.js
-var SETTLEMENT_TERMS_SCHEMA = "reploid.settlement-terms/v1";
-var SETTLEMENT_ACCEPTANCE_SCHEMA = "reploid.settlement-acceptance/v1";
-var SETTLEMENT_STOP_SCHEMA = "reploid.settlement-stop/v1";
-var SETTLEMENT_FAULT_SCHEMA = "reploid.settlement-stage-fault/v1";
-var TERMS_KEYS = Object.freeze([
-  "schema",
-  "reservationId",
-  "attemptId",
-  "routeHash",
-  "requesterId",
-  "policyDigest",
-  "unit",
-  "creditsPerOutputToken",
-  "maxOutputTokens",
-  "maximum",
-  "shares",
-  "unfinishedTerms",
-  "maxUnacknowledgedOutputs",
-  "notBefore",
-  "deadline",
-  "releaseWindowMs",
-  "signedAt"
-]);
-var TERMS_KEYS_BEFORE_K = Object.freeze(TERMS_KEYS.filter((key) => key !== "maxUnacknowledgedOutputs"));
-var TERMS_KEYS_WITH_ACCOUNT = Object.freeze([...TERMS_KEYS, "debitAccount"]);
-var ACCEPTANCE_KEYS = Object.freeze(["schema", "termsDigest", "reservationId", "attemptId", "participantId", "partitionIndex", "signedAt"]);
-var ACCEPTANCE_KEYS_WITH_ACCOUNT = Object.freeze([...ACCEPTANCE_KEYS, "payoutAccount"]);
-var STOP_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "requesterId", "acknowledged", "signedAt"]);
-var FAULT_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "routeHash", "partitionIndex", "participantId", "signedAt"]);
-
-// shared/vendor/reploid/mesh/operation-envelope.js
-var MESH_OPERATIONS = Object.freeze({
-  generate: Object.freeze({ costUnit: "output-token", orderedSplit: true }),
-  scoreTargetSequence: Object.freeze({ costUnit: "scored-target-sequence", orderedSplit: false }),
-  scoreChoices: Object.freeze({ costUnit: "scored-choice-set", orderedSplit: false }),
-  embed: Object.freeze({ costUnit: "embedding", orderedSplit: false })
-});
-var MESH_OPERATION_ERROR_CODES = Object.freeze({
-  UNKNOWN_OPERATION: "UNKNOWN_OPERATION",
-  UNSUPPORTED_OPERATION: "UNSUPPORTED_OPERATION",
-  OPERATION_OFFER_MISMATCH: "OPERATION_OFFER_MISMATCH",
-  OPERATION_GRANT_REVOKED: "OPERATION_GRANT_REVOKED",
-  OPERATION_REQUEST_INVALID: "OPERATION_REQUEST_INVALID",
-  OPERATION_RESULT_INVALID: "OPERATION_RESULT_INVALID",
-  /** The provider's host declined the requester or the request (owner pairing, readiness, closing). */
-  OPERATION_REFUSED: "OPERATION_REFUSED",
-  /** The provider already runs as many operations as it allows. */
-  OPERATION_BUSY: "OPERATION_BUSY"
-});
-var SPLIT_ROUTES = Object.freeze(["split", "split-local-edges"]);
-var WHOLE_MODEL_EXECUTION = Object.freeze({ protection: "plaintext", route: "remote" });
-var MESH_OPERATION_SETTLEMENT_RECORD_SCHEMAS = Object.freeze([
-  SETTLEMENT_TERMS_SCHEMA,
-  OUTPUT_ACKNOWLEDGMENT_SCHEMA,
-  SETTLEMENT_ACCEPTANCE_SCHEMA,
-  STAGE_RECEIPT_SCHEMA,
-  SETTLEMENT_FAULT_SCHEMA,
-  SETTLEMENT_STOP_SCHEMA
-]);
-
 // shared/vendor/reploid/mesh/request-delivery.js
 var DELIVERY_PROTOCOL = 1;
 var PATH_DELIVERY_PROTOCOL = 2;
@@ -588,6 +387,212 @@ var SWARM_ROLES = Object.freeze({
   CONSUMER: "consumer",
   DEAD: "dead"
 });
+
+// shared/vendor/reploid/artifacts/participant-proofs.js
+var DEVICE_HOSTS = Object.freeze(["browser", "native"]);
+var PROOF_KEYS = Object.freeze(["schema", "challengeId", "nonce", "accountId", "audience", "participantId", "publicJwk", "host", "signature"]);
+var SESSION_BINDING_KEYS = Object.freeze(["schema", "challengeId", "nonce", "accountId", "sessionId", "participantId", "signature"]);
+var P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+var P256_HALF_ORDER = P256_ORDER >> 1n;
+
+// shared/vendor/reploid/mesh/partitions/partition-receiver-policy.json
+var partition_receiver_policy_default = {
+  maxControlBytes: 65536,
+  maxCompletedSequences: 2,
+  maxRetentionMs: 6e4,
+  maxRetainedBytes: 1048576,
+  maxUnacknowledgedOutputs: 2
+};
+
+// shared/vendor/reploid/settlement/records.js
+var STAGE_RECEIPT_SCHEMA = "reploid.stage-receipt/v1";
+var OUTPUT_ACKNOWLEDGMENT_SCHEMA = "reploid.output-acknowledgment/v1";
+var STAGE_RECEIPT_STATUSES = Object.freeze(["executing", "settled", "failed"]);
+var MAX_UNACKNOWLEDGED_OUTPUTS = partition_receiver_policy_default.maxUnacknowledgedOutputs;
+if (!Number.isSafeInteger(MAX_UNACKNOWLEDGED_OUTPUTS) || MAX_UNACKNOWLEDGED_OUTPUTS < 0) {
+  throw new Error("partition-receiver-policy.json must declare maxUnacknowledgedOutputs as a non-negative integer");
+}
+var RECEIPT_KEYS = Object.freeze([
+  "schema",
+  "reservationId",
+  "attemptId",
+  "routeHash",
+  "partitionIndex",
+  "participantId",
+  "sequence",
+  "status",
+  "steps",
+  "tokens",
+  "timing",
+  "output",
+  "signedAt"
+]);
+var ACKNOWLEDGMENT_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "routeHash", "requesterId", "count", "chain", "signedAt"]);
+var TIMING_KEYS = Object.freeze(["reservedAt", "firstStepAt", "lastStepAt", "closedAt"]);
+var OUTPUT_KEYS = Object.freeze(["count", "chain", "done", "stopReason"]);
+var BUNDLE_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "identity", "receipts", "acknowledged"]);
+
+// shared/vendor/reploid/settlement/terms.js
+var SETTLEMENT_TERMS_SCHEMA = "reploid.settlement-terms/v1";
+var SETTLEMENT_ACCEPTANCE_SCHEMA = "reploid.settlement-acceptance/v1";
+var SETTLEMENT_STOP_SCHEMA = "reploid.settlement-stop/v1";
+var SETTLEMENT_FAULT_SCHEMA = "reploid.settlement-stage-fault/v1";
+var TERMS_KEYS = Object.freeze([
+  "schema",
+  "reservationId",
+  "attemptId",
+  "routeHash",
+  "requesterId",
+  "policyDigest",
+  "unit",
+  "creditsPerOutputToken",
+  "maxOutputTokens",
+  "maximum",
+  "shares",
+  "unfinishedTerms",
+  "maxUnacknowledgedOutputs",
+  "notBefore",
+  "deadline",
+  "releaseWindowMs",
+  "signedAt"
+]);
+var TERMS_KEYS_BEFORE_K = Object.freeze(TERMS_KEYS.filter((key) => key !== "maxUnacknowledgedOutputs"));
+var TERMS_KEYS_WITH_ACCOUNT = Object.freeze([...TERMS_KEYS, "debitAccount"]);
+var ACCEPTANCE_KEYS = Object.freeze(["schema", "termsDigest", "reservationId", "attemptId", "participantId", "partitionIndex", "signedAt"]);
+var ACCEPTANCE_KEYS_WITH_ACCOUNT = Object.freeze([...ACCEPTANCE_KEYS, "payoutAccount"]);
+var STOP_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "requesterId", "acknowledged", "signedAt"]);
+var FAULT_KEYS = Object.freeze(["schema", "reservationId", "attemptId", "routeHash", "partitionIndex", "participantId", "signedAt"]);
+
+// shared/vendor/reploid/settlement/charge.js
+var coded = (code) => (message) => Object.assign(new Error(message), { code });
+var settlementRefusal = coded("OPERATION_RESULT_INVALID");
+var invalid = coded("OPERATION_REQUEST_INVALID");
+var MESH_OPERATION_SETTLEMENT_RECORD_SCHEMAS = Object.freeze([
+  SETTLEMENT_TERMS_SCHEMA,
+  OUTPUT_ACKNOWLEDGMENT_SCHEMA,
+  SETTLEMENT_ACCEPTANCE_SCHEMA,
+  STAGE_RECEIPT_SCHEMA,
+  SETTLEMENT_FAULT_SCHEMA,
+  SETTLEMENT_STOP_SCHEMA
+]);
+
+// shared/vendor/reploid/transport/capability-directory-wire.js
+var CAPABILITY_DIRECTORY_MESSAGE = "reploid:capability-directory";
+
+// shared/vendor/reploid/transport/introductions.js
+var INTRODUCTION_CONTACT = "reploid:introduction-contact";
+var INTRODUCTION_SIGNAL = "reploid:introduction-signal";
+
+// shared/vendor/reploid/transport/owner-pairing.js
+var OWNER_PAIRING_REQUEST = "reploid:owner-pairing-request";
+var OWNER_PAIRING_RESULT = "reploid:owner-pairing-result";
+
+// shared/vendor/reploid/transport/circle-join.js
+var CIRCLE_JOIN_REQUEST = "reploid:circle-join-request";
+var CIRCLE_JOIN_RESULT = "reploid:circle-join-result";
+
+// shared/vendor/reploid/transport/connection-diagnostic.js
+var CONNECTION_ECHO_REQUEST = "reploid:connection-echo-request";
+var CONNECTION_ECHO_RECEIVED = "reploid:connection-echo-received";
+var CONNECTION_ECHO_REPLY = "reploid:connection-echo-reply";
+
+// shared/vendor/reploid/transport/message-types.js
+var MESH_OPERATION_REQUEST = "reploid:mesh-operation-request";
+var MESH_OPERATION_RESULT = "reploid:mesh-operation-result";
+var MESH_OPERATION_CANCEL = "reploid:mesh-operation-cancel";
+var MESH_OPERATION_RECEIPT = "reploid:mesh-operation-receipt";
+var APPLICATION_MESSAGE_TYPES = Object.freeze([
+  "sync-request",
+  "sync-response",
+  "goal-update",
+  "reflection-share",
+  "artifact-announce",
+  "artifact-request",
+  "artifact-chunk",
+  "artifact-ack",
+  "reploid:peer-advertisement",
+  "reploid:identity-challenge",
+  "reploid:identity-proof",
+  "reploid:generation-admit",
+  "reploid:generation-admitted",
+  // Delivery protocol 1: a provider acknowledges a request frame on arrival (see mesh/request-delivery.js).
+  "reploid:request-received",
+  "reploid:generation-request",
+  "reploid:generation-update",
+  "reploid:generation-result",
+  "reploid:generation-error",
+  "reploid:generation-cancel",
+  "reploid:generation-recover",
+  "reploid:generation-recovery",
+  "reploid:receipt",
+  "reploid:target-score-request",
+  "reploid:target-score-result",
+  MESH_OPERATION_REQUEST,
+  MESH_OPERATION_RESULT,
+  MESH_OPERATION_CANCEL,
+  MESH_OPERATION_RECEIPT,
+  "reploid:web-offer",
+  "reploid:web-request",
+  "reploid:web-response",
+  "reploid:web-cancel",
+  "reploid:tool-offer",
+  "reploid:tool-offer-ack",
+  "reploid:custody-request",
+  "reploid:custody-response",
+  "reploid:custody-offer",
+  // Weight supply (artifacts/custody/exchange.js): a consumer's demand announcement and its signed delivery confirmation.
+  "reploid:custody-demand",
+  "reploid:custody-delivered",
+  "ping",
+  "pong",
+  "raft:request-vote",
+  "raft:request-vote-response",
+  "raft:append-entries",
+  "raft:append-entries-response",
+  "raft:client-request",
+  "raft:client-response",
+  "fl:hello",
+  "fl:round-start",
+  "fl:update",
+  "fl:round-commit",
+  "fl:round-failed"
+]);
+var RTC_MESSAGE_TYPES = Object.freeze([
+  ...APPLICATION_MESSAGE_TYPES,
+  INTRODUCTION_CONTACT,
+  INTRODUCTION_SIGNAL,
+  CAPABILITY_DIRECTORY_MESSAGE,
+  OWNER_PAIRING_REQUEST,
+  OWNER_PAIRING_RESULT,
+  CIRCLE_JOIN_REQUEST,
+  CIRCLE_JOIN_RESULT,
+  CONNECTION_ECHO_REQUEST,
+  CONNECTION_ECHO_RECEIVED,
+  CONNECTION_ECHO_REPLY
+]);
+var ROOM_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, "peer-announce", "peer-leave"]);
+
+// shared/vendor/reploid/mesh/operation-envelope.js
+var MESH_OPERATIONS = Object.freeze({
+  generate: Object.freeze({ costUnit: "output-token", orderedSplit: true }),
+  scoreTargetSequence: Object.freeze({ costUnit: "scored-target-sequence", orderedSplit: false }),
+  scoreChoices: Object.freeze({ costUnit: "scored-choice-set", orderedSplit: false }),
+  embed: Object.freeze({ costUnit: "embedding", orderedSplit: false })
+});
+var MESH_OPERATION_ERROR_CODES = Object.freeze({
+  UNKNOWN_OPERATION: "UNKNOWN_OPERATION",
+  UNSUPPORTED_OPERATION: "UNSUPPORTED_OPERATION",
+  OPERATION_OFFER_MISMATCH: "OPERATION_OFFER_MISMATCH",
+  OPERATION_GRANT_REVOKED: "OPERATION_GRANT_REVOKED",
+  OPERATION_REQUEST_INVALID: "OPERATION_REQUEST_INVALID",
+  OPERATION_RESULT_INVALID: "OPERATION_RESULT_INVALID",
+  /** The provider's host declined the requester or the request (owner pairing, readiness, closing). */
+  OPERATION_REFUSED: "OPERATION_REFUSED",
+  /** The provider already runs as many operations as it allows. */
+  OPERATION_BUSY: "OPERATION_BUSY"
+});
+var SPLIT_ROUTES = Object.freeze(["split", "split-local-edges"]);
+var WHOLE_MODEL_EXECUTION = Object.freeze({ protection: "plaintext", route: "remote" });
 
 // shared/vendor/reploid/artifacts/generation-terminal.js
 var GENERATION_TERMINAL_SCHEMAS = Object.freeze(["reploid.generation-terminal/v1", "reploid.generation-terminal/v2"]);

@@ -6,7 +6,7 @@ import { partitionActivity, summarizePartitionExecution } from './partition-summ
 import { createEntryPublicationScope, entryPublicationEnvelope, entryPublicationPort, matchingEntryPublication,
   validateEntryPublicationContext } from './partition-entry-publication.js';
 import { validateOrderedPublicationContext } from './partition-ordered-publication.js';
-import { isChargeBindingShape } from './partition-attempt-evidence.js';
+import { isChargeBindingShape } from '../../settlement/index.js';
 
 /** Requester-to-A channel. This module imports no tokenizer, tensor codec or GPU runtime.
  * The host authenticates the channel and grants input disclosure to both stages.
