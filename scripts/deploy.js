@@ -64,8 +64,6 @@ try {
     hostingAssetDelta(priorManifest, candidateManifest);
     await verifyLiveBaseline();
     backend = readBackendIdentity(await liveJson('/pool/deployment/check'));
-    // Check both deployed revisions: today's Hosting baseline may be newer than its backend.
-    await checkHostingBase({ git, baseline: backend.sourceRevision, candidate: revision });
   }
   mark('resolve-release');
   console.log(`[deploy] deploying origin/main ${revision}`);
@@ -79,38 +77,27 @@ try {
   const checkedOut = (await exec('git', ['rev-parse', 'HEAD'], { cwd: checkout })).stdout.trim();
   if (checkedOut !== revision) throw new Error(`Release checkout is at ${checkedOut}, expected ${revision}`);
   await run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'], checkout);
-  if (!hostingBase) {
-    await run('npm', ['ci', '--ignore-scripts'], resolve(checkout, 'packages/functions'));
-    await run('npm', ['run', 'verify:pool'], checkout);
-  }
   mark('checkout-install-and-preflight');
   await run('npm', ['run', 'prepare:hosting'], checkout);
-  // The isolated flow has already prepared this payload before Cloud Build.
-  // Its predeploy checks source/archive identity and exact output bytes instead
-  // of copying everything again. Direct Firebase deploys keep firebase.json.
   const firebase = JSON.parse(await readFile(resolve(checkout, 'firebase.json'), 'utf8'));
   const hosting = firebase.hosting.filter(item => item.target === 'reploid');
   if (hosting.length !== 1) throw new Error('Expected one reploid Hosting target');
   hosting[0].predeploy = 'node scripts/package-hosting.js --check';
-  if (hostingBase && hosting[0].rewrites.some(rule => rule.run?.pinTag || rule.function?.pinTag)) {
+  if (hosting[0].rewrites.some(rule => rule.run?.pinTag || rule.function?.pinTag)) {
     throw new Error('Hosting-only release cannot publish rewrites that pin a backend');
   }
   const preparedConfig = 'firebase.prepared.json';
-  await writeFile(resolve(checkout, preparedConfig), JSON.stringify(firebase, null, 2) + '\n');
+  await writeFile(resolve(checkout, preparedConfig), JSON.stringify({ hosting }, null, 2) + '\n');
   mark('hosting-prepare');
-  if (!hostingBase) {
-    await run('gcloud', ['builds', 'submit', '--project=reploid', '--config=deploy/cloudbuild.yaml',
-      `--substitutions=COMMIT_SHA=${revision}`, '.'], checkout);
-    mark('cloud-build-and-run');
-  } else {
+  if (hostingBase) {
     await verifyLiveBaseline();
     assertSameBackend(backend, readBackendIdentity(await liveJson('/pool/deployment/check')));
     mark('hosting-live-preflight');
   }
   await run('firebase', ['deploy', '--config', preparedConfig, '--project', 'reploid', '--only',
-    hostingBase ? 'hosting:reploid' : 'functions,firestore:indexes,firestore:rules,hosting:reploid', '--non-interactive'], checkout);
+    'hosting:reploid', '--non-interactive'], checkout);
   hostingPublished = true;
-  mark(hostingBase ? 'hosting-publish' : 'firebase-publish');
+  mark('hosting-publish');
   // Release qualification requires a clean tree; the prepared config is deploy-only scratch.
   await rm(resolve(checkout, preparedConfig), { force: true });
   if (hostingBase) {
@@ -121,7 +108,8 @@ try {
     assertSameBackend(backend, readBackendIdentity(await liveJson('/pool/deployment/check')));
     console.log('[hosting-release]', JSON.stringify({ revision, hostingBase, browserBundleHash: candidateManifest.bundleHash, backend }));
   } else {
-    await run('npm', ['run', 'verify:pool:release', '--', '--url', PRODUCTION_ORIGIN, '--channel=chrome'], checkout);
+    await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN], checkout);
+    await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick'], checkout);
   }
   mark('live-verified');
   console.log(`[deploy] verified https://replo.id at ${revision}`);

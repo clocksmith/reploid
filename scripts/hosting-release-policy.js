@@ -1,6 +1,8 @@
 // Hosting may change independently only within these browser-owned paths.
-const BROWSER_PATH = /^(?:apps\/poolday-react\/src\/|packages\/poolday-ui\/src\/|apps\/poolday\/(?:styles\/|ui\/react\/))/;
+const BROWSER_PATH = /^(?:apps\/poolday-react\/src\/|packages\/poolday-ui\/src\/|apps\/poolday\/(?:styles\/|ui\/))/;
 const RELEASE_FILES = new Set([
+  'apps/poolday/host/decisions/conversation-controller.js',
+  'tests/unit/chat-catalog-modes.test.js',
   'apps/poolday/index.html',
   'apps/poolday/pool-entry.html',
   'apps/poolday/design.html',

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 describe('isolated deployment preparation', () => {
-  for (const failPreparation of [false, true]) it(`prepares once before Cloud Build; failure=${failPreparation}`, async () => {
+  for (const failPreparation of [false, true]) it(`prepares once for a Hosting-only publish; failure=${failPreparation}`, async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'reploid-deploy-routing-'));
     try {
       await mkdir(path.join(root, 'scripts'));
@@ -25,6 +25,7 @@ if (command === 'git') {
 }
 if (command === 'firebase') {
   const config = JSON.parse(fs.readFileSync(args[args.indexOf('--config') + 1]));
+  event.configKeys = Object.keys(config);
   event.predeploy = config.hosting.find(item => item.target === 'reploid').predeploy;
 }
 fs.appendFileSync(process.env.FIXTURE_TRACE, JSON.stringify(event) + '\\n');
@@ -44,7 +45,11 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
       } else {
         expect(result.status, result.stderr).toBe(0);
         const prepared = events.findIndex(row => row.command === 'npm' && row.args.join(' ') === 'run prepare:hosting');
-        expect(events.findIndex(row => row.command === 'gcloud')).toBeGreaterThan(prepared);
+        expect(events.some(row => row.command === 'gcloud')).toBe(false);
+        expect(events.findIndex(row => row.command === 'firebase')).toBeGreaterThan(prepared);
+        const publish = events.find(row => row.command === 'firebase');
+        expect(publish.configKeys).toEqual(['hosting']);
+        expect(publish.args.slice(-3)).toEqual(['--only', 'hosting:reploid', '--non-interactive']);
         expect(events.find(row => row.command === 'firebase').predeploy).toBe('node scripts/package-hosting.js --check');
       }
     } finally { await rm(root, { recursive: true, force: true }); }

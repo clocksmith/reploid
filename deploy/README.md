@@ -8,7 +8,7 @@ This directory keeps production deployment settings in source control.
 boundaries they keep. The project uses JSON where Firebase/GCP accepts JSON directly.
 YAML is used only where Google Cloud tools expect it as the normal config surface.
 
-## Required manual one-time setup
+## Legacy Google backend provisioning
 
 ```bash
 gcloud config set project reploid
@@ -60,10 +60,9 @@ npm run deploy -- --hosting-from <full-live-frontend-sha>
 
 This still packages exactly the fetched tip of `origin/main`. It checks the
 live frontend manifest against the supplied Git revision and checks the diff
-from both the live frontend and the healthy live coordinator against a narrow
-list of browser-owned paths. Shared runtime, model/catalog, routing, dependency,
-or backend changes and removed assets still require the coordinated command
-below. The Hosting-only command never falls back to a coordinated deployment.
+from the live frontend against a narrow list of browser-owned paths. Changes
+outside those paths require checking compatibility with the active API before
+using the standard Hosting release.
 It calls only `firebase deploy --only hosting:reploid`, and verifies the exact
 frontend manifest, changed and critical files, key browser routes, and the
 original coordinator identity. The expected coordinator identity comes from the
@@ -81,28 +80,14 @@ Run a full static byte audit separately when needed (omit `--baseline`):
 npm run verify:browser-bundle -- https://replo.id
 ```
 
-The coordinated path remains the default `npm run deploy`. Its underlying
-sequence is:
+The standard `npm run deploy` publishes only Firebase Hosting and verifies
+the full browser manifest. Both release modes generate a Firebase config with
+only the Reploid Hosting target. Cloudflare Workers have separate releases via
+`npm run deploy:api-cloudflare` and `npm run deploy:swarm-cloudflare`.
 
-```bash
-npm run verify:pool -- --allow-placeholders
-release_revision="$(git rev-parse HEAD)"
-test -z "$(git status --porcelain=v1 --untracked-files=all)"
-gcloud builds submit --config deploy/cloudbuild.yaml \
-  --substitutions=COMMIT_SHA="${release_revision}"
-firebase deploy --only functions,firestore:indexes,firestore:rules,hosting:reploid
-```
-
-Replace required placeholder values in `deploy/env.production.json` before Cloud Build. `scripts/print-pool-env.js` fails when a runtime env value still starts with `<required-`, so placeholder model artifact, Doppler module, or Doppler kernel base URLs cannot deploy silently.
-
-Cloud Build tags and deploys the coordinator image with the full commit SHA,
-then exposes that SHA and image identity through `/pool/deployment/check`.
-Triggered builds receive `COMMIT_SHA` from Cloud Build; manual submissions must
-provide it as shown above. The backend computes a deterministic SHA-256 identity
-over `server/`, `self/`, `deploy/Dockerfile`, `package.json`, and `package-lock.json`.
-For the coordinated path, Firebase Hosting must be deployed from the same clean checkout. A mutable
-`latest` image, missing commit, mismatched coordinator bytes, or mismatched
-static browser bytes fails release verification.
+Production Hosting still has legacy API rewrites until the API cutover. A static
+release retains the configured routes. Publishing a page does not update their
+running services or migrate their data.
 
 The static release manifest contains model metadata, not model weights. Keep
 the Doppler diagnostic closure while `/repair-smoke.html` and the Zero/X browser
@@ -110,7 +95,7 @@ tools use the pinned browser tooling entry. `/design` uses a separate entry
 and renders the actual product components with fixture state. Do not delete
 these paths or add a third-party CDN dependency as part of a static deploy.
 
-Then check:
+For a legacy coordinator audit, run:
 
 ```bash
 npm run verify:pool:release -- --url https://<hosting-domain> --channel=chrome
