@@ -69,6 +69,23 @@ it('when opted in, waits for connected discovery and cache inventory then verifi
   expect(fetch).toHaveBeenCalledOnce();
   expect(ports.acquire).toHaveBeenCalledOnce();
 });
+it('announces a completed download after retaining the metadata used by cached file sharing', async () => {
+  let finishRetention;
+  const retaining = new Promise(resolve => { finishRetention = resolve; });
+  const retainModelMetadata = vi.fn(() => retaining);
+  const dispatch = vi.fn();
+  vi.stubGlobal('dispatchEvent', dispatch);
+  const session = open({ swarm: { getState: () => state, retainModelMetadata } });
+
+  try {
+    await settle(session);
+    await vi.waitFor(() => expect(retainModelMetadata).toHaveBeenCalledWith(expect.objectContaining({ id })));
+    expect(dispatch).not.toHaveBeenCalled();
+  } finally {
+    finishRetention(true);
+  }
+  await vi.waitFor(() => expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'reploid:model-cache-changed' })));
+});
 it('preserves a returning opt-out, and enabling it starts a pending eligible preparation', async () => {
   storage.setItem(auto, 'off');
   const session = open();

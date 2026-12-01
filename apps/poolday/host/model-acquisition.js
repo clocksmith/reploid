@@ -4,7 +4,6 @@ import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
 import { formatByteSize } from './decisions/byte-size.js';
-import { announceModelCacheChange } from './work-model-cache.js';
 import policy from '../config/chat-files.json' with { type: 'json' };
 import { WEB_SETTINGS } from '../config/web-settings.js';
 
@@ -87,7 +86,6 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
       };
       await support.locks.request('reploid:model-acquisition', { ifAvailable: true }, run);
       controller.signal.throwIfAborted();
-      announceModelCacheChange();
       publish({ phase: 'complete', progress: { message: 'Model stored. Send prepares it on this device.' } });
       return { id: model.id, identity: model.identity };
     }).catch(cause => {

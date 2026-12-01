@@ -227,19 +227,20 @@ function peerRows(state, filter, names, selected) {
       || members.find(peer => peer.modelId) || members.find(peer => keys.get(peer.id)?.participantId === key) || members[0];
     // The computer is named by its own connection: the one holding the key every other connection links to.
     const own = members.find(peer => keys.get(peer.id)?.participantId === key) || primary;
-    return { key, members, primary, own, choices, record, offers: record?.offers ?? offers, inference };
+    return { key, members, primary, own, label: computerLabel(state, keys.get(own.id)?.key || own.id), choices, record, offers: record?.offers ?? offers, inference };
   }).filter(computer => computer.members.some(serves));
   const byLabel = new Map();
-  for (const { own } of computers) {
-    const label = computerLabel(state, own.id);
+  for (const { own, label } of computers) {
     if (!byLabel.has(label)) byLabel.set(label, []);
     byLabel.get(label).push(own.id);
   }
-  const views = computers.map(({ key, members, primary: peer, own, choices, record, offers, inference }) => {
-    const label = computerLabel(state, own.id), same = byLabel.get(label);
+  const views = computers.map(({ key, members, primary: peer, own, label, choices, record, offers, inference }) => {
+    const same = byLabel.get(label);
     let suffix = 6;
     while (suffix < own.id.length && same.some(id => id !== own.id && id.slice(-suffix) === own.id.slice(-suffix))) suffix++;
     const serving = SERVING.includes(peer.phase);
+    const now = Date.now();
+    const sharingFiles = offerAvailability({ offers }, 'weight-supply', now).available;
     const identityOf = id => { const participant = state.computerIdentities?.get(id) || ''; return isParticipantId(participant) ? participant : ''; };
     const identity = identityOf(peer.id), ownIdentity = identityOf(own.id);
     const contribution = peer.contribution;
@@ -254,9 +255,9 @@ function peerRows(state, filter, names, selected) {
       outputTokens: reportedOutputTokenUsage({ providedOutputTokens: contribution?.outputTokens, consumedOutputTokens: contribution?.consumedOutputTokens }),
       computer: record,
       // Two facts, kept apart: whether this computer offers compute now, and whether it has capacity for new work.
-      inference: offerAvailability({ offers }, 'inference', Date.now()),
+      inference: offerAvailability({ offers }, 'inference', now),
       offers: offerText({ compute: members.map(member => computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
-        files: offers.some(offer => offer.kind === 'weight-supply') ? 'Sharing' : '' }),
+        files: sharingFiles ? 'Sharing' : '' }),
       name: same.length > 1 ? `${label} · connection ${own.id.slice(-suffix)}` : label,
       status: peer.status,
       tone: ['ready', 'executing'].includes(peer.phase) ? 'ready'
@@ -267,7 +268,7 @@ function peerRows(state, filter, names, selected) {
       hardware: hardwareText(peer.hardware),
       detail: serving && peer.phase === 'ready' ? (peer.partitionIndex === null ? '' : peer.detail) : peer.detail,
       progress: peer.progress ? { value: peer.progress.value, max: peer.progress.max } : null,
-      quiet: !serving,
+      quiet: !serving && !sharingFiles,
       blocked,
       identity,
       // Every connection of this computer, its own first: a block covers each, a name is saved for the first.

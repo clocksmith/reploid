@@ -17,6 +17,7 @@ import { createInference } from '../../../shared/vendor/reploid/inference/index.
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
 import { createModelAcquisition } from './model-acquisition.js';
+import { announceModelCacheChange } from './work-model-cache.js';
 import { createChatExecution } from './chat-execution.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
@@ -192,7 +193,9 @@ export function createChatSession({
     failedLocalModel = null;
     cachedModels = [...cachedModels.filter(item => item.id !== cached.id), cached];
     notifyAll();
+    // The cache watcher can begin sharing as soon as it sees a new download. Keep the piece index first.
     await swarm?.retainModelMetadata?.(model).catch(() => {});
+    announceModelCacheChange();
   };
   const acquireApprovedModel = model => {
     assert(!zeroRequesterWeights, ZERO_WEIGHT_NOTICE);

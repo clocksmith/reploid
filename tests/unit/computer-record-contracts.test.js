@@ -19,6 +19,7 @@ import { projectChatCatalog, projectProviderEligibility } from '../../apps/poold
 import { meshRoster } from '../../server/native-node-peers.js';
 import { buildFleetRequestOutcome } from '../../server/fleet/requester.js';
 import { projectComputers } from '../../apps/poolday/host/decisions/computers.js';
+import { participantLabel, withComputerLabels } from '../../apps/poolday/ui/pool-home/computer-labels.js';
 
 const { records } = JSON.parse(readFileSync(new URL('../fixtures/contracts/records.json', import.meta.url), 'utf8'));
 const { cases } = JSON.parse(readFileSync(new URL('../fixtures/contracts/wire.json', import.meta.url), 'utf8'));
@@ -151,6 +152,33 @@ describe('computer, offer and operation-role records across surfaces', () => {
         introductions: surface.parseConnectionAssistance(row.network.connectionAssistance).enabled
       }, surfaceName).toEqual(row.current);
     }
+  });
+
+  it('keeps a computer sharing files visible after it stops offering compute', () => {
+    const connectionId = 'file-supplier';
+    const offer = library.weightSupplyOffer({ readiness: 'ready', connectionId,
+      files: [{ hashAlgorithm: 'sha256', hash: 'a'.repeat(64), sizeBytes: 1024 }] });
+    const network = { connections: [{ id: connectionId, phase: 'connected' }], files: { offers: [offer] } };
+    const project = () => projectComputers({ models: [], network }).peers[0];
+
+    expect(project()).toMatchObject({ id: connectionId, quiet: false, offers: 'Model files · Sharing' });
+    network.files.offers = [];
+    expect(project()).toMatchObject({ id: connectionId, quiet: true, offers: 'Nothing' });
+  });
+
+  it('names a verified contributor after its requester even when there is no requester connection', () => {
+    const requester = 'peer:' + '1'.repeat(24);
+    const supplier = 'peer:' + '2'.repeat(24);
+    const network = { consumer: { peers: [
+      { peerId: 'provider-wire', participantId: supplier, computerId: requester, identityVerified: true },
+      { peerId: 'unverified-wire', participantId: supplier, computerId: requester, identityVerified: false }
+    ] } };
+    const { peers } = projectComputers(withComputerLabels({ models: [], network }, {}));
+
+    expect(peers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'provider-wire', name: participantLabel(requester) }),
+      expect.objectContaining({ id: 'unverified-wire', name: participantLabel('unverified-wire') })
+    ]));
   });
 
   it('shows local tokens, verified shard pieces and ready adapters in the roster row', () => {
