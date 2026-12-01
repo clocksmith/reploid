@@ -63,11 +63,11 @@ it('keeps transport attempts visible before advertisements and never treats inte
 
 it('projects only explicitly reported nonnegative integer contribution counts', () => {
   const peers = [
-    { peerId: 'reported', contribution: { providedInputTokens: 128, providedOutputTokens: 0, receiptsServed: 2, receiptsConsumed: 3 } },
+    { peerId: 'reported', contribution: { providedInputTokens: 128, providedOutputTokens: 0, consumedOutputTokens: 96, receiptsServed: 2, receiptsConsumed: 3 } },
     { peerId: 'missing' },
-    { peerId: 'invalid', contribution: { providedInputTokens: '128', providedOutputTokens: -1, receiptsServed: 1.5, receiptsConsumed: Infinity } }
+    { peerId: 'invalid', contribution: { providedInputTokens: '128', providedOutputTokens: -1, consumedOutputTokens: 1.5, receiptsServed: 1.5, receiptsConsumed: Infinity } }
   ];
   const rows = projectNetworkPeers({ network: { consumer: { peers } } });
-  expect(rows[0].contribution).toEqual({ inputTokens: 128, outputTokens: 0, served: 2, consumed: 3 });
-  for (const row of rows.slice(1)) expect(row.contribution).toEqual({ inputTokens: null, outputTokens: null, served: null, consumed: null });
+  expect(rows[0].contribution).toEqual({ inputTokens: 128, outputTokens: 0, consumedOutputTokens: 96, served: 2, consumed: 3 });
+  for (const row of rows.slice(1)) expect(row.contribution).toEqual({ inputTokens: null, outputTokens: null, consumedOutputTokens: null, served: null, consumed: null });
 });

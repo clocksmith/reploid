@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { parseSafetensorsHeader } from '../../shared/vendor/doppler/0.2.4/src/formats/safetensors/types.js';
+import { importPinnedBrowserDoppler } from './pinned-browser-doppler.js';
+
+const { parseSafetensorsHeader } = await importPinnedBrowserDoppler('formats/safetensors/types.js');
 
 // Frozen before any comparison. The optimizer LR is 1e-4.
 export const weightTolerance = Object.freeze({ maximumAbsolute: 2e-5, rootMeanSquare: 2e-6 });

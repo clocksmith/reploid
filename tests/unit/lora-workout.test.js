@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
-import { serializeLoRASafetensors } from '../../shared/vendor/doppler/0.2.4/src/experimental/training/export.js';
+import { importPinnedBrowserDoppler } from '../fixtures/pinned-browser-doppler.js';
 import { compareAdapterWeights } from '../fixtures/lora-workout-weights.js';
+
+const { serializeLoRASafetensors } = await importPinnedBrowserDoppler('experimental/training/export.js');
 
 const weights = (a, b) => serializeLoRASafetensors(['a', 'b'].map((kind, i) => ({
   name: 'layers.23.down_proj.lora_' + kind, shape: [1, 2], data: new Float32Array(i ? b : a)
