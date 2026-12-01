@@ -722,7 +722,8 @@ export function createConversationController(session, {
       else if (thread?.closed) statusText = 'Restore this thread to continue.';
       else if (settling) statusText = 'Finding computers…';
       else if (usable) {
-        if (execution.source === 'network') statusText = execution.status === 'busy' ? 'Waiting for capacity.' : creditCapText(selectedModel);
+        if (execution.source === 'network') statusText = execution.status === 'busy'
+          ? (selectedModel.capacityUnknown ? 'Capacity not reported.' : 'Waiting for capacity.') : creditCapText(selectedModel);
         else if (execution.status === 'cached') statusText = 'Model downloaded.';
       } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;

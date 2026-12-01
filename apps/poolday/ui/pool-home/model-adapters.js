@@ -1,5 +1,5 @@
 
-import { modelFacts } from '../components/model-select.js';
+import { modelFacts, networkAvailabilityLabel } from '../components/model-select.js';
 import { sameModelVariant } from './model-providers.js';
 
 /** How to prepare a compatible adapter or serve one; the public guide, not an in-product service. */
@@ -42,7 +42,7 @@ export function describeModelChoice(state) {
       return count ? { facts: [modelFacts(model), plural(count, 'adapter')].filter(Boolean).join(' · ') } : {};
     }
     const network = model.networkAvailability ?? model.availability;
-    return { status: { ready: 'Ready', busy: 'Busy · waits for capacity', loading: 'Preparing', preparing: 'Preparing' }[network]
+    return { status: networkAvailabilityLabel(model, network)
       || (model.localReady ? 'Ready on this device' : 'No computer serves it now'),
     facts: ['Adapter', adapter.manifest?.version ? `v${adapter.manifest.version}` : 'version not declared'].join(' · '),
     note: adapterEvidence(state, adapter).text };

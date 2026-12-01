@@ -100,15 +100,19 @@ export function modelFamilies(entries) {
 }
 export const ownGroup = (model, preferNetwork, location) => modelChoiceGroups([model], { preferNetwork, location })[0]?.id;
 
-export const availabilityLabel = model => ({ ready: 'Ready', cached: 'On this device', busy: 'Busy', loading: 'Preparing', preparing: 'Preparing', unavailable: 'Unavailable' }[model.availability] || '');
+export const availabilityLabel = model => ({ ready: 'Ready', cached: 'On this device', busy: model.capacityUnknown ? 'Capacity not reported' : 'Busy', loading: 'Preparing', preparing: 'Preparing', unavailable: 'Unavailable' }[model.availability] || '');
 /** How many computers advertise this whole model now. A distributed route has no single serving computer, so it reports none. */
 export const modelServingComputers = model => model?.partition ? 0 : new Set(model?.providerIds || []).size;
 export const computerCountLabel = count => `${count} ${count === 1 ? 'computer' : 'computers'}`;
+export const networkAvailabilityLabel = (model, status = model.networkAvailability) => ({
+  ready: 'Ready', busy: model.capacityUnknown ? 'Capacity not reported' : 'Busy · waits for capacity',
+  loading: 'Preparing', preparing: 'Preparing'
+})[status];
 export const choiceStatus = (model, group, includeCount = true) => {
   if (group === 'network-unavailable') return 'Unavailable';
   if (group === 'download') return 'Download required';
   if (group !== 'shared') return availabilityLabel(model);
-  const status = { ready: 'Ready', busy: 'Busy · waits for capacity', loading: 'Preparing', preparing: 'Preparing' }[model.networkAvailability];
+  const status = networkAvailabilityLabel(model);
   const count = modelServingComputers(model);
   return includeCount && status && count ? `${status} · ${computerCountLabel(count)}` : status;
 };

@@ -1,6 +1,8 @@
 import { availablePartitionRoute } from '../../apps/poolday/host/partition-release.js';
 import { it, expect } from 'vitest';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
+import { choiceStatus, availabilityLabel } from '../../apps/poolday/ui/components/model-select.js';
+import { describeModelChoice } from '../../apps/poolday/ui/pool-home/model-adapters.js';
 const model = { id: 'large', name: 'Large model', identity: 'sha256:model', adapters: [],
   executionModes: ['whole-model', 'partition'], partitionPlanId: 'sha256:plan' };
 const route = { ...model, selectionId: 'large/partition/sha256:plan', partition: { planId: model.partitionPlanId,
@@ -12,6 +14,13 @@ it('does not report a computer as full when it reported no slot count', () => {
     readiness: 'ready', hasInference: true, availableSlots });
   const project = slots => projectChatCatalog({ models: [model], peers: [peer(slots)] })[0];
   expect(project(null)).toMatchObject({ availability: 'busy', capacityUnknown: true, reachableProviderIds: [] });
+  for (const [slots, status] of [[null, 'Capacity not reported'], [0, 'Busy · waits for capacity'], [1, 'Ready']]) {
+    const catalog = project(slots);
+    const row = { ...catalog, networkAvailability: catalog.availability };
+    expect(choiceStatus(row, 'shared', false)).toBe(status);
+    expect(availabilityLabel(row)).toBe(slots === 0 ? 'Busy' : status);
+    expect(describeModelChoice({ models: [] })({ ...row, adapters: [{ id: 'adapter' }] }).status).toBe(status);
+  }
   expect(project(0).availability).toBe('busy');
   expect(project(0).capacityUnknown).toBeUndefined();
   expect(project(1).availability).toBe('ready');
