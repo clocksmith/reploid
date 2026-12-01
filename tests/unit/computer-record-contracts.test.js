@@ -201,4 +201,77 @@ describe('computer, offer and operation-role records across surfaces', () => {
       'Adapters ready for inference': 'Grounded Writer'
     });
   });
+
+  it('shows one computer under one name with both offers and keeps file sharing on that same card when compute turns off', () => {
+    const requester = 'peer:' + '3'.repeat(24);
+    const supplier = 'peer:' + '4'.repeat(24);
+    const modelIdentity = 'sha256:' + 'b'.repeat(64);
+    const fileOffer = library.weightSupplyOffer({
+      connectionId: 'requester-wire',
+      readiness: 'ready',
+      files: [{ hashAlgorithm: 'sha256', hash: 'c'.repeat(64), sizeBytes: 4096 }]
+    });
+    const session = {};
+    const names = { [requester]: 'Studio Mac' };
+
+    const withCompute = {
+      models: [{ id: 'qwen', name: 'Qwen', identity: modelIdentity }],
+      network: {
+        connections: [
+          { id: 'requester-wire', phase: 'connected', attemptId: 'a1', authenticated: true },
+          { id: 'provider-wire', phase: 'connected', attemptId: 'a2', authenticated: true }
+        ],
+        consumer: {
+          peers: [
+            { peerId: 'requester-wire', participantId: requester, identityVerified: true, attemptId: 'a1' },
+            {
+              peerId: 'provider-wire',
+              participantId: supplier,
+              computerId: requester,
+              identityVerified: true,
+              attemptId: 'a2',
+              model: 'qwen',
+              modelIdentity,
+              readiness: 'ready',
+              availableSlots: 1
+            }
+          ]
+        },
+        files: { offers: [fileOffer] }
+      }
+    };
+
+    const before = projectComputers(withComputerLabels(withCompute, session), { names }).peers;
+    expect(before).toHaveLength(1);
+    expect(before[0]).toMatchObject({
+      rosterId: requester,
+      identity: requester,
+      localName: 'Studio Mac',
+      offers: 'Compute · Ready / Model files · Sharing',
+      quiet: false
+    });
+
+    // Turning off compute drops the supplier connection while file sharing stays active on the requester connection.
+    const withoutCompute = {
+      ...withCompute,
+      network: {
+        ...withCompute.network,
+        connections: [{ id: 'requester-wire', phase: 'connected', attemptId: 'a1', authenticated: true }],
+        consumer: {
+          peers: [{ peerId: 'requester-wire', participantId: requester, identityVerified: true, attemptId: 'a1' }]
+        }
+      }
+    };
+
+    const after = projectComputers(withComputerLabels(withoutCompute, session), { names }).peers;
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({
+      rosterId: requester,
+      name: before[0].name,
+      identity: requester,
+      localName: 'Studio Mac',
+      offers: 'Model files · Sharing',
+      quiet: false
+    });
+  });
 });

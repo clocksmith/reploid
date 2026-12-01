@@ -4901,7 +4901,7 @@
     {
       "path": "ui/pool-home/computer-labels.js",
       "owner": "ui",
-      "sha256": "sha256:86493dea3a61d54d5c03500b789e2801574ee28610426c5286e3ca92937d9061",
+      "sha256": "sha256:84f3a0ebb83f09c1fc7148d739f257d609e4c591b550c142e641847d6973e684",
       "imports": [
         "../../vendor/reploid/mesh/computer-identity.js"
       ]
@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:0690763543d0d49f2eaac8ce57fe5da077b27006e31722e597ac6bce4266747c",
+      "sha256": "sha256:ae82c6975e697af5984a392cfcc4b6b53a629808250bc48c31b1d40dddf84c9d",
       "imports": []
     },
     {

@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711318,
-      "sha256": "sha256:a39cc398612dfe0c575eae2a859b1693e7528f4b69480da516baa44a0278259a"
+      "sha256": "sha256:e67d8c1d73017f16ecfbdcc96abc02ad38170b3bf98fb72c9664d1db76bb1f39"
     },
     {
       "path": "config/module-registry.json",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:4080f5156c92079f12648f44fb2147d301d42f87459962a33e4ece905eb5ee97"
+      "sha256": "sha256:8a522bc0f83f153de2a9d4e4ab5b7dfc852e7e99e23be049689a84694c507cf0"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:8db1017328acb73f9ada5d9640eac97a9d6c4728bc3c1a0fde7898fd648c0738"
+      "sha256": "sha256:ce7ad0dc76fd837d719ac7d95ce995f743a64c9a345be7711a7ee6dc4f458d2a"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3990,8 +3990,8 @@
     },
     {
       "path": "ui/pool-home/computer-labels.js",
-      "byteLength": 4376,
-      "sha256": "sha256:86493dea3a61d54d5c03500b789e2801574ee28610426c5286e3ca92937d9061"
+      "byteLength": 5056,
+      "sha256": "sha256:84f3a0ebb83f09c1fc7148d739f257d609e4c591b550c142e641847d6973e684"
     },
     {
       "path": "ui/pool-home/constants.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3278319,
-      "sha256": "sha256:0690763543d0d49f2eaac8ce57fe5da077b27006e31722e597ac6bce4266747c"
+      "byteLength": 3278652,
+      "sha256": "sha256:ae82c6975e697af5984a392cfcc4b6b53a629808250bc48c31b1d40dddf84c9d"
     },
     {
       "path": "ui/react/design.js",
@@ -13059,5 +13059,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:824deef4a77805536d0250b0e1e13b9419500cc3a802653a65dde515568d537d"
+  "bundleHash": "sha256:d71d1ad18df9b5bccb66081ae1b55c53260f64a81cb25b603ced4e1384c9cbbc"
 }

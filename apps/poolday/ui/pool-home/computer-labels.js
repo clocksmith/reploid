@@ -17,10 +17,25 @@ export function setBlockedComputers(session, ids) {
 
 function collect(state, registry) {
   const groups = [];
-  const addAliases = aliases => {
-    const existing = groups.find(group => aliases.some(id => group.includes(id)));
-    if (existing) existing.push(...aliases.filter(id => !existing.includes(id)));
-    else groups.push(aliases);
+  const addAliases = (aliases, preferHead = false) => {
+    const matching = groups.filter(group => aliases.some(id => group.includes(id)));
+    if (!matching.length) {
+      groups.push([...new Set(aliases)]);
+      return;
+    }
+    const merged = matching[0];
+    for (const extra of matching.slice(1)) {
+      for (const id of extra) if (!merged.includes(id)) merged.push(id);
+      groups.splice(groups.indexOf(extra), 1);
+    }
+    for (const id of aliases) if (!merged.includes(id)) merged.push(id);
+    if (preferHead && aliases[0] && merged[0] !== aliases[0]) {
+      const idx = merged.indexOf(aliases[0]);
+      if (idx > 0) {
+        merged.splice(idx, 1);
+        merged.unshift(aliases[0]);
+      }
+    }
   };
   for (const peer of state.network?.partitionPeers || []) {
     addAliases([peer.participantId, peer.description?.participantId, peer.transportId].filter(Boolean));
@@ -37,7 +52,11 @@ function collect(state, registry) {
       // The mesh sets this only after a fresh, channel-bound signature check.
       // A reported GPU or advertised participant name cannot create an alias.
       if (peer.identityVerified === true && peer.participantId && peer.peerId) {
-        addAliases([peer.participantId, peer.peerId]);
+        const linked = Boolean(peer.computerId && peer.computerId !== peer.participantId);
+        addAliases(
+          linked ? [peer.computerId, peer.participantId, peer.peerId] : [peer.participantId, peer.peerId],
+          linked
+        );
       }
       // A reused transport ID must not inherit a previous occupant's name.
       if (peer.peerId) registry.labels.set(peer.peerId, participantLabel(peer.peerId));
