@@ -425,7 +425,7 @@
       "whole-model"
     ],
     "generation": {
-      "maxTokens": 256,
+      "maxTokens": 768,
       "temperature": 0,
       "topK": 1,
       "topP": 1,

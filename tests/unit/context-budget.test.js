@@ -50,7 +50,7 @@ describe('context budget', () => {
     expect(near.text.startsWith('≈ ')).toBe(true);
     expect(near.state).toBe('near');
     expect(near.detail).toContain('the computer that answers makes the final check');
-    expect(near.replyTokens).toBe(256);
+    expect(near.outputTokens).toBe(768);
     const shrunk = projectContextBudget({ messages: [], model: inkling, route: 'remote',
       measured: { promptTokens: 8100, limit: 8192, outputTokens: 256, outputShrinks: true } });
     expect(shrunk).toMatchObject({ state: 'near', outputTokens: 256, replyTokens: 92 });
