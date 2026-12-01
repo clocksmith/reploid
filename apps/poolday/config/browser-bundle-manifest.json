@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 707328,
-      "sha256": "sha256:e61f19fa397136fc0e8b3bbce9605d4f6b9b96a46819d1601f01ad9441349d09"
+      "sha256": "sha256:1eca28c8c8027155d048f5ad1b70a4584a3fc90384b7cda0b21bb3e5cd4feda0"
     },
     {
       "path": "config/module-registry.json",
@@ -2446,7 +2446,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:e3dc2c0293d9f6082799a29f951943a241e6e766d574891df12ae4731adfaffc"
+      "sha256": "sha256:04c58e9931e3e12e6e3f844909b70d3486d060ef5696d476d26b5f01243a46df"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2696,7 +2696,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:239cb4693a361a165e5c570182915ed8abd2bb31ee8ce4791c2f56d273c3e3e0"
+      "sha256": "sha256:b1019c9e7bf30d51403b6d802c163842ccc0d8db20c3589346c9bb4f7282dbe8"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4255,8 +4255,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3264508,
-      "sha256": "sha256:21ff68f35ffba9e3558c0445c47f96bdb2a4d5d65b921acee6a12bde7c91bcb4"
+      "byteLength": 3264855,
+      "sha256": "sha256:fb5b20de04b9b9575aab788eafc8384901cc74ae695a59a48ad88e2b34c742f5"
     },
     {
       "path": "ui/react/design.js",
@@ -13004,5 +13004,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:7f874d56c17332bba8ee4f47958c5f2b666143986d7e6844df4fceba93d7ab09"
+  "bundleHash": "sha256:55968eec9ce1f7577eaacfd92bdd4629eb7d9143a373a73ef3586b990d633699"
 }
