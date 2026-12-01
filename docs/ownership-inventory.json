@@ -20,7 +20,7 @@
   ],
   "counts": {
     "apps/poolday": 362,
-    "self": 459,
+    "self": 458,
     "shared": 2610
   },
   "pendingMoves": 0,
@@ -1625,7 +1625,7 @@
       "served": "config/hosted-api.js",
       "source": "shared/config/hosted-api.js",
       "owner": "shared",
-      "basis": "Reached from native hosts and browser entries."
+      "basis": "Reached from product and substrate entries."
     },
     {
       "served": "config/hosted-api.json",
@@ -1902,12 +1902,6 @@
       "source": "apps/poolday/config/work-profile.json",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
-    },
-    {
-      "served": "config/zero-access.json",
-      "source": "self/config/zero-access.json",
-      "owner": "self",
-      "basis": "Reached only from substrate entries."
     },
     {
       "served": "config/zero-goals.js",

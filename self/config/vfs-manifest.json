@@ -304,7 +304,6 @@
     "config/web-settings.js",
     "config/work-evolution.json",
     "config/work-profile.json",
-    "config/zero-access.json",
     "config/zero-goals.js",
     "config/zero-inference.js",
     "core/README.md",

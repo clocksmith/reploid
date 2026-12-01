@@ -19,9 +19,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 362 |
-| self | 459 |
+| self | 458 |
 | shared | 2610 |
-| total | 3431 |
+| total | 3430 |
 
 Every file lives in its owner's root.
 
@@ -303,7 +303,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/firebase-public.json` | `shared/config/firebase-public.json` | shared | Reached from native hosts and browser entries. |
 | `config/genesis-levels.json` | `self/config/genesis-levels.json` | self | Reached only from substrate entries. |
 | `config/genesis-template.json` | `self/config/genesis-template.json` | self | Substrate module registry, Genesis levels and Zero configuration. |
-| `config/hosted-api.js` | `shared/config/hosted-api.js` | shared | Reached from native hosts and browser entries. |
+| `config/hosted-api.js` | `shared/config/hosted-api.js` | shared | Reached from product and substrate entries. |
 | `config/hosted-api.json` | `shared/config/hosted-api.json` | shared | Reached from native hosts and browser entries. |
 | `config/immutability.js` | `shared/config/immutability.js` | shared | Reached from product and substrate entries. |
 | `config/lab-upgrade-levels.js` | `self/config/lab-upgrade-levels.js` | self | Reached only from substrate entries. |
@@ -350,7 +350,6 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/web-settings.js` | `apps/poolday/config/web-settings.js` | apps/poolday | Reached only from product entries. |
 | `config/work-evolution.json` | `apps/poolday/config/work-evolution.json` | apps/poolday | Reached only from product entries. |
 | `config/work-profile.json` | `apps/poolday/config/work-profile.json` | apps/poolday | Reached only from product entries. |
-| `config/zero-access.json` | `self/config/zero-access.json` | self | Reached only from substrate entries. |
 | `config/zero-goals.js` | `self/config/zero-goals.js` | self | Reached only from substrate entries. |
 | `config/zero-inference.js` | `self/config/zero-inference.js` | self | Reached only from substrate entries. |
 | `core/README.md` | `self/core/README.md` | self | Note of a directory split among self, shared; it stays with self. |

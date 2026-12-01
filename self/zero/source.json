@@ -18,16 +18,6 @@
       "sha256": "f23dfa769b5364188b9f280e6a2be438ebd271195730a9ecab57cd2d64a48e05"
     },
     {
-      "path": "config/hosted-api.js",
-      "bytes": 684,
-      "sha256": "1d43a1050ef2d895464db9541e3f08592316a3e1f098fd7f5290f33beb82d668"
-    },
-    {
-      "path": "config/hosted-api.json",
-      "bytes": 331,
-      "sha256": "1ce8be932205b75553f737febb296a9e7cf39668e2551ee8facbd23253160c0a"
-    },
-    {
       "path": "config/reploid-library.json",
       "bytes": 1102,
       "sha256": "eed20fe51e8d35023cfeb44ce1019af0000d39984cfea1a873465f819d62c05b"
@@ -51,11 +41,6 @@
       "path": "config/vfs-policy.js",
       "bytes": 4282,
       "sha256": "77f3ccf5b00a61217b5925973f1682c8d8bfd523cd4a1863035b22c8222d1bf0"
-    },
-    {
-      "path": "config/zero-inference.js",
-      "bytes": 7016,
-      "sha256": "8cd3c2febd2eb8ba9ac42de081d8f63b83f56753bf24dee0cc59eb50cb915139"
     },
     {
       "path": "core/create-tool.js",
@@ -494,8 +479,8 @@
     },
     {
       "path": "zero/boot.js",
-      "bytes": 5535,
-      "sha256": "2d6213faecc37b16908761df74f6b8bebcbc19d1f875cdeb1e48cc7478cc00c2"
+      "bytes": 5605,
+      "sha256": "41286910c1db1b1a7c254becf3b56e58a7cc0a44907da7aaa7583051bbeb5501"
     },
     {
       "path": "zero/config.json",
@@ -524,8 +509,8 @@
     },
     {
       "path": "zero/provider.js",
-      "bytes": 11112,
-      "sha256": "23eedc3b67cbb3b26355ac144f93faba301d2c9b275f3f550a41e7b16ce2dc7a"
+      "bytes": 6669,
+      "sha256": "0c3cbf8bb56d3cc2934676c463d4eb7f44aff79fceacb7d96a3c00a022b87baf"
     },
     {
       "path": "zero/store.js",
@@ -549,8 +534,8 @@
     },
     {
       "path": "zero/ui.js",
-      "bytes": 6248,
-      "sha256": "5c35e8cf55552e97855e23c1d76400d63a5c48cb563a0751cdbb55a10d06d97d"
+      "bytes": 6223,
+      "sha256": "5777222ee7db1d8e6689ed6f0c6270539890c47b1696966e79254ab93d136523"
     }
   ],
   "boot": {

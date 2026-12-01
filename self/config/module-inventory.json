@@ -366,7 +366,7 @@
     {
       "path": "config/hosted-api.js",
       "owner": "config",
-      "sha256": "sha256:1d43a1050ef2d895464db9541e3f08592316a3e1f098fd7f5290f33beb82d668",
+      "sha256": "sha256:360718d2ca9002476bef12c1147926177b0190094646687bf4cf3736288243fe",
       "imports": [
         "./hosted-api.json"
       ]
@@ -485,10 +485,8 @@
     {
       "path": "config/zero-inference.js",
       "owner": "config",
-      "sha256": "sha256:8cd3c2febd2eb8ba9ac42de081d8f63b83f56753bf24dee0cc59eb50cb915139",
-      "imports": [
-        "./hosted-api.js"
-      ]
+      "sha256": "sha256:6ce17e9f436f2dcb6cb923cce5fd9eaea54fd22925f4a9c537d78faf809729cc",
+      "imports": []
     },
     {
       "path": "core/agent-context.js",
@@ -619,7 +617,7 @@
     {
       "path": "core/llm-client.js",
       "owner": "core",
-      "sha256": "sha256:bb1dce002f3450de10f906924e826ee297d3e0a2ab5532a135740faaba414765",
+      "sha256": "sha256:ab232b3681f6f61c3e8f36c7baa1bea7644631139de2b3a44a7b5cc1d3f42028",
       "imports": [
         "../instance.js"
       ]
@@ -1091,10 +1089,9 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:388cc099afaa6dd8846b0e79115e68e3d69f9d1089b217d6897a516e6108b9be",
+      "sha256": "sha256:d3acf69b3c79ee30dfee742aff992383e9995d039f394d9c4b73c737463830f2",
       "imports": [
         "../config/doppler-local-models.js",
-        "../config/hosted-api.js",
         "../vendor/reploid/mesh/generation-context-cache.js",
         "../vendor/reploid/mesh/provider-hardware.js",
         "./generation-completion.js",
@@ -1239,7 +1236,7 @@
     {
       "path": "pool/adapter-pack.js",
       "owner": "pool",
-      "sha256": "sha256:5a1006daa2cb3e65d12cfe05f08eef15881c45460bb51cce3d24796799668b74",
+      "sha256": "sha256:de60a58b2ffad455e40fb2199a5daffb9538caf5420f41733325875b39a690f3",
       "imports": [
         "../vendor/reploid/artifacts/signatures.js",
         "./artifact-origin.js"
@@ -1276,7 +1273,7 @@
     {
       "path": "pool/artifact-origin.js",
       "owner": "pool",
-      "sha256": "sha256:579b8e7681654bfb18977c965c14a89cf033afc9f39317d1506bbc35df786976",
+      "sha256": "sha256:655b48f583e18a8d26c7c7f7611a4cecf20e14eaed4736f2f0e81b4891d976e3",
       "imports": []
     },
     {
@@ -2757,7 +2754,7 @@
     {
       "path": "providers/work-network-provider.js",
       "owner": "providers",
-      "sha256": "sha256:6538ec96a2fdb9c9644e055a8947b528bb9c722d1f1e09dede3940d91d9f9eb8",
+      "sha256": "sha256:54381e76605ffd5a7a49804193824262939f79cba848d6f6aba66402c0fb6288",
       "imports": [
         "../infrastructure/model-storage-lock.js",
         "../vendor/reploid/chat/execution-policy.js",
@@ -2769,7 +2766,7 @@
     {
       "path": "providers/work-provider.js",
       "owner": "providers",
-      "sha256": "sha256:6690d941b9b3fde94df981fdcf4ddf099dcdd92b0e1f9d83cba9adb4a6564b8d",
+      "sha256": "sha256:f2ffdb988b596c837b1f8f47a1a6ff0042d3c01dfea99de93d9189638ec51c96",
       "imports": [
         "../config/work-profile.json",
         "../infrastructure/scoped-model-provider.js"
@@ -2798,7 +2795,7 @@
     {
       "path": "self/bridge.js",
       "owner": "self",
-      "sha256": "sha256:5e4b606ebcd95f1ca99f34150abc0bb328376e8d564ee62f23115d61bc323015",
+      "sha256": "sha256:11acd90ff410099a51e88baa0f9c6a248c9d92bb2b2d6570fe5be6a37403c90f",
       "imports": [
         "./capabilities/communication/library-adapter.js",
         "./capabilities/communication/swarm-transport.js",
@@ -3835,11 +3832,10 @@
     {
       "path": "self/host/start-app.js",
       "owner": "self",
-      "sha256": "sha256:6f457ba7856e4f9929648f4405242e6606977ade4822daa626013c9e34fb8c30",
+      "sha256": "sha256:6e8d9396231c5274cba20addf775e9253d279e157191d95d071fdb98520b31c0",
       "imports": [
         "../boot-spec.js",
         "../config/doppler-local-models.js",
-        "../config/zero-inference.js",
         "../core/agent-loop-policies.js",
         "../core/utils.js",
         "../instance.js",
@@ -4097,7 +4093,7 @@
     {
       "path": "self/host/work-session.js",
       "owner": "self",
-      "sha256": "sha256:585a455f5b0cc94849a2f0db440001a7081129314ea2af178c229c1e80c4f2d6",
+      "sha256": "sha256:47a7e774342640863dbdf511f73bcdc46473952f98e7a43bb9db89f65e896b5d",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/work-evolution.json",
@@ -4582,7 +4578,7 @@
     {
       "path": "ui/boot-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:9bc256496e9967bf3a3be33f76f85edc71a5301180b6b033aac268047b3cbb20",
+      "sha256": "sha256:ab1d7b16f4fa214286eb175be779843341edf5a10b3656ad4b7120a6b402265c",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../config/boot-seed.js",
@@ -4609,9 +4605,8 @@
     {
       "path": "ui/boot-wizard/connection-tests.js",
       "owner": "ui",
-      "sha256": "sha256:ee0617b30b410534dc84d555eb0438ee0de3ebc5a942f7469d29a1f93cfe340b",
+      "sha256": "sha256:88c1d6d163258b31190c123e5eb711c10100a46315c1e2d1f1a31c221145024c",
       "imports": [
-        "../../config/zero-inference.js",
         "./detection.js",
         "./state.js",
         "./steps/direct.js"
@@ -4640,7 +4635,7 @@
     {
       "path": "ui/boot-wizard/index.js",
       "owner": "ui",
-      "sha256": "sha256:68599fa05921a91910666b72be755590c4ce82325b5c9492b16a15aaa6561770",
+      "sha256": "sha256:cfb6ecb6b237bc376cb83c4f9633cd89c1a8a90bcc436717488878cf4ca85d5e",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../config/boot-modes.js",
@@ -4687,13 +4682,12 @@
     {
       "path": "ui/boot-wizard/state.js",
       "owner": "ui",
-      "sha256": "sha256:9f5b0e13ffa38f3baa0f662bab7745d63c317332314ee637145915fff9904712",
+      "sha256": "sha256:3e68042854a31b61ad401fa55fbb1f884c533885a8cfc9768ba8b8081ece902a",
       "imports": [
         "../../config/boot-modes.js",
         "../../config/doppler-local-models.js",
         "../../config/module-resolution.js",
         "../../config/reploid-environments.js",
-        "../../config/zero-inference.js",
         "../../core/agent-loop-policies.js",
         "../../core/security-config.js",
         "../../instance.js",
@@ -4720,7 +4714,7 @@
     {
       "path": "ui/boot-wizard/steps/choose.js",
       "owner": "ui",
-      "sha256": "sha256:b76b96fdcd42e5fcc8b18d4f910d24cdcad5f459e875ea72e9ac9fc8f8bce1f6",
+      "sha256": "sha256:46025ee8d858c52fd862286bbfda5f7fe2e5d9a8c7265b305604856d6b29f322",
       "imports": [
         "../../../config/boot-modes.js",
         "../state.js"
@@ -4749,7 +4743,7 @@
     {
       "path": "ui/boot-wizard/steps/proxy.js",
       "owner": "ui",
-      "sha256": "sha256:297e3ac4b91972b6c5db60fe131241154c57566ecc35232cc73af8e9596db402",
+      "sha256": "sha256:b2098770912e9e3f5b02ffc7c64dfd3af390c47652695df0e4830d0a64562ebf",
       "imports": [
         "../state.js",
         "./direct.js"
@@ -4764,8 +4758,9 @@
     {
       "path": "ui/change-passport/index.js",
       "owner": "ui",
-      "sha256": "sha256:d9cb744b4c96c03aaa1c8266b87c01d8dd18db700348ac29dec6212c750e980a",
+      "sha256": "sha256:3550e7c79e74518c3a2f3994a454876b44215503a4fb555e77975e61f7fc661a",
       "imports": [
+        "../../config/hosted-api.js",
         "../../core/change-passport.js",
         "./client.js"
       ]
@@ -5298,13 +5293,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:e7b10e3fc4ac3debe3dcf1b642e9222966273259d00bf1bf6c2200c5c602b852",
+      "sha256": "sha256:548178906c7e4164587b0407ffc4ae46960c34ae1f4027e25c8be79b09b74052",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:2a8dc255eb32b65dc6021732f87b29deb615ce15882a65b3288056aca66a42ef",
+      "sha256": "sha256:58ee0e2ac3730fc6c81309f8f8e3927b9e77bd4bdaa7ea37d5d56265966381e1",
       "imports": []
     },
     {
@@ -5335,7 +5330,7 @@
     {
       "path": "ui/zero-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:3b748797d27623430bee57d8561813d2d4757d2fbda3bf8422b5d3d252f8819b",
+      "sha256": "sha256:f19e6aea55bf849c2f87bac2be9fc7fa39487a45292430d88d4d530d1219309e",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../config/boot-seed.js",
@@ -20386,7 +20381,7 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:2d6213faecc37b16908761df74f6b8bebcbc19d1f875cdeb1e48cc7478cc00c2",
+      "sha256": "sha256:41286910c1db1b1a7c254becf3b56e58a7cc0a44907da7aaa7583051bbeb5501",
       "imports": [
         "../instance.js",
         "./image.js",
@@ -20428,9 +20423,8 @@
     {
       "path": "zero/provider.js",
       "owner": "zero",
-      "sha256": "sha256:23eedc3b67cbb3b26355ac144f93faba301d2c9b275f3f550a41e7b16ce2dc7a",
+      "sha256": "sha256:0c3cbf8bb56d3cc2934676c463d4eb7f44aff79fceacb7d96a3c00a022b87baf",
       "imports": [
-        "../config/zero-inference.js",
         "../instance.js",
         "../providers/external-brain.js",
         "./mesh.js"
@@ -20473,7 +20467,7 @@
     {
       "path": "zero/ui.js",
       "owner": "zero",
-      "sha256": "sha256:5c35e8cf55552e97855e23c1d76400d63a5c48cb563a0751cdbb55a10d06d97d",
+      "sha256": "sha256:5777222ee7db1d8e6689ed6f0c6270539890c47b1696966e79254ab93d136523",
       "imports": [
         "./tool-activity-view.js"
       ]
