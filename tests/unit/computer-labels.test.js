@@ -81,3 +81,13 @@ it('retains ordered route labels when disconnected executors only exist in saved
   state.network = { consumer: { peers: [{ peerId: 'new' }] } };
   expect(projectExecutionRibbon(withComputerLabels(state, session)).executors.map(node => node.label)).toEqual(first);
 });
+
+it('uses a verified computer link for the displayed name in each surface', () => {
+  const computerId = 'peer:' + 'a'.repeat(24), participantId = 'peer:' + 'b'.repeat(24);
+  const peer = { peerId: 'wire', identityVerified: true, computerId, participantId };
+  const session = {};
+  const view = () => withComputerLabels({ network: { supplier: { peers: [peer] } } }, session);
+  expect(computerLabel(view(), 'wire')).toBe(participantLabel(computerId));
+  peer.identityVerified = false;
+  expect(computerLabel(view(), 'wire')).toBe(participantLabel('wire'));
+});

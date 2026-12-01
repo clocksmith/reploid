@@ -355,6 +355,25 @@ describe('one computer that joins on two connections', () => {
     expect(rows.find((row) => row.id === 'lab-files')?.eligibility).toBe('no-model');
   });
 
+  it('keeps local transports and verified self aliases off the remote roster', () => {
+    const ownComputer = key('a');
+    const state = network([
+      verified('own-files-wire', ownComputer),
+      compute('own-compute-wire', key('b'), ownComputer),
+      compute('confirmed-self-alias', key('d'), ownComputer),
+      { ...compute('mimic', key('f'), ownComputer), identityVerified: false },
+      verified('remote-wire', key('c')),
+    ]);
+    const view = projectComputers({ models: [], network: {
+      ...state, localConnectionIds: ['own-files-wire', 'own-compute-wire'],
+      consumer: { ...state.consumer, peerId: ownComputer },
+      connectionFailure: { peerId: 'own-compute-wire' },
+      connections: [...connections, ...['own-files-wire', 'own-compute-wire', 'confirmed-self-alias', 'remote-wire'].map(link)],
+    } });
+    expect((view.peers as Row[]).map(row => row.id).sort()).toEqual(
+      ['desk-compute', 'desk-files', 'lab-compute', 'lab-files', 'mimic', 'remote-wire']);
+  });
+
   it('names this computer by its requester connection while it also contributes', () => {
     const device = (supplier: object | null) => projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peerId: 'own-requests', peers: [] }, supplier } }).device.localComputer;
     expect(device({ peerId: 'own-compute', peers: [] })).toBe(device(null));

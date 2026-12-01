@@ -1,4 +1,4 @@
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey, getIdentitySignAlgorithm,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature, getIdentitySignAlgorithm,
   encodeBytes, toBase64Url, fromBase64Url } from '../../artifacts/identity.js';
 import { assertPartition as assert } from './partition-contract.js';
 
@@ -96,8 +96,7 @@ export async function verifyPartitionStageCommit({ runtime, attempt, stage, ackn
         stoppingOutcome: transition.successor.stopReason }))) return false;
     if (!same(runtime, claimSchema, body, evidence.claim.acknowledgment)
       || await createPeerIdFromPublicJwk(evidence.publicJwk) !== stage.participantId) return false;
-    const key = await importVerificationKey(evidence.publicJwk);
-    return await crypto.subtle.verify(getIdentitySignAlgorithm(evidence.publicJwk), key,
+    return await verifyIdentitySignature(evidence.publicJwk,
       fromBase64Url(evidence.signature), encodeBytes(digest(runtime, claimSchema, evidence.claim)));
   } catch { return false; }
 }

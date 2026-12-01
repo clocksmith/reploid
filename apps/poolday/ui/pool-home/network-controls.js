@@ -17,7 +17,7 @@ function reportedContribution(peer) {
 
 export function projectNetworkPeers(state) {
   const network = state.network || {};
-  const own = new Set([network.consumer?.peerId, network.supplier?.peerId]);
+  const own = new Set([...(network.localConnectionIds || []), network.consumer?.peerId, network.supplier?.peerId].filter(Boolean));
   const privateRoom = network.discoveryScope === 'private';
   const peers = new Map(), connections = new Map();
   const connectionLabels = {
@@ -36,7 +36,7 @@ export function projectNetworkPeers(state) {
     if (connections.get(peer.id)?.phase === 'connected') continue;
     connections.set(peer.id, peer);
   }
-  if (network.connectionFailure?.peerId && !connections.has(network.connectionFailure.peerId)) {
+  if (network.connectionFailure?.peerId && !own.has(network.connectionFailure.peerId) && !connections.has(network.connectionFailure.peerId)) {
     connections.set(network.connectionFailure.peerId, { id: network.connectionFailure.peerId, phase: 'failed' });
   }
   for (const peer of connections.values()) {
@@ -51,7 +51,10 @@ export function projectNetworkPeers(state) {
     advertisements.set(peer.transportId, { peerId: peer.transportId });
   }
   for (const peer of advertisements.values()) {
-    if (own.has(peer.peerId)) continue;
+    if (own.has(peer.peerId) || (peer.identityVerified === true && (own.has(peer.participantId) || own.has(peer.computerId)))) {
+      peers.delete(peer.peerId);
+      continue;
+    }
     const connection = connections.get(peer.peerId);
     if (connection && (connection.phase !== 'connected' || peer.attemptId && peer.attemptId !== connection.attemptId)) continue;
     const capability = network.partitionPeers?.find(item => item.transportId === peer.peerId);

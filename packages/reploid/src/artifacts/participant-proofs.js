@@ -15,7 +15,7 @@ import {
   fromBase64Url,
   getIdentitySignAlgorithm,
   importSigningKey,
-  importVerificationKey,
+  verifyIdentitySignature,
   toBase64Url
 } from './identity.js';
 
@@ -113,8 +113,7 @@ export async function signAsParticipant(identity, domain, body) {
 export async function verifyParticipantSignature(publicJwk, domain, body, signature) {
   if (typeof signature !== 'string' || signature.length === 0 || signature.length > 256) return false;
   try {
-    const key = await importVerificationKey(publicJwk);
-    return await crypto.subtle.verify(getIdentitySignAlgorithm(publicJwk), key, fromBase64Url(signature), signedBytes(domain, body));
+    return await verifyIdentitySignature(publicJwk, fromBase64Url(signature), signedBytes(domain, body));
   } catch {
     return false;
   }

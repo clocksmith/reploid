@@ -1,6 +1,6 @@
 /** Signed endpoint contacts and end-to-end encrypted introduction records. */
 import { canonicalize } from '../artifacts/canonical-json.js';
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature,
   getIdentitySignAlgorithm, toBase64Url, fromBase64Url } from '../artifacts/identity.js';
 
 const encode = value => new TextEncoder().encode(canonicalize(value));
@@ -21,8 +21,8 @@ export async function signIntroductionBody(body, identity) {
 export async function verifyIntroductionSignature(record, participantId) {
   assert(record?.publicJwk && !record.publicJwk.d && typeof record.signature === 'string', 'Invalid introduction signature shape');
   assert(await createPeerIdFromPublicJwk(record.publicJwk) === participantId, 'Introduction identity mismatch');
-  assert(await crypto.subtle.verify(getIdentitySignAlgorithm(record.publicJwk),
-    await importVerificationKey(record.publicJwk), fromBase64Url(record.signature), encode(record.body)), 'Invalid introduction signature');
+  assert(await verifyIdentitySignature(record.publicJwk, fromBase64Url(record.signature),
+    encode(record.body)), 'Invalid introduction signature');
 }
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 function lifetime(body, now, ttl, skew) {

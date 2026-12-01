@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import { createMeshPeerIdentity, signComputerLink, verifyComputerLink } from '../../packages/reploid/src/mesh/peer-identity.js';
-import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { createSigningIdentity, toBase64Url, verifyIdentitySignature } from '../../packages/reploid/src/artifacts/identity.js';
+import { signReceiptDraft, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
 
 async function fixture() {
   const keys = await Promise.all(['ECDSA', 'Ed25519'].map(algorithm => createSigningIdentity({ algorithm })));
@@ -167,4 +168,44 @@ it('links a contributor key to its computer only under the requester key that si
   expect(await verifyComputerLink({ ...link, publicJwk: other.publicJwk }, 'room')).toBeNull();
   expect(await verifyComputerLink({ ...link, participantId: requester.peerId }, 'room')).toBeNull();
   expect(await verifyComputerLink(null, 'room')).toBeNull();
+});
+
+it('verifies an Ed25519 link, channel proof and signed receipt on a P-256-only browser', async () => {
+  const f = await fixture();
+  const nativeImport = crypto.subtle.importKey.bind(crypto.subtle);
+  const importKey = vi.spyOn(crypto.subtle, 'importKey').mockImplementation((type, key, params, extractable, usages) =>
+    params?.name === 'Ed25519' && usages.includes('verify')
+      ? Promise.reject(new DOMException('Unsupported algorithm', 'NotSupportedError'))
+      : nativeImport(type, key, params, extractable, usages));
+  try {
+    const roomId = 'room';
+    const [requester, contributor] = [f.keys[1], f.keys[0]];
+    const link = await signComputerLink({ identity: requester, participantId: contributor.peerId, roomId });
+    expect(await verifyComputerLink(link, roomId)).toEqual({ computerId: requester.peerId, participantId: contributor.peerId });
+    expect(await verifyComputerLink(link, 'other-room')).toBeNull();
+    expect(await f.owners[0].verify('connection-1')).toBe(requester.peerId);
+    expect(await f.owners[1].verify('connection-0')).toBe(contributor.peerId);
+    const receipt = await signReceiptDraft({ timestamp: 1, provider: requester.peerId, model: 'test' }, requester);
+    expect((await verifyReceipt(receipt)).providerValid).toBe(true);
+    expect((await verifyReceipt({ ...receipt, model: 'altered' })).providerValid).toBe(false);
+  } finally { importKey.mockRestore(); f.close(); }
+});
+
+it('checks RFC 8032 signatures on both implementations and rejects a small-order forgery', async () => {
+  const hex = value => new Uint8Array(Buffer.from(value, 'hex'));
+  const jwk = { kty: 'OKP', crv: 'Ed25519', x: toBase64Url(hex('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a')) };
+  const signature = hex('e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155'
+    + '5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b');
+  const empty = new Uint8Array();
+  const legacy = { subtle: { importKey: async () => { throw new DOMException('', 'NotSupportedError'); } } };
+  const denied = { subtle: { importKey: async () => { throw new DOMException('', 'DataError'); } } };
+  for (const api of [crypto, legacy]) {
+    expect(await verifyIdentitySignature(jwk, signature, empty, api)).toBe(true);
+    expect(await verifyIdentitySignature(jwk, signature, new Uint8Array([1]), api)).toBe(false);
+  }
+  const fakeKey = new Uint8Array(32); fakeKey[0] = 1;
+  const fakeSignature = new Uint8Array(64); fakeSignature[0] = 1;
+  expect(await verifyIdentitySignature({ ...jwk, x: toBase64Url(fakeKey) }, fakeSignature, empty, legacy)).toBe(false);
+  expect(await verifyIdentitySignature({ ...jwk, key_ops: ['sign'] }, signature, empty, legacy)).toBe(false);
+  await expect(verifyIdentitySignature(jwk, signature, empty, denied)).rejects.toMatchObject({ name: 'DataError' });
 });

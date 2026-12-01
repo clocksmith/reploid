@@ -23,7 +23,7 @@
  */
 import { canonicalize } from '../artifacts/canonical-json.js';
 import { hashJson, sha256Hex } from '../artifacts/signatures.js';
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey, getIdentitySignAlgorithm,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature, getIdentitySignAlgorithm,
   fromBase64Url, toBase64Url } from '../artifacts/identity.js';
 import { executionError, CONFIDENTIAL_EXECUTION_REVIEW_REASON } from '../chat/execution-policy.js';
 import { isDigest, isParticipantId } from '../contracts/identifiers.js';
@@ -85,8 +85,7 @@ async function sign(identity, domain, value) {
 async function verify(publicJwk, domain, value, signature) {
   if (typeof signature !== 'string') return false;
   try {
-    const key = await importVerificationKey(publicJwk);
-    return await globalThis.crypto.subtle.verify(getIdentitySignAlgorithm(publicJwk), key, fromBase64Url(signature), signingBytes(domain, value));
+    return await verifyIdentitySignature(publicJwk, fromBase64Url(signature), signingBytes(domain, value));
   } catch { return false; }
 }
 const bytesDigest = async bytes => sha256Hex(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
@@ -221,9 +220,8 @@ export async function verifyTrapSet(envelope, { publisherKeys, circuit, maxToler
     || typeof envelope.body !== 'string') throw unverified('malformed envelope');
   if (!publisherKeys.includes(envelope.publicKey)) throw unverified('publisher key is not pinned');
   const bodyBytes = encoder.encode(envelope.body);
-  const key = await globalThis.crypto.subtle.importKey('raw', fromBase64Url(envelope.publicKey), { name: 'Ed25519' }, false, ['verify']);
   const signed = new Uint8Array([...encoder.encode(`${TRAP_SET_SCHEMA}\x00`), ...bodyBytes]);
-  if (!await globalThis.crypto.subtle.verify({ name: 'Ed25519' }, key, fromBase64Url(envelope.signature), signed)) throw unverified('signature does not verify');
+  if (!await verifyIdentitySignature({ kty: 'OKP', crv: 'Ed25519', x: envelope.publicKey }, fromBase64Url(envelope.signature), signed)) throw unverified('signature does not verify');
   const bodyDigest = await bytesDigest(bodyBytes);
   if (bodyDigest !== envelope.bodyDigest) throw unverified('body digest differs');
   let body;
@@ -282,8 +280,7 @@ export async function openTrapBatch(envelope, { request, secret, oracleKeys, cir
   const headerBytes = encoder.encode(envelope.header);
   let valid = false;
   try {
-    const key = await globalThis.crypto.subtle.importKey('raw', fromBase64Url(envelope.oracleKey), { name: 'Ed25519' }, false, ['verify']);
-    valid = await globalThis.crypto.subtle.verify({ name: 'Ed25519' }, key, fromBase64Url(envelope.signature),
+    valid = await verifyIdentitySignature({ kty: 'OKP', crv: 'Ed25519', x: envelope.oracleKey }, fromBase64Url(envelope.signature),
       new Uint8Array([...encoder.encode(`${TRAP_BATCH_SCHEMA}\x00`), ...headerBytes]));
   } catch { valid = false; }
   if (!valid) throw refused('oracle signature does not verify');

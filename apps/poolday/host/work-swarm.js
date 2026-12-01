@@ -217,6 +217,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   };
   const getState = () => ({ introductionAssistance, sharing, computeEnabled, filesEnabled, contributionChosen: contributionChosen(), stopping, connecting, paused,
     connections: consumerTransport?.getPeerStates?.() || retainedConnections,
+    localConnectionIds: [consumerTransport?.getPeerId?.(), supplierTransport?.getPeerId?.()].filter(Boolean),
     // An established peer channel can outlive the service that introduces new peers.
     introductionState: consumerTransport?.getStats?.()?.introductionState ?? consumerTransport?.getConnectionState?.() ?? null,
     connectionFailure: connectionFailure ? { ...connectionFailure } : null,

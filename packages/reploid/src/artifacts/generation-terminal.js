@@ -4,7 +4,7 @@
  * `reploid.generation-terminal/v2`, which is v1 plus `settingsDigest`. The schema is signed, so
  * neither form can be relabelled as the other, and a v1-only verifier refuses v2. */
 import { canonicalize } from './canonical-json.js';
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey, getIdentitySignAlgorithm,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature, getIdentitySignAlgorithm,
   encodeBytes, toBase64Url, fromBase64Url } from './identity.js';
 
 const digest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
@@ -40,7 +40,7 @@ export async function verifyGenerationTerminal(value, binding) {
         .some(key => canonicalize(canonical[key]) !== canonicalize(binding[key]))
       // Both absent, or equal: a terminal for other settings is not this request's cleanup.
       || (canonical.settingsDigest ?? null) !== (binding.settingsDigest ?? null)) return false;
-    return await crypto.subtle.verify(getIdentitySignAlgorithm(value.publicJwk), await importVerificationKey(value.publicJwk),
+    return await verifyIdentitySignature(value.publicJwk,
       fromBase64Url(value.signature), bytes(canonical));
   } catch { return false; }
 }

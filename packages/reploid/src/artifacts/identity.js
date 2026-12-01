@@ -74,6 +74,29 @@ export async function importVerificationKey(bundleOrJwk, cryptoApi = globalThis.
   );
 }
 
+/** Prefer native verification. Older browsers may support signing only with P-256. */
+export async function verifyIdentitySignature(publicJwk, signature, message, cryptoApi = globalThis.crypto) {
+  const algorithm = getIdentitySignAlgorithm(publicJwk);
+  try {
+    const key = await importVerificationKey(publicJwk, cryptoApi);
+    return await getCryptoApi(cryptoApi).subtle.verify(algorithm, key, signature, message);
+  } catch (error) {
+    if (algorithm.name !== 'Ed25519' || error?.name !== 'NotSupportedError') throw error;
+  }
+  if (publicJwk.kty !== 'OKP' || publicJwk.crv !== 'Ed25519' || typeof publicJwk.x !== 'string'
+    || !/^[A-Za-z0-9_-]{43}$/.test(publicJwk.x) || publicJwk.d !== undefined
+    || (publicJwk.alg !== undefined && publicJwk.alg !== 'EdDSA' && publicJwk.alg !== 'Ed25519')
+    || (publicJwk.use !== undefined && publicJwk.use !== 'sig')
+    || (publicJwk.key_ops !== undefined && (!Array.isArray(publicJwk.key_ops)
+      || publicJwk.key_ops.length !== 1 || publicJwk.key_ops[0] !== 'verify'))) return false;
+  const key = fromBase64Url(publicJwk.x);
+  if (toBase64Url(key) !== publicJwk.x || signature.byteLength !== 64) return false;
+  const { verifyEd25519 } = await import('./vendor/ed25519.js').catch(cause => {
+    throw new Error('This browser couldn’t verify this computer’s identity.', { cause });
+  });
+  return verifyEd25519(signature, message, key);
+}
+
 export function encodeBytes(value) {
   return encoder.encode(String(value || ''));
 }

@@ -245,7 +245,7 @@ function peerRows(state, filter, names, selected) {
     const serving = SERVING.includes(peer.phase);
     const now = Date.now();
     const sharingFiles = offerAvailability({ offers }, 'weight-supply', now).available;
-    const identityOf = id => { const participant = state.computerIdentities?.get(id) || ''; return isParticipantId(participant) ? participant : ''; };
+    const identityOf = id => { const participant = keys.get(id)?.participantId || state.computerIdentities?.get(id) || ''; return isParticipantId(participant) ? participant : ''; };
     const identity = identityOf(peer.id), ownIdentity = identityOf(own.id);
     const contribution = peer.contribution;
     const chosen = choices.get(peer.id);
