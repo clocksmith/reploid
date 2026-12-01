@@ -290,7 +290,7 @@ it('coordinator close waits for the retiring owner to receive its pending acknow
     channel.send=function(data) {
       if(typeof data==='string') { const value=JSON.parse(data);
         if(!deliver && value.type==='result' && value.result?.settled && value.result?.partitionIndex===1) {
-          deliver=()=>send.call(this,data); held.resolve(); return;
+          deliver=()=>{ if(this.readyState==='open') send.call(this,data); }; held.resolve(); return;
         }
       }
       return send.call(this,data);
@@ -311,7 +311,7 @@ it('retirement covers a locally completed cleanup whose ordinary reply has not r
     channel.send = function(data) {
       if (typeof data === 'string') { const value = JSON.parse(data);
         if (!deliver && value.type === 'result' && value.result?.settled === true && value.result.partitionIndex == null) {
-          deliver = () => send.call(this, data); held.resolve(); return;
+          deliver = () => { if (this.readyState === 'open') send.call(this, data); }; held.resolve(); return;
         }
       }
       return send.call(this, data);

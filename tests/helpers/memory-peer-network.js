@@ -1,7 +1,8 @@
 // In-memory peer network for automatic-partition tests. Peers are indexed by position; each
 // peer's networks are kept in registry.get(String(index)) keyed by network label, so a test can
 // reach a peer's network (and its endpoints) directly. Data channels are open EventTarget pairs
-// that copy what they send, deliver it on a microtask while the peer is open; closing one side closes the other.
+// that copy what they send, deliver it on a microtask while the peer is open; closing one side closes the other,
+// and a closed side refuses to send.
 
 /** An open, ordered in-memory data channel pair. */
 export function channels() {
@@ -9,6 +10,7 @@ export function channels() {
   pair.forEach((channel, index) => Object.assign(channel, {
     readyState: 'open', ordered: true, maxRetransmits: null, maxPacketLifeTime: null, bufferedAmount: 0,
     send(data) {
+      if (this.readyState !== 'open') throw new DOMException('RTCDataChannel is not open', 'InvalidStateError');
       const sent = structuredClone(data);
       queueMicrotask(() => { if (pair[1 - index].readyState === 'open') pair[1 - index].dispatchEvent(new MessageEvent('message', { data: sent })); });
     },
