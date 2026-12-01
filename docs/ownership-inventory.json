@@ -10,8 +10,7 @@
     "pool-entry.html",
     "design.html",
     "document-study.html",
-    "repair-smoke.html",
-    "mesh-lab.html"
+    "repair-smoke.html"
   ],
   "selfEntryPoints": [
     "zero/boot.js",
@@ -19,9 +18,9 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 362,
+    "apps/poolday": 361,
     "self": 462,
-    "shared": 2610
+    "shared": 2612
   },
   "pendingMoves": 0,
   "violations": [],
@@ -3330,12 +3329,6 @@
       "source": "self/manifest.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
-    },
-    {
-      "served": "mesh-lab.html",
-      "source": "apps/poolday/mesh-lab.html",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
     },
     {
       "served": "personas/code-architect.md",
@@ -17865,6 +17858,16 @@
     {
       "served": "vendor/reploid/transport/circle-join.js",
       "source": "shared/vendor/reploid/transport/circle-join.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/transport/connection-diagnostic.d.ts",
+      "source": "shared/vendor/reploid/transport/connection-diagnostic.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/transport/connection-diagnostic.js",
+      "source": "shared/vendor/reploid/transport/connection-diagnostic.js",
       "owner": "shared"
     },
     {

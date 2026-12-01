@@ -230,6 +230,11 @@ var OWNER_PAIRING_RESULT = "reploid:owner-pairing-result";
 var CIRCLE_JOIN_REQUEST = "reploid:circle-join-request";
 var CIRCLE_JOIN_RESULT = "reploid:circle-join-result";
 
+// shared/vendor/reploid/transport/connection-diagnostic.js
+var CONNECTION_ECHO_REQUEST = "reploid:connection-echo-request";
+var CONNECTION_ECHO_RECEIVED = "reploid:connection-echo-received";
+var CONNECTION_ECHO_REPLY = "reploid:connection-echo-reply";
+
 // shared/vendor/reploid/transport/message-types.js
 var MESH_OPERATION_REQUEST = "reploid:mesh-operation-request";
 var MESH_OPERATION_RESULT = "reploid:mesh-operation-result";
@@ -299,7 +304,10 @@ var RTC_MESSAGE_TYPES = Object.freeze([
   OWNER_PAIRING_REQUEST,
   OWNER_PAIRING_RESULT,
   CIRCLE_JOIN_REQUEST,
-  CIRCLE_JOIN_RESULT
+  CIRCLE_JOIN_RESULT,
+  CONNECTION_ECHO_REQUEST,
+  CONNECTION_ECHO_RECEIVED,
+  CONNECTION_ECHO_REPLY
 ]);
 var ROOM_MESSAGE_TYPES = Object.freeze([...APPLICATION_MESSAGE_TYPES, "peer-announce", "peer-leave"]);
 

@@ -413,6 +413,11 @@
       "sha256": "592f77ec7bd993f53d6f94102825b04349d8952f096955e787f9f0a1e12eb38a"
     },
     {
+      "path": "vendor/reploid/transport/connection-diagnostic.js",
+      "bytes": 4816,
+      "sha256": "e5a51e572e00f811aa97f441003d1c691665a2b7ef80cd1c48a535347e4d6f73"
+    },
+    {
       "path": "vendor/reploid/transport/connection-path.js",
       "bytes": 1728,
       "sha256": "495948626c84dea131c3ec9555af8322867716e8f11664481823f5001fe6a2d3"
@@ -439,8 +444,8 @@
     },
     {
       "path": "vendor/reploid/transport/message-types.js",
-      "bytes": 2992,
-      "sha256": "45c057054d90225e7745a293d9d3b9eeb70a6114a566b33b6be7827a93e306d8"
+      "bytes": 3187,
+      "sha256": "8757c77917cfdf87bd54a9a99563a6f53783352105a8f4628a185bc1205fbf18"
     },
     {
       "path": "vendor/reploid/transport/owner-pairing.js",
@@ -469,8 +474,8 @@
     },
     {
       "path": "vendor/reploid/transport/room.js",
-      "bytes": 16141,
-      "sha256": "a2f34c6da56f17ecf191811cad353ebf300f9ed3443588331530c0d825c9afdc"
+      "bytes": 16238,
+      "sha256": "11666a45cf3acfce2ec0de2695204f976fddb65d182c386379d35f6ffb3e0077"
     },
     {
       "path": "vendor/reploid/transport/sdp-fingerprint.js",
@@ -479,8 +484,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 75598,
-      "sha256": "ebfe8c472f70f028b2676b2b03edcfbcfe918bf9158600ec1c3c8749c09ca39b"
+      "bytes": 75959,
+      "sha256": "ad295229c98bf010eb1357b7ad54577ddf4d6034c14c7e1918f2dd5ae9184dd0"
     },
     {
       "path": "zero/agent.js",

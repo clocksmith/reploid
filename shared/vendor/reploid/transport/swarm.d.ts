@@ -24,6 +24,7 @@ export interface SwarmTransport {
   /** Compatibility alias; use getPeerId for new consumers. */
   _getPeerId(): string | null; _getSessionId(): string | null;
   getPeerBinding?(peerId: string): { local: string; remote: string } | null;
+  observePeerPath?(peerId: string): Promise<'direct' | 'relayed' | null>;
   onDataChannel(label: SwarmDataChannelLabel, handler: (peerId: string, channel: RTCDataChannel) => void): () => void;
   openDataChannel(peerId: string, label: SwarmDataChannelLabel): RTCDataChannel;
 }

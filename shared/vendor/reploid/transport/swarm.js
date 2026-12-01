@@ -1619,6 +1619,12 @@ const WebRTCSwarm = {
       getConnectionState,
       getConnectedPeers,
       getPeerStates,
+      async observePeerPath(remotePeerId) {
+        const peer = _peers.get(remotePeerId);
+        if (!peer?.connection || peer.dataChannel?.readyState !== 'open') return null;
+        const path = await observeConnectionPath(peer.connection);
+        return _peers.get(remotePeerId) === peer && peer.dataChannel?.readyState === 'open' ? path : null;
+      },
       observePeerAuthentication(remote, attemptId) {
         const peer = _peers.get(remote);
         if (!peer || peer.attemptId !== attemptId || peer.status !== 'connected') return;

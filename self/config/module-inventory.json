@@ -205,7 +205,7 @@
     {
       "path": "capabilities/communication/library-adapter.js",
       "owner": "capabilities",
-      "sha256": "sha256:077fc163be2a13dea84c665f133c32e66f0d77045a145199e88155b4f6174425",
+      "sha256": "sha256:89d865afbd03bd29708d1e890ed73ec6a6bf59037ae80319f985952d9cea3c84",
       "imports": [
         "../../config/reploid-library.json",
         "../../config/swarm-bootstrap.json",
@@ -617,7 +617,7 @@
     {
       "path": "core/llm-client.js",
       "owner": "core",
-      "sha256": "sha256:e2bd6dd9fdd6eade2033623b7f45bf74a16a0cc6e5e32019b7ddfd887d20e28f",
+      "sha256": "sha256:7faa0dcdb829f401b27210b390797d803f333056022692b2adce477d87c68f1b",
       "imports": [
         "../instance.js"
       ]
@@ -2954,7 +2954,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:875d2b7f1d81f621ed2ad64697966dc62575b6061e8993b7261e772911222841",
+      "sha256": "sha256:9b842da5f804c67b00958ecb616fe46057467f4c84ef3a6736916b465ad56702",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3156,7 +3156,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:7e1c435182d1263214dd4022334a5b3d7e7c2a65d1d0e1755867abf85849cc6c",
+      "sha256": "sha256:cbaca54666723d0aafe3179e872b8b8abbbff3feb48cba1e84000023a43363ad",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -3246,7 +3246,7 @@
     {
       "path": "self/host/decisions/examples.js",
       "owner": "self",
-      "sha256": "sha256:e916a5f87d677e71e33d990052a815d56004c58656987534665b441706f38d0f",
+      "sha256": "sha256:69c2fb0629792a0d14834418811a2b669b77d13d6a87c45445ede159bdeac92e",
       "imports": [
         "../../config/surface-intents.js",
         "../../pool/document-search-policy.json",
@@ -3644,7 +3644,7 @@
     {
       "path": "self/host/owner-pairing.js",
       "owner": "self",
-      "sha256": "sha256:e6d62691d592a0fddfbf8c34bb1023474c7dea4c64fa307850f6527db3e8a957",
+      "sha256": "sha256:5c3fa14f2b1ddcbe81a7fc75efa4f23560157a36cc62d58be89616ef213ecff0",
       "imports": [
         "../vendor/reploid/transport/index.js",
         "./circle-invites.js",
@@ -3845,7 +3845,7 @@
     {
       "path": "self/host/start-app.js",
       "owner": "self",
-      "sha256": "sha256:78d43953a73704bef95df2156ee50b42b8529f0f1c7640e2800eb619eba945ae",
+      "sha256": "sha256:57d7ce6bd03a0c2fac8a09241933b2a54983b860ebf5dbf7db2e2ae5dbc5b06a",
       "imports": [
         "../boot-spec.js",
         "../config/doppler-local-models.js",
@@ -4131,7 +4131,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:a968ba2e772da37256d6e8a133fe166fc456b593333b644cf1a31c80ae2b44f8",
+      "sha256": "sha256:6444386e91200c65cdeee067672281194aa84c813d0310346d6f568382bdbad7",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5322,13 +5322,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:29ba729f465d6b3152715ffe40753949835a127130234ce88723505324ce0820",
+      "sha256": "sha256:3dd2517492a60578624d05093e4418cb69f7441650e00ec49759b80546460a01",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:e5fb2e9740f72652b1c539ef18aa17a2d627c99a474243c91962d6070eb0544f",
+      "sha256": "sha256:fcc0828998cd271f57f541b20c48cc48a04f7dfeab7f22ff36e3351627e93090",
       "imports": []
     },
     {
@@ -20240,6 +20240,15 @@
       ]
     },
     {
+      "path": "vendor/reploid/transport/connection-diagnostic.js",
+      "owner": "vendor",
+      "sha256": "sha256:e5a51e572e00f811aa97f441003d1c691665a2b7ef80cd1c48a535347e4d6f73",
+      "imports": [
+        "../cancellation.js",
+        "./owner-pairing.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/transport/connection-path.js",
       "owner": "vendor",
       "sha256": "sha256:495948626c84dea131c3ec9555af8322867716e8f11664481823f5001fe6a2d3",
@@ -20248,10 +20257,11 @@
     {
       "path": "vendor/reploid/transport/index.js",
       "owner": "vendor",
-      "sha256": "sha256:dddbf36cc01efa69279d1728e1e16487693ec587e3bf0185f067955e66a70e68",
+      "sha256": "sha256:c73b6e938cbdd5b716902bb87c93f4c7ac1c2b5ec4bcf7954475fa1fcfd186f4",
       "imports": [
         "./assignment.js",
         "./circle-join.js",
+        "./connection-diagnostic.js",
         "./introduction-admission.js",
         "./introduction-bootstrap.js",
         "./introductions.js",
@@ -20309,10 +20319,11 @@
     {
       "path": "vendor/reploid/transport/message-types.js",
       "owner": "vendor",
-      "sha256": "sha256:45c057054d90225e7745a293d9d3b9eeb70a6114a566b33b6be7827a93e306d8",
+      "sha256": "sha256:8757c77917cfdf87bd54a9a99563a6f53783352105a8f4628a185bc1205fbf18",
       "imports": [
         "./capability-directory-wire.js",
         "./circle-join.js",
+        "./connection-diagnostic.js",
         "./introductions.js",
         "./owner-pairing.js"
       ]
@@ -20357,7 +20368,7 @@
     {
       "path": "vendor/reploid/transport/room.js",
       "owner": "vendor",
-      "sha256": "sha256:a2f34c6da56f17ecf191811cad353ebf300f9ed3443588331530c0d825c9afdc",
+      "sha256": "sha256:11666a45cf3acfce2ec0de2695204f976fddb65d182c386379d35f6ffb3e0077",
       "imports": [
         "../config/index.js",
         "./message-types.js",
@@ -20383,7 +20394,7 @@
     {
       "path": "vendor/reploid/transport/swarm.js",
       "owner": "vendor",
-      "sha256": "sha256:ebfe8c472f70f028b2676b2b03edcfbcfe918bf9158600ec1c3c8749c09ca39b",
+      "sha256": "sha256:ad295229c98bf010eb1357b7ad54577ddf4d6034c14c7e1918f2dd5ae9184dd0",
       "imports": [
         "../config/index.js",
         "./connection-path.js",

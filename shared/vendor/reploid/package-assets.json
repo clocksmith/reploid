@@ -1944,19 +1944,29 @@
       "sha256": "592f77ec7bd993f53d6f94102825b04349d8952f096955e787f9f0a1e12eb38a"
     },
     {
+      "path": "transport/connection-diagnostic.d.ts",
+      "bytes": 1331,
+      "sha256": "92b9f43f8ac9df07858901a00f64360b3ace8916da314a0b0f8d8254542eb5a6"
+    },
+    {
+      "path": "transport/connection-diagnostic.js",
+      "bytes": 4816,
+      "sha256": "e5a51e572e00f811aa97f441003d1c691665a2b7ef80cd1c48a535347e4d6f73"
+    },
+    {
       "path": "transport/connection-path.js",
       "bytes": 1728,
       "sha256": "495948626c84dea131c3ec9555af8322867716e8f11664481823f5001fe6a2d3"
     },
     {
       "path": "transport/index.d.ts",
-      "bytes": 627,
-      "sha256": "368950e1784b3a71d115a1622d9b35ed3a16eada3c8c135f4d4de5af974fa9f6"
+      "bytes": 671,
+      "sha256": "c0cfcd54a7c0ae5fa7058f887df7fa056f5a96828549667846dfc78633f37d54"
     },
     {
       "path": "transport/index.js",
-      "bytes": 776,
-      "sha256": "dddbf36cc01efa69279d1728e1e16487693ec587e3bf0185f067955e66a70e68"
+      "bytes": 820,
+      "sha256": "c73b6e938cbdd5b716902bb87c93f4c7ac1c2b5ec4bcf7954475fa1fcfd186f4"
     },
     {
       "path": "transport/introduction-admission.d.ts",
@@ -2000,8 +2010,8 @@
     },
     {
       "path": "transport/message-types.js",
-      "bytes": 2992,
-      "sha256": "45c057054d90225e7745a293d9d3b9eeb70a6114a566b33b6be7827a93e306d8"
+      "bytes": 3187,
+      "sha256": "8757c77917cfdf87bd54a9a99563a6f53783352105a8f4628a185bc1205fbf18"
     },
     {
       "path": "transport/owner-pairing.d.ts",
@@ -2060,8 +2070,8 @@
     },
     {
       "path": "transport/room.js",
-      "bytes": 16141,
-      "sha256": "a2f34c6da56f17ecf191811cad353ebf300f9ed3443588331530c0d825c9afdc"
+      "bytes": 16238,
+      "sha256": "11666a45cf3acfce2ec0de2695204f976fddb65d182c386379d35f6ffb3e0077"
     },
     {
       "path": "transport/sdp-fingerprint.js",
@@ -2080,13 +2090,13 @@
     },
     {
       "path": "transport/swarm.d.ts",
-      "bytes": 3737,
-      "sha256": "6f28007d88a2b59f444857ab9cb41550c74736a66b45434819c0fd26c5f4d00c"
+      "bytes": 3811,
+      "sha256": "0e64334511ecb00152938d4d810720a69fb1300aa174bab0c42529a9fd9e1f27"
     },
     {
       "path": "transport/swarm.js",
-      "bytes": 75598,
-      "sha256": "ebfe8c472f70f028b2676b2b03edcfbcfe918bf9158600ec1c3c8749c09ca39b"
+      "bytes": 75959,
+      "sha256": "ad295229c98bf010eb1357b7ad54577ddf4d6034c14c7e1918f2dd5ae9184dd0"
     },
     {
       "path": "transport/tool-offer-channel.d.ts",
