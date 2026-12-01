@@ -77,6 +77,12 @@
       // Keep this synchronous boot list aligned with styles/poolday/layers.json.
       const pooldayStylesheets = ["tokens.css", "primitives/base.css", "primitives/surfaces.css", "primitives/controls.css", "primitives/choices.css", "primitives/layout.css", "primitives/text.css", "primitives/optical.css", "primitives/workspace.css", "primitives/messages.css", "primitives/range.css", "primitives/prism.css"];
       const ensurePooldayStylesheet = () => {
+        document.documentElement.classList.add('pool-page');
+        try {
+          if (localStorage.getItem('REPLOID_THEME') === 'light') {
+            document.documentElement.dataset.reploidTheme = 'light';
+          }
+        } catch { /* storage may be restricted */ }
         const version = encodeURIComponent(window.REPLOID_BUILD_VERSION || '');
         // Layer order is load order: tokens -> primitives -> components.
         for (const file of pooldayStylesheets) {
@@ -213,9 +219,11 @@
         }
         await bootProductRoute(appRoot);
       } else if (pathname === '/zero') {
+        ensurePooldayStylesheet();
         const { bootZero } = await import('/zero/boot.js');
         await bootZero({ onLegacy: bootLegacyKernel });
       } else if (pathname === '/x') {
+        ensurePooldayStylesheet();
         const { bootX } = await import('/host/boot-x.js');
         await bootX({ onLegacy: bootLegacyKernel });
       } else {

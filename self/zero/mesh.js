@@ -41,15 +41,24 @@ const pause = (ms, signal) => new Promise((resolve, reject) => {
 });
 
 export function createZeroMesh({ location = globalThis.location, storage = getCurrentReploidStorage(), createMesh = createPeerGenerationMesh,
-  createTransport = createSwarmTransport, findMs = FIND_MS, preferMs = PREFER_MS } = {}) {
+  createTransport = createSwarmTransport, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null } = {}) {
   const requests = new Map();
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
   const utils = { logger, generateId: prefix => `${prefix}_${crypto.randomUUID()}` };
   let opening = null, mesh = null, closed = false;
+  let status = { phase: 'idle', model: null, detail: 'Reploid network' };
+  const report = patch => {
+    status = { ...status, ...patch };
+    try { onStatus?.({ ...status }); } catch { /* status observation cannot affect execution */ }
+  };
 
   async function open() {
     const join = resolveSwarmJoin({ location, storage, policy });
-    if (!join.autoConnect) throw new Error('The Reploid mesh is turned off in this browser');
+    if (!join.autoConnect) {
+      report({ phase: 'opted-out', model: null, detail: 'Reploid mesh is turned off in this browser' });
+      throw new Error('The Reploid mesh is turned off in this browser');
+    }
+    report({ phase: 'connecting', detail: 'Connecting to Reploid network' });
     const config = resolveConfig({ profile: library.profile, overrides: {
       mesh: { enabled: true, executeJobs: false, maxInboundJobs: 1, roomId: join.roomId },
       webrtc: { signalingUrl: resolveSwarmSignalingUrl({ location, policy, join }), broadcastRoomId: join.roomId, transportOrder: ['webrtc'] } } });
@@ -70,6 +79,7 @@ export function createZeroMesh({ location = globalThis.location, storage = getCu
     } });
     if (closed) { await mesh.close(); throw new Error('Zero mesh is closed'); }
     await mesh.connect();
+    report({ phase: 'discovering', detail: 'Finding a ready computer' });
     return mesh;
   }
 
@@ -82,18 +92,24 @@ export function createZeroMesh({ location = globalThis.location, storage = getCu
   }));
 
   return Object.freeze({
+    getStatus: () => ({ ...status }),
     /** One whole request to one computer serving one of `models` (each with its own fitted messages), best first. */
     async generate({ models, signal }) {
       signal?.throwIfAborted();
       const active = await connect();
+      report({ phase: 'discovering', detail: 'Finding a ready computer' });
       let model;
       for (const from = Date.now(), until = from + findMs; ;) {
         signal?.throwIfAborted();
         model = (Date.now() - from < preferMs ? models.slice(0, 1) : models).find(row => active.hasAvailableProvider(row.id, { modelIdentity: row.identity }));
         if (model) break;
-        if (Date.now() >= until) throw new Error('No computer on the Reploid mesh is ready. Nothing was sent. Try again.');
+        if (Date.now() >= until) {
+          report({ phase: 'unavailable', model: null, detail: 'No ready computer on the Reploid network' });
+          throw new Error('No computer on the Reploid mesh is ready. Nothing was sent. Try again.');
+        }
         await pause(POLL_MS, signal);
       }
+      report({ phase: 'answering', model: model.id, detail: `Answering with ${model.id}` });
       const id = crypto.randomUUID(), control = signal ?? new AbortController().signal;
       requests.set(id, control);
       try {
@@ -107,7 +123,10 @@ export function createZeroMesh({ location = globalThis.location, storage = getCu
           if (result?.model !== model.id || result.modelIdentity !== model.identity || result.adapterIdentities?.length
             || typeof result.content !== 'string') throw new Error('The mesh answered with a different model');
           content = part ? joinAnswer(content, result.content) : result.content;
-          if (result.completion?.stopReason !== 'max-tokens') return { content, model: model.id };
+          if (result.completion?.stopReason !== 'max-tokens') {
+            report({ phase: 'ready', model: model.id, detail: `Answered by ${model.id}` });
+            return { content, model: model.id };
+          }
         }
         throw new Error('The answer was too long for the mesh. Ask for something smaller.');
       } finally { requests.delete(id); }

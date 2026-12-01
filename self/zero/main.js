@@ -24,7 +24,7 @@ export async function main({ store, mount, source, config, query = '', host = nu
     agent = await agentModule.createZeroAgent({ store, tools, config: settings, extensions: host?.extensions,
       provider, onChange: state => ui?.render(state) });
     ui = uiModule.mountZero(mount, {
-      agent, config: settings, source, restored,
+      agent, config: settings, source, restored, provider,
       exportSource: () => exportZeroImage(store, { includeTools: true }),
       ...(host ? { host } : {})
     });

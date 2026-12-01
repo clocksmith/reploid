@@ -8,6 +8,8 @@ import Utils from '../../shared/core/utils.js';
 import { SELF_BOOT_SPEC, toSourceWebPath } from '../boot-spec.js';
 import { getRuntimeUiSpecByMode } from '../lab/profiles.js';
 import { buildDefaultLocalDopplerModelConfig } from '../../shared/config/doppler-local-models.js';
+import { buildDefaultReploidNetworkModelConfig } from '../providers/reploid-mesh.js';
+import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
 import { getCurrentReploidInstanceLabel, getCurrentReploidPeerQuery, getCurrentReploidStorage as getReploidStorage, getSurfaceIdFromUrl } from '../../shared/instance.js';
 
 let sharedBootModulesPromise = null;
@@ -274,6 +276,20 @@ async function completeAwaken(bootResult, goal, wizardContainer, captureCleanup)
     } catch (error) {
       logger.warn('[Boot] Doppler optimization state unavailable', error?.message || error);
     }
+  } else if (container.hasModule?.('ToolRunner')) {
+    try {
+      toolRunner = await container.resolve('ToolRunner');
+    } catch (error) {
+      logger.debug('[Boot] ToolRunner resolution skipped', error?.message || error);
+    }
+  }
+
+  if (runtimeMode === 'x' && window.REPLOID_HOST_WEB_SEARCH && typeof toolRunner?.registerHostTool === 'function') {
+    try {
+      toolRunner.registerHostTool(createWebSearchTool(window.REPLOID_HOST_WEB_SEARCH));
+    } catch (error) {
+      logger.warn('[Boot] Host web_search registration failed', error?.message || error);
+    }
   }
 
   let runtimeUI = null;
@@ -500,9 +516,15 @@ async function completeAwaken(bootResult, goal, wizardContainer, captureCleanup)
     const consensusStrategy = storage.getItem('CONSENSUS_TYPE') || 'arena';
     let models = parseModels();
 
-    if (models.length === 0 && navigator.gpu) {
-      const defaultModel = buildDefaultLocalDopplerModelConfig();
-      models = defaultModel ? [defaultModel] : [];
+    if (models.length === 0) {
+      const activeMode = typeof window.getReploidMode === 'function' ? window.getReploidMode() : 'reploid';
+      if (activeMode === 'zero' || activeMode === 'x') {
+        const defaultMeshModel = buildDefaultReploidNetworkModelConfig();
+        models = defaultMeshModel ? [defaultMeshModel] : [];
+      } else if (navigator.gpu) {
+        const defaultModel = buildDefaultLocalDopplerModelConfig();
+        models = defaultModel ? [defaultModel] : [];
+      }
       if (models[0]) {
         logger.info('[Boot] Auto-selected: ' + models[0].name);
       }

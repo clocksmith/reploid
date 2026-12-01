@@ -1,3 +1,4 @@
+import { BUTTON_VARIANT_CLASS } from './poolday-control-contract.js';
 import { Icon, type IconName } from './icon.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
@@ -6,12 +7,6 @@ import { cx, dataProps, type DataAttributes } from './internal.js';
  * that change something, `quiet` for Cancel, Refresh, Retry and navigation.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet';
-
-const VARIANT_CLASS: Record<ButtonVariant, string | false> = {
-  primary: 'btn-primary',
-  secondary: false,
-  quiet: 'btn-ghost',
-};
 
 type CommonButtonProps = {
   readonly variant?: ButtonVariant;
@@ -67,7 +62,7 @@ export function Button({
   readonly pending?: boolean;
   readonly pendingLabel?: string;
 }) {
-  const className = cx('pool-button', VARIANT_CLASS[variant], size === 'action' && 'pool-button-action');
+  const className = cx('pool-button', BUTTON_VARIANT_CLASS[variant], size === 'action' && 'pool-button-action');
   const content = (
     <>
       {icon && <Icon name={icon} />}
@@ -123,7 +118,7 @@ export function IconButton({
   return (
     <button
       type={type}
-      className={cx('pool-button', 'pool-icon', VARIANT_CLASS[variant])}
+      className={cx('pool-button', 'pool-icon', BUTTON_VARIANT_CLASS[variant])}
       aria-label={label}
       title={label}
       disabled={disabled || (type === 'button' && !onPress)}

@@ -14,7 +14,7 @@ function setup(overrides = {}) {
   const render = (status, messages = [], error = null) => ui.render({ status, messages, error });
   render('idle');
   return { ui, agent, render, exportSource, prompt: document.querySelector('textarea'),
-    form: document.querySelector('form'), buttons: [...document.querySelectorAll('button')] };
+    form: document.querySelector('form'), send: document.querySelector('button[type=submit]'), stop: document.querySelector('.zero-controls button[type=button]'), exportButton: document.querySelector('.zero-inspect-body button') };
 }
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.head.replaceChildren(); });
 
@@ -27,30 +27,30 @@ describe('compact Zero conversation surface', () => {
     expect(document.querySelector('[role=log]').textContent).toContain('<script>bad()</script>');
     expect([...document.querySelectorAll('details')].every(node => !node.open)).toBe(true);
     expect(document.querySelector('form label').htmlFor).toBe(prompt.id);
-    expect(document.querySelector('.zero-capsule > details').textContent).toContain('Connected agent');
+    expect(document.querySelector('.zero-inspect-panel').textContent).toContain('Connected agent');
     expect(document.body.textContent).toContain('not arbitrary-code isolation');
   });
 
   it('applies only the current state and preserves stop/error controls across transitions', () => {
-    const { render, buttons } = setup();
+    const { render, send, stop } = setup();
     for (const state of ['thinking', 'running', 'stopping', 'stopped', 'error', 'idle', 'completed', 'disposed']) {
       render(state, [], state === 'error' ? 'Verifier unavailable' : null);
       expect(document.querySelector('[role=status]').dataset.state).toBe(state);
-      expect(buttons[0].disabled).toBe(['thinking', 'running', 'stopping', 'disposed'].includes(state));
-      expect(buttons[1].disabled).toBe(!['thinking', 'running'].includes(state));
+      expect(send.disabled).toBe(['thinking', 'running', 'stopping', 'disposed'].includes(state));
+      expect(stop.disabled).toBe(!['thinking', 'running'].includes(state));
       expect(document.querySelector('[role=alert]').textContent).toBe(state === 'error' ? 'Verifier unavailable' : '');
     }
   });
 
   it('submits once, stops the active run, and does not discard an edited draft', async () => {
     let finish;
-    const { agent, prompt, form, buttons, render } = setup({ run: vi.fn(() => new Promise(resolve => { finish = resolve; })) });
+    const { agent, prompt, form, stop, render } = setup({ run: vi.fn(() => new Promise(resolve => { finish = resolve; })) });
     prompt.value = 'first goal';
     const first = form.onsubmit({ preventDefault() {} });
     await form.onsubmit({ preventDefault() {} });
     expect(agent.run).toHaveBeenCalledTimes(1);
     render('thinking');
-    buttons[1].click();
+    stop.click();
     await turn();
     expect(agent.stop).toHaveBeenCalledTimes(1);
     prompt.value = 'next goal';
@@ -66,15 +66,15 @@ describe('compact Zero conversation surface', () => {
     expect(prompt.value).toBe('retained goal');
     agent.run.mockRejectedValueOnce(new Error('Verification is unavailable'));
     await form.onsubmit({ preventDefault() {} });
-    expect(document.querySelector('[role=alert]').textContent).toBe('Verification is unavailable');
+    expect(document.querySelector('[role=alert] p').textContent).toBe('Verification is unavailable');
   });
 
   it('downloads only the source API result, and disposal removes action handlers', async () => {
-    const { ui, exportSource, buttons, prompt, form, agent } = setup();
+    const { ui, exportSource, exportButton, prompt, form, agent } = setup();
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:source');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    buttons[2].click();
+    exportButton.click();
     await turn();
     expect(exportSource).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledTimes(1);
@@ -87,15 +87,9 @@ describe('compact Zero conversation surface', () => {
   });
 
   it('parses restrained state-only animations and the reduced-motion override', () => {
-    const css = readFileSync(resolveServedFile('zero/style.css'), 'utf8');
-    const style = document.createElement('style'); style.textContent = css; document.head.append(style);
-    const rules = [...style.sheet.cssRules];
-    const animated = rules.filter(rule => rule.style?.getPropertyValue('animation'));
-    expect(animated.map(rule => rule.selectorText)).toEqual([
-      '.zero-state[data-state="thinking"]::before', '.zero-state[data-state="running"]::before']);
-    const reduced = rules.find(rule => rule.conditionText === '(prefers-reduced-motion: reduce)');
-    expect(reduced.cssRules[0].style.getPropertyValue('animation')).toBe('none');
-    expect(reduced.cssRules[0].style.getPropertyPriority('animation')).toBe('important');
-    expect(css).not.toMatch(/@keyframes[^}]+(?:width|height|margin|display):/);
+    const css = readFileSync(resolveServedFile('zero/poolday.css'), 'utf8');
+    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation-duration:\s*var\(--pool-duration-instant\)\s*!important/);
+    expect(css).toContain('.pool-spinner');
+    expect(readFileSync(resolveServedFile('zero/style.css'), 'utf8')).not.toContain('@keyframes');
   });
 });

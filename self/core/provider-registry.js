@@ -3,6 +3,8 @@
  * Central registry for LLM providers with lazy loader support.
  */
 
+import { createReploidMeshProvider } from '../providers/reploid-mesh.js';
+
 const ProviderRegistry = {
   metadata: {
     id: 'ProviderRegistry',
@@ -147,6 +149,7 @@ const ProviderRegistry = {
       return createReploidDopplerProvider(baseProvider, { Errors });
     };
 
+    registerProviderLoader('reploid', async () => createReploidMeshProvider());
     registerProviderLoader('doppler', loadDopplerProvider);
     registerProviderLoader('external', async () => {
       const { createExternalBrainProvider } = await import('../providers/external-brain.js');

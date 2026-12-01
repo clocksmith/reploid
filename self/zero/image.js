@@ -10,6 +10,7 @@ const required = ['zero/index.html', 'zero/boot.js', 'zero/store.js', 'zero/imag
 // Data files need an explicit static-source contract. A matching hash alone does
 // not make saved settings, conversations, receipts or credentials exportable.
 const sourceAssets = new Set(['instance.js', 'sw.js', 'zero/config.json', 'zero/source.json',
+  'ui/poolday-primitives.js', 'ui/poolday-control-contract.js',
   'config/file-tool-schemas.json', 'config/hosted-api.json', 'vendor/reploid/config/defaults.json',
   'vendor/reploid/config/request-overrides.json', 'vendor/reploid/config/schema.json',
   'vendor/reploid/rules/routing.rules.json', 'core/vendor/ACORN-LICENSE.txt',

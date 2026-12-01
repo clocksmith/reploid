@@ -4,7 +4,10 @@
  * Supports Proxy (HTTP), Browser-Native (WebLLM/WebGPU), and Direct Cloud API execution.
  */
 
-import { getCurrentReploidStorage as getReploidStorage } from '../../shared/instance.js';
+import {
+  getCurrentReploidSessionStorage as getReploidSessionStorage,
+  getCurrentReploidStorage as getReploidStorage
+} from '../../shared/instance.js';
 
 const LLMClient = {
   metadata: {
@@ -447,9 +450,14 @@ const LLMClient = {
     };
 
     // --- Mode: Proxy (HTTP) ---
-    const _chatProxy = async (messages, modelConfig, onUpdate, requestId) => {
+    const _chatProxy = async (messages, modelConfig, onUpdate, requestId, control = {}) => {
+      control.signal?.throwIfAborted();
       const endpoint = modelConfig.endpoint || '/api/chat';
       const controller = new AbortController();
+      const abortFromParent = () => controller.abort(control.signal?.reason);
+      if (control.signal) {
+        control.signal.addEventListener('abort', abortFromParent, { once: true });
+      }
       _activeRequests.set(requestId, controller);
 
       try {
@@ -549,6 +557,9 @@ const LLMClient = {
         };
 
       } finally {
+        if (control.signal) {
+          control.signal.removeEventListener('abort', abortFromParent);
+        }
         _activeRequests.delete(requestId);
       }
     };
@@ -560,14 +571,19 @@ const LLMClient = {
       anthropic: 'https://api.anthropic.com/v1/messages'
     };
 
-    const _chatCloudDirect = async (messages, modelConfig, onUpdate, requestId) => {
+    const _chatCloudDirect = async (messages, modelConfig, onUpdate, requestId, control = {}) => {
+      control.signal?.throwIfAborted();
       const provider = modelConfig.provider;
       const storageKey = `${provider.toUpperCase()}_API_KEY`;
       const reploidStorageKey = `REPLOID_KEY_${provider.toUpperCase()}`;
       const storage = getReploidStorage();
+      const sessionStore = getReploidSessionStorage();
       let apiKey = typeof modelConfig.getApiKey === 'function'
         ? await modelConfig.getApiKey()
-        : modelConfig.apiKey || storage.getItem(reploidStorageKey) || storage.getItem(storageKey);
+        : modelConfig.apiKey
+          || sessionStore.getItem(reploidStorageKey)
+          || storage.getItem(reploidStorageKey)
+          || storage.getItem(storageKey);
       const canStreamResponse = !!onUpdate && !!StreamParser;
 
       if (!apiKey) {
@@ -583,6 +599,10 @@ const LLMClient = {
       }
 
       const controller = new AbortController();
+      const abortFromParent = () => controller.abort(control.signal?.reason);
+      if (control.signal) {
+        control.signal.addEventListener('abort', abortFromParent, { once: true });
+      }
       _activeRequests.set(requestId, controller);
 
       try {
@@ -593,7 +613,10 @@ const LLMClient = {
           // Google Gemini API (latest format with system_instruction support)
           const action = canStreamResponse ? 'streamGenerateContent' : 'generateContent';
           const queryParams = canStreamResponse ? `?alt=sse&key=${apiKey}` : `?key=${apiKey}`;
-          const endpoint = `${CLOUD_API_ENDPOINTS.gemini}/${modelConfig.id}:${action}${queryParams}`;
+          const geminiBase = modelConfig.baseUrl
+            ? String(modelConfig.baseUrl).replace(/\/$/, '')
+            : CLOUD_API_ENDPOINTS.gemini;
+          const endpoint = `${geminiBase}/${modelConfig.id}:${action}${queryParams}`;
 
           // Extract system message for system_instruction
           const systemMsg = messages.find(m => m.role === 'system');
@@ -674,10 +697,14 @@ const LLMClient = {
 
         } else if (provider === 'openai' || provider === 'other') {
           // OpenAI API with native tool calling support
-          const openAiEndpoint = provider === 'other'
-            ? `${String(modelConfig.baseUrl || '').replace(/\/$/, '')}/chat/completions`
-            : CLOUD_API_ENDPOINTS.openai;
-          if (provider === 'other' && !modelConfig.baseUrl) {
+          const customBase = modelConfig.baseUrl ? String(modelConfig.baseUrl).replace(/\/$/, '') : '';
+          let openAiEndpoint = CLOUD_API_ENDPOINTS.openai;
+          if (customBase) {
+            openAiEndpoint = customBase.endsWith('/chat/completions')
+              ? customBase
+              : `${customBase}/chat/completions`;
+          }
+          if (provider === 'other' && !customBase) {
             throw new Errors.ConfigError('Custom provider requires baseUrl');
           }
 
@@ -745,8 +772,11 @@ const LLMClient = {
           // Anthropic Claude API (latest version)
           const systemMsg = messages.find(m => m.role === 'system');
           const nonSystemMsgs = messages.filter(m => m.role !== 'system');
+          const anthropicEndpoint = modelConfig.baseUrl
+            ? String(modelConfig.baseUrl).replace(/\/$/, '')
+            : CLOUD_API_ENDPOINTS.anthropic;
 
-          response = await fetchWithTransientRetry(CLOUD_API_ENDPOINTS.anthropic, {
+          response = await fetchWithTransientRetry(anthropicEndpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -793,6 +823,9 @@ const LLMClient = {
         };
 
       } finally {
+        if (control.signal) {
+          control.signal.removeEventListener('abort', abortFromParent);
+        }
         _activeRequests.delete(requestId);
       }
     };
@@ -833,8 +866,8 @@ const LLMClient = {
     };
 
     const createProxyProvider = () => ({
-      chat: (messages, modelConfig, requestId) => _chatProxy(messages, modelConfig, null, requestId),
-      stream: (messages, modelConfig, onUpdate, requestId) => _chatProxy(messages, modelConfig, onUpdate, requestId),
+      chat: (messages, modelConfig, requestId, control) => _chatProxy(messages, modelConfig, null, requestId, control),
+      stream: (messages, modelConfig, onUpdate, requestId, control) => _chatProxy(messages, modelConfig, onUpdate, requestId, control),
       status: () => ({ available: true, mode: 'proxy' })
     });
 
@@ -872,17 +905,17 @@ const LLMClient = {
     });
 
     const createCloudProvider = (providerId) => ({
-      chat: (messages, modelConfig, requestId) => {
+      chat: (messages, modelConfig, requestId, control) => {
         if (modelConfig.hostType === 'browser-cloud') {
-          return _chatCloudDirect(messages, modelConfig, null, requestId);
+          return _chatCloudDirect(messages, modelConfig, null, requestId, control);
         }
-        return _chatProxy(messages, modelConfig, null, requestId);
+        return _chatProxy(messages, modelConfig, null, requestId, control);
       },
-      stream: (messages, modelConfig, onUpdate, requestId) => {
+      stream: (messages, modelConfig, onUpdate, requestId, control) => {
         if (modelConfig.hostType === 'browser-cloud') {
-          return _chatCloudDirect(messages, modelConfig, onUpdate, requestId);
+          return _chatCloudDirect(messages, modelConfig, onUpdate, requestId, control);
         }
-        return _chatProxy(messages, modelConfig, onUpdate, requestId);
+        return _chatProxy(messages, modelConfig, onUpdate, requestId, control);
       },
       status: () => ({ available: true, mode: 'cloud', provider: providerId })
     });
@@ -922,6 +955,7 @@ const LLMClient = {
     const resolveProviderId = (modelConfig) => {
       const provider = modelConfig?.provider?.toLowerCase();
 
+      if (provider === 'reploid' || modelConfig?.hostType === 'reploid-mesh') return 'reploid';
       if (provider === 'doppler') return 'doppler';
       if (provider === 'transformers') return 'transformers';
       if (provider === 'webllm') return 'webllm';

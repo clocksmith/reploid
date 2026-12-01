@@ -2,12 +2,20 @@
  * @fileoverview Compact runtime shell for X and Zero.
  */
 
+import { INPUT_GROUP_CLASS } from '../../../shared/ui/poolday-control-contract.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/instance.js';
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
 import { createZeroTraceView } from './trace-view.js';
 import { createToolActivityProjection } from '../../../shared/vendor/reploid/agent/tool-activity.js';
 import { createToolActivityView } from '../../zero/tool-activity-view.js';
+import { describeInferenceAudience, formatInferenceModelLabel } from '../../providers/reploid-mesh.js';
+import {
+  bindComposerEnterSubmit,
+  mapReadinessState,
+  setTone,
+  updateStatusDot
+} from '../../../shared/ui/poolday-primitives.js';
 
 const ZeroUI = {
   factory: (deps) => {
@@ -20,6 +28,7 @@ const ZeroUI = {
     const readsToolActivity = typeof AgentLoop.getToolActivity === 'function';
     let renderToolActivity = null;
     let _root = null;
+    let _unbindEnter = null;
     let _history = [];
     let _conversation = [];
     let _subscriptions = [];
@@ -217,6 +226,9 @@ const ZeroUI = {
       if (!_root) return;
 
       const stateEl = _root.querySelector('#agent-state');
+      const dotEl = _root.querySelector('[data-zero-status-dot]');
+      const spinnerEl = _root.querySelector('[data-zero-spinner]');
+      const formEl = _root.querySelector('#zero-human-form');
       const activityEl = _root.querySelector('#agent-activity');
       const cycleEl = _root.querySelector('#agent-cycle');
       const tokenEl = _root.querySelector('#agent-tokens');
@@ -224,10 +236,21 @@ const ZeroUI = {
       const toolEl = _root.querySelector('#agent-tools');
       const toolRateEl = _root.querySelector('#agent-tool-rate');
       const stopBtn = _root.querySelector('#btn-toggle');
+      const readiness = mapReadinessState(_status.state);
 
       if (stateEl) {
         stateEl.textContent = traceView.formatAgentState(_status.state);
         stateEl.dataset.agentState = String(_status.state || 'IDLE').toUpperCase();
+        setTone(stateEl, readiness.tone);
+      }
+      if (dotEl) {
+        updateStatusDot(dotEl, { state: readiness.availability, phase: readiness.phase });
+      }
+      if (spinnerEl) {
+        spinnerEl.hidden = !readiness.busy;
+      }
+      if (formEl) {
+        formEl.dataset.activity = readiness.activity;
       }
       if (activityEl) activityEl.textContent = _status.activity || 'Awaiting goal';
       if (cycleEl) cycleEl.textContent = String(_status.cycle || 0);
@@ -237,9 +260,13 @@ const ZeroUI = {
           : String(_tokens.used || 0);
       }
       if (modelEl) {
-        const names = _models.map((item) => item.provider === 'external' || item.id === 'external-brain'
-          ? 'Connected agent' : item.name || item.id).filter(Boolean);
+        const names = _models.map((item) => formatInferenceModelLabel(item)).filter(Boolean);
         modelEl.textContent = names.join(', ') || '-';
+      }
+      const audienceEl = _root.querySelector('.zero-audience');
+      if (audienceEl) {
+        const primary = _models[0] || null;
+        audienceEl.textContent = describeInferenceAudience(primary?.provider || 'reploid', primary);
       }
       if (toolEl) {
         toolEl.textContent = formatToolStats();
@@ -276,8 +303,18 @@ const ZeroUI = {
         }).join('') || '<p class="zero-label">Ready for the next response.</p>';
       }
       const notices = _root.querySelector('#zero-notices');
-      if (notices) notices.innerHTML = _history.filter(entry => ['error', 'warning'].includes(entry.kind))
-        .slice(0, 3).map(entry => `<p class="zero-notice" role="alert">${escapeHtml(entry.title || 'Error')}: ${escapeHtml(entry.body || '')}</p>`).join('');
+      if (notices) {
+        const canRetry = !AgentLoop.isRunning?.() && typeof AgentLoop.run === 'function'
+          && Boolean(initialGoal || getReploidStorage().getItem('REPLOID_GOAL'));
+        notices.innerHTML = _history.filter(entry => ['error', 'warning'].includes(entry.kind))
+          .slice(0, 3).map((entry, index) => {
+            const tone = entry.kind === 'error' ? 'pool-tone-error' : 'pool-tone-pending';
+            const retryBtn = index === 0 && entry.kind === 'error' && canRetry
+              ? '<button class="pool-button btn-ghost" type="button" data-zero-action="retry-run" data-zero-retry>Retry</button>'
+              : '';
+            return `<div class="pool-well pool-row pool-row-between pool-gap-sm"><p class="zero-notice pool-small ${tone}" role="alert">${escapeHtml(entry.title || 'Error')}: ${escapeHtml(entry.body || '')}</p>${retryBtn}</div>`;
+          }).join('');
+      }
       const approvals = _root.querySelector('#zero-approvals');
       if (approvals) approvals.innerHTML = [..._approvals.values()].map(item => `<section class="zero-approval" role="alert"><strong>Approval required: ${escapeHtml(item.action || item.capability || 'Operation')}</strong><pre>${escapeHtml(JSON.stringify(item.data || {}, null, 2))}</pre><button class="btn" data-zero-approval="${escapeHtml(item.id)}" data-zero-action="approve">Approve</button><button class="btn" data-zero-approval="${escapeHtml(item.id)}" data-zero-action="reject">Reject</button></section>`).join('');
     };
@@ -378,6 +415,21 @@ const ZeroUI = {
           };
           renderSummary();
           break;
+        case 'retry-run': {
+          const retryGoal = initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '';
+          if (retryGoal && typeof AgentLoop.run === 'function' && !AgentLoop.isRunning?.()) {
+            _status = {
+              ..._status,
+              state: 'STARTING',
+              activity: 'Retrying goal'
+            };
+            renderSummary();
+            Promise.resolve(AgentLoop.run(retryGoal)).catch((err) => {
+              logger.error('[ZeroUI] Retry failed', err?.message || err);
+            });
+          }
+          break;
+        }
         case 'reload-ui':
           if (window.REPLOID_UI?.reload) {
             window.REPLOID_UI.reload('manual');
@@ -515,41 +567,45 @@ const ZeroUI = {
       if (!_root) return;
 
       _root.innerHTML = `
-        <div class="zero-shell">
-          <header class="zero-header">
-            <div class="zero-title"><h1 class="zero-shell-heading">${escapeHtml(getModeLabel())}</h1><span id="agent-model" class="zero-label">-</span></div>
-            <div class="zero-actions"><strong id="agent-state">IDLE</strong><button class="btn" id="btn-toggle" data-zero-action="stop">Stop</button></div>
+        <div class="zero-shell pool-home">
+          <header class="zero-header pool-row pool-row-between">
+            <div class="zero-title"><h1 class="zero-shell-heading pool-title">${escapeHtml(getModeLabel())}</h1><span id="agent-model" class="zero-label pool-badge">-</span></div>
+            <div class="zero-actions pool-row pool-gap-sm"><span class="pool-row pool-gap-xs"><span class="pool-dot" data-zero-status-dot aria-hidden="true"></span><strong id="agent-state" class="pool-badge">IDLE</strong></span><span class="pool-spinner-host" role="status" data-zero-spinner hidden><span class="pool-spinner" aria-hidden="true"></span><span class="pool-visually-hidden">Working</span></span><button class="btn pool-button" id="btn-toggle" data-zero-action="stop">Stop</button></div>
           </header>
-          <div id="zero-notices"></div><div id="zero-approvals"></div>
-          <section class="zero-goal"><span class="zero-label">Prompt</span><p class="zero-goal-text">${escapeHtml(initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '')}</p></section>
-          <main class="zero-main"><div id="zero-conversation" class="zero-conversation" aria-live="polite"></div><section id="zero-tool-activity" aria-label="Tool activity"></section></main>
-          <details class="zero-inspect">
+          <div id="zero-notices" class="pool-stack pool-gap-xs"></div><div id="zero-approvals"></div>
+          <section class="zero-goal pool-well"><span class="zero-label pool-label pool-muted">Prompt</span><p class="zero-goal-text pool-body">${escapeHtml(initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '')}</p></section>
+          <main class="zero-main pool-surface"><div id="zero-conversation" class="zero-conversation pool-transcript-log" aria-live="polite"></div><section id="zero-tool-activity" aria-label="Tool activity"></section></main>
+          <details class="zero-inspect pool-disclosure">
             <summary>Inspect</summary>
-            <div class="zero-inspect-content">
-              <div class="zero-actions"><button class="btn" data-zero-action="export-self-source">Export self-source</button><button class="btn" data-zero-action="export-run-json">Export run JSON</button><button class="btn" data-zero-action="reload-ui">Reload UI</button></div>
-              <div class="zero-runtime-strip" aria-label="Runtime details">
+            <div class="zero-inspect-content pool-stack pool-gap-sm">
+              <div class="zero-actions pool-row pool-gap-sm"><button class="btn pool-button" data-zero-action="export-self-source">Export self-source</button><button class="btn pool-button" data-zero-action="export-run-json">Export run JSON</button><button class="btn pool-button" data-zero-action="reload-ui">Reload UI</button></div>
+              <div class="zero-runtime-strip pool-well" aria-label="Runtime details">
                 <div class="zero-runtime-item"><span>Cycle</span><strong id="agent-cycle">0</strong></div>
                 <div class="zero-runtime-item"><span>Tokens</span><strong id="agent-tokens">0</strong></div>
                 <div class="zero-runtime-item"><span>Tools</span><strong id="agent-tools">0 returned / 0 failed</strong><small id="agent-tool-rate">0% fail</small></div>
               </div>
-              <div class="zero-more-line">Activity: <span id="agent-activity">Awaiting goal</span></div>
+              <div class="zero-more-line pool-status-line pool-muted">Activity: <span id="agent-activity">Awaiting goal</span></div>
               <section id="zero-replay-panel"></section>
-              <section class="zero-trace"><div class="zero-label">Trace</div><div id="history-container" class="zero-trace-list"></div></section>
+              <section class="zero-trace"><div class="zero-label pool-label pool-muted">Trace</div><div id="history-container" class="zero-trace-list"></div></section>
             </div>
           </details>
-          <form id="zero-human-form" class="zero-input"><label class="zero-label" for="zero-human-input">Add context or correction</label><div class="zero-input-row"><textarea id="zero-human-input" class="zero-human-input" rows="2" placeholder="Add a note for the next cycle."></textarea><button class="btn btn-prism" data-zero-action="send-note" type="submit">Send</button></div></form>
+          <form id="zero-human-form" class="zero-input ${INPUT_GROUP_CLASS}" data-activity="idle"><label class="zero-label pool-subheading" for="zero-human-input">Add context or correction</label><p class="zero-audience pool-caption pool-muted">The answering computer can read this.</p><div class="zero-input-row"><textarea id="zero-human-input" class="zero-human-input pool-bare pool-body" rows="2" placeholder="Add a note for the next cycle."></textarea><button class="btn btn-prism btn-primary pool-button" data-zero-action="send-note" type="submit">Send</button></div></form>
         </div>
       `;
 
       renderToolActivity = createToolActivityView(_root.querySelector('#zero-tool-activity'));
       updateToolActivity();
       AgentLoop.restoreToolActivity?.then(updateToolActivity);
+      _unbindEnter?.();
+      _unbindEnter = bindComposerEnterSubmit(_root.querySelector('#zero-human-input'), sendHumanNote);
       replayPanel.mount(_root.querySelector('#zero-replay-panel'));
       renderSummary();
       renderHistory();
     };
 
     const cleanup = () => {
+      _unbindEnter?.();
+      _unbindEnter = null;
       replayPanel.dispose();
       _subscriptions.forEach((unsubscribe) => {
         try { unsubscribe(); } catch { /* ignore */ }

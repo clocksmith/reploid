@@ -39,7 +39,7 @@ it('imports and plays a recording before awakening without provider, goal, stora
   expect(storage.getItem('REPLOID_GOAL')).toBe('Keep this live goal');
   expect(JSON.parse(storage.getItem('SELECTED_MODELS'))[0].id).toBe('keep-provider');
   // An unrelated boot rerender preserves recording position and disclosure state.
-  root.querySelector('[data-action="choose-proxy"]').click();
+  root.querySelector('[data-action="shuffle-goal"]').click();
   await vi.waitFor(() => expect(root.querySelector('[data-boot-recordings]')).toBe(disclosure));
   expect(root.querySelector('[data-replay-status]').textContent).toContain('3/3');
   expect(disclosure.open).toBe(true);

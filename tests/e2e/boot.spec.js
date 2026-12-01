@@ -599,8 +599,11 @@ test.describe('Route Entry Points', () => {
 
     await bootRouteWithServiceWorker(page, '/zero', instanceId);
     await expect(page).toHaveTitle('Zero');
-    await expect(page.locator('.zero-capsule')).toBeVisible();
+    await expect(page.locator('html.pool-page')).toHaveCount(1);
+    await expect(page.locator('.zero-capsule.pool-home')).toBeVisible();
     await expect(page.locator('.zero-state')).toHaveText('idle');
+    await expect(page.locator('[data-zero-connection]')).toContainText('Reploid network');
+    await expect(page.locator('[data-zero-advanced]')).not.toHaveAttribute('open', '');
     await expect(page.getByLabel('What should Zero build?')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Awaken', exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeDisabled();
@@ -682,23 +685,18 @@ test.describe('Route Entry Points', () => {
       }
     });
     await bootLegacyZeroInstance(page, instanceId);
-    await page.waitForSelector('.wizard-home-provider [data-action="choose-proxy"]', { timeout: 20000 });
+    await page.waitForSelector('.wizard-home-provider [data-zero-reploid-network]', { timeout: 20000 });
     expect(await page.evaluate(() => window.__zeroPreHydrationBootVisible)).toBe(false);
 
+    await expect(page.locator('html.pool-page')).toHaveCount(1);
+    await expect(page.locator('.pool-home.zero-boot-home')).toBeVisible();
     await expect(page.locator('.boot-mode-btn[data-mode]')).toHaveCount(0);
     await expect(page.locator('.wizard-brand')).toHaveCount(0);
     await expect(page).toHaveTitle(/^Zero$/i);
-    await expect(page.locator('.wizard-home-provider .type-h1')).toHaveText('Choose inference');
-    await expect(page.locator('[data-action="choose-proxy"]')).toBeVisible();
-    await expect(page.locator('[data-action="choose-proxy"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-action="choose-browser"]')).toBeVisible();
-    await expect(page.locator('[data-action="choose-direct"]')).toHaveCount(0);
-    await expect(page.locator('.wizard-proxy-config .type-h1')).toHaveText('Server proxy');
-    await expect(page.locator('#proxy-url')).toHaveValue('');
-    await expect(page.locator('#awaken-btn')).toHaveCount(0);
-    await page.locator('#proxy-url').fill('http://localhost:8000');
-    await expect(page.locator('#proxy-model')).toHaveValue('gemini-3.8-flash');
-    await expect(page.locator('.wizard-proxy-config')).toContainText('gemini through your proxy');
+    await expect(page.locator('[data-zero-reploid-network] .zero-audience')).toHaveText('The answering computer can read this.');
+    await expect(page.locator('[data-action="choose-proxy"]')).toHaveCount(0);
+    await expect(page.locator('[data-action="choose-browser"]')).toHaveCount(0);
+    await expect(page.locator('[data-zero-advanced]')).not.toHaveAttribute('open', '');
     await expect(page.locator('#goal-input')).toBeVisible();
     await page.locator('#goal-input').fill('');
     await page.locator('[data-action="shuffle-goal"]').click();
@@ -736,8 +734,7 @@ test.describe('Route Entry Points', () => {
     });
 
     await bootLegacyZeroInstance(page, instanceId);
-    await page.waitForSelector('.wizard-home-provider [data-action="choose-proxy"]', { timeout: 20000 });
-    await page.locator('#proxy-url').fill('http://localhost:8000');
+    await page.waitForSelector('.wizard-home-provider [data-zero-reploid-network]', { timeout: 20000 });
     await page.locator('#goal-input').fill('Inspect the live seed and stop after the first observation.');
     await page.locator('#awaken-btn').click();
 
@@ -887,10 +884,11 @@ export default async function(args) {
       const instanceId = sanitizeInstanceId(`fresh-x-${index}-${testInfo.project.name}-${Date.now()}`);
       await bootRouteWithServiceWorker(page, route, instanceId);
 
+      await expect(page.locator('html.pool-page')).toHaveCount(1);
       await expect(page.locator('.boot-mode-btn[data-mode]')).toHaveCount(0);
       await expect(page.locator('.wizard-brand')).toHaveCount(0);
       await expect(page).toHaveTitle(/^X$/i);
-      await expect(page.locator('.zero-capsule h1')).toHaveText('X');
+      await expect(page.locator('.zero-capsule.pool-home h1')).toHaveText('X');
       await expect(page.locator('.zero-audience')).toHaveText('The answering computer can read this.');
       await expect(page.locator('.zero-state')).toHaveText('idle');
       await expect(page.getByLabel('What should X build?')).toBeVisible();
@@ -907,10 +905,41 @@ export default async function(args) {
     allowLegacyRequests = true;
     await page.locator('#zero-prompt').fill('Carry goal into reflection upgrade');
     await page.selectOption('#zero-upgrade-level', 'reflection');
-    await expect(page.locator('.wizard-home-provider [data-action="choose-proxy"]')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.wizard-home-provider [data-zero-reploid-network]')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.pool-home.zero-boot-home')).toBeVisible();
+    await expect(page.locator('[data-zero-reploid-network] .zero-audience')).toHaveText('The answering computer can read this.');
     await expect(page.locator('#zero-upgrade-level')).toHaveValue('reflection');
     await expect(page.locator('#goal-input')).toHaveValue('Carry goal into reflection upgrade');
     expect(pageErrors).toEqual([]);
+  });
+
+  test('/zero and /x keep Poolday design-system primitives, focus rings, and zero horizontal overflow on desktop and phone', async ({ page }, testInfo) => {
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 640 }
+    ];
+    for (const route of ['/zero', '/x']) {
+      const instanceId = sanitizeInstanceId(`layout-${route.slice(1)}-${testInfo.project.name}-${Date.now()}`);
+      await bootRouteWithServiceWorker(page, route, instanceId);
+      await expect(page.locator('html.pool-page')).toHaveCount(1);
+      await expect(page.locator('.zero-capsule.pool-home')).toBeVisible();
+      await expect(page.locator('.zero-composer.pool-input.pool-glass.pool-activity-edge.pool-focus-within.pool-input-group')).toBeVisible();
+
+      for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${route} at ${viewport.width}px`).toBeLessThanOrEqual(0);
+      }
+
+      await page.locator('#zero-prompt').focus();
+      const composerFocused = await page.evaluate(() => {
+        const composer = document.querySelector('.zero-composer.pool-focus-within');
+        const style = composer ? getComputedStyle(composer) : null;
+        return Boolean(style && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0);
+      });
+      expect(composerFocused, `${route} composer focus ring`).toBe(true);
+    }
   });
 });
 

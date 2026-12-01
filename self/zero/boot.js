@@ -1,4 +1,5 @@
 import { ensureReploidWindowInstance } from '../../shared/instance.js';
+import { renderBootErrorShell, renderBootLoadingShell } from '../../shared/ui/poolday-primitives.js';
 import { openZeroStore } from './store.js';
 import { validateZeroSource, hashZeroSource } from './image.js';
 
@@ -88,15 +89,23 @@ export async function connectZeroWorker(instance, serviceWorker = navigator.serv
 }
 
 /** The network nucleus selects saved code; it never upgrades or clears an instance. */
-export async function bootZero({ win = window, openStore = openZeroStore, read = readNetwork,
-  connect = connectZeroWorker, load = url => import(url), onLegacy = null,
-  mode = 'zero', title = 'Zero', host = null } = {}) {
+export async function bootZero(options = {}) {
+  const { win = window, openStore = openZeroStore, read = readNetwork,
+    connect = connectZeroWorker, load = url => import(url), onLegacy = null,
+    mode = 'zero', title = 'Zero', host = null } = options;
   const mount = win.document.getElementById('app');
   let store;
+  const setBootStatus = (status) => {
+    if (!mount) return;
+    const statusLine = mount.querySelector('#boot-loading-status');
+    if (statusLine) statusLine.textContent = status;
+    else renderBootLoadingShell(mount, { title, status });
+  };
   try {
-    if (mount) mount.textContent = `Opening ${title}…`;
+    if (mount) renderBootLoadingShell(mount, { title, status: `Opening ${title}…` });
     const instance = ensureReploidWindowInstance(win);
     store = await openStore();
+    setBootStatus(`Verifying ${title} source…`);
     const prepared = await prepareZero(store, read);
     if (prepared.legacy) {
       store.close();
@@ -104,6 +113,7 @@ export async function bootZero({ win = window, openStore = openZeroStore, read =
       return { legacy: true };
     }
     win.getReploidMode = () => mode;
+    setBootStatus(`Connecting ${title} worker…`);
     await (mode === 'zero' ? connect(instance, win.navigator.serviceWorker)
       : connect(instance, win.navigator.serviceWorker, mode));
     const query = `?instance=${encodeURIComponent(instance)}&v=${prepared.version}`;
@@ -111,7 +121,13 @@ export async function bootZero({ win = window, openStore = openZeroStore, read =
     return await main({ store, mount, ...prepared, query, ...(host ? { host } : {}) });
   } catch (error) {
     store?.close();
-    if (mount) { mount.textContent = `${title} could not start: ${error.message}`; mount.setAttribute('role', 'alert'); }
+    if (mount) {
+      renderBootErrorShell(mount, {
+        title,
+        message: `${title} could not start: ${error.message}`,
+        onRetry: () => { void bootZero(options).catch(() => {}); }
+      });
+    }
     throw error;
   }
 }

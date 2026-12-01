@@ -1,4 +1,5 @@
 /* @vitest-environment happy-dom */
+import { createHash } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import ToolRunner from '../../self/core/tool-runner.js';
 import { getCurrentReploidStorage } from '../../shared/instance.js';
@@ -55,7 +56,18 @@ it('runs explicitly upgraded built-ins with declared capabilities, not unrestric
   expect(files.get('/artifacts/proof.txt')).toBe('before');
   await runner.execute('EditFile', { path: '/artifacts/proof.txt', operations: [{ match: 'before', replacement: 'after' }] });
   expect(files.get('/artifacts/proof.txt')).toBe('after');
-  await runner.execute('LoadModule', { path: '/self/tools/Installed.js' });
+  const targetPath = '/self/tools/Installed.js';
+  await expect(runner.execute('LoadModule', { path: targetPath })).rejects.toThrow(/no matching activation or promotion receipt/);
+  const candidatePath = '/shadow/tools/Installed.js';
+  const evidencePath = '/artifacts/installed-promotion.json';
+  const candidateHash = createHash('sha256').update(files.get(targetPath)).digest('hex');
+  const receipt = { candidatePath, targetPath, evidencePath, candidateHash };
+  files.set(evidencePath, JSON.stringify({ ...receipt, replayPassed: true }));
+  files.set('/artifacts/promotions/test-promotion/rollback.json', JSON.stringify({
+    ...receipt, schema: 'reploid/promotion-rollback/v1', promotionId: 'test-promotion',
+    targetExisted: false, previousHash: null, previousContentPath: null
+  }));
+  await runner.execute('LoadModule', { path: targetPath });
   expect(runner.has('Installed')).toBe(true);
   const denied = await runner.execute('Promote', { candidatePath: '/shadow/missing.js', targetPath: '/self/tools/Missing.js' });
   expect(denied.promoted).not.toBe(true);

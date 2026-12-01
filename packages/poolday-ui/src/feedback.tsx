@@ -1,9 +1,9 @@
+import { NOTICE_BODY_CLASS, toneClass } from './poolday-control-contract.js';
 import type { ReactNode } from 'react';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
 /** Status tones, used sparingly: a dot or a badge, never a whole surface. */
 export type Tone = 'neutral' | 'ready' | 'pending' | 'unavailable' | 'error';
-const toneClass = (tone: Tone) => (tone === 'neutral' ? false : `pool-tone-${tone}`);
 
 /** A small status label. */
 export function Badge({ tone = 'neutral', children, data }: { readonly tone?: Tone; readonly children: ReactNode; readonly data?: DataAttributes }) {
@@ -34,7 +34,7 @@ export function Notice({
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} {...dataProps(data)}>
       {(hasMessage || hasAction) && (
-        <div className="pool-well pool-row pool-row-between pool-gap-sm">
+        <div className={NOTICE_BODY_CLASS}>
           {hasMessage && <p className={cx('pool-small', toneClass(tone))}>{children}</p>}
           {hasAction && action}
         </div>

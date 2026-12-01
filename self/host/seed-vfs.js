@@ -12,6 +12,7 @@ import {
   getCurrentReploidStorage as getScopedLocalStorage,
   getSurfaceIdFromUrl
 } from '../../shared/instance.js';
+import { renderBootErrorShell } from '../../shared/ui/poolday-primitives.js';
 import {
   loadVfsManifest,
   seedVfsFromManifest,
@@ -91,16 +92,22 @@ const prepareBootstrapVisibility = (bootProfile, options = {}) => {
 
   const appEl = document.getElementById('app');
   if (appEl) {
+    const title = bootProfile === 'x_home' ? 'X' : 'Zero';
     appEl.innerHTML = `
-      <div id="boot-vfs-progress" class="boot-vfs-loader">
-        <p class="type-caption" id="${BOOTSTRAP_STATUS_ID}">${BOOTSTRAP_STAGE_COPY.starting}</p>
-        <div class="bootstrap-progress" aria-live="polite">
-          <div class="bootstrap-progress-track">
-            <div class="bootstrap-progress-bar" id="${BOOTSTRAP_PROGRESS_BAR_ID}" style="width: 0%"></div>
+      <section id="boot-vfs-progress" class="pool-home boot-vfs-loader" data-boot-loading>
+        <div class="pool-card pool-stack pool-gap-sm pool-page-main">
+          <div class="pool-row pool-gap-sm">
+            <span class="pool-spinner-host" role="status">
+              <span class="pool-spinner" aria-hidden="true"></span>
+              <span class="pool-visually-hidden">Preparing ${title}</span>
+            </span>
+            <h1 class="pool-heading">${title}</h1>
           </div>
-          <p class="type-caption" id="${BOOTSTRAP_PROGRESS_ID}"></p>
+          <p class="pool-status-line pool-muted" id="${BOOTSTRAP_STATUS_ID}" role="status">${BOOTSTRAP_STAGE_COPY.starting}</p>
+          <progress class="pool-progress pool-progress-line" id="${BOOTSTRAP_PROGRESS_BAR_ID}" aria-label="${title} hydration progress" value="0" max="100"></progress>
+          <p class="pool-caption pool-muted" id="${BOOTSTRAP_PROGRESS_ID}"></p>
         </div>
-      </div>
+      </section>
     `;
   }
 };
@@ -129,7 +136,12 @@ const setBootstrapProgress = (progress = {}) => {
     progressEl.textContent = label;
   }
   if (barEl) {
-    barEl.style.width = `${percent}%`;
+    if (barEl.tagName === 'PROGRESS') {
+      barEl.value = percent;
+      barEl.max = 100;
+    } else {
+      barEl.style.width = `${percent}%`;
+    }
   }
 };
 
@@ -144,6 +156,16 @@ const scheduleIdle = (fn) => {
 
 const renderBootstrapError = (err) => {
   error('Boot failed:', err);
+  const bootProfile = getBootSeedProfile();
+  if (isLockedHomeBootProfile(bootProfile)) {
+    const appEl = document.getElementById('app') || document.body;
+    renderBootErrorShell(appEl, {
+      title: bootProfile === 'x_home' ? 'X' : 'Zero',
+      message: `Bootstrap failed: ${err?.message || err}`,
+      onRetry: () => window.location.reload()
+    });
+    return;
+  }
   const wizardContainer = document.getElementById('wizard-container');
   if (wizardContainer) {
     wizardContainer.style.display = 'block';

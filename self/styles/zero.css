@@ -4,38 +4,38 @@
    Keep this entry self-contained: Zero also loads it from the VFS.
    ============================================ */
 
-/* Tokens: Zero-specific values, scoped to this surface. */
+/* Zero runtime layout over canonical Poolday tokens and primitives.
+   Colors, focus rings, status tones, and control materials come from styles/poolday/*.css. */
 .zero-shell {
-  --zero-color-request: #00ffff;
-  --zero-color-decision: #ffff00;
-  --zero-color-alert: #ff4d4d;
-  --zero-color-highlight: #ffffff;
-  --zero-size-label: 10px;
-  --zero-size-caption: 11px;
-  --zero-size-body: 13px;
-}
-
-/* Primitives: semantic roles over Zero and RD tokens. */
-.zero-shell {
+  --zero-color-request: var(--pool-color-focus);
+  --zero-color-decision: var(--pool-color-status-pending);
+  --zero-color-alert: var(--pool-color-status-error);
+  --zero-color-highlight: var(--pool-color-line);
+  --zero-size-label: var(--pool-text-xs);
+  --zero-size-caption: var(--pool-text-xs);
+  --zero-size-body: var(--pool-text-sm);
   --zero-text-label-size: var(--zero-size-label);
   --zero-text-caption-size: var(--zero-size-caption);
   --zero-text-body-size: var(--zero-size-body);
-  --zero-text-secondary-opacity: var(--opacity-soft);
+  --zero-text-secondary-opacity: 1;
   --zero-surface-request: color-mix(in srgb, var(--zero-color-request) 7%, transparent);
   --zero-surface-decision: color-mix(in srgb, var(--zero-color-decision) 6%, transparent);
-  --zero-text-alert: color-mix(in srgb, var(--fg) 72%, var(--zero-color-alert) 28%);
-}
-
-/* Components and page composition. */
-.zero-shell {
+  --zero-text-alert: var(--zero-color-alert);
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
-  padding: var(--space-lg);
+  gap: var(--pool-size-16);
+  padding: var(--pool-space-page-gap) var(--pool-space-page-gutter);
   overflow: hidden;
-  background: var(--bg);
+  background: var(--pool-surface-page);
+  color: var(--pool-color-ink);
+}
+
+.zero-home-column {
+  width: min(100%, var(--pool-size-720));
+  margin: 0 auto;
+  padding-bottom: var(--pool-size-32);
 }
 
 .zero-shell > :not(.zero-main) { flex-shrink: 0; }
@@ -422,35 +422,9 @@
   }
 }
 
-/* The visible status owns motion; inactive and unknown states stay still. */
-.zero-shell #agent-state::before {
-  content: '';
-  display: inline-block;
-  width: .45em;
-  height: .45em;
-  margin-right: .65em;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .7;
-  vertical-align: .1em;
-}
-.zero-shell #agent-state[data-agent-state="THINKING"]::before {
-  animation: zero-status-thinking 2.4s ease-in-out infinite;
-}
-.zero-shell #agent-state[data-agent-state="ACTING"]::before,
-.zero-shell #agent-state[data-agent-state="RUNNING"]::before {
-  animation: zero-status-working 1.8s ease-in-out infinite;
-}
-@keyframes zero-status-thinking {
-  0%, 100% { opacity: .55; }
-  50% { opacity: .85; }
-}
-@keyframes zero-status-working {
-  0%, 100% { transform: scaleX(1); }
-  50% { transform: scaleX(1.6); }
-}
+/* Status dot tones and motion belong to Poolday primitives (pool-tone-*, pool-dot-phase-*). */
 @media (prefers-reduced-motion: reduce) {
-  .zero-shell #agent-state[data-agent-state]::before { animation: none; }
+  .zero-shell .pool-dot::before { animation: none !important; }
 }
 
 /* Conversation first; technical detail stays behind an explicit disclosure. */

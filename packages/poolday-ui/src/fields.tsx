@@ -1,3 +1,4 @@
+import { INPUT_GROUP_CLASS, shouldSubmitComposer } from './poolday-control-contract.js';
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { SettingHelp } from './rows.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
@@ -154,7 +155,7 @@ export function TextArea({
   useFocusSignal(field, focusSignal);
   const onKeyDown = onSubmit
     ? (event: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+        if (shouldSubmitComposer(event.nativeEvent)) {
           event.preventDefault();
           onSubmit();
         }
@@ -199,7 +200,7 @@ export function InputGroup({
 }) {
   return (
     <div
-      className="pool-input pool-glass pool-glass-focus pool-activity-edge pool-focus-within pool-input-group"
+      className={INPUT_GROUP_CLASS}
       data-activity={activity}
       {...dataProps(data)}
     >

@@ -208,8 +208,8 @@ describe('Zero capsule boot caller and error rendering', () => {
     const connect = vi.fn(stage === 'connect' ? fail : async () => {});
     if (stage === 'prepare') store.read.mockImplementation(fail);
     await expect(bootZero({ win, openStore: stage === 'open' ? fail : async () => store, connect, load })).rejects.toBe(failure);
-    expect(mount.textContent).toBe(`Zero could not start: ${failure.message}`);
-    expect(mount.getAttribute('role')).toBe('alert');
+    expect(mount.querySelector('[role=alert] p').textContent).toBe(`Zero could not start: ${failure.message}`);
+    expect(mount.querySelector('[role=alert]')).toBeTruthy();
     expect(mount.querySelector('img')).toBeNull();
     expect(store.close).toHaveBeenCalledTimes(stage === 'open' ? 0 : 1);
     if (['open', 'prepare'].includes(stage)) expect(connect).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ describe('Zero capsule boot caller and error rendering', () => {
     const { win, mount } = browser(), store = memoryStore(), connect = vi.fn(), load = vi.fn();
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503 })));
     await expect(bootZero({ win, openStore: async () => store, connect, load })).rejects.toThrow('Missing Zero source: /zero/source.json (503)');
-    expect(mount.getAttribute('role')).toBe('alert');
+    expect(mount.querySelector('[role=alert]')).toBeTruthy();
     expect(store.files.size).toBe(0);
     expect(store.seed).not.toHaveBeenCalled();
     expect(store.close).toHaveBeenCalledOnce();

@@ -25,6 +25,8 @@ export async function bootX({
   ensureReploidWindowInstance(win);
   win.getReploidRouteMode = () => 'x';
   win.getReploidMode = () => 'x';
+  if (webSearch) win.REPLOID_HOST_WEB_SEARCH = webSearch;
+  else delete win.REPLOID_HOST_WEB_SEARCH;
   const storage = getCurrentReploidStorage();
   const selectedLevel = getSelectedLabUpgradeLevel('x', storage);
   if (selectedLevel !== 'spark') {
@@ -45,9 +47,9 @@ export async function bootX({
       activeCapsule = capsule;
     },
     createExtension({ element, fail }) {
-      const row = element('div', undefined, { class: 'zero-field' });
-      const label = element('label', 'Optional upgrades', { for: 'zero-upgrade-level' });
-      const select = element('select', undefined, { id: 'zero-upgrade-level' });
+      const row = element('div', undefined, { class: 'zero-field pool-well pool-row pool-row-between' });
+      const label = element('label', 'Optional upgrades', { for: 'zero-upgrade-level', class: 'pool-subheading' });
+      const select = element('select', undefined, { id: 'zero-upgrade-level', class: 'pool-input' });
       for (const level of LAB_UPGRADE_LEVELS) {
         const text = level === 'spark' ? 'None: Zero core' : level;
         const option = element('option', text, { value: level });

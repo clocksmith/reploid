@@ -60,8 +60,15 @@ export default {
     config: resolveConfig({ profile: profile.profile }),
     Storage: getCurrentReploidStorage(), Policies, buildInitialContext: buildAgentInitialContext,
     authorizeTool(request) {
-      return authorizeSurfaceOperation(attemptSurface, request,
-        () => deps.ToolRunner.has ? deps.ToolRunner.has(request.name) : deps.ToolRunner.list?.().includes(request.name) === true);
+      return authorizeSurfaceOperation(attemptSurface, request, async () => {
+        if (typeof deps.ToolRunner.authorizeHostTool === 'function') {
+          const hostDecision = await deps.ToolRunner.authorizeHostTool(request);
+          if (hostDecision !== null) return hostDecision === true;
+        }
+        return deps.ToolRunner.has
+          ? deps.ToolRunner.has(request.name)
+          : deps.ToolRunner.list?.().includes(request.name) === true;
+      });
     },
     resolveAttemptConfig(model) {
       attemptSurface = requireSurfaceIntent(mode === 'x' ? 'x' : 'zero');

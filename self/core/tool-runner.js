@@ -57,6 +57,7 @@ const ToolRunner = {
     const _tools = new Map();
     const _dynamicTools = new Set();
     const _installedTools = new Map();
+    const _hostTools = new Map();
     const _toolCapabilities = new Map();
     const _runtimeAllowedTools = new Set();
     const INTERNAL_INSTALL_AUTH = Symbol('ToolRunner.internalInstallAuth');
@@ -112,10 +113,41 @@ const ToolRunner = {
       _toolCapabilities.delete(cleanName);
       _dynamicTools.delete(cleanName);
       _installedTools.delete(cleanName);
+      _hostTools.delete(cleanName);
       _runtimeAllowedTools.delete(cleanName);
       SchemaRegistry.unregisterToolSchema(cleanName);
       if (existed) invalidateSchemaCache();
       return existed;
+    };
+
+    const registerHostTool = (definition) => {
+      assertActive();
+      if (!definition || typeof definition.name !== 'string' || !definition.name.trim()
+        || typeof definition.authorize !== 'function' || typeof definition.execute !== 'function') {
+        throw new Errors.ToolError('Host tool definition requires name, authorize, and execute');
+      }
+      const toolName = definition.name.trim();
+      if (SchemaRegistry?.registerToolSchema) {
+        SchemaRegistry.registerToolSchema(toolName, {
+          description: definition.description || '',
+          parameters: definition.parameters || { type: 'object', properties: {} }
+        }, { builtin: true, readOnly: true });
+      }
+      _runtimeAllowedTools.add(toolName);
+      _hostTools.set(toolName, definition);
+      _tools.set(toolName, async (args, _deps, control = {}) => {
+        const raw = await definition.execute(args, { signal: control.signal });
+        return typeof definition.render === 'function' ? definition.render(raw) : raw;
+      });
+      invalidateSchemaCache();
+      return true;
+    };
+
+    const authorizeHostTool = async (request) => {
+      const toolName = String(request?.name || '').trim();
+      const definition = _hostTools.get(toolName);
+      if (!definition) return null;
+      return (await definition.authorize(request?.args || {}, request)) === true;
     };
 
     // Disposal is terminal for this instance, including retained tool handles.
@@ -128,6 +160,7 @@ const ToolRunner = {
       _toolCapabilities.clear();
       _dynamicTools.clear();
       _installedTools.clear();
+      _hostTools.clear();
       _runtimeAllowedTools.clear();
       _workerManager = null;
       invalidateSchemaCache();
@@ -545,7 +578,9 @@ const ToolRunner = {
           }
         }, getBootMode(), name, { capabilities, installed: !!installedRecord });
         assertActive();
-        let result = await toolFn(args, toolDeps);
+        let result = _hostTools.has(name)
+          ? await toolFn(args, toolDeps, { signal: options.signal })
+          : await toolFn(args, toolDeps);
 
         // Validate tool output if SchemaValidator is available and enabled
         if (SchemaValidator && SchemaValidator.isValidationEnabled()) {
@@ -814,6 +849,8 @@ const ToolRunner = {
       execute,
       refresh: loadDynamicTools,
       allow: allowTool,
+      registerHostTool,
+      authorizeHostTool,
       load: loadToolByName,
       loadPath: loadToolPath,
       unload: unloadTool,

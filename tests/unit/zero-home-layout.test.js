@@ -48,7 +48,7 @@ describe('X/Zero objective settings layout', () => {
     const interval = document.querySelector('#cycle-interval-seconds');
     interval.value = input;
     interval.dispatchEvent(new Event('input', { bubbles: true }));
-    document.querySelector('[data-action="choose-proxy"]').click();
+    document.querySelector('[data-action="shuffle-goal"]').click();
     await vi.waitFor(() => expect(document.querySelector('#cycle-interval-seconds')).not.toBe(interval));
     expect(document.querySelector('#cycle-interval-seconds').value).toBe(expected);
     expect(fetch).not.toHaveBeenCalled();
