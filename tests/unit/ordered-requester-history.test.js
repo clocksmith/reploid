@@ -10,6 +10,7 @@ import * as runtime from 'dopplerx/partitions';
 import { canonicalPartitionJson } from '../../packages/reploid/src/mesh/partitions/partition-contract.js';
 import { automaticOrderedMesh, tasks } from '../fixtures/automatic-ordered-mesh.js';
 import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, peers: [], connections: [] }));
 // Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
@@ -46,10 +47,6 @@ afterEach(async () => {
   const failures = results.filter(row => row.status === 'rejected').map(row => row.reason);
   if (failures.length) throw new AggregateError(failures, 'Product session cleanup failed');
 });
-const memoryStorage = () => {
-  const values = new Map();
-  return { values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
-};
 /** One browser profile's durable store and Web Locks; each product session opens a new handle. */
 function profileHistory(partitions = { ...runtime, metadataDigest }) {
   const durable = new Map(), held = new Set(), opened = [];

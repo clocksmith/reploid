@@ -8,6 +8,7 @@ import { remotePermissionWording } from '../../apps/poolday/ui/pool-home/remote-
 import { orderedPartitionDisclosure } from '../../packages/reploid/src/mesh/partitions/partition-grants.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const OPEN_POLICY = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
@@ -48,11 +49,10 @@ function orderedRoute({ hold = null } = {}) {
         execution: { schema: 'reploid.mesh.partition-summary/v2', identity, stopReason: 'eos-token' } };
     } };
 }
-const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
 
 const cleanups = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); document.body.replaceChildren(); });
-function openSession({ storage = memory(), partitions = orderedRoute(), ...options } = {}) {
+function openSession({ storage = memoryStorage(), partitions = orderedRoute(), ...options } = {}) {
   const session = createChatSession({ storage, service: createChatTestService(), partitions, requesterIdentity: () => REQUESTER, ...options });
   cleanups.push(() => session.close());
   return { session, partitions, storage };
@@ -119,7 +119,7 @@ describe('Contributor execution without permission popups', () => {
   });
 
   it('reads an opt-out written by another tab before an automatic Send and preserves decisions for both networks', () => {
-    const storage = memory();
+    const storage = memoryStorage();
     let room = 'home';
     const swarm = { getNetworkId: () => room, getState: () => ({}) };
     const first = openSession({ storage, swarm }), second = openSession({ storage, swarm });
@@ -150,7 +150,7 @@ describe('Contributor execution without permission popups', () => {
 
   it('rechecks the network after saving permission and before releasing the prompt', async () => {
     let room = 'first';
-    const disk = memory();
+    const disk = memoryStorage();
     const storage = { ...disk, setItem(key, value) {
       disk.setItem(key, value);
       if (key === 'reploid.chat-workspace:v1' && JSON.parse(value).threads[0]?.attempts.at(-1)?.authorization) room = 'next';
@@ -219,7 +219,7 @@ describe('Contributor execution without permission popups', () => {
   });
 
   it('sends nothing if the default permission cannot be persisted', () => {
-    const storage = memory(), write = storage.setItem;
+    const storage = memoryStorage(), write = storage.setItem;
     storage.setItem = (key, value) => { if (key === 'reploid.remote-permissions:v1') throw new Error('Storage unavailable'); write(key, value); };
     const { session, partitions } = openSession({ storage });
     const thread = session.createThread({ model, privacy: OPEN_POLICY });
@@ -246,7 +246,7 @@ describe('Contributor execution without permission popups', () => {
   });
 
   it('binds a new network on Send without reusing another network record or asking', async () => {
-    const storage = memory(), partitions = orderedRoute();
+    const storage = memoryStorage(), partitions = orderedRoute();
     const first = openSession({ storage, partitions, swarm: { getNetworkId: () => 'room-a', getState: () => ({}) } });
     const id = first.session.createThread({ model, privacy: OPEN_POLICY }); await first.session.send(id, 'Room A');
     const second = openSession({ storage, partitions, swarm: { getNetworkId: () => 'room-b', getState: () => ({}) } });

@@ -3,15 +3,14 @@ import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createComputerPreferences } from '../../apps/poolday/host/computer-preferences.js';
 import { createLocalData, LOCAL_DATA_SCHEMA, LOCAL_DATA_VERSION, LOCAL_DATA_NOTE } from '../../apps/poolday/host/local-data.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const key = id => 'peer:' + id.repeat(24);
-const storage = () => { const values = new Map(); return { values, getItem: name => values.get(name) ?? null,
-  setItem: (name, value) => values.set(name, value), removeItem: name => values.delete(name) }; };
 const HISTORY_KEY = 'reploid.chat-workspace:v1';
 
 /** A browser profile with two answered conversations, one saved computer name and one block. */
 async function profile({ conversations = 2 } = {}) {
-  const store = storage();
+  const store = memoryStorage();
   const chat = createChatSession({ storage: store, service: createChatTestService() });
   const ids = [];
   for (let i = 0; i < conversations; i++) {
@@ -156,10 +155,10 @@ describe('local data import', () => {
   it('refuses conversations for a history that is not ordinary browser history, and when storage is too small', async () => {
     const source = await make({ conversations: 1 });
     const file = source.data.export();
-    const refused = createChatSession({ storage: storage(), service: createChatTestService(), history: { mode: 'refused', publication: 'ordered', reason: 'owned elsewhere' } });
+    const refused = createChatSession({ storage: memoryStorage(), service: createChatTestService(), history: { mode: 'refused', publication: 'ordered', reason: 'owned elsewhere' } });
     try { expect(() => createLocalData({ chat: refused }).plan(file)).toThrow('cannot be imported into this history'); }
     finally { await refused.close(); }
-    const small = storage(), write = small.setItem;
+    const small = memoryStorage(), write = small.setItem;
     small.setItem = (name, value) => { if (name.endsWith(':import-check')) throw new Error('QuotaExceededError'); write(name, value); };
     const cramped = createChatSession({ storage: small, service: createChatTestService() });
     try {

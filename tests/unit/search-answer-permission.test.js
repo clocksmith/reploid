@@ -14,6 +14,7 @@ import { createServerSearch } from '../../apps/poolday/host/server-search.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 import { remotePermissionWording } from '../../apps/poolday/ui/pool-home/remote-permission.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 // Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). The injected ordered route is approved so the host offers and admits it.
@@ -60,7 +61,6 @@ function orderedRoute() {
         execution: { schema: 'reploid.mesh.partition-summary/v2', identity, stopReason: 'eos-token' } };
     } };
 }
-const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
 const cleanups = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); document.body.replaceChildren(); });
 
@@ -210,7 +210,7 @@ describe('search-backed answers in the workspace', () => {
 describe('host session and conversation view', () => {
   function open({ retrieval = { routes: { [SEARCH_ROUTE]: searchPorts() } } } = {}) {
     const partitions = orderedRoute();
-    const session = createChatSession({ storage: memory(), service: createChatTestService(), partitions, retrieval, requesterIdentity: () => REQUESTER });
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), partitions, retrieval, requesterIdentity: () => REQUESTER });
     cleanups.push(() => session.close());
     return { session, partitions };
   }
@@ -235,7 +235,7 @@ describe('host session and conversation view', () => {
         return { model: single.id, modelIdentity: single.identity, provider: 'doppler', peerId: connection, adapterIdentities: [], content: ANSWER };
       }
     };
-    const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [single], swarm,
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [single], swarm,
       retrieval: { routes: { [SEARCH_ROUTE]: searchPorts() } } });
     cleanups.push(() => session.close());
     session.setRemoteAnswersEnabled(true);

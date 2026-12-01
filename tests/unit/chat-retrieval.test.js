@@ -8,6 +8,7 @@ import { createFixedSearchProvider, createLexicalSupportChecker, renderSourceCon
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { orderedPartitionDisclosure } from '../../packages/reploid/src/mesh/partitions/partition-grants.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 // Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). The injected ordered route below is approved so the host admits it.
@@ -327,14 +328,13 @@ function orderedRoute() {
         execution: { schema: 'reploid.mesh.partition-summary/v2', identity, stopReason: 'eos-token' } };
     } };
 }
-const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
 const sessions = [];
 afterEach(async () => { for (const session of sessions.splice(0)) await session.close(); });
 
 describe('host retrieval plumbing and disclosure', () => {
   it('network-off rejects before retrieval; enabled search binds verified recipients without a popup', async () => {
     const partitions = orderedRoute();
-    const session = createChatSession({ storage: memory(), service: createChatTestService(), partitions, retrieval: fixedPorts(),
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), partitions, retrieval: fixedPorts(),
       requesterIdentity: () => REQUESTER });
     sessions.push(session);
     session.setRemoteAnswersEnabled(false);
@@ -357,7 +357,7 @@ describe('host retrieval plumbing and disclosure', () => {
     expect(sent).toContain('My private notes about Paris.');
     expect(done.retrieval.verification.summary).toMatchObject({ claims: 2, citedClaims: 1, supported: 1 });
 
-    expect(() => createChatSession({ storage: memory(), service: createChatTestService(), retrieval: { provider: {} } }))
+    expect(() => createChatSession({ storage: memoryStorage(), service: createChatTestService(), retrieval: { provider: {} } }))
       .toThrow('Retrieval requires a search provider');
   });
 });

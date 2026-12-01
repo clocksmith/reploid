@@ -5,6 +5,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ connection: null, bound: [], saved: 0, meshes: [] }));
 vi.mock('../../shared/pool/identity.js', async original => ({ ...await original(), getPoolAuthToken: async () => 'fixture-search-token' }));
@@ -35,10 +36,6 @@ afterEach(async () => {
   await Promise.allSettled(cleanups.splice(0).map(close => close()));
   Object.assign(ports, { connection: null, bound: [], saved: 0, meshes: [] });
 });
-const memoryStorage = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
-};
 const open = async (participantIdentity, options = {}) => {
   const host = await createProductSession({ storage: memoryStorage(), operationNetwork: null, canonical: null, ordered: null, networkOptions: () => ({}),
     swarmNetworkOptions: () => ({ autoConnect: true, discoveryScope: 'public', config: resolveConfig({ overrides: { mesh: { roomId: 'mesh' } } }) }),

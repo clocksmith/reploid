@@ -13,6 +13,7 @@ import { createPartitionRuntimeFixture } from '../fixtures/partition-runtime.js'
 import { automaticOrderedMesh, tasks } from '../fixtures/automatic-ordered-mesh.js';
 import { memoryNetworkPort } from '../helpers/memory-peer-network.js';
 import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [] }));
 // Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
@@ -48,10 +49,6 @@ afterEach(async () => {
   const failures = results.filter(row => row.status === 'rejected').map(row => row.reason);
   if (failures.length) throw new AggregateError(failures, 'Product session cleanup failed');
 });
-const memoryStorage = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
-};
 // The arguments initPoolHome passes (self/ui/pool-home/index.js:36). swarmNetworkOptions only names the
 // fixture room; the swarm still connects through the product autoconnect owner.
 async function openProduct(ordered) {

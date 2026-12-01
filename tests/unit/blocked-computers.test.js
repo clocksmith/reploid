@@ -7,10 +7,9 @@ import { createComputerPreferences } from '../../apps/poolday/host/computer-pref
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
 import { projectNetworkPeers } from '../../apps/poolday/ui/pool-home/network-controls.js';
 import policy from '../../apps/poolday/config/computer-preferences.json' with { type: 'json' };
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const key = 'peer:' + 'a'.repeat(24);
-const storage = () => { const values = new Map(); return { values, getItem: name => values.get(name) ?? null,
-  setItem: (name, value) => values.set(name, value) }; };
 const modelIdentity = 'sha256:' + 'a'.repeat(64);
 
 /** One requester (index 0) and N providers of the same model, joined by an in-memory transport. */
@@ -118,7 +117,7 @@ describe('requester provider choice with a block list', () => {
 
 describe('blocked computers in local preferences', () => {
   it('stores the verified identity, restores it, and unblocks by either id', async () => {
-    const store = storage();
+    const store = memoryStorage();
     const preferences = createComputerPreferences({ storage: store, verifyPeer: async () => key });
     await preferences.block('wire-a');
     expect(preferences.getBlocked()).toEqual([key]);
@@ -133,7 +132,7 @@ describe('blocked computers in local preferences', () => {
   });
 
   it('falls back to the connection id when no identity can be proven, and keeps saved names', async () => {
-    const store = storage();
+    const store = memoryStorage();
     const named = createComputerPreferences({ storage: store, verifyPeer: async () => key });
     await named.rename('wire', 'Desk');
     const preferences = createComputerPreferences({ storage: store, verifyPeer: async () => { throw new Error('no proof'); } });
@@ -145,7 +144,7 @@ describe('blocked computers in local preferences', () => {
   });
 
   it('reads a store written before blocking existed and rejects a malformed list', () => {
-    const store = storage();
+    const store = memoryStorage();
     store.setItem(policy.storageKey, JSON.stringify({ schema: policy.schema, names: {}, baseline: null }));
     expect(createComputerPreferences({ storage: store }).getBlocked()).toEqual([]);
     store.setItem(policy.storageKey, JSON.stringify({ schema: policy.schema, names: {}, baseline: null, blocked: ['a', 'a'] }));

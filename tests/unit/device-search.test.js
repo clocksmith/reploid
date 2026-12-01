@@ -12,6 +12,7 @@ import { createWebSearch } from '../../apps/poolday/host/web-search.js';
 import { createChatSession, DEVICE_SEARCH_ROUTE, SEARCH_ROUTE } from '../../apps/poolday/host/chat-session.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const AT = 1760500000000;
 const EIFFEL = 'https://www.example.org/eiffel', LOUVRE = 'https://encyclopedia.example.net/louvre';
@@ -21,7 +22,6 @@ const PAGES = {
 };
 const QUESTION = 'When was the Eiffel Tower completed and which museum is most visited?';
 const ANSWER = 'The Eiffel Tower was completed in 1889 [1]. The Louvre is the most visited art museum in the world [2].';
-const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
 
 /** A fake MCP server whose search tool returns `urls` as Title/URL/Text blocks; it records every call it receives. */
 function mcpServer(urls = [EIFFEL, LOUVRE]) {
@@ -53,7 +53,7 @@ function pageFetch(pages = {}) {
   return { fetch, requests };
 }
 function deviceRoute({ pages, urls } = {}) {
-  const server = mcpServer(urls), web = createWebSearch({ storage: memory(), fetch: server.fetch, now: () => AT });
+  const server = mcpServer(urls), web = createWebSearch({ storage: memoryStorage(), fetch: server.fetch, now: () => AT });
   web.configure({ url: 'https://search.example.net/mcp' }); web.setEnabled(true);
   const browser = pageFetch(pages);
   const device = createDeviceSearch({ source: web.provider, enabled: () => web.enabled(), server: () => web.state().recipient,
@@ -151,7 +151,7 @@ describe('authorization', () => {
     // The session prefers the person's own server while it is on, shows its host and refuses a changed server.
     const model = LOCAL_DOPPLER_MODELS[0];
     const fixed = { provider: { id: 'test.brave', version: '1', searchProvider: 'brave', search: async () => [] }, permission: 'search-answer' };
-    const session = createChatSession({ storage: memory(), service: createChatTestService(), retrieval: { routes: { [SEARCH_ROUTE]: fixed,
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), retrieval: { routes: { [SEARCH_ROUTE]: fixed,
       [DEVICE_SEARCH_ROUTE]: { provider: device.provider, extractor: device.extractor, permission: 'search-answer', available: device.available } } } });
     cleanups.push(() => session.close());
     expect(session.preferredSearchRoute()).toBe(DEVICE_SEARCH_ROUTE);

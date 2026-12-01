@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 function fixtureSession({ discoveryPhase = 'observed', models = [CANONICAL_CHAT_MODELS[0]] } = {}) {
   const host = createChatSession({ storage: null, models });
@@ -30,7 +31,6 @@ function fixtureSession({ discoveryPhase = 'observed', models = [CANONICAL_CHAT_
   };
 }
 
-const memoryStorage = () => { const map = new Map(); return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)) }; };
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('conversation controller', () => {

@@ -10,16 +10,13 @@ import { openConversation } from '../fixtures/conversation-view.js';
 import { ANSWER_CHOICE_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/answer-choice.js';
 import { selectAvailableChatModel } from '../../apps/poolday/host/chat-view.js';
 import profile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const cleanups = [];
 afterEach(async () => { vi.useRealTimers(); for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
 const observed = { discoveryPhase: 'observed', peerDiscoveryTimedOut: true, network: { consumer: { connectionState: 'connected', peers: [] } } };
 const key = model => model.selectionId || model.id;
 const served = model => ({ ...model, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] });
-const memory = (entries = {}) => {
-  const saved = new Map(Object.entries(entries));
-  return { getItem: name => saved.get(name) ?? null, setItem: (name, value) => saved.set(name, String(value)), saved };
-};
 const [SMALL, MEDIUM] = CANONICAL_CHAT_MODELS;
 
 /** The host's real chat session with discovery and capacity published by the test. `defaultModels` is derived by the
@@ -60,7 +57,7 @@ function fixture({ storage = null, session: reuse = null, draft = null } = {}) {
 const chip = f => f.view.composer().chip;
 
 it('sends a first visitor\'s question to the model the composer names, with no sheet and no stored pick', async () => {
-  const storage = memory(), f = fixture({ storage });
+  const storage = memoryStorage(), f = fixture({ storage });
   f.publish({ ...observed, models: [SMALL, served(MEDIUM)] });
   // Before Send: the computer, the model and who can read it are stated, and nothing asks the visitor to choose.
   expect([chip(f).source, chip(f).name, chip(f).availability]).toEqual(['Contributors', MEDIUM.name, 'ready']);
@@ -77,7 +74,7 @@ it('sends a first visitor\'s question to the model the composer names, with no s
   expect(f.created[0]).toMatchObject({ executionLocation: 'network', sharingScope: 'mesh',
     privacy: { placement: 'network-allowed', recipients: { kind: 'open' }, computation: 'plaintext' } });
   // The page's own choice is not recorded as the visitor's.
-  expect(storage.saved.has(ANSWER_CHOICE_STORAGE_KEY)).toBe(false);
+  expect(storage.values.has(ANSWER_CHOICE_STORAGE_KEY)).toBe(false);
 });
 
 it('holds a Send pressed while computers are being found and sends it to the model that turns up', async () => {
@@ -246,7 +243,7 @@ it('holds a Send pressed while the automatic choice is provisional and sends it 
   expect(key(g.created[0].model)).toBe(key(MEDIUM));
 
   // A pick is not provisional: inside the same wait it is named as ready and answers at once.
-  const h = fixture({ storage: memory(pickOf(MEDIUM)) });
+  const h = fixture({ storage: memoryStorage(pickOf(MEDIUM)) });
   h.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), served(MEDIUM)] });
   expect([chip(h).selectionId, chip(h).availability]).toEqual([key(MEDIUM), 'ready']);
   h.view.send('For the model I picked');
@@ -267,12 +264,12 @@ it('prefers a ready contributor over cached weights and falls back locally witho
 });
 
 it('keeps a picked model when nothing serves it: says so, sends nothing, and offers the other model only as a choice', async () => {
-  const storage = memory(), f = fixture({ storage });
+  const storage = memoryStorage(), f = fixture({ storage });
   f.publish({ ...observed, models: [served(SMALL), served(MEDIUM)] });
   f.c.openSheet();
   f.c.pickModel(key(MEDIUM));
   await vi.waitFor(() => expect(f.view.sheet().open).toBe(false));
-  expect(JSON.parse(storage.saved.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(MEDIUM), route: 'contributors', picked: true });
+  expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(MEDIUM), route: 'contributors', picked: true });
   f.publish({ models: [served(SMALL), MEDIUM] });
   expect([chip(f).selectionId, chip(f).availability]).toEqual([key(MEDIUM), 'unavailable']);
   expect(f.view.composer().status.text).toBe('No eligible computer found for this model.');
@@ -300,7 +297,7 @@ it('keeps a picked model when nothing serves it: says so, sends nothing, and off
 });
 
 it('does not treat a model that came with the computer, or an older record, as a pick', async () => {
-  const storage = memory(), f = fixture({ storage });
+  const storage = memoryStorage(), f = fixture({ storage });
   f.publish({ ...observed, models: [served(SMALL), MEDIUM] });
   // The visitor changes only the computer; the model shown came with it.
   f.c.openSheet();
@@ -308,7 +305,7 @@ it('does not treat a model that came with the computer, or an older record, as a
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('network'));
   f.c.commitSheet();
   await vi.waitFor(() => expect(f.view.sheet().open).toBe(false));
-  expect(JSON.parse(storage.saved.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(SMALL), route: 'contributors', picked: false });
+  expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(SMALL), route: 'contributors', picked: false });
   expect(chip(f).selectionId).toBe(key(SMALL));
   f.publish({ models: [SMALL, served(MEDIUM)] });
   expect([chip(f).selectionId, chip(f).availability]).toEqual([key(MEDIUM), 'ready']);
@@ -318,14 +315,14 @@ it('does not treat a model that came with the computer, or an older record, as a
   next.publish({ ...observed, models: [SMALL, served(MEDIUM)] });
   expect([chip(next).source, chip(next).selectionId]).toEqual(['Contributors', key(MEDIUM)]);
   // So does a record written before picks were marked.
-  const legacy = memory({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) });
+  const legacy = memoryStorage({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) });
   const old = fixture({ storage: legacy, session: f.session });
   old.publish({ ...observed, models: [SMALL, served(MEDIUM)] });
   expect([chip(old).source, chip(old).selectionId, chip(old).availability]).toEqual(['Contributors', key(MEDIUM), 'ready']);
 });
 
 it('carries a pick to New thread when the draft was typed before the pick', async () => {
-  const f = fixture({ storage: memory() });
+  const f = fixture({ storage: memoryStorage() });
   f.publish({ ...observed, models: [served(SMALL), served(MEDIUM)] });
   f.c.setDraft('Typed before picking');
   expect(chip(f).selectionId).toBe(key(SMALL));
@@ -349,7 +346,7 @@ const pickOf = model => ({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selecti
 
 it('shows a remembered pick that is not listed yet as the chosen model, and sends its question nowhere else', async () => {
   // A private pool's model is listed only once the pool's state has loaded; a public computer advertises first.
-  const f = fixture({ storage: memory(pickOf(POOL)), draft: 'For my own pool' });
+  const f = fixture({ storage: memoryStorage(pickOf(POOL)), draft: 'For my own pool' });
   expect([chip(f).selectionId, chip(f).name]).toEqual([key(POOL), POOL.name]);
   expect(f.view.composer().send.disabled).toBe(true);
   f.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });
@@ -372,7 +369,7 @@ it('shows a remembered pick that is not listed yet as the chosen model, and send
 });
 
 it('keeps a remembered pick whose selection never appears: unavailable, Send off, the record kept, until it is listed', async () => {
-  const storage = memory(pickOf(POOL)), f = fixture({ storage });
+  const storage = memoryStorage(pickOf(POOL)), f = fixture({ storage });
   f.publish({ ...observed, models: [served(SMALL), MEDIUM] });
   expect([chip(f).selectionId, chip(f).name, chip(f).availability]).toEqual([key(POOL), POOL.name, 'unavailable']);
   expect(f.view.composer().status.text).toBe('No eligible computer found for this model.');
@@ -380,7 +377,7 @@ it('keeps a remembered pick whose selection never appears: unavailable, Send off
   f.view.send('For my own pool');
   await new Promise(resolve => setTimeout(resolve, 0));
   expect(f.created).toHaveLength(0);
-  expect(JSON.parse(storage.saved.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(POOL), picked: true });
+  expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(POOL), picked: true });
   // New thread keeps showing it; a later listing makes it the model that answers.
   f.c.newThread();
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -391,7 +388,7 @@ it('keeps a remembered pick whose selection never appears: unavailable, Send off
   await vi.waitFor(() => expect(f.created).toHaveLength(1));
   expect(key(f.created[0].model)).toBe(key(POOL));
   // A pick whose build changed is not the model the person chose: it is shown unavailable, not swapped for the new build.
-  const rebuilt = fixture({ storage: memory(pickOf({ ...MEDIUM, identity: 'sha256:' + '0'.repeat(64) })) });
+  const rebuilt = fixture({ storage: memoryStorage(pickOf({ ...MEDIUM, identity: 'sha256:' + '0'.repeat(64) })) });
   rebuilt.publish({ ...observed, models: [served(SMALL), served(MEDIUM)] });
   expect([chip(rebuilt).selectionId, chip(rebuilt).availability]).toEqual([key(MEDIUM), 'unavailable']);
   expect(rebuilt.view.composer().send.disabled).toBe(true);
@@ -399,7 +396,7 @@ it('keeps a remembered pick whose selection never appears: unavailable, Send off
 
 it('holds a returning visitor\'s Send for whichever model turns up when their record names only a computer', async () => {
   // Every record written before picks were marked, and any sheet commit without a model pick, is such a record.
-  const record = () => memory({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) });
+  const record = () => memoryStorage({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) });
   const f = fixture({ storage: record() });
   f.c.setDraft('Typed before discovery settled');
   // No model is named while none is known: the record's model is not a pick.
@@ -457,7 +454,7 @@ it('bounds a held Send by the discovery wait: it says it is waiting for capacity
 it('holds no Send while the network is turned off: the composer says it is paused and offers Reconnect', async () => {
   // A stored "network off" choice: the swarm starts paused (work-swarm.js), which the session reports as this phase.
   const paused = { discoveryPhase: 'paused', peerDiscoveryTimedOut: true, network: { paused: true, consumer: null } };
-  const returning = fixture({ storage: memory({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) }) });
+  const returning = fixture({ storage: memoryStorage({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify({ selectionId: key(SMALL), identity: SMALL.identity, route: 'contributors' }) }) });
   returning.publish(paused);
   expect(returning.view.composer().status.text).toBe('Network paused.');
   expect([returning.view.composer().nextAction, returning.view.composer().nextLabels.retry]).toEqual(['retry', 'Reconnect']);
@@ -562,7 +559,7 @@ it('lists a model nobody serves yet as Finding computers in the "Answer on" shee
 
 it('waits for a remembered public pick during the discovery wait: Finding computers, then the pick answers, or stays unavailable', async () => {
   // Listed but not served yet while another computer has settled discovery: the pick waits, it is not replaced.
-  const f = fixture({ storage: memory(pickOf(MEDIUM)) });
+  const f = fixture({ storage: memoryStorage(pickOf(MEDIUM)) });
   expect(chip(f).selectionId).toBe(key(MEDIUM));
   f.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });
   expect([chip(f).selectionId, chip(f).availability]).toEqual([key(MEDIUM), 'waiting']);
@@ -579,7 +576,7 @@ it('waits for a remembered public pick during the discovery wait: Finding comput
   expect(key(f.created[0].model)).toBe(key(MEDIUM));
 
   // Its computer never arrives: when the wait ends the pick stays, unavailable, and Send stays off.
-  const g = fixture({ storage: memory(pickOf(MEDIUM)) });
+  const g = fixture({ storage: memoryStorage(pickOf(MEDIUM)) });
   g.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });
   g.publish({ peerDiscoveryTimedOut: true });
   expect([chip(g).selectionId, chip(g).availability]).toEqual([key(MEDIUM), 'unavailable']);
@@ -681,7 +678,7 @@ it('preserves an unqueued draft when its network changes while the new thread is
 });
 
 it('holds a pin to its exact artifact: a model of the same name and id with other weights never answers it', async () => {
-  const f = fixture({ storage: memory(pickOf(MEDIUM)) });
+  const f = fixture({ storage: memoryStorage(pickOf(MEDIUM)) });
   f.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });
   f.view.send('For the exact pick');
   expect(f.view.composer().nextAction).toBe('cancel-queued');

@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
 import { createChatDrafts } from '../../apps/poolday/host/chat-drafts.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 const options = { key: 'drafts', maxThreads: 4, maxCharacters: 100, maxFiles: 2, maxFileBytes: 100, maxInputBytes: 100 };
 it('keeps queued drafts invisible until persisted and merges concurrent thread writes', async () => {
   let release, began;
@@ -27,13 +28,9 @@ it('validates attachments before calling async persistence', () => {
   expect(() => drafts.save('a', { text: 'ok', files: [{ name: 'large', text: 'x'.repeat(101) }] })).toThrow('allowance');
   expect(writes).toBe(0);
 });
-const journalStorage = (initial = {}) => {
-  const values = new Map(Object.entries(initial));
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key), values };
-};
 it('journals the latest draft synchronously until the async store confirms it', async () => {
   let release;
-  const gate = new Promise(resolve => { release = resolve; }), journal = journalStorage();
+  const gate = new Promise(resolve => { release = resolve; }), journal = memoryStorage();
   const drafts = createChatDrafts({ ...options, storage: { getItem: () => '{}' }, journal, async persist() { await gate; } });
   const saved = drafts.save('new', { text: 'typed then reloaded', files: [] });
   expect(JSON.parse(journal.getItem('drafts:journal')).new.text).toBe('typed then reloaded');
@@ -42,7 +39,7 @@ it('journals the latest draft synchronously until the async store confirms it', 
 });
 it('reads back a journaled draft before the async store confirms it', async () => {
   let release;
-  const gate = new Promise(resolve => { release = resolve; }), journal = journalStorage();
+  const gate = new Promise(resolve => { release = resolve; }), journal = memoryStorage();
   const drafts = createChatDrafts({ ...options, storage: { getItem: () => '{}' }, journal, async persist() { await gate; } });
   const saved = drafts.save('new', { text: 'typed before navigating', files: [] });
   // A route change re-reads the draft at once; the journal already holds it.
@@ -51,7 +48,7 @@ it('reads back a journaled draft before the async store confirms it', async () =
   expect(drafts.get('new').text).toBe('typed before navigating');
 });
 it('replays a journal left by an unloaded page into the store', async () => {
-  const writes = [], journal = journalStorage({ 'drafts:journal': '{"new":{"text":"unsaved","files":[]}}' });
+  const writes = [], journal = memoryStorage({ 'drafts:journal': '{"new":{"text":"unsaved","files":[]}}' });
   const drafts = createChatDrafts({ ...options, storage: { getItem: () => '{"new":{"text":"older","files":[]}}' }, journal,
     async persist(raw) { writes.push(raw); } });
   expect(drafts.get('new').text).toBe('unsaved');
@@ -60,7 +57,7 @@ it('replays a journal left by an unloaded page into the store', async () => {
   expect(journal.getItem('drafts:journal')).toBeNull();
 });
 it('keeps drafts out of the journal when none is supplied', async () => {
-  const journal = journalStorage();
+  const journal = memoryStorage();
   const drafts = createChatDrafts({ ...options, storage: { getItem: () => '{}' }, async persist() {} });
   await drafts.save('new', { text: 'x', files: [] });
   expect(journal.values.size).toBe(0);

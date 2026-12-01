@@ -1,14 +1,11 @@
 import { it, expect, vi } from 'vitest';
 import { identifyComputer, participantLabel } from '../../packages/reploid/src/mesh/computer-identity.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const participant = 'peer:' + 'a'.repeat(24);
-const storage = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-};
 
 it('persists a local name by verified key across new connection IDs and never by GPU description', async () => {
-  const store = storage(), verifyPeer = vi.fn(async () => participant);
+  const store = memoryStorage(), verifyPeer = vi.fn(async () => participant);
   const first = await identifyComputer('wire-a', { verifyPeer, storage: store, ownerLabel: 'Workstation', hardware: { description: 'AMD', hostname: 'private' } });
   expect(first).toMatchObject({ participantId: participant, label: 'Workstation', hardware: { description: 'AMD' }, identityBasis: 'signing-key' });
   expect((await identifyComputer('wire-b', { verifyPeer, storage: store })).label).toBe('Workstation');

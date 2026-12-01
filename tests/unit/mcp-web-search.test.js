@@ -8,6 +8,7 @@ import { WEB_SEARCH_STORAGE_KEY } from '../../apps/poolday/host/web-search.js';
 import { createMcpClient } from '../../apps/poolday/host/mcp-client.js';
 import { createRetrieval } from '../../packages/reploid/src/retrieval/index.js';
 import { createSettingsServices } from '../../apps/poolday-react/src/features/settings/infrastructure/hostSettings';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const SEARCH_TOOL = { name: 'web_search', inputSchema: { type: 'object', properties: { query: { type: 'string' }, numResults: { type: 'number' } }, required: ['query'] } };
 const EXA_TEXT = 'Title: Doppler WebGPU\nURL: https://example.org/doppler\nText: Doppler runs models in the browser with WebGPU.\n\n'
@@ -31,11 +32,10 @@ function fakeServer({ text = EXA_TEXT } = {}) {
   };
   return { fetch, calls };
 }
-const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; };
 
 describe('MCP web search', () => {
   it('enables built-in search without an MCP URL, persists the preference, and never calls the MCP provider', async () => {
-    const storage = memory(), server = fakeServer(), webSearch = createWebSearch({ storage, fetch: server.fetch });
+    const storage = memoryStorage(), server = fakeServer(), webSearch = createWebSearch({ storage, fetch: server.fetch });
     const search = { available: () => true, state: () => ({ state: 'ready', provider: 'brave', message: '' }), subscribe: callback => { callback(); return () => {}; } };
     // The Settings switch, as the React Settings pane drives it (features/settings/infrastructure/hostSettings.ts).
     const port = createSettingsServices({ host: { webSearch, search } }).webSearch;
@@ -51,7 +51,7 @@ describe('MCP web search', () => {
   });
   it('searches through the MCP session and yields sources the retrieval library accepts', async () => {
     const server = fakeServer();
-    const search = createWebSearch({ storage: memory(), fetch: server.fetch, now: () => 1000 });
+    const search = createWebSearch({ storage: memoryStorage(), fetch: server.fetch, now: () => 1000 });
     search.configure({ url: 'https://search.example.net/mcp', token: 'secret' });
     search.setEnabled(true);
     const retrieval = createRetrieval({ provider: search.provider, now: () => 1000 });
@@ -65,7 +65,7 @@ describe('MCP web search', () => {
   });
 
   it('rebinds a same-host tool change even when both approvals have the same timestamp', () => {
-    const storage = memory(), search = createWebSearch({ storage, now: () => 1000 });
+    const storage = memoryStorage(), search = createWebSearch({ storage, now: () => 1000 });
     search.configure({ url: 'https://search.example/mcp', tool: 'first' });
     search.setEnabled(true);
     const first = search.provider.version;
@@ -79,7 +79,7 @@ describe('MCP web search', () => {
 
   it('sends nothing while off, and a new server turns it off', async () => {
     const server = fakeServer();
-    const search = createWebSearch({ storage: memory(), fetch: server.fetch });
+    const search = createWebSearch({ storage: memoryStorage(), fetch: server.fetch });
     expect(() => search.setEnabled(true)).toThrow('Add an MCP server URL first');
     search.configure({ url: 'https://one.example/mcp' }); search.setEnabled(true);
     search.configure({ url: 'https://two.example/mcp' });
@@ -99,7 +99,7 @@ describe('MCP web search', () => {
 });
 
 it('keeps the token in this tab, revokes an old saved credential and clears it when switching recipients', () => {
-  const storage = memory();
+  const storage = memoryStorage();
   storage.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify({ enabled: true, url: 'https://one.example/mcp', token: 'old-credential' }));
   const search = createWebSearch({ storage });
   expect(search.state()).toMatchObject({ enabled: false, hasToken: false });
@@ -113,7 +113,7 @@ it('keeps the token in this tab, revokes an old saved credential and clears it w
 });
 
 it('removes a legacy credential from its original storage key when opening a named instance', () => {
-  const raw = memory();
+  const raw = memoryStorage();
   raw.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify({ enabled: true, url: 'https://mcp.example', tool: 'search', token: 'old-secret' }));
   const search = createWebSearch({ storage: createScopedReploidStorage(raw, 'second') });
   expect(search.state()).toMatchObject({ enabled: false, needsToken: true, url: 'https://mcp.example' });
@@ -122,7 +122,7 @@ it('removes a legacy credential from its original storage key when opening a nam
 });
 
 it('stops a search when consent cannot be read and makes a failed save visible', async () => {
-  const storage = memory(), server = fakeServer(), search = createWebSearch({ storage, fetch: server.fetch });
+  const storage = memoryStorage(), server = fakeServer(), search = createWebSearch({ storage, fetch: server.fetch });
   search.configure({ url: 'https://mcp.example' });
   search.setEnabled(true);
   const get = storage.getItem, set = storage.setItem;
@@ -155,7 +155,7 @@ it('bounds ordinary JSON, nested tool results and streamed event replies before 
 });
 
 it('binds the Settings switch to the visible built-in recipient and keeps an opt-in through an outage', () => {
-  const storage = memory(), webSearch = createWebSearch({ storage });
+  const storage = memoryStorage(), webSearch = createWebSearch({ storage });
   let provider = 'brave';
   let changed;
   const search = { available: () => !!provider, state: () => ({ provider }), subscribe(callback) { changed = callback; return () => {}; } };
@@ -175,7 +175,7 @@ it('binds the Settings switch to the visible built-in recipient and keeps an opt
 });
 
 it('requires a fresh review when another tab changes the tool on the same server', () => {
-  const storage = memory(), first = createWebSearch({ storage }), second = createWebSearch({ storage });
+  const storage = memoryStorage(), first = createWebSearch({ storage }), second = createWebSearch({ storage });
   first.configure({ url: 'https://one.example/mcp', tool: 'first' });
   const services = createSettingsServices({ host: { webSearch: first } }), port = services.webSearch;
   const unsubscribe = port.subscribe(() => {});
@@ -192,7 +192,7 @@ it('requires a fresh review when another tab changes the tool on the same server
 });
 
 it('rechecks same-origin storage before sending and clears old credentials across tabs', async () => {
-  const storage = memory(), server = fakeServer(), events = new EventTarget();
+  const storage = memoryStorage(), server = fakeServer(), events = new EventTarget();
   const first = createWebSearch({ storage, eventTarget: events, fetch: server.fetch });
   first.configure({ url: 'https://one.example/mcp', tool: 'web_search', token: 'one' });
   first.setEnabled(true);
@@ -215,7 +215,7 @@ it('rechecks same-origin storage before sending and clears old credentials acros
 });
 
 it('keeps search off for malformed and unbound legacy records and supports a tab without persistence', () => {
-  const storage = memory();
+  const storage = memoryStorage();
   for (const saved of [{ url: 'http://outside.example', enabled: true }, { enabled: true }, { url: 'https://mcp.example', enabled: 'true' }]) {
     storage.setItem(WEB_SEARCH_STORAGE_KEY, JSON.stringify(saved));
     expect(createWebSearch({ storage }).state().enabled).toBe(false);

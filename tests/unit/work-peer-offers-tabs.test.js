@@ -1,10 +1,7 @@
 import { expect, it } from 'vitest';
 import { createWorkPeerOffers } from '../../apps/poolday/host/work-peer-offers.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
-const storage = () => {
-  const data = new Map();
-  return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), data };
-};
 const locks = () => {
   const held = new Set();
   return { request(name, options, callback) {
@@ -18,12 +15,12 @@ const locks = () => {
 };
 
 it('connects concurrent and duplicated tabs with distinct identities, preserving reconnect and journal ownership', async () => {
-  const shared = storage(), lease = locks(), firstTab = storage(), secondTab = storage();
+  const shared = memoryStorage(), lease = locks(), firstTab = memoryStorage(), secondTab = memoryStorage();
   const make = tabStorage => createWorkPeerOffers({ storage: shared, tabStorage, locks: lease,
     roomId: 'test-room', evolution: {}, getTransport: () => ({ getConnectedPeers: () => [], onMessage() {} }) });
   const first = make(firstTab);
   const primary = await first.acquire();
-  for (const [key, value] of firstTab.data) secondTab.setItem(key, value); // Browser Duplicate Tab.
+  for (const [key, value] of firstTab.values) secondTab.setItem(key, value); // Browser Duplicate Tab.
   const second = make(secondTab);
   const secondary = await second.acquire();
   expect(secondary).not.toBe(primary);
@@ -37,12 +34,12 @@ it('connects concurrent and duplicated tabs with distinct identities, preserving
 });
 
 it('does not retain a lease when closed during acquisition', async () => {
-  const shared = storage(), tabStorage = storage(), lease = locks();
+  const shared = memoryStorage(), tabStorage = memoryStorage(), lease = locks();
   const make = () => createWorkPeerOffers({ storage: shared, tabStorage, locks: lease,
     roomId: 'test-room', evolution: {}, getTransport: () => null });
   const first = make(), opening = first.acquire(); first.close();
   await expect(opening).rejects.toThrow('Peer connection stopped');
   const second = make();
-  expect(await second.acquire()).toBe([...shared.data.values()][0]);
+  expect(await second.acquire()).toBe([...shared.values.values()][0]);
   second.close();
 });

@@ -1,11 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
-const memoryStorage = entries => {
-  const map = new Map(Object.entries(entries));
-  return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key) };
-};
 
 it('reconnects a previously paired phone to its desktop room when the session opens', async () => {
   const roomId = 'reploid-swarm-owner-cd5dbb69addd22030a3ebd51d41b208c6148';

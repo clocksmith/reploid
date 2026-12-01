@@ -11,6 +11,7 @@ import { createChatSession, SEARCH_ROUTE } from '../../apps/poolday/host/chat-se
 import { projectExecutionRibbon } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const peer = c => 'peer:' + c.repeat(24);
 const digest = c => 'sha256:' + c.repeat(64);
@@ -38,10 +39,6 @@ const binding = (request, recipients) => bindExecutionRoute(request, plaintextEx
   recipients,
   route: { schema: 'reploid.mesh-route/v1', providerId: recipients[0], offerId: 'whole-model-offer', backend: 'doppler-plaintext/v1' }
 }));
-const memory = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
-};
 
 const cleanups = [];
 afterEach(async () => {
@@ -583,7 +580,7 @@ describe('Poolday client binding: interrupted search recovery, Stop races, live 
       }
     };
     const session = createChatSession({
-      storage: memory(),
+      storage: memoryStorage(),
       service: createChatTestService(),
       models: [model],
       swarm,
