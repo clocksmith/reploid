@@ -50,6 +50,7 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
+import { createPrivateRedactor } from '../private-redactor.js';
 import { createPeerIdFromPublicJwk, createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { countersignReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
 import { createAttemptEvidenceSigner, openStageReceipts, openOutputAcknowledgments, MAX_UNACKNOWLEDGED_OUTPUTS }
@@ -117,19 +118,10 @@ function agentSession(command, { log = () => {} } = {}) {
 }
 
 /** Removes every host-file string that could name a machine, path, alias or address, and every run secret. */
-function createRedactor(config) {
-  const secrets = new Set();
-  const collect = value => {
-    if (typeof value === 'string') { if (value.length >= 4 && (value.includes('/') || value.includes('\\') || /\d+\.\d+\.\d+\.\d+/.test(value) || /[A-Za-z]/.test(value))) secrets.add(value); return; }
-    if (value && typeof value === 'object') Object.entries(value).forEach(([key, item]) => {
-      if (!['schema', 'label', 'machineId', 'participantId', 'role', 'modelId', 'weights', 'name', 'prompt', 'stage', 'share'].includes(key)) collect(item);
-    });
-  };
-  collect({ requester: config.requester, operators: config.operators, jsRequester: config.jsRequester, coordinator: config.coordinator, earner: config.earner });
-  for (const home of ['/Users/', '/home/', '/mnt/', 'C:\\Users\\']) secrets.add(home);
-  const ordered = () => [...secrets].sort((a, b) => b.length - a.length);
-  const text = value => ordered().reduce((out, secret) => out.split(secret).join('<redacted>'), String(value));
-  return { add: value => { if (typeof value === 'string' && value) secrets.add(value); }, text, receipt: value => JSON.parse(text(JSON.stringify(value))) };
+export function createSecretSharedRedactor(config) {
+  return createPrivateRedactor({ marker: '<redacted>',
+    values: { requester: config.requester, operators: config.operators, jsRequester: config.jsRequester, coordinator: config.coordinator, earner: config.earner },
+    exemptKeys: ['schema', 'label', 'machineId', 'participantId', 'role', 'modelId', 'weights', 'name', 'prompt', 'stage', 'share', 'device'] });
 }
 
 export function validateSecretSharedConfig(config) {
@@ -174,7 +166,7 @@ export function validateSecretSharedConfig(config) {
 export async function runSecretShared({ config, directory, log = () => {}, now = Date.now, transport = createSshTransport() }) {
   validateSecretSharedConfig(config);
   await fs.access(config.jsRequester.script).catch(() => { throw Error('secret-shared-config: jsRequester.script does not exist (Doppler tools/secret-shared/requester/requester.js)'); });
-  const redactor = createRedactor(config);
+  const redactor = createSecretSharedRedactor(config);
   const stamp = () => new Date(now()).toISOString();
   const steps = [];
   const step = async (name, work) => {

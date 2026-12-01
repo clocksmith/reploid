@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
+import { createPrivateRedactor } from '../private-redactor.js';
 import { STAGE1_MODEL_ID } from './expectations.js';
 
 export const STAGE1_HOSTS_SCHEMA = 'reploid.stage1-hosts/v1';
@@ -215,40 +216,8 @@ export function assertLongReference(fixture) {
   return count;
 }
 
-/**
- * Replaces private values from the host file, and credentials registered later, in free text bound for output. A value
- * matches only as a whole token: an alias such as `cafe` must not rewrite a hex digest or a label in a structured field.
- */
+/** Replaces private values from the host file, credentials registered later, and any address or machine path. */
 export function createRedactor(config) {
-  const values = new Set();
-  const add = value => { if (typeof value === 'string' && value.length >= 3) values.add(value); };
-  const collect = (value, key = '') => {
-    if (Array.isArray(value)) value.forEach(row => collect(row, key));
-    else if (value && typeof value === 'object') for (const [name, row] of Object.entries(value)) collect(row, name);
-    else if (typeof value === 'string' && !['schema', 'label', 'machineId', 'participantId', 'manager'].includes(key)) {
-      add(value);
-      if (key === 'ssh' && value.includes('@')) value.split('@').forEach(add);
-    }
-  };
-  collect(config);
-  return {
-    add,
-    text(input) {
-      let output = String(input).replace(/access_token=[^&\s"']+/g, 'access_token=[private]');
-      for (const value of [...values].sort((a, b) => b.length - a.length)) {
-        const escaped = value.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
-        output = output.replace(new RegExp(`(?<![A-Za-z0-9._-])${escaped}(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])`, 'g'), '[private]');
-      }
-      return output;
-    },
-    /** Only the receipt's free-text fields can carry a host's words; its digests and IDs are left exact. */
-    receipt(input) {
-      const receipt = structuredClone(input), scrub = (row, key) => { if (typeof row?.[key] === 'string') row[key] = this.text(row[key]); };
-      for (const phase of Object.values(receipt.phases ?? {})) scrub(phase, 'reason');
-      scrub(receipt.hardStop, 'reason'); scrub(receipt.hardStop, 'error');
-      for (const control of Object.values(receipt.soloControls ?? {})) scrub(control, 'reason');
-      for (const row of receipt.steps ?? []) scrub(row, 'detail');
-      return receipt;
-    }
-  };
+  return createPrivateRedactor({ values: config,
+    exemptKeys: ['schema', 'label', 'machineId', 'participantId', 'role', 'modelId', 'manager', 'platform'] });
 }

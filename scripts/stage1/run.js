@@ -104,7 +104,7 @@ export async function prepareStageDirectories({ config, transport, action, label
     const wanted = labels ? labels.filter(label => label === 'requester' || verified.includes(label)) : [...verified, 'requester'];
     if (wanted.length) results.weights = await adapter.recordWeightBaselines({ labels: wanted, timeoutMs, signal });
   }
-  return results;
+  return redactor.receipt(results);
 }
 
 export const WEIGHT_CHECK_SCHEMA = 'reploid.stage1-weight-check/v1';
@@ -127,7 +127,7 @@ export async function checkStageDirectories({ config, transport, release, timeou
     ...Object.entries(machines).flatMap(([label, row]) => row.problems.map(problem => `${label}: ${problem}`))];
   const receipt = { schema: WEIGHT_CHECK_SCHEMA, ok: reasons.length === 0, reasons, startedAt: new Date(startedAt).toISOString(),
     endedAt: new Date(endedAt).toISOString(), ms: endedAt - startedAt, release, scanRelease: { ...WEIGHT_SCAN_RELEASE, notBefore }, machines };
-  return JSON.parse(redactor.text(JSON.stringify(receipt)));
+  return redactor.receipt(receipt);
 }
 
 const progress = line => { process.stderr.write(line + '\n'); };

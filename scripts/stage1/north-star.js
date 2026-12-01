@@ -36,6 +36,7 @@ import { describeDisclosure } from '../../packages/reploid/src/inference/protect
 import { createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
+import { createPrivateRedactor } from '../private-redactor.js';
 import { openAgentSession, parseControlReply, createSshTransport } from './command-transport.js';
 import { harnessDigest, readReleaseSha } from './host-agent.js';
 import { startPhysicalCoordinator } from './physical-coordinator.js';
@@ -92,19 +93,9 @@ export function validateNorthStarConfig(config) {
 
 /** Removes every host-file string that could name a machine, path, alias or address, and every run secret. */
 export function createNorthStarRedactor(config) {
-  const secrets = new Set();
-  const collect = value => {
-    if (typeof value === 'string') { if (value.length >= 4 && (value.includes('/') || /[A-Za-z]/.test(value))) secrets.add(value); return; }
-    if (value && typeof value === 'object') Object.entries(value).forEach(([key, item]) => {
-      if (!['schema', 'label', 'machineId', 'participantId', 'role', 'modelId', 'weights'].includes(key)) collect(item);
-    });
-  };
-  collect({ coordinator: config.coordinator, requester: config.requester, stages: config.stages, earner: config.earner });
-  for (const home of ['/Users/', '/home/', '/mnt/']) secrets.add(home);
-  const ordered = () => [...secrets].sort((a, b) => b.length - a.length);
-  const text = value => ordered().reduce((out, secret) => out.split(secret).join('<redacted>'), String(value));
-  return { add: value => { if (typeof value === 'string' && value) secrets.add(value); }, text,
-    receipt: value => JSON.parse(text(JSON.stringify(value))) };
+  return createPrivateRedactor({ marker: '<redacted>',
+    values: { coordinator: config.coordinator, requester: config.requester, stages: config.stages, earner: config.earner },
+    exemptKeys: ['schema', 'label', 'machineId', 'participantId', 'role', 'modelId', 'weights'] });
 }
 
 export async function runNorthStar({ config, transport, directory, fixtureFile, windowUntil, log = () => {}, now = Date.now,
@@ -277,7 +268,7 @@ export async function runNorthStar({ config, transport, directory, fixtureFile, 
       lastDiagnosis = now();
       for (const target of [...config.stages, config.requester]) {
         const row = await s(target.label).call('diagnose', {}, { timeoutMs: 10000 }).catch(error => ({ error: String(error?.message ?? error) }));
-        log(`${stamp()} diagnose ${target.label} ${redactor.text(JSON.stringify(row))}`);
+        log(`${stamp()} diagnose ${target.label} ${JSON.stringify(redactor.receipt(row))}`);
         receipt.routeDiagnosis = [...(receipt.routeDiagnosis ?? []), { at: stamp(), label: target.label, state: row }].slice(-40);
       }
     };
@@ -296,7 +287,7 @@ export async function runNorthStar({ config, transport, directory, fixtureFile, 
         diagnose: await s(target.label).call('diagnose', {}, { timeoutMs: 10000 }).catch(cause => ({ error: String(cause?.message ?? cause) })),
         visibility: target === config.requester ? null : await s(target.label).call('visibility', {}, { timeoutMs: 10000 }).then(row => Object.fromEntries(
           Object.entries(row.rows).map(([id, rows]) => [id, { ...summarizeVisibility(rows), failures: rows.filter(item => item.op === 'step-failed') }]))).catch(cause => ({ error: String(cause?.message ?? cause) })) }))) };
-      for (const row of receipt.failure.stages) log(`${stamp()} failure ${row.label} ${redactor.text(JSON.stringify(row)).slice(0, 4000)}`);
+      for (const row of receipt.failure.stages) log(`${stamp()} failure ${row.label} ${JSON.stringify(redactor.receipt(row)).slice(0, 4000)}`);
       throw error;
     }
     await step('split settlement', () => settled(answer.reservationId));

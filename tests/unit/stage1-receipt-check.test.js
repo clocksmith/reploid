@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { createRedactor } from '../../scripts/stage1/physical-config.js';
 import { checkStage1Receipt, classifySoloControl, LABEL_POOLED, LABEL_SPLIT, SOLO_FITS_DETAIL, STAGE1_PHASES, STAGE1_RECEIPT_SCHEMA } from '../../scripts/stage1/receipt-check.js';
 
 const digest = letter => 'sha256:' + letter.repeat(64);
@@ -530,4 +531,13 @@ describe('rejects', () => {
     expect(codes(verdict)).toEqual(expect.arrayContaining(['receipt-schema', 'phase-not-completed:split', 'tokens-differ', 'hosts-count', 'split-settlement-missing']));
     expect(checkStage1Receipt(null, expectations).ok).toBe(false);
   });
+});
+
+it('judges a redacted receipt as it judges the original, whatever the machines are called', () => {
+  const receipt = goodReceipt(), verdict = checkStage1Receipt(receipt, expectations);
+  const redactor = createRedactor({ coordinator: { listenHost: '192.0.2.7' }, requester: { label: 'requester', ssh: 'aaaa' },
+    hosts: [{ label: 'host-a', ssh: 'host-a', stageDirectory: '/data/a' }, { label: 'host-b', ssh: 'op@split2', platform: 'windows', stageDirectory: ['C:', 'ops', 'stage'].join('\\') }] });
+  expect(redactor.receipt(receipt)).toEqual(receipt);
+  expect(checkStage1Receipt(redactor.receipt(receipt), expectations)).toEqual(verdict);
+  expect(verdict.ok).toBe(true);
 });
