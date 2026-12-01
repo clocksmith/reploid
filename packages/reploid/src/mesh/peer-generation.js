@@ -76,6 +76,15 @@ export const REQUESTER_DISCONNECTED = 'REQUESTER_DISCONNECTED';
 const requesterEnded = (code, message) => Object.assign(new Error(message), { code });
 const admissionSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
 
+/**
+ * Removes from a provider's response, in place, the members only the requester's own verifier may attach to it: the
+ * countersigned receipt, the roles read from it, and the requester's delivery record. Live and recovered answers alike.
+ */
+function dropRequesterRecords(response) {
+  for (const member of ['executionReceipt', 'operationRoles', 'delivery']) delete response?.[member];
+  return response;
+}
+
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
 // not independent evaluation, durable job replay, or hardware attestation.
@@ -634,10 +643,7 @@ export function createPeerGenerationMesh({ config, ports }) {
         ? payload.response
         : { content: String(payload.content || ''), raw: String(payload.raw || payload.content || ''),
             model: payload.model || null, provider: payload.provider || null, timestamp: payload.timestamp || Date.now() };
-      // Only this verifier may attach execution evidence or this requester's delivery record to the returned result.
-      delete response.executionReceipt;
-      delete response.operationRoles;
-      delete response.delivery;
+      dropRequesterRecords(response);
       if (!matchesRequestedModel(response, modelBinding(pending.modelId, pending.modelIdentity))) {
         throw new Error('Remote response substituted the requested model');
       }
@@ -1745,7 +1751,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (!await verifyGenerationTerminal(payload.terminal, binding)) throw Error('Unverified recovery cleanup');
       return { status: payload.terminal.status, terminal: payload.terminal };
     }
-    const response = payload.response, receipt = payload.receipt;
+    const response = dropRequesterRecords(payload.response), receipt = payload.receipt;
     const verified = receipt && await verifyReceipt(receipt);
     const bound = await expectedReceiptBinding(settings, settingsDigest, reference.modelIdentity);
     if (outcome.type !== 'reploid:generation-result' || receipt?.version !== (settings ? 3 : 2) || !verified?.providerValid

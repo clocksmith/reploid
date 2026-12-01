@@ -40,6 +40,29 @@ it('recovers a lost completion after provider restart, verifies it, and never ex
   await f.replay({ recoverable: false }); expect(f.executions).toBe(1);
   f.tamper(); await expect(f.recover()).rejects.toThrow('Unverified recovered completion');
 });
+it('takes no delivery record, execution receipt or roles from the provider, on a live answer or a recovered one', async () => {
+  const forged = { delivery: { protocol: 2, forged: true }, executionReceipt: { forged: true }, operationRoles: { forged: true } };
+  const forge = (type, payload) => {
+    if (type === 'reploid:generation-result') Object.assign(payload.response, structuredClone(forged));
+    if (type === 'reploid:generation-recovery' && payload.outcome?.payload?.response) Object.assign(payload.outcome.payload.response, structuredClone(forged));
+  };
+  const f = await fixture({ intercept: forge });
+  const live = await f.run();
+  expect(live.executionReceipt).toMatchObject({ version: 2, outputTokens: 3 });
+  const seen = [], recovered = await f.requesterMesh.recoverGeneration(f.reference, f.messages, undefined, { acceptResult: result => { seen.push(result); return true; } });
+  expect(recovered.status).toBe('completed');
+  for (const response of [live, recovered.response]) {
+    expect(response.delivery?.forged).toBeUndefined();
+    expect(response.executionReceipt.forged).toBeUndefined();
+    expect(response.operationRoles).toMatchObject({ operation: 'inference' });
+  }
+  // This requester measured nothing for a recovered answer, so it carries no delivery record at all.
+  expect(recovered.response).not.toHaveProperty('delivery');
+  // Nor does the caller's own check see the provider's versions.
+  for (const key of Object.keys(forged)) expect(seen[0]).not.toHaveProperty(key);
+  expect(f.errors).toEqual([]);
+});
+
 it('bounds retained result bodies while keeping durable admission fences and immutable terminal outcomes', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'journal-retention-'));
   cleanup.push(() => fs.rm(directory, { recursive: true, force: true }));
