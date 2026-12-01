@@ -7,6 +7,7 @@ import { signSettlementStop } from './settlement-terms.js';
 import { countersignReceipt } from '../../shared/vendor/reploid/artifacts/receipt.js';
 import { MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, executeMeshOperation, openMeshOperationCharge } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { requestOperationRoles } from './trade-records.js';
+import { isCompletedOutcome, isUnfinishedOutcome } from './outcomes.js';
 
 /** How a charged whole-model answer is labelled: with every signed record an outsider needs, or without. */
 export const VERIFIABLE_CHARGE_LABELS = Object.freeze({ signed: 'signed-records', none: 'no-verifiable-receipt' });
@@ -32,7 +33,7 @@ export function buildFleetRequestOutcome({
   phase, dispatched, acknowledged, settlement = null, maximum = 0, recordedAt = Date.now()
 }) {
   const settled = typeof settlement?.settledAt === 'number';
-  const terminal = ['cancelled', 'failed', 'expired'].includes(settlement?.status);
+  const terminal = isUnfinishedOutcome(settlement);
   const finished = !dispatched
     ? {
         status: settlement?.status ?? 'cancelled_queued',
@@ -329,7 +330,7 @@ export function createFleetRequester({
         // Sealing admission is durable even if collection/settlement could not reach the service.
         await credits.fence(reservation.id, identity.peerId).catch(() => {});
       }
-      const completed = typeof settlement?.settledAt === 'number' && !['cancelled', 'failed', 'expired'].includes(settlement?.status);
+      const completed = isCompletedOutcome(settlement);
       const acknowledgedOutputTokens = partition
         ? (acknowledgments?.state().count ?? 0)
         : completed ? (settlement.outputTokens ?? result?.usage?.outputTokens ?? 0) : 0;
@@ -395,7 +396,7 @@ export function createFleetRequester({
       }
       const prior = lookupOutcome(reservationId);
       const emit = (dispatched, settlement, extraTokens = null, resolvedPeer = null) => {
-        const completed = typeof settlement?.settledAt === 'number' && !['cancelled', 'failed', 'expired'].includes(settlement?.status);
+        const completed = isCompletedOutcome(settlement);
         const outcome = buildFleetRequestOutcome({
           attemptId: prior?.attemptId ?? null,
           threadId: prior?.threadId ?? null,

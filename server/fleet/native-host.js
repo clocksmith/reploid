@@ -21,6 +21,7 @@ import { startFleetBrowserBridge } from './browser-bridge.js';
 import { startFleetTextApi } from './text-api.js';
 import { createFleetClient } from './service.js';
 import { createFleetRequester, buildFleetRequestOutcome } from './requester.js';
+import { isCompletedOutcome } from './outcomes.js';
 import { buildTradeExport, buildTradeReceipt } from './trade-records.js';
 import { openTradeRecordStore, summarizeTradeRecords } from './trade-record-store.js';
 import { MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
@@ -526,7 +527,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       const settlement = row.state === 'settled' ? row.outcome
         : row.state === 'abandoned' ? { status: 'abandoned', charge: 0, outputTokens: 0, settledAt: row.binding.createdAt }
         : { id: reservationId, status: 'pending' };
-      const settledCompleted = row.state === 'settled' && !['cancelled', 'failed'].includes(row.outcome?.status);
+      const settledCompleted = row.state === 'settled' && isCompletedOutcome(row.outcome);
       return recordOutcome(buildFleetRequestOutcome({
         attemptId: prior?.attemptId ?? null,
         threadId: prior?.threadId ?? null,
