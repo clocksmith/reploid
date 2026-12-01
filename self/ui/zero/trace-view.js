@@ -2,11 +2,13 @@
  * @fileoverview Zero trace card model and rendering helpers.
  */
 
+import { escapeHtml as defaultEscapeHtml } from '../components/html.js';
+
 const MAX_TRACE_TEXT_LENGTH = 120000;
 const MAX_TRACE_PREVIEW_LENGTH = 220;
 
 export function createZeroTraceView(options = {}) {
-  const escapeHtml = options.escapeHtml || ((value = '') => String(value));
+  const escapeHtml = options.escapeHtml || defaultEscapeHtml;
   const trunc = options.trunc || ((value = '', max = 220) => {
     const text = String(value || '');
     return text.length > max ? `${text.slice(0, Math.max(0, max - 1))}...` : text;
