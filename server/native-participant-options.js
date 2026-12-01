@@ -3,6 +3,16 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
     'rtc-config-file', 'owner-policy', 'shader-cache-root', 'earning-config', 'readiness-log', 'browser-search-profile', 'runtime-source-config'].map(key => [key, { type: 'string' }]).concat([
       ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
+participantOptions['no-share-files'] = { type: 'boolean', default: false };
+
+export function nativeWeightSupplyMode(values) {
+  if (values['no-share-files'] && values['share-files']) throw Error('Choose --share-files or --no-share-files.');
+  if (values['share-files']) return 'explicit';
+  if (values.contribute && !values['connect-only'] && !values['no-share-files'] && !values['owner-pairing']
+    && !values['model-config'] && !values['runtime-source-config']) return 'default';
+  return 'off';
+}
+
 export const participantHelp = `Reploid native participant (Node 22.13 or newer)
 Usage: reploid-participant --connect-only|--share-files|--contribute
   --model <catalog id> --model-directory <read-only weights directory>
@@ -15,6 +25,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--cache-directory <verified piece cache>] [--signaling-url <ws(s) URL>]
   [--room <namespace>] [--room-token-file <absolute path>] [--origin <allowed origin>]
   [--owner-pairing] (private whole-model host with desktop terminal approval)
+  [--no-share-files] (serve a catalog model without offering verified files)
   [--supply-limit-gib <GiB>] (lifetime file upload allowance for this cache; default 4)
   [--supply-to <peer:signing-identity>] (repeat to limit file grants to named computers)
   [--adapter <catalog adapter id>] (prepare this exact adapter with its base model)
@@ -36,7 +47,8 @@ file owned by this user with mode 0600; one trailing newline is removed.
 --room-token <join marker> still works but exposes the token in process
 arguments and prints a warning; it cannot be combined with --room-token-file.
 
-File sharing and compute are separate explicit choices; both may be enabled.
+Catalog contributors offer verified files by default. Connect-only mode offers
+nothing. Owner pairing and operator-defined models require explicit file sharing.
 Compute requires --gpu-module. Missing assigned pieces use authenticated peers.
 SIGINT/SIGTERM stop admission, settle work and release owned resources.
 On Linux, --contribute compiles GPU pipelines into a private Mesa shader cache that is

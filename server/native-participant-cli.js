@@ -1,4 +1,4 @@
-import { participantOptions, participantHelp } from './native-participant-options.js';
+import { nativeWeightSupplyMode, participantOptions, participantHelp } from './native-participant-options.js';
 import { createNativeRtcConfigReader } from './native-rtc-config.js';
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
@@ -44,19 +44,20 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     return;
   }
   requireValue(values.contribute || values['share-files'] || values['connect-only'], 'Choose --contribute, --share-files or --connect-only explicitly');
+  const supplyMode = nativeWeightSupplyMode(values);
   requireValue(!values['web-search'] || !values['browser-search-profile'], 'Choose one search service');
   requireValue(!values['no-browser-search'] || !values['browser-search-profile'], '--no-browser-search cannot be combined with --browser-search-profile');
   if (values.contribute) requireValue(values['gpu-module'], '--gpu-module is required for compute');
   requireValue(values['readiness-log'] === undefined || values.contribute && path.isAbsolute(values['readiness-log']),
     '--readiness-log requires --contribute and an absolute file path');
   const supplyTo = values['supply-to'];
-  if (supplyTo !== undefined) requireValue(values['share-files'], '--supply-to requires file sharing');
+  if (supplyTo !== undefined) requireValue(supplyMode !== 'off', '--supply-to requires file sharing');
   let maxSupplyBytes;
   if (values['supply-limit-gib'] !== undefined) {
     const value = values['supply-limit-gib'];
     maxSupplyBytes = Number(value) * 2 ** 30;
-    requireValue(values['share-files'] && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(maxSupplyBytes),
-      '--supply-limit-gib requires --share-files and a positive whole GiB allowance');
+    requireValue(supplyMode !== 'off' && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(maxSupplyBytes),
+      '--supply-limit-gib requires file sharing and a positive whole GiB allowance');
   }
   for (const name of ['model', 'model-directory', 'identity-file', 'rtc-module', 'ws-module']) requireValue(values[name], '--' + name + ' is required');
   // Signaling refuses any other name with a bare 400, which the client would retry forever.
@@ -281,8 +282,13 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     shaderCache: shaderCache ? shaderCache.status() : defaultCacheStatus }));
   try {
     await Promise.all([completion, (async () => {
-      if (values['share-files']) await participant.shareFiles(true);
+      if (supplyMode === 'explicit') await participant.shareFiles(true);
       if (values.contribute) await participant.contribute(true);
+      // Whole-model preparation may have just filled an empty directory from peers.
+      if (supplyMode === 'default') {
+        try { await participant.shareFiles(true); }
+        catch (error) { console.error('Default weight sharing unavailable:', error.message); }
+      }
     })()]);
   } catch (error) {
     try { await stop(); }

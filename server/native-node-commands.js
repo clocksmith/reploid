@@ -67,9 +67,10 @@ Execution: --participant ID (repeatable) limits who may read the prompt; --allow
 --protection plaintext|secret-sharing|homomorphic|attested chooses how data is processed (default plaintext, "Standard": computers that process your request can read the data they receive).
 This command runs plaintext only: any other protection is refused before anything is sent, never retried as plaintext.`,
   doctor: 'npx reploid doctor [--signaling-url URL] [--origin URL]\nCheck Node, host RAM, the installed Doppler version, GPU adapter and signaling connectivity.',
-  serve: 'npx reploid serve [model] [--weights DIRECTORY]\nServe the whole model; without a model, the 0.8B. Missing weights can come from authorized peers or a pinned origin.',
+  serve: 'npx reploid serve [model] [--weights DIRECTORY] [--no-share-files]\nServe the whole model; without a model, the 0.8B. Missing weights can come from authorized peers or a pinned origin. Catalog providers offer verified files to peers by default.',
   split: `npx reploid split <model> --stage 0|1 [--weights DIRECTORY]
 Start one contributor on each computer, using a different stage on each.
+Catalog contributors offer verified files they hold. Use --no-share-files to opt out.
 For a private room, pass these options on both computers and the requester:
   --room reploid-swarm-NAME --signaling-url URL --room-token-file /absolute/path/to/token
 Use a token file owned by you with mode 0600. Both stages and a requester are needed to answer.`,

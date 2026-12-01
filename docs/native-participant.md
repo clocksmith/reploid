@@ -182,9 +182,16 @@ became ready and answered one Chat Completions request through a separate
 connect-only requester. That is a single-host functional check, not model
 quality or throughput qualification.
 
-To supply the 27B to peers, run `reploid share 27b --weights /path/to/27b --supply-limit-gib 16`
-with a fresh supplier cache. A complete copy needs about 15.84 GiB. The default
-lifetime upload allowance is 4 GiB per cache. Large indexes can advertise whole
+When a native contributor prepares a catalog model, it also offers the verified
+model files it holds to peers. Use `reploid serve MODEL --no-share-files` to opt
+out. Connect-only nodes offer no files. Owner-paired hosts and operator-defined
+models still require explicit sharing.
+
+To supply the 27B without running inference, run
+`reploid share 27b --weights /path/to/27b --supply-limit-gib 16` with a fresh
+supplier cache. A complete copy needs about 15.84 GiB. The default lifetime
+upload allowance is 4 GiB per cache. Serving accepts the same supply limit and
+recipient flags. Large indexes can advertise whole
 verified shards within the inventory limit. A requester verifies the requested
 pieces against its pinned index. On a machine already serving another model, give the sharing process
 its own `--identity-file` and `--cache-directory` so each service can start and stop independently.

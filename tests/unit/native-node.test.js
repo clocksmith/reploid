@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { nativeCommand } from '../../server/native-node-commands.js';
+import { nativeWeightSupplyMode, participantOptions } from '../../server/native-participant-options.js';
+import { parseArgs } from 'node:util';
 import application from '../../package.json' with { type: 'json' };
 import { DEFAULT_MODEL, nodeArguments, participantProcessArgv } from '../../server/native-node.js';
 
@@ -125,6 +127,23 @@ describe('reploid <model>: the short native command', () => {
 });
 
 describe('native command vocabulary', () => {
+  it('offers verified weights from catalog contributors by default and keeps requester and private operator modes separate', () => {
+    const mode = argv => nativeWeightSupplyMode(parseArgs({
+      args: nodeArguments(nativeCommand(argv).args, { home: '/h' }).args, options: participantOptions,
+    }).values);
+    expect(mode([])).toBe('default');
+    expect(mode(['serve', 'inkling'])).toBe('default');
+    expect(mode(['split', '2b', '--stage', '0'])).toBe('default');
+    expect(mode(['serve', 'inkling', '--no-share-files'])).toBe('off');
+    expect(mode(['connect', 'inkling'])).toBe('off');
+    expect(mode(['ask', 'inkling', 'Hello'])).toBe('off');
+    expect(mode(['serve', 'inkling', '--owner-pairing'])).toBe('off');
+    expect(mode(['serve', 'inkling', '--model-config', '/private/model.json'])).toBe('off');
+    expect(mode(['split', '2b', '--stage', '0', '--runtime-source-config', '/private/runtime.json'])).toBe('off');
+    expect(mode(['share', 'inkling'])).toBe('explicit');
+    expect(() => mode(['share', 'inkling', '--no-share-files'])).toThrow('Choose --share-files or --no-share-files');
+  });
+
   it('expands friendly commands and preserves legacy and private-room flags', () => {
     expect(nativeCommand(['serve', '2b']).args).toEqual([TWO_B, '--contribute', '--execution-mode', 'whole-model']);
     expect(nativeCommand(['split', '2b', '--stage=1', '--weights', '/weights', '--room', 'lab']).args)
