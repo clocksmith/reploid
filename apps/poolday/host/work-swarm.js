@@ -24,6 +24,7 @@ import { createWorkResidentProvider } from '../providers/work-resident-provider.
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
+import { requirePeerAnswerText } from './work-peer-result.js';
 import { createWorkModelFiles, getFileContributionLimits } from './work-model-files.js';
 import { loadWorkPartition } from './work-partitions.js';
 import { createAttemptEvidenceSigner } from '../../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
@@ -521,15 +522,15 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       const result = await active.generate(messages, controls.onPartial, {
         signal: controls.signal, modelId: controls.modelId, modelIdentity: controls.modelIdentity,
         adapterIdentities: controls.adapterIdentities || [], privacy: controls.privacy ?? null,
+        // Reject a missing or invalid answer before countersigning or acknowledging the provider output.
+        acceptResult: response => requirePeerAnswerText(response, profile.maxOutcomeCharacters),
         ...(typeof controls.onPhase === 'function' ? { onPhase: controls.onPhase } : {}),
         ...(typeof controls.onDelivery === 'function' ? { onDelivery: controls.onDelivery } : {}),
         ...(controls.requiredRecipient ? { requiredRecipient: controls.requiredRecipient } : {}),
         requestContext: { id, contextId: controls.contextId || null }
       });
       controls.signal.throwIfAborted();
-      if (typeof result.content !== 'string' || !result.content.trim() || result.content.length > profile.maxOutcomeCharacters) {
-        throw new Error('Peer response exceeds the text result contract');
-      }
+      requirePeerAnswerText(result, profile.maxOutcomeCharacters);
       if (pending.observePrivacy) await pending.observePrivacy('completed');
       else await controls.record({ stage: 'completed', preview: pending.preview, protocol: 'swarm/v1',
         result: { model: result.model, provider: result.provider, content: result.content }, claim: 'legacy-compatibility-result' });

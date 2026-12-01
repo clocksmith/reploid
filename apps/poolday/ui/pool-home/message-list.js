@@ -43,6 +43,11 @@ function failureReason(attempt) {
     return `${attempt.error || 'Source retrieval failed.'} No model answer was generated.`;
   }
   if (attempt.error === 'Disclosure declined') return 'Not sent. You declined sharing this request.';
+  if (attempt.error === 'The model reached its answer limit before producing visible text.') {
+    return 'The model ran out of room before writing an answer. Try a shorter prompt or choose another model.';
+  }
+  if (attempt.error === 'The model returned no visible answer.') return 'The model did not write an answer. Retry or choose another model.';
+  if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
   if (attempt.status === 'cancelled') return 'Stopped. Your partial answer is saved.';
   if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
     // A lost computer ends the attempt. Its partial text is kept but was never signed, and nothing is resent.
