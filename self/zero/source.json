@@ -534,8 +534,8 @@
     },
     {
       "path": "zero/image.js",
-      "bytes": 9237,
-      "sha256": "ae36b93b84fc3ddf7939b4b35974c06a46ca593324c18465db088915d29fc87b"
+      "bytes": 9283,
+      "sha256": "523403596e9515514a833d2f6a1de95efc3137081ec5fc573992776f783f5b45"
     },
     {
       "path": "zero/index.html",
