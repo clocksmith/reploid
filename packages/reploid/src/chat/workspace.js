@@ -467,6 +467,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       // text is a call for the host and never becomes answer text. `later` marks a turn after the first.
       const dispatch = async (input, { execution = attempt.id, tool = false, later = false } = {}) => {
         const matches = envelope => envelope?.threadId === thread.id && envelope?.attemptId === execution;
+        // A longer reply only changes answer generation, not the model turn that selects a search tool.
+        if (tool && input.longAnswer === true) {
+          input = { ...input };
+          delete input.longAnswer;
+        }
         disclosing = input;
         if (transactional) await store.assertCurrentWriter();
         if (!tool) publication = published ? await store.publication(thread.id) : undefined;
