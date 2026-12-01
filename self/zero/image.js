@@ -23,7 +23,7 @@ const sourceAssets = new Set(['instance.js', 'sw.js', 'zero/config.json', 'zero/
 // file under such a name becomes exportable.
 const libraryCode = new Set([
   'vendor/reploid/artifacts/binary.js', 'vendor/reploid/artifacts/canonical-json.js',
-  'vendor/reploid/artifacts/generation-terminal.js', 'vendor/reploid/artifacts/identity.js',
+  'vendor/reploid/artifacts/vendor/ed25519.js', 'vendor/reploid/artifacts/generation-terminal.js', 'vendor/reploid/artifacts/identity.js',
   'vendor/reploid/artifacts/participant-proofs.js', 'vendor/reploid/artifacts/receipt.js',
   'vendor/reploid/artifacts/signatures.js', 'vendor/reploid/artifacts/whole-model-receipt.js']);
 const codePath = /^(?:zero|core|config|host|providers|vendor\/reploid)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.m?js$/;
