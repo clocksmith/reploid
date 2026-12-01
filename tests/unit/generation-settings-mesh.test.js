@@ -12,6 +12,7 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
+import { requirePeerAnswerText } from '../../apps/poolday/host/work-peer-result.js';
 
 const cleanup = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
@@ -363,4 +364,13 @@ it('refuses, before countersigning, a completion or receipt whose input count di
     { execute: async (_messages, _update, controls) => { controls.onUsage({ inputTokens: 8 }); return edited.response; } });
   await expect(ask(edited, { onUsage() {} })).rejects.toThrow(mismatch);
   expect(sent(edited, 'reploid:receipt')).toEqual([]);
+});
+
+it('does not countersign when the model consumes its token limit without an answer', async () => {
+  const f = await fixture({ execute: async () => ({ ...f.response, content: '', raw: '',
+    completion: { ...f.response.completion, generatedTokenCount: 256, stopReason: 'max-tokens' } }) });
+  await expect(ask(f, { acceptResult: response => requirePeerAnswerText(response, 16000) }))
+    .rejects.toThrow('The model reached its answer limit before producing visible text.');
+  expect(sent(f, 'reploid:generation-result')[0].receipt).toMatchObject({ version: 2, outputTokens: 256 });
+  expect(sent(f, 'reploid:receipt')).toEqual([]);
 });
