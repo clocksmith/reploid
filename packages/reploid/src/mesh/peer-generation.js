@@ -15,6 +15,7 @@ import { hashJson } from '../artifacts/signatures.js';
 import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { wholeModelOperationPlanDigest } from './operation-envelope.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
+import { deliverCountersigned, dropRequesterRecords, receiptBindsRequest } from './whole-model/acceptance.js';
 import { PEER_ADVERTISEMENT, SETTLEMENT_PROTOCOL, applyAdvertisement, encodeAdvertisement, isNewerAdvertisement, readAdvertisement } from './whole-model/advertisement.js';
 import { adapterSet, matchesRequestedModel, modelBinding, sameModelBinding, supportsAdapters } from './whole-model/bindings.js';
 import { createInboundQueue } from './whole-model/queue.js';
@@ -59,15 +60,6 @@ export const REQUESTER_CANCELLED = 'REQUESTER_CANCELLED';
 export const REQUESTER_DISCONNECTED = 'REQUESTER_DISCONNECTED';
 const requesterEnded = (code, message) => Object.assign(new Error(message), { code });
 const admissionSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
-
-/**
- * Removes from a provider's response, in place, the members only the requester's own verifier may attach to it: the
- * countersigned receipt, the roles read from it, and the requester's delivery record. Live and recovered answers alike.
- */
-function dropRequesterRecords(response) {
-  for (const member of ['executionReceipt', 'operationRoles', 'delivery']) delete response?.[member];
-  return response;
-}
 
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
@@ -168,15 +160,6 @@ export function createPeerGenerationMesh({ config, ports }) {
   // arguments), made before countersigning: an answer that breaks them is never accepted or settled.
   const resultHonoursSettings = async (response, settings) => !settings
     || await ports.acceptGenerationResult?.(snapshotJson(response), snapshotJson(settings)) !== false;
-  // A receipt for a request with settings is version 3 and signs this requester's digest; one for a
-  // request without settings is never version 3 and never names a settings digest or a constraint.
-  const receiptBindsRequest = (receipt, response, settings, bound) => {
-    if (!settings) return Number(receipt.version) !== 3 && receipt.settingsDigest === undefined && receipt.constraintIdentity === undefined;
-    return Number(receipt.version) === 3 && receipt.settingsDigest === bound.settingsDigest
-      && (bound.constraintIdentity === null || receipt.constraintIdentity === bound.constraintIdentity)
-      && (response?.constraintIdentity ?? null) === (receipt.constraintIdentity ?? null)
-      && (settings.maxOutputTokens === null || receipt.outputTokens <= settings.maxOutputTokens);
-  };
   const currentModelBinding = () => modelBinding(modelConfig?.id || null, executionState().modelIdentity);
   const bindingAvailable = (binding, adapters) => sameModelBinding(currentModelBinding(), binding)
     && supportsAdapters(executionState(), adapters);
@@ -586,45 +569,20 @@ export function createPeerGenerationMesh({ config, ports }) {
         await acceptedByCaller();
         if (!current()) return;
         // The whole output arrived and matches the provider's measured receipt. For a request that signed settlement
-        // terms, the provider's closing record of the same count must be acknowledged. A closing record that is
-        // missing, late or commits to anything else fails the request here, whether or not the caller required a
-        // verifiable charge: no countersignature leaves this computer, so nothing is charged, and the hold is released
-        // as for any answer the requester never acknowledged (docs/settlement-replay.md, "Whole-model operations").
+        // terms, the provider's closing record of the same count must be acknowledged, whether or not the caller
+        // required a verifiable charge (whole-model/acceptance.js).
         if (pending.settlement && ![2, 3].includes(Number(payload.receipt.version))) {
           throw new Error('The provider signed settlement terms and sent no measured receipt. Nothing was countersigned or charged.');
         }
-        // The countersignature is made first and held here, unsent, so that nothing has to be awaited between the
-        // acknowledgment and the frame that carries both.
-        const countersigned = await countersignReceipt(payload.receipt, identityBundle);
-        if (!current()) return;
-        // One step with no await in it: the receipt and the acknowledgment leave, and the request completes. A stop
-        // either came before it, and then nothing is sent or acknowledged, or comes after it, and then the answer has
-        // already completed and the stop changes nothing. The charge calls this at the moment it holds the
-        // acknowledgment, and refuses a stop from then on (settlement/charge.js).
-        let delivered = false;
-        const deliver = acknowledgment => {
-          if (delivered) return true;
-          if (!current()) return false;
-          delivered = true;
-          swarmTransport.sendToPeer(remotePeerId, 'reploid:receipt', { receipt: countersigned, ...(acknowledgment ? { settlementAcknowledgment: acknowledgment } : {}) },
-            pending.paths?.path ? { path: pending.paths.path } : undefined);
-          response.executionReceipt = countersigned;
-          response.operationRoles = receiptRoles(countersigned, remotePeerId);
-          remoteRequests.settle(pending, { response });
-          return true;
-        };
-        if (pending.settlement) {
-          let acknowledgment;
-          try {
-            acknowledgment = await pending.settlement.acknowledge({ receipt: payload.settlement?.receipt, units: payload.receipt.outputTokens,
-              outputDigest: payload.receipt.outputDigest, send: deliver });
-          } catch (error) {
-            // The request ended first (a stop, a timeout): nothing was sent and the acknowledgment was not kept.
-            if (!current()) return;
-            throw error;
-          }
-          deliver(acknowledgment);
-        } else deliver(null);
+        const delivered = await deliverCountersigned({ receipt: payload.receipt, closing: payload.settlement?.receipt, charge: pending.settlement,
+          countersign: receipt => countersignReceipt(receipt, identityBundle), isCurrent: current,
+          // The frame leaves and the request completes in the same step, so a stop after it changes nothing.
+          send: frame => {
+            swarmTransport.sendToPeer(remotePeerId, 'reploid:receipt', frame, pending.paths?.path ? { path: pending.paths.path } : undefined);
+            response.executionReceipt = frame.receipt;
+            response.operationRoles = receiptRoles(frame.receipt, remotePeerId);
+            remoteRequests.settle(pending, { response });
+          } });
         // Bookkeeping comes after the request has completed, so nothing can interrupt it between the acknowledgment
         // and the answer; a failure to save the count never changes the request.
         if (delivered) await updateConsumerReceiptCount().catch(() => {});
@@ -1552,35 +1510,15 @@ export function createPeerGenerationMesh({ config, ports }) {
     // cannot acknowledge the provider's close, so it countersigns nothing and the hold is released unclaimed.
     const charge = [...openCharges].find(([key]) => key.endsWith(`:${reference.requestId}`))?.[1] ?? null;
     if (!charge && payload.settlement?.receipt) throw Error('Recovered completion signed settlement records this requester no longer holds; nothing was countersigned or charged');
-    const countersigned = await countersignReceipt(receipt, identityBundle);
+    await deliverCountersigned({ receipt, closing: payload.settlement?.receipt, charge, countersign: value => countersignReceipt(value, identityBundle),
+      isCurrent: () => !signal?.aborted && !closed,
+      send: frame => {
+        swarmTransport.sendToPeer(reference.providerId, 'reploid:receipt', frame);
+        response.executionReceipt = frame.receipt;
+        response.operationRoles = receiptRoles(frame.receipt, reference.providerId);
+      } });
     signal?.throwIfAborted();
     if (closed) throw Error('Mesh closed during recovery');
-    // As for a delivered answer: the acknowledgment is held and the frame leaves in one step, or neither happens.
-    let delivered = false;
-    const deliver = acknowledgment => {
-      if (delivered) return true;
-      if (signal?.aborted || closed) return false;
-      delivered = true;
-      swarmTransport.sendToPeer(reference.providerId, 'reploid:receipt', { receipt: countersigned,
-        ...(acknowledgment ? { settlementAcknowledgment: acknowledgment } : {}) });
-      return true;
-    };
-    if (charge) {
-      let acknowledgment;
-      try {
-        acknowledgment = await charge.acknowledge({ receipt: payload.settlement?.receipt, units: receipt.outputTokens,
-          outputDigest: receipt.outputDigest, send: deliver });
-      } catch (error) {
-        signal?.throwIfAborted();
-        if (closed) throw Error('Mesh closed during recovery');
-        throw error;
-      }
-      deliver(acknowledgment);
-    } else deliver(null);
-    signal?.throwIfAborted();
-    if (closed) throw Error('Mesh closed during recovery');
-    response.executionReceipt = countersigned;
-    response.operationRoles = receiptRoles(countersigned, reference.providerId);
     return { status: 'completed', response };
   };
 
