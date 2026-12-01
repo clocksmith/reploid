@@ -2409,6 +2409,7 @@
     "vendor/reploid/artifacts/receipt.js",
     "vendor/reploid/artifacts/signatures.js",
     "vendor/reploid/artifacts/store.js",
+    "vendor/reploid/artifacts/vendor/ed25519.js",
     "vendor/reploid/artifacts/whole-model-receipt.js",
     "vendor/reploid/cancellation.js",
     "vendor/reploid/chat/execution-offers.js",

@@ -1,5 +1,5 @@
 /** Fresh proof of a signing identity bound to the current WebRTC certificates. */
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature,
   getIdentitySignAlgorithm, encodeBytes, fromBase64Url, toBase64Url } from '../artifacts/identity.js';
 import { createRemoteGenerationRequests } from './remote-generation-requests.js';
 import policy from './computer-identity.policy.json' with { type: 'json' };
@@ -32,8 +32,7 @@ export async function verifyComputerLink(link, roomId) {
     || !link.publicJwk || typeof link.publicJwk !== 'object') return null;
   try {
     if (await createPeerIdFromPublicJwk(link.publicJwk) !== link.computerId) return null;
-    const key = await importVerificationKey(link.publicJwk);
-    return await crypto.subtle.verify(getIdentitySignAlgorithm(link.publicJwk), key, fromBase64Url(link.signature),
+    return await verifyIdentitySignature(link.publicJwk, fromBase64Url(link.signature),
       linkBytes(roomId, link.computerId, link.participantId)) ? { computerId: link.computerId, participantId: link.participantId } : null;
   } catch { return null; }
 }
@@ -81,9 +80,8 @@ export function createMeshPeerIdentity({ transport, getIdentity, roomId, timeout
     try {
       const proof = structuredClone(input);
       if (await createPeerIdFromPublicJwk(proof.publicJwk) !== proof.participantId) throw new Error('Recipient signing identity mismatch');
-      const key = await importVerificationKey(proof.publicJwk);
-      if (!await crypto.subtle.verify(getIdentitySignAlgorithm(proof.publicJwk), key,
-        fromBase64Url(proof.signature), signedBytes(pending.challenge, proof.participantId))) throw new Error('Invalid recipient identity proof');
+      if (!await verifyIdentitySignature(proof.publicJwk, fromBase64Url(proof.signature),
+        signedBytes(pending.challenge, proof.participantId))) throw new Error('Invalid recipient identity proof');
       if (closed || owner.get(proof.nonce, peerId) !== pending) return;
       if (!sameBinding(pending.channel, binding(peerId))) throw new Error('Recipient connection changed during verification');
       if (pending.attemptId !== attempt(peerId)) throw new Error('Recipient connection attempt changed during verification');

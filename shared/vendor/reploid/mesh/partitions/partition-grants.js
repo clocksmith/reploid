@@ -1,7 +1,7 @@
 import { orderedPartitionDisclosure } from '../../contracts/partition-disclosure.js';
 export { orderedPartitionDisclosure } from '../../contracts/partition-disclosure.js';
 import { bindExecutionRoute, sameExecutionBinding } from '../../chat/execution-policy.js';
-import { createPeerIdFromPublicJwk, importSigningKey, importVerificationKey, getIdentitySignAlgorithm,
+import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature, getIdentitySignAlgorithm,
   toBase64Url, fromBase64Url } from '../../artifacts/identity.js';
 import { assertPartition as assert, canonicalPartitionJson, validatePartitionIdentity,
   samePartitionIdentity, partitionActions, partitionIdentityKeys, canonicalRouteAttemptBinding, sameRouteAttemptIdentity } from './partition-contract.js';
@@ -49,8 +49,7 @@ export function createPartitionGrantAuthority({ identity, meshId, maxGrants, max
     const known = verified.get(record.signature);
     if (known?.json === json && known.signerId === signerId) return true;
     if (await createPeerIdFromPublicJwk(record.publicJwk) !== signerId) return false;
-    const key = await importVerificationKey(record.publicJwk);
-    if (!await crypto.subtle.verify(getIdentitySignAlgorithm(record.publicJwk), key, fromBase64Url(record.signature), signed)) return false;
+    if (!await verifyIdentitySignature(record.publicJwk, fromBase64Url(record.signature), signed)) return false;
     const at = now();
     for (const [signature, entry] of verified) if (entry.expiresAt <= at) verified.delete(signature);
     while (verified.size >= maxGrants) verified.delete(verified.keys().next().value);

@@ -431,13 +431,18 @@ export function createPeerGenerationMesh({ config, ports }) {
     const channel = swarmTransport?.getPeerBinding?.(remotePeerId);
     const attemptId = swarmTransport?.getPeerStates?.().find(peer => peer.id === remotePeerId)?.attemptId ?? null;
     const identificationKey = JSON.stringify([attemptId, channel]);
+    const previous = identificationAttempts.get(remotePeerId);
+    const observation = previous?.key === identificationKey ? previous : { key: identificationKey, attempts: 0, running: false };
+    // A later advertisement can retry one failed observation on this connection.
     if (!closed && next?.identityProtocol === 1 && channel && peerIdentity
       && !peerIdentity.getVerified(remotePeerId) && identifying.size < computerPolicy.maxBackgroundProofs
-      && identificationAttempts.get(remotePeerId) !== identificationKey) {
-      identificationAttempts.set(remotePeerId, identificationKey);
+      && !observation.running && observation.attempts < 2) {
+      observation.attempts++;
+      observation.running = true;
+      identificationAttempts.set(remotePeerId, observation);
       const pending = peerIdentity.observe(remotePeerId, lifetime.signal).catch(() => null);
       identifying.add(pending);
-      pending.finally(() => identifying.delete(pending));
+      pending.finally(() => { observation.running = false; identifying.delete(pending); });
     }
   };
 

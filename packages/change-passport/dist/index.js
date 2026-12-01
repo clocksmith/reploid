@@ -1,8 +1,1026 @@
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn2, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn2 && (res = (0, fn2[__getOwnPropNames(fn2)[0]])(fn2 = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+
+// shared/vendor/reploid/artifacts/vendor/ed25519.js
+var ed25519_exports = {};
+__export(ed25519_exports, {
+  verifyEd25519: () => hr
+});
+function rt(t2) {
+  return t2 instanceof Uint8Array || ArrayBuffer.isView(t2) && t2.constructor.name === "Uint8Array";
+}
+function Ot(t2) {
+  if (!Number.isSafeInteger(t2) || t2 < 0) throw new Error("positive integer expected, got " + t2);
+}
+function Z(t2, ...e) {
+  if (!rt(t2)) throw new Error("Uint8Array expected");
+  if (e.length > 0 && !e.includes(t2.length)) throw new Error("Uint8Array expected of length " + e + ", got length=" + t2.length);
+}
+function qt(t2, e = true) {
+  if (t2.destroyed) throw new Error("Hash instance has been destroyed");
+  if (e && t2.finished) throw new Error("Hash#digest() has already been called");
+}
+function ie(t2, e) {
+  Z(t2);
+  let n = e.outputLen;
+  if (t2.length < n) throw new Error("digestInto() expects output buffer of length at least " + n);
+}
+function lt(...t2) {
+  for (let e = 0; e < t2.length; e++) t2[e].fill(0);
+}
+function Bt(t2) {
+  return new DataView(t2.buffer, t2.byteOffset, t2.byteLength);
+}
+function ot(t2) {
+  if (Z(t2), ce) return t2.toHex();
+  let e = "";
+  for (let n = 0; n < t2.length; n++) e += Fe[t2[n]];
+  return e;
+}
+function se(t2) {
+  if (t2 >= X._0 && t2 <= X._9) return t2 - X._0;
+  if (t2 >= X.A && t2 <= X.F) return t2 - (X.A - 10);
+  if (t2 >= X.a && t2 <= X.f) return t2 - (X.a - 10);
+}
+function Et(t2) {
+  if (typeof t2 != "string") throw new Error("hex string expected, got " + typeof t2);
+  if (ce) return Uint8Array.fromHex(t2);
+  let e = t2.length, n = e / 2;
+  if (e % 2) throw new Error("hex string expected, got unpadded hex of length " + e);
+  let r = new Uint8Array(n);
+  for (let o = 0, s = 0; o < n; o++, s += 2) {
+    let c = se(t2.charCodeAt(s)), a = se(t2.charCodeAt(s + 1));
+    if (c === void 0 || a === void 0) {
+      let i = t2[s] + t2[s + 1];
+      throw new Error('hex string expected, got non-hex character "' + i + '" at index ' + s);
+    }
+    r[o] = c * 16 + a;
+  }
+  return r;
+}
+function Nt(t2) {
+  if (typeof t2 != "string") throw new Error("string expected");
+  return new Uint8Array(new TextEncoder().encode(t2));
+}
+function Ct(t2) {
+  return typeof t2 == "string" && (t2 = Nt(t2)), Z(t2), t2;
+}
+function ft(...t2) {
+  let e = 0;
+  for (let r = 0; r < t2.length; r++) {
+    let o = t2[r];
+    Z(o), e += o.length;
+  }
+  let n = new Uint8Array(e);
+  for (let r = 0, o = 0; r < t2.length; r++) {
+    let s = t2[r];
+    n.set(s, o), o += s.length;
+  }
+  return n;
+}
+function fe(t2) {
+  let e = (r) => t2().update(Ct(r)).digest(), n = t2();
+  return e.outputLen = n.outputLen, e.blockLen = n.blockLen, e.create = () => t2(), e;
+}
+function Mt(t2 = 32) {
+  if (nt && typeof nt.getRandomValues == "function") return nt.getRandomValues(new Uint8Array(t2));
+  if (nt && typeof nt.randomBytes == "function") return Uint8Array.from(nt.randomBytes(t2));
+  throw new Error("crypto.getRandomValues must be defined");
+}
+function ze(t2, e, n, r) {
+  if (typeof t2.setBigUint64 == "function") return t2.setBigUint64(e, n, r);
+  let o = BigInt(32), s = BigInt(4294967295), c = Number(n >> o & s), a = Number(n & s), i = r ? 4 : 0, u = r ? 0 : 4;
+  t2.setUint32(e + i, c, r), t2.setUint32(e + u, a, r);
+}
+function Ke(t2, e = false) {
+  return e ? { h: Number(t2 & St), l: Number(t2 >> ae & St) } : { h: Number(t2 >> ae & St) | 0, l: Number(t2 & St) | 0 };
+}
+function ue(t2, e = false) {
+  let n = t2.length, r = new Uint32Array(n), o = new Uint32Array(n);
+  for (let s = 0; s < n; s++) {
+    let { h: c, l: a } = Ke(t2[s], e);
+    [r[s], o[s]] = [c, a];
+  }
+  return [r, o];
+}
+function G(t2, e, n, r) {
+  let o = (e >>> 0) + (r >>> 0);
+  return { h: t2 + n + (o / 2 ** 32 | 0) | 0, l: o | 0 };
+}
+function At(t2, e = "") {
+  if (typeof t2 != "boolean") {
+    let n = e && `"${e}"`;
+    throw new Error(n + "expected boolean, got type=" + typeof t2);
+  }
+  return t2;
+}
+function xt(t2, e, n = "") {
+  let r = rt(t2), o = t2?.length, s = e !== void 0;
+  if (!r || s && o !== e) {
+    let c = n && `"${n}" `, a = s ? ` of length ${e}` : "", i = r ? `length=${o}` : `type=${typeof t2}`;
+    throw new Error(c + "expected Uint8Array" + a + ", got " + i);
+  }
+  return t2;
+}
+function ye(t2) {
+  if (typeof t2 != "string") throw new Error("hex string expected, got " + typeof t2);
+  return t2 === "" ? jt : BigInt("0x" + t2);
+}
+function we(t2) {
+  return ye(ot(t2));
+}
+function Q(t2) {
+  return Z(t2), ye(ot(Uint8Array.from(t2).reverse()));
+}
+function Xt(t2, e) {
+  return Et(t2.toString(16).padStart(e * 2, "0"));
+}
+function Be(t2, e) {
+  return Xt(t2, e).reverse();
+}
+function D(t2, e, n) {
+  let r;
+  if (typeof e == "string") try {
+    r = Et(e);
+  } catch (s) {
+    throw new Error(t2 + " must be hex string or Uint8Array, cause: " + s);
+  }
+  else if (rt(e)) r = Uint8Array.from(e);
+  else throw new Error(t2 + " must be hex string or Uint8Array");
+  let o = r.length;
+  if (typeof n == "number" && o !== n) throw new Error(t2 + " of length " + n + " expected, got " + o);
+  return r;
+}
+function Ee(t2, e) {
+  if (t2.length !== e.length) return false;
+  let n = 0;
+  for (let r = 0; r < t2.length; r++) n |= t2[r] ^ e[r];
+  return n === 0;
+}
+function Yt(t2) {
+  return Uint8Array.from(t2);
+}
+function Qe(t2, e, n) {
+  return Vt(t2) && Vt(e) && Vt(n) && e <= t2 && t2 < n;
+}
+function kt(t2, e, n, r) {
+  if (!Qe(e, n, r)) throw new Error("expected valid " + t2 + ": " + n + " <= n < " + r + ", got " + e);
+}
+function _e(t2) {
+  let e;
+  for (e = 0; t2 > jt; t2 >>= Gt, e += 1) ;
+  return e;
+}
+function bt(t2, e, n = {}) {
+  if (!t2 || typeof t2 != "object") throw new Error("expected valid options object");
+  function r(o, s, c) {
+    let a = t2[o];
+    if (c && a === void 0) return;
+    let i = typeof a;
+    if (i !== s || a === null) throw new Error(`param "${o}" is invalid: expected ${s}, got ${i}`);
+  }
+  Object.entries(e).forEach(([o, s]) => r(o, s, false)), Object.entries(n).forEach(([o, s]) => r(o, s, true));
+}
+function zt(t2) {
+  let e = /* @__PURE__ */ new WeakMap();
+  return (n, ...r) => {
+    let o = e.get(n);
+    if (o !== void 0) return o;
+    let s = t2(n, ...r);
+    return e.set(n, s), s;
+  };
+}
+function U(t2, e) {
+  let n = t2 % e;
+  return n >= M ? n : e + n;
+}
+function V(t2, e, n) {
+  let r = t2;
+  for (; e-- > M; ) r *= r, r %= n;
+  return r;
+}
+function Se(t2, e) {
+  if (t2 === M) throw new Error("invert: expected non-zero number");
+  if (e <= M) throw new Error("invert: expected positive modulus, got " + e);
+  let n = U(t2, e), r = e, o = M, s = C, c = C, a = M;
+  for (; n !== M; ) {
+    let u = r / n, p = r % n, h = o - c * u, f = s - a * u;
+    r = n, n = p, o = c, s = a, c = h, a = f;
+  }
+  if (r !== C) throw new Error("invert: does not exist");
+  return U(o, e);
+}
+function Kt(t2, e, n) {
+  if (!t2.eql(t2.sqr(e), n)) throw new Error("Cannot find square root");
+}
+function Ue(t2, e) {
+  let n = (t2.ORDER + C) / Ie, r = t2.pow(e, n);
+  return Kt(t2, r, e), r;
+}
+function en(t2, e) {
+  let n = (t2.ORDER - Te) / Le, r = t2.mul(e, ct), o = t2.pow(r, n), s = t2.mul(e, o), c = t2.mul(t2.mul(s, ct), o), a = t2.mul(s, t2.sub(c, t2.ONE));
+  return Kt(t2, a, e), a;
+}
+function nn(t2) {
+  let e = k(t2), n = Oe(t2), r = n(e, e.neg(e.ONE)), o = n(e, r), s = n(e, e.neg(r)), c = (t2 + Je) / He;
+  return (a, i) => {
+    let u = a.pow(i, c), p = a.mul(u, r), h = a.mul(u, o), f = a.mul(u, s), g = a.eql(a.sqr(p), i), d = a.eql(a.sqr(h), i);
+    u = a.cmov(u, p, g), p = a.cmov(f, h, d);
+    let m = a.eql(a.sqr(p), i), B = a.cmov(u, p, m);
+    return Kt(a, B, i), B;
+  };
+}
+function Oe(t2) {
+  if (t2 < ve) throw new Error("sqrt is not defined for small field");
+  let e = t2 - C, n = 0;
+  for (; e % ct === M; ) e /= ct, n++;
+  let r = ct, o = k(t2);
+  for (; Ae(o, r) === 1; ) if (r++ > 1e3) throw new Error("Cannot find square root: probably non-prime P");
+  if (n === 1) return Ue;
+  let s = o.pow(r, e), c = (e + C) / ct;
+  return function(i, u) {
+    if (i.is0(u)) return u;
+    if (Ae(i, u) !== 1) throw new Error("Cannot find square root");
+    let p = n, h = i.mul(i.ONE, s), f = i.pow(u, e), g = i.pow(u, c);
+    for (; !i.eql(f, i.ONE); ) {
+      if (i.is0(f)) return i.ZERO;
+      let d = 1, m = i.sqr(f);
+      for (; !i.eql(m, i.ONE); ) if (d++, m = i.sqr(m), d === p) throw new Error("Cannot find square root");
+      let B = C << BigInt(p - d - 1), l = i.pow(h, B);
+      p = d, h = i.sqr(l), f = i.mul(f, h), g = i.mul(g, l);
+    }
+    return g;
+  };
+}
+function rn(t2) {
+  return t2 % Ie === ve ? Ue : t2 % Le === Te ? en : t2 % He === tn ? nn(t2) : Oe(t2);
+}
+function qe(t2) {
+  let e = { ORDER: "bigint", MASK: "bigint", BYTES: "number", BITS: "number" }, n = on.reduce((r, o) => (r[o] = "function", r), e);
+  return bt(t2, n), t2;
+}
+function sn(t2, e, n) {
+  if (n < M) throw new Error("invalid exponent, negatives unsupported");
+  if (n === M) return t2.ONE;
+  if (n === C) return e;
+  let r = t2.ONE, o = e;
+  for (; n > M; ) n & C && (r = t2.mul(r, o)), o = t2.sqr(o), n >>= C;
+  return r;
+}
+function vt(t2, e, n = false) {
+  let r = new Array(e.length).fill(n ? t2.ZERO : void 0), o = e.reduce((c, a, i) => t2.is0(a) ? c : (r[i] = c, t2.mul(c, a)), t2.ONE), s = t2.inv(o);
+  return e.reduceRight((c, a, i) => t2.is0(a) ? c : (r[i] = t2.mul(c, r[i]), t2.mul(c, a)), s), r;
+}
+function Ae(t2, e) {
+  let n = (t2.ORDER - C) / ct, r = t2.pow(e, n), o = t2.eql(r, t2.ONE), s = t2.eql(r, t2.ZERO), c = t2.eql(r, t2.neg(t2.ONE));
+  if (!o && !s && !c) throw new Error("invalid Legendre symbol result");
+  return o ? 1 : s ? 0 : -1;
+}
+function Ne(t2, e) {
+  e !== void 0 && Ot(e);
+  let n = e !== void 0 ? e : t2.toString(2).length, r = Math.ceil(n / 8);
+  return { nBitLength: n, nByteLength: r };
+}
+function k(t2, e, n = false, r = {}) {
+  if (t2 <= M) throw new Error("invalid field: expected ORDER > 0, got " + t2);
+  let o, s, c = false, a;
+  if (typeof e == "object" && e != null) {
+    if (r.sqrt || n) throw new Error("cannot specify opts in two arguments");
+    let f = e;
+    f.BITS && (o = f.BITS), f.sqrt && (s = f.sqrt), typeof f.isLE == "boolean" && (n = f.isLE), typeof f.modFromBytes == "boolean" && (c = f.modFromBytes), a = f.allowedLengths;
+  } else typeof e == "number" && (o = e), r.sqrt && (s = r.sqrt);
+  let { nBitLength: i, nByteLength: u } = Ne(t2, o);
+  if (u > 2048) throw new Error("invalid field: expected ORDER of <= 2048 bytes");
+  let p, h = Object.freeze({ ORDER: t2, isLE: n, BITS: i, BYTES: u, MASK: pt(i), ZERO: M, ONE: C, allowedLengths: a, create: (f) => U(f, t2), isValid: (f) => {
+    if (typeof f != "bigint") throw new Error("invalid field element: expected bigint, got " + typeof f);
+    return M <= f && f < t2;
+  }, is0: (f) => f === M, isValidNot0: (f) => !h.is0(f) && h.isValid(f), isOdd: (f) => (f & C) === C, neg: (f) => U(-f, t2), eql: (f, g) => f === g, sqr: (f) => U(f * f, t2), add: (f, g) => U(f + g, t2), sub: (f, g) => U(f - g, t2), mul: (f, g) => U(f * g, t2), pow: (f, g) => sn(h, f, g), div: (f, g) => U(f * Se(g, t2), t2), sqrN: (f) => f * f, addN: (f, g) => f + g, subN: (f, g) => f - g, mulN: (f, g) => f * g, inv: (f) => Se(f, t2), sqrt: s || ((f) => (p || (p = rn(t2)), p(h, f))), toBytes: (f) => n ? Be(f, u) : Xt(f, u), fromBytes: (f, g = true) => {
+    if (a) {
+      if (!a.includes(f.length) || f.length > u) throw new Error("Field.fromBytes: expected " + a + " bytes, got " + f.length);
+      let m = new Uint8Array(u);
+      m.set(f, n ? 0 : m.length - f.length), f = m;
+    }
+    if (f.length !== u) throw new Error("Field.fromBytes: expected " + u + " bytes, got " + f.length);
+    let d = n ? Q(f) : we(f);
+    if (c && (d = U(d, t2)), !g && !h.isValid(d)) throw new Error("invalid field element: outside of range 0..ORDER");
+    return d;
+  }, invertBatch: (f) => vt(h, f), cmov: (f, g, d) => d ? g : f });
+  return Object.freeze(h);
+}
+function Ce(t2, e) {
+  let n = e.negate();
+  return t2 ? n : e;
+}
+function gt(t2, e) {
+  let n = vt(t2.Fp, e.map((r) => r.Z));
+  return e.map((r, o) => t2.fromAffine(r.toAffine(n[o])));
+}
+function Ze(t2, e) {
+  if (!Number.isSafeInteger(t2) || t2 <= 0 || t2 > e) throw new Error("invalid window size, expected [1.." + e + "], got W=" + t2);
+}
+function Wt(t2, e) {
+  Ze(t2, e);
+  let n = Math.ceil(e / t2) + 1, r = 2 ** (t2 - 1), o = 2 ** t2, s = pt(t2), c = BigInt(t2);
+  return { windows: n, windowSize: r, mask: s, maxNumber: o, shiftBy: c };
+}
+function Me(t2, e, n) {
+  let { windowSize: r, mask: o, maxNumber: s, shiftBy: c } = n, a = Number(t2 & o), i = t2 >> c;
+  a > r && (a -= s, i += Qt);
+  let u = e * r, p = u + Math.abs(a) - 1, h = a === 0, f = a < 0, g = e % 2 !== 0;
+  return { nextN: i, offset: p, isZero: h, isNeg: f, isNegF: g, offsetF: u };
+}
+function cn(t2, e) {
+  if (!Array.isArray(t2)) throw new Error("array expected");
+  t2.forEach((n, r) => {
+    if (!(n instanceof e)) throw new Error("invalid point at index " + r);
+  });
+}
+function fn(t2, e) {
+  if (!Array.isArray(t2)) throw new Error("array of scalars expected");
+  t2.forEach((n, r) => {
+    if (!e.isValid(n)) throw new Error("invalid scalar at index " + r);
+  });
+}
+function Pt(t2) {
+  return Ve.get(t2) || 1;
+}
+function Re(t2) {
+  if (t2 !== It) throw new Error("invalid wNAF");
+}
+function Lt(t2, e, n, r) {
+  cn(n, t2), fn(r, e);
+  let o = n.length, s = r.length;
+  if (o !== s) throw new Error("arrays of points and scalars must have equal length");
+  let c = t2.ZERO, a = _e(BigInt(o)), i = 1;
+  a > 12 ? i = a - 3 : a > 4 ? i = a - 2 : a > 0 && (i = 2);
+  let u = pt(i), p = new Array(Number(u) + 1).fill(c), h = Math.floor((e.BITS - 1) / i) * i, f = c;
+  for (let g = h; g >= 0; g -= i) {
+    p.fill(c);
+    for (let m = 0; m < s; m++) {
+      let B = r[m], l = Number(B >> BigInt(g) & u);
+      p[l] = p[l].add(n[m]);
+    }
+    let d = c;
+    for (let m = p.length - 1, B = c; m > 0; m--) B = B.add(p[m]), d = d.add(B);
+    if (f = f.add(d), g !== 0) for (let m = 0; m < i; m++) f = f.double();
+  }
+  return f;
+}
+function De(t2, e, n) {
+  if (e) {
+    if (e.ORDER !== t2) throw new Error("Field.ORDER must match order: Fp == p, Fn == n");
+    return qe(e), e;
+  } else return k(t2, { isLE: n });
+}
+function Ge(t2, e, n = {}, r) {
+  if (r === void 0 && (r = t2 === "edwards"), !e || typeof e != "object") throw new Error(`expected valid ${t2} CURVE object`);
+  for (let i of ["p", "n", "h"]) {
+    let u = e[i];
+    if (!(typeof u == "bigint" && u > It)) throw new Error(`CURVE.${i} must be positive bigint`);
+  }
+  let o = De(e.p, n.Fp, r), s = De(e.n, n.Fn, r), a = ["Gx", "Gy", "a", t2 === "weierstrass" ? "b" : "d"];
+  for (let i of a) if (!o.isValid(e[i])) throw new Error(`CURVE.${i} must be valid field element of CURVE.Fp`);
+  return e = Object.freeze(Object.assign({}, e)), { CURVE: e, Fp: o, Fn: s };
+}
+function un(t2, e, n, r) {
+  let o = t2.sqr(n), s = t2.sqr(r), c = t2.add(t2.mul(e.a, o), s), a = t2.add(t2.ONE, t2.mul(e.d, t2.mul(o, s)));
+  return t2.eql(c, a);
+}
+function ln(t2, e = {}) {
+  let n = Ge("edwards", t2, e, e.FpFnLE), { Fp: r, Fn: o } = n, s = n.CURVE, { h: c } = s;
+  bt(e, {}, { uvRatio: "function" });
+  let a = Jt << BigInt(o.BYTES * 8) - q, i = (B) => r.create(B), u = e.uvRatio || ((B, l) => {
+    try {
+      return { isValid: true, value: r.sqrt(r.div(B, l)) };
+    } catch {
+      return { isValid: false, value: J };
+    }
+  });
+  if (!un(r, s, s.Gx, s.Gy)) throw new Error("bad curve params: generator point");
+  function p(B, l, w = false) {
+    let x = w ? q : J;
+    return kt("coordinate " + B, l, x, a), l;
+  }
+  function h(B) {
+    if (!(B instanceof d)) throw new Error("ExtendedPoint expected");
+  }
+  let f = zt((B, l) => {
+    let { X: w, Y: x, Z: _ } = B, A = B.is0();
+    l == null && (l = A ? an : r.inv(_));
+    let L = i(w * l), H = i(x * l), S = r.mul(_, l);
+    if (A) return { x: J, y: q };
+    if (S !== q) throw new Error("invZ was invalid");
+    return { x: L, y: H };
+  }), g = zt((B) => {
+    let { a: l, d: w } = s;
+    if (B.is0()) throw new Error("bad point: ZERO");
+    let { X: x, Y: _, Z: A, T: L } = B, H = i(x * x), S = i(_ * _), b = i(A * A), y = i(b * b), E = i(H * l), v = i(b * i(E + S)), T = i(y + i(w * i(H * S)));
+    if (v !== T) throw new Error("bad point: equation left != right (1)");
+    let I = i(x * _), O = i(A * L);
+    if (I !== O) throw new Error("bad point: equation left != right (2)");
+    return true;
+  });
+  class d {
+    constructor(l, w, x, _) {
+      this.X = p("x", l), this.Y = p("y", w), this.Z = p("z", x, true), this.T = p("t", _), Object.freeze(this);
+    }
+    static CURVE() {
+      return s;
+    }
+    static fromAffine(l) {
+      if (l instanceof d) throw new Error("extended point not allowed");
+      let { x: w, y: x } = l || {};
+      return p("x", w), p("y", x), new d(w, x, q, i(w * x));
+    }
+    static fromBytes(l, w = false) {
+      let x = r.BYTES, { a: _, d: A } = s;
+      l = Yt(xt(l, x, "point")), At(w, "zip215");
+      let L = Yt(l), H = l[x - 1];
+      L[x - 1] = H & -129;
+      let S = Q(L), b = w ? a : r.ORDER;
+      kt("point.y", S, J, b);
+      let y = i(S * S), E = i(y - q), v = i(A * y - _), { isValid: T, value: I } = u(E, v);
+      if (!T) throw new Error("bad point: invalid y coordinate");
+      let O = (I & q) === q, R = (H & 128) !== 0;
+      if (!w && I === J && R) throw new Error("bad point: x=0 and x_0=1");
+      return R !== O && (I = i(-I)), d.fromAffine({ x: I, y: S });
+    }
+    static fromHex(l, w = false) {
+      return d.fromBytes(D("point", l), w);
+    }
+    get x() {
+      return this.toAffine().x;
+    }
+    get y() {
+      return this.toAffine().y;
+    }
+    precompute(l = 8, w = true) {
+      return m.createCache(this, l), w || this.multiply(Jt), this;
+    }
+    assertValidity() {
+      g(this);
+    }
+    equals(l) {
+      h(l);
+      let { X: w, Y: x, Z: _ } = this, { X: A, Y: L, Z: H } = l, S = i(w * H), b = i(A * _), y = i(x * H), E = i(L * _);
+      return S === b && y === E;
+    }
+    is0() {
+      return this.equals(d.ZERO);
+    }
+    negate() {
+      return new d(i(-this.X), this.Y, this.Z, i(-this.T));
+    }
+    double() {
+      let { a: l } = s, { X: w, Y: x, Z: _ } = this, A = i(w * w), L = i(x * x), H = i(Jt * i(_ * _)), S = i(l * A), b = w + x, y = i(i(b * b) - A - L), E = S + L, v = E - H, T = S - L, I = i(y * v), O = i(E * T), R = i(y * T), W = i(v * E);
+      return new d(I, O, W, R);
+    }
+    add(l) {
+      h(l);
+      let { a: w, d: x } = s, { X: _, Y: A, Z: L, T: H } = this, { X: S, Y: b, Z: y, T: E } = l, v = i(_ * S), T = i(A * b), I = i(H * x * E), O = i(L * y), R = i((_ + A) * (S + b) - v - T), W = O - I, et = O + I, j = i(T - w * v), ut = i(R * W), yt = i(et * j), Ut = i(R * j), oe = i(W * et);
+      return new d(ut, yt, oe, Ut);
+    }
+    subtract(l) {
+      return this.add(l.negate());
+    }
+    multiply(l) {
+      if (!o.isValidNot0(l)) throw new Error("invalid scalar: expected 1 <= sc < curve.n");
+      let { p: w, f: x } = m.cached(this, l, (_) => gt(d, _));
+      return gt(d, [w, x])[0];
+    }
+    multiplyUnsafe(l, w = d.ZERO) {
+      if (!o.isValid(l)) throw new Error("invalid scalar: expected 0 <= sc < curve.n");
+      return l === J ? d.ZERO : this.is0() || l === q ? this : m.unsafe(this, l, (x) => gt(d, x), w);
+    }
+    isSmallOrder() {
+      return this.multiplyUnsafe(c).is0();
+    }
+    isTorsionFree() {
+      return m.unsafe(this, s.n).is0();
+    }
+    toAffine(l) {
+      return f(this, l);
+    }
+    clearCofactor() {
+      return c === q ? this : this.multiplyUnsafe(c);
+    }
+    toBytes() {
+      let { x: l, y: w } = this.toAffine(), x = r.toBytes(w);
+      return x[x.length - 1] |= l & q ? 128 : 0, x;
+    }
+    toHex() {
+      return ot(this.toBytes());
+    }
+    toString() {
+      return `<Point ${this.is0() ? "ZERO" : this.toHex()}>`;
+    }
+    get ex() {
+      return this.X;
+    }
+    get ey() {
+      return this.Y;
+    }
+    get ez() {
+      return this.Z;
+    }
+    get et() {
+      return this.T;
+    }
+    static normalizeZ(l) {
+      return gt(d, l);
+    }
+    static msm(l, w) {
+      return Lt(d, o, l, w);
+    }
+    _setWindowSize(l) {
+      this.precompute(l);
+    }
+    toRawBytes() {
+      return this.toBytes();
+    }
+  }
+  d.BASE = new d(s.Gx, s.Gy, q, i(s.Gx * s.Gy)), d.ZERO = new d(J, q, q, J), d.Fp = r, d.Fn = o;
+  let m = new Tt(d, o.BITS);
+  return d.BASE.precompute(8), d;
+}
+function dn(t2, e, n = {}) {
+  if (typeof e != "function") throw new Error('"hash" function param is required');
+  bt(n, {}, { adjustScalarBytes: "function", randomBytes: "function", domain: "function", prehash: "function", mapToCurve: "function" });
+  let { prehash: r } = n, { BASE: o, Fp: s, Fn: c } = t2, a = n.randomBytes || Mt, i = n.adjustScalarBytes || ((b) => b), u = n.domain || ((b, y, E) => {
+    if (At(E, "phflag"), y.length || E) throw new Error("Contexts/pre-hash are not supported");
+    return b;
+  });
+  function p(b) {
+    return c.create(Q(b));
+  }
+  function h(b) {
+    let y = x.secretKey;
+    b = D("private key", b, y);
+    let E = D("hashed private key", e(b), 2 * y), v = i(E.slice(0, y)), T = E.slice(y, 2 * y), I = p(v);
+    return { head: v, prefix: T, scalar: I };
+  }
+  function f(b) {
+    let { head: y, prefix: E, scalar: v } = h(b), T = o.multiply(v), I = T.toBytes();
+    return { head: y, prefix: E, scalar: v, point: T, pointBytes: I };
+  }
+  function g(b) {
+    return f(b).pointBytes;
+  }
+  function d(b = Uint8Array.of(), ...y) {
+    let E = ft(...y);
+    return p(e(u(E, D("context", b), !!r)));
+  }
+  function m(b, y, E = {}) {
+    b = D("message", b), r && (b = r(b));
+    let { prefix: v, scalar: T, pointBytes: I } = f(y), O = d(E.context, v, b), R = o.multiply(O).toBytes(), W = d(E.context, R, I, b), et = c.create(O + W * T);
+    if (!c.isValid(et)) throw new Error("sign failed: invalid s");
+    let j = ft(R, c.toBytes(et));
+    return xt(j, x.signature, "result");
+  }
+  let B = { zip215: true };
+  function l(b, y, E, v = B) {
+    let { context: T, zip215: I } = v, O = x.signature;
+    b = D("signature", b, O), y = D("message", y), E = D("publicKey", E, x.publicKey), I !== void 0 && At(I, "zip215"), r && (y = r(y));
+    let R = O / 2, W = b.subarray(0, R), et = Q(b.subarray(R, O)), j, ut, yt;
+    try {
+      j = t2.fromBytes(E, I), ut = t2.fromBytes(W, I), yt = o.multiplyUnsafe(et);
+    } catch {
+      return false;
+    }
+    if (!I && j.isSmallOrder()) return false;
+    let Ut = d(T, ut.toBytes(), j.toBytes(), y);
+    return ut.add(j.multiplyUnsafe(Ut)).subtract(yt).clearCofactor().is0();
+  }
+  let w = s.BYTES, x = { secretKey: w, publicKey: w, signature: 2 * w, seed: w };
+  function _(b = a(x.seed)) {
+    return xt(b, x.seed, "seed");
+  }
+  function A(b) {
+    let y = S.randomSecretKey(b);
+    return { secretKey: y, publicKey: g(y) };
+  }
+  function L(b) {
+    return rt(b) && b.length === c.BYTES;
+  }
+  function H(b, y) {
+    try {
+      return !!t2.fromBytes(b, y);
+    } catch {
+      return false;
+    }
+  }
+  let S = { getExtendedPublicKey: f, randomSecretKey: _, isValidSecretKey: L, isValidPublicKey: H, toMontgomery(b) {
+    let { y } = t2.fromBytes(b), E = x.publicKey, v = E === 32;
+    if (!v && E !== 57) throw new Error("only defined for 25519 and 448");
+    let T = v ? s.div(q + y, q - y) : s.div(y - q, y + q);
+    return s.toBytes(T);
+  }, toMontgomerySecret(b) {
+    let y = x.secretKey;
+    xt(b, y);
+    let E = e(b.subarray(0, y));
+    return i(E).subarray(0, y);
+  }, randomPrivateKey: _, precompute(b = 8, y = t2.BASE) {
+    return y.precompute(b, false);
+  } };
+  return Object.freeze({ keygen: A, getPublicKey: g, sign: m, verify: l, utils: S, Point: t2, lengths: x });
+}
+function hn(t2) {
+  let e = { a: t2.a, d: t2.d, p: t2.Fp.ORDER, n: t2.n, h: t2.h, Gx: t2.Gx, Gy: t2.Gy }, n = t2.Fp, r = k(e.n, t2.nBitLength, true), o = { Fp: n, Fn: r, uvRatio: t2.uvRatio }, s = { randomBytes: t2.randomBytes, adjustScalarBytes: t2.adjustScalarBytes, domain: t2.domain, prehash: t2.prehash, mapToCurve: t2.mapToCurve };
+  return { CURVE: e, curveOpts: o, hash: t2.hash, eddsaOpts: s };
+}
+function xn(t2, e) {
+  let n = e.Point;
+  return Object.assign({}, e, { ExtendedPoint: n, CURVE: t2, nBitLength: n.Fn.BITS, nByteLength: n.Fn.BYTES });
+}
+function je(t2) {
+  let { CURVE: e, curveOpts: n, hash: r, eddsaOpts: o } = hn(t2), s = ln(e, n), c = dn(s, r, o);
+  return xn(t2, c);
+}
+function mn(t2) {
+  let e = BigInt(10), n = BigInt(20), r = BigInt(40), o = BigInt(80), s = at, a = t2 * t2 % s * t2 % s, i = V(a, Xe, s) * a % s, u = V(i, F, s) * t2 % s, p = V(u, bn, s) * u % s, h = V(p, e, s) * p % s, f = V(h, n, s) * h % s, g = V(f, r, s) * f % s, d = V(g, o, s) * g % s, m = V(d, o, s) * g % s, B = V(m, e, s) * p % s;
+  return { pow_p_5_8: V(B, Xe, s) * t2 % s, b2: a };
+}
+function yn(t2) {
+  return t2[0] &= 248, t2[31] &= 127, t2[31] |= 64, t2;
+}
+function re(t2, e) {
+  let n = at, r = U(e * e * e, n), o = U(r * r * e, n), s = mn(t2 * o).pow_p_5_8, c = U(t2 * r * s, n), a = U(e * c * c, n), i = c, u = U(c * te, n), p = a === t2, h = a === U(-t2, n), f = a === U(-t2 * te, n);
+  return p && (c = i), (h || f) && (c = u), Y(c, n) && (c = U(-c, n)), { isValid: p || h, value: c };
+}
+function ke(t2) {
+  let { d: e } = mt, n = at, r = (l) => tt.create(l), o = r(ee * t2 * t2), s = r((o + F) * Sn), c = BigInt(-1), a = r((c - e * o) * r(o + e)), { isValid: i, value: u } = re(s, a), p = r(u * t2);
+  Y(p, n) || (p = r(-p)), i || (u = p), i || (c = o);
+  let h = r(c * (o - F) * An - a), f = u * u, g = r((u + u) * a), d = r(h * En), m = r(F - f), B = r(F + f);
+  return new z.Point(r(g * B), r(m * d), r(d * B), r(g * m));
+}
+function In(t2) {
+  Z(t2, 64);
+  let e = ne(t2.subarray(0, 32)), n = ke(e), r = ne(t2.subarray(32, 64)), o = ke(r);
+  return new K(n.add(o));
+}
+var nt, ce, Fe, X, wt, _t, N, St, ae, Rt, Dt, st, it, dt, ht, le, de, he, xe, pe, be, ge, $e, Pe, $, P, Zt, me, jt, Gt, Vt, pt, Ft, M, C, ct, ve, Ie, Te, Je, Le, tn, He, Y, on, It, Qt, $t, Ve, Tt, J, q, Jt, an, Ht, pn, F, Xe, ur, bn, gn, at, mt, te, tt, wn, Bn, z, ee, En, _n, Sn, An, Ye, vn, ne, K, hr;
+var init_ed25519 = __esm({
+  "shared/vendor/reploid/artifacts/vendor/ed25519.js"() {
+    nt = typeof globalThis == "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
+    ce = typeof Uint8Array.from([]).toHex == "function" && typeof Uint8Array.fromHex == "function";
+    Fe = Array.from({ length: 256 }, (t2, e) => e.toString(16).padStart(2, "0"));
+    X = { _0: 48, _9: 57, A: 65, F: 70, a: 97, f: 102 };
+    wt = class {
+    };
+    _t = class extends wt {
+      constructor(e, n, r, o) {
+        super(), this.finished = false, this.length = 0, this.pos = 0, this.destroyed = false, this.blockLen = e, this.outputLen = n, this.padOffset = r, this.isLE = o, this.buffer = new Uint8Array(e), this.view = Bt(this.buffer);
+      }
+      update(e) {
+        qt(this), e = Ct(e), Z(e);
+        let { view: n, buffer: r, blockLen: o } = this, s = e.length;
+        for (let c = 0; c < s; ) {
+          let a = Math.min(o - this.pos, s - c);
+          if (a === o) {
+            let i = Bt(e);
+            for (; o <= s - c; c += o) this.process(i, c);
+            continue;
+          }
+          r.set(e.subarray(c, c + a), this.pos), this.pos += a, c += a, this.pos === o && (this.process(n, 0), this.pos = 0);
+        }
+        return this.length += e.length, this.roundClean(), this;
+      }
+      digestInto(e) {
+        qt(this), ie(e, this), this.finished = true;
+        let { buffer: n, view: r, blockLen: o, isLE: s } = this, { pos: c } = this;
+        n[c++] = 128, lt(this.buffer.subarray(c)), this.padOffset > o - c && (this.process(r, 0), c = 0);
+        for (let h = c; h < o; h++) n[h] = 0;
+        ze(r, o - 8, BigInt(this.length * 8), s), this.process(r, 0);
+        let a = Bt(e), i = this.outputLen;
+        if (i % 4) throw new Error("_sha2: outputLen should be aligned to 32bit");
+        let u = i / 4, p = this.get();
+        if (u > p.length) throw new Error("_sha2: outputLen bigger than state");
+        for (let h = 0; h < u; h++) a.setUint32(4 * h, p[h], s);
+      }
+      digest() {
+        let { buffer: e, outputLen: n } = this;
+        this.digestInto(e);
+        let r = e.slice(0, n);
+        return this.destroy(), r;
+      }
+      _cloneInto(e) {
+        e || (e = new this.constructor()), e.set(...this.get());
+        let { blockLen: n, buffer: r, length: o, finished: s, destroyed: c, pos: a } = this;
+        return e.destroyed = c, e.finished = s, e.length = o, e.pos = a, o % n && e.buffer.set(r), e;
+      }
+      clone() {
+        return this._cloneInto();
+      }
+    };
+    N = Uint32Array.from([1779033703, 4089235720, 3144134277, 2227873595, 1013904242, 4271175723, 2773480762, 1595750129, 1359893119, 2917565137, 2600822924, 725511199, 528734635, 4215389547, 1541459225, 327033209]);
+    St = BigInt(4294967295);
+    ae = BigInt(32);
+    Rt = (t2, e, n) => t2 >>> n;
+    Dt = (t2, e, n) => t2 << 32 - n | e >>> n;
+    st = (t2, e, n) => t2 >>> n | e << 32 - n;
+    it = (t2, e, n) => t2 << 32 - n | e >>> n;
+    dt = (t2, e, n) => t2 << 64 - n | e >>> n - 32;
+    ht = (t2, e, n) => t2 >>> n - 32 | e << 64 - n;
+    le = (t2, e, n) => (t2 >>> 0) + (e >>> 0) + (n >>> 0);
+    de = (t2, e, n, r) => e + n + r + (t2 / 2 ** 32 | 0) | 0;
+    he = (t2, e, n, r) => (t2 >>> 0) + (e >>> 0) + (n >>> 0) + (r >>> 0);
+    xe = (t2, e, n, r, o) => e + n + r + o + (t2 / 2 ** 32 | 0) | 0;
+    pe = (t2, e, n, r, o) => (t2 >>> 0) + (e >>> 0) + (n >>> 0) + (r >>> 0) + (o >>> 0);
+    be = (t2, e, n, r, o, s) => e + n + r + o + s + (t2 / 2 ** 32 | 0) | 0;
+    ge = ue(["0x428a2f98d728ae22", "0x7137449123ef65cd", "0xb5c0fbcfec4d3b2f", "0xe9b5dba58189dbbc", "0x3956c25bf348b538", "0x59f111f1b605d019", "0x923f82a4af194f9b", "0xab1c5ed5da6d8118", "0xd807aa98a3030242", "0x12835b0145706fbe", "0x243185be4ee4b28c", "0x550c7dc3d5ffb4e2", "0x72be5d74f27b896f", "0x80deb1fe3b1696b1", "0x9bdc06a725c71235", "0xc19bf174cf692694", "0xe49b69c19ef14ad2", "0xefbe4786384f25e3", "0x0fc19dc68b8cd5b5", "0x240ca1cc77ac9c65", "0x2de92c6f592b0275", "0x4a7484aa6ea6e483", "0x5cb0a9dcbd41fbd4", "0x76f988da831153b5", "0x983e5152ee66dfab", "0xa831c66d2db43210", "0xb00327c898fb213f", "0xbf597fc7beef0ee4", "0xc6e00bf33da88fc2", "0xd5a79147930aa725", "0x06ca6351e003826f", "0x142929670a0e6e70", "0x27b70a8546d22ffc", "0x2e1b21385c26c926", "0x4d2c6dfc5ac42aed", "0x53380d139d95b3df", "0x650a73548baf63de", "0x766a0abb3c77b2a8", "0x81c2c92e47edaee6", "0x92722c851482353b", "0xa2bfe8a14cf10364", "0xa81a664bbc423001", "0xc24b8b70d0f89791", "0xc76c51a30654be30", "0xd192e819d6ef5218", "0xd69906245565a910", "0xf40e35855771202a", "0x106aa07032bbd1b8", "0x19a4c116b8d2d0c8", "0x1e376c085141ab53", "0x2748774cdf8eeb99", "0x34b0bcb5e19b48a8", "0x391c0cb3c5c95a63", "0x4ed8aa4ae3418acb", "0x5b9cca4f7763e373", "0x682e6ff3d6b2b8a3", "0x748f82ee5defb2fc", "0x78a5636f43172f60", "0x84c87814a1f0ab72", "0x8cc702081a6439ec", "0x90befffa23631e28", "0xa4506cebde82bde9", "0xbef9a3f7b2c67915", "0xc67178f2e372532b", "0xca273eceea26619c", "0xd186b8c721c0c207", "0xeada7dd6cde0eb1e", "0xf57d4f7fee6ed178", "0x06f067aa72176fba", "0x0a637dc5a2c898a6", "0x113f9804bef90dae", "0x1b710b35131c471b", "0x28db77f523047d84", "0x32caab7b40c72493", "0x3c9ebe0a15c9bebc", "0x431d67c49c100d4c", "0x4cc5d4becb3e42b6", "0x597f299cfc657e2a", "0x5fcb6fab3ad6faec", "0x6c44198c4a475817"].map((t2) => BigInt(t2)));
+    $e = ge[0];
+    Pe = ge[1];
+    $ = new Uint32Array(80);
+    P = new Uint32Array(80);
+    Zt = class extends _t {
+      constructor(e = 64) {
+        super(128, e, 16, false), this.Ah = N[0] | 0, this.Al = N[1] | 0, this.Bh = N[2] | 0, this.Bl = N[3] | 0, this.Ch = N[4] | 0, this.Cl = N[5] | 0, this.Dh = N[6] | 0, this.Dl = N[7] | 0, this.Eh = N[8] | 0, this.El = N[9] | 0, this.Fh = N[10] | 0, this.Fl = N[11] | 0, this.Gh = N[12] | 0, this.Gl = N[13] | 0, this.Hh = N[14] | 0, this.Hl = N[15] | 0;
+      }
+      get() {
+        let { Ah: e, Al: n, Bh: r, Bl: o, Ch: s, Cl: c, Dh: a, Dl: i, Eh: u, El: p, Fh: h, Fl: f, Gh: g, Gl: d, Hh: m, Hl: B } = this;
+        return [e, n, r, o, s, c, a, i, u, p, h, f, g, d, m, B];
+      }
+      set(e, n, r, o, s, c, a, i, u, p, h, f, g, d, m, B) {
+        this.Ah = e | 0, this.Al = n | 0, this.Bh = r | 0, this.Bl = o | 0, this.Ch = s | 0, this.Cl = c | 0, this.Dh = a | 0, this.Dl = i | 0, this.Eh = u | 0, this.El = p | 0, this.Fh = h | 0, this.Fl = f | 0, this.Gh = g | 0, this.Gl = d | 0, this.Hh = m | 0, this.Hl = B | 0;
+      }
+      process(e, n) {
+        for (let x = 0; x < 16; x++, n += 4) $[x] = e.getUint32(n), P[x] = e.getUint32(n += 4);
+        for (let x = 16; x < 80; x++) {
+          let _ = $[x - 15] | 0, A = P[x - 15] | 0, L = st(_, A, 1) ^ st(_, A, 8) ^ Rt(_, A, 7), H = it(_, A, 1) ^ it(_, A, 8) ^ Dt(_, A, 7), S = $[x - 2] | 0, b = P[x - 2] | 0, y = st(S, b, 19) ^ dt(S, b, 61) ^ Rt(S, b, 6), E = it(S, b, 19) ^ ht(S, b, 61) ^ Dt(S, b, 6), v = he(H, E, P[x - 7], P[x - 16]), T = xe(v, L, y, $[x - 7], $[x - 16]);
+          $[x] = T | 0, P[x] = v | 0;
+        }
+        let { Ah: r, Al: o, Bh: s, Bl: c, Ch: a, Cl: i, Dh: u, Dl: p, Eh: h, El: f, Fh: g, Fl: d, Gh: m, Gl: B, Hh: l, Hl: w } = this;
+        for (let x = 0; x < 80; x++) {
+          let _ = st(h, f, 14) ^ st(h, f, 18) ^ dt(h, f, 41), A = it(h, f, 14) ^ it(h, f, 18) ^ ht(h, f, 41), L = h & g ^ ~h & m, H = f & d ^ ~f & B, S = pe(w, A, H, Pe[x], P[x]), b = be(S, l, _, L, $e[x], $[x]), y = S | 0, E = st(r, o, 28) ^ dt(r, o, 34) ^ dt(r, o, 39), v = it(r, o, 28) ^ ht(r, o, 34) ^ ht(r, o, 39), T = r & s ^ r & a ^ s & a, I = o & c ^ o & i ^ c & i;
+          l = m | 0, w = B | 0, m = g | 0, B = d | 0, g = h | 0, d = f | 0, { h, l: f } = G(u | 0, p | 0, b | 0, y | 0), u = a | 0, p = i | 0, a = s | 0, i = c | 0, s = r | 0, c = o | 0;
+          let O = le(y, v, I);
+          r = de(O, b, E, T), o = O | 0;
+        }
+        ({ h: r, l: o } = G(this.Ah | 0, this.Al | 0, r | 0, o | 0)), { h: s, l: c } = G(this.Bh | 0, this.Bl | 0, s | 0, c | 0), { h: a, l: i } = G(this.Ch | 0, this.Cl | 0, a | 0, i | 0), { h: u, l: p } = G(this.Dh | 0, this.Dl | 0, u | 0, p | 0), { h, l: f } = G(this.Eh | 0, this.El | 0, h | 0, f | 0), { h: g, l: d } = G(this.Fh | 0, this.Fl | 0, g | 0, d | 0), { h: m, l: B } = G(this.Gh | 0, this.Gl | 0, m | 0, B | 0), { h: l, l: w } = G(this.Hh | 0, this.Hl | 0, l | 0, w | 0), this.set(r, o, s, c, a, i, u, p, h, f, g, d, m, B, l, w);
+      }
+      roundClean() {
+        lt($, P);
+      }
+      destroy() {
+        lt(this.buffer), this.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      }
+    };
+    me = fe(() => new Zt());
+    jt = BigInt(0);
+    Gt = BigInt(1);
+    Vt = (t2) => typeof t2 == "bigint" && jt <= t2;
+    pt = (t2) => (Gt << BigInt(t2)) - Gt;
+    Ft = () => {
+      throw new Error("not implemented");
+    };
+    M = BigInt(0);
+    C = BigInt(1);
+    ct = BigInt(2);
+    ve = BigInt(3);
+    Ie = BigInt(4);
+    Te = BigInt(5);
+    Je = BigInt(7);
+    Le = BigInt(8);
+    tn = BigInt(9);
+    He = BigInt(16);
+    Y = (t2, e) => (U(t2, e) & C) === C;
+    on = ["create", "isValid", "is0", "neg", "inv", "sqrt", "sqr", "eql", "add", "sub", "mul", "pow", "div", "addN", "subN", "mulN", "sqrN"];
+    It = BigInt(0);
+    Qt = BigInt(1);
+    $t = /* @__PURE__ */ new WeakMap();
+    Ve = /* @__PURE__ */ new WeakMap();
+    Tt = class {
+      constructor(e, n) {
+        this.BASE = e.BASE, this.ZERO = e.ZERO, this.Fn = e.Fn, this.bits = n;
+      }
+      _unsafeLadder(e, n, r = this.ZERO) {
+        let o = e;
+        for (; n > It; ) n & Qt && (r = r.add(o)), o = o.double(), n >>= Qt;
+        return r;
+      }
+      precomputeWindow(e, n) {
+        let { windows: r, windowSize: o } = Wt(n, this.bits), s = [], c = e, a = c;
+        for (let i = 0; i < r; i++) {
+          a = c, s.push(a);
+          for (let u = 1; u < o; u++) a = a.add(c), s.push(a);
+          c = a.double();
+        }
+        return s;
+      }
+      wNAF(e, n, r) {
+        if (!this.Fn.isValid(r)) throw new Error("invalid scalar");
+        let o = this.ZERO, s = this.BASE, c = Wt(e, this.bits);
+        for (let a = 0; a < c.windows; a++) {
+          let { nextN: i, offset: u, isZero: p, isNeg: h, isNegF: f, offsetF: g } = Me(r, a, c);
+          r = i, p ? s = s.add(Ce(f, n[g])) : o = o.add(Ce(h, n[u]));
+        }
+        return Re(r), { p: o, f: s };
+      }
+      wNAFUnsafe(e, n, r, o = this.ZERO) {
+        let s = Wt(e, this.bits);
+        for (let c = 0; c < s.windows && r !== It; c++) {
+          let { nextN: a, offset: i, isZero: u, isNeg: p } = Me(r, c, s);
+          if (r = a, !u) {
+            let h = n[i];
+            o = o.add(p ? h.negate() : h);
+          }
+        }
+        return Re(r), o;
+      }
+      getPrecomputes(e, n, r) {
+        let o = $t.get(n);
+        return o || (o = this.precomputeWindow(n, e), e !== 1 && (typeof r == "function" && (o = r(o)), $t.set(n, o))), o;
+      }
+      cached(e, n, r) {
+        let o = Pt(e);
+        return this.wNAF(o, this.getPrecomputes(o, e, r), n);
+      }
+      unsafe(e, n, r, o) {
+        let s = Pt(e);
+        return s === 1 ? this._unsafeLadder(e, n, o) : this.wNAFUnsafe(s, this.getPrecomputes(s, e, r), n, o);
+      }
+      createCache(e, n) {
+        Ze(n, this.bits), Ve.set(e, n), $t.delete(e);
+      }
+      hasCache(e) {
+        return Pt(e) !== 1;
+      }
+    };
+    J = BigInt(0);
+    q = BigInt(1);
+    Jt = BigInt(2);
+    an = BigInt(8);
+    Ht = class {
+      constructor(e) {
+        this.ep = e;
+      }
+      static fromBytes(e) {
+        Ft();
+      }
+      static fromHex(e) {
+        Ft();
+      }
+      get x() {
+        return this.toAffine().x;
+      }
+      get y() {
+        return this.toAffine().y;
+      }
+      clearCofactor() {
+        return this;
+      }
+      assertValidity() {
+        this.ep.assertValidity();
+      }
+      toAffine(e) {
+        return this.ep.toAffine(e);
+      }
+      toHex() {
+        return ot(this.toBytes());
+      }
+      toString() {
+        return this.toHex();
+      }
+      isTorsionFree() {
+        return true;
+      }
+      isSmallOrder() {
+        return false;
+      }
+      add(e) {
+        return this.assertSame(e), this.init(this.ep.add(e.ep));
+      }
+      subtract(e) {
+        return this.assertSame(e), this.init(this.ep.subtract(e.ep));
+      }
+      multiply(e) {
+        return this.init(this.ep.multiply(e));
+      }
+      multiplyUnsafe(e) {
+        return this.init(this.ep.multiplyUnsafe(e));
+      }
+      double() {
+        return this.init(this.ep.double());
+      }
+      negate() {
+        return this.init(this.ep.negate());
+      }
+      precompute(e, n) {
+        return this.init(this.ep.precompute(e, n));
+      }
+      toRawBytes() {
+        return this.toBytes();
+      }
+    };
+    pn = BigInt(0);
+    F = BigInt(1);
+    Xe = BigInt(2);
+    ur = BigInt(3);
+    bn = BigInt(5);
+    gn = BigInt(8);
+    at = BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed");
+    mt = { p: at, n: BigInt("0x1000000000000000000000000000000014def9dea2f79cd65812631a5cf5d3ed"), h: gn, a: BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffec"), d: BigInt("0x52036cee2b6ffe738cc740797779e89800700a4d4141d8ab75eb4dca135978a3"), Gx: BigInt("0x216936d3cd6e53fec0a4e231fdd6dc5c692cc7609525a7b2c9562d608f25d51a"), Gy: BigInt("0x6666666666666666666666666666666666666666666666666666666666666658") };
+    te = BigInt("19681161376707505956807079304988542015446066515923890162744021073123829784752");
+    tt = k(mt.p, { isLE: true });
+    wn = k(mt.n, { isLE: true });
+    Bn = { ...mt, Fp: tt, hash: me, adjustScalarBytes: yn, uvRatio: re };
+    z = je(Bn);
+    ee = te;
+    En = BigInt("25063068953384623474111414158702152701244531502492656460079210482610430750235");
+    _n = BigInt("54469307008909316920995813868745141605393597292927456921205312896311721017578");
+    Sn = BigInt("1159843021668779879193775521855586647937357759715417654439879720876111806838");
+    An = BigInt("40440834346308536858101042469323190826248399146238708352240133220865137265952");
+    Ye = (t2) => re(F, t2);
+    vn = BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
+    ne = (t2) => z.Point.Fp.create(Q(t2) & vn);
+    K = class t extends Ht {
+      constructor(e) {
+        super(e);
+      }
+      static fromAffine(e) {
+        return new t(z.Point.fromAffine(e));
+      }
+      assertSame(e) {
+        if (!(e instanceof t)) throw new Error("RistrettoPoint expected");
+      }
+      init(e) {
+        return new t(e);
+      }
+      static hashToCurve(e) {
+        return In(D("ristrettoHash", e, 64));
+      }
+      static fromBytes(e) {
+        Z(e, 32);
+        let { a: n, d: r } = mt, o = at, s = (_) => tt.create(_), c = ne(e);
+        if (!Ee(tt.toBytes(c), e) || Y(c, o)) throw new Error("invalid ristretto255 encoding 1");
+        let a = s(c * c), i = s(F + n * a), u = s(F - n * a), p = s(i * i), h = s(u * u), f = s(n * r * p - h), { isValid: g, value: d } = Ye(s(f * h)), m = s(d * u), B = s(d * m * f), l = s((c + c) * m);
+        Y(l, o) && (l = s(-l));
+        let w = s(i * B), x = s(l * w);
+        if (!g || Y(x, o) || w === pn) throw new Error("invalid ristretto255 encoding 2");
+        return new t(new z.Point(l, w, F, x));
+      }
+      static fromHex(e) {
+        return t.fromBytes(D("ristrettoHex", e, 32));
+      }
+      static msm(e, n) {
+        return Lt(t, z.Point.Fn, e, n);
+      }
+      toBytes() {
+        let { X: e, Y: n, Z: r, T: o } = this.ep, s = at, c = (B) => tt.create(B), a = c(c(r + n) * c(r - n)), i = c(e * n), u = c(i * i), { value: p } = Ye(c(a * u)), h = c(p * a), f = c(p * i), g = c(h * f * o), d;
+        if (Y(o * g, s)) {
+          let B = c(n * ee), l = c(e * ee);
+          e = B, n = l, d = c(h * _n);
+        } else d = f;
+        Y(e * g, s) && (n = c(-n));
+        let m = c((r - n) * d);
+        return Y(m, s) && (m = c(-m)), tt.toBytes(m);
+      }
+      equals(e) {
+        this.assertSame(e);
+        let { X: n, Y: r } = this.ep, { X: o, Y: s } = e.ep, c = (u) => tt.create(u), a = c(n * s) === c(r * o), i = c(r * s) === c(n * o);
+        return a || i;
+      }
+      is0() {
+        return this.equals(t.ZERO);
+      }
+    };
+    K.BASE = new K(z.Point.BASE);
+    K.ZERO = new K(z.Point.ZERO);
+    K.Fp = tt;
+    K.Fn = wn;
+    hr = (t2, e, n) => z.verify(t2, e, n, { zip215: false });
+  }
+});
+
 // shared/vendor/reploid/artifacts/binary.js
+function bytesToBase64(value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 32768) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
+  }
+  return btoa(binary);
+}
 function base64ToBytes(value) {
   const text = String(value || "");
   if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(text, "base64"));
   return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+}
+function toBase64Url(value) {
+  return bytesToBase64(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function fromBase64Url(value) {
   const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
@@ -127,6 +1145,22 @@ async function importVerificationKey(bundleOrJwk, cryptoApi = globalThis.crypto)
     ["verify"]
   );
 }
+async function verifyIdentitySignature(publicJwk, signature, message, cryptoApi = globalThis.crypto) {
+  const algorithm = getIdentitySignAlgorithm(publicJwk);
+  try {
+    const key2 = await importVerificationKey(publicJwk, cryptoApi);
+    return await getCryptoApi(cryptoApi).subtle.verify(algorithm, key2, signature, message);
+  } catch (error) {
+    if (algorithm.name !== "Ed25519" || error?.name !== "NotSupportedError") throw error;
+  }
+  if (publicJwk.kty !== "OKP" || publicJwk.crv !== "Ed25519" || typeof publicJwk.x !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(publicJwk.x) || publicJwk.d !== void 0 || publicJwk.alg !== void 0 && publicJwk.alg !== "EdDSA" && publicJwk.alg !== "Ed25519" || publicJwk.use !== void 0 && publicJwk.use !== "sig" || publicJwk.key_ops !== void 0 && (!Array.isArray(publicJwk.key_ops) || publicJwk.key_ops.length !== 1 || publicJwk.key_ops[0] !== "verify")) return false;
+  const key = fromBase64Url(publicJwk.x);
+  if (toBase64Url(key) !== publicJwk.x || signature.byteLength !== 64) return false;
+  const { verifyEd25519 } = await Promise.resolve().then(() => (init_ed25519(), ed25519_exports)).catch((cause) => {
+    throw new Error("This browser couldn\u2019t verify this computer\u2019s identity.", { cause });
+  });
+  return verifyEd25519(signature, message, key);
+}
 function encodeBytes(value) {
   return encoder.encode(String(value || ""));
 }
@@ -137,12 +1171,11 @@ async function verifyEventSignature(event, cryptoApi = globalThis.crypto) {
   try {
     const signerId = await createPeerIdFromPublicJwk(event.signature.publicJwk, cryptoApi);
     if (signerId !== event.signature.signerId) return false;
-    const key = await importVerificationKey(event.signature.publicJwk, cryptoApi);
-    return cryptoApi.subtle.verify(
-      getIdentitySignAlgorithm(event.signature),
-      key,
+    return await verifyIdentitySignature(
+      event.signature.publicJwk,
       fromBase64Url(event.signature.value),
-      encodeBytes(event.eventHash)
+      encodeBytes(event.eventHash),
+      cryptoApi
     );
   } catch {
     return false;

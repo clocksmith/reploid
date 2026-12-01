@@ -3189,7 +3189,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:15ba62124e5a3263a465e619ff067a623efedcdba470965b289e7ae4024d7151",
+      "sha256": "sha256:fca412ce5a1d5a976ba19f75d354c6d061299914b5b4c0710be67eb764a9b4f4",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -4179,7 +4179,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:76b834f099bdb26fb9fe6213473b0d4b55a4c264b5294a217b8d2aa92a400bb5",
+      "sha256": "sha256:a030b729e0944083d8634a222396bfa8fecd880dafbc20980a7b329099471eeb",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4988,7 +4988,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:3f241de3ed5b71f93a9a6622db64ef90d0f17daa0acfdb5188b22e73c9c95d75",
+      "sha256": "sha256:c8e1d39c53c741f935017858bd18a4c7e5e92ca01f99425df7b800f138b9ac48",
       "imports": []
     },
     {
@@ -5022,7 +5022,7 @@
     {
       "path": "ui/pool-home/network-controls.js",
       "owner": "ui",
-      "sha256": "sha256:d05658d82594b9ac146a5ae712c1cdf83537681ba05034d07cef1b3e9ebba4fd",
+      "sha256": "sha256:894749ec9511713c29ecad1e8368cb2c8aca730fe5e8c1f1f73f88604c100f90",
       "imports": [
         "../../vendor/reploid/mesh/preparation-progress.js",
         "./model-preparation.js"
@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ae82c6975e697af5984a392cfcc4b6b53a629808250bc48c31b1d40dddf84c9d",
+      "sha256": "sha256:a817bedb15a712a303d6daa4ef4cafe83f5ab111570208a5983086687842f10e",
       "imports": []
     },
     {
@@ -18903,7 +18903,7 @@
     {
       "path": "vendor/reploid/artifacts/event-signature.js",
       "owner": "vendor",
-      "sha256": "sha256:6853df90feb1118a39f493375270f580da2549e6bf9ecb304f8b068342a39c2b",
+      "sha256": "sha256:8d5d090bfbb58e05ff41a2f241f4df6335e89b69c506b3087c674ca075e4381e",
       "imports": [
         "./identity.js"
       ]
@@ -18911,7 +18911,7 @@
     {
       "path": "vendor/reploid/artifacts/generation-terminal.js",
       "owner": "vendor",
-      "sha256": "sha256:098baf53be6629d3add039a224ec5dca7ced196a25b34c88254cbce82fc288e3",
+      "sha256": "sha256:a9216fed982d35f48392878682754e5216243aa7654c374ccfda57673d77ec7f",
       "imports": [
         "./canonical-json.js",
         "./identity.js"
@@ -18920,7 +18920,7 @@
     {
       "path": "vendor/reploid/artifacts/identity.js",
       "owner": "vendor",
-      "sha256": "sha256:7bf9d7419547de00d71fa3535db5c85065d9b570dc7853f9ae479119248056ea",
+      "sha256": "sha256:d90fd189b032014d6df12047c80b131d8b06349fb99e899d16b58687a4e3bf4f",
       "imports": [
         "../contracts/identifiers.js",
         "./binary.js",
@@ -18955,7 +18955,7 @@
     {
       "path": "vendor/reploid/artifacts/participant-proofs.js",
       "owner": "vendor",
-      "sha256": "sha256:a97791dab3f90d9ccfae28dbeb8ecaae50e4cee7a881da164f4637a92d52d8c0",
+      "sha256": "sha256:eb4f057262b7245b876c72c6e51df1b0babc37757908b02c567e85033dea7547",
       "imports": [
         "./canonical-json.js",
         "./identity.js"
@@ -18964,7 +18964,7 @@
     {
       "path": "vendor/reploid/artifacts/receipt.js",
       "owner": "vendor",
-      "sha256": "sha256:5e129e3ac322fcc2e4204b5df09ccf66ec4cc005520c87ecff385b5d721ffde0",
+      "sha256": "sha256:c9ae0504199623a90b78791baa35914e34505574bcc60b118cef23b9bedb6156",
       "imports": [
         "./canonical-json.js",
         "./identity.js",
@@ -18989,6 +18989,12 @@
       "imports": [
         "../config/index.js"
       ]
+    },
+    {
+      "path": "vendor/reploid/artifacts/vendor/ed25519.js",
+      "owner": "vendor",
+      "sha256": "sha256:546580fe8b3e08439ae51457ce6ca018f117dde38ffe9d4841adf5bd6dd69588",
+      "imports": []
     },
     {
       "path": "vendor/reploid/artifacts/whole-model-receipt.js",
@@ -19695,7 +19701,7 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-grants.js",
       "owner": "vendor",
-      "sha256": "sha256:bc73a779f45908635d8a15b36babd7bc6eacd12808c8ea88d1d02b7239cf1274",
+      "sha256": "sha256:12d120d84c694656242fb88ebf73f9e75b7bd2dc0d0955d356422273b7c3474b",
       "imports": [
         "../../artifacts/identity.js",
         "../../chat/execution-policy.js",
@@ -19853,7 +19859,7 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-stage-commit.js",
       "owner": "vendor",
-      "sha256": "sha256:8c8607f4d69474f623e5648f3950c3114716c1a857d6062cf3a9990f0d1c4d29",
+      "sha256": "sha256:11bda479c47a03c26de2ce7ea838c3c5223c3754e7ba590524450fe6eca88c41",
       "imports": [
         "../../artifacts/identity.js",
         "./partition-contract.js"
@@ -19914,7 +19920,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:81a1c79b8ab5b2dbfe9df301a4a892d4d85b7b0d7ece6c4de7a08224e1d245f1",
+      "sha256": "sha256:9b4d9e46c1692d308267e7defc1a18240ca27b5c2f88b761fafc9a6255bee602",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",
@@ -19945,7 +19951,7 @@
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
       "owner": "vendor",
-      "sha256": "sha256:234bed97ce2240745638bb3808eebc5930d23edf48ddc4fc40b8d39ddaa579bb",
+      "sha256": "sha256:144bef08a3079b8c9d4ab2561f87de8c8fbd3bbbcc010d4fd353667895cc970f",
       "imports": [
         "../artifacts/identity.js",
         "../contracts/identifiers.js",
@@ -19970,7 +19976,7 @@
     {
       "path": "vendor/reploid/mesh/protected-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:6d14f8aadc9ba6d9b1348059dcd8c79ae91c0a01681e2db2e3604275422b7c81",
+      "sha256": "sha256:b812467d6e33321e90f44bdcfbd8cf31516225ec784cc5ac7b05715287726c4b",
       "imports": [
         "../artifacts/canonical-json.js",
         "../artifacts/identity.js",
@@ -20017,7 +20023,7 @@
     {
       "path": "vendor/reploid/mesh/target-scoring.js",
       "owner": "vendor",
-      "sha256": "sha256:712b1b536749b1ad04462b074cf324e35e3f865f32535cac4015e0e6fdae8f5e",
+      "sha256": "sha256:d9e181f7f2dec49d390a59b9a2495e53ac3130b358ff971ac6b89b97d03c1937",
       "imports": [
         "../artifacts/canonical-json.js",
         "../artifacts/identity.js",
@@ -20435,7 +20441,7 @@
     {
       "path": "vendor/reploid/transport/introduction-records.js",
       "owner": "vendor",
-      "sha256": "sha256:938d8497491800b47a2f15f114d53c3c0c4a5ce1e35025af0c272ef6896b97a6",
+      "sha256": "sha256:a6aa38c48f46bcae35107c9dc031c2ce67024978cb86ec2459097f2fe49792b2",
       "imports": [
         "../artifacts/canonical-json.js",
         "../artifacts/identity.js"

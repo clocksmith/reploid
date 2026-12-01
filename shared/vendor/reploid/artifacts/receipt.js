@@ -9,7 +9,7 @@ import {
   encodeBytes,
   getIdentitySignAlgorithm,
   importSigningKey,
-  importVerificationKey,
+  verifyIdentitySignature,
   toBase64Url,
   fromBase64Url,
   createPeerIdFromPublicJwk
@@ -73,14 +73,8 @@ async function signPayload(payload, bundle, cryptoApi = globalThis.crypto) {
 }
 
 async function verifyPayload(payload, signature, publicJwk, cryptoApi = globalThis.crypto) {
-  const subtle = getCryptoApi(cryptoApi).subtle;
-  const verificationKey = await importVerificationKey(publicJwk, cryptoApi);
-  return subtle.verify(
-    getIdentitySignAlgorithm(publicJwk),
-    verificationKey,
-    fromBase64Url(signature),
-    encodeBytes(canonicalizeReceiptPayload(payload))
-  );
+  return verifyIdentitySignature(publicJwk, fromBase64Url(signature),
+    encodeBytes(canonicalizeReceiptPayload(payload)), cryptoApi);
 }
 
 export async function signReceiptDraft(draft, providerBundle, cryptoApi = globalThis.crypto) {

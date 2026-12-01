@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 363,
     "self": 462,
-    "shared": 2626
+    "shared": 2627
   },
   "pendingMoves": 0,
   "violations": [],
@@ -16522,6 +16522,11 @@
     {
       "served": "vendor/reploid/artifacts/store.js",
       "source": "shared/vendor/reploid/artifacts/store.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/artifacts/vendor/ed25519.js",
+      "source": "shared/vendor/reploid/artifacts/vendor/ed25519.js",
       "owner": "shared"
     },
     {
