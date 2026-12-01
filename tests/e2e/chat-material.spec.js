@@ -1203,3 +1203,47 @@ for (const network of [true, false]) test(`phone composer keeps the same control
   await expect(send).toBeVisible();
   expect(await positions()).toEqual(before);
 });
+
+for (const width of [320, 390]) test(`Answer on keeps row columns and footer steady at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('[data-chat-workspace]')).toBeVisible();
+  await installConversation(page, 'dark', { network: false });
+  await page.evaluate(() => window.setVisualCatalog({ phase: 'ready', providers: 1 }));
+  await page.locator('[data-open-model]').click();
+  const picker = page.locator('[data-model-picker]');
+  const model = picker.locator('[data-model-choice="qwen-35b"]');
+  await expect(model).toBeVisible();
+  const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const measure = () => picker.evaluate(node => {
+    const bounds = element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const row = node.querySelector('[data-model-choice="qwen-35b"]');
+    const title = row.querySelector('.pool-row-title'), status = row.querySelector('.pool-row-status');
+    const mark = row.querySelector('.pool-option-mark'), action = row.parentElement.querySelector(':scope > .pool-option-action');
+    const centerY = element => { const { y, height } = bounds(element); return y + height / 2; };
+    return {
+      sheet: bounds(node),
+      footer: bounds(node.querySelector('.pool-dialog-footer')),
+      send: bounds(node.querySelector('[data-change-model]')),
+      row: bounds(row),
+      titleLeft: bounds(title).x,
+      markRight: bounds(mark).x + bounds(mark).width,
+      centered: [title, status, mark, action].filter(Boolean).every(element => Math.abs(centerY(element) - centerY(row)) <= 1),
+    };
+  });
+  await settle();
+  const first = await measure();
+  expect(first.centered).toBe(true);
+  await page.evaluate(() => window.setVisualCatalog({ phase: 'ready', providers: 2 }));
+  await expect(model).toContainText('2 computers');
+  await settle();
+  expect(await measure()).toEqual(first);
+  // Busy makes the footer advise the next action and changes the status text from ready to busy.
+  await page.evaluate(() => window.setVisualCatalog({ phase: 'busy', providers: 2 }));
+  await settle();
+  expect(await measure()).toEqual(first);
+});
