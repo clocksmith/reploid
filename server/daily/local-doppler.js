@@ -8,7 +8,7 @@ import { createNativeGpuHost } from '../native-gpu-host.js';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { REVERSE_PROMPT_GENERATION, hasReversePromptTemplate } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { readWorkGenerationCompletion } from '../../shared/infrastructure/generation-completion.js';
-import { verifyInstalledPackage } from '../../tests/fixtures/installed-package-identity.js';
+import { verifyInstalledPackage } from '../installed-package-identity.js';
 import { measuredOutput } from './challenges.js';
 import { PROFILE } from './rules.js';
 

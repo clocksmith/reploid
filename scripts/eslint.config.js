@@ -30,7 +30,6 @@ const browserHarnesses = ['evaluate-document-answers', 'pool-actual-browser-smok
   'verify-swarm-runtime',
   'verify-visual-change-passport-dogfood'].map(name => `scripts/${name}.js`);
 const cleanedFixtures = [
-  'tests/fixtures/installed-package-identity.js',
   'tests/fixtures/qwen-partition-control.js',
   'tests/fixtures/qwen-partition-cross-host.js',
   'tests/fixtures/qwen-partition-worker.js'

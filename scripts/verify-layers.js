@@ -66,6 +66,7 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
     const target = resolved ? toLayerPath(path.relative(repoRoot, resolved)) : specifier;
     const targetLayer = classifyLayer(target);
     let reason = null;
+    if (resolved && posix(path.relative(repoRoot, resolved)).startsWith('tests/')) reason = 'production code does not load tests, their fixtures or helpers';
     if (sourceLayer === 'server' && resolved) {
       const physical = posix(path.relative(repoRoot, resolved));
       if (!serverLibraryImportAllowed(physical)) reason = SERVER_LIBRARY_BOUNDARY;

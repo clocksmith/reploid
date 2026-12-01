@@ -45,6 +45,15 @@ describe('layer verification', () => {
     expect(violations).toHaveLength(1);
     expect(violations[0].reason).toContain('must remain independent');
   });
+  it.each([
+    ['server/daily/local-doppler.js', "import '../../tests/fixtures/installed-package-identity.js';"],
+    ['server/probe.js', "const helper = await import('../tests/helpers/memory-storage.js');"],
+    ['shared/infrastructure/probe.js', "export * from '../../tests/fixtures/chat-service.js';"],
+    ['apps/poolday/host/probe.js', "new URL('../../../tests/fixtures/wire.json', import.meta.url);"]
+  ])('refuses a test file loaded by %s', (file, source) => {
+    expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, file), source }).map(row => row.reason))
+      .toEqual(['production code does not load tests, their fixtures or helpers']);
+  });
   it('classifies architectural source roots', () => {
     expect(classifyLayer('self/pool/config.js')).toBe('self/pool');
     expect(classifyLayer('self/core/agent-loop.js')).toBe('self/core');
