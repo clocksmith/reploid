@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:023cb6cc7be883287cd6cdb6e881623a3071579e398c48038c873925e6a130bc",
+      "sha256": "sha256:0690763543d0d49f2eaac8ce57fe5da077b27006e31722e597ac6bce4266747c",
       "imports": []
     },
     {
@@ -5460,8 +5460,10 @@
     {
       "path": "ui/zero/trace-view.js",
       "owner": "ui",
-      "sha256": "sha256:fe04ea8ec9693ab7c88b2573c4499e467146a5910e152cf8d6b3285d381b426a",
-      "imports": []
+      "sha256": "sha256:728c4b08ef091c52d3ab845e1d7cf1f8a08bb150c7a48b2be3c96a178824f1d1",
+      "imports": [
+        "../components/html.js"
+      ]
     },
     {
       "path": "vendor/doppler/0.2.5/src/capsule-runtime.js",

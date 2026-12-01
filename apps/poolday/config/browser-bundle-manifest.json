@@ -1435,8 +1435,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 711241,
-      "sha256": "sha256:08999d28a207b04dbe0e0ef9f63db2df17c6625290ac69fd5ab7be4f4c2ac984"
+      "byteLength": 711280,
+      "sha256": "sha256:0b5d317d0e8206204f6e5d1ca689653a44a6b869eb657a3dad630020a54b867e"
     },
     {
       "path": "config/module-registry.json",
@@ -1495,13 +1495,13 @@
     },
     {
       "path": "config/self-source-catalog.json",
-      "byteLength": 140231,
-      "sha256": "sha256:b7da20331af0dcd2accdef1bd9a1b7054ffb06979f63a968bdd02d00f496250f"
+      "byteLength": 140561,
+      "sha256": "sha256:5bbc232f5ebf974f7ec2e9940b64dd826cece5cebe78f9a6fdc5ec95d5f67524"
     },
     {
       "path": "config/self-source-manifest.json",
-      "byteLength": 15544,
-      "sha256": "sha256:a786f72ce5ec1a852c397584c1e8e8a48e09ffca410fe7226920a45ad1e957f3"
+      "byteLength": 15602,
+      "sha256": "sha256:3c976793d0c1aaed7af441f6dec5b6f9cbf13bdf5849a07fe53ce4c87a11966d"
     },
     {
       "path": "config/service-worker.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:b9475624a4e8c221ccf491ff287ebda9b741a9e85560e3cbf26a4485d043c342"
+      "sha256": "sha256:4080f5156c92079f12648f44fb2147d301d42f87459962a33e4ece905eb5ee97"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:dc439d8ee7d0908d3e25deacfc4057d635aa06185f293a03dd9283cd5b09cf6e"
+      "sha256": "sha256:8db1017328acb73f9ada5d9640eac97a9d6c4728bc3c1a0fde7898fd648c0738"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3278079,
-      "sha256": "sha256:023cb6cc7be883287cd6cdb6e881623a3071579e398c48038c873925e6a130bc"
+      "byteLength": 3278319,
+      "sha256": "sha256:0690763543d0d49f2eaac8ce57fe5da077b27006e31722e597ac6bce4266747c"
     },
     {
       "path": "ui/react/design.js",
@@ -4310,8 +4310,8 @@
     },
     {
       "path": "ui/zero/trace-view.js",
-      "byteLength": 24041,
-      "sha256": "sha256:fe04ea8ec9693ab7c88b2573c4499e467146a5910e152cf8d6b3285d381b426a"
+      "byteLength": 24101,
+      "sha256": "sha256:728c4b08ef091c52d3ab845e1d7cf1f8a08bb150c7a48b2be3c96a178824f1d1"
     },
     {
       "path": "vendor/doppler/0.2.5/LICENSE",
@@ -13059,5 +13059,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:16c94bc937231f7e27ac1f3d1f0e90e9675863d1ecefb6fc5068ada79353132b"
+  "bundleHash": "sha256:56b1d34fa5404e848a6e94af3cb77bb787711b8c0e1af369a2a7397403e3d2a6"
 }
