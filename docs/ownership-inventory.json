@@ -23,7 +23,7 @@
     "self": 462,
     "shared": 2610
   },
-  "pendingMoves": 2,
+  "pendingMoves": 0,
   "violations": [],
   "packageMirrors": {
     "prefix": "vendor/",
@@ -5325,13 +5325,13 @@
     },
     {
       "served": "ui/poolday-control-contract.js",
-      "source": "shared/ui/poolday-control-contract.js",
+      "source": "self/ui/poolday-control-contract.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
       "served": "ui/poolday-primitives.js",
-      "source": "shared/ui/poolday-primitives.js",
+      "source": "self/ui/poolday-primitives.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },

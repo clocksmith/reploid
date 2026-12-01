@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 706422,
-      "sha256": "sha256:a653cae55bc95c365e506331289960c8c8f932a4991d56b83611df9c18161069"
+      "sha256": "sha256:e12b71fb8e750bd21dc360026af8a74744998c3bb3800fbb31e0e01bdd869c6d"
     },
     {
       "path": "config/module-registry.json",
@@ -2441,7 +2441,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:df5c90afe0ad9a3881476b8545696f6d3c8f4111fe85129902e30b5064f6f3a3"
+      "sha256": "sha256:ee3aa7cf7f0c91e7c867880f313085be5bbaa22af3ca5486f89ae0b07fa88718"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2696,7 +2696,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:dcb606386202e4fc89315e7e063fd8bf0dada0a22c8cfaf3e03510a2fa087cab"
+      "sha256": "sha256:456725cf7dbf7a37ba2b7dca0467ab78d0aea05c3ed917023ac322c8a944a0fb"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4205,8 +4205,8 @@
     },
     {
       "path": "ui/poolday-control-contract.js",
-      "byteLength": 646,
-      "sha256": "sha256:25018aaa67198259a1c2180655ad76da3bceb7df5426d2894812bee20c7e2f87"
+      "byteLength": 701,
+      "sha256": "sha256:1dbe65371ebe98ffe7b7c771e091c296c6ee7f7dba0610e5cefb58eb37fd163e"
     },
     {
       "path": "ui/poolday-primitives.js",
@@ -4255,13 +4255,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3257529,
-      "sha256": "sha256:975a1a420cad0e79908cfc33a38e7756744773c869f2b663b3d4a12269b1b734"
+      "byteLength": 3257544,
+      "sha256": "sha256:29ba729f465d6b3152715ffe40753949835a127130234ce88723505324ce0820"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 2229038,
-      "sha256": "sha256:9fe6f81af7703eb86fa7ef0cb9bf60657f86bb22afb0029b602ac3f198d087ba"
+      "byteLength": 2229053,
+      "sha256": "sha256:e5fb2e9740f72652b1c539ef18aa17a2d627c99a474243c91962d6070eb0544f"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -12971,7 +12971,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 19265,
-      "sha256": "sha256:7893bf2230161874ff53f5002802edbb9f104b8df81a68b4ee790d46749e621f"
+      "sha256": "sha256:8bd56dad448f8fa4f747d00871dd1dfffa882b5d77bdfe8e047b66299533ff2e"
     },
     {
       "path": "zero/store.js",
@@ -12999,5 +12999,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:96dc66905fd702ad4e405184f4b313b442abc3fa28c5867ddbcac59dc62031b9"
+  "bundleHash": "sha256:3b873e2c9097e6fda251d70e8f66207a6d71eb5a23954e8c0d0d7eeca72627e8"
 }

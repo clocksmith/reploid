@@ -129,8 +129,8 @@
     },
     {
       "path": "ui/poolday-control-contract.js",
-      "bytes": 646,
-      "sha256": "25018aaa67198259a1c2180655ad76da3bceb7df5426d2894812bee20c7e2f87"
+      "bytes": 701,
+      "sha256": "1dbe65371ebe98ffe7b7c771e091c296c6ee7f7dba0610e5cefb58eb37fd163e"
     },
     {
       "path": "ui/poolday-primitives.js",

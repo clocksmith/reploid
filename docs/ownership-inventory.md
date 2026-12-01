@@ -23,7 +23,7 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | shared | 2610 |
 | total | 3434 |
 
-2 files still live outside their owner's root; the Source column shows where.
+Every file lives in its owner's root.
 
 ## Package mirrors
 
@@ -920,8 +920,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/pool-home/service-credit-text.js` | `apps/poolday/ui/pool-home/service-credit-text.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/view-markup.js` | `apps/poolday/ui/pool-home/view-markup.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/web-search-settings.js` | `apps/poolday/ui/pool-home/web-search-settings.js` | apps/poolday | Reached only from product entries. |
-| `ui/poolday-control-contract.js` | `shared/ui/poolday-control-contract.js` | self | Reached only from substrate entries. |
-| `ui/poolday-primitives.js` | `shared/ui/poolday-primitives.js` | self | Reached only from substrate entries. |
+| `ui/poolday-control-contract.js` | `self/ui/poolday-control-contract.js` | self | Reached only from substrate entries. |
+| `ui/poolday-primitives.js` | `self/ui/poolday-primitives.js` | self | Reached only from substrate entries. |
 | `ui/proto/index.js` | `self/ui/proto/index.js` | self | Reached only from substrate entries. |
 | `ui/proto/optimization.js` | `self/ui/proto/optimization.js` | self | Reached only from substrate entries. |
 | `ui/proto/replay.js` | `self/ui/proto/replay.js` | self | Reached only from substrate entries. |
