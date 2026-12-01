@@ -1720,8 +1720,8 @@
     },
     {
       "path": "mesh/target-scoring.js",
-      "bytes": 7852,
-      "sha256": "d9e181f7f2dec49d390a59b9a2495e53ac3130b358ff971ac6b89b97d03c1937"
+      "bytes": 7946,
+      "sha256": "712b1b536749b1ad04462b074cf324e35e3f865f32535cac4015e0e6fdae8f5e"
     },
     {
       "path": "mesh/web-access-network.js",

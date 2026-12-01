@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711527,
-      "sha256": "sha256:98181e1fa5bbc947c28de1ed68002c8962408e2e2652ead7809dddf910ca0691"
+      "sha256": "sha256:7c5a945e8e04d4644327c25c78e60120f3493ae136745949f73bf9d6a1a51ec1"
     },
     {
       "path": "config/module-registry.json",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:f3237403eab80c41ce84989410d2ce503b75163ab6c7555fcbb08411f69b9d7a"
+      "sha256": "sha256:99e2dc0cb9721204e0f8afb092ff5097424e2d667d07762917284d8038aaef17"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:32646467708bd04bb579a4016b558dd8de4673bf995651c181cd817fc37e1495"
+      "sha256": "sha256:0c4a37db906b8b02e03ed999083a081ff4f84730f9a8d488972f24b63e0045af"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4271,7 +4271,7 @@
     {
       "path": "ui/react/app.js",
       "byteLength": 3310877,
-      "sha256": "sha256:8da0a8a5ac4570398d4421aa8e6f5fd6351c5fbef2f9b5584098e0cfe0c8a1ef"
+      "sha256": "sha256:ec8365d941848d91a6c5f06978e4e0f387a529f58b5abeb02bb0f74fb3dc0054"
     },
     {
       "path": "ui/react/design.js",
@@ -12650,8 +12650,8 @@
     },
     {
       "path": "vendor/reploid/mesh/target-scoring.js",
-      "byteLength": 7852,
-      "sha256": "sha256:d9e181f7f2dec49d390a59b9a2495e53ac3130b358ff971ac6b89b97d03c1937"
+      "byteLength": 7946,
+      "sha256": "sha256:712b1b536749b1ad04462b074cf324e35e3f865f32535cac4015e0e6fdae8f5e"
     },
     {
       "path": "vendor/reploid/mesh/web-access-network.js",
@@ -12691,7 +12691,7 @@
     {
       "path": "vendor/reploid/package-assets.json",
       "byteLength": 71003,
-      "sha256": "sha256:c588675f2d0778159e2fb81cdb1fef4873fa3c952fdc3f7b54463001fe03a9c1"
+      "sha256": "sha256:ea81d13d49ad2abb04fe78770a9665ded05c9dde40ae7319a5fbcdeb2483e70d"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -13064,5 +13064,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:8e7c1b52ca33d12953444711d7c9fe9a8a8b45d6a10fd1d4709bee418ebf640b"
+  "bundleHash": "sha256:11bcef1190fb7d57f2516900e839e0c59bec120939af8fa4497aacbd7093cbfd"
 }

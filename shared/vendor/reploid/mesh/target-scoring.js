@@ -6,7 +6,7 @@
  */
 import { canonicalize } from '../artifacts/canonical-json.js';
 import { createPeerIdFromPublicJwk, encodeBytes, fromBase64Url, getIdentitySignAlgorithm, importSigningKey,
-  verifyIdentitySignature, toBase64Url } from '../artifacts/identity.js';
+  importVerificationKey, toBase64Url } from '../artifacts/identity.js';
 import { verifyReceipt } from '../artifacts/receipt.js';
 import { hashJson, sha256Hex } from '../artifacts/signatures.js';
 
@@ -40,8 +40,9 @@ export async function verifyTargetScore(record, cryptoApi = globalThis.crypto) {
     const payload = scorePayload(record);
     if (!DIGEST.test(payload.targetDigest) || !DIGEST.test(payload.inputDigest) || !Number.isSafeInteger(payload.tokenCount)
       || payload.tokenCount < 1 || !Number.isSafeInteger(payload.totalLogProbHundredths) || payload.totalLogProbHundredths > 0) return false;
-    return await verifyIdentitySignature(record.providerKey, fromBase64Url(record.providerSignature),
-      encodeBytes(canonicalize(payload)), cryptoApi);
+    const key = await importVerificationKey(record.providerKey, cryptoApi);
+    return await cryptoApi.subtle.verify(getIdentitySignAlgorithm(record.providerKey), key, fromBase64Url(record.providerSignature),
+      encodeBytes(canonicalize(payload)));
   } catch { return false; }
 }
 

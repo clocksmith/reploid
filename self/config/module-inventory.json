@@ -5374,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8da0a8a5ac4570398d4421aa8e6f5fd6351c5fbef2f9b5584098e0cfe0c8a1ef",
+      "sha256": "sha256:ec8365d941848d91a6c5f06978e4e0f387a529f58b5abeb02bb0f74fb3dc0054",
       "imports": []
     },
     {
@@ -20023,7 +20023,7 @@
     {
       "path": "vendor/reploid/mesh/target-scoring.js",
       "owner": "vendor",
-      "sha256": "sha256:d9e181f7f2dec49d390a59b9a2495e53ac3130b358ff971ac6b89b97d03c1937",
+      "sha256": "sha256:712b1b536749b1ad04462b074cf324e35e3f865f32535cac4015e0e6fdae8f5e",
       "imports": [
         "../artifacts/canonical-json.js",
         "../artifacts/identity.js",
