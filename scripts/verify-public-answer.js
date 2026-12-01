@@ -333,9 +333,16 @@ try {
     const top = centre ? doc.elementFromPoint(centre.x + centre.width / 2, centre.y + centre.height / 2) : null;
     return {
       connection: doc.querySelector('[data-mesh-connect]')?.getAttribute('data-connection-label') ?? '', readiness: text(doc.querySelector('[data-peer-readiness]')),
-      listed: [...doc.querySelectorAll('[data-insp-device-list] [data-computer-id]')].filter(visible).map(node => ({
-        name: text(node.querySelector('[data-computer-name]')), status: text(node.querySelector('[data-computer-status]')),
-        ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Offers|Model|Reachable|Ready for |Why not used)/.test(fact))) })),
+      listed: [...doc.querySelectorAll('[data-insp-device-list] [data-computer-id]')].filter(visible).map(node => {
+        const offers = node.getAttribute('data-computer-offers');
+        const summary = node.querySelector('.pool-row-status');
+        const model = visible(summary) ? text(summary).replace(/^Sharing files · /, '') : '';
+        return {
+          name: text(node.querySelector('[data-computer-name]')), status: text(node.querySelector('[data-computer-status]')),
+          ...(offers === null ? {} : { Offers: offers, Model: model }),
+          ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Offers|Model|Reachable|Ready for |Why not used)/.test(fact)))
+        };
+      }),
       contribute: { shown: visible(doc.querySelector('[data-production-device] > summary')), heading: text(doc.querySelector('[data-production-device] > summary')),
         answering: doc.querySelector('[data-toggle-contribution]')?.getAttribute('aria-checked') ?? null,
         state: text(doc.querySelector('[data-compute-sharing-row] [id$="-status"]')), models: doc.querySelectorAll('[data-production-model]').length },
