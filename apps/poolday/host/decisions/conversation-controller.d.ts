@@ -149,6 +149,7 @@ export type PrivacyView = {
   readonly routes: ReadonlyArray<PrivacyOption<PrivacyRoute>>;
   readonly ownDevicesOption: PrivacyOption<'own-devices'>;
   readonly splitNote: string;
+  readonly splitModelChoice?: boolean;
   readonly preset: PrivacyPreset;
   readonly note: string;
   readonly notes: Readonly<Record<PrivacyPreset, string>>;

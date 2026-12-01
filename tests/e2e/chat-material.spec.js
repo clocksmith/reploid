@@ -1029,7 +1029,7 @@ test('model preview and inference privacy commit independently', async ({ page }
   // Where it runs: a local conversation runs on this device; "Only your devices" is a separate participants choice.
   await expect(privacy.locator('[data-privacy-route][value=local]')).toBeChecked();
   await expect(privacy.locator('[data-privacy-own-devices]')).toBeDisabled();
-  await expect(privacy.locator('[data-preset-note=own-devices]')).toContainText('Nothing leaves this device');
+  await expect(privacy.locator('[data-privacy-route][value=split-local-edges]')).toHaveCount(0);
   await privacy.locator('[data-privacy-route][value=auto]').check();
   await expect(privacy.locator('[data-preset-note=standard]')).toContainText('model identity, timing and message sizes');
   await privacy.screenshot({ path: info.outputPath('privacy-picker.png') });

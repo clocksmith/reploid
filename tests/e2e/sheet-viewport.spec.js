@@ -60,8 +60,10 @@ test('"Who can read it?" answers first, offers one audience control and keeps th
   const left = await dialog.evaluate(node => ['[data-privacy-answer]', '[data-participant-choices] .pool-row-title', '[data-privacy-detail] > summary .pool-row-title, [data-privacy-detail] > summary']
     .map(selector => { const target = node.querySelector(selector); const range = document.createRange(); range.selectNodeContents(target); return Math.round(range.getBoundingClientRect().left); }));
   expect(Math.max(...left) - Math.min(...left)).toBeLessThanOrEqual(1);
-  // The answer follows what is staged, before Apply.
+  // The answer follows what is staged, before Apply. Unavailable split routes are not controls.
   await dialog.locator('[data-privacy-detail] > summary').click();
+  await expect(dialog.getByRole('radio')).toHaveCount(3);
+  await expect(dialog.locator('[data-privacy-route][value=split-local-edges]')).toHaveCount(0);
   await dialog.locator('[data-privacy-route][value=local]').check();
   await expect(dialog.locator('[data-privacy-answer]')).toHaveText('Nothing leaves this device.');
   await dialog.locator('[data-privacy-route][value=auto]').check();

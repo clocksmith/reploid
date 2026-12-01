@@ -150,9 +150,10 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       // Let it choose names what the approved computers see; This device names what stays here.
       for (const [route, note] of [['auto', 'standard'], ['local', 'own-devices'], ['auto', 'standard']]) {
         await dialog.locator(`[data-privacy-route][value=${route}]`).check();
-        await expect(dialog.locator(`[data-preset-note=${note}]`)).toBeVisible();
+        if (note === 'own-devices') await expect(dialog.locator('[data-privacy-answer]')).toHaveText('Nothing leaves this device.');
+        else await expect(dialog.locator(`[data-preset-note=${note}]`)).toBeVisible();
       }
-      await expect(dialog.locator('[data-privacy-route][value=split-local-edges]')).toBeDisabled();
+      await expect(dialog.locator('[data-privacy-route][value=split-local-edges]')).toHaveCount(0);
       await page.waitForTimeout(500);
       expect(await boxChange(page)).toBe(0);
       expect(await misalignedRows(dialog)).toEqual([]);

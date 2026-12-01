@@ -11,6 +11,7 @@ import { modelFamilyGroups } from './modelFamilyGroups';
  */
 export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { readonly privacy: PrivacyView; readonly commands: ConversationCommands; readonly presentation?: 'modal' | 'inline' }) {
   const local = privacy.route === 'local';
+  const routes = privacy.routes;
   const protections = privacy.protections.filter((option) => !option.disabled || option.value === privacy.protection);
   return (
     <ApprovalDialog
@@ -22,17 +23,17 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
       cancelLabel={t.cancel}
       confirmLabel={t.privacy.apply}
       confirmPending={privacy.applying}
-      onConfirm={privacy.editable && !privacy.applying ? commands.applyPrivacy : undefined}
+      onConfirm={privacy.editable && !privacy.applying && routes.length ? commands.applyPrivacy : undefined}
       cancelData={{ 'data-privacy-cancel': true }}
       confirmData={{ 'data-privacy-apply': true }}
       data={{ 'data-privacy-dialog': true }}
-      status={privacy.error ? <Text as="span" variant="small" data={{ 'data-privacy-error': true }}>{privacy.error}</Text> : undefined}
+      status={privacy.error || !routes.length ? <Text as="span" variant="small" data={{ 'data-privacy-error': true }}>{privacy.error || t.privacy.noRoute}</Text> : undefined}
     >
       <Stack gap="md">
         <Text data={{ 'data-privacy-answer': true }}>{privacy.answer}</Text>
         <Toggle
           title={privacy.ownDevicesOption.title}
-          status={local ? privacy.routes.find((option) => option.value === 'local')?.status : privacy.ownDevicesOption.status}
+          status={privacy.ownDevicesOption.status}
           checked={local || privacy.ownDevices}
           disabled={privacy.ownDevicesOption.disabled}
           onChange={commands.setOwnDevices}
@@ -41,13 +42,16 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
         />
         <Disclosure quiet summary={t.privacy.advanced} data={{ 'data-privacy-detail': true }}>
           <Stack gap="md">
-            <SingleChoice
+            {routes.length > 0 && <SingleChoice
               label={t.privacy.route}
               value={privacy.route}
               onChange={(value) => commands.pickRoute(value)}
-              options={privacy.routes.map((option) => ({ ...option, inputData: { 'data-privacy-route': true }, statusData: { 'data-route-status': option.value } }))}
+              options={routes.map((option) => ({ ...option, inputData: { 'data-privacy-route': true }, statusData: { 'data-route-status': option.value } }))}
               data={{ 'data-privacy-controls': true, 'data-route-choices': true }}
-            />
+            />}
+            {privacy.editable && privacy.splitModelChoice && (
+              <Button variant="quiet" label={t.privacy.pickModel} onPress={() => { commands.closePrivacy(); commands.openSheet(); }} />
+            )}
             {protections.length > 1 && (
               <SingleChoice
                 label={t.privacy.protection}
@@ -66,12 +70,9 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
               shown={privacy.preset}
               options={{
                 standard: <Text variant="small" muted data={{ 'data-preset-note': 'standard' }}>{privacy.notes.standard}</Text>,
-                'own-devices': <Text variant="small" muted data={{ 'data-preset-note': 'own-devices' }}>{privacy.notes['own-devices']}</Text>,
+                'own-devices': privacy.notes['own-devices'] ? <Text variant="small" muted data={{ 'data-preset-note': 'own-devices' }}>{privacy.notes['own-devices']}</Text> : null,
               }}
             />
-            <Text variant="small" muted>
-              {t.privacy.newOnly}
-            </Text>
           </Stack>
         </Disclosure>
       </Stack>

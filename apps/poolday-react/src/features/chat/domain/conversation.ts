@@ -143,6 +143,7 @@ export type PrivacyView = {
   readonly ownDevicesOption: PrivacyOption<'own-devices'>;
   /** How many computers can read a plaintext split, or the requester-edges line; empty otherwise. */
   readonly splitNote: string;
+  readonly splitModelChoice?: boolean;
   readonly preset: PrivacyPreset;
   readonly note: string;
   readonly notes: Readonly<Record<PrivacyPreset, string>>;

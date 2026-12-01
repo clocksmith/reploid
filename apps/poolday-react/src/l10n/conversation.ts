@@ -69,7 +69,8 @@ export const conversation = {
     route: 'Where it runs',
     advanced: 'Advanced',
     open: 'Who can read it',
-    newOnly: 'Applies to new messages only.',
+    pickModel: 'Choose a model in Answer on',
+    noRoute: 'No split route is ready. Choose another model in Answer on.',
     apply: 'Apply',
   },
   download: {

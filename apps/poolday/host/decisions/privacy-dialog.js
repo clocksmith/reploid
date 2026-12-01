@@ -5,8 +5,9 @@
  */
 import { executionRequirementsFor, validateExecutionPolicy } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
 import { PROTECTION_DISPLAY } from '../../../../shared/vendor/reploid/inference/protections.js';
+import { availablePartitionRoute, currentPartitionRoute } from '../partition-release.js';
 import { locationForRoute } from '../execution-route.js';
-import { conversationRoute, presetForPolicy, policyForPreset, presetDisclosure } from '../../ui/pool-home/privacy-controls.js';
+import { conversationRoute, presetForPolicy, policyForPreset } from '../../ui/pool-home/privacy-controls.js';
 import { ownDevicesChoice, protectionChoices, routeChoices } from '../../ui/pool-home/choice-availability.js';
 import { promptDisclosure } from './prompt-disclosure.js';
 
@@ -15,6 +16,38 @@ const requirementsOf = policy => { try { return executionRequirementsFor(policy)
 const stageCount = model => new Set(model?.partition?.route?.stages?.map(stage => stage.participantId)
   ?? [model?.partition?.participantA, model?.partition?.participantB].filter(Boolean)).size;
 const option = ({ value, title, status, disabled }) => ({ value, title, status, disabled });
+const routeDescriptions = {
+  local: 'Run the model on this device.',
+  remote: 'Run the whole model on one other computer.',
+  split: 'Run the model in stages on different computers.',
+  auto: 'Choose a route within your privacy settings.'
+};
+
+function availableRoutes(state, model, editable, value) {
+  const canRunHere = state.zeroRequesterWeights !== true;
+  const hasSplit = model?.partition && currentPartitionRoute(model, state.models ?? []);
+  return routeChoices({ model, canRunHere, editable, value })
+    .filter(row => model?.partition ? row.value === 'split' && hasSplit
+      : row.value === 'remote' || row.value === 'auto' || row.value === 'local' && canRunHere)
+    .map(row => ({ ...option(row), status: editable ? routeDescriptions[row.value] : row.status }));
+}
+
+const ownDevicesFor = ({ context, route, editable, checked }) => {
+  if (route === 'split') return {
+    value: 'own-devices', title: 'Only your devices', checked, disabled: !editable || !checked,
+    status: 'This route uses other computers.'
+  };
+  const desktop = context.desktop?.label ?? null;
+  const choice = ownDevicesChoice({ desktop, route, editable, checked });
+  return editable ? { ...choice, status: route === 'local' ? 'No other computer is involved.'
+    : desktop ? 'Include your paired desktop.' : 'Pair a desktop in Computers.' } : choice;
+};
+const noteFor = (preset, { desktop }) => {
+  if (preset === 'own-devices') return desktop
+    ? 'Only your devices can read it. Relays may see timing and message sizes.'
+    : '';
+  return 'Relays may see model identity, timing and message sizes.';
+};
 const CLOSED = Object.freeze({ open: false, protection: null, route: null, ownDevices: false, editable: true, error: '', opened: null });
 const stagedKey = ({ protection, route, ownDevices }) => JSON.stringify([protection, route, ownDevices]);
 
@@ -35,10 +68,11 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
     project(state, current = '') {
       const context = presetContext(state), { editable } = dialog;
       const protection = dialog.protection ?? 'plaintext', route = dialog.route ?? 'auto';
-      const own = ownDevicesChoice({ desktop: context.desktop?.label ?? null, route, editable, checked: dialog.ownDevices });
+      const own = ownDevicesFor({ context, route, editable, checked: dialog.ownDevices });
       const split = protection === 'plaintext' && (route === 'split' || route === 'split-local-edges');
       const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
       const desktop = route === 'local' ? null : context.desktop?.label ?? null;
+      const routes = availableRoutes(state, context.model, editable, route);
       const changed = dialog.opened !== null && stagedKey(dialog) !== dialog.opened;
       const answer = !changed && current ? current : own.checked ? own.status
         : promptDisclosure({ site: 'composer', local: route === 'local', stages: route !== 'local' && !!context.model?.partition, pool: !!context.model?.fleet });
@@ -46,12 +80,12 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
         open: dialog.open, editable, error: dialog.error, applying, answer,
         protection: dialog.protection, route: dialog.route, ownDevices: own.checked,
         protections: protectionChoices({ editable, value: protection }).map(option),
-        routes: routeChoices({ model: context.model, canRunHere: true, editable, value: route }).map(option),
+        routes,
+        splitModelChoice: !routes.length || !context.model?.partition && (state.models ?? []).some(model => availablePartitionRoute(model)),
         ownDevicesOption: option(own),
-        splitNote: !split ? '' : promptDisclosure({ site: 'split-note', stages: true, edges: route === 'split-local-edges', stageCount: stageCount(context.model) }),
-        preset, note: presetDisclosure(preset, { desktop }),
-        // Both statements stay in the page, the chosen one shown, as the vanilla dialog keeps them.
-        notes: Object.fromEntries(['standard', 'own-devices'].map(name => [name, presetDisclosure(name, { desktop })]))
+        splitNote: !split || !routes.length ? '' : promptDisclosure({ site: 'split-note', stages: true, edges: route === 'split-local-edges', stageCount: stageCount(context.model) }),
+        preset, note: noteFor(preset, { desktop }),
+        notes: Object.fromEntries(['standard', 'own-devices'].map(name => [name, noteFor(name, { desktop })]))
       };
     },
     /** Closes the dialog when its thread can no longer change or another thread is selected. */
@@ -74,8 +108,19 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
       notify();
     },
     pickProtection(value) { if (PROTECTION_DISPLAY[value]) { dialog = { ...dialog, protection: value, error: '' }; notify(); } },
-    pickRoute(value) { dialog = { ...dialog, route: value, error: '' }; notify(); },
-    setOwnDevices(on) { dialog = { ...dialog, ownDevices: !!on, error: '' }; notify(); },
+    pickRoute(value) {
+      if (!dialog.open || applying || !dialog.editable) return;
+      const state = getState();
+      const routes = availableRoutes(state, presetContext(state).model, true, dialog.route);
+      if (!routes.some(row => row.value === value && !row.disabled)) return;
+      dialog = { ...dialog, route: value, error: '' };
+      notify();
+    },
+    setOwnDevices(on) {
+      if (!dialog.open || applying || !dialog.editable || on && dialog.route === 'split') return;
+      dialog = { ...dialog, ownDevices: !!on, error: '' };
+      notify();
+    },
     close() { dialog = { ...dialog, open: false }; requestFocus('privacy'); notify(); },
     apply() {
       const state = getState();
@@ -89,7 +134,12 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
           if (protection !== 'plaintext') throw new Error(`${PROTECTION_DISPLAY[protection]?.label ?? protection} is unavailable here. Nothing was changed.`);
           if (!route) throw new Error('Choose where it runs.');
           const context = presetContext(state);
-          const own = ownDevicesChoice({ desktop: context.desktop?.label ?? null, route, editable: true, checked: dialog.ownDevices });
+          if (!availableRoutes(state, context.model, true, route).some(row => row.value === route && !row.disabled)) {
+            throw new Error(context.model?.partition ? 'No split route is ready. Choose another model in Answer on.'
+              : 'This route is unavailable. Nothing was changed.');
+          }
+          const own = ownDevicesFor({ context, route, editable: true, checked: dialog.ownDevices });
+          if (route === 'split' && own.checked) throw new Error('Turn off Only your devices to use this split. Nothing was changed.');
           const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
           const devices = route === 'local' ? [] : ownDevicesOf(context);
           const stored = explicitPrivacy(state);

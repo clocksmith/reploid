@@ -80,13 +80,12 @@ describe('Conversation workspace', () => {
       expect(row.disabled).toBe(true);
       expect(row.status).toMatch(/\. Unavailable: \S/);
     }
-    // Where it runs: the five routes; a local conversation runs on this device, where "Only your devices" does not apply.
-    expect(dialog.routes.map(row => row.value)).toEqual(['local', 'remote', 'split', 'split-local-edges', 'auto']);
+    // Where it runs: the applicable routes; a local conversation runs on this device, where "Only your devices" does not apply.
+    expect(dialog.routes.map(row => row.value)).toEqual(['local', 'remote', 'auto']);
     expect(dialog.route).toBe('local');
-    expect(dialog.routes.find(row => row.value === 'split-local-edges').disabled).toBe(true);
     expect(dialog.ownDevicesOption.disabled).toBe(true);
     expect(dialog.preset).toBe('own-devices');
-    expect(dialog.note).toMatch(/^Only this device runs the model/);
+    expect(dialog.answer).toBe('Nothing leaves this device.');
     c().pickRoute('auto');
     await session.renameThread(id, 'Refresh the workspace');
     expect(view.snapshot().privacy.route).toBe('auto');
