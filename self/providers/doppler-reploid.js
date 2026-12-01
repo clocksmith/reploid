@@ -85,9 +85,7 @@ let providerAdapterSequence = 0;
 
 export function createDopplerPublicProviderAdapter(dopplerModule, { Errors = null } = {}) {
   const runtime = resolveDopplerRuntime(dopplerModule);
-  const legacyTestLoad = globalThis.process?.env?.VITEST === 'true'
-    && typeof (dopplerModule?.load || runtime?.load) === 'function';
-  if (typeof runtime?.open !== 'function' && !legacyTestLoad) {
+  if (typeof runtime?.open !== 'function') {
     throw configError(Errors, 'Doppler public module does not expose dr.open');
   }
 

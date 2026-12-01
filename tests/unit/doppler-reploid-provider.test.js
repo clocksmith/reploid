@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import pin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import {
   createDopplerPublicProviderAdapter,
   createReploidDopplerProvider
 } from '../../self/providers/doppler-reploid.js';
+import { DopplerRuntimeService } from '../../self/core/doppler-runtime-service.js';
+import { GENERATION_PHASES } from '../../node_modules/dopplerx/src/inference/generation-output.js';
+import { createScopedModelSession } from '../../node_modules/dopplerx/src/client/runtime/scoped-session.js';
 
 class ConfigError extends Error {}
 
@@ -14,89 +18,90 @@ const setWebGpu = (value) => {
   });
 };
 
+/** A loaded model as Doppler's runtime hands it to the real scoped session. */
+const modelHandle = (modelId, overrides = {}) => {
+  const handle = {
+    loaded: true,
+    modelId,
+    deviceInfo: { vendor: 'test' },
+    activeLoRA: null,
+    generateWithEvidence: vi.fn(async () => ({
+      outputText: 'hello',
+      tokenIds: [1, 2],
+      resolution: { logicalModelId: modelId, resolvedArtifactVariantId: 'variant', resolvedExecutionId: 'execution' }
+    })),
+    generate: vi.fn(async function* () { yield 'hel'; yield 'lo'; }),
+    advanced: {
+      prefillKV: vi.fn(async () => ({ seqLen: 3 })),
+      getStats: () => ({ stopReason: 'max-tokens', prefillTokens: 2, tokensGenerated: 2 })
+    },
+    loadLoRA: vi.fn(async (adapter) => { handle.activeLoRA = adapter.name; }),
+    unloadLoRA: vi.fn(async () => { handle.activeLoRA = null; }),
+    unload: vi.fn(async () => { handle.loaded = false; }),
+    ...overrides
+  };
+  return handle;
+};
+
+/** The pinned public module: a version and `dr.open`, which returns the installed package's scoped session. */
+const dopplerModule = (openHandle = (source) => modelHandle(source)) => ({
+  DOPPLER_VERSION: pin.version,
+  dr: {
+    open: vi.fn(async (source, options) => createScopedModelSession(await openHandle(source, options))),
+    listModels: vi.fn(async () => ['qwen-test'])
+  }
+});
+
+const providerFor = (module) => {
+  const base = createDopplerPublicProviderAdapter(module, { Errors: { ConfigError } });
+  return { base, provider: createReploidDopplerProvider(base, { Errors: { ConfigError } }) };
+};
+
 describe('Reploid Doppler provider adapter', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await DopplerRuntimeService.closeAll();
     setWebGpu(undefined);
     delete globalThis.REPLOID_DOPPLER_LOAD_OPTIONS;
   });
 
-  it('adapts public model handles to chat, stream, KV, and LoRA methods', async () => {
+  it('adapts a scoped session to chat, stream, KV, and LoRA methods and closes it', async () => {
     setWebGpu({});
-    const calls = [];
-    const handle = {
-      loaded: true,
-      modelId: 'qwen-test',
-      deviceInfo: { vendor: 'test' },
-      activeLoRA: null,
-      async chatText(messages, options) {
-        calls.push({ method: 'chatText', messages, options });
-        return { content: 'hello', usage: { totalTokens: 2 } };
-      },
-      async *chat(messages, options) {
-        calls.push({ method: 'chat', messages, options });
-        yield 'hel';
-        yield 'lo';
-      },
-      advanced: {
-        prefillKV: vi.fn(async () => ({ seqLen: 3 }))
-      },
-      async loadLoRA(adapter) {
-        this.activeLoRA = adapter.name;
-      },
-      async unloadLoRA() {
-        this.activeLoRA = null;
-      },
-      unload: vi.fn(async () => {})
-    };
-    const load = vi.fn(async () => handle);
-    const runtime = { load, listModels: vi.fn(async () => ['qwen-test']) };
-    const base = createDopplerPublicProviderAdapter({ doppler: runtime }, {
-      Errors: { ConfigError }
-    });
-    const provider = createReploidDopplerProvider(base, { Errors: { ConfigError } });
+    const handle = modelHandle('qwen-test');
+    const module = dopplerModule(() => handle);
+    const { base, provider } = providerFor(module);
     const model = { id: 'qwen-test', maxTokens: 8, temperature: 0 };
+    const messages = [{ role: 'user', content: 'hi' }];
 
     expect(await base.init()).toBe(true);
-    const response = await provider.chat([{ role: 'user', content: 'hi' }], model, 'request-1');
+    const response = await provider.chat(messages, model, 'request-1');
     const updates = [];
-    const streamed = await provider.stream(
-      [{ role: 'user', content: 'hi' }],
-      model,
-      (token) => updates.push(token),
-      'request-2'
-    );
+    const streamed = await provider.stream(messages, model, (token) => updates.push(token), 'request-2');
 
-    expect(load).toHaveBeenCalledWith('qwen-test', {});
-    expect(response).toMatchObject({ content: 'hello', model: 'qwen-test', provider: 'doppler' });
-    expect(streamed.content).toBe('hello');
+    expect(module.dr.open).toHaveBeenCalledExactlyOnceWith('qwen-test', {});
+    expect(response).toMatchObject({ requestId: 'request-1', content: 'hello', model: 'qwen-test', provider: 'doppler',
+      usage: { completionTokens: 2 } });
+    expect(streamed).toMatchObject({ requestId: 'request-2', content: 'hello' });
     expect(updates).toEqual(['hel', 'lo']);
-    expect(calls.map(({ method }) => method)).toEqual(['chatText', 'chat']);
-    expect(calls[0].options).toEqual({ maxTokens: 8, temperature: 0 });
+    expect(handle.generateWithEvidence).toHaveBeenCalledExactlyOnceWith(messages, { maxTokens: 8, temperature: 0 });
+    expect(handle.generate).toHaveBeenCalledExactlyOnceWith(messages, expect.objectContaining({ maxTokens: 8, temperature: 0 }));
     await expect(provider.prefillKV('prefix', model)).resolves.toEqual({ seqLen: 3 });
     await provider.loadLoRAAdapter({ name: 'adapter-a' });
     expect(provider.getActiveLoRA()).toBe('adapter-a');
     await provider.unloadLoRAAdapter();
     expect(provider.getActiveLoRA()).toBeNull();
+    await expect(provider.getModels()).resolves.toEqual(['qwen-test']);
     await provider.destroy();
     expect(handle.unload).toHaveBeenCalledOnce();
+    await expect(base.chat(messages, model)).rejects.toThrow('Doppler model is not loaded');
   });
 
   it('keeps structured load progress out of the text token stream', async () => {
     setWebGpu({});
-    const handle = {
-      loaded: true,
-      async *chat() {
-        yield 'ready';
-      },
-      unload: vi.fn(async () => {})
-    };
-    const load = vi.fn(async (_source, options) => {
+    const { provider } = providerFor(dopplerModule((source, options) => {
       options.onProgress?.({ stage: 'download-start', percent: 25 });
       options.onProgress?.({ stage: 'warming', progress: 0.5 });
-      return handle;
-    });
-    const base = createDopplerPublicProviderAdapter({ load }, { Errors: { ConfigError } });
-    const provider = createReploidDopplerProvider(base, { Errors: { ConfigError } });
+      return modelHandle(source, { generate: async function* () { yield 'ready'; } });
+    }));
     const updates = [];
 
     const result = await provider.stream(
@@ -112,40 +117,33 @@ describe('Reploid Doppler provider adapter', () => {
       '[System: Loading model into GPU... 50%]\n',
       'ready'
     ]);
-    expect(updates.every((text) => typeof text === 'string')).toBe(true);
   });
 
-  it('fails closed when Doppler emits a non-text generation chunk', async () => {
+  it('takes only text deltas from the event stream and surfaces a failed stream', async () => {
     setWebGpu({});
-    const handle = {
-      loaded: true,
-      async *chat() {
-        yield { token: 'not-text' };
-      },
-      unload: vi.fn(async () => {})
-    };
-    const base = createDopplerPublicProviderAdapter({
-      load: vi.fn(async () => handle)
-    }, { Errors: { ConfigError } });
-    const provider = createReploidDopplerProvider(base, { Errors: { ConfigError } });
+    const { provider } = providerFor(dopplerModule((source) => modelHandle(source, {
+      generate: async function* (_input, { onPhase }) {
+        onPhase(GENERATION_PHASES[0]);
+        yield 'partial';
+        throw new Error('device lost');
+      }
+    })));
+    const updates = [];
 
     await expect(provider.stream(
       [{ role: 'user', content: 'hi' }],
       { id: 'qwen-test' },
-      vi.fn(),
-      'request-invalid-stream'
-    )).rejects.toThrow('Doppler chat stream emitted a non-text chunk');
+      (text) => updates.push(text),
+      'request-failed-stream'
+    )).rejects.toThrow('device lost');
+    expect(updates).toEqual(['partial']);
   });
 
-  it('scopes promoted runtime options to the intended model', async () => {
+  it('scopes promoted runtime options to the intended model and closes the one it replaces', async () => {
     setWebGpu({});
-    const handle = {
-      loaded: true,
-      async chatText() { return { content: 'ok' }; },
-      unload: vi.fn(async () => {})
-    };
-    const load = vi.fn(async () => handle);
-    const base = createDopplerPublicProviderAdapter({ load }, { Errors: { ConfigError } });
+    const handles = [];
+    const module = dopplerModule((source) => handles[handles.push(modelHandle(source)) - 1]);
+    const { base } = providerFor(module);
     await base.init();
     globalThis.REPLOID_DOPPLER_LOAD_OPTIONS = {
       scopeModelId: 'qwen-target',
@@ -157,11 +155,12 @@ describe('Reploid Doppler provider adapter', () => {
     await base.loadModel('qwen-other');
     await base.loadModel('qwen-target');
 
-    expect(load).toHaveBeenNthCalledWith(1, 'qwen-other', {});
-    expect(load).toHaveBeenNthCalledWith(2, 'qwen-target', {
+    expect(module.dr.open).toHaveBeenNthCalledWith(1, 'qwen-other', {});
+    expect(module.dr.open).toHaveBeenNthCalledWith(2, 'qwen-target', {
       isolatedLoader: true,
       runtimeConfig: { shared: { kernelWarmup: { enabled: true } } }
     });
+    expect(handles.map((handle) => handle.loaded)).toEqual([false, true]);
   });
 
   it('forwards only the supported Doppler tooling surface', async () => {
@@ -196,34 +195,37 @@ describe('Reploid Doppler provider adapter', () => {
 
   it('keeps the requested registry identity when Doppler reports a source URL', async () => {
     setWebGpu({});
-    const handle = {
-      loaded: true,
-      modelId: 'https://models.example.test/qwen-test',
-      unload: vi.fn(async () => {})
-    };
-    const base = createDopplerPublicProviderAdapter({
-      load: vi.fn(async () => handle)
-    }, { Errors: { ConfigError } });
+    const url = 'https://models.example.test/qwen-test';
+    const module = dopplerModule(() => modelHandle(url));
+    const { base } = providerFor(module);
 
     await base.init();
-    await base.loadModel('qwen-test', 'https://models.example.test/qwen-test');
+    await base.loadModel('qwen-test', url);
 
+    expect(module.dr.open).toHaveBeenCalledExactlyOnceWith({ url }, {});
     expect(base.getCapabilities().currentModelId).toBe('qwen-test');
     expect(base.getCurrentModelId()).toBe('qwen-test');
   });
 
-  it('fails closed when WebGPU or the public load API is missing', async () => {
-    setWebGpu(undefined);
-    expect(() => createDopplerPublicProviderAdapter({}, {
-      Errors: { ConfigError }
-    })).toThrow('Doppler public module does not expose dr.open');
+  it('refuses a module that is not the pinned scoped-session runtime', async () => {
+    setWebGpu({});
+    for (const module of [{}, { load: vi.fn() }, { DOPPLER_VERSION: pin.version, dr: { load: vi.fn() } }]) {
+      expect(() => createDopplerPublicProviderAdapter(module, { Errors: { ConfigError } }))
+        .toThrow('Doppler public module does not expose dr.open');
+    }
+    const other = { ...dopplerModule(), DOPPLER_VERSION: '0.0.0' };
+    await expect(providerFor(other).base.loadModel('qwen-test')).rejects.toThrow(`Reploid requires Doppler ${pin.version}; loaded 0.0.0`);
+    expect(other.dr.open).not.toHaveBeenCalled();
+    const unscoped = { DOPPLER_VERSION: pin.version, dr: { open: vi.fn(async () => modelHandle('qwen-test')) } };
+    await expect(providerFor(unscoped).base.loadModel('qwen-test')).rejects.toThrow('invalid scoped session');
+  });
 
-    const base = createDopplerPublicProviderAdapter({
-      load: vi.fn()
-    }, { Errors: { ConfigError } });
-    const provider = createReploidDopplerProvider(base, { Errors: { ConfigError } });
-    await expect(provider.chat([], { id: 'qwen-test' }, 'request')).rejects.toThrow(
+  it('fails closed without WebGPU before opening a model', async () => {
+    setWebGpu(undefined);
+    const module = dopplerModule();
+    await expect(providerFor(module).provider.chat([], { id: 'qwen-test' }, 'request')).rejects.toThrow(
       'Doppler not available - WebGPU may not be supported'
     );
+    expect(module.dr.open).not.toHaveBeenCalled();
   });
 });
