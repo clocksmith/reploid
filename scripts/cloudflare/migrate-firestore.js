@@ -4,7 +4,8 @@
  * Firestore stays the source of truth: this only reads it. Writes upsert, so a rerun is the final sync.
  *
  *   node scripts/cloudflare/migrate-firestore.js --dry-run
- *   MIGRATION_TOKEN=... node scripts/cloudflare/migrate-firestore.js --apply [--api https://reploid-api.reploid.workers.dev]
+ *   MIGRATION_TOKEN=... node scripts/cloudflare/migrate-firestore.js --apply
+ *   MIGRATION_TOKEN=... node scripts/cloudflare/migrate-firestore.js --verify
  *
  * Not copied: rate_limits (fixed windows of seconds; the coordinator starts its own) and relay messages
  * already past expiresAt (every read filters them out). Parity: per-collection counts, every copied
@@ -16,9 +17,9 @@ import { parseArgs } from 'node:util';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
 
-const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, apply: { type: 'boolean' },
+const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, apply: { type: 'boolean' }, verify: { type: 'boolean' },
   api: { type: 'string', default: 'https://reploid-api.reploid.workers.dev' }, project: { type: 'string', default: 'reploid' } } });
-if (Boolean(values['dry-run']) === Boolean(values.apply)) throw new Error('Pass exactly one of --dry-run or --apply');
+if ([values['dry-run'], values.apply, values.verify].filter(Boolean).length !== 1) throw new Error('Choose --dry-run, --apply, or --verify');
 const SKIP_COLLECTIONS = new Set(['rate_limits']);
 // The Pool store never nests collections under relay messages (server/pool/firebase-store.js), so
 // the copy skips one subcollection lookup per message there.
@@ -64,7 +65,7 @@ async function readCollection(collection, out, counts) {
 
 async function call(path, init = {}) {
   const token = process.env.MIGRATION_TOKEN;
-  if (!token) throw new Error('MIGRATION_TOKEN is required for --apply');
+  if (!token) throw new Error('MIGRATION_TOKEN is required to access the staged copy');
   const response = await fetch(`${values.api}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${path}: ${response.status} ${body.error || ''}`);
@@ -106,7 +107,7 @@ for (const collection of await firestore.listCollections()) {
 }
 documents.sort((a, b) => (a.path < b.path ? -1 : 1));
 const sourceFailures = invariants(documents);
-const report = { mode: values.apply ? 'apply' : 'dry-run', readAt: new Date().toISOString(), counts, skippedCollections,
+const report = { mode: Object.keys(values).find(key => values[key] === true), readAt: new Date().toISOString(), counts, skippedCollections,
   documents: documents.length, sourceDigest: digest(documents.map((entry) => [entry.path, entry.data])), sourceInvariantFailures: sourceFailures };
 
 if (values.apply) {
@@ -114,6 +115,8 @@ if (values.apply) {
   for (let index = 0; index < documents.length; index += BATCH) {
     await call('/admin/import', { method: 'POST', body: JSON.stringify({ documents: documents.slice(index, index + BATCH) }) });
   }
+}
+if (values.apply || values.verify) {
   const inventory = new Map((await call('/admin/inventory')).collections.map((entry) => [entry.parent, entry.count]));
   const copied = [];
   for (const parent of inventory.keys()) {
@@ -135,4 +138,4 @@ if (values.apply) {
   report.parity.ok &&= report.parity.digestsMatch;
 }
 console.log(JSON.stringify(report, null, 2));
-if (report.parity && !report.parity.ok) process.exitCode = 1;
+if (sourceFailures.length || report.parity?.ok === false) process.exitCode = 1;
