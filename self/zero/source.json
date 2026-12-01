@@ -524,8 +524,8 @@
     },
     {
       "path": "zero/poolday.css",
-      "bytes": 91533,
-      "sha256": "d8f4ff44004cc0faeb218b2a4e05f71e722a20ebea343d632c76b54a4a5d385e"
+      "bytes": 92025,
+      "sha256": "fda7cae3acea48a277b5e65d7a322be6ebf7fab40784a8122a975d72c94b1a6e"
     },
     {
       "path": "zero/provider.js",
