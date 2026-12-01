@@ -195,6 +195,24 @@ async function supplierFixture(modelId = 'whole-model-lifecycle-fixture') {
     } };
 }
 
+it('dials peers of the file connection when the browser starts its separate compute connection', async () => {
+  vi.stubGlobal('navigator', { gpu: {} });
+  ports.ensure.mockResolvedValue({ peerId: 'fixture', contribution: {} });
+  const ensurePeer = vi.fn(async () => true);
+  const transport = () => ({ init: async () => true, disconnect: vi.fn(), onMessage: vi.fn(), broadcast: vi.fn(), sendToPeer: vi.fn(() => true) });
+  ports.createTransport
+    .mockReturnValueOnce({ ...transport(), getPeerId: () => 'requester', getConnectedPeers: () => [{ id: 'observer' }, { id: 'compute' }] })
+    .mockReturnValueOnce({ ...transport(), getPeerId: () => 'compute', ensurePeer });
+
+  const swarm = fixture({ open: async () => { throw Error('stop after transport opens'); }, close: async () => {} });
+  try {
+    await expect(swarm.share('whole-model-lifecycle-fixture', true)).rejects.toThrow('stop after transport opens');
+    expect(ensurePeer).toHaveBeenCalledExactlyOnceWith('observer');
+  } finally {
+    await swarm.close();
+  }
+});
+
 it('advertises loading without slots, prepares once and reuses reset resident weights', async () => {
   const f = await supplierFixture('qwen-3-5-2b-q4k-ef16-af32');
   expect(f.ads.at(-1)).toMatchObject({ hasInference: false, readiness: 'loading', availableSlots: 0 });

@@ -240,6 +240,18 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   });
   const peerOffers = evolution ? createWorkPeerOffers({ storage, evolution, roomId: options.config.value.mesh.roomId,
     getTransport: () => consumerTransport, onChange: notify }) : null;
+  // A browser uses separate connections for its file and compute offers. Both connections should reach
+  // the peers that already see its file offer, even when public discovery samples different neighbors.
+  function shareComputeWithFilePeers(only) {
+    if (activeOptions.discoveryScope !== 'public' || !filesEnabled || !sharing || !supplierTransport?.ensurePeer) return;
+    const local = new Set([supplierTransport.getPeerId(), consumerTransport?.getPeerId()]);
+    for (const { id } of consumerTransport?.getConnectedPeers() || []) {
+      if (local.has(id) || (only && only !== id)) continue;
+      void supplierTransport.ensurePeer(id).catch(() => {
+        // The ordinary public discovery route remains available if this dial fails.
+      });
+    }
+  }
   eventBus.on('swarm:peer-connected', detail => {
     if (closed || paused) return;
     if (detail.peerId && connectionFailure?.peerId === detail.peerId) {
@@ -247,6 +259,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       notify();
     }
     modelFiles?.announce();
+    shareComputeWithFilePeers(detail.peerId);
   });
   const build = (model, peerId, execution = null) => {
     const version = generation;
@@ -783,6 +796,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           active = build(model, undefined, execution); supplier = active; notify();
           await active.connect();
           if (closed || contributor !== execution || version !== generation) throw new Error('Contribution stopped');
+          shareComputeWithFilePeers();
           await execution.prepare();
         } catch (cause) {
           let cleanupFailure;
