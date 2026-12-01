@@ -145,8 +145,7 @@ test('reviews a reachable alternate model before changing the public destination
   await localOnly(page, baseURL); await installFixture(page, 'light');
   const status = page.locator('[data-model-status]'), review = page.locator('[data-review-shared-model]');
   const picker = page.locator('[data-model-picker]'), apply = page.locator('[data-change-model]');
-  // The selector names the destination; availability is the separate dot.
-  const source = page.locator('[data-composer-model-source]'), dot = page.locator('[data-composer-availability]');
+  const opener = page.locator('[data-open-model]');
   const alternateName = await page.evaluate(async () => {
     const { CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { modelVariantLabel } = await import('/ui/components/model-select.js');
@@ -160,17 +159,17 @@ test('reviews a reachable alternate model before changing the public destination
   await expect(review).toBeVisible();
   await review.click();
   await expect(picker).toBeVisible();
-  await expect(source).toHaveCount(0);
-  await expect(dot).toHaveCount(0);
+  await expect(opener).toHaveText('');
+  await expect(opener).toHaveAttribute('data-availability', 'unavailable');
   await page.evaluate(() => window.firstVisitor.alternate(false));
   await expect(apply).toBeDisabled();
   await page.locator('[data-model-picker-close]').click();
   await page.evaluate(() => window.firstVisitor.alternate(true));
   await review.click(); await apply.click();
   await expect(picker).toBeHidden();
-  await expect(source).toHaveText('Contributors');
-  await expect(dot).toHaveAttribute('data-availability', 'ready');
-  await expect(page.locator('[data-composer-model-name]')).toHaveText(alternateName);
+  await expect(opener).toHaveAttribute('data-composer-model-source', 'Contributors');
+  await expect(opener).toHaveAttribute('data-availability', 'ready');
+  await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', alternateName);
   await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
 });
 

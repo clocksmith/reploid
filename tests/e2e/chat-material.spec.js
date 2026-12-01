@@ -764,7 +764,7 @@ for (const width of [1440, 390, 320]) test(`discovered models stay in the sole c
   // Each tap is an explicit choice: it applies, closes the sheet and is kept as more computers appear.
   for (const count of [1, 3, 8]) {
     await page.evaluate(count => window.setVisualSupply(count), count);
-    if (count === 1) await expect(page.locator('[data-composer-model-name]')).toHaveText('Ready model 0');
+    if (count === 1) await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', 'Ready model 0');
     await expect(page.locator('[data-production-shared]')).toHaveCount(0);
     await page.locator('[data-open-model]').click();
     await expect(page.locator('[data-next-model] input[type=radio]')).toHaveCount(count);
@@ -772,7 +772,7 @@ for (const width of [1440, 390, 320]) test(`discovered models stay in the sole c
     await last.scrollIntoViewIfNeeded();
     await last.click();
     await expect(page.locator('[data-model-picker]')).toBeHidden();
-    await expect(page.locator('[data-composer-model-name]')).toHaveText(`Ready model ${count - 1}`);
+    await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', `Ready model ${count - 1}`);
     await expect(page.locator('[data-composer-send]')).toBeEnabled();
     expect(await field.boundingBox()).toEqual(before);
     if (count === 3) await page.screenshot({ path: info.outputPath(`complete-models-${width}.png`) });
@@ -865,11 +865,11 @@ for (const width of [1280, 390, 320]) test(`model source, selection and composer
   const openModel = async () => { await page.locator('[data-open-model]').click();
     if (!await page.locator('[data-model-details]').evaluate(node => node.open)) await page.locator('[data-model-details] > summary').click(); };
   await input.fill('hi'); const field = await page.locator('[data-composer-field]').boundingBox();
-  await expect(source).toHaveText('This device');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'This device');
   await openModel();
   await page.locator('[data-execution-choice=network]').click();
   await page.locator('[data-change-model]').click();
-  await expect(source).toHaveText('Contributors');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'Contributors');
   await expect(page.locator('[data-composer-send]')).toBeEnabled();
   // Who can read the prompt is stated in the Answer on sheet, beside the choice, not repeated under the text.
   const disclosure = page.locator('[data-model-picker] [data-sheet-disclosure]');
@@ -880,36 +880,20 @@ for (const width of [1280, 390, 320]) test(`model source, selection and composer
   await expect(disclosure).toBeVisible();
   await expect(disclosure).toContainText('The answering computer can read your prompt');
   await page.locator('[data-execution-choice=local]').click();
-  await expect(source).toHaveText('This device');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'This device');
   await page.locator('[data-execution-choice=network]').click();
-  await expect(source).toHaveText('Contributors');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'Contributors');
   await page.locator('[data-model-picker-close]').click();
-  await expect(source).toHaveText('Contributors');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'Contributors');
   await expect(input).toHaveValue('hi');
-  const name = page.locator('[data-composer-model-name]');
-  await expect(name).toHaveText('Qwen 3.5 0.8B');
-  // On narrow phones the selector stays one line: a long name truncates with an ellipsis and stays complete in its label.
-  expect(await name.evaluate(node => {
-    const range = document.createRange(); range.selectNodeContents(node);
-    const visible = node.getBoundingClientRect(), text = range.getBoundingClientRect();
-    const fits = text.left >= visible.left - 1 && text.right <= visible.right + 1;
-    return fits || getComputedStyle(node).textOverflow === 'ellipsis';
-  })).toBe(true);
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Contributors · Qwen 3\.5 0\.8B/);
-  const digest = page.locator('[data-open-model] .pool-selector-parts');
-  if (width <= 390) {
-    await expect(digest).toBeHidden();
-    await expect(page.locator('[data-open-model]').getByText('Answer on', { exact: true })).toBeVisible();
-  } else {
-    expect((await digest.boundingBox()).height).toBeLessThanOrEqual(24);
-    const bounds = await source.boundingBox(), button = await page.locator('[data-open-model]').boundingBox();
-    expect(bounds.x).toBeGreaterThanOrEqual(button.x); expect(bounds.x + bounds.width).toBeLessThanOrEqual(button.x + button.width);
-  }
+  await expect(page.locator('[data-open-model]')).toHaveText('');
+  await expect(page.locator('[data-open-model] svg')).toBeVisible();
   await page.screenshot({ path: info.outputPath(`shared-ready-${width}.png`) });
   await page.evaluate(() => window.setVisualSources({ local: true, shared: false }));
   await expect(page.locator('[data-composer-send]')).toBeDisabled();
   // Keep the selection accessible, but don't repeat the unavailable route in the toolbar.
-  await expect(source).toHaveCount(0);
+  await expect(source).toHaveText('');
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Contributors .*Unavailable/);
   await expect(page.locator('[data-model-status]')).toContainText('No eligible computer found');
   await expect(page.locator('[data-route-alternatives]')).toHaveCount(0);
@@ -925,7 +909,7 @@ for (const width of [1280, 390, 320]) test(`model source, selection and composer
   await expect(page.locator('[data-change-model]')).toHaveText('Use this device');
   await page.locator('[data-execution-choice=local]').click();
   await page.locator('[data-change-model]').click();
-  await expect(source).toHaveText('This device');
+  await expect(source).toHaveAttribute('data-composer-model-source', 'This device');
   await expect(page.locator('[data-composer-send]')).toBeEnabled();
   await expect(input).toHaveValue('hi');
   await page.screenshot({ path: info.outputPath(`this-device-${width}.png`) });

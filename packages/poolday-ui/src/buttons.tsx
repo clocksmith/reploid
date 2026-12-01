@@ -1,6 +1,7 @@
+import { useRef } from 'react';
 import { BUTTON_VARIANT_CLASS } from './poolday-control-contract.js';
 import { Icon, type IconName } from './icon.js';
-import { cx, dataProps, type DataAttributes } from './internal.js';
+import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 
 /**
  * Three weights: `primary` for the one commitment on a surface, `secondary` for other actions
@@ -113,10 +114,14 @@ export function IconButton({
   hasPopup,
   controls,
   describedBy,
+  focusSignal,
   data,
-}: Omit<CommonButtonProps, 'accessibleLabel' | 'title'> & { readonly label: string; readonly icon: IconName }) {
+}: Omit<CommonButtonProps, 'accessibleLabel' | 'title'> & { readonly label: string; readonly icon: IconName; readonly focusSignal?: number }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusSignal(button, focusSignal);
   return (
     <button
+      ref={button}
       type={type}
       className={cx('pool-button', 'pool-icon', BUTTON_VARIANT_CLASS[variant])}
       aria-label={label}

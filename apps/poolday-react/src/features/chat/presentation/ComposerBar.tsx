@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import {
-  Button, IconButton, InputGroup, Notice, Progress, Row, SelectorButton, Stack, Text, TextArea, Toolbar, VisuallyHidden,
+  Button, IconButton, InputGroup, Notice, Progress, Row, Stack, Text, TextArea, Toolbar, VisuallyHidden,
 } from '@reploid/poolday-ui';
 import type { ComposerView, ConversationCommands, NextAction } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
@@ -53,7 +53,6 @@ export function ComposerBar({
   const statusText = composer.status.text || acquisition.text;
   const showProgress = !composer.status.text && acquisition.progress !== null;
   const showStatus = !!statusText || showProgress || composer.nextAction !== null;
-  const compactPicker = chip.caption || chip.availability !== 'ready' || composer.route.status === 'queued';
   // Send says what one press does: send now, wait for a computer (up to 30 s), ask where to run, or nothing.
   const sendMode = composer.send.disabled ? 'none' : composer.send.mode;
   const sendLabel = sendMode === 'queue' ? t.sendWhenFound : sendMode === 'choose' ? t.chooseWhere : t.send;
@@ -127,27 +126,24 @@ export function ComposerBar({
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>
           {chip.visible && (
-            <SelectorButton
+            <IconButton
               label={chip.label}
-              status={compactPicker ? undefined : chip.availability}
-              placeholder={compactPicker ? composer.answerOnLabel : undefined}
-              compactLabel={compactPicker ? undefined : composer.answerOnLabel}
-              parts={compactPicker ? [] : [
-                { text: chip.source, data: { 'data-composer-model-source': true } },
-                { text: chip.name, data: { 'data-composer-model-name': true } },
-              ]}
+              icon={composer.route.destination === 'contributors' ? 'peers' : 'device'}
+              hasPopup="dialog"
               onPress={commands.openSheet}
               describedBy={statusText ? statusId : undefined}
-              activity={chip.activity}
               focusSignal={answerOnFocus}
-              data={{ 'data-open-model': true }}
+              data={{
+                'data-open-model': true,
+                'data-composer-model-source': chip.source,
+                'data-composer-model-name': chip.name,
+                'data-availability': chip.availability,
+              }}
             />
           )}
-          <Button
-            variant="quiet"
-            label={composer.privacy.caption}
-            accessibleLabel={composer.privacy.label + '. ' + composer.disclosure}
-            title={composer.disclosure || composer.privacy.label}
+          <IconButton
+            label={composer.privacy.label + '. ' + composer.disclosure}
+            icon="privacy"
             hasPopup="dialog"
             onPress={composer.privacy.disabled ? undefined : commands.openPrivacy}
             data={{ 'data-open-privacy': true }}

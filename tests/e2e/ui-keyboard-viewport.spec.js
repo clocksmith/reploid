@@ -185,9 +185,18 @@ test.describe('keyboard and focus', () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await open(page, '/');
     for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
-      await page.locator(opener).first().focus();
+      const button = page.locator(opener).first();
+      await expect(button).toHaveText('');
+      await expect(button.locator('svg')).toHaveCount(1);
+      await expect(button).toHaveAttribute('aria-label', opener === '[data-open-model]' ? /^Answer on/ : /^Who can read it/);
+      const bounds = await button.boundingBox();
+      expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+      await button.focus();
       await page.keyboard.press('Enter');
-      await expect(page.locator(`dialog[open]${panel}`)).toBeVisible();
+      const dialog = page.locator(`dialog[open]${panel}`);
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(opener === '[data-open-model]' ? '[data-execution-location]' : '[data-privacy-answer]')).toBeVisible();
+      await expect(dialog.locator(opener === '[data-open-model]' ? '[data-privacy-apply]' : '[data-next-model]')).toHaveCount(0);
       const seen = await tabThrough(page, 20);
       expect(seen.length).toBeGreaterThan(0);
       expect(seen.filter((state) => !state.inDialog).map((state) => state.name)).toEqual([]);

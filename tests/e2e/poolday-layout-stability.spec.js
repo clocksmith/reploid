@@ -117,7 +117,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
         const computer = node.querySelector('[data-execution-location] input:checked')?.closest('[data-execution-choice]')?.dataset.executionChoice;
         const model = [...node.querySelectorAll('[data-next-model] input')].find(input => input.checked);
         return { computer, group: model?.closest('[data-choice-group]')?.dataset.choiceGroup ?? null,
-          chip: document.querySelector('[data-composer-model-source]')?.textContent };
+          chip: document.querySelector('[data-open-model]')?.getAttribute('data-composer-model-source') };
       });
       const agrees = { local: ['local', 'download'], network: ['shared', 'private'], desktop: ['shared', 'private', 'local'] }[opening.computer] || [];
       expect(opening.group === null || agrees.includes(opening.group), JSON.stringify(opening)).toBe(true);

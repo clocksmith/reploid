@@ -41,7 +41,7 @@ for (const width of [320, 390, 1280]) {
         await expect(page.locator('[data-composer-send]')).toHaveAttribute('data-send-mode', 'dispatch');
         await expectNoPrivateName(page);
         // One route: every indicator names contributors; nothing implies this device or the paired desktop.
-        await expect(page.locator('[data-composer-model-source]')).toHaveText('Contributors');
+        await expect(page.locator('[data-composer-model-source]')).toHaveAttribute('data-composer-model-source', 'Contributors');
         await expect(page.locator('[data-composer-input]')).toHaveAttribute('placeholder', 'Message a contributor…');
         await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
         await expect(page.locator('[data-chat-workspace]')).not.toContainText(/is offline/i);
@@ -79,7 +79,7 @@ for (const width of [320, 390, 1280]) {
         await page.locator('[data-composer-input]').fill('Only for my desktop');
         await expect(page.locator('[data-model-status]')).toHaveText('Your desktop is offline. Open Reploid on your desktop.');
         await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Your desktop/);
-        await expect(page.locator('[data-composer-model-source]')).toHaveCount(0);
+        await expect(page.locator('[data-composer-model-source]')).toHaveText('');
         await expect(page.locator('[data-composer-send]')).toHaveAttribute('data-send-mode', 'none');
         await expect(page.locator('[data-composer-send]')).toBeDisabled();
         await expect(page.locator('[data-retry-connection]')).toHaveCount(0);
@@ -187,19 +187,13 @@ async function expectNoPrivateName(page) {
 async function expectReadableAnswerOn(page) {
   const selector = page.locator('[data-open-model]');
   await expect(selector).toBeVisible();
+  await expect(selector).toHaveText('');
+  await expect(selector.locator('svg')).toHaveCount(1);
+  await expect(selector).toHaveAttribute('aria-label', /^Answer on Contributors · .+/);
   const facts = await selector.evaluate(button => {
-    const parts = [...button.querySelectorAll('[data-composer-model-source], [data-composer-model-name], .pool-selector-compact-label')]
-      .filter(part => part.getClientRects().length);
     const box = button.getBoundingClientRect();
-    return { clipped: parts.filter(part => part.scrollWidth > part.clientWidth + 1 || getComputedStyle(part).textOverflow === 'ellipsis' && part.scrollWidth > part.clientWidth),
-      texts: parts.map(part => part.textContent), inView: box.left >= 0 && box.right <= window.innerWidth + 1, height: box.height };
+    return { inView: box.left >= 0 && box.right <= window.innerWidth + 1, height: box.height };
   });
-  if (page.viewportSize().width <= 390) expect(facts.texts).toEqual(['Answer on']);
-  else {
-    expect(facts.texts[0]).toBe('Contributors');
-    expect(facts.texts[1]?.length).toBeGreaterThan(3);
-  }
-  expect(facts.clipped).toEqual([]);
   expect(facts.inView).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await selector.click();

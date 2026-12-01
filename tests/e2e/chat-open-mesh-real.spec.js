@@ -121,7 +121,7 @@ test('open chat discovers a real contributor, delivers a message sent before cap
     await requester.locator('[data-close-inspector]').click().catch(() => {});
 
     await chooseModel(requester, model.id);
-    await expect(requester.locator('[data-composer-model-source]')).toHaveText(' · Public network');
+    await expect(requester.locator('[data-composer-model-source]')).toHaveAttribute('data-composer-model-source', /Public network/);
     const firstThreadId = await send(requester, 'Reply with only the word Hello.');
     await expect.poll(() => streamed(requester, firstThreadId), { timeout: 120000 }).not.toBe('');
     await settled(requester, firstThreadId);

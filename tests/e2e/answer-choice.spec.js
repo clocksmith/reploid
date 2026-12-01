@@ -62,7 +62,7 @@ test('New thread and the next visit keep the model and computer chosen in Answer
   await installTwoContributors(page);
   const chip = page.locator('[data-open-model]');
   await expect(chip).toHaveAttribute('aria-label', /^Answer on /);
-  const name = await page.locator('[data-open-model] [data-composer-model-name]').textContent();
+  const name = await page.locator('[data-open-model]').getAttribute('data-composer-model-name');
   const { defaultId, other } = await page.evaluate(name => {
     const defaultId = window.fixture.models.find(model => model.name === name)?.id;
     const other = window.fixture.models.find(model => model.id !== defaultId);
@@ -121,7 +121,7 @@ test('a first visitor types and sends once, and the model the composer named is 
   // Nothing was chosen: the composer names the destination and model without an ambient disclosure.
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /^Answer on Contributors · .+, Ready$/);
   await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
-  const name = await page.locator('[data-open-model] [data-composer-model-name]').textContent();
+  const name = await page.locator('[data-open-model]').getAttribute('data-composer-model-name');
   const named = await page.evaluate(name => window.fixture.models.find(model => model.name === name)?.id, name);
   expect(named).toBeTruthy();
   await page.locator('[data-composer-input]').fill('First question');

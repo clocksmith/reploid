@@ -91,13 +91,13 @@ describe('ChatWorkspace', () => {
     await userEvent.click(within(picker).getByRole('radio', { name: 'Contributors' }));
     await userEvent.click(within(sheet()).getByRole('radio', { name: 'Gemma 27B' }));
     await waitFor(() => expect(sheet().hasAttribute('open')).toBe(false));
-    expect(document.querySelector('[data-composer-model-name]')?.textContent).toBe('Gemma 27B');
+    expect(answerOn().getAttribute('data-composer-model-name')).toBe('Gemma 27B');
     await send('First question');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: First question')).toBeTruthy());
     await userEvent.click(screen.getByRole('button', { name: 'New thread' }));
     await waitFor(() => expect(within(transcript()).queryByText('A synthetic answer to: First question')).toBeNull());
-    expect(document.querySelector('[data-composer-model-name]')?.textContent).toBe('Gemma 27B');
-    expect(document.querySelector('[data-composer-model-source]')?.textContent).toBe('Contributors');
+    expect(answerOn().getAttribute('data-composer-model-name')).toBe('Gemma 27B');
+    expect(answerOn().getAttribute('data-composer-model-source')).toBe('Contributors');
   });
 
   it('shows the starters in the transcript, its one scroll area, never in the composer or the announced log', async () => {

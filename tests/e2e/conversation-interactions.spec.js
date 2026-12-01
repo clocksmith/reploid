@@ -197,6 +197,6 @@ test('picker separates demo, medium and large models and offers a LoRA on the In
   await expect(page.locator('[data-model-picker] [data-model-details]')).toContainText('Whole model');
   await expect(page.locator('[data-change-model]')).toBeEnabled();
   await page.locator('[data-change-model]').click();
-  await expect(page.locator('[data-composer-model-name]')).toHaveText(adapter.name);
+  await expect(page.locator('[data-composer-model-name]')).toHaveAttribute('data-composer-model-name', adapter.name);
   await page.evaluate(() => window.adapterPickerFixture.close());
 });
