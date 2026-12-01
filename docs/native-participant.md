@@ -18,7 +18,9 @@ sizes, solo RAM estimates, whole/split support and sources for missing whole-mod
 sizes describe storage. Runtime memory also depends on context and backend.
 
 ```sh
+npx reploid --version                # print the installed release
 npx reploid ask "Count to five"      # one plaintext request to the smallest model served now, no model download
+npx reploid ask inkling "Hello"       # use Inkling 2 Mini when a peer is ready
 npx reploid doctor                   # check local prerequisites and signaling
 npx reploid serve                    # contribute this GPU to the public room with the 0.8B
 npx reploid connect                  # discover peers

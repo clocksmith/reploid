@@ -7,7 +7,7 @@
  */
 import { parseArgs } from 'node:util';
 import { participantOptions } from './native-participant-options.js';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { askMesh } from './native-node-ask.js';
 import { runDoctor } from './native-node-doctor.js';
 import { nativeCommand, shortNames } from './native-node-commands.js';
@@ -130,6 +130,14 @@ async function main() {
 // npm starts a package command through a symbolic link; compare real paths.
 const entered = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } })();
 if (entered) {
-  try { await main(); }
+  try {
+    if (process.argv.length === 3 && process.argv[2] === '--version') {
+      const manifest = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json');
+      const { version } = JSON.parse(readFileSync(manifest, 'utf8'));
+      console.log(version);
+    } else {
+      await main();
+    }
+  }
   catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
 }

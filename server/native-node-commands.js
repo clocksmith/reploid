@@ -28,6 +28,7 @@ export const shortNames = {
   'qwen-3-5-0-8b-q4k-ef16-af32-vf16': '0.8b',
   'qwen-3-5-2b-q4k-ef16-af32': '2b',
   'qwen-3-8-27b-text-q4k-ef16-af32': '27b',
+  'inkling-2-mini-text-bf16-af32': 'inkling',
   'qwen-3-6-35b-a3b-text-source-q40-hq6k-af32': '35b',
   'qwen-3-8-flash-next-177b-text-source-q40-hq80-af32': 'flash',
 };
@@ -47,6 +48,7 @@ const subset = names => Object.fromEntries(names.map(name => [name, participantO
 const commandNames = [...Object.keys(commands), 'help'];
 const help = `Reploid · share this computer with an inference network
 
+  npx reploid --version          Print the installed CLI version
   npx reploid models             See models and where to get their weights
   npx reploid serve              Serve the default 0.8B model on your GPU
   npx reploid ask "Hello"        Ask the smallest model a provider serves now, without downloading weights

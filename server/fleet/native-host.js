@@ -975,7 +975,10 @@ export async function runFleetNativeCommands({ host, config, input = process.std
 
 // npm starts a package command through a symbolic link, so real paths are compared.
 const entered = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } })();
-if (entered) {
+const showHelp = entered && (process.argv[2] === '--help' || process.argv[2] === '-h');
+if (showHelp) {
+  console.log('Usage: reploid-fleet-host <operator-config.json>\nRun a Reploid fleet host with an operator-owned configuration.');
+} else if (entered) {
   const config = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
   const host = await openFleetNativeHost({ configuration: config, onChange: value => process.stderr.write(JSON.stringify({ event: 'fleet-state', ...value }) + '\n') });
   console.log(JSON.stringify({ ready: true, computerId: config.computerId, participantId: host.identity.peerId, publicJwk: host.identity.publicJwk }));

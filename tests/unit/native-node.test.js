@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { nativeCommand } from '../../server/native-node-commands.js';
+import application from '../../package.json' with { type: 'json' };
 import { DEFAULT_MODEL, nodeArguments, participantProcessArgv } from '../../server/native-node.js';
 
 const TWO_B = 'qwen-3-5-2b-q4k-ef16-af32';
 import { homePathFindings, nativePackageManifest } from '../../scripts/package-native.js';
 
 describe('reploid <model>: the short native command', () => {
+  it('reports the installed package version and resolves the Inkling shortcut', () => {
+    expect(execFileSync(process.execPath, ['server/native-node.js', '--version'], { encoding: 'utf8' }).trim()).toBe(application.version);
+    expect(nativeCommand(['models']).text).toMatch(/^inkling\s+inkling-2-mini-text-bf16-af32\s/m);
+    expect(nativeCommand(['serve', 'inkling'])).toEqual(nativeCommand(['serve', 'inkling-2-mini-text-bf16-af32']));
+  });
+
+  it('shows fleet host help without loading a configuration or starting a host', () => {
+    expect(execFileSync(process.execPath, ['server/fleet/native-host.js', '--help'], { encoding: 'utf8' }))
+      .toContain('Usage: reploid-fleet-host <operator-config.json>');
+  });
+
   it('serves the default model when no model id is given, keeping any options', () => {
     // The smallest catalog model, which most computers can serve.
     expect(DEFAULT_MODEL).toBe('qwen-3-5-0-8b-q4k-ef16-af32-vf16');
