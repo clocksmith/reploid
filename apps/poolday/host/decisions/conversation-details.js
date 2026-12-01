@@ -136,6 +136,13 @@ function projectTimeline(view) {
   return events;
 }
 
+function projectMeasuredContext(view, models, selecting) {
+  if (!view.attempt) return null;
+  const context = projectThreadContext(view.thread, models);
+  if (context.percent === null) return null;
+  return selecting ? context.usage.replace('Last answer', 'Selected answer') : context.usage;
+}
+
 /**
  * Everything the Conversation details pane shows. `labels` is the session whose computer names and blocks label
  * computers (the chat session); `inspected` is { threadId, attemptId } of a selected answer, or null for the last one.
@@ -145,7 +152,6 @@ export function projectConversationDetails(snapshot, { labels = snapshot, inspec
   const selected = inspectedState(state, inspected);
   const selecting = selected !== state;
   const view = projectExecutionRibbon(selected);
-  const context = projectThreadContext(view.thread, selected.models);
   const grants = (state.activeThread?.grants || []).filter(grant => grant.revokedAt === null);
   const serviceCredit = view.execution?.serviceCredit || null;
   return {
@@ -160,8 +166,7 @@ export function projectConversationDetails(snapshot, { labels = snapshot, inspec
     creditRequest: serviceCredit?.id || null,
     creditPending: !!serviceCredit && typeof serviceCredit.settledAt !== 'number' && !view.active,
     receiptAvailable: !!serviceCredit?.id && !!state.privateComputers?.connected,
-    contextDetail: view.attempt && context.percent !== null
-      ? (selecting ? context.usage.replace('Last answer', 'Selected answer') : context.usage) : null,
+    contextDetail: projectMeasuredContext(view, selected.models, selecting),
     grants: grants.map((grant, index) => ({ id: grant.id, title: `Recipient ${index + 1}`, status: state.activeThread.model.name,
       record: JSON.stringify(grant, null, 2) })),
     canDownload: !!state.activeThread?.messages?.length,

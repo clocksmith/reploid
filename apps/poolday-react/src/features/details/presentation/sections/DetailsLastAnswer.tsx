@@ -3,6 +3,28 @@ import { Button, CodeBlock, Disclosure, Facts, IconButton, List, ListItem, Row, 
 import type { DetailsServices, DetailsView } from '../../domain/services';
 import { detailsStrings as t } from '../../../../l10n/details';
 
+function AnswerFacts({ activity }: { readonly activity: NonNullable<DetailsView['activity']> }) {
+  if (!activity.facts.length && !activity.distribution && !activity.attemptSupply && !activity.adapter) return null;
+  return (
+    <Stack gap="sm" data={{ 'data-inspected-activity': true }}>
+      {activity.distribution && activity.distributionLabel && (
+        <ShareBar label={activity.distributionLabel} shares={activity.distribution.map((node) => node.share)} />
+      )}
+      {activity.nodes.length > 0 && (
+        <Facts items={activity.nodes.map((node) => [node.label, node.gpu ? `${node.value} · ${node.gpu}` : node.value] as const)} />
+      )}
+      {activity.footnote && <Text variant="caption" muted>{activity.footnote}</Text>}
+      {activity.attemptSupply && (
+        <Text variant="caption" muted data={{ 'data-attempt-supply': true }}>{activity.attemptSupply}</Text>
+      )}
+      {activity.adapter && (
+        <Text variant="caption" muted data={{ 'data-recorded-adapter': true }}>{activity.adapter}</Text>
+      )}
+      {activity.facts.length > 0 && <Facts items={activity.facts} />}
+    </Stack>
+  );
+}
+
 export function LastAnswer({ services, view, act }: { readonly services: DetailsServices; readonly view: DetailsView; readonly act: (work: () => Promise<unknown>) => void }) {
   const [receiptStatus, setReceiptStatus] = useState<string | null>(null);
   const request = view.creditRequest;
@@ -27,32 +49,7 @@ export function LastAnswer({ services, view, act }: { readonly services: Details
         <StatusLine muted={false} data={{ 'data-inspector-status': true }}>{view.statusLabel}</StatusLine>
         {view.route && <Text variant="small" muted>{view.route}</Text>}
       </Row>
-      {(activity.facts.length > 0 || activity.distribution || activity.attemptSupply || activity.adapter) && (
-        <Stack gap="sm" data={{ 'data-inspected-activity': true }}>
-          {activity.distribution && activity.distributionLabel && (
-            <ShareBar label={activity.distributionLabel} shares={activity.distribution.map((node) => node.share)} />
-          )}
-          {activity.nodes.length > 0 && (
-            <Facts items={activity.nodes.map((node) => [node.label, node.gpu ? `${node.value} · ${node.gpu}` : node.value] as const)} />
-          )}
-          {activity.footnote && (
-            <Text variant="caption" muted>
-              {activity.footnote}
-            </Text>
-          )}
-          {activity.attemptSupply && (
-            <Text variant="caption" muted data={{ 'data-attempt-supply': true }}>
-              {activity.attemptSupply}
-            </Text>
-          )}
-          {activity.adapter && (
-            <Text variant="caption" muted data={{ 'data-recorded-adapter': true }}>
-              {activity.adapter}
-            </Text>
-          )}
-          {activity.facts.length > 0 && <Facts items={activity.facts} />}
-        </Stack>
-      )}
+      <AnswerFacts activity={activity} />
       {view.execution && (
         <List>
           <Disclosure quiet summary={t.executionDetails} data={{ 'data-attempt-details': true }}>
