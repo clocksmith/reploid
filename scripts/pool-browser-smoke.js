@@ -71,20 +71,21 @@ const checkWorkspaceAtLoad = async (routePage) => {
   const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
   if (phone) {
     await expect(menu).toBeVisible();
-    // One drawer holds threads, Computers and Settings; the header keeps only it and New thread.
+    // The phone header opens one drawer, where New chat is the first action.
     await expect(toolbar.getByRole('link')).toHaveCount(0);
-    await expect(toolbar.getByRole('button', { name: 'New thread', exact: true })).toBeVisible();
+    await expect(toolbar.locator('[data-new-thread]')).toHaveCount(0);
     await menu.click();
     const drawer = routePage.locator('[data-threads-dialog]');
+    await expect(drawer.locator('[data-new-thread]')).toHaveText('New chat');
     for (const name of ['computers', 'settings']) await expect(drawer.locator(workspaceToolbarControls[name])).toBeVisible();
     await routePage.locator('[data-close-threads]:visible').click();
   } else {
     await expect(menu).toBeHidden();
     for (const selector of Object.values(workspaceToolbarControls)) await expect(toolbar.locator(`${selector}:visible`)).toBeVisible();
     await expect(routePage.locator('[data-toggle-thread-rail]:visible')).toBeVisible();
+    await expect(routePage.locator('[data-new-thread]')).toHaveCount(1);
   }
   await expect(toolbar.locator('[data-new-thread]')).toHaveCount(0);
-  await expect(routePage.locator('[data-new-thread]')).toHaveCount(1);
   await expect(routePage.locator('[data-threads-dialog]')).toBeHidden();
   await expect(routePage.locator('[data-network-workspace]:visible')).toHaveCount(0);
   await expect(routePage.locator('.pool-workspace[data-end-open]')).toHaveCount(0);
