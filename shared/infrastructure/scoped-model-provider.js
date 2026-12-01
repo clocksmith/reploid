@@ -20,7 +20,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, c
   if (session) requireValue(typeof session.stream === 'function', 'Configured Doppler session does not expose text streaming');
   else requireValue(typeof credentials === 'function', 'Firebase Auth and App Check credentials are required');
   let healthy = true;
-  const toolCalls = createToolCallEnforcement();
+  const toolCalls = createToolCallEnforcement(model.toolCallFormat);
   const configuredBufferBudget = (loadOptions?.runtimeConfig ?? model.loadOptions?.runtimeConfig)?.shared?.bufferPool?.budget?.maxTotalBytes;
   const contextCachePolicy = Number.isFinite(configuredBufferBudget) && configuredBufferBudget > 0
     ? (() => {

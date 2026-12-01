@@ -451,7 +451,7 @@ it('signs the applied output constraint identity and settles when it is the one 
     execute: async (_messages, update) => { update('1 2 3'); return answer('1 2 3', 3, 'eos-token', { constraintIdentity }); } });
   try {
     expect((await f.post({ max_completion_tokens: 5 })).status).toBe(200);
-    expect(expectedConstraintIdentity).toHaveBeenCalledWith(normalizeGenerationSettings({ maxOutputTokens: 5 }));
+    expect(expectedConstraintIdentity).toHaveBeenCalledWith(normalizeGenerationSettings({ maxOutputTokens: 5 }), model.identity);
     const receipt = f.sent('reploid:receipt')[0].receipt;
     expect(receipt).toMatchObject({ version: 3, constraintIdentity, settingsDigest: f.row().binding.settingsDigest });
     expect(await verifyReceipt(receipt)).toEqual({ valid: true, providerValid: true, consumerValid: true });

@@ -64,9 +64,9 @@ const mayBeToolCall = text => {
  * receipt (`acceptToolResult`), so it is not settled. This 502 is the edge's own last check for
  * a requester host that does not supply that port.
  */
-export function readToolOutput(content, settings, finishReason, requestId) {
+export function readToolOutput(content, settings, finishReason, requestId, format) {
   if (settings.toolChoice === 'auto' && !content.trimStart().startsWith(TOOL_CALL_OPEN)) return { text: content, toolCalls: [], finishReason };
-  const parsed = parseToolCallOutput(content, settings);
+  const parsed = parseToolCallOutput(content, settings, format);
   if (!parsed.complete) {
     assert(finishReason === 'length', 'Provider ended its output inside a tool call');
     return { text: '', toolCalls: [], finishReason };
@@ -361,7 +361,7 @@ export function createTextRequester({ participant, authenticate, authorize, stat
       const reason = result.execution?.stopReason;
       assert(['length', 'max-tokens', 'stop', 'eos', 'eos-token', 'stop-token', 'stop-sequence', 'context-limit'].includes(reason), 'Requester termination reason unavailable');
       const stopped = ['length', 'max-tokens', 'context-limit'].includes(reason) ? 'length' : 'stop';
-      const answer = mayCall ? readToolOutput(result.content, settings, stopped, attemptId)
+      const answer = mayCall ? readToolOutput(result.content, settings, stopped, attemptId, model.toolCallFormat)
         : { text: result.content, toolCalls: [], finishReason: stopped };
       const { finishReason } = answer;
       let usage;

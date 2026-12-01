@@ -32,7 +32,7 @@ export const addCall = callText('add', '{"a": 2, "b": 3}');
 /** A tokenizer with single characters and a few longer pieces, so a call takes about twenty tokens.
  * Two tokens end generation, as a chat model has: the tokenizer's end of sequence and a stop token. */
 export function createFakeTokenizer() {
-  const pieces = ['<tool_call>', '</tool_call>', '{"name":', '"arguments":', 'add', 'subtract', 'The', ' sum', ' is', 'two'];
+  const pieces = ['<tool_call>', '</tool_call>', '{"name":', '"arguments":', 'add', 'subtract', 'The', ' sum', ' is', 'two', '<function=', '<parameter=', '</parameter>', '</function>'];
   const texts = ['', '', ...pieces, '\n', ...Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index))];
   return { texts, eos: 0, stop: 1, vocabSize: texts.length,
     decode: ids => ids.map(id => texts[id] ?? '').join('') };
@@ -163,9 +163,10 @@ export function createToolRoundTrip({ ceiling = OUTPUT_CEILING } = {}) {
         // The provider advertises what the real native provider reports; the requester expects the
         // constraint the shared engine derives from the settings, as the native requester does.
         ports: index => (index ? { getGenerationSettingsCapability: () => provider.getGenerationSettingsCapability() }
-          : { expectedConstraintIdentity, acceptGenerationResult: acceptToolResult })
+          : { expectedConstraintIdentity: settings => expectedConstraintIdentity(settings, globalThis.crypto, toolCallFormat),
+            acceptGenerationResult: (result, settings) => acceptToolResult(result, settings, toolCallFormat) })
       });
-      wholeRequester = createWholeModelRequester({ mesh: mesh.requesterMesh, models: [model] });
+      wholeRequester = createWholeModelRequester({ mesh: mesh.requesterMesh, models: [catalogModel] });
       const host = {
         identity: keys[0], credits: requesterCredits,
         allowsModel: candidate => candidate?.id === model.id && candidate?.identity === model.identity,

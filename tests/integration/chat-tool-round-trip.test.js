@@ -321,3 +321,31 @@ it('plain chat requires admission without generation settings, rendering or a ma
     expect(f.sent('reploid:receipt')[1].receipt).not.toHaveProperty('constraintIdentity');
   } finally { await f.close(); }
 });
+
+sdk('streams a native Qwen call, returns its result under the original call ID, and signs both constraints', async () => {
+  const format = 'reploid.tool-call/qwen-xml-v1', result = 'receipt-891';
+  const wire = '<tool_call>\n<function=add>\n<parameter=a>\n2\n</parameter>\n<parameter=b>\n3\n</parameter>\n</function>\n</tool_call>';
+  const f = await trip.open({ toolCallFormat: format, plan: messages => [messages.at(-1).content.includes(result) ? result : wire] });
+  try {
+    const first = client(f).beta.chat.completions.stream({ model: f.model.id, messages: [user], tools, stream: true });
+    const choice = (await first.finalChatCompletion()).choices[0];
+    expect(choice.finish_reason).toBe('tool_calls');
+    const call = choice.message.tool_calls[0];
+    expect(call).toMatchObject({ id: expect.stringMatching(/^call_/), function: { name: 'add', arguments: '{"a":2,"b":3}' } });
+    const assistant = { role: 'assistant', content: null, tool_calls: [
+      { id: call.id, type: 'function', function: { name: 'add', arguments: call.function.arguments } }] };
+    const answer = await client(f).chat.completions.create({ model: f.model.id, tools, messages: [
+      user, assistant, { role: 'tool', tool_call_id: call.id, content: result }] });
+    expect(answer.choices[0]).toMatchObject({ finish_reason: 'stop', message: { content: result } });
+    expect(f.seen[1].messages[2].content).toBe(wire);
+    expect(f.seen[1].messages[3].content).toBe('<tool_response>\n' + result + '\n</tool_response>');
+    expect(f.executed[1].messages.at(-1).toolCallId).toBe(call.id);
+    await f.settled(2);
+    const expected = await expectedConstraintIdentity(settingsOf('auto'), globalThis.crypto, format);
+    expect(expected).not.toBe(await expectedConstraintIdentity(settingsOf('auto')));
+    for (const { receipt } of f.sent('reploid:receipt')) {
+      expect(receipt.constraintIdentity).toBe(expected);
+      expect((await verifyReceipt(receipt)).valid).toBe(true);
+    }
+  } finally { await f.close(); }
+});

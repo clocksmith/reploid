@@ -503,13 +503,14 @@ advertises that it enforces it; Chat Completions sends its limit this way. The
 Responses `max_output_tokens` and Messages `max_tokens` paths still use the earlier
 generation request, which a whole-model route refuses below its prepared ceiling.
 Tools are a generation setting too. A native whole-model provider advertises them
-only for a model whose catalog entry declares `toolCallFormat:
-"reploid.tool-call/hermes-v1"` (an unknown value is refused when the model is
-configured); no shipped catalog entry declares it yet. For such a request the
+only for a catalog model declaring `toolCallFormat`. Hermes uses
+`reploid.tool-call/hermes-v1` for JSON inside a tool wrapper. Qwen uses
+`reploid.tool-call/qwen-xml-v1` for a tagged function with named parameters.
+An unknown format is refused when the model is configured. For such a request the
 provider renders tools, earlier calls and tool results into plain chat text, masks
 tokens so a call names a declared tool with arguments valid for its schema, and
 reports the identity of that constraint, which is signed into the receipt. The
-requester computes the same identity from the settings and refuses a receipt that
+requester computes the same identity from the settings and the model’s declared format and refuses a receipt that
 names another or none. The end-of-sequence tokens the mask allows come from the
 loaded session (`advanced.getStopTokenIds()` and the tokenizer's `eos`).
 Completion metadata is provider-reported, not validated billing evidence.
@@ -522,8 +523,8 @@ REPLOID_FLEET_PHYSICAL=1 node tests/fixtures/tool-call-physical.js /absolute/ope
 ```
 
 Use an isolated coordinator and a private model descriptor declaring the format.
-Qwen 3.5 2B is the candidate to start with; do not infer support for a different
-model or release from its result. The streamed and non-streamed rounds require
+Qualify each checkpoint separately. In auto mode the opening tool tag must
+precede any prose for execution, and a truncated function is never executable. The streamed and non-streamed rounds require
 the requested arguments and an exact caller-generated receipt that was not in
 the prompt. A valid tool-call shape or a correct arithmetic answer alone is not
 evidence that the model used the tool result. This check does not deploy or

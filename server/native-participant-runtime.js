@@ -127,6 +127,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const allowedOwner = createHostRequesterRule({ ownerPairing, guestAccess, verifyPeer: provenPeer,
     isIdle: () => whole?.getExecutionState?.().phase === 'idle' });
 
+  const formatFor = identity => (requesterModels ?? [model]).find(entry => entry.identity === identity)?.toolCallFormat;
   const mesh = createPeerGenerationMesh({ config, ports: {
     generationJournal,
     settleGeneration: whole ? async () => {
@@ -140,9 +141,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     // The earning path settles version 2 receipts only, so an earning host advertises no settings.
     getGenerationSettingsCapability: () => earning ? null : whole?.getGenerationSettingsCapability?.() ?? null,
     // As a requester: the constraint a provider must sign for these settings, from the same engine it compiles with.
-    expectedConstraintIdentity: settings => expectedConstraintIdentity(settings),
+    expectedConstraintIdentity: (settings, identity) => expectedConstraintIdentity(settings, globalThis.crypto, formatFor(identity)),
     // ...and its answer must be one that constraint admits, checked before the receipt is countersigned.
-    acceptGenerationResult: (response, settings) => acceptToolResult(response, settings),
+    acceptGenerationResult: (response, settings) => acceptToolResult(response, settings, formatFor(response.modelIdentity)),
     identity: { ensure: async () => identity, save: async () => {}, sync: async () => {},
       rotate: async () => { throw new Error('Stop the native participant before rotating its identity'); } },
     // `mesh.admit` asks about a request before its prompt is sent: this host answers from its own

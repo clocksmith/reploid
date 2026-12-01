@@ -1,4 +1,4 @@
-import type { ToolChoice, ToolDefinition } from './output-constraint.js';
+import type { ToolCallFormat, ToolChoice, ToolDefinition } from './output-constraint.js';
 
 /** The part of `reploid.generation-settings/v1` this module reads. */
 export interface ToolSettings { tools?: readonly ToolDefinition[]; toolChoice?: ToolChoice }
@@ -20,6 +20,6 @@ export interface ParsedToolOutput {
 }
 
 export declare function canonicalJson(value: unknown): string;
-export declare function renderToolConversation(messages: readonly ConversationMessage[], settings: ToolSettings | null | undefined): PlainMessage[];
-export declare function parseToolCallOutput(content: string, settings: ToolSettings | null | undefined): ParsedToolOutput;
+export declare function renderToolConversation(messages: readonly ConversationMessage[], settings: ToolSettings | null | undefined, format?: ToolCallFormat): PlainMessage[];
+export declare function parseToolCallOutput(content: string, settings: ToolSettings | null | undefined, format?: ToolCallFormat): ParsedToolOutput;
 export declare function toolCallId(requestId: string, index: number): string;

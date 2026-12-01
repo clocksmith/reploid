@@ -13,11 +13,12 @@
  */
 import { compileConstraintWithIdentity, constraintIdentitySource, createLogitMask, digestConstraintIdentity,
   logitMaskIdentity } from './output-constraint.js';
+import { QWEN_TOOL_FORMAT } from './qwen-tool-format.js';
 import { parseToolCallOutput, renderToolConversation } from './tool-call-format.js';
 
 /** The wrapper format of tool-call-format.js, as a catalog model declares it in `toolCallFormat`. */
 export const TOOL_CALL_FORMAT = 'reploid.tool-call/hermes-v1';
-const FORMATS = new Set([TOOL_CALL_FORMAT]);
+const FORMATS = new Set([TOOL_CALL_FORMAT, QWEN_TOOL_FORMAT]);
 const MAX_COMPILED = 16;
 
 /**
@@ -42,10 +43,10 @@ export function hasToolMessages(messages) {
  * The constraint specification canonical settings call for: null when no tools are
  * declared or `toolChoice` is 'none', because output is then unconstrained.
  */
-export function toolConstraintSpec(settings) {
+export function toolConstraintSpec(settings, format) {
   const tools = settings?.tools ?? [];
   if (!tools.length || settings.toolChoice === 'none') return null;
-  return { kind: 'tool-call', toolChoice: settings.toolChoice ?? 'auto',
+  return { kind: 'tool-call', ...(format === QWEN_TOOL_FORMAT ? { format } : {}), toolChoice: settings.toolChoice ?? 'auto',
     tools: tools.map(tool => ({ name: tool.name, parameters: tool.parameters })) };
 }
 
@@ -56,11 +57,11 @@ const LENGTH_STOPS = ['length', 'max-tokens', 'context-limit'];
  * valid arguments and nothing else, or a call cut off by the output limit. A requester checks
  * this before countersigning, so it never accepts or pays for a call that breaks the schema.
  */
-export function acceptToolResult(response, settings) {
+export function acceptToolResult(response, settings, format) {
   if (!toolConstraintSpec(settings)) return true;
   const content = typeof response?.content === 'string' ? response.content : '';
   if (settings.toolChoice === 'auto' && !content.trimStart().startsWith('<tool_call>')) return true;
-  const parsed = parseToolCallOutput(content, settings);
+  const parsed = parseToolCallOutput(content, settings, format);
   if (!parsed.complete) return LENGTH_STOPS.includes(response?.completion?.stopReason);
   return !parsed.error && parsed.toolCalls.length === 1 && parsed.text === '';
 }
@@ -69,8 +70,8 @@ export function acceptToolResult(response, settings) {
  * The constraint identity a requester expects in the receipt for these settings, or null
  * when the settings constrain nothing. It is the digest `prepare` reports on a provider.
  */
-export async function expectedConstraintIdentity(settings, cryptoApi = globalThis.crypto) {
-  const spec = toolConstraintSpec(settings);
+export async function expectedConstraintIdentity(settings, cryptoApi = globalThis.crypto, format) {
+  const spec = toolConstraintSpec(settings, format);
   return spec ? digestConstraintIdentity(constraintIdentitySource(spec), cryptoApi) : null;
 }
 
@@ -105,14 +106,14 @@ export function sessionEndTokenIds(session) {
  * the mask, and is kept per tokenizer for as long as the model stays loaded. The scoped
  * session exposes no tokenizer, so it cannot be built when the model loads.
  */
-export function createToolCallEnforcement() {
+export function createToolCallEnforcement(format) {
   const compiled = new Map();
   return Object.freeze({
     async prepare(messages, settings, { endTokenIds }) {
       const declared = (settings?.tools?.length ?? 0) > 0;
       if (!declared && !hasToolMessages(messages)) return { messages, generation: {}, constraintIdentity: null };
-      const rendered = renderToolConversation(messages, settings);
-      const spec = toolConstraintSpec(settings);
+      const rendered = renderToolConversation(messages, settings, format);
+      const spec = toolConstraintSpec(settings, format);
       if (!spec) return { messages: rendered, generation: {}, constraintIdentity: null };
       const identity = await digestConstraintIdentity(constraintIdentitySource(spec));
       let constraint = compiled.get(identity);

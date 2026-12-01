@@ -31,6 +31,8 @@
  * computes that digest with the shared SHA-256, and `compileConstraintWithIdentity` does
  * both steps.
  */
+import { qwenCallBody, qwenStringStep, validateQwenParameters } from './qwen-tool-grammar.js';
+import { QWEN_TOOL_FORMAT } from './qwen-tool-format.js';
 import { sha256Hex } from '../vendor/reploid/hashing.js';
 
 export const OUTPUT_CONSTRAINT_SCHEMA = 'reploid.output-constraint/v1';
@@ -219,6 +221,7 @@ function planConstraint(spec) {
   if (!isPlainObject(spec)) throw new TypeError('A constraint specification is required');
   if (spec.kind === 'json') return { kind: 'json', mode: 'json', tools: [], node: normalizeRoot(spec.schema) };
   if (spec.kind !== 'tool-call') throw new TypeError('Constraint kind must be "tool-call" or "json"');
+  if (spec.format !== undefined && spec.format !== QWEN_TOOL_FORMAT) throw Error('Unsupported constraint format');
   const declared = spec.tools ?? [];
   if (!Array.isArray(declared) || declared.length > 16) throw new TypeError('tools must be a list of at most 16 tools');
   const tools = declared.map(tool => {
@@ -232,11 +235,12 @@ function planConstraint(spec) {
       throw new Error(`Tool "${tool.name}" parameters: ${error.message}`);
     }
     if (node.type !== 'object' || node.values) throw new Error(`Tool "${tool.name}" parameters must be an object schema`);
+    if (spec.format === QWEN_TOOL_FORMAT) validateQwenParameters(node.props);
     return { name: tool.name, node };
   });
   if (new Set(tools.map(tool => tool.name)).size !== tools.length) throw new TypeError('Tool names must be unique');
   const choice = spec.toolChoice ?? 'auto';
-  const plan = (mode, allowed) => ({ kind: 'tool-call', mode, node: null,
+  const plan = (mode, allowed) => ({ kind: 'tool-call', mode, format: spec.format, node: null,
     tools: [...allowed].sort((a, b) => (a.name < b.name ? -1 : 1)) });
   if (isPlainObject(choice)) {
     const tool = tools.find(candidate => candidate.name === choice.name);
@@ -249,6 +253,7 @@ function planConstraint(spec) {
 }
 
 const sourceOf = plan => JSON.stringify({ schema: OUTPUT_CONSTRAINT_SCHEMA, kind: plan.kind, mode: plan.mode,
+  ...(plan.format ? { format: plan.format } : {}),
   tools: plan.tools.map(tool => [tool.name, canonicalNode(tool.node)]),
   value: plan.node ? canonicalNode(plan.node) : null });
 
@@ -267,7 +272,7 @@ export function digestConstraintIdentity(specOrSource, cryptoApi = globalThis.cr
 // construct a state belongs to; `skip` and `plain` remember computed transitions.
 // Callers treat states as opaque and never change them.
 const K_END = 0, K_FREE = 1, K_AUTO = 2, K_LIT = 3, K_ALT = 4, K_STR = 5, K_NUM = 6,
-  K_OBJ_OPEN = 7, K_OBJ_AFTER = 8, K_OBJ_SEP = 9, K_ARR = 10;
+  K_OBJ_OPEN = 7, K_OBJ_AFTER = 8, K_OBJ_SEP = 9, K_ARR = 10, K_QWEN_STR = 11;
 const OPT_SPACE = -1, GAP = -2;
 const isSpace = code => code === 32 || code === 10 || code === 13 || code === 9;
 const isHex = code => (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
@@ -446,6 +451,7 @@ function buildMachine(plan) {
         return child === undefined ? null : alt(n, child, next);
       }
       case K_STR: return consumeString(state, code);
+      case K_QWEN_STR: return qwenStringStep(state, code, (node, count, phase, tail) => mk(K_QWEN_STR, node, count, phase, tail));
       case K_NUM: return consumeNumber(state, code);
       case K_OBJ_OPEN: return code === 125 && n.closes[0] ? next : null;
       case K_OBJ_AFTER:
@@ -488,6 +494,17 @@ function buildMachine(plan) {
   if (plan.mode === 'json') {
     const gap = pattern(GAP);
     start = lit(gap, 0, 0, enter(plan.node, lit(gap, 0, 0, END)));
+  } else if (plan.mode !== 'free' && plan.format === QWEN_TOOL_FORMAT) {
+    const frames = new Map();
+    const body = qwenCallBody(plan.tools, { afterTag: next => lit(pattern(GAP), 0, 0, next),
+      literal: (text, next) => {
+        if (!frames.has(text)) frames.set(text, pattern(text));
+        return lit(frames.get(text), 0, 0, next);
+      },
+      alternatives: (texts, complete) => { const set = altSet(texts, complete); return tail => alt(set, 0, tail); },
+      enterJson: enter, enterRaw: (node, next) => mk(K_QWEN_STR, tag(node), 0, 0, next),
+      end: lit(pattern(TOOL_CALL_CLOSE, GAP), 0, 0, END) });
+    start = plan.mode === 'auto' ? mk(K_AUTO, NONE, 0, 0, body) : lit(pattern(GAP, TOOL_CALL_OPEN), 0, 0, body);
   } else if (plan.mode !== 'free') {
     const tail = lit(pattern('}', GAP, TOOL_CALL_CLOSE, GAP), 0, 0, END);
     const argumentsKey = pattern(',', OPT_SPACE, '"arguments":', OPT_SPACE);
@@ -507,7 +524,7 @@ function buildMachine(plan) {
       return false;
     },
     plainRun(state) {
-      if (state.k !== K_STR || state.b !== 0) return -1;
+      if ((state.k !== K_STR && state.k !== K_QWEN_STR) || state.b !== 0) return -1;
       return state.n.maxLength === null ? Infinity : state.n.maxLength - state.a;
     }
   };

@@ -8,9 +8,10 @@ export declare const GAP_LIMIT: number;
 /** A JSON Schema inside the subset documented in output-constraint.js. */
 export type JsonSchema = Readonly<Record<string, unknown>>;
 export interface ToolDefinition { name: string; description?: string; parameters: JsonSchema }
+export type ToolCallFormat = 'reploid.tool-call/hermes-v1' | 'reploid.tool-call/qwen-xml-v1';
 export type ToolChoice = 'none' | 'auto' | 'required' | { name: string };
 export type ConstraintSpec =
-  | { kind: 'tool-call'; tools: readonly ToolDefinition[]; toolChoice?: ToolChoice }
+  | { kind: 'tool-call'; format?: 'reploid.tool-call/qwen-xml-v1'; tools: readonly ToolDefinition[]; toolChoice?: ToolChoice }
   | { kind: 'json'; schema: JsonSchema };
 
 /** An interned acceptor state: copy by reference, compare with ===, never change. */

@@ -40,11 +40,12 @@ async function until(check, timeoutMs, label) {
   }
 }
 const model = structuredClone(config.model);
-if (model.toolCallFormat !== 'reploid.tool-call/hermes-v1') throw Error('The model entry must declare the tool-call format this fixture exercises');
+const { modelToolCallFormat } = await from('shared/infrastructure/tool-call-constraint.js');
+if (!modelToolCallFormat(model)) throw Error('The model entry must declare the tool-call format this fixture exercises');
 const token = randomBytes(32).toString('hex'), apiSecret = randomBytes(32).toString('hex'), room = 'reploid-swarm-fleet-tools-' + randomUUID();
 const certificate = await fs.readFile(config.coordinator.certFile, 'utf8');
 const report = { schema: 'reploid.tool-call-physical/v1', startedAt: new Date().toISOString(), package: pkg, passed: false,
-  model: { id: model.id, modelDigest: model.identity, outputCeiling: model.generation.maxTokens }, checks: {}, evidence: {} };
+  model: { id: model.id, modelDigest: model.identity, toolCallFormat: model.toolCallFormat, outputCeiling: model.generation.maxTokens }, checks: {}, evidence: {} };
 const reportFile = path.join(root, 'tool-call-physical.json');
 const save = () => fs.writeFile(reportFile, JSON.stringify(report, null, 2));
 

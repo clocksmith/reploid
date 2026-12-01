@@ -12,7 +12,8 @@
  * taken from the request is the order of a schema's `properties`, because constrained
  * generation writes arguments in that order and the prompt should show the same one.
  */
-import { TOOL_CALL_CLOSE, TOOL_CALL_OPEN, validateAgainstSchema } from './output-constraint.js';
+import { QWEN_TOOL_FORMAT, parseQwenOutput, qwenToolsBlock, renderQwenCall } from './qwen-tool-format.js';
+import { TOOL_CALL_CLOSE, TOOL_CALL_OPEN, compileConstraint, validateAgainstSchema } from './output-constraint.js';
 
 const TOOL_RESPONSE_OPEN = '<tool_response>', TOOL_RESPONSE_CLOSE = '</tool_response>';
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -53,9 +54,10 @@ function offeredTools(settings) {
   return settings?.toolChoice === 'none' ? [] : tools;
 }
 
-function toolsBlock(tools) {
+function toolsBlock(tools, qwen) {
   const lines = tools.map(tool => `{"type": "function", "function": {"name": ${JSON.stringify(tool.name)}, `
     + `"description": ${JSON.stringify(tool.description ?? '')}, "parameters": ${canonicalSchemaJson(tool.parameters)}}}`);
+  if (qwen) return qwenToolsBlock(lines);
   return ['# Tools', '', 'You may call one or more functions to assist with the user query.', '',
     'You are provided with function signatures within <tools></tools> XML tags:', '<tools>', ...lines, '</tools>', '',
     'For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:',
@@ -72,7 +74,8 @@ function toolsBlock(tools) {
  * Consecutive tool results become one user message of `<tool_response>` blocks. Call
  * ids are not part of the text: results answer calls by position, as in the format.
  */
-export function renderToolConversation(messages, settings) {
+export function renderToolConversation(messages, settings, format) {
+  const qwen = format === QWEN_TOOL_FORMAT;
   if (!Array.isArray(messages)) throw new TypeError('messages must be a list');
   const rendered = [];
   let responses = [];
@@ -94,14 +97,17 @@ export function renderToolConversation(messages, settings) {
     if (!Array.isArray(calls) || !calls.every(call => isPlainObject(call) && typeof call.name === 'string' && isPlainObject(call.arguments))) {
       throw new TypeError('Each tool call needs a name and an arguments object');
     }
-    rendered.push({ role: message.role, content: [message.content, ...calls.map(wrapper)].filter(Boolean).join('\n') });
+    const blocks = calls.map(call => qwen ? renderQwenCall(call, canonicalJson) : wrapper(call));
+    const content = qwen && blocks.length && message.content ? message.content + '\n' : message.content;
+    rendered.push({ role: message.role, content: [content, ...blocks].filter(Boolean).join('\n') });
   }
   flush();
   const tools = offeredTools(settings);
   if (tools.length) {
-    const block = toolsBlock(tools);
+    const block = toolsBlock(tools, qwen);
     if (rendered[0]?.role === 'system') {
-      rendered[0] = { role: 'system', content: rendered[0].content ? `${rendered[0].content}\n\n${block}` : block };
+      const system = rendered[0].content;
+      rendered[0] = { role: 'system', content: (qwen ? [block, system] : [system, block]).filter(Boolean).join('\n\n') };
     } else rendered.unshift({ role: 'system', content: block });
   }
   return rendered;
@@ -144,11 +150,12 @@ const skipSpace = (text, from) => {
  * With `toolChoice` 'none', or no declared tools, wrappers are plain text. With 'auto',
  * output that ends inside the opening tag itself is still plain text.
  */
-export function parseToolCallOutput(content, settings) {
+export function parseToolCallOutput(content, settings, format) {
   if (typeof content !== 'string') throw new TypeError('content must be a string');
   const tools = offeredTools(settings);
   if (!tools.length) return { text: content.trim(), toolCalls: [], complete: true, error: null };
   const choice = settings.toolChoice ?? 'auto', named = isPlainObject(choice) ? choice.name : null;
+  if (format === QWEN_TOOL_FORMAT) return parseQwenOutput(content, tools, choice, validateAgainstSchema, compileConstraint);
   const byName = new Map(tools.map(tool => [tool.name, tool]));
   const toolCalls = [];
   let text = '', complete = true, error = null, at = 0, wrappers = 0;

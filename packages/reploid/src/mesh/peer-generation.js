@@ -164,9 +164,9 @@ export function createPeerGenerationMesh({ config, ports }) {
   const settingsCapability = () => modelConfig ? normalizeGenerationSettingsCapability(ports.getGenerationSettingsCapability?.()) : null;
   // The receipt binding a requester expects for a request with settings: its own effective-request
   // digest, and the output constraint identity its host expects for those settings (null: no expectation).
-  const expectedReceiptBinding = async (settings, settingsDigest) => {
+  const expectedReceiptBinding = async (settings, settingsDigest, modelIdentity) => {
     if (!settings) return undefined;
-    const constraintIdentity = await ports.expectedConstraintIdentity?.(snapshotJson(settings)) ?? null;
+    const constraintIdentity = await ports.expectedConstraintIdentity?.(snapshotJson(settings), modelIdentity) ?? null;
     if (constraintIdentity !== null && !digestValue(constraintIdentity)) throw new Error('Expected constraint identity must be a sha256 digest');
     return { settingsDigest, constraintIdentity };
   };
@@ -663,7 +663,7 @@ export function createPeerGenerationMesh({ config, ports }) {
         if (!pending.providerIdentity || payload.receipt.provider !== pending.providerIdentity) {
           throw new Error('The receipt does not come from the admitted provider');
         }
-        const bound = await expectedReceiptBinding(pending.settings, pending.settingsDigest);
+        const bound = await expectedReceiptBinding(pending.settings, pending.settingsDigest, pending.modelIdentity);
         if (!current()) return;
         if (!receiptBindsRequest(payload.receipt, response, pending.settings, bound)) {
           throw new Error('Receipt does not bind the generation settings of this request');
@@ -1719,7 +1719,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
     const response = payload.response, receipt = payload.receipt;
     const verified = receipt && await verifyReceipt(receipt);
-    const bound = await expectedReceiptBinding(settings, settingsDigest);
+    const bound = await expectedReceiptBinding(settings, settingsDigest, reference.modelIdentity);
     if (outcome.type !== 'reploid:generation-result' || receipt?.version !== (settings ? 3 : 2) || !verified?.providerValid
       || !receiptBindsRequest(receipt, response, settings, bound)
       || !await resultHonoursSettings(response, settings)
