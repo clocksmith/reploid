@@ -1,3 +1,5 @@
+import { escapeHtml } from './components/html.js';
+
 /**
  * @fileoverview Toast Notification System
  * Provides non-blocking notifications for transient info/success messages.
@@ -125,9 +127,7 @@ const Toast = {
   },
 
   _escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+    return escapeHtml(text);
   }
 };
 

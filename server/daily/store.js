@@ -1,10 +1,11 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { sha256Hex } from '../hashing.js';
 import { TURNS_PER_DAY } from './rules.js';
 import { closeSync, constants, fstatSync, mkdirSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const digest = value => createHash('sha256').update(value).digest('hex');
+const digest = sha256Hex;
 const opaqueToken = () => randomBytes(32).toString('base64url');
 const utcDay = time => new Date(time).toISOString().slice(0, 10);
 

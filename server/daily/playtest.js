@@ -1,14 +1,15 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { sha256Digest } from '../hashing.js';
 import { createDailyApp } from './http.js';
 import { createEmailIdentity } from './identity.js';
 import { PROFILE, RULE_VERSION, bannedFor } from './rules.js';
 import { createDailyStore } from './store.js';
 
 export const defaultPlaytestDirectory = () => join(homedir(),'.local','share','reploid','daily-playtest');
-const hash = value => 'sha256:' + createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const hash = value => sha256Digest(JSON.stringify(value));
 const labels = ['operator','guest-1','guest-2','guest-3'];
 
 // Grants and their private links are persisted only in an owner-readable file.

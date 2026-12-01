@@ -5406,8 +5406,10 @@
     {
       "path": "ui/toast.js",
       "owner": "ui",
-      "sha256": "sha256:52e2bb48c3a74bd5290ee140eccbe883d3cf03b7267c47a8c0c56610ad828a76",
-      "imports": []
+      "sha256": "sha256:10018df30e7675ef0248227a52762797b82bba75780a34cb91c74d4919d8099a",
+      "imports": [
+        "./components/html.js"
+      ]
     },
     {
       "path": "ui/zero-home/index.js",

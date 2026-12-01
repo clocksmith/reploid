@@ -1,12 +1,13 @@
-import { createHash, createPublicKey, verify } from 'node:crypto';
+import { createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { sha256Digest } from '../hashing.js';
 import { canonicalize, canonicalizeWith } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
 import { REVERSE_PROMPT_GENERATION_HASH } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { PROFILE, RULE_VERSION, bannedFor, dayUTC, judgePrompt, scoreOutput } from './rules.js';
 
 export const CALENDAR_SCHEMA = 'reploid.daily-calendar/v1';
 export const QUALIFICATION_SCHEMA = 'reploid.daily-qualification/v1';
-const hash = text => 'sha256:' + createHash('sha256').update(text).digest('hex');
+const hash = sha256Digest;
 const dopplerJson = canonicalizeWith((a, b) => a.localeCompare(b));
 export const dopplerHash = value => hash(dopplerJson(value));
 const same = (a, b) => a !== undefined && b !== undefined && canonicalize(a) === canonicalize(b);

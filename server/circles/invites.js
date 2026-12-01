@@ -1,7 +1,8 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
+import { sha256Hex } from '../hashing.js';
 
 const MAX_INVITE_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_RETAINED_INVITES = 256;
@@ -9,8 +10,8 @@ const SETTLEMENT_OUTCOMES = new Set(['completed', 'stopped', 'failed']);
 const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const validLabel = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 128;
 const bounded = (value, limit) => Number.isSafeInteger(value) && value > 0 && value <= limit;
-const nonNegative = value => Number.isSafeInteger(value) && value >= 0;
-const tokenDigest = token => createHash('sha256').update(token).digest('hex');
+const nonNegative = (value) => Number.isSafeInteger(value) && value >= 0;
+const tokenDigest = sha256Hex;
 
 function ensureColumn(db, table, column, definition) {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all();

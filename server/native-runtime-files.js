@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from './hashing.js';
 
-const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const sha = sha256Hex;
 
 export function validateRelativePath(value) {
   assert(typeof value === 'string' && value.length > 0, 'Empty package path');

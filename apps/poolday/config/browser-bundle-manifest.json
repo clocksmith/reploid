@@ -1435,8 +1435,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 711280,
-      "sha256": "sha256:0b5d317d0e8206204f6e5d1ca689653a44a6b869eb657a3dad630020a54b867e"
+      "byteLength": 711318,
+      "sha256": "sha256:a39cc398612dfe0c575eae2a859b1693e7528f4b69480da516baa44a0278259a"
     },
     {
       "path": "config/module-registry.json",
@@ -4290,8 +4290,8 @@
     },
     {
       "path": "ui/toast.js",
-      "byteLength": 3811,
-      "sha256": "sha256:52e2bb48c3a74bd5290ee140eccbe883d3cf03b7267c47a8c0c56610ad828a76"
+      "byteLength": 3791,
+      "sha256": "sha256:10018df30e7675ef0248227a52762797b82bba75780a34cb91c74d4919d8099a"
     },
     {
       "path": "ui/zero-home/index.js",
@@ -13059,5 +13059,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:56b1d34fa5404e848a6e94af3cb77bb787711b8c0e1af369a2a7397403e3d2a6"
+  "bundleHash": "sha256:824deef4a77805536d0250b0e1e13b9419500cc3a802653a65dde515568d537d"
 }
