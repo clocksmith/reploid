@@ -28,6 +28,7 @@ export default defineConfig({
         'search-recovery.spec.js',
         'poolday-react-computers.spec.js',
         'poolday-react-settings.spec.js',
+        'self-serve-credit-journey.spec.js',
       ],
   outputDir: '../test-results/ui',
   fullyParallel: false,

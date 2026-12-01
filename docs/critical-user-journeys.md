@@ -124,6 +124,10 @@ them is the conversation controller
   sentence is recorded as pass, fail or not shown; a run on 2026-11-26 on one Mac passed every
   combination, with one sentence not shown in the two "both" runs: one roster row showing both
   offers (the contributing browser is listed as two rows, one per offer).
+- [Desktop and mobile account and credit check](../tests/e2e/self-serve-credit-journey.spec.js) runs in
+  `npm run test:e2e:ui`. Two fresh Chromium profiles test saved contribution preferences, pair a native
+  host by code, and check the displayed charge against a signed account statement. The answer is scripted;
+  the loopback ledger signs the actual settlements. Mobile uses a 390 × 844 viewport.
 - [`tests/unit/first-answer-defaults.test.js`](../tests/unit/first-answer-defaults.test.js) holds
   the decisions behind journey 2 (FIRST-02): the automatic computer and model, following
   availability, a held Send while computers are being found or while the automatic choice is still provisional

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,18 +8,22 @@ import { joinFleetByCode } from '../../server/fleet/join.js';
 import { startFleetBrowserBridge } from '../../server/fleet/browser-bridge.js';
 import { createFleetClient } from '../../server/fleet/service.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
+import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
 import { SELF_SERVE_MODEL, sessionApi, settleAnswer, startSelfServeServer } from '../helpers/self-serve-fleet.js';
+import { navigateWorkspace } from '../fixtures/workspace-navigation.js';
 
-// New account → pair a computer by code → earn by serving → spend in the browser → statement. The hosted account
-// service, ledger, signatures, `join` and the browser bridge are the real ones on loopback; the native host behind
-// the bridge is a fixture whose "model" returns fixed text, so this establishes the self-serve product path only,
-// not real inference, WebRTC, GPU cleanup or production deployment.
-
+// Two fresh browser profiles exercise the real page, native join, loopback bridge and signed ledger.
+// The native model response and identity-provider sign-in are deterministic fixtures.
 const freePort = () => new Promise((resolve, reject) => {
   const server = net.createServer();
   server.once('error', reject);
   server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); });
 });
+
+const VIEWPORTS = [
+  { name: 'desktop', contextOptions: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false } },
+  { name: 'mobile', contextOptions: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }
+];
 
 /** The faked native host: what native-host.js gives its bridge, over the hosted ledger with the joined key. */
 function fakeNativeHost({ fleetUrl, identity, computerId, name, provider }) {
@@ -58,105 +62,170 @@ function fakeNativeHost({ fleetUrl, identity, computerId, name, provider }) {
     } } };
 }
 
-test('a new account pairs this computer by code, earns by serving, spends in the browser and saves a verifiable statement', async ({ page, baseURL }) => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'self-serve-journey-'));
-  const hosted = await startSelfServeServer(root);
-  let bridge = null;
-  try {
-    // The page's own /v1/fleet goes to the hosted service; sign-in is a scripted Firebase user with a test token.
-    await page.route(url => new URL(url).pathname.startsWith('/v1/fleet'), async route => {
-      const url = new URL(route.request().url());
-      const response = await route.fetch({ url: hosted.origin + url.pathname + url.search });
-      await route.fulfill({ response });
-    });
-    await page.addInitScript(() => {
-      globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
-      globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
-        auth.currentUser = { uid: 'newcomer', isAnonymous: false, getIdToken: async () => 'test:newcomer:verified' };
-      };
-    });
-    await page.goto('/');
-    await page.locator('[data-chat-workspace]').waitFor();
-    await page.locator('[data-inspector-section="participants"]').filter({ visible: true }).first().click();
+for (const profile of VIEWPORTS) {
+  test(`${profile.name}: clean profile defaults, join host/model config, credited whole-model answer, and reload opt-outs`, async ({ browser, baseURL }) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), `self-serve-journey-${profile.name}-`));
+    const hosted = await startSelfServeServer(root);
+    const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    let bridge = null;
+    try {
+      const origin = new URL(baseURL).origin;
+      const bridgePort = await freePort();
+      const bridgeOrigin = `http://127.0.0.1:${bridgePort}`;
+      // Isolate from public mesh/weights while forwarding /v1/fleet to the loopback self-serve fixture
+      // and permitting loopback calls to the local paired host browser bridge.
+      await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin && url.pathname.startsWith('/v1/fleet')) {
+          const response = await route.fetch({ url: hosted.origin + url.pathname + url.search });
+          return route.fulfill({ response });
+        }
+        return url.origin === origin || url.origin === bridgeOrigin ? route.continue() : route.abort();
+      });
+      await page.routeWebSocket('**/*', socket => socket.close());
+      await page.addInitScript(() => {
+        globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
+        globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
+          auth.currentUser = { uid: 'newcomer', isAnonymous: false, getIdToken: async () => 'test:newcomer:verified' };
+        };
+      });
 
-    // New account.
-    const account = page.locator('[data-fleet-account]');
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Not signed in');
-    await account.locator('[data-fleet-sign-in-google]').click();
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Signed in · no account yet');
-    await account.locator('[data-fleet-create]').click();
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
-    await expect(account.locator('[data-fleet-starter]')).toContainText('down to −40');
+      await page.goto('/');
+      await page.locator('[data-chat-workspace]').waitFor();
 
-    // Pair this computer: the code goes to `npx reploid join`, its fingerprint comes back for confirmation.
-    await account.locator('[data-fleet-pair]').click();
-    const dialog = page.locator('[data-fleet-pair-dialog]');
-    await expect(dialog.locator('[data-fleet-pair-code]')).toHaveText(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
-    const code = await dialog.locator('[data-fleet-pair-code]').textContent();
-    await expect(dialog.locator('[data-fleet-pair-command]')).toHaveText(`npx reploid join ${code}`);
-    const bridgePort = await freePort();
-    let printed = null;
-    const joining = joinFleetByCode({ code, service: hosted.origin, name: 'Laptop', bridgePort, pollMs: 100,
-      stateDirectory: path.join(root, 'laptop'), onClaimed: ({ fingerprint }) => { printed = fingerprint; } });
-    await expect(dialog.locator('[data-fleet-pair-computer]')).toHaveText('Laptop', { timeout: 10000 });
-    await expect(dialog.locator('[data-fleet-pair-fingerprint]')).toHaveText(printed);
-    await dialog.locator('[data-fleet-pair-confirm]').click();
-    const joined = await joining;
-    await expect(dialog.locator('[data-fleet-pair-status]')).toHaveText('Paired. Start its host, then choose Use for answers.');
-    await expect(account.locator('[data-fleet-computers]')).toContainText(printed);
+      // The browser preferences survive reload independently of the native host paired below.
+      await navigateWorkspace(page, 'computers');
+      const device = page.locator('[data-this-computer]');
+      const answers = device.getByRole('switch', { name: 'Answer requests' });
+      const files = device.getByRole('switch', { name: 'Share model files' });
+      await expect(answers).toBeChecked();
+      await expect(files).toBeChecked();
+      await answers.click();
+      await expect(answers).not.toBeChecked();
+      await expect(files).toBeChecked();
+      await files.click();
+      await expect(files).not.toBeChecked();
+      await navigateWorkspace(page, 'settings');
+      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'true');
+      await page.locator('[data-automatic-downloads]').click();
+      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'false');
+      await page.reload();
+      await expect(page.locator('[data-inspector-pane="settings"]')).toBeVisible({ timeout: 30000 });
+      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'false');
 
-    // The computer earns: another person's account asks it and it serves 32 output tokens.
-    const identity = JSON.parse(await readFile(joined.identityFile, 'utf8'));
-    const otherApi = sessionApi(hosted.origin, 'test:other:verified');
-    await otherApi('POST', '/v1/fleet/account', {});
-    const otherPairing = await otherApi('POST', '/v1/fleet/pairings', {});
-    const otherJoin = joinFleetByCode({ code: otherPairing.code, service: hosted.origin, name: 'Another person', pollMs: 50,
-      stateDirectory: path.join(root, 'other'), bridgePort: await freePort() });
-    let claim;
-    do { claim = await otherApi('GET', `/v1/fleet/pairings/${otherPairing.id}`); } while (claim.state !== 'claimed');
-    await otherApi('POST', `/v1/fleet/pairings/${otherPairing.id}/confirm`, { fingerprint: claim.computer.fingerprint });
-    const provider = JSON.parse(await readFile((await otherJoin).identityFile, 'utf8'));
-    expect(provider.peerId).not.toBe(identity.peerId);
-    await settleAnswer({ fleetUrl: hosted.fleetUrl, consumer: provider, provider: identity, tokens: 20 });
+      await navigateWorkspace(page, 'computers');
+      await expect(answers).not.toBeChecked();
+      await expect(files).not.toBeChecked();
 
-    // Start the (faked) host with the configuration `join` wrote, then let this tab use it for answers.
-    const host = JSON.parse(await readFile(joined.hostFile, 'utf8'));
-    expect(host.browserBridge.origins).toEqual([hosted.origin]);
-    const fake = fakeNativeHost({ fleetUrl: hosted.fleetUrl, identity, computerId: joined.computerId, name: 'Laptop', provider });
-    bridge = await startFleetBrowserBridge({ host: fake.host, port: bridgePort, origins: [new URL(baseURL).origin],
-      token: (await readFile(host.browserBridge.tokenFile, 'utf8')).trim(), claim: host.browserBridge.claim });
-    await dialog.locator('[data-fleet-use]').click();
-    await expect(dialog).not.toBeVisible();
-    await expect(page.locator('[data-private-status]')).toHaveText('2 online · via Laptop');
+      // Pair the account with the computer whose fingerprint the native join printed.
+      const account = page.locator('[data-fleet-account]');
+      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Not signed in');
+      await account.locator('[data-fleet-sign-in-google]').click();
+      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Signed in · no account yet');
+      await account.locator('[data-fleet-create]').click();
+      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
+      await expect(account).toContainText('down to −40');
 
-    // Spend from the same account in the browser.
-    await page.locator('[data-open-model]').click();
-    const choice = page.locator(`[data-model-picker] .chat-model-choices input[value="private:${identity.peerId}:${SELF_SERVE_MODEL.id}"]`).filter({ visible: true });
-    await choice.click();
-    await expect(page.locator('[data-model-status]')).toHaveText('This answer costs at most 12 service credits.');
-    await page.locator('[data-composer-input]').fill('What is the capital of France?');
-    await page.locator('[data-composer-send]').click();
-    await expect(page.locator('[data-message-id]').last()).toContainText('Paris is the capital of France.');
-    expect(fake.generated).toHaveLength(1);
-    await page.locator('[data-execution-trigger]').last().click();
-    await expect(page.locator('[data-inspected-activity]')).toContainText('9 credits charged for 9 output tokens');
+      await account.locator('[data-fleet-pair]').click();
+      const dialog = page.locator('[data-fleet-pair-dialog]');
+      const pairingCode = dialog.getByText(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      await expect(pairingCode).toBeVisible();
+      const code = await pairingCode.textContent();
+      await expect(dialog.locator('[data-fleet-pair-command]')).toHaveText(`npx reploid join ${code}`);
+      const weightsDirectory = path.join(root, 'weights');
+      let printed = null;
+      const joining = joinFleetByCode({ code, service: hosted.origin, name: 'Laptop', bridgePort, pollMs: 100,
+        stateDirectory: path.join(root, 'laptop'), weightsDirectory, onClaimed: ({ fingerprint }) => { printed = fingerprint; } });
+      await expect(dialog.getByText('Laptop', { exact: true })).toBeVisible({ timeout: 10000 });
+      await expect.poll(() => printed).toBeTruthy();
+      await expect(dialog.getByText(printed, { exact: true })).toBeVisible();
+      await dialog.locator('[data-fleet-pair-confirm]').click();
+      const joined = await joining;
+      await expect(dialog).toContainText('Paired. Start its host, then choose Use for answers.');
+      await expect(account.locator('[data-fleet-computers]')).toContainText(printed);
 
-    // The account shows what it earned and spent; its statement verifies offline.
-    await page.locator('[data-inspector-section="participants"]').filter({ visible: true }).first().click();
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 11 credits · 51 credits can be spent now', { timeout: 15000 });
-    await account.locator('[data-fleet-activity-section] > summary').click();
-    await expect(account.locator('[data-fleet-activity] li').first()).toContainText('Spent 9 credits asking');
-    await expect(account.locator('[data-fleet-activity]')).toContainText('Earned 20 credits serving');
-    const download = page.waitForEvent('download');
-    await account.locator('[data-fleet-statement]').click();
-    const saved = await download;
-    expect(saved.suggestedFilename()).toBe('reploid-account-statement.json');
-    const statement = JSON.parse(await readFile(await saved.path(), 'utf8'));
-    expect(await verifyCreditStatement(statement, { participantIds: [identity.peerId] }))
-      .toMatchObject({ ok: true, statedBalance: 11, recomputedBalance: 11, uncheckedCount: 0 });
-  } finally {
-    await bridge?.close();
-    await hosted.close();
-    await rm(root, { recursive: true, force: true });
-  }
-});
+      // Read back the files from the real join.
+      const host = JSON.parse(await readFile(joined.hostFile, 'utf8'));
+      expect(host).toMatchObject({
+        schema: 'reploid.fleet-native/v1',
+        computerId: joined.computerId,
+        initialModel: 0,
+        initialContribution: true,
+        daemon: true,
+        browserBridge: { origins: [hosted.origin] }
+      });
+      expect(host.models).toHaveLength(1);
+      expect(host.models[0]).toMatchObject({
+        mode: 'whole-model',
+        directory: path.join(weightsDirectory, SELF_SERVE_MODEL.id),
+        model: { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, provider: 'doppler', generation: { maxTokens: 20 } }
+      });
+      expect(() => createFleetExecutionAdmission({ credits: {}, model: host.models[0].model })).not.toThrow();
+      expect((await stat(joined.identityFile)).mode & 0o777).toBe(0o600);
+      expect((await stat(joined.roomTokenFile)).mode & 0o777).toBe(0o600);
+      expect((await stat(joined.hostFile)).mode & 0o777).toBe(0o600);
+
+      // The paired computer earns from a second signed account, then spends from the browser.
+      const identity = JSON.parse(await readFile(joined.identityFile, 'utf8'));
+      const otherApi = sessionApi(hosted.origin, 'test:other:verified');
+      await otherApi('POST', '/v1/fleet/account', {});
+      const otherPairing = await otherApi('POST', '/v1/fleet/pairings', {});
+      const otherJoin = joinFleetByCode({ code: otherPairing.code, service: hosted.origin, name: 'Another person', pollMs: 50,
+        stateDirectory: path.join(root, 'other'), bridgePort: await freePort() });
+      let claim;
+      do { claim = await otherApi('GET', `/v1/fleet/pairings/${otherPairing.id}`); } while (claim.state !== 'claimed');
+      await otherApi('POST', `/v1/fleet/pairings/${otherPairing.id}/confirm`, { fingerprint: claim.computer.fingerprint });
+      const provider = JSON.parse(await readFile((await otherJoin).identityFile, 'utf8'));
+      expect(provider.peerId).not.toBe(identity.peerId);
+      await settleAnswer({ fleetUrl: hosted.fleetUrl, consumer: provider, provider: identity, tokens: 20 });
+
+      const fake = fakeNativeHost({ fleetUrl: hosted.fleetUrl, identity, computerId: joined.computerId, name: 'Laptop', provider });
+      bridge = await startFleetBrowserBridge({ host: fake.host, port: bridgePort, origins: [origin],
+        token: (await readFile(host.browserBridge.tokenFile, 'utf8')).trim(), claim: host.browserBridge.claim });
+      await dialog.locator('[data-fleet-use]').click();
+      await expect(dialog).not.toBeVisible();
+      await expect(page.locator('[data-private-computers]')).toContainText('2 online · via Laptop');
+
+      // Return to Chat, select the ready paired whole-model entry, and spend from earned credits.
+      await navigateWorkspace(page, 'chat');
+      await page.locator('[data-open-model]').click();
+      const modelPicker = page.locator('[data-model-picker]');
+      const choice = page.locator(`[data-model-choice="private:${identity.peerId}:${SELF_SERVE_MODEL.id}"]`);
+      const group = modelPicker.locator('details').filter({ has: choice });
+      if (!await group.evaluate(node => node.open)) await group.locator(':scope > summary').click();
+      await expect(choice).toContainText('Ready');
+      await choice.click();
+      await expect(page.locator('[data-model-picker]')).toBeHidden();
+      await expect(page.locator('[data-model-status]')).toHaveText('This answer costs at most 12 service credits.');
+      await expect(page.locator('[data-open-privacy]')).toHaveAccessibleName(/can read your prompt/i);
+      await page.locator('[data-composer-input]').fill('What is the capital of France?');
+      await page.locator('[data-composer-send]').click();
+      await expect(page.locator('[data-message-id]').last()).toContainText('Paris is the capital of France.');
+      expect(fake.generated).toHaveLength(1);
+      await page.locator('[data-execution-trigger]').last().click();
+      await expect(page.locator('[data-inspected-activity]')).toContainText('9 credits charged for 9 output tokens');
+      const closeInspector = page.locator('[data-close-inspector]:visible, [data-dialog-close]:visible').first();
+      if (await closeInspector.isVisible()) await closeInspector.click();
+
+      // The exported statement must independently account for every credit.
+      await navigateWorkspace(page, 'computers');
+      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 11 credits · 51 credits can be spent now', { timeout: 15000 });
+      await account.locator('[data-fleet-activity-section] > summary').click();
+      await expect(account.locator('[data-fleet-activity-section]')).toContainText('Spent 9 credits asking');
+      await expect(account.locator('[data-fleet-activity-section]')).toContainText('Earned 20 credits serving');
+      const download = page.waitForEvent('download');
+      await account.locator('[data-fleet-statement]').click();
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe('reploid-account-statement.json');
+      const statement = JSON.parse(await readFile(await saved.path(), 'utf8'));
+      expect(await verifyCreditStatement(statement, { participantIds: [identity.peerId] }))
+        .toMatchObject({ ok: true, statedBalance: 11, recomputedBalance: 11, uncheckedCount: 0 });
+    } finally {
+      await context.close();
+      await bridge?.close();
+      await hosted.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}
