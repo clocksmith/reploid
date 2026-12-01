@@ -116,12 +116,12 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       const opening = await picker.evaluate(node => {
         const computer = node.querySelector('[data-execution-location] input:checked')?.closest('[data-execution-choice]')?.dataset.executionChoice;
         const model = [...node.querySelectorAll('[data-next-model] input')].find(input => input.checked);
-        return { computer, group: model?.closest('[data-choice-group]')?.dataset.choiceGroup ?? null,
-          chip: document.querySelector('[data-open-model]')?.getAttribute('data-composer-model-source') };
+        const chip = document.querySelector('[data-open-model]');
+        return { computer, model: model?.closest('.pool-option')?.querySelector('.pool-row-title')?.textContent?.trim() ?? null,
+          chipModel: chip?.getAttribute('data-composer-model-name'), chipComputer: chip?.getAttribute('data-composer-model-source') };
       });
-      const agrees = { local: ['local', 'download'], network: ['shared', 'private'], desktop: ['shared', 'private', 'local'] }[opening.computer] || [];
-      expect(opening.group === null || agrees.includes(opening.group), JSON.stringify(opening)).toBe(true);
-      expect(opening.chip).toBe({ local: 'This device', network: 'Contributors' }[opening.computer] ?? opening.chip);
+      expect(opening.model).toBe(opening.chipModel);
+      expect(opening.chipComputer).toBe({ local: 'This device', network: 'Contributors' }[opening.computer] ?? opening.chipComputer);
       await expect(picker.locator('[data-execution-location]')).toHaveAttribute('role', 'radiogroup');
       await expect(picker.locator('[data-execution-choice] input').first()).toHaveAttribute('type', 'radio');
       await picker.locator('[data-execution-choice=network]').click();
