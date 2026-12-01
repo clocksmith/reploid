@@ -117,6 +117,7 @@ test.describe('narrow screens', () => {
   test('320px: dialogs fit the screen and show the control that takes focus', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, '/');
+    await expect(page.locator('[data-composer-audience]')).toBeVisible();
     for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       await page.locator(opener).first().focus();
       await page.keyboard.press('Enter');

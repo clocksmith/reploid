@@ -65,10 +65,11 @@ function readPage() {
   const last = rows.at(-1);
   return {
     at: Math.round(globalThis.performance.now()),
-    computer: text(one('[data-composer-model-source]')), model: text(one('[data-composer-model-name]')),
+    computer: one('[data-open-model]')?.getAttribute('data-composer-model-source') ?? '',
+    model: text(one('[data-composer-selected-model]')),
     chip: one('[data-open-model]')?.getAttribute('aria-label') ?? '',
-    whoCanRead: one('[data-open-privacy]')?.getAttribute('aria-label') ?? '', disclosure: text(one('[data-open-privacy] > span:last-child')),
-    disclosureShown: readable(one('[data-open-privacy] > span:last-child')),
+    whoCanRead: one('[data-open-privacy]')?.getAttribute('aria-label') ?? '', disclosure: text(one('[data-composer-audience]')),
+    disclosureShown: readable(one('[data-composer-audience]')),
     status: text(one('[data-model-status]')), sendUsable: shown(one('[data-composer-send]')) && !one('[data-composer-send]').disabled,
     dialogs: [...doc.querySelectorAll('dialog[open]')].map(node => text(node.querySelector('h1,h2,h3,[data-picker-title]')) || text(node).slice(0, 80)),
     permission: shown(one('[data-remote-permission] [data-remote-permission-allow]')), join: shown(one('[data-join-host]')),
@@ -215,7 +216,7 @@ try {
   // Journey 1: the page joins and finds computers by itself. Nothing is pressed while it does.
   result.stage = 'discover';
   await page.waitForFunction(() => {
-    const name = globalThis.document.querySelector('[data-composer-model-name]')?.textContent ?? '';
+    const name = globalThis.document.querySelector('[data-composer-selected-model]')?.textContent ?? '';
     return name !== '' && !/^Finding computers/.test(name);
   }, null, { timeout: 30000 }).catch(() => {});
   const before = await page.evaluate(readPage);

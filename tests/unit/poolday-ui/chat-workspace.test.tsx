@@ -51,7 +51,7 @@ describe('ChatWorkspace', () => {
     await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
     await closeSheet();
     await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on This device · Qwen 3.5 2B, Ready'));
-    expect(document.querySelector('[data-prompt-disclosure]')).toBeNull();
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Device only');
     await send('Explain ocean tides.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'local-webgpu' } }]);
@@ -63,7 +63,8 @@ describe('ChatWorkspace', () => {
   it('defaults to a ready contributor and says who can read the prompt', async () => {
     const demo = mount();
     await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on Contributors · Qwen 3.5 2B, Ready'));
-    expect(document.querySelector('[data-prompt-disclosure]')).toBeNull();
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Peer can read');
+    expect(document.querySelector('[data-composer-selected-model]')?.textContent).toBe('Qwen 3.5 2B');
     expect((await openSheet()).querySelector('[data-sheet-disclosure]')?.textContent).toBe('The answering computer can read your prompt.');
     await closeSheet();
     await send('Pick 3 light comedies.');

@@ -148,6 +148,12 @@ export function ComposerBar({
             onPress={composer.privacy.disabled ? undefined : commands.openPrivacy}
             data={{ 'data-open-privacy': true }}
           />
+          {!composer.stop.visible && (
+            <Text as="span" variant="caption" muted>
+              {chip.name && <><Text as="span" variant="caption" data={{ 'data-composer-selected-model': true }}>{chip.name}</Text>{' · '}</>}
+              <Text as="span" variant="caption" data={{ 'data-composer-audience': true }}>{composer.privacy.caption}</Text>
+            </Text>
+          )}
           {composer.stop.visible ? (
             !stopCovered && <IconButton variant="primary" label={t.stop} icon="stop" onPress={commands.stop} data={{ 'data-composer-stop': true }} />
           ) : (
