@@ -20,8 +20,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | --- | ---: |
 | apps/poolday | 363 |
 | self | 462 |
-| shared | 2613 |
-| total | 3438 |
+| shared | 2614 |
+| total | 3439 |
 
 Every file lives in its owner's root.
 
@@ -597,6 +597,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `plugins/model-imitation/plugin.js` | `apps/poolday/plugins/model-imitation/plugin.js` | apps/poolday | Reached only from product entries. |
 | `plugins/model-imitation/protocol.json` | `apps/poolday/plugins/model-imitation/protocol.json` | apps/poolday | Reached only from product entries. |
 | `pool-entry.html` | `apps/poolday/pool-entry.html` | apps/poolday | Reached only from product entries. |
+| `pool/acceptance-pricing.js` | `shared/pool/acceptance-pricing.js` | shared | Reached from native hosts and browser entries. |
 | `pool/adapter-canary-publication.js` | `apps/poolday/pool/adapter-canary-publication.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/adapter-evaluation.js` | `apps/poolday/pool/adapter-evaluation.js` | apps/poolday | Reached only from product entries. |
 | `pool/adapter-execution-policy.d.ts` | `shared/pool/adapter-execution-policy.d.ts` | shared | Describes pool/adapter-execution-policy.js. Reached from native hosts and browser entries. |

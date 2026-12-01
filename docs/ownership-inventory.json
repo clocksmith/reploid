@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 363,
     "self": 462,
-    "shared": 2613
+    "shared": 2614
   },
   "pendingMoves": 0,
   "violations": [],
@@ -3383,6 +3383,12 @@
       "source": "apps/poolday/pool-entry.html",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "pool/acceptance-pricing.js",
+      "source": "shared/pool/acceptance-pricing.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
     },
     {
       "served": "pool/adapter-canary-publication.js",

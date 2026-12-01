@@ -64,6 +64,8 @@ const promptCommitment = (salt, messages, settings) => {
 };
 /** Version of the signed settlement records a provider advertises it produces (operation-envelope.js). */
 const SETTLEMENT_PROTOCOL = 1;
+/** How often a provider that is not ready looks again at the requests queued beside a free slot. */
+const STALLED_QUEUE_POLL_MS = 1000;
 /**
  * Codes on the reason an admitted job is aborted with when its requester ended it: a stop frame, or its connection
  * going away (a closed tab sends no frame). What the provider signs for an unfinished answer is decided on these codes
@@ -73,6 +75,15 @@ export const REQUESTER_CANCELLED = 'REQUESTER_CANCELLED';
 export const REQUESTER_DISCONNECTED = 'REQUESTER_DISCONNECTED';
 const requesterEnded = (code, message) => Object.assign(new Error(message), { code });
 const admissionSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Removes from a provider's response, in place, the members only the requester's own verifier may attach to it: the
+ * countersigned receipt, the roles read from it, and the requester's delivery record. Live and recovered answers alike.
+ */
+function dropRequesterRecords(response) {
+  for (const member of ['executionReceipt', 'operationRoles', 'delivery']) delete response?.[member];
+  return response;
+}
 
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
@@ -139,6 +150,7 @@ export function createPeerGenerationMesh({ config, ports }) {
   // ended here (a stop, a timeout) is still kept with the caller's records.
   const openCharges = new Map();
   const consumerOrder = [], consumerBuckets = new Map();
+  let stalledQueueTimer = null;
   const inboundSettlements = new Set();
   const receiptSettlements = new Set();
   const executions = new Set();
@@ -357,7 +369,8 @@ export function createPeerGenerationMesh({ config, ports }) {
     const version = softwareVersion(ports.reploidVersion);
     if (version) advertisement.reploidVersion = version;
     advertisement.adapterIdentities = executionState().adapterIdentities || [];
-    advertisement.availableSlots = accepting && ready() ? Math.max(0, policy.mesh.maxInboundJobs - inbound.size) : 0;
+    // A slot that a queued request is owed is not offered to anyone else.
+    advertisement.availableSlots = accepting && ready() && !inboundQueued.size ? Math.max(0, policy.mesh.maxInboundJobs - inbound.size) : 0;
     advertisement.queuedJobs = inboundQueued.size;
     advertisement.modelContract = policy.models.contract;
     advertisement.identityProtocol = 1;
@@ -630,10 +643,7 @@ export function createPeerGenerationMesh({ config, ports }) {
         ? payload.response
         : { content: String(payload.content || ''), raw: String(payload.raw || payload.content || ''),
             model: payload.model || null, provider: payload.provider || null, timestamp: payload.timestamp || Date.now() };
-      // Only this verifier may attach execution evidence or this requester's delivery record to the returned result.
-      delete response.executionReceipt;
-      delete response.operationRoles;
-      delete response.delivery;
+      dropRequesterRecords(response);
       if (!matchesRequestedModel(response, modelBinding(pending.modelId, pending.modelIdentity))) {
         throw new Error('Remote response substituted the requested model');
       }
@@ -874,6 +884,22 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
   };
 
+  /**
+   * Drains the queue, and while requests still wait beside a free slot (this host is deferring, or not ready) looks again:
+   * readiness is the host's to change, and it need not announce that it did.
+   */
+  const resumeInboundQueue = () => {
+    drainInboundQueue();
+    if (stalledQueueTimer || closed || !inboundQueued.size || inbound.size >= policy.mesh.maxInboundJobs) return;
+    stalledQueueTimer = setTimeout(() => {
+      stalledQueueTimer = null;
+      const waiting = inboundQueued.size;
+      resumeInboundQueue();
+      if (inboundQueued.size !== waiting) advertiseSelf();
+    }, STALLED_QUEUE_POLL_MS);
+    stalledQueueTimer.unref?.();
+  };
+
   const enqueueInboundSlot = (key, requestId, remotePeerId, consumer, contextId) => new Promise(resolve => {
     const laneKey = contextId || key;
     const entry = {
@@ -902,6 +928,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
     queue.push(entry);
     inboundQueued.set(key, entry);
+    resumeInboundQueue();
     advertiseSelf();
   });
 
@@ -1297,7 +1324,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       while (completed.size > policy.mesh.maxRetainedJobs) completed.delete(completed.keys().next().value);
       clearTimeout(deadline);
       inbound.delete(key);
-      drainInboundQueue();
+      resumeInboundQueue();
       inboundSettlements.delete(settlement);
       finishSettlement();
       advertiseSelf();
@@ -1724,7 +1751,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (!await verifyGenerationTerminal(payload.terminal, binding)) throw Error('Unverified recovery cleanup');
       return { status: payload.terminal.status, terminal: payload.terminal };
     }
-    const response = payload.response, receipt = payload.receipt;
+    const response = dropRequesterRecords(payload.response), receipt = payload.receipt;
     const verified = receipt && await verifyReceipt(receipt);
     const bound = await expectedReceiptBinding(settings, settingsDigest, reference.modelIdentity);
     if (outcome.type !== 'reploid:generation-result' || receipt?.version !== (settings ? 3 : 2) || !verified?.providerValid
@@ -1780,6 +1807,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     closed = true;
     closing = Promise.resolve().then(async () => {
       lifetime.abort(new Error('Mesh closed'));
+      clearTimeout(stalledQueueTimer);
       peerIdentity?.close();
       const recoveryClose = recovery?.close();
       for (const finish of providerWaiters) finish(false);
@@ -1813,7 +1841,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       if (closed || !peerIdentity) throw new Error('Peer identity verification is unavailable');
       return peerIdentity.verify(peerId, signal);
     },
-    refreshAdvertisement: () => { advertiseSelf(); return emitSwarmState(); },
+    refreshAdvertisement: () => { resumeInboundQueue(); advertiseSelf(); return emitSwarmState(); },
     hasAvailableProvider(modelId, { modelIdentity = null, peerId = null, recipientIds = null, adapterIdentities = [], includeBusy = true } = {}) {
       if (closed) return false;
       return compatibleProviders(modelId, includeBusy, modelIdentity, adapterIdentities).some(peer => {

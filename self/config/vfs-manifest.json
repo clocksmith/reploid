@@ -409,6 +409,7 @@
     "plugins/model-imitation/plugin.js",
     "plugins/model-imitation/protocol.json",
     "pool-entry.html",
+    "pool/acceptance-pricing.js",
     "pool/adapter-canary-publication.js",
     "pool/adapter-evaluation.js",
     "pool/adapter-execution-policy.js",

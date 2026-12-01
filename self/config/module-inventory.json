@@ -48,8 +48,10 @@
     {
       "path": "boot-helpers/services.js",
       "owner": "boot-helpers",
-      "sha256": "sha256:7cbf279d9627a49b38b108d17ad594d7ca8129faddb5c31254e2ab74d235aded",
-      "imports": []
+      "sha256": "sha256:57f5fdccc495f911ca2d23a8c0f57c84822ab99a53f2fb25fb1cfcf0a4dab933",
+      "imports": [
+        "../capabilities/communication/swarm-join-policy.js"
+      ]
     },
     {
       "path": "boot-helpers/vfs-bootstrap.js",
@@ -227,7 +229,7 @@
     {
       "path": "capabilities/communication/swarm-join-policy.js",
       "owner": "capabilities",
-      "sha256": "sha256:04480cd9b0c50bc0c3a9b6b5831aaebe4193c9d572ea16faa7f370426469308c",
+      "sha256": "sha256:bfa3eaa7a97a3e63ddced86b30d94ba0a708b6c84a5b2fb04c3b305da468a605",
       "imports": []
     },
     {
@@ -1211,6 +1213,14 @@
       ]
     },
     {
+      "path": "pool/acceptance-pricing.js",
+      "owner": "pool",
+      "sha256": "sha256:92f6f9846869acd58d525218480b87a873ba564d887d23573d0af1d048c4b556",
+      "imports": [
+        "../vendor/reploid/artifacts/acceptance.js"
+      ]
+    },
+    {
       "path": "pool/adapter-canary-publication.js",
       "owner": "pool",
       "sha256": "sha256:3e694f1edc7d440903423821c8a40ac436913a41b4ba401555f5ec5b463d8557",
@@ -1973,10 +1983,11 @@
     {
       "path": "pool/inference-receipt.js",
       "owner": "pool",
-      "sha256": "sha256:e933b25c8fcba6ff3e4de05726d74076398374feb44266a34448ebfcc87afde9",
+      "sha256": "sha256:27c202c18643adf7fa9415525f8a3e3beb20662e0e356695b2f4c9e5ec28e4e7",
       "imports": [
         "../vendor/reploid/artifacts/acceptance.js",
         "../vendor/reploid/artifacts/signatures.js",
+        "./acceptance-pricing.js",
         "./canonical-json.js",
         "./config.js",
         "./model-contract.js",
@@ -3721,8 +3732,10 @@
     {
       "path": "self/host/private-computers.js",
       "owner": "self",
-      "sha256": "sha256:620290f2f99fbba0d10f9fa4a378c45c2343093c416dc0bce6517b1b85ef2e62",
+      "sha256": "sha256:ad37b8a4b555b65a8a33032e4e24536eeb68c8262a993ee0d581666797ebdd72",
       "imports": [
+        "../vendor/reploid/artifacts/receipt.js",
+        "../vendor/reploid/artifacts/signatures.js",
         "../vendor/reploid/cancellation.js",
         "../vendor/reploid/chat/index.js"
       ]
@@ -5361,7 +5374,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a5b4a26f9f24241cc0396b6dfdfe5bc04c3b94f8c4d8b0b90ae8e604ee16e678",
+      "sha256": "sha256:b196b8f2d34f89f26954fc7cda501ed8bf11aeede543f4581645ca483c5202a0",
       "imports": []
     },
     {
@@ -19900,7 +19913,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:fa4d3ac6a830231aa58635eb0fa3d75f58d71a7c92b85f4a9422c108029c52c2",
+      "sha256": "sha256:f38b69aa77ba9e17de6e884c8875e84f9a61002cac032eaafc888d870aa22b07",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",

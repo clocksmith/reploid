@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "capabilities/communication/swarm-join-policy.js",
-      "bytes": 2310,
-      "sha256": "04480cd9b0c50bc0c3a9b6b5831aaebe4193c9d572ea16faa7f370426469308c"
+      "bytes": 2981,
+      "sha256": "bfa3eaa7a97a3e63ddced86b30d94ba0a708b6c84a5b2fb04c3b305da468a605"
     },
     {
       "path": "config/clockwork-gamma-receipts.js",
@@ -334,8 +334,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 117805,
-      "sha256": "fa4d3ac6a830231aa58635eb0fa3d75f58d71a7c92b85f4a9422c108029c52c2"
+      "bytes": 119068,
+      "sha256": "f38b69aa77ba9e17de6e884c8875e84f9a61002cac032eaafc888d870aa22b07"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
