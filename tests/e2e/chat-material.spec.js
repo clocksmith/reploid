@@ -35,8 +35,16 @@ async function installConversation(page, theme, { network = true } = {}) {
     };
     window.setVisualAcquisition = acquisition => { state.acquisition = acquisition; listeners.forEach(callback => callback(state)); };
     window.setVisualSupply = count => {
-      state.models = Array.from({ length: count }, (_, i) => ({ ...model, id: 'ready-' + i, name: 'Ready model ' + i, availability: 'ready', networkAvailability: 'ready' }));
+      state.models = Array.from({ length: count }, (_, i) => {
+        const id = 'ready-' + i, peerId = 'supply-peer-' + i;
+        return { ...model, id, name: 'Ready model ' + i, identity: 'sha256:' + i.toString(16).padStart(64, '0'),
+          availability: 'ready', networkAvailability: 'ready', providerIds: [peerId], reachableProviderIds: [peerId] };
+      });
       state.defaultModel = state.models[0] || model;
+      state.discoveryPhase = 'observed';
+      const peers = state.models.map(row => ({ peerId: row.providerIds[0], model: row.id, readiness: 'ready' }));
+      state.network = { consumer: { connectionState: 'connected', peers },
+        connections: peers.map(({ peerId: id }) => ({ id, phase: 'connected' })) };
       listeners.forEach(callback => callback(state));
     };
     window.setVisualSources = ({ local = false, shared = true, peers = [] } = {}) => {
