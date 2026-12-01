@@ -25,6 +25,14 @@ import { buildRecordsExport, buildTradeReceipt } from '../../server/fleet/trade-
 import { coordinatorFor } from '../../server/fleet/coordinator-key.js';
 import { issueSettlementStatement } from '../../server/fleet/settlement-statement.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
+import { startFleetBrowserBridge } from '../../server/fleet/browser-bridge.js';
+import { createChatSession } from '../../apps/poolday/host/chat-session.js';
+import { createPrivateComputers } from '../../apps/poolday/host/private-computers.js';
+import { answeredModel } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';
+import { countersignReceipt, createReceiptDraft, getReceiptPayload, signReceiptDraft, verifyReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
+import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
+import { createChatTestService } from '../fixtures/chat-service.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 import { verifyTrade } from '../../scripts/settlement/verify-trade.js';
 import { exportFromReceipt } from '../../scripts/settlement/records-export.js';
 import { verifyRecords } from '../../scripts/settlement/verify-records.js';
@@ -98,8 +106,9 @@ async function route({ requester, provider, execute, signs = true, requireVerifi
   const fleet = createFleetRequester({ participant: { generate: (request, controls) => wholeRequester.generate(request, controls) },
     identity: keys[requester], credits: clients[requester], maxOutputTokens: 16, requireVerifiableCharge,
     onSettlementRecords: ({ reservationId, read }) => stored.set(reservationId, read) });
-  const ask = ({ signal = new AbortController().signal, onDelta = () => {}, verifiableCharge, privacy = null } = {}) => fleet.generate({
-    threadId: 'thread-1', attemptId: crypto.randomUUID(), model, messages,
+  const ask = ({ signal = new AbortController().signal, onDelta = () => {}, verifiableCharge, privacy = null,
+    threadId = 'thread-1', attemptId = crypto.randomUUID(), messages: asked = messages } = {}) => fleet.generate({
+    threadId, attemptId, model, messages: asked,
     privacy: privacy ?? createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }),
     ...(verifiableCharge ? { verifiableCharge } : {}) }, { signal, requestApproval: async () => true, onDelta });
   const sent = type => mesh.wire.filter(item => item.type === type).map(item => item.payload);
@@ -727,3 +736,82 @@ it('a request whose named recipients exclude every computer serving the model is
   const answered = await served.ask({ privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: [keys[0].peerId] } }) });
   expect(answered.content).toBe('1 2 3');
 }, 15000);
+
+/**
+ * One answer over the paired-desktop route: a page's conversation, its bridge client, the real bridge over HTTP, and
+ * the host's requester on the ledger. `change` alters the result the host hands its bridge. Returns the saved attempt,
+ * read back by a page that loaded the same history, and the receipt the host's requester countersigned.
+ */
+async function pairedAnswer({ change = result => result } = {}) {
+  const [requester, provider] = [1, 0];
+  const r = await route({ requester, provider, execute: async (_messages, update) => { update('1 2 3'); return answer('1 2 3', 3); } });
+  const bridgeOrigin = 'http://localhost:8000', token = 'pairing-secret-for-owned-test-host-only-1234';
+  const network = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  let held = null;
+  const host = { cancel() {}, balances: async () => ({ accounts: [] }),
+    browserState: async () => ({ schema: 'reploid.fleet-browser/v1', privacyProtocol: 'reploid.paired-route/v3', poolIdentity: 'sha256:' + 'b'.repeat(64),
+      requester: { id: 'computer-1', name: 'Mac', participantId: keys[requester].peerId }, at: Date.now(),
+      models: [{ ...model, name: 'Counter', availability: 'ready', creditCap: { maximum: 16 * PRICE, unit: 'noncash-service-credit' },
+        executionRoutes: [{ selection: { id: model.id, identity: model.identity }, route: plaintextExecutionRoute({ model }, {
+          recipients: [keys[requester].peerId, keys[provider].peerId],
+          route: { schema: 'reploid.paired-whole-route/v1', requester: keys[requester].peerId, providerIdentity: keys[provider].peerId } }) }] }],
+      computers: [{ id: 'computer-0', name: 'Laptop', online: true, participantIds: [keys[provider].peerId] }] }),
+    generate: async (request, onDelta) => {
+      const result = await r.ask({ threadId: request.threadId, attemptId: request.attemptId, messages: request.messages, onDelta });
+      held = structuredClone(result);
+      return change(structuredClone(result));
+    } };
+  const bridge = await startFleetBrowserBridge({ host, origins: [bridgeOrigin], token });
+  cleanup.push(() => bridge.close());
+  const fleet = createPrivateComputers({ storage: null, fetchImpl: (url, init) => fetch(url, { ...init, headers: { ...init.headers, Origin: bridgeOrigin } }) });
+  cleanup.push(async () => fleet.close());
+  await fleet.connect(bridge.url, token);
+  const options = { storage: memoryStorage(), service: createChatTestService(), privateComputers: fleet };
+  const session = createChatSession(options);
+  const thread = session.createThread({ model: fleet.models()[0], privacy: network, executionLocation: 'network' });
+  const sent = await session.send(thread, 'Count upward from one.');
+  expect(sent.error).toBeFalsy();
+  expect(sent.status).toBe('completed');
+  await session.close();
+  const reopened = createChatSession(options);
+  const attempt = structuredClone(reopened.getState().threads[0].attempts[0]);
+  await reopened.close();
+  return { attempt, receipt: held.execution.receipt, held };
+}
+
+it('a paired-desktop answer is saved with its inference receipt and with the provider receipt the host countersigned', async () => {
+  const { attempt, receipt, held } = await pairedAnswer();
+  const { execution } = attempt;
+  // The host names the countersigned receipt `execution.receipt`, and sends no top-level `executionReceipt`.
+  expect(held.executionReceipt).toBeUndefined();
+  expect(receipt).toMatchObject({ version: 2, consumer: keys[1].peerId, provider: keys[0].peerId, outputTokens: 3 });
+  expect(execution.receipt).toMatchObject({ schema: 'reploid.execution-receipt/v2', status: 'completed' });
+  expect(execution.executionReceipt).toEqual(receipt);
+  expect(await verifyReceipt(execution.executionReceipt)).toEqual({ providerValid: true, consumerValid: true, valid: true });
+  // The inference receipt's digest is of the receipt saved beside it, and the answer's model is the one it signs.
+  expect(execution.receipt.evidence.integrity.providerReceipt).toEqual({ digest: await hashJson(execution.executionReceipt), checkedHere: false });
+  expect(answeredModel({ models: [] }, null, { execution })).toMatchObject({ id: model.id, identity: model.identity });
+  expect(execution.serviceCredit).toMatchObject({ charge: 3 * PRICE });
+  expect(execution.usage).toMatchObject({ inputTokens: 11, outputTokens: 3 });
+});
+
+it.each([
+  ['a changed count', receipt => ({ ...receipt, outputTokens: 1 })],
+  ['no countersignature', ({ consumerSignature: _signature, consumerKey: _key, ...receipt }) => receipt],
+  ['an earlier version', receipt => ({ ...receipt, version: 1 })],
+  ['another requester', null]
+])('a paired-desktop answer whose host sends a receipt with %s is kept without that receipt', async (_name, forge) => {
+  const other = await createSigningIdentity({ algorithm: 'Ed25519' });
+  const { attempt } = await pairedAnswer({ change: async result => {
+    const receipt = result.execution.receipt;
+    // A host that states one under the page's own name is not believed either.
+    Object.assign(result, { executionReceipt: { ...receipt, outputTokens: 2 } });
+    result.execution.executionReceipt = { ...receipt, outputTokens: 2 };
+    result.execution.receipt = forge ? forge(receipt) : await countersignReceipt(await signReceiptDraft(
+      await createReceiptDraft({ ...getReceiptPayload(receipt), provider: other.peerId, consumer: other.peerId }), other), other);
+    return result;
+  } });
+  expect(attempt.status).toBe('completed');
+  expect(attempt.execution.receipt).toMatchObject({ schema: 'reploid.execution-receipt/v2' });
+  expect(attempt.execution.executionReceipt).toBeUndefined();
+});

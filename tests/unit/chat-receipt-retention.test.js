@@ -55,9 +55,11 @@ it.each(['public', 'private'])('retains a %s whole-model receipt through history
         peerId: consumer.peerId, recipientIdentity: consumer.peerId, operation: 'generate', disclosure: 'public',
         modelId: model.id, modelIdentity: model.identity, adapterIdentities: [], expiresAt: Date.now() + 10000,
         privateDelegation: { poolIdentity: 'fixture' }, inputRecipients, privacyBinding, input: request.messages })) throw Error('Declined');
-      return { ...await answer(request.messages), modelId: model.id,
-      threadId: request.threadId, attemptId: request.attemptId,
-      execution: { provider: 'peer', peerId: provider.peerId, placement: 'peer-whole-request' } }; } };
+      // What host/private-computers.js returns: the host's answer names the countersigned receipt `execution.receipt`, and
+      // the bridge client adds the one it verified as `execution.executionReceipt` (tests/integration/whole-model-signed-charge.test.js).
+      const { executionReceipt, operationRoles: _roles, ...answered } = await answer(request.messages);
+      return { ...answered, modelId: model.id, threadId: request.threadId, attemptId: request.attemptId,
+        execution: { provider: 'peer', peerId: provider.peerId, placement: 'peer-whole-request', receipt: executionReceipt, executionReceipt } }; } };
   const options = { storage, service: createChatTestService(), ...(kind === 'private' ? { privateComputers: fleet } : { swarm }) };
   const session = createChatSession(options);
   const thread = session.createThread({ model, privacy: OPEN_POLICY, executionLocation: 'network' });
@@ -68,9 +70,13 @@ it.each(['public', 'private'])('retains a %s whole-model receipt through history
   const reopened = createChatSession(options);
   const saved = reopened.getState().threads[0].attempts[0].execution;
   expect(saved.executionReceipt).toEqual(receipt);
-  // The answer's roles are kept with its execution record, and its provider is read from them.
-  expect(saved.operationRoles).toEqual(roles);
-  expect(answeredProvider({ execution: saved })).toEqual({ connectionId: 'provider-connection', participantId: provider.peerId, computerId: provider.peerId });
+  expect(saved.receipt).toMatchObject({ schema: 'reploid.execution-receipt/v2', status: 'completed' });
+  // The public route's roles are kept with the execution record, and its provider is read from them. The paired route
+  // carries none: its provider is the execution's peer.
+  expect(saved.operationRoles).toEqual(kind === 'public' ? roles : undefined);
+  expect(answeredProvider({ execution: saved })).toEqual(kind === 'public'
+    ? { connectionId: 'provider-connection', participantId: provider.peerId, computerId: provider.peerId }
+    : { connectionId: provider.peerId, participantId: null, computerId: null });
   expect(await verifyReceipt(saved.executionReceipt)).toMatchObject({ providerValid: true, consumerValid: true });
   expect(saved.serviceCredit).toBeUndefined();
   expect(answer).toHaveBeenCalledOnce();

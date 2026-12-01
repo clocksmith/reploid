@@ -2,6 +2,8 @@
  * Browser history remains here. Pairing is explicit and limited to this tab. */
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, bindExecutionRoute, executionError } from '../../../shared/vendor/reploid/chat/index.js';
 import { abortable } from '../../../shared/vendor/reploid/cancellation.js';
+import { verifyReceipt } from '../../../shared/vendor/reploid/artifacts/receipt.js';
+import { hashJson, sha256Hex } from '../../../shared/vendor/reploid/artifacts/signatures.js';
 
 const KEY = 'reploid.private-computers:v2';
 const ROUTE_PROTOCOL = 'reploid.paired-route/v3';
@@ -24,6 +26,25 @@ async function firstPairedBinding(input, selected, binding) {
     } catch { /* This candidate does not meet the request requirements. */ }
   }
   return null;
+}
+/**
+ * The provider's receipt that the paired host countersigned for a whole-model answer, under the name this page keeps it
+ * (`execution.executionReceipt`, as on the public route); the host names it `execution.receipt`
+ * (server/whole-model-requester.js), where this page keeps its inference receipt. Null when there is none, or when it
+ * is not both parties' signature over this request and this answer: the host's word alone is not kept as a receipt.
+ */
+async function countersignedReceipt(result, { requesterId, recipients, model, messages }) {
+  const receipt = result.execution?.receipt;
+  if (!receipt || ![2, 3].includes(receipt.version)) return null;
+  try {
+    const signed = await verifyReceipt(receipt);
+    const names = receipt.consumer === requesterId && receipt.provider !== requesterId && recipients.includes(receipt.provider)
+      && receipt.model === model.id && receipt.modelIdentity === model.identity
+      && JSON.stringify(receipt.adapterIdentities) === JSON.stringify(result.adapterIdentities || []);
+    return signed.providerValid && signed.consumerValid && names && receipt.outputDigest === await sha256Hex(result.content)
+      // As the host received them: what JSON carries.
+      && receipt.inputDigest === await hashJson(JSON.parse(JSON.stringify(messages))) ? structuredClone(receipt) : null;
+  } catch { return null; }
 }
 export function createPrivateComputers({ storage = globalThis.sessionStorage, fetchImpl = globalThis.fetch, onChange = () => {} } = {}) {
   let connection = null, snapshot = null, error = '', busy = false, closed = false, epoch = 0;
@@ -240,8 +261,11 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
         assertCurrent();
         assert(result && !buffer.trim(), 'Connection interrupted; outcome unknown. Check service credits before retrying.');
         assert(result.modelIdentity === model.identity && (result.modelId ?? result.model) === model.id, 'Private response model changed');
-        return { ...result, threadId, attemptId, modelId: model.id, adapterIdentities: result.adapterIdentities || [],
-          execution: { ...result.execution, provider: 'peer', peerId: result.execution?.providerIdentity || result.execution?.peerId,
+        const executionReceipt = await countersignedReceipt(result, { requesterId: binding.requester.participantId, recipients, model, messages });
+        // Only the receipt verified here is kept under this name.
+        const { executionReceipt: _stated, ...answer } = result, { executionReceipt: _alsoStated, ...hostExecution } = result.execution ?? {};
+        return { ...answer, threadId, attemptId, modelId: model.id, adapterIdentities: result.adapterIdentities || [],
+          execution: { ...hostExecution, ...(executionReceipt ? { executionReceipt } : {}), provider: 'peer', peerId: result.execution?.providerIdentity || result.execution?.peerId,
             stopReason: result.execution?.stopReason ?? result.execution?.completion?.stopReason,
             ...(result.execution?.admission || placement.admission ? { admission: result.execution?.admission ?? placement.admission } : {}),
             privateDelegation: placement.privateDelegation, serviceCredit: result.serviceCredit, timeline: structuredClone(timeline) } };
