@@ -300,8 +300,8 @@
     },
     {
       "path": "blueprints/0x000038-webrtc-swarm-transport.md",
-      "byteLength": 4452,
-      "sha256": "sha256:4e793d5a7a8237c079e161e570fac4bd9e7fd7431691a5b010db33a011d6265c"
+      "byteLength": 4456,
+      "sha256": "sha256:0209914629d623285bde688a979279ac941e66b0c43d50e0d7f828196d7b2f3e"
     },
     {
       "path": "blueprints/0x000039-streaming-response-handler.md",
@@ -1105,8 +1105,8 @@
     },
     {
       "path": "capabilities/communication/swarm-sync.js",
-      "byteLength": 15644,
-      "sha256": "sha256:92a803c9115294945172928f274bcc0a271ff514944ca36a132b21f5944b8bad"
+      "byteLength": 26505,
+      "sha256": "sha256:0261bf32a23c2ed02c690deb6d9f201f5400bf5b9dcc024e6a641f0d0b3ef1ed"
     },
     {
       "path": "capabilities/communication/swarm-transport.js",
@@ -1435,8 +1435,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 708407,
-      "sha256": "sha256:8a0d5a030da60be8c78443a6718581e38e1f118b07f6e514bf7ce1d3371b4bed"
+      "byteLength": 708455,
+      "sha256": "sha256:62436bc9d40fa2d175bc7f429bc63b8515bbe0c5591cb86e76da2cf750a68079"
     },
     {
       "path": "config/module-registry.json",
@@ -3425,8 +3425,8 @@
     },
     {
       "path": "providers/doppler-reploid.js",
-      "byteLength": 13989,
-      "sha256": "sha256:357738e9d0fd53524fdcb069ed78b248ceb4c9454047fbb7a7f610fb787897db"
+      "byteLength": 13833,
+      "sha256": "sha256:cdec200c77b243d43c4506539c7697c767b870dffeadf9f1449dcfdb50bfa233"
     },
     {
       "path": "providers/external-brain.js",
@@ -3835,13 +3835,13 @@
     },
     {
       "path": "tools/SwarmRequestFile.js",
-      "byteLength": 2179,
-      "sha256": "sha256:a7641998ec6c61c9566c8203fb89c9d6415c29e19b0993b75dcfc45c77814766"
+      "byteLength": 2556,
+      "sha256": "sha256:28cb0414cd1959c980722c89c98c37ef693a2ccc7fb4981b22daf655eb9e046b"
     },
     {
       "path": "tools/SwarmShareFile.js",
-      "byteLength": 1585,
-      "sha256": "sha256:d4fbaded25b6d77b7657f0a87020f4c8104c767ca85a4a0ec0e66159c0284b28"
+      "byteLength": 1872,
+      "sha256": "sha256:4e8ba3d50dcb0972bffa738e872b15687d36c84bd6c7716fefe973df8efae4da"
     },
     {
       "path": "tools/Tail.js",
@@ -13014,5 +13014,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:801d4ffe77569bc7d82f7bc1b24849694f05054c7b3bb0df21db5905e6c6ec43"
+  "bundleHash": "sha256:88a1aecf8710d03fc971c9e70f4e1d4b620a3a995df2e93c81486b6b2298e0d8"
 }

@@ -233,8 +233,10 @@
     {
       "path": "capabilities/communication/swarm-sync.js",
       "owner": "capabilities",
-      "sha256": "sha256:92a803c9115294945172928f274bcc0a271ff514944ca36a132b21f5944b8bad",
-      "imports": []
+      "sha256": "sha256:0261bf32a23c2ed02c690deb6d9f201f5400bf5b9dcc024e6a641f0d0b3ef1ed",
+      "imports": [
+        "../../core/promotion-policy.js"
+      ]
     },
     {
       "path": "capabilities/communication/swarm-transport.js",
@@ -2714,7 +2716,7 @@
     {
       "path": "providers/doppler-reploid.js",
       "owner": "providers",
-      "sha256": "sha256:357738e9d0fd53524fdcb069ed78b248ceb4c9454047fbb7a7f610fb787897db",
+      "sha256": "sha256:cdec200c77b243d43c4506539c7697c767b870dffeadf9f1449dcfdb50bfa233",
       "imports": [
         "../config/doppler-local-models.js",
         "../core/doppler-runtime-service.js",
@@ -4599,13 +4601,13 @@
     {
       "path": "tools/SwarmRequestFile.js",
       "owner": "tools",
-      "sha256": "sha256:a7641998ec6c61c9566c8203fb89c9d6415c29e19b0993b75dcfc45c77814766",
+      "sha256": "sha256:28cb0414cd1959c980722c89c98c37ef693a2ccc7fb4981b22daf655eb9e046b",
       "imports": []
     },
     {
       "path": "tools/SwarmShareFile.js",
       "owner": "tools",
-      "sha256": "sha256:d4fbaded25b6d77b7657f0a87020f4c8104c767ca85a4a0ec0e66159c0284b28",
+      "sha256": "sha256:4e8ba3d50dcb0972bffa738e872b15687d36c84bd6c7716fefe973df8efae4da",
       "imports": []
     },
     {
