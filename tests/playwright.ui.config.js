@@ -26,6 +26,8 @@ export default defineConfig({
         'conversation-acceptance.spec.js',
         'context-recovery.spec.js',
         'search-recovery.spec.js',
+        'transcript-scroll.spec.js',
+
         'poolday-react-computers.spec.js',
         'poolday-react-settings.spec.js',
         'self-serve-credit-journey.spec.js',
