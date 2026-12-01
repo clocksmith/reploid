@@ -145,8 +145,9 @@ three layers, and each layer uses only the one below it.
   prose, bars and the brand mark. Layout is a primitive too: spacing comes from
   `pool-stack`, `pool-row`, `pool-columns` and the `pool-gap-*` steps.
 - **Compositions** are the React screens in `apps/poolday-react`, made only of
-  `@reploid/poolday-ui` components. They have no stylesheet: a screen that needs a new look
-  gets a primitive or a primitive variant. External compositions (such as Daily's
+  `@reploid/poolday-ui` components. They have no stylesheet: reuse an existing primitive
+  whenever it expresses the interaction, and add a primitive or variant when the shared library
+  lacks the needed semantics or accessible behavior (even if one screen needs it first). External compositions (such as Daily's
   `server/daily/site/style.css`) carry their own ratchet baseline in `layers.json`
   (`externalCompositions`) enforced by `npm run verify:pool:css`.
 
@@ -290,8 +291,9 @@ surfaces (`--pool-surface-backdrop`), a 1px chromatic split in `--pool-shadow-ra
 spectral glass edges, and the page's dot grid over an ambient spectrum
 (`--pool-surface-page`). Nothing moves while idle; motion marks observed activity.
 
-When a screen needs a look no primitive has, use the nearest primitive. Add a
-primitive or variant only when several screens need the same new look. Scripts write
+Use behavior as the criterion for shared UI components: reuse an existing primitive when it
+expresses the interaction, and add a primitive or variant when the shared library lacks the
+needed semantics or accessible behavior, even if one screen needs it first. Scripts write
 only custom properties to inline styles; a measured height or a share becomes a
 `--pool-param-*` that a rule consumes.
 

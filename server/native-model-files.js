@@ -356,6 +356,8 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       if (await wholeModelDirectoryComplete(root, model)) return { complete: true, filled: false };
       const data = await metadata(model, signal);
       const origin = resolvePinnedOrigin(model, modelOrigins, originFetch), graceUntil = Date.now() + peerGraceMs;
+      // One active transfer per supplier is enforced by exchange.js; fillConcurrency allows
+      // overlapping transfers across different suppliers while capping total requester payload slots.
       const fillConcurrency = Math.min(2, policy.maxTransfers, policy.channel.maxPendingRequests);
       const peerGrants = createNativeCustodySlots(fillConcurrency);
       const originRanges = createNativeCustodySlots(policy.maxPieceAcquisitions);

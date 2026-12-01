@@ -566,9 +566,12 @@ it('uses a snapshotted trusted storage runtime without changing custody or pinne
   await expect(createNativeModelFiles({ artifactRuntime: {} })).rejects.toThrow('verified piece storage factory');
 });
 
-it('overlaps two signed piece grants while limiting the entire requester to two payloads', async () => {
+it('overlaps two signed piece grants across different suppliers while keeping each supplier to one active transfer', async () => {
   const chunks = [Buffer.alloc(3 * 262144, 1), Buffer.alloc(3 * 262144, 2)];
   let active = 0, peak = 0;
+  const transferSupplier = new Map();
+  const activeTransfersBySupplier = new Map();
+  const peakTransfersPerSupplier = new Map();
   const grantsPresent = Promise.withResolvers();
   const owner = {
     admitSupply: () => true,
@@ -577,26 +580,42 @@ it('overlaps two signed piece grants while limiting the entire requester to two 
       const channel = create(options);
       return { ...channel, async requestChunk(message, controls) {
         active++; peak = Math.max(peak, active);
+        const supplier = transferSupplier.get(message.transferId) ?? message.transferId;
+        const set = activeTransfersBySupplier.get(supplier) ?? new Set();
+        set.add(message.transferId);
+        activeTransfersBySupplier.set(supplier, set);
+        peakTransfersPerSupplier.set(supplier, Math.max(peakTransfersPerSupplier.get(supplier) ?? 0, set.size));
         try {
           await grantsPresent.promise;
           return await channel.requestChunk(message, controls);
-        } finally { active--; }
+        } finally {
+          active--;
+          set.delete(message.transferId);
+        }
       } };
     }
   };
-  const f = await fixture(2, { chunks, hostOptions: (_model, i) => i === 0 ? { owner } : {} });
+  const f = await fixture(3, { chunks, hostOptions: (_model, i) => i === 0 ? { owner } : {} });
   const transfers = new Set();
-  f.network.intercept = ({ type, message }) => {
+  f.network.intercept = ({ from, type, message }) => {
+    // Advertise chunk 0 from supplier 1 and chunk 1 from supplier 2 so the requester overlaps across suppliers.
+    if (type === 'reploid:custody-offer' && (from === 1 || from === 2)) {
+      const keepHash = hash(chunks[from - 1]);
+      message.artifacts = message.artifacts.filter(file => !file.path.startsWith('piece-') || file.hash === keepHash);
+    }
     if (type === 'reploid:custody-response' && message.authorization) {
+      transferSupplier.set(message.authorization.transferId, from);
       transfers.add(message.authorization.transferId);
       if (transfers.size === 2) grantsPresent.resolve();
     }
   };
-  await f.share();
+  await f.share(1);
+  await f.share(2);
   const result = await f.owners[0].fillWholeModel(f.model);
   expect(result.fetchedPieces).toBe(2);
   expect([...transfers]).toHaveLength(2);
   expect(peak).toBe(2);
+  expect([...peakTransfersPerSupplier.values()].every(p => p <= 1)).toBe(true);
   expect(active).toBe(0);
   expect(hash(await fs.readFile(path.join(f.directories[0], 'weights.bin')))).toBe(hash(Buffer.concat(chunks)));
   const receipts = f.owners[0].getDeliveryEvidence();
@@ -604,7 +623,7 @@ it('overlaps two signed piece grants while limiting the entire requester to two 
   expect(receipts.every(row => row.receipt.completed.length === 1 && row.receipt.attempts.length === 3)).toBe(true);
 });
 
-it('waits for a single-slot authorized peer before using an available pinned origin', async () => {
+it('waits for a single-slot authorized peer without overloading it or falling back to pinned origin', async () => {
   const origin = fakeOrigin(() => { throw new Error('Unexpected origin access'); });
   const owner = { admitSupply: ({ active }) => active === 0, paceChannel: create => create, pieceTimeoutMs: ms => ms };
   const f = await fixture(2, { hostOptions: (model, i) => ({
@@ -612,7 +631,7 @@ it('waits for a single-slot authorized peer before using an available pinned ori
   }) });
   await f.share();
   const result = await f.owners[0].fillWholeModel(f.model);
-  expect(f.writes.some(row => row.message.error === 'File contribution unavailable')).toBe(true);
+  expect(f.writes.some(row => row.message.error === 'File contribution unavailable')).toBe(false);
   expect(result.sources).toEqual({ 'authorized-custody-peers': { pieces: 2, bytes: 8 } });
   expect(origin.requests).toEqual([]);
 });
