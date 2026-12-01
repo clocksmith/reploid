@@ -12,6 +12,7 @@ export const SHARED_BOOT_UI_PREFIXES = Object.freeze([
   'self/receipt.js',
   'self/reward-policy.js',
   'self/swarm.js',
+  'config/doppler-asset-base.js',
   'config/doppler-local-models.js',
   'config/immutability.js',
   'config/reploid-environments.js',

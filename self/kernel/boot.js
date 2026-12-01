@@ -11,9 +11,7 @@ import {
   getCurrentReploidSessionStorage as getScopedSessionStorage,
   getCurrentReploidStorage as getScopedLocalStorage
 } from '../../shared/instance.js';
-import {
-  resolveDopplerBrowserAssets
-} from '../../shared/config/doppler-local-models.js';
+import { acceptedDopplerBaseParameter, selectDopplerBrowserAssets } from '../../shared/config/doppler-asset-base.js';
 
 const BUILD_VERSION = '2026091901';
 const IMPORTMAP_ID = 'reploid-doppler-importmap';
@@ -49,32 +47,8 @@ const ensureStylesheet = (id, href) => {
 };
 
 const installDopplerImportMap = () => {
-  const params = new URLSearchParams(window.location.search);
-  const fromQuery = params.get('dopplerBase');
-  if (fromQuery) {
-    if (['reset', 'clear', 'default', 'local'].includes(fromQuery)) {
-      try { localStorage.removeItem('DOPPLER_BASE_URL'); } catch {}
-    } else {
-      try {
-        localStorage.setItem('DOPPLER_BASE_URL', fromQuery);
-      } catch {
-        // Ignore storage failures.
-      }
-    }
-  }
-
-  let stored = null;
-  try {
-    stored = localStorage.getItem('DOPPLER_BASE_URL');
-  } catch {
-    stored = null;
-  }
-
-  const explicitBase = fromQuery && !['reset', 'clear', 'default', 'local'].includes(fromQuery)
-    ? fromQuery
-    : null;
-  const { baseUrl: base, moduleUrl, kernelBaseUrl, storageModuleUrl } = resolveDopplerBrowserAssets({
-    pageUrl: window.location.href, explicitBase: fromQuery === 'local' ? '/doppler' : explicitBase, storedBase: stored
+  const { baseUrl: base, moduleUrl, kernelBaseUrl, storageModuleUrl } = selectDopplerBrowserAssets({
+    pageUrl: window.location.href, openStorage: () => localStorage
   });
   window.DOPPLER_BASE_URL = base;
   window.REPLOID_DOPPLER_MODULE_URL = moduleUrl;
@@ -163,7 +137,9 @@ const installRuntimeGlobals = () => {
   window.REPLOID_SW_VERSION = window.REPLOID_BUILD_VERSION;
   window.REPLOID_VFS_VERSION = window.REPLOID_BUILD_VERSION;
   window.getReploidInstanceId = () => getCurrentReploidInstanceLabel();
-  window.createReploidPeerUrl = (pathname = window.location.pathname, options = {}) => createReploidPeerUrl(pathname, options);
+  window.createReploidPeerUrl = (pathname = window.location.pathname, options = {}) => createReploidPeerUrl(pathname, {
+    ...options, dopplerBase: acceptedDopplerBaseParameter(window.location.href)
+  });
 
   window.getExecutionLimits = () => {
     const stored = scopedLocalStorage.getItem('REPLOID_MAX_ITERATIONS');

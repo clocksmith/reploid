@@ -4,6 +4,7 @@ const escapeHtml = value => escapeHtmlValue(value || '');
  * @fileoverview Minimal home surface for the primary Reploid route.
  */
 
+import { acceptedDopplerBaseParameter } from '../../../shared/config/doppler-asset-base.js';
 import { getDefaultReploidEnvironment } from '../../config/reploid-environments.js';
 import {
   createReploidPeerUrl,
@@ -195,8 +196,9 @@ const renderDirectConfig = (state) => {
 const renderHome = (state) => {
   const launch = getLaunch(state);
   const peerBasePath = getPeerBasePath();
-  const peerUrl = createReploidPeerUrl(peerBasePath);
-  const freshPeerUrl = createReploidPeerUrl(peerBasePath, { freshIdentity: true });
+  const dopplerBase = acceptedDopplerBaseParameter(window.location.href);
+  const peerUrl = createReploidPeerUrl(peerBasePath, { dopplerBase });
+  const freshPeerUrl = createReploidPeerUrl(peerBasePath, { dopplerBase, freshIdentity: true });
   const slotSummary = `${RING_SLOTS.length} ${launch.slots}`;
   const selectedSelfPath = SELF_FILE_PATHS.includes(state.selectedSelfPath)
     ? state.selectedSelfPath

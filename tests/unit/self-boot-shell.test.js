@@ -73,7 +73,7 @@ describe('self-first boot shell', () => {
         return { initPoolHome };
       };
       const run = new (Object.getPrototypeOf(async () => {}).constructor)(
-        'window', 'document', 'location', 'navigator', 'sessionStorage', 'localStorage', 'importModule', 'resolveDopplerBrowserAssets',
+        'window', 'document', 'location', 'navigator', 'sessionStorage', 'localStorage', 'importModule', 'selectDopplerBrowserAssets',
         script
       )(win, doc, location, {}, sessionStorage, sessionStorage, importModule, () => ({}));
       return { run, appRoot, location, history, values, imports, buildVersion };

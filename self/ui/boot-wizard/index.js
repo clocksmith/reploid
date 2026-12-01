@@ -39,6 +39,7 @@ import { renderGoalStep } from './steps/goal.js';
 import { renderAwakenStep } from './steps/awaken.js';
 import { DEFAULT_PROXY_MODEL as PROXY_MODEL, DEFAULT_PROXY_PROVIDER as PROXY_PROVIDER, buildZeroProxyConfig } from '../../config/zero-inference.js';
 import { DEFAULT_DOPPLER_MODEL_ID } from '../../../shared/config/doppler-local-models.js';
+import { acceptedDopplerBaseParameter } from '../../../shared/config/doppler-asset-base.js';
 
 const { handleTestDirectKey, handleTestProxy, handleTestProxyModel, handleTestDirectModel } = createConnectionTestHandlers({ onTesting: () => render() });
 
@@ -48,8 +49,11 @@ let listenersAttached = false;
 
 const DEFAULT_PROXY_PROVIDER = PROXY_PROVIDER;
 const DEFAULT_PROXY_MODEL = PROXY_MODEL;
-const getPeerLaunchUrl = () => createReploidPeerUrl(window.location.pathname);
-const getFreshPeerLaunchUrl = () => createReploidPeerUrl(window.location.pathname, { freshIdentity: true });
+const getPeerUrl = (options = {}) => createReploidPeerUrl(window.location.pathname, {
+  ...options, dopplerBase: acceptedDopplerBaseParameter(window.location.href)
+});
+const getPeerLaunchUrl = () => getPeerUrl();
+const getFreshPeerLaunchUrl = () => getPeerUrl({ freshIdentity: true });
 const shouldSeedDopplerVfs = (state) => state.connectionType === 'browser';
 const getDefaultProxyUrl = () => (
   typeof window !== 'undefined' && window.location?.origin

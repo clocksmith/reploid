@@ -315,6 +315,7 @@ describe('self instance helpers', () => {
     try {
       const peerUrl = new URL(createReploidPeerUrl('/x', {
         instanceId: 'peer-b',
+        dopplerBase: '/doppler',
         freshIdentity: true
       }));
 

@@ -288,15 +288,14 @@ export function getCurrentReploidPeerQuery() {
 
 export function createReploidPeerUrl(pathname = globalThis.window?.location?.pathname || '/', options = {}) {
   const origin = globalThis.window?.location?.origin || globalThis.location?.origin || 'http://localhost';
-  const current = new URL(globalThis.window?.location?.href || `${origin}/`, origin);
   const url = new URL(String(pathname || '/'), origin);
-  const dopplerBase = current.searchParams.get('dopplerBase');
   const instanceId = options.reuseCurrentInstance === true
     ? getCurrentReploidInstanceId()
     : sanitizeReploidInstanceId(options.instanceId);
 
-  if (dopplerBase) {
-    url.searchParams.set('dopplerBase', dopplerBase);
+  // The caller supplies a base its page accepted; this page's own parameter is not copied unchecked.
+  if (options.dopplerBase) {
+    url.searchParams.set('dopplerBase', options.dopplerBase);
   }
   if (instanceId) {
     url.searchParams.set(REPLOID_INSTANCE_QUERY_PARAM, instanceId);

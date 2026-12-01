@@ -65,6 +65,7 @@ const SELF_BOOTSTRAP_PATHS = new Set([
   '/kernel/index.html',
   '/kernel/boot.js',
   '/boot-spec.js',
+  '/config/doppler-asset-base.js',
   '/instance.js',
   '/identity.js',
   '/reward-policy.js',

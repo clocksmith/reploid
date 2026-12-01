@@ -161,7 +161,7 @@ Some settings can be set via URL:
 | `?swarm=true` | Enable swarm mode with the default room |
 | `?swarm=<room>` | Enable swarm mode and join a specific room id |
 | `?signaling=<url>` | Override the WebRTC signaling endpoint for the current tab |
-| `?dopplerBase=<url>` | Override the Doppler asset base URL for browser-local models |
+| `?dopplerBase=<url>` | Override the Doppler asset base for browser-local models with a path on the same origin, or with another loopback address when the page itself is on loopback. Any other base is ignored, not saved, and a saved one is removed. `reset`, `clear`, `default` and `local` are keywords |
 
 ### Standalone Local Signaling Server
 

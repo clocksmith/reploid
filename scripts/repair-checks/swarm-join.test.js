@@ -48,7 +48,7 @@ test('assets stay origin-relative in Node and obsolete saved defaults cannot win
     }
     assert.equal(resolveDopplerBrowserAssets({ pageUrl, explicitBase: '/doppler' }).baseUrl, new URL('/doppler', pageUrl).href);
   }
-  assert.equal(resolveDopplerBrowserAssets({ pageUrl: 'https://replo.id/', storedBase: 'https://dev.example/runtime' }).baseUrl, 'https://dev.example/runtime');
+  assert.equal(resolveDopplerBrowserAssets({ pageUrl: 'https://replo.id/', storedBase: 'https://dev.example/runtime' }).moduleUrl, 'https://replo.id' + DOPPLER_MODULE_URL);
   assert.equal(resolveDopplerBrowserAssets({ pageUrl: 'https://replo.id/', explicitBase: '/doppler', storedBase: 'http://[' }).baseUrl, 'https://replo.id/doppler');
   assert.equal(resolveDopplerBrowserAssets({ pageUrl: 'https://replo.id/', storedBase: 'file:///obsolete' }).moduleUrl, 'https://replo.id' + DOPPLER_MODULE_URL);
 });

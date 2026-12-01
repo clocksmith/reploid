@@ -27,16 +27,8 @@
   <body>
     <div id="app"></div>
     <script type="module">
-      import { resolveDopplerBrowserAssets } from '/config/doppler-local-models.js';
-      const queryBase = new URL(location.href).searchParams.get('dopplerBase');
-      let storedBase;
-      try {
-        if (['reset', 'clear', 'default', 'local'].includes(queryBase)) localStorage.removeItem('DOPPLER_BASE_URL');
-        else if (queryBase) localStorage.setItem('DOPPLER_BASE_URL', queryBase);
-        storedBase = localStorage.getItem('DOPPLER_BASE_URL');
-      } catch {}
-      const assets = resolveDopplerBrowserAssets({ pageUrl: location.href, storedBase,
-        explicitBase: queryBase === 'local' ? '/doppler' : ['reset', 'clear', 'default'].includes(queryBase) ? null : queryBase });
+      import { selectDopplerBrowserAssets } from '/config/doppler-asset-base.js';
+      const assets = selectDopplerBrowserAssets({ pageUrl: location.href, openStorage: () => localStorage });
       window.DOPPLER_BASE_URL = assets.baseUrl;
       window.REPLOID_DOPPLER_MODULE_URL = assets.moduleUrl;
       window.REPLOID_DOPPLER_KERNEL_BASE_URL = assets.kernelBaseUrl;

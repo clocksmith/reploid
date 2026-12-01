@@ -27,8 +27,8 @@ reconnects, persists opt-out, and is distinct from Stop sharing.
   on `/swarm`. It rejects application relay payloads and cross-namespace targets.
   Origin admission is not authentication. Existing job and resource grants apply.
 - Doppler defines execution. `resolveDopplerBrowserAssets` consistently selects
-  developer overrides or the pinned same-origin package; obsolete saved defaults
-  cannot displace it. Node-generated configuration stays origin-relative.
+  the pinned same-origin package or an accepted developer override (same origin, or
+  loopback to loopback); refused and obsolete saved bases cannot displace it. Node-generated configuration stays origin-relative.
 
 ## Reproducible delivery
 
