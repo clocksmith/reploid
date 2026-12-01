@@ -20,8 +20,8 @@
   ],
   "counts": {
     "apps/poolday": 362,
-    "self": 458,
-    "shared": 2606
+    "self": 459,
+    "shared": 2610
   },
   "pendingMoves": 0,
   "violations": [],
@@ -16236,6 +16236,16 @@
       "owner": "shared"
     },
     {
+      "served": "vendor/reploid/agent/tool-activity.d.ts",
+      "source": "shared/vendor/reploid/agent/tool-activity.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/agent/tool-activity.js",
+      "source": "shared/vendor/reploid/agent/tool-activity.js",
+      "owner": "shared"
+    },
+    {
       "served": "vendor/reploid/agent/tool-dispatch.js",
       "source": "shared/vendor/reploid/agent/tool-dispatch.js",
       "owner": "shared"
@@ -16243,6 +16253,16 @@
     {
       "served": "vendor/reploid/agent/tool-exchange.js",
       "source": "shared/vendor/reploid/agent/tool-exchange.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/agent/tool-execution.d.ts",
+      "source": "shared/vendor/reploid/agent/tool-execution.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/agent/tool-execution.js",
+      "source": "shared/vendor/reploid/agent/tool-execution.js",
       "owner": "shared"
     },
     {
@@ -18059,6 +18079,12 @@
     {
       "served": "zero/style.css",
       "source": "self/zero/style.css",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "zero/tool-activity-view.js",
+      "source": "self/zero/tool-activity-view.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },

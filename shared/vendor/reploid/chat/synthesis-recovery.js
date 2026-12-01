@@ -105,6 +105,7 @@ export function prepareSynthesisRecovery({ messages, attempt, provider, permissi
     sourceContextDigest: attempt.retrieval.context.digest,
     retrieval,
     origin: attempt.toolCall?.origin ?? 'request',
+    activity: attempt.toolCall?.activity,
     target
   };
 }

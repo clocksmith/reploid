@@ -260,6 +260,7 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
     if (toolCalls.length > maxTools) {
       const limitMsg = `Tool call limit (${maxTools}) reached. Executing first ${maxTools}.`;
       logger.warn('[Agent] ' + limitMsg);
+      for (const call of toolCalls.slice(maxTools)) engine.skipTool(call, limitMsg);
       context.push({ role: 'user', content: limitMsg });
     }
 
@@ -283,6 +284,7 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
     for (const call of callsToExecute) {
       if (call.error) {
         logger.warn(`[Agent] Tool ${call.name} has parse error: ${call.error}`);
+        engine.skipTool(call, formatToolCallParseErrorResult(call));
         preResults.push({
           call,
           finalResult: formatToolCallParseErrorResult(call),
@@ -298,6 +300,7 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
         const remainingSec = Math.ceil(remainingMs / 1000);
         logger.warn(`[Agent] Circuit breaker OPEN for ${call.name} - skipping`);
         const skipMsg = `Tool ${call.name} is temporarily disabled. Retry in ${remainingSec}s.`;
+        engine.skipTool(call, skipMsg);
         preResults.push({ call, finalResult: `Error: ${skipMsg}`, skipped: true, retryDelayMs: remainingMs });
         circuitSkips.push({ tool: call.name, remainingMs });
         EventBus.emit('tool:circuit_skip', { tool: call.name, remainingMs });
@@ -340,6 +343,7 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
         readOnlyTools: readOnlyCalls.map((call) => call.name)
       });
       for (const call of readOnlyCalls) {
+        engine.skipTool(call, gateMsg);
         allResults.push({
           call,
           finalResult: `Error: ${gateMsg}`,
@@ -370,8 +374,11 @@ export function createLabTools({ deps, engine, loop, pushActivity: _pushActivity
         logger.info(`[Agent] Tool Call: ${call.name}`);
         EventBus.emit('agent:status', { state: 'ACTING', activity: `Executing: ${call.name}` });
       },
-      skipped: (call, failedCall) => ({ call, finalResult: `Error: skipped because ${failedCall.name} failed`,
-        result: null, duration: 0, skipped: true }),
+      skipped: (call, failedCall) => {
+        const reason = `Skipped because ${failedCall.name} failed`;
+        engine.skipTool(call, reason);
+        return { call, finalResult: `Error: ${reason}`, result: null, duration: 0, skipped: true };
+      },
       next: execution => (Array.isArray(execution.result?.nextSteps) ? execution.result.nextSteps : [])
         .filter(step => step.tool && step.args).map(step => ({ name: step.tool, args: step.args })),
       maxFollowups: getMaxToolCalls()

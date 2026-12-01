@@ -380,7 +380,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         recovery: { schema: SYNTHESIS_RECOVERY_SCHEMA, kind: 'synthesis-from-sources',
           sourceAttemptId: synthesisRecovery.sourceAttemptId, sourceContextDigest: synthesisRecovery.sourceContextDigest },
         retrieval: copy(synthesisRecovery.retrieval),
-        toolCall: { ...pendingToolCall(request.retrieval.query, transport, request.retrieval.mode), origin: synthesisRecovery.origin, status: 'completed' }
+        toolCall: { ...pendingToolCall(request.retrieval.query, transport, request.retrieval.mode), origin: synthesisRecovery.origin, status: 'completed',
+          ...(synthesisRecovery.activity ? { activity: copy(synthesisRecovery.activity) } : {}) }
       };
     } else if (request.retrieval) {
       // The search is one web_search call: named by the model where the route carries a tool turn, else the person's request itself.

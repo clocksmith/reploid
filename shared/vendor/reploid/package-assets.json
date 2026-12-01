@@ -210,13 +210,13 @@
     },
     {
       "path": "agent/engine-contracts.d.ts",
-      "bytes": 3262,
-      "sha256": "ad90d4028590cb871be2fe85fe9a0e185d2f2f957e2c968dd03ebf7319ff1aa4"
+      "bytes": 3832,
+      "sha256": "04b8df9043f7e54b31b04370a155bd33bad98f41017221a1ff148f04b401cd9c"
     },
     {
       "path": "agent/engine.js",
-      "bytes": 10735,
-      "sha256": "95d3efd7b679162026872697528f299ee772915c52486ef072192e6ffc9fec2f"
+      "bytes": 9446,
+      "sha256": "0e245f1d09ac6ef6ce0a174a3a91d4409bb32f8d2b2675bdc73aa67e42cfefc5"
     },
     {
       "path": "agent/index.d.ts",
@@ -255,13 +255,13 @@
     },
     {
       "path": "agent/lab-strategy-tools.js",
-      "bytes": 20397,
-      "sha256": "492dbfd97e2c27bcf1be42beab349ac7d401120c04075e824055e8a8b7614def"
+      "bytes": 20722,
+      "sha256": "2fea035d41700d12c94b8c2f12f4c6f2b4e05160d9d8bb83157210ad709ad5b3"
     },
     {
       "path": "agent/lab-strategy.js",
-      "bytes": 20678,
-      "sha256": "1af5c506d099e094380221b3b903928028c7aecd06e4723206bd513020d75cac"
+      "bytes": 20715,
+      "sha256": "668a14c8bee1c8ccc6a3e153d3511be18db19940d5fab39967929967fb9e790f"
     },
     {
       "path": "agent/legacy-loop.d.ts",
@@ -329,14 +329,34 @@
       "sha256": "abc11c5af2bbb66a841116b638eb576cfa05da2c891f2331f09d03542ad4f03c"
     },
     {
+      "path": "agent/tool-activity.d.ts",
+      "bytes": 452,
+      "sha256": "e285363acc4c1ffe4596b21580620b6c10c4305ee5b824b3a1e6d9202f494445"
+    },
+    {
+      "path": "agent/tool-activity.js",
+      "bytes": 3794,
+      "sha256": "aca38c3d1ddb80f16149f707421ae99ddfcc6b822b6251bc48402277ebc29f76"
+    },
+    {
       "path": "agent/tool-dispatch.js",
-      "bytes": 980,
-      "sha256": "5d6715a209e26493c3ff4aeb009f24304b249d211e5cb928d5be0be51a6113ec"
+      "bytes": 1237,
+      "sha256": "d27c77dd13d8f5aace8ddab86f99885da3501570c7b8ec34aee2d68dd5439aa2"
     },
     {
       "path": "agent/tool-exchange.js",
-      "bytes": 11320,
-      "sha256": "dfedca2fd86e4a5f1eb5f3720f2ece1404e767748b7540827d6b508d603e7471"
+      "bytes": 11358,
+      "sha256": "9e7717540f7919107461222992cb40c110ade81c593772890fed688e2958345d"
+    },
+    {
+      "path": "agent/tool-execution.d.ts",
+      "bytes": 753,
+      "sha256": "442cb43ec77c4399808680f32a2d7b12ecc072f1d1b4fc9bfa90f4ba8fe47c02"
+    },
+    {
+      "path": "agent/tool-execution.js",
+      "bytes": 3795,
+      "sha256": "158e4ea82dbc9c220325adf29ed6c8c40e9b7fd77b286949fda38d3aabf35ecc"
     },
     {
       "path": "agent/tool-operation-retry.d.ts",
@@ -610,8 +630,8 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 21062,
-      "sha256": "9981578b3cdc0701ce5a5fa16e62d3328a9e57a9bd389679a3b58c0e66e2edbd"
+      "bytes": 21131,
+      "sha256": "79730864c16075e003f98076f9f57470144dc6872fcab2918451ed8813c4246e"
     },
     {
       "path": "chat/index.js",
@@ -645,8 +665,8 @@
     },
     {
       "path": "chat/search-answer.js",
-      "bytes": 8909,
-      "sha256": "ff143dcc998ea69e26e8aaece354addb993e3d86fe4bcb4ccf55f37ca3a904a4"
+      "bytes": 9262,
+      "sha256": "90e3cdcaf5999d81ea45e46938368f9e70d9f5623359e8cdeff3a943314375f7"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -685,8 +705,8 @@
     },
     {
       "path": "chat/synthesis-recovery.js",
-      "bytes": 7209,
-      "sha256": "ace3546ed448254c15cf32155eb3810cb481917224e0a9583349dd8b9495be67"
+      "bytes": 7251,
+      "sha256": "45c9e43437bf661972d2bf6c900899c67b739ac62395b5840974d62154c63c6d"
     },
     {
       "path": "chat/thread-grants.js",
@@ -715,8 +735,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 78470,
-      "sha256": "9c77b3b8b7bd948cb6fe1f9eea9ba7c4bf9944714089b893b5a9aec4e598e73a"
+      "bytes": 78567,
+      "sha256": "7dc4bba6085a192fbcaa1f8563976d9392f9e6b282cca9b43107494fa1fd7f0e"
     },
     {
       "path": "config/defaults.json",

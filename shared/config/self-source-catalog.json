@@ -121,8 +121,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
         "vendor/reploid/artifacts/canonical-json.js",
@@ -139,7 +141,9 @@
         "vendor/reploid/config/validate-schema.js",
         "vendor/reploid/contracts/identifiers.js",
         "vendor/reploid/hashing.js",
-        "vendor/reploid/rules/routing.rules.json"
+        "vendor/reploid/observation.js",
+        "vendor/reploid/rules/routing.rules.json",
+        "zero/tool-activity-view.js"
       ],
       "seedFiles": [
         "boot-helpers/config.js",
@@ -252,8 +256,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
         "vendor/reploid/artifacts/canonical-json.js",
@@ -270,7 +276,9 @@
         "vendor/reploid/config/validate-schema.js",
         "vendor/reploid/contracts/identifiers.js",
         "vendor/reploid/hashing.js",
-        "vendor/reploid/rules/routing.rules.json"
+        "vendor/reploid/observation.js",
+        "vendor/reploid/rules/routing.rules.json",
+        "zero/tool-activity-view.js"
       ]
     },
     "reflection": {
@@ -421,8 +429,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -535,7 +545,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ],
       "seedFiles": [
         "boot-helpers/config.js",
@@ -677,8 +688,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -791,7 +804,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ]
     },
     "cognition": {
@@ -963,8 +977,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -1077,7 +1093,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ],
       "seedFiles": [
         "boot-helpers/config.js",
@@ -1240,8 +1257,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -1354,7 +1373,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ]
     },
     "substrate": {
@@ -1541,8 +1561,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -1655,7 +1677,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ],
       "seedFiles": [
         "boot-helpers/config.js",
@@ -1833,8 +1856,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/binary.js",
@@ -1947,7 +1972,8 @@
         "vendor/reploid/transport/partition-errors.json",
         "vendor/reploid/transport/retry-policy.js",
         "vendor/reploid/transport/sdp-fingerprint.js",
-        "vendor/reploid/transport/signaling.js"
+        "vendor/reploid/transport/signaling.js",
+        "zero/tool-activity-view.js"
       ]
     },
     "full": {
@@ -2194,8 +2220,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/acceptance.js",
@@ -2320,7 +2348,8 @@
         "vendor/reploid/transport/sdp-fingerprint.js",
         "vendor/reploid/transport/signaling.js",
         "vendor/reploid/transport/swarm.js",
-        "vendor/reploid/transport/tool-offer-channel.js"
+        "vendor/reploid/transport/tool-offer-channel.js",
+        "zero/tool-activity-view.js"
       ],
       "seedFiles": [
         "boot-helpers/config.js",
@@ -2558,8 +2587,10 @@
         "vendor/reploid/agent/lifecycle.js",
         "vendor/reploid/agent/provider-recovery.js",
         "vendor/reploid/agent/response-parser.js",
+        "vendor/reploid/agent/tool-activity.js",
         "vendor/reploid/agent/tool-dispatch.js",
         "vendor/reploid/agent/tool-exchange.js",
+        "vendor/reploid/agent/tool-execution.js",
         "vendor/reploid/agent/tool-operation-retry.js",
         "vendor/reploid/agent/tool-retry.js",
         "vendor/reploid/artifacts/acceptance.js",
@@ -2684,7 +2715,8 @@
         "vendor/reploid/transport/sdp-fingerprint.js",
         "vendor/reploid/transport/signaling.js",
         "vendor/reploid/transport/swarm.js",
-        "vendor/reploid/transport/tool-offer-channel.js"
+        "vendor/reploid/transport/tool-offer-channel.js",
+        "zero/tool-activity-view.js"
       ]
     }
   },

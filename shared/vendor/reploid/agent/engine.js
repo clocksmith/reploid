@@ -1,18 +1,18 @@
 import { createAttemptLifecycle, executeTurns } from './lifecycle.js';
 export { TURN_NEXT, TURN_STOP, TURN_RETURN } from './lifecycle.js';
-import { isRetryableToolError } from './tool-retry.js';
-import { dispatchTool } from './tool-dispatch.js';
 import { isTransientProviderFailure } from './provider-recovery.js';
 import { snapshotJson } from '../config/index.js';
+import { createToolExecution } from './tool-execution.js';
 
 /** @typedef {import('./engine-contracts.js').ExecutionEvent} ExecutionEvent */
 /**
  * Execution authority shared by the task and lab strategies. Strategies supply
  * context, candidate selection, planning and presentation; this owner alone
  * invokes providers/tools, schedules retries and commits execution observations.
- * @param {{onEvent?: (event: ExecutionEvent) => void}} [options]
+ * @param {{onEvent?: (event: ExecutionEvent) => void,
+ * onToolActivity?: (event: import('./engine-contracts.js').ToolActivityEvent) => void}} [options]
  */
-export function createExecutionEngine({ onEvent } = {}) {
+export function createExecutionEngine({ onEvent, onToolActivity } = {}) {
   const lifecycle = createAttemptLifecycle();
   let closed = false;
   let active = false;
@@ -92,35 +92,8 @@ export function createExecutionEngine({ onEvent } = {}) {
     }
     throw new Error('No provider candidates available');
   };
-  /** @param {import('./engine-contracts.js').ToolRequest} request */
-  const tool = async request => {
-    const started = Date.now();
-    const retries = request.retry?.maxRetries ?? 0;
-    if (!Number.isSafeInteger(retries) || retries < 0
-      || !Number.isFinite(request.retry?.delayMs ?? 0) || (request.retry?.delayMs ?? 0) < 0) throw new TypeError('Invalid tool retry budget');
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      signal();
-      record('tool.started', { name: request.call.name });
-      try {
-        const value = await invoke(() => dispatchTool({ ...request, signal: signal() }));
-        signal();
-        record('tool.completed', { name: request.call.name });
-        return { status: /** @type {const} */ ('completed'), value, duration: Date.now() - started };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        const status = lifecycle.signal?.aborted ? 'cancelled'
-          : /^(Host denied tool:|Tool is not permitted by configuration:)/.test(message) ? 'denied' : 'failed';
-        record(`tool.${status}`, { name: request.call.name });
-        if (status === 'cancelled') throw error;
-        if (status === 'failed' && attempt < retries && isRetryableToolError(error)) {
-          await delay((request.retry?.delayMs || 0) * (attempt + 1));
-          continue;
-        }
-        return { status, error, duration: Date.now() - started };
-      }
-    }
-    throw new Error('Invalid tool retry budget');
-  };
+  const { tool, skip: skipTool } = createToolExecution({ signal, invoke, delay, record, onToolActivity,
+    aborted: () => lifecycle.signal?.aborted === true });
   /**
    * Plans are supplied by strategies. Execution, cancellation and result ordering
    * are shared. A recovery/next-step call must re-enter tool() and be authorized.
@@ -177,7 +150,7 @@ export function createExecutionEngine({ onEvent } = {}) {
     return results;
   };
   return Object.freeze({
-    invoke, delay, provider, generate, tool, batch,
+    invoke, delay, provider, generate, tool, skipTool, batch,
     /** @param {import('./engine-contracts.js').ProviderResponse} response @param {(text: string) => import('./engine-contracts.js').ToolCall[]} parse */
     interpret(response, parse) {
       signal();

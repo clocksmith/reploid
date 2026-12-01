@@ -2374,8 +2374,10 @@
     "vendor/reploid/agent/task-protocol.js",
     "vendor/reploid/agent/task-strategy.js",
     "vendor/reploid/agent/task-tools.js",
+    "vendor/reploid/agent/tool-activity.js",
     "vendor/reploid/agent/tool-dispatch.js",
     "vendor/reploid/agent/tool-exchange.js",
+    "vendor/reploid/agent/tool-execution.js",
     "vendor/reploid/agent/tool-operation-retry.js",
     "vendor/reploid/agent/tool-retry.js",
     "vendor/reploid/agent/tool-runner.js",
@@ -2592,6 +2594,7 @@
     "zero/source.json",
     "zero/store.js",
     "zero/style.css",
+    "zero/tool-activity-view.js",
     "zero/tools.js",
     "zero/ui.js"
   ]

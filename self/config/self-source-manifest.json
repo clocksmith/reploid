@@ -117,8 +117,10 @@
     "vendor/reploid/agent/lifecycle.js",
     "vendor/reploid/agent/provider-recovery.js",
     "vendor/reploid/agent/response-parser.js",
+    "vendor/reploid/agent/tool-activity.js",
     "vendor/reploid/agent/tool-dispatch.js",
     "vendor/reploid/agent/tool-exchange.js",
+    "vendor/reploid/agent/tool-execution.js",
     "vendor/reploid/agent/tool-retry.js",
     "vendor/reploid/artifacts/binary.js",
     "vendor/reploid/artifacts/canonical-json.js",
@@ -135,7 +137,9 @@
     "vendor/reploid/config/validate-schema.js",
     "vendor/reploid/contracts/identifiers.js",
     "vendor/reploid/hashing.js",
-    "vendor/reploid/rules/routing.rules.json"
+    "vendor/reploid/observation.js",
+    "vendor/reploid/rules/routing.rules.json",
+    "zero/tool-activity-view.js"
   ],
   "seedFiles": [
     "boot-helpers/config.js",
@@ -248,8 +252,10 @@
     "vendor/reploid/agent/lifecycle.js",
     "vendor/reploid/agent/provider-recovery.js",
     "vendor/reploid/agent/response-parser.js",
+    "vendor/reploid/agent/tool-activity.js",
     "vendor/reploid/agent/tool-dispatch.js",
     "vendor/reploid/agent/tool-exchange.js",
+    "vendor/reploid/agent/tool-execution.js",
     "vendor/reploid/agent/tool-retry.js",
     "vendor/reploid/artifacts/binary.js",
     "vendor/reploid/artifacts/canonical-json.js",
@@ -266,6 +272,8 @@
     "vendor/reploid/config/validate-schema.js",
     "vendor/reploid/contracts/identifiers.js",
     "vendor/reploid/hashing.js",
-    "vendor/reploid/rules/routing.rules.json"
+    "vendor/reploid/observation.js",
+    "vendor/reploid/rules/routing.rules.json",
+    "zero/tool-activity-view.js"
   ]
 }

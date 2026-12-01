@@ -48,7 +48,7 @@ const AgentLoop = {
       providerResumeState: null,
       providerResumePromise: null
     };
-    const engine = createExecutionEngine({ onEvent: deps.onExecutionEvent });
+    const engine = createExecutionEngine({ onEvent: deps.onExecutionEvent, onToolActivity: deps.onToolActivity });
     let activeAttempt = null, runtimeMode = null;
     if (!deps.Storage || typeof deps.getRuntimeMode !== 'function' || typeof deps.buildInitialContext !== 'function' || !deps.Policies) {
       throw new TypeError('Legacy agent requires explicit storage, mode, prompt and policy ports');

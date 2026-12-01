@@ -78,7 +78,7 @@ export interface ChatToolCall {
   schema: 'reploid.chat-tool-call/v1'; name: string; choice: 'required' | 'auto'; origin: 'model' | 'request'; transport: string | null;
   proposedQuery: string | null; query: string; status: 'pending' | 'completed' | 'denied' | 'failed' | 'cancelled' | 'interrupted';
   /** Execution engine event types in order: bounded operational history, not verified evidence. */
-  events: string[]; execution?: { placement: string | null; peerId: string | null };
+  events: string[]; activity?: import('../agent/engine-contracts.js').ToolActivityEvent; execution?: { placement: string | null; peerId: string | null };
 }
 export interface ChatEnvelope { threadId: string; attemptId: string }
 export interface ChatApproval extends ChatEnvelope {

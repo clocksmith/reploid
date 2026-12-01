@@ -19,9 +19,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 362 |
-| self | 458 |
-| shared | 2606 |
-| total | 3426 |
+| self | 459 |
+| shared | 2610 |
+| total | 3431 |
 
 Every file lives in its owner's root.
 
@@ -32,7 +32,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | Served tree | Files | Owner |
 | --- | ---: | --- |
 | `vendor/doppler/` | 2117 | shared |
-| `vendor/reploid/` | 396 | shared |
+| `vendor/reploid/` | 400 | shared |
 
 ## Files
 
@@ -949,5 +949,6 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `zero/source.json` | `self/zero/source.json` | self | Reached only from substrate entries. |
 | `zero/store.js` | `self/zero/store.js` | self | Reached only from substrate entries. |
 | `zero/style.css` | `self/zero/style.css` | self | Reached only from substrate entries. |
+| `zero/tool-activity-view.js` | `self/zero/tool-activity-view.js` | self | Reached only from substrate entries. |
 | `zero/tools.js` | `self/zero/tools.js` | self | Reached only from substrate entries. |
 | `zero/ui.js` | `self/zero/ui.js` | self | Reached only from substrate entries. |

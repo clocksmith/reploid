@@ -144,8 +144,8 @@
     },
     {
       "path": "vendor/reploid/agent/engine.js",
-      "bytes": 10735,
-      "sha256": "95d3efd7b679162026872697528f299ee772915c52486ef072192e6ffc9fec2f"
+      "bytes": 9446,
+      "sha256": "0e245f1d09ac6ef6ce0a174a3a91d4409bb32f8d2b2675bdc73aa67e42cfefc5"
     },
     {
       "path": "vendor/reploid/agent/lifecycle.js",
@@ -158,14 +158,24 @@
       "sha256": "7d71a53341d6b103c1aa7dc0301865a883e941bee83e3b826e6e954a07eed3d5"
     },
     {
+      "path": "vendor/reploid/agent/tool-activity.js",
+      "bytes": 3794,
+      "sha256": "aca38c3d1ddb80f16149f707421ae99ddfcc6b822b6251bc48402277ebc29f76"
+    },
+    {
       "path": "vendor/reploid/agent/tool-dispatch.js",
-      "bytes": 980,
-      "sha256": "5d6715a209e26493c3ff4aeb009f24304b249d211e5cb928d5be0be51a6113ec"
+      "bytes": 1237,
+      "sha256": "d27c77dd13d8f5aace8ddab86f99885da3501570c7b8ec34aee2d68dd5439aa2"
     },
     {
       "path": "vendor/reploid/agent/tool-exchange.js",
-      "bytes": 11320,
-      "sha256": "dfedca2fd86e4a5f1eb5f3720f2ece1404e767748b7540827d6b508d603e7471"
+      "bytes": 11358,
+      "sha256": "9e7717540f7919107461222992cb40c110ade81c593772890fed688e2958345d"
+    },
+    {
+      "path": "vendor/reploid/agent/tool-execution.js",
+      "bytes": 3795,
+      "sha256": "158e4ea82dbc9c220325adf29ed6c8c40e9b7fd77b286949fda38d3aabf35ecc"
     },
     {
       "path": "vendor/reploid/agent/tool-retry.js",
@@ -368,6 +378,11 @@
       "sha256": "f0c971318f77a082bd3532903f1611d23ab2943f7fb9962dcde26a068bc15609"
     },
     {
+      "path": "vendor/reploid/observation.js",
+      "bytes": 734,
+      "sha256": "9d6258544ffe8b59ec6c6cf271cea987cbd1a91c808ea85cd27d81cca1741617"
+    },
+    {
       "path": "vendor/reploid/rules/contribution.rules.json",
       "bytes": 167,
       "sha256": "08c1e3889f29309a5742b711faefd7d6d788368884f3c9e361eed38b1c988eb2"
@@ -474,8 +489,8 @@
     },
     {
       "path": "zero/agent.js",
-      "bytes": 9816,
-      "sha256": "86c7ce442c9b0e10fa12b1fee3566ee7eec69e9e2a6c7b0d6081aabd4610ec5e"
+      "bytes": 11140,
+      "sha256": "8ff3da7aa2a031bf791ad8592a21f2a82d7feda623696e1fa0fb675f60a3148d"
     },
     {
       "path": "zero/boot.js",
@@ -523,14 +538,19 @@
       "sha256": "28aed20ccf0d1f6834e095d67b2c3f2bb5c12cf78c05b8c2abba78f93e5241b1"
     },
     {
+      "path": "zero/tool-activity-view.js",
+      "bytes": 2401,
+      "sha256": "c952029fdbf6d6cf1277ee9f4ec51ee623538e86d08006beab54865a7fbc8df3"
+    },
+    {
       "path": "zero/tools.js",
       "bytes": 14393,
       "sha256": "81377bb8ac9a61021279a4f6c8d83f07957328ec8863e159fb1946bcd895e946"
     },
     {
       "path": "zero/ui.js",
-      "bytes": 5641,
-      "sha256": "eb6ec3afc1311c7deef07e30ca473148ed5640e88799effcd811c3d446653c7d"
+      "bytes": 6248,
+      "sha256": "5c35e8cf55552e97855e23c1d76400d63a5c48cb563a0751cdbb55a10d06d97d"
     }
   ],
   "boot": {
