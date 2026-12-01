@@ -20,8 +20,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | --- | ---: |
 | apps/poolday | 363 |
 | self | 462 |
-| shared | 2612 |
-| total | 3437 |
+| shared | 2613 |
+| total | 3438 |
 
 Every file lives in its owner's root.
 
@@ -289,6 +289,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/clockwork-gamma-receipts.js` | `self/config/clockwork-gamma-receipts.js` | self | Reached only from substrate entries. |
 | `config/computer-preferences.json` | `apps/poolday/config/computer-preferences.json` | apps/poolday | Reached only from product entries. |
 | `config/document-comparison-sample.json` | `apps/poolday/config/document-comparison-sample.json` | apps/poolday | Fixture for the product document comparison. |
+| `config/doppler-asset-base.js` | `shared/config/doppler-asset-base.js` | shared | Reached from native hosts and browser entries. |
 | `config/doppler-execution-contracts.d.ts` | `shared/config/doppler-execution-contracts.d.ts` | shared | Describes config/doppler-execution-contracts.js. Reached from native hosts and browser entries. |
 | `config/doppler-execution-contracts.js` | `shared/config/doppler-execution-contracts.js` | shared | Reached from native hosts and browser entries. |
 | `config/doppler-execution-contracts.json` | `shared/config/doppler-execution-contracts.json` | shared | Reached from native hosts and browser entries. |

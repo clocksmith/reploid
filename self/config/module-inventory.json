@@ -336,6 +336,14 @@
       "imports": []
     },
     {
+      "path": "config/doppler-asset-base.js",
+      "owner": "config",
+      "sha256": "sha256:8a9156298df70dce95297e62b3b544a8500cae67d5e73c13123bf69038b1509a",
+      "imports": [
+        "./doppler-package.json"
+      ]
+    },
+    {
       "path": "config/doppler-execution-contracts.js",
       "owner": "config",
       "sha256": "sha256:da74be2a290250d41b256b7a648ee8d78cecfe2a5105ac738bfc1d6b1a390730",
@@ -352,9 +360,10 @@
     {
       "path": "config/doppler-local-models.js",
       "owner": "config",
-      "sha256": "sha256:c80f61c5367c720ca3a4de566af253dc7071784b7b5ea6fb4a2fe5d7fd922f03",
+      "sha256": "sha256:94015d62a51079b9d5775cb16d592028bb79e845b3ff07491fdf3c380088ee94",
       "imports": [
         "./chat-models.json",
+        "./doppler-asset-base.js",
         "./doppler-package.json"
       ]
     },
@@ -448,7 +457,7 @@
     {
       "path": "config/surface-resources.js",
       "owner": "config",
-      "sha256": "sha256:763417b32eb31f0f769f45649bef3dde0049f2c7f0194304d2809851ea0d4ae4",
+      "sha256": "sha256:7790472e9bfde82e07a77fd496ef6f0775f3117892a4de01c6a4055de24dc9f4",
       "imports": [
         "./self-source-catalog.json"
       ]
@@ -3895,7 +3904,7 @@
     {
       "path": "self/host/sw-module-loader.js",
       "owner": "self",
-      "sha256": "sha256:a6e5a921cec560f2cf67998debd2d74dba1b5e0c21e05c916d2e952b21cee534",
+      "sha256": "sha256:488393ec51040ab24f7ae3f4e145fbd5177d4426f560cc7a25e03f59fddbfd2a",
       "imports": []
     },
     {
@@ -3921,10 +3930,10 @@
     {
       "path": "self/host/vfs-bootstrap.js",
       "owner": "self",
-      "sha256": "sha256:ddfb12bec6c9ace5d09a0a29c9b30b783d661388b5e9cbc7fe5daae055df321c",
+      "sha256": "sha256:6d4bbd5902e6a4fa06fee99d28b676bbf115fc9c0b90d2d09cc636b6f10ae117",
       "imports": [
         "../boot-spec.js",
-        "../config/doppler-local-models.js",
+        "../config/doppler-asset-base.js",
         "../config/vfs-policy.js",
         "../instance.js"
       ]
@@ -4240,16 +4249,16 @@
     {
       "path": "self/instance.js",
       "owner": "self",
-      "sha256": "sha256:e8026fb53ae1588fdd88e9baa8f209aaa08c2a11338cea191e46d35daef0741b",
+      "sha256": "sha256:5537e535d1a5378174c548cbff6822f308843619a1c5a81b78cb7a7a5ffc4a19",
       "imports": []
     },
     {
       "path": "self/kernel/boot.js",
       "owner": "self",
-      "sha256": "sha256:ed780afa2fdb88bef2806adee162c48e12a7d6d6823d8143b411c2c85b7c219d",
+      "sha256": "sha256:ad00c64e33713baf9baaa4667f679d70b4d4ac8017427df90efbd0e2a4f854ca",
       "imports": [
         "../boot-spec.js",
-        "../config/doppler-local-models.js",
+        "../config/doppler-asset-base.js",
         "../config/lab-upgrades.js",
         "../instance.js"
       ]
@@ -4619,10 +4628,11 @@
     {
       "path": "ui/boot-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:ab1d7b16f4fa214286eb175be779843341edf5a10b3656ad4b7120a6b402265c",
+      "sha256": "sha256:5357ee8a60f56a57fa1f2dfdcf353b085bfd0a19545274526b86e72707ead5b0",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../config/boot-seed.js",
+        "../../config/doppler-asset-base.js",
         "../../config/doppler-local-models.js",
         "../../config/reploid-environments.js",
         "../../config/zero-inference.js",
@@ -4676,11 +4686,12 @@
     {
       "path": "ui/boot-wizard/index.js",
       "owner": "ui",
-      "sha256": "sha256:cfb6ecb6b237bc376cb83c4f9633cd89c1a8a90bcc436717488878cf4ca85d5e",
+      "sha256": "sha256:5e3d187bb2ea98612fefff30c69bc433536e1f2c0a65ea29e53afb131f38e0b6",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../config/boot-modes.js",
         "../../config/boot-seed.js",
+        "../../config/doppler-asset-base.js",
         "../../config/doppler-local-models.js",
         "../../config/lab-upgrades.js",
         "../../config/module-resolution.js",
@@ -5348,7 +5359,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:d827a8757f7c42c107ffb77b1061e732d299a41c742dd4824c3bc6cdb8aa1bcb",
+      "sha256": "sha256:a5b4a26f9f24241cc0396b6dfdfe5bc04c3b94f8c4d8b0b90ae8e604ee16e678",
       "imports": []
     },
     {
@@ -5360,8 +5371,9 @@
     {
       "path": "ui/reploid-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:3944478d4169a1804bb7bb2a2530674406b682c702140dc7f876c9f4c8e3669a",
+      "sha256": "sha256:24ec9cf70c105eef594b9f36da0bc8a98c72cd3dd17c844d772f942f8b14e4f3",
       "imports": [
+        "../../config/doppler-asset-base.js",
         "../../config/reploid-environments.js",
         "../../instance.js",
         "../components/html.js",
@@ -20426,7 +20438,7 @@
     {
       "path": "vendor/reploid/transport/swarm.js",
       "owner": "vendor",
-      "sha256": "sha256:e2878f708b3eacfe35972a716ba5880dc0fef61b71a9c9e74656c8c1643d4de1",
+      "sha256": "sha256:0063ac8677641f5d0ca8c6f3573bb9c00598e2d2bb2f3a9517e152bdb516e487",
       "imports": [
         "../config/index.js",
         "./connection-path.js",

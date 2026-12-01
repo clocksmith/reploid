@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 363,
     "self": 462,
-    "shared": 2612
+    "shared": 2613
   },
   "pendingMoves": 0,
   "violations": [],
@@ -1535,6 +1535,12 @@
       "source": "apps/poolday/config/document-comparison-sample.json",
       "owner": "apps/poolday",
       "basis": "Fixture for the product document comparison."
+    },
+    {
+      "served": "config/doppler-asset-base.js",
+      "source": "shared/config/doppler-asset-base.js",
+      "owner": "shared",
+      "basis": "Reached from native hosts and browser entries."
     },
     {
       "served": "config/doppler-execution-contracts.d.ts",

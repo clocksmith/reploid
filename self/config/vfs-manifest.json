@@ -246,6 +246,7 @@
     "config/clockwork-gamma-receipts.js",
     "config/computer-preferences.json",
     "config/document-comparison-sample.json",
+    "config/doppler-asset-base.js",
     "config/doppler-execution-contracts.js",
     "config/doppler-execution-contracts.json",
     "config/doppler-generation-contract.js",

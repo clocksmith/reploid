@@ -109,13 +109,13 @@
     },
     {
       "path": "host/sw-module-loader.js",
-      "bytes": 22640,
-      "sha256": "a6e5a921cec560f2cf67998debd2d74dba1b5e0c21e05c916d2e952b21cee534"
+      "bytes": 22675,
+      "sha256": "488393ec51040ab24f7ae3f4e145fbd5177d4426f560cc7a25e03f59fddbfd2a"
     },
     {
       "path": "instance.js",
-      "bytes": 11732,
-      "sha256": "e8026fb53ae1588fdd88e9baa8f209aaa08c2a11338cea191e46d35daef0741b"
+      "bytes": 11701,
+      "sha256": "5537e535d1a5378174c548cbff6822f308843619a1c5a81b78cb7a7a5ffc4a19"
     },
     {
       "path": "providers/external-brain.js",
@@ -484,8 +484,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 77216,
-      "sha256": "e2878f708b3eacfe35972a716ba5880dc0fef61b71a9c9e74656c8c1643d4de1"
+      "bytes": 76871,
+      "sha256": "0063ac8677641f5d0ca8c6f3573bb9c00598e2d2bb2f3a9517e152bdb516e487"
     },
     {
       "path": "zero/agent.js",
