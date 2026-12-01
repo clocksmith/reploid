@@ -26,15 +26,28 @@ import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js'
 const PEER_GRACE_MS = 15000;
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-const key = file => { assert(file.hashAlgorithm === 'sha256' && /^[a-f0-9]{64}$/.test(file.hash), 'Pinned SHA-256 file required'); return 'sha256-' + file.hash; };
+const key = file => {
+  assert(['sha256', 'blake3'].includes(file.hashAlgorithm) && /^[a-f0-9]{64}$/.test(file.hash), 'Pinned file digest required');
+  return file.hashAlgorithm + '-' + file.hash;
+};
 const fileAllowance = file => file?.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
 const offerableMetadata = file => /^[a-zA-Z0-9_.-]+$/.test(file.path)
   && file.role !== 'model-shard'
   && (file.role !== 'adapter' || file.sizeBytes <= policy.maxArtifactBytes);
 const verify = async (file, bytes) => {
   assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= fileAllowance(file),
-    'Native artifact size mismatch');
-  assert(sha256Hex(bytes) === file.hash, 'Native artifact integrity mismatch');
+    'Native artifact size mismatch: ' + file.path);
+  let actual;
+  if (file.hashAlgorithm === 'blake3') {
+    const { createBlake3Hasher } = await import('dopplerx/tooling/storage');
+    const hasher = createBlake3Hasher();
+    hasher.update(bytes);
+    actual = Buffer.from(hasher.finalize()).toString('hex');
+  } else {
+    assert(file.hashAlgorithm === 'sha256', 'Unsupported native artifact hash');
+    actual = sha256Hex(bytes);
+  }
+  assert(actual === file.hash, 'Native artifact integrity mismatch: ' + file.path);
 };
 const pieceFile = piece => ({ path: `piece-${piece.identity.slice(7)}.bin`, role: 'model-weights',
   hashAlgorithm: 'sha256', hash: piece.identity.slice(7), sizeBytes: piece.size });
@@ -95,7 +108,7 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
  * `certifyCustodyKey` (packages/reploid/src/artifacts/custody-certificate.js) lets the persistent
  * participant identity certify this process's custody key; without it the key stays
  * unattributable to any device. */
-export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true,
+export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true, supplyEnabled = true,
   maxSupplyBytes = policy.maxSupplyBytes, modelOrigins = undefined, originFetch = undefined, peerGraceMs = PEER_GRACE_MS, authorizePeer, authorizeSupplier, reserveDownload, sourceFilePaths = undefined, artifactRuntime = null }) {
   assert(artifactRuntime === null || typeof artifactRuntime?.createVerifiedPieceStorage === 'function',
     'Native artifact runtime requires the verified piece storage factory');
@@ -108,10 +121,10 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
   const readMappedSource = await createNativeSourceFileReader(sourceFilePaths);
   const root = await fs.realpath(modelDirectory), cache = await createNativeArtifactCache({ directory: cacheDirectory, maxBytes: maxCacheBytes });
   let budget = null, budgetError = null;
-  try { budget = await openNativeSupplyBudget({ directory: cacheDirectory, maxBytes: maxSupplyBytes }); }
+  try { if (supplyEnabled) budget = await openNativeSupplyBudget({ directory: cacheDirectory, maxBytes: maxSupplyBytes }); }
   catch (error) { budgetError = error; }
   const supplyBudget = { getState: () => budget?.getState() || null,
-    reserve: bytes => { if (!budget) throw budgetError; return budget.reserve(bytes); } };
+    reserve: bytes => { if (!budget) throw budgetError ?? new Error('Native file supply is disabled'); return budget.reserve(bytes); } };
   const pair = await createSigningKeyPair(), lifetime = new AbortController(), sources = new Set();
   const custodyKey = { peerId: transport.getPeerId(), publicKey: await exportPublicKey(pair.publicKey), privateKey: pair.privateKey };
   const custodyCertificate = async () => certifyCustodyKey
@@ -430,6 +443,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
     })()); },
     share(model, approved) { return own((async () => {
       assert(approved === true && !closed, 'Approve file contribution separately from compute');
+      assert(supplyEnabled, 'Native file supply is disabled');
       if (budgetError) throw budgetError;
       assert(!shareController, 'File inventory preparation already active');
       const controller = new AbortController(); shareController = controller;

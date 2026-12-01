@@ -8,6 +8,7 @@ import { createNativeArtifactCache, createNativeModelFiles } from '../../server/
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
+import { createBlake3Hasher } from 'dopplerx/tooling/storage';
 const roots = [], hosts = [];
 afterEach(async () => { await Promise.allSettled(hosts.splice(0).map(host => host.close())); await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -19,14 +20,17 @@ function channels() {
     close() { if (this.readyState === 'closed') return; this.readyState = 'closed'; this.dispatchEvent(new Event('close')); queueMicrotask(() => pair[1-index].close()); } }));
   return pair;
 }
-async function fixture(count = 2, { certify = null, hostOptions = () => ({}), directSource = false, chunks = [Buffer.from([1,2,3,4]), Buffer.from([5,6,7,8])] } = {}) {
+async function fixture(count = 2, { certify = null, hostOptions = () => ({}), directSource = false, hashAlgorithm = 'sha256', chunks = [Buffer.from([1,2,3,4]), Buffer.from([5,6,7,8])] } = {}) {
   const stores = [], callbacks = [], owners = [], directories = [], cacheDirectories = [], writes = [];
   const whole = Buffer.concat(chunks);
   const metadata = directSource ? { sourceRuntime: { mode: 'direct-source', sourceKind: 'gguf',
     sourceFiles: [{ index: 0, path: '/unavailable/original.gguf', filename: 'weights.bin',
       size: whole.length, hash: hash(whole), hashAlgorithm: 'sha256' }] } } : undefined;
-  const manifest = Buffer.from(JSON.stringify({ modelId: 'native-fixture', hashAlgorithm: 'sha256', metadata,
-    shards: [{ filename: 'weights.bin', size: whole.length, hash: hash(whole) }] }));
+  const hasher = createBlake3Hasher();
+  hasher.update(whole);
+  const digest = hashAlgorithm === 'blake3' ? Buffer.from(hasher.finalize()).toString('hex') : hash(whole);
+  const manifest = Buffer.from(JSON.stringify({ modelId: 'native-fixture', hashAlgorithm, metadata,
+    shards: [{ filename: 'weights.bin', size: whole.length, hash: digest }] }));
   const index = Buffer.from(JSON.stringify({ schema: 'doppler.verified-pieces/v1', manifestIdentity: 'sha256:' + hash(manifest), maxPieceBytes: Math.max(...chunks.map(chunk => chunk.length)),
     files: [{ path: 'weights.bin', size: whole.length, pieces: chunks.map((bytes, i) => ({ offset: i * chunks[0].length, size: bytes.length, identity: 'sha256:' + hash(bytes) })) }] }));
   const model = { id: 'native-fixture', identity: 'sha256:' + hash(manifest), source: { files: [
@@ -49,11 +53,11 @@ async function fixture(count = 2, { certify = null, hostOptions = () => ({}), di
   return { owners, model, chunks, directories, cacheDirectories, writes, network,
     async share() { for (const host of owners.slice(1)) await host.share(model, true); await new Promise(resolve => setTimeout(resolve, 10)); } };
 }
-it('offers a large piece index as verified shards and serves a selected piece over custody', async () => {
+it.each(['sha256', 'blake3'])('offers a large %s piece index as verified shards and serves a selected piece over custody', async hashAlgorithm => {
   const chunks = Array.from({ length: 1025 }, (_, i) => {
     const bytes = Buffer.alloc(4); bytes.writeUInt32LE(i); return bytes;
   });
-  const f = await fixture(2, { chunks, hostOptions: () => ({ maxSupplyBytes: 16 * 2 ** 30 }) });
+  const f = await fixture(2, { chunks, hashAlgorithm, hostOptions: () => ({ maxSupplyBytes: 16 * 2 ** 30 }) });
   await f.share();
   const offers = f.writes.filter(row => row.type === 'reploid:custody-offer').flatMap(row => row.message.artifacts);
   expect(offers.some(file => file.path === 'weights.bin')).toBe(true);

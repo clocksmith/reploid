@@ -238,7 +238,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
         last = Date.now(); console.log(JSON.stringify({ event: 'model-fill', at: new Date(last).toISOString(), ...event }));
       };
     })(),
-    generationJournalFile: path.join(path.dirname(identityFile), 'generation-journal.sqlite'),
+    generationJournalFile: values.contribute ? path.join(path.dirname(identityFile), 'generation-journal.sqlite') : null,
+    supplyEnabled: supplyMode !== 'off',
     webWorker, ownerPairing, guestAccess,
     ordered, canonical: values.canonical ? { epochDirectory: path.join(path.dirname(identityFile), 'canonical-epochs',
       sha256Hex(values.room || bootstrap.publicRoomId)) } : null,
