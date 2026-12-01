@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 362 |
+| apps/poolday | 363 |
 | self | 462 |
 | shared | 2612 |
-| total | 3436 |
+| total | 3437 |
 
 Every file lives in its owner's root.
 
@@ -531,6 +531,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/work-partitions.js` | `apps/poolday/host/work-partitions.js` | apps/poolday | Reached only from product entries. |
 | `host/work-peer-jobs.js` | `apps/poolday/host/work-peer-jobs.js` | apps/poolday | Reached only from product entries. |
 | `host/work-peer-offers.js` | `apps/poolday/host/work-peer-offers.js` | apps/poolday | Reached only from product entries. |
+| `host/work-peer-result.js` | `apps/poolday/host/work-peer-result.js` | apps/poolday | Reached only from product entries. |
 | `host/work-repository.js` | `apps/poolday/host/work-repository.js` | apps/poolday | Reached only from product entries. |
 | `host/work-session.js` | `apps/poolday/host/work-session.js` | apps/poolday | Reached only from product entries. |
 | `host/work-swarm.js` | `apps/poolday/host/work-swarm.js` | apps/poolday | Reached only from product entries. |

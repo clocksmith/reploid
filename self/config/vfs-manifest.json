@@ -682,6 +682,7 @@
     "self/host/work-partitions.js",
     "self/host/work-peer-jobs.js",
     "self/host/work-peer-offers.js",
+    "self/host/work-peer-result.js",
     "self/host/work-repository.js",
     "self/host/work-session.js",
     "self/host/work-swarm.js",

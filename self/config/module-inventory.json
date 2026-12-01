@@ -2954,7 +2954,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:56b6f8511744b3193cd953ae54b65ec66e3477b95c412208c8bb29ab3a0d5b0f",
+      "sha256": "sha256:afc170d3b712f72ba1c41f62f5523056f3b8db448956ee09bd1e413ebacdcc23",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3194,7 +3194,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:d7e6c09d535f4fac785a4c8299fa88e9344d358ec7dccc881eeeccc9d27fad7b",
+      "sha256": "sha256:ca7614a7bd6e11eda18635c76232a37971d4a69d4b1711da7b9f537ef29e43dd",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -4107,6 +4107,12 @@
       ]
     },
     {
+      "path": "self/host/work-peer-result.js",
+      "owner": "self",
+      "sha256": "sha256:4f8fb1a69dcc212bb3c98ff30025d440da2f839f22aa0fad3987dd9d29b99c9c",
+      "imports": []
+    },
+    {
       "path": "self/host/work-repository.js",
       "owner": "self",
       "sha256": "sha256:43d7d9227cebfefd3f087885327a27cbb387736f4ca29ccd3b2d4296b42cb8ba",
@@ -4140,7 +4146,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:6444386e91200c65cdeee067672281194aa84c813d0310346d6f568382bdbad7",
+      "sha256": "sha256:7253f7b2c42f002e216c7dfb3b4c2784e291ba58a8632c589af9b4a8209b7746",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -4173,7 +4179,8 @@
         "./work-partition-networks.js",
         "./work-partition-plan.js",
         "./work-partitions.js",
-        "./work-peer-offers.js"
+        "./work-peer-offers.js",
+        "./work-peer-result.js"
       ]
     },
     {
@@ -4945,7 +4952,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:ddac238fe13e5545819fab6afee3242214e918fd0538729344fa0b62b5d846f2",
+      "sha256": "sha256:3f241de3ed5b71f93a9a6622db64ef90d0f17daa0acfdb5188b22e73c9c95d75",
       "imports": []
     },
     {
@@ -5331,13 +5338,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:0b826faadb42730788ca8cb6723efce840c526cd92dc97b8cb2fefdd4b54d792",
+      "sha256": "sha256:578c810222864ba7c48f670e532ea7cd66c98f2dee0687c4170a347df7325cb2",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:f6cab04e8b829f90ef496896c8d1deb7d35315ff83729b6cb8f2592f49e2c3e4",
+      "sha256": "sha256:00197dd06fa3c18b3803a4fd27cfd491c909c65a7ceadea12f1d55ffdc933bf0",
       "imports": []
     },
     {
