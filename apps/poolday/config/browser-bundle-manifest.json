@@ -1431,7 +1431,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 708003,
-      "sha256": "sha256:3a6baf61cab89e352f4afdfa3aa2f5c1aab029da4b595f12d8846b40aa2f89b0"
+      "sha256": "sha256:ffda31cf00b70aba53e9bb2ae44c45cc31d1ef2367120eb92e877340e9452b8f"
     },
     {
       "path": "config/module-registry.json",
@@ -2420,8 +2420,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 59823,
-      "sha256": "sha256:d133589a6d39398ce8bb341fec829cf324cf22c1761f0434f434dacfa040384c"
+      "byteLength": 60671,
+      "sha256": "sha256:76b834f099bdb26fb9fe6213473b0d4b55a4c264b5294a217b8d2aa92a400bb5"
     },
     {
       "path": "host/work-task.js",
@@ -2451,7 +2451,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:ed04de71ee6830ae1241896d038468203e40d432b193559e875935823b398dd2"
+      "sha256": "sha256:587d42423b08d17f1eb5d4ae2f47829675e866192010583ef43a22392f623242"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2701,7 +2701,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5656,
-      "sha256": "sha256:311dc28a6efd714358a7dcdf5c7618146febdfe5918c6d6249ad474173524693"
+      "sha256": "sha256:11ed7c80dc76f5e6e96ae6a202c1d927228afffb4b8a8664ef45e4bc463e51eb"
     },
     {
       "path": "pool/adapter-canary-publication.js",
@@ -4260,8 +4260,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3272397,
-      "sha256": "sha256:d69b7346939ab948b8deabe31069b242e68d1f9e0e887eb0b0d456ae207dadd0"
+      "byteLength": 3272644,
+      "sha256": "sha256:d827a8757f7c42c107ffb77b1061e732d299a41c742dd4824c3bc6cdb8aa1bcb"
     },
     {
       "path": "ui/react/design.js",
@@ -13009,5 +13009,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:2a98eba9846b1c55cf687beb9fc6a16f1c6e7b5f201b48bbeaba1c747a43033d"
+  "bundleHash": "sha256:0a10103ea819a1b39b3b55ddef7bd4dc0d12568b4d98f72e9bb2af5818556097"
 }
