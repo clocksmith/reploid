@@ -76,11 +76,8 @@ advert to both the person's limits and the measured tier defaults.
 Primary navigation remains a compact horizontal shell on desktop and mobile.
 `POOLDAY_NAV_ROUTES` in [`constants.js`](../../apps/poolday/ui/pool-home/constants.js)
 holds one primary route, Changes (`/improve`); every other route definition is
-`primary: false`. [`shell-view.js`](../../apps/poolday/ui/pool-home/shell-view.js)
-renders the brand link, the execution ribbon and a Settings menu whose app
-shortcuts are Changes, Network (omitted on routes whose inspector carries
-Settings), Examples and Experiments. The `home` and `network` routes render no
-app bar.
+`primary: false`. [`WorkspaceNavigation.tsx`](../../apps/poolday-react/src/app/WorkspaceNavigation.tsx)
+(replacing `shell-view.js`) renders the React workspace navigation header and bar.
 
 ### 4. Verification requirements
 - [x] Adapter selection reaches peer job model requirements

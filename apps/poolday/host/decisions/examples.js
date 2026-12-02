@@ -21,7 +21,8 @@ import { isErrorResult } from '../../ui/pool-home/run-result-format.js';
 import { compactHash, safeJsonStringify } from '../../ui/pool-home/view-markup.js';
 import { displayPoolError } from '../../ui/pool-home/control-display-text.js';
 import {
-  POOL_PENDING_REQUEST_TTL_MS, readPendingRequestRecovery, writePendingRequestRecovery, clearPendingRequestRecovery
+  POOL_PENDING_REQUEST_TTL_MS, readPendingRequestRecovery, readSequencePublicConsent,
+  writePendingRequestRecovery, writeSequencePublicConsent, clearPendingRequestRecovery
 } from '../../ui/pool-home/pending-request-recovery.js';
 import { getRequesterIdentityNamespace } from '../../ui/pool-home/page-identity.js';
 import { addReceiptLedgerRow, recordPeerLedgerEvents } from './run-ledger.js';
@@ -35,8 +36,6 @@ import {
   policyLabel, projectContributionLayer, projectRunResult as projectPeerRunResult
 } from './run-result.js';
 import documentPolicy from '../../pool/document-search-policy.json' with { type: 'json' };
-
-const CONSENT_KEY = 'reploid.pool.sequence-public-consent.v1';
 
 /** What the page shows above the task: its name, its promise and the experiments it links to. */
 export function examplesPageCopy() {
@@ -118,9 +117,6 @@ export function projectRunResult(value) {
   };
 }
 
-const readConsent = storage => { try { return storage?.getItem(CONSENT_KEY) === 'true'; } catch { return false; } };
-const writeConsent = storage => { try { storage?.setItem(CONSENT_KEY, 'true'); } catch { /* applies to this page */ } };
-
 /**
  * The protein-sequence run. Commands change what is staged; `submit` validates and runs it; `recover` takes a
  * recovery action. The snapshot is a fresh object on each change.
@@ -138,8 +134,8 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
     policyId: FASTEST_RECEIPT_POLICY_ID,
     sequence: '',
     suggestion: choosePooldayAskPlaceholderForLane('sequence', random),
-    consent: readConsent(storage),
-    consentSaved: readConsent(storage),
+    consent: readSequencePublicConsent(storage),
+    consentSaved: readSequencePublicConsent(storage),
     visual: { state: 'idle', phase: '', message: RUN_STATE_COPY.idle },
     result: null,
     busy: false,
@@ -229,7 +225,7 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
       error.action = 'Check the public-sequence confirmation, then run again.';
       throw error;
     }
-    writeConsent(storage); state.consentSaved = true;
+    writeSequencePublicConsent(storage); state.consentSaved = true;
     const selectedModel = model();
     if (!isSequenceWorkload(getPoolModelWorkload(selectedModel))) throw new Error('The selected request model does not support biological sequence work');
     return { lane: 'sequence', promptText: null, sequence: input.replace(/^Sequence:\s*/i, ''),
@@ -314,7 +310,7 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
     setPolicy(policyId) { if (policies.some(entry => entry.value === policyId)) { state.policyId = policyId; notify(); } },
     setConsent(on) {
       state.consent = Boolean(on);
-      if (state.consent) { writeConsent(storage); state.consentSaved = true; }
+      if (state.consent) { writeSequencePublicConsent(storage); state.consentSaved = true; }
       notify();
     },
     /** A fresh suggestion while the field is empty and not being edited. */

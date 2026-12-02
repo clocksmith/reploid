@@ -14,7 +14,11 @@ import { readParticipationPreferences } from '../../../../shared/pool/participat
 import { SEQUENCE_ALPHABETS, SEQUENCE_PUBLIC_SENSITIVITY, isSequenceWorkload } from '../../../../shared/pool/sequence-workload.js';
 import { describeSelectedRun } from '../../ui/pool-home/route-controls.js';
 import { displayPoolError } from '../../ui/pool-home/control-display-text.js';
-import { getRequesterIdentityNamespace, pageIdentityNavigationType } from '../../ui/pool-home/page-identity.js';
+import { getRequesterIdentityNamespace } from '../../ui/pool-home/page-identity.js';
+import {
+  POOL_PENDING_REQUEST_TTL_MS, clearPendingRequestRecovery, readPendingRequestRecovery,
+  readSequencePublicConsent, writePendingRequestRecovery, writeSequencePublicConsent
+} from '../../ui/pool-home/pending-request-recovery.js';
 import { addReceiptLedgerRow, latestAcceptedReceipt, recordPeerLedgerEvents } from './run-ledger.js';
 import {
   RUN_ACTIVITY_COPY, RUN_STATE_COPY, interruptedRecovery as buildInterruptedRecovery,
@@ -25,20 +29,14 @@ import { DEFAULT_MODEL_ID, canRequestWith, modelChoices, packFacts, policyChoice
 /** The room this page runs in, its relay and where its saved answers are listed. */
 export const roomContext = () => ({ id: getPeerRoomId(), relay: getPeerRelayMode(), recordsHref: `/records?${new URLSearchParams({ room: getPeerRoomId() })}` });
 
-// The remembered consent to send a public sequence (ui/pool-home/sequence-consent.js) and the bounded recovery of an
-// interrupted request (pending-request-recovery.js): the same keys and limits, so either page reads the other's record.
-const CONSENT_KEY = 'reploid.pool.sequence-public-consent.v1';
-const PENDING_KEY = 'reploid.pool.pending-request.v1';
-const PENDING_VERSION = 1;
-export const PENDING_REQUEST_TTL_MS = 15 * 60 * 1000;
+export const PENDING_REQUEST_TTL_MS = POOL_PENDING_REQUEST_TTL_MS;
 
 export function createAskController({ local = globalThis.localStorage, session = globalThis.sessionStorage, href = () => globalThis.location?.href || '',
   emit = detail => globalThis.dispatchEvent?.(new CustomEvent('reploid:pool-run-visual-state', { detail })) } = {}) {
   const listeners = new Set();
   let disposed = false, requestInFlight = false, runActivityGeneration = 0;
   let pendingRequest = null, pendingErrorResult = null, result = null, copyStatus = '';
-  const readConsent = () => { try { return local?.getItem(CONSENT_KEY) === 'true'; } catch { return false; } };
-  let form = { prompt: 'MAPLALLLLGLVAGA', modelId: DEFAULT_MODEL_ID, policyId: FASTEST_RECEIPT_POLICY_ID, sequencePublic: readConsent() };
+  let form = { prompt: 'MAPLALLLLGLVAGA', modelId: DEFAULT_MODEL_ID, policyId: FASTEST_RECEIPT_POLICY_ID, sequencePublic: readSequencePublicConsent(local) };
   let run = { state: 'idle', phase: '', message: RUN_STATE_COPY.idle };
   let identity = { label: 'Identity', protection: null, title: 'This device signs its network roles' };
   let snapshot = null;
@@ -77,29 +75,9 @@ export function createAskController({ local = globalThis.localStorage, session =
 
   const sequenceRequestFor = model => ({ workload: getPoolModelWorkload(model), alphabet: model.sequence?.alphabet || SEQUENCE_ALPHABETS.aminoAcid,
     sensitivity: SEQUENCE_PUBLIC_SENSITIVITY, includeTokenEmbeddings: false, includeLogits: false });
-  const clearPending = () => { try { session?.removeItem(PENDING_KEY); } catch { /* nothing to clear */ } };
-  const writePending = request => {
-    if (request?.lane !== 'sequence' || request?.sequenceRequest?.sensitivity !== SEQUENCE_PUBLIC_SENSITIVITY || !String(request.sequence || '').trim()) return;
-    try {
-      session?.setItem(PENDING_KEY, JSON.stringify({ version: PENDING_VERSION, lane: 'sequence', sensitivity: SEQUENCE_PUBLIC_SENSITIVITY,
-        sequence: request.sequence, selectedModelId: request.selectedModel.modelId, policyId: request.policyId,
-        researchSubmission: request.researchSubmission || null, roomId: getPeerRoomId(), relay: getPeerRelayMode(), startedAt: new Date().toISOString() }));
-    } catch { /* recovery is best-effort */ }
-  };
-  const readPending = () => {
-    try {
-      const record = JSON.parse(session?.getItem(PENDING_KEY) || 'null');
-      const navigation = pageIdentityNavigationType();
-      const startedAt = Date.parse(record?.startedAt || '');
-      const recoverable = record && (navigation === 'reload' || navigation === 'back_forward') && record.version === PENDING_VERSION && record.lane === 'sequence'
-        && record.sensitivity === SEQUENCE_PUBLIC_SENSITIVITY && typeof record.sequence === 'string' && record.sequence.trim()
-        && record.roomId === getPeerRoomId() && record.relay === getPeerRelayMode()
-        && Number.isFinite(startedAt) && Date.now() - startedAt >= 0 && Date.now() - startedAt <= PENDING_REQUEST_TTL_MS;
-      if (recoverable) return record;
-      session?.removeItem(PENDING_KEY);
-    } catch { clearPending(); }
-    return null;
-  };
+  const clearPending = () => clearPendingRequestRecovery({ storage: session });
+  const writePending = request => writePendingRequestRecovery(request, { storage: session });
+  const readPending = () => readPendingRequestRecovery({ storage: session });
 
   const restoreInterruptedRequest = () => {
     const record = readPending();
@@ -138,7 +116,7 @@ export function createAskController({ local = globalThis.localStorage, session =
       error.action = 'Check the public-sequence confirmation, then run again.';
       throw error;
     }
-    try { local?.setItem(CONSENT_KEY, 'true'); } catch { /* consent applies to this page */ }
+    writeSequencePublicConsent(local);
     const selectedModel = getEnabledPoolModelContract(form.modelId || LAUNCH_MODEL.modelId) || LAUNCH_MODEL;
     if (!isSequenceWorkload(getPoolModelWorkload(selectedModel))) throw new Error('The selected request model does not support biological sequence work');
     return { lane: 'sequence', promptText: null, sequence: input.replace(/^Sequence:\s*/i, ''), sequenceRequest: sequenceRequestFor(selectedModel), selectedModel,

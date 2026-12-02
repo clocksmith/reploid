@@ -2418,6 +2418,7 @@
     "vendor/reploid/chat/policy.json",
     "vendor/reploid/chat/publication-policy.json",
     "vendor/reploid/chat/remote-permission.js",
+    "vendor/reploid/chat/retry-policy.js",
     "vendor/reploid/chat/scheduler.js",
     "vendor/reploid/chat/search-answer.js",
     "vendor/reploid/chat/search-permission.js",

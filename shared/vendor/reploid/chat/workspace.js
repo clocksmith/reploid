@@ -13,6 +13,7 @@ import { endUnsearchedRecord, interruptRetrievalRecord, withSourceContext } from
 import { answerWithSearch, pendingToolCall } from './search-answer.js';
 import { withVerification } from '../retrieval/costs.js';
 import { prepareSynthesisRecovery, sameSynthesisScope, SYNTHESIS_RECOVERY_SCHEMA } from './synthesis-recovery.js';
+import { canRetryAttempt, isIncompleteLimitStopReason, isOutputLimitStopReason, priorRetryDisclosureRecipients, retryChangesOperator } from './retry-policy.js';
 import { answerProvenance, classifyExecutionSupply, executionRefusal } from './supply-provenance.js';
 import failureMessages from '../transport/partition-errors.json' with { type: 'json' };
 
@@ -91,7 +92,7 @@ export function canRetryLongAnswer(attempt) {
   if (status !== 'failed' || !request?.model || request.longAnswer === true || request.model.partition
     || request.model.fleet || execution?.privateDelegation || request.privacy?.computation !== 'plaintext') return false;
   const marker = error === 'The model reached its answer limit before producing visible text.';
-  if (!['max-tokens', 'length'].includes(execution?.stopReason) && !(marker && !execution?.stopReason)) return false;
+  if (!isOutputLimitStopReason(execution?.stopReason) && !(marker && !execution?.stopReason)) return false;
   const local = request.privacy.placement === 'local-only' || request.permissions?.executionLocation === 'local'
     || request.permissions?.sharingScope === 'local';
   const open = request.permissions?.sharingScope === 'mesh' && request.privacy.recipients?.kind === 'open';
@@ -310,7 +311,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           durableThreads = saved.threads; notify();
         }, error => {
           storageError = String(error.message || error);
-          for (const run of runs.values()) run.controller.abort(error);
+          for (const run of runs.values()) {
+            run.storageFailed = true;
+            run.controller.abort(error);
+          }
           notify(); throw error;
         });
         pendingSaves.add(operation);
@@ -329,7 +333,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       // Unknown storage outcomes fence every writer until the host reloads and
       // reconciles storage. Cancellation retains execution ownership until its
       // normal settlement; it cannot make the failed candidate visible.
-      for (const run of runs.values()) run.controller.abort(error);
+      for (const run of runs.values()) {
+        run.storageFailed = true;
+        run.controller.abort(error);
+      }
       throw error;
     }
     finally { if (!transactional || storageError) notify(); }
@@ -405,6 +412,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     const sendingNetwork = networkId();
     // A send made with standing permission off waits for its own approval even if the setting changes later.
     const requiresOwnApproval = remotePermissions?.() === null;
+    const priorRetryOperators = retryOf ? priorRetryDisclosureRecipients(thread, retryOf) : [];
+    const preExistingPermissionIds = retryOf ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
     const transport = request.retrieval && !published ? toolTransport(request) : null;
@@ -439,7 +448,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     recordActivity(attempt, 'queued', attempt.createdAt);
     const response = { id: attempt.responseId, attemptId: attempt.id, role: 'assistant', content: '', status: 'queued' };
     thread.attempts.push(attempt); thread.messages.push(response);
-    const run = { controller, approval: null, completion: null, nextSequence: 0, requiresOwnApproval };
+    const run = { controller, approval: null, completion: null, nextSequence: 0, requiresOwnApproval,
+      blockedPermissionIds: null, storageFailed: false };
     runs.set(thread.id, run);
     if (select) selectedId = thread.id;
     let admitted;
@@ -624,10 +634,13 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             assert(!attempt.privacyBinding || attempt.privacyBinding.policyId === binding.policyId
               && attempt.privacyBinding.routeId === binding.routeId, 'Execution recipients changed. Retry starts a new authorized attempt.');
             attempt.privacyBinding = copy(binding);
-            const grant = !remotePermissions && matchingThreadGrant(thread.grants, scope);
+            const previewRecipients = approvedRecipients(preview);
+            const operatorChangedOnRetry = priorRetryOperators.length > 0 && retryChangesOperator(priorRetryOperators, previewRecipients);
+            const grant = !remotePermissions && (!operatorChangedOnRetry || attempt.authorization?.kind === 'thread-grant')
+              && matchingThreadGrant(thread.grants, scope);
             if (published) assert(publishedDisclosures.has(scope?.disclosure), 'Canonical disclosure requires exact verified partition recipients');
             // Retrieved passages go only to verified recipients the per-answer search permission listed.
-            if (attempt.searchPermission) assert(approvedRecipients(preview)
+            if (attempt.searchPermission) assert(previewRecipients
               .every(recipient => attempt.searchPermission.recipients.includes(recipient)), SEARCH_RECIPIENTS_CHANGED);
             if (attempt.authorization?.kind === 'permission' || attempt.authorization?.source === 'approval' && attempt.authorization.networkId) {
               assert(!attempt.authorization.networkId || attempt.authorization.networkId === networkId(), 'The network changed after approval');
@@ -685,13 +698,15 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             assert(scope || !request.model.partition && !remotePermissions, DISCLOSURE_MISMATCH);
             const need = remotePermissions ? remotePermissionNeed({ networkId: sendingNetwork, sharingScope: request.permissions.sharingScope,
               disclosure: scope.disclosure, model: request.model, policyId: scope.policyId, routeId: scope.routeId }) : null;
-            if (need && !run.requiresOwnApproval && prepareRemotePermission) prepareRemotePermission(copy(need));
-            const permission = !run.requiresOwnApproval && covering(need);
+            if (need && !run.requiresOwnApproval && !operatorChangedOnRetry && prepareRemotePermission) prepareRemotePermission(copy(need));
+            const permission = !run.requiresOwnApproval && !operatorChangedOnRetry && covering(need);
             if (permission) {
               attempt.authorization = permitted(scope, preview, permission);
               await persist([thread]); controller.signal.throwIfAborted();
               return live() && preview.expiresAt > now() && covering(need)?.id === permission.id;
             }
+            // Retrying onto a different operator never inherits pre-existing standing permissions.
+            if (operatorChangedOnRetry) run.blockedPermissionIds = preExistingPermissionIds;
             // Outside every stored permission: nothing is sent until one covers it (resumePermitted) or it is declined.
             attempt.status = 'approval';
             attempt.approval = { ...copy(preview), reusable: !!scope, ...(need ? { permissionNeed: need } : {}) };
@@ -778,7 +793,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         const refusal = refusalOf(attempt.execution);
         assert(!refusal, refusal);
         response.content = result.content;
-        assert(!['max-tokens', 'length', 'context-limit'].includes(attempt.execution?.stopReason),
+        assert(!isIncompleteLimitStopReason(attempt.execution?.stopReason),
           'The answer reached its generation limit and is incomplete. Its partial text is preserved; retry starts a new attempt.');
         assert(published || result.content.trim(), 'Invalid completed response');
         // Mechanical citation evidence for the finished answer, with its verification cost entry. A stop during
@@ -808,8 +823,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         if (attempt.retrieval?.outcome === 'pending') attempt.retrieval = endUnsearchedRecord(attempt.retrieval,
           controller.signal.aborted ? 'cancelled' : 'not-run', now(), routes.get(request.retrieval?.route ?? 'default')?.provider);
         if (attempt.toolCall?.status === 'pending') attempt.toolCall.status = controller.signal.aborted ? 'cancelled' : 'failed';
-        // A refused executor is stopped through cancellation, and a deadline aborts it; neither is a stop.
-        attempt.status = cancelled && !run.refused && reason?.code !== 'ANSWER_DEADLINE_EXCEEDED' ? 'cancelled' : 'failed';
+        // A refused executor, storage failure, or exceeded deadline settles as failed, distinct from a user Stop.
+        attempt.status = cancelled && !run.refused && !run.storageFailed && reason?.code !== 'ANSWER_DEADLINE_EXCEEDED' ? 'cancelled' : 'failed';
         attempt.error = String(reason?.message || error);
         response.status = attempt.status;
       } finally {
@@ -976,9 +991,9 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
      * When a failed or interrupted search attempt already completed retrieval and emitted a visible partial answer
      * from a verified recipient, retrying with the same query and route starts a new synthesis on the original
      * digest-checked source record pinned to that verified recipient unless `freshSearch` is true. */
-    retry(threadId, attemptId, { authorizeDisclosure = null, searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false, longAnswer = false } = {}) {
+    retry(threadId, attemptId, { searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false, longAnswer = false, authorizeDisclosure = null } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1);
-      assert(!thread.closed && attempt?.id === attemptId && ['cancelled', 'failed', 'interrupted'].includes(attempt.status), 'Only the latest interrupted or unsuccessful response can be retried');
+      assert(canRetryAttempt(thread, attemptId), 'Only the latest interrupted or unsuccessful response can be retried');
       const previousRouteName = attempt.request.retrieval?.route ?? 'default';
       const nextRouteName = retrievalRoute ?? previousRouteName;
       const routeChanged = !!attempt.request.retrieval && nextRouteName !== previousRouteName;
@@ -1058,7 +1073,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       current(); const resumed = [];
       for (const thread of threads) {
         const attempt = thread.attempts.at(-1), run = runs.get(thread.id), permission = covering(attempt?.approval?.permissionNeed);
-        if (!permission || !run?.approval || run.requiresOwnApproval || run.deciding || run.controller.signal.aborted || attempt.approval.expiresAt <= now()) continue;
+        if (!permission || !run?.approval || run.requiresOwnApproval || run.blockedPermissionIds?.has(permission.id) || run.deciding || run.controller.signal.aborted || attempt.approval.expiresAt <= now()) continue;
         const scope = disclosureScope(attempt.request, attempt.approval, requester());
         if (scope && attempt.privacyBinding) Object.assign(scope, { policyId: attempt.privacyBinding.policyId, routeId: attempt.privacyBinding.routeId });
         if (!scope) continue;

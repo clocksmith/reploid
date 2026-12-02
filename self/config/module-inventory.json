@@ -3124,7 +3124,7 @@
     {
       "path": "self/host/decisions/ask.js",
       "owner": "self",
-      "sha256": "sha256:47623daf82d0b40252acba7025c02ef31ddde968a66db1999aaedbc6f1a46970",
+      "sha256": "sha256:7ba223dd8108613afb87800c8217d6634ab111d17fe0676426c5877b5279755c",
       "imports": [
         "../../pool/model-contract.js",
         "../../pool/participation-profile.js",
@@ -3133,6 +3133,7 @@
         "../../pool/sequence-workload.js",
         "../../ui/pool-home/control-display-text.js",
         "../../ui/pool-home/page-identity.js",
+        "../../ui/pool-home/pending-request-recovery.js",
         "../../ui/pool-home/route-controls.js",
         "../peer-run-session.js",
         "../product-context.js",
@@ -3224,7 +3225,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:ebf8f4f978e40cd826aec708966f8ccc46598d881099344e66bb2e5f9c54d2aa",
+      "sha256": "sha256:7a9b0445d1ebc797503da63a4abcb7df77722b3cb037f9ff8c02174f9de6b27f",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3240,7 +3241,7 @@
         "../../ui/pool-home/privacy-controls.js",
         "../../ui/pool-home/route-alternatives.js",
         "../../ui/pool-home/web-search-settings.js",
-        "../../vendor/reploid/chat/execution-policy.js",
+        "../../vendor/reploid/chat/index.js",
         "../chat-view.js",
         "../circle-invites.js",
         "../send-intents.js",
@@ -3284,7 +3285,7 @@
     {
       "path": "self/host/decisions/examples.js",
       "owner": "self",
-      "sha256": "sha256:69c2fb0629792a0d14834418811a2b669b77d13d6a87c45445ede159bdeac92e",
+      "sha256": "sha256:483fedf20b15292245a75f3cb877ae10ae32357f8b67f78722b269cdd8bf9cf5",
       "imports": [
         "../../config/surface-intents.js",
         "../../pool/document-search-policy.json",
@@ -3495,7 +3496,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:559876b13477366a246ded8134fd2d5641c4fcc83101715229a683c00be53929",
+      "sha256": "sha256:741f4054ef991dfbfd9f97037c140e732e960eb2a568a5bc536f3f5170ab4749",
       "imports": [
         "../../config/chat-execution-policy.json",
         "../../ui/pool-home/execution-activity.js",
@@ -4989,8 +4990,10 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:c8e1d39c53c741f935017858bd18a4c7e5e92ca01f99425df7b800f138b9ac48",
-      "imports": []
+      "sha256": "sha256:a4e5a793e28c260ee6ce2623b6a283acf32cebb8e2e3ba9c78dcfd8c524772f3",
+      "imports": [
+        "../../vendor/reploid/chat/index.js"
+      ]
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -5038,7 +5041,7 @@
     {
       "path": "ui/pool-home/pending-request-recovery.js",
       "owner": "ui",
-      "sha256": "sha256:8fe1c64e5d6038e78a8872077d3de66c7b126747c6a0443878bb363d168e7f30",
+      "sha256": "sha256:0cd112c823fc396ecb68e42453412e7ed02153da2899e594b9d70e0a797a0385",
       "imports": [
         "../../host/product-context.js",
         "../../pool/policy-router.js",
@@ -5375,7 +5378,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:4affdca29c9f334cf0ee1abb7884d2ac5348f03011249e2be08700b217e3e30f",
+      "sha256": "sha256:26990904f3f1c522223a892ffeccb1b6ea586611c100ce0bca39c308c64d84f6",
       "imports": []
     },
     {
@@ -18634,15 +18637,17 @@
     {
       "path": "vendor/reploid/chat/index.js",
       "owner": "vendor",
-      "sha256": "sha256:f22220a2ea246717dcc18a46ca643cf67e79fb5b760215fae1fbf3623a6f7232",
+      "sha256": "sha256:fd05cecc7acf2a99702d43d97485cf2eca350165579217e209c49ca5a073acc9",
       "imports": [
         "./execution-offers.js",
         "./execution-policy.js",
         "./remote-permission.js",
+        "./retry-policy.js",
         "./scheduler.js",
         "./search-permission.js",
         "./send-intent.js",
         "./supply-provenance.js",
+        "./synthesis-recovery.js",
         "./workspace-history.js",
         "./workspace-publication.js",
         "./workspace.js"
@@ -18652,6 +18657,12 @@
       "path": "vendor/reploid/chat/remote-permission.js",
       "owner": "vendor",
       "sha256": "sha256:716183f2614d7756074b30b63284eee64e806957cf379d211a71af451c190533",
+      "imports": []
+    },
+    {
+      "path": "vendor/reploid/chat/retry-policy.js",
+      "owner": "vendor",
+      "sha256": "sha256:c022490ceb2cb04940103286179bf14218c206f97b46b1f5e9a5a2b722e3e813",
       "imports": []
     },
     {
@@ -18698,10 +18709,11 @@
     {
       "path": "vendor/reploid/chat/synthesis-recovery.js",
       "owner": "vendor",
-      "sha256": "sha256:45c9e43437bf661972d2bf6c900899c67b739ac62395b5840974d62154c63c6d",
+      "sha256": "sha256:5fa9d476074d4f96e9f5b7b4a335f984963169caf23edd0f781eeca717f30b40",
       "imports": [
         "../contracts/partition.js",
         "../retrieval/costs.js",
+        "./retry-policy.js",
         "./search-permission.js"
       ]
     },
@@ -18735,7 +18747,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:c57a74b96df2b2e118b0bfb161dede73fe4aabb774155626170ea366418f5e2f",
+      "sha256": "sha256:7d2d57ff69e27a5cc1ca5226ee97ba1528cf0d1b983b029aa7a29375850eb1a2",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
@@ -18748,6 +18760,7 @@
         "./execution-policy.js",
         "./policy.json",
         "./remote-permission.js",
+        "./retry-policy.js",
         "./search-answer.js",
         "./search-permission.js",
         "./supply-provenance.js",

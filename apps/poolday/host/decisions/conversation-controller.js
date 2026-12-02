@@ -9,7 +9,7 @@
  * Cost per notification grows with the active thread's new output, not with how many threads exist: the thread
  * list projects a few fields per thread, and each message keeps its projection until its own record changes.
  */
-import { createExecutionPolicy } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
+import { canRecoverSynthesis, createExecutionPolicy } from '../../../../shared/vendor/reploid/chat/index.js';
 import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
@@ -104,9 +104,9 @@ const CARRY_EXCERPT = 280;
  * computer; another computer that is ready now is left out rather than refusing the Retry. Any other retry searches
  * again and needs every listed recipient to be one approved before.
  */
-export function searchRetryGrant(failed, previous, allowed) {
+export function searchRetryGrant(failed, previous, allowed, { messages } = {}) {
   const original = failed?.authorization?.recipientIdentity;
-  const recovering = ['failed', 'interrupted'].includes(failed?.status) && failed?.retrieval?.outcome === 'retrieved' && typeof original === 'string';
+  const recovering = typeof original === 'string' && canRecoverSynthesis(failed, messages);
   if (!recovering) {
     if (!allowed.recipients.every(recipient => previous.recipients.includes(recipient))) throw new Error('Search destination changed. Send a new message to review it.');
     return allowed;
@@ -941,7 +941,19 @@ export function createConversationController(session, {
     // A failed Send restores its draft only where it started, or in the conversation it was creating there.
     const earlier = new Set((state.threads || []).map(item => item.id));
     const startedHere = () => selectedId === origin || origin == null && !earlier.has(selectedId);
-    let draftCleared = false;
+    let draftCleared = false, createdThreadId = origin;
+    const sameDraft = entry => !!entry && entry.text === original && entry.files.length === attachments.length
+      && entry.files.every((file, index) => file?.name === attachments[index]?.name && file?.text === attachments[index]?.text);
+    const heldIntentStillValid = (latest, targetThreadId) => {
+      const current = latest.models?.find(item => modelKey(item) === modelKey(model));
+      const threadLocation = targetThreadId == null ? location : latest.activeThread?.permissions?.executionLocation;
+      const threadPrivacy = targetThreadId == null ? reviewedPrivacy : latest.activeThread?.privacy;
+      return !disposed && composerRevision === revision && selectedId === targetThreadId
+        && latest.remoteNetworkId === state.remoteNetworkId && latest.remoteAnswersEnabled === state.remoteAnswersEnabled
+        && threadLocation === 'network' && allowsOpenPlaintext(threadPrivacy)
+        && modelIdentity(current) === modelIdentity(model)
+        && current?.networkAvailability === 'ready' && !!current.reachableProviderIds?.length;
+    };
     const dispatch = async () => {
       try {
         const sharingScope = location === 'local' ? 'local' : 'mesh';
@@ -954,24 +966,20 @@ export function createConversationController(session, {
           catch { /* Search is optional. A route that cannot be authorized is never offered. */ }
         }
         if (allowed && (searchTarget !== searchDestination() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
+        if (intent && !heldIntentStillValid(sessionState, origin)) {
+          if (!disposed && selectedId === origin && composerRevision === revision) await saveDraft();
+          return;
+        }
         const created = state.selectedId || session.createThread({ model, sharingScope, executionLocation: location, privacy: reviewedPrivacy, contextPrompt: contextPrompt || undefined });
         const threadId = typeof created?.then === 'function' ? await created : created;
+        createdThreadId = threadId;
         if (selectedId === threadId) {
           const current = composerRevision === revision ? { text: original, files: attachments } : drafts.get(origin);
           if (current) { draftText = current.text; files = current.files; notify(); }
         }
-        if (intent) {
-          const latest = sessionState;
-          const current = latest.models?.find(item => modelKey(item) === modelKey(model));
-          if (disposed || composerRevision !== revision || selectedId !== threadId
-            || latest.remoteNetworkId !== state.remoteNetworkId || latest.remoteAnswersEnabled !== state.remoteAnswersEnabled
-            || latest.activeThread?.permissions?.executionLocation !== 'network'
-            || !allowsOpenPlaintext(latest.activeThread?.privacy)
-            || modelIdentity(current) !== modelIdentity(model)
-            || current?.networkAvailability !== 'ready' || !current.reachableProviderIds?.length) {
-            if (!disposed && selectedId === threadId && composerRevision === revision) await saveDraft();
-            return;
-          }
+        if (intent && !heldIntentStillValid(sessionState, threadId)) {
+          if (!disposed && selectedId === threadId && composerRevision === revision) await saveDraft();
+          return;
         }
         if (allowed && (searchTarget !== searchDestination() || state.remoteNetworkId !== sessionState.remoteNetworkId)) throw new Error('Search destination changed. Review it before sending.');
         const committed = sessionState.threads?.find(item => item.id === threadId);
@@ -994,6 +1002,15 @@ export function createConversationController(session, {
             if (origin == null) { drafts.delete(null); viewState.draftModel = null; }
             drafts.delete(threadId);
           }
+        } else if (selectedId !== origin) {
+          if (origin == null && (!drafts.has(null) || sameDraft(drafts.get(null)))) {
+            drafts.delete(null); viewState.draftModel = null;
+            await session.saveDraft?.(null, null);
+          }
+          if (!drafts.has(threadId) || sameDraft(drafts.get(threadId))) {
+            drafts.delete(threadId);
+            await session.saveDraft?.(threadId, null);
+          }
         }
         endSubmit(); notify(); await completion;
       } catch (cause) {
@@ -1001,6 +1018,16 @@ export function createConversationController(session, {
           draftText = original;
           files = attachments;
           drafts.set(selectedId, { text: original, files: attachments });
+          if (origin == null && selectedId !== null && selectedId === createdThreadId) {
+            Promise.resolve(session.saveDraft?.(selectedId, { text: original, files: attachments }))
+              .catch(() => { /* Best-effort persistence: never mask the original Send failure. */ });
+          }
+        } else if (!draftCleared && !disposed && origin == null && createdThreadId != null
+          && selectedId !== createdThreadId && !drafts.has(createdThreadId)) {
+          const restored = { text: original, files: attachments };
+          drafts.set(createdThreadId, restored);
+          Promise.resolve(session.saveDraft?.(createdThreadId, restored))
+            .catch(() => { /* Best-effort persistence: never mask the original Send failure. */ });
         }
         throw cause;
       } finally { endSubmit(); notify(); }
@@ -1398,7 +1425,7 @@ export function createConversationController(session, {
         if (!previous || ['networkId', 'searchProvider', 'searchPeer', 'searchServer'].some(key => (previous[key] ?? null) !== (allowed[key] ?? null))) {
           throw new Error('Search destination changed. Send a new message to review it.');
         }
-        return session.retry(current.id, attemptId, { ...options, search: searchRetryGrant(failed, previous, allowed) });
+        return session.retry(current.id, attemptId, { ...options, search: searchRetryGrant(failed, previous, allowed, { messages: current.messages }) });
       });
     },
     async copyMessage(messageId) {

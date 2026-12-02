@@ -122,9 +122,15 @@ them is the conversation controller
   (`REPLOID_E2E_CONTRIBUTION=1`): real page, private room on the local signaling server, the
   smallest catalog model (Qwen 3.5 0.8B) and real WebGPU inference, desktop and mobile, storage,
   compute and both. It downloads about 1.2 GB and uses the GPU, so it is not in CI. Each journey
-  sentence is recorded as pass, fail or not shown; a run on 2026-11-26 on one Mac passed every
-  combination, with one sentence not shown in the two "both" runs: one roster row showing both
-  offers (the contributing browser is listed as two rows, one per offer).
+  sentence is recorded as pass, fail or not shown; the `2026-11-26` rerun on `61b0829fb`
+  passed 28 of 28 sentences in both desktop and mobile combinations, rendering a dual-offer
+  contributing device as one row.
+- Public-page journey definitions stay in
+  [`skills/public-journeys/journeys.json`](../skills/public-journeys/journeys.json), separate from
+  recorded run evidence in
+  [`reports/public-journeys/runs.jsonl`](../reports/public-journeys/runs.jsonl) and
+  [`reports/public-journeys/scoreboard.md`](../reports/public-journeys/scoreboard.md);
+  `scripts/record-public-journey-run.mjs` only counts `pass` results tied to a tested build SHA.
 - [Desktop and mobile account and credit check](../tests/e2e/self-serve-credit-journey.spec.js) runs in
   `npm run test:e2e:ui`. Two fresh Chromium profiles test saved contribution preferences, pair a native
   host by code, and check the displayed charge against a signed account statement. The answer is scripted;
@@ -236,7 +242,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   3. Using the mesh is visibly distinct from contributing to it.
   4. Unfamiliar people are observed on physical phones and desktops, including on-screen keyboards and returning sessions; setup actions, time to first useful answer, task and recovery success and help needed are recorded against a pinned baseline, with failures retained, not only screenshots or token completion.
   5. The answer is complete and useful, or says it does not know; an answer that reaches its end with wrong content is a failure.
-- **Evidence status:** not shown. Criterion 1 apart from a scored follow-up, and criterion 3, hold on the deployed page for the public-page bar (FIRST-02, physical acceptance on the tested network); criterion 2 has source tests ([first-answer defaults](../tests/unit/first-answer-defaults.test.js)). No observation of unfamiliar people (criterion 4) and no frozen answer-quality review (criterion 5) is retained.
+- **Evidence status:** not shown. For the public-page bar (`FIRST-02`), current build verification is at `source integration` (with historical passes on older deployed builds `bbc49a7ec`, `9aa668035`, `a87fb1b17`, the `2026-12-01` failed live desktop run, and a `2026-12-02` mobile check on `5ff455d5e`; deployed retest of current `main` remains open); criterion 2 has source tests ([first-answer defaults](../tests/unit/first-answer-defaults.test.js)). No observation of unfamiliar people (criterion 4) and no frozen answer-quality review (criterion 5) is retained.
 
 ### CHAT-02 — Continue my conversation
 
@@ -284,7 +290,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   2. A pick that nothing serves is never replaced: the page says so and sends to no other model.
   3. A pick stays a pick across a reload; a choice the page made is not remembered as one.
   4. If preparation fails, the draft and the original conversation are kept.
-- **Evidence status:** source integration ([first-answer defaults](../tests/unit/first-answer-defaults.test.js), model substitution tests). Criterion 1 has physical acceptance: 20/20 explicit picks answered by the picked model on the deployed build at bbc49a7ec, tested network, sequential.
+- **Evidence status:** source integration ([first-answer defaults](../tests/unit/first-answer-defaults.test.js), model substitution tests). Criterion 1 has historical physical evidence on an older deployed build: 20/20 explicit picks answered by the picked model on `bbc49a7ec`, tested network, sequential (deployed retest on current `main` remains open).
 
 ### CHAT-05 — Inspect and copy an answer
 
@@ -676,7 +682,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   2. Settings explain the network-answers setting (on by default): what is sent and who receives it. With it on, the first Send records the contributor permission that covers the request and later Sends it covers reuse it, with no permission screen; each attempt's record cites the permission and names its recipients.
   3. Execution uses exactly the authorized recipients, model and inputs; a changed placement, disclosure kind, sharing scope or model needs renewed permission before disclosure.
   4. Nothing leaves the device without a stored permission that covers it, and none is recorded while network answers are off.
-- **Evidence status:** source integration ([ordered grant tests](../tests/unit/ordered-partition-grants.test.js)). Criterion 1 has physical acceptance: visible above the message field since 9aa668035, checked by the public-answer walk on that deployed build.
+- **Evidence status:** source integration ([ordered grant tests](../tests/unit/ordered-partition-grants.test.js)). Criterion 1 has historical deployed evidence: visible above the message field on `9aa668035` in the public-answer walk (deployed retest on current `main` remains open).
 
 ### TRUST-02 — Revoke a reusable grant
 

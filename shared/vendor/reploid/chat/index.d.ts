@@ -141,6 +141,11 @@ export interface ChatAttempt {
   provenance?: AnswerProvenance;
 }
 export declare function canRetryLongAnswer(attempt?: Pick<ChatAttempt, 'status' | 'request' | 'execution' | 'error'>): boolean;
+export declare function canRecoverSynthesis(attempt?: Pick<ChatAttempt, 'status' | 'retrieval' | 'toolCall' | 'execution' | 'responseId'> | null, messages?: ReadonlyArray<{ readonly id?: string; readonly content?: string }> | null): boolean;
+export type { RetryableAttemptStatus, OutputLimitStopReason, IncompleteLimitStopReason } from './retry-policy.js';
+export { RETRYABLE_ATTEMPT_STATUSES, OUTPUT_LIMIT_STOP_REASONS, INCOMPLETE_LIMIT_STOP_REASONS, isRetryableAttemptStatus,
+  isOutputLimitStopReason, isIncompleteLimitStopReason, canRetryAttempt, attemptDisclosedRecipients,
+  priorRetryDisclosureRecipients, retryChangesOperator } from './retry-policy.js';
 export interface ChatThread {
   automaticModel?: boolean;
   id: string; model: ChatModel; purpose: string; title?: string; members: string[];

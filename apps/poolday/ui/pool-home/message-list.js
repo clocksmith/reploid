@@ -1,7 +1,9 @@
+import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../shared/vendor/reploid/chat/index.js';
+
 const outputLimit = 'Reached the output limit. The answer may be incomplete.';
 const peerTimeout = 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.';
 const limitLabels = new Map([
-  ['max-tokens', outputLimit], ['length', outputLimit],
+  ...OUTPUT_LIMIT_STOP_REASONS.map(reason => [reason, outputLimit]),
   ['context-limit', 'Reached the context limit. The answer may be incomplete.']
 ]);
 const timeoutLabels = new Map([

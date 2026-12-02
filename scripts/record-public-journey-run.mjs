@@ -20,6 +20,9 @@ export const DEFAULT_REPORTS_DIR = path.join(REPO_ROOT, 'reports/public-journeys
 
 const VALID_STATUSES = new Set(['pass', 'fail', 'blocked', 'skipped']);
 
+/** Whether `value` is a recorded commit SHA identifying the tested build (never missing or "unknown"). */
+export const isTestedBuildSha = value => typeof value === 'string' && /^[0-9a-f]{7,40}$/i.test(value.trim());
+
 export function loadJourneys(journeysPath = DEFAULT_JOURNEYS_PATH) {
   const raw = JSON.parse(fs.readFileSync(journeysPath, 'utf8'));
   if (!Array.isArray(raw.journeys) || raw.journeys.length === 0) {
@@ -45,6 +48,7 @@ export function validateRun(run, journeysDoc) {
     return errors;
   }
 
+  const hasTestedSha = isTestedBuildSha(run.releaseSha);
   run.results.forEach((entry, idx) => {
     const prefix = `results[${idx}]`;
     if (!entry || typeof entry !== 'object') {
@@ -57,6 +61,9 @@ export function validateRun(run, journeysDoc) {
     }
     if (!VALID_STATUSES.has(entry.status)) {
       errors.push(`${prefix}.status "${entry.status}" must be one of: ${[...VALID_STATUSES].join(', ')}.`);
+    }
+    if (entry.status === 'pass' && !hasTestedSha) {
+      errors.push(`${prefix}.status "pass" requires a tested build releaseSha (7-40 hex characters).`);
     }
     if (typeof entry.scenario !== 'string' || !entry.scenario.trim()) {
       errors.push(`${prefix}.scenario must be a non-empty string.`);
@@ -107,10 +114,14 @@ export function loadRuns(runsPath) {
 export function renderScoreboard(journeysDoc, runs) {
   const flat = [];
   for (const run of runs) {
+    const releaseSha = typeof run.releaseSha === 'string' && run.releaseSha.trim() ? run.releaseSha.trim() : 'unknown';
+    const testedBuild = isTestedBuildSha(releaseSha);
     for (const r of run.results || []) {
       flat.push({
         recordedAt: run.recordedAt,
-        releaseSha: run.releaseSha || 'unknown',
+        releaseSha,
+        testedBuild,
+        effectiveStatus: r.status === 'pass' && !testedBuild ? 'unverified' : r.status,
         device: run.device || 'unknown',
         ...r,
       });
@@ -120,7 +131,7 @@ export function renderScoreboard(journeysDoc, runs) {
   const lines = [
     '# Reploid Public-Page Journeys Scoreboard',
     '',
-    `Source of truth: [journeys.json](../../skills/public-journeys/journeys.json) · Total recorded runs: **${runs.length}**`,
+    `Definitions: [journeys.json](../../skills/public-journeys/journeys.json) · Run evidence: [runs.jsonl](runs.jsonl) · Total recorded runs: **${runs.length}** (only runs tied to a tested build SHA count as passing)`,
     '',
     '| ID | Journey | Latest | Pass / Total | Median Clicks (Budget) | Median Elapsed (Budget) | Scenarios Covered |',
     '| --- | --- | --- | ---: | ---: | ---: | --- |',
@@ -129,15 +140,16 @@ export function renderScoreboard(journeysDoc, runs) {
   for (const j of journeysDoc.journeys) {
     const entries = flat.filter((e) => e.journeyId === j.id);
     const latest = entries.length ? entries[entries.length - 1] : null;
-    const passes = entries.filter((e) => e.status === 'pass').length;
+    const passes = entries.filter((e) => e.effectiveStatus === 'pass').length;
     const executed = entries.filter((e) => e.status === 'pass' || e.status === 'fail');
     const medClicks = median(executed.map((e) => e.clicks));
     const medElapsed = median(executed.map((e) => e.elapsedMs));
-    const coveredScenarios = [...new Set(entries.filter((e) => e.status === 'pass').map((e) => e.scenario))];
+    const coveredScenarios = [...new Set(entries.filter((e) => e.effectiveStatus === 'pass').map((e) => e.scenario))];
     const totalScenarios = (j.scenarios || []).length;
 
+    const latestBuildLabel = latest && latest.testedBuild ? latest.releaseSha.slice(0, 9) : 'unrecorded build';
     const latestLabel = latest
-      ? `${latest.status} (${latest.device}, ${latest.releaseSha.slice(0, 9)})`
+      ? `${latest.effectiveStatus} (${latest.device}, ${latestBuildLabel})`
       : 'untested';
     const clicksLabel = medClicks === null ? `— (<= ${j.budgets.maxClicks})` : `${medClicks} (<= ${j.budgets.maxClicks})`;
     const elapsedLabel = `${formatMs(medElapsed)} (<= ${formatMs(j.budgets.maxElapsedMs)})`;

@@ -9,7 +9,7 @@
  */
 import answerBudget from '../../config/chat-execution-policy.json' with { type: 'json' };
 import { catalogContextLimit } from './context-budget.js';
-import { canRetryLongAnswer } from '../../../../shared/vendor/reploid/chat/index.js';
+import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
 import { failureLabel } from '../../ui/pool-home/message-list.js';
@@ -18,7 +18,6 @@ import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
 
 const hasRoomForLongRetry = attempt => canRetryLongAnswer(attempt)
   && (catalogContextLimit(attempt?.request?.model) ?? Infinity) > answerBudget.defaultOutputTokens;
-const FAILED = new Set(['failed', 'cancelled', 'interrupted']);
 const PHASE_LABELS = Object.freeze({ preparing: 'Preparing', thinking: 'Thinking', writing: 'Writing' });
 const ACTIVITY_LABELS = Object.freeze({
   queued: 'Waiting to run', loading: 'Loading model', executing: 'Starting generation', reconnecting: 'Reconnecting',
@@ -133,9 +132,8 @@ export function createTranscript({ onProject = null } = {}) {
       }
       const collapsed = new Set(thread.messages.filter(message => message.role === 'assistant'
         && (recovered.has(message.attemptId)
-          || !message.content && retried.has(message.attemptId) && FAILED.has(attempts.get(message.attemptId)?.status)))
+          || !message.content && retried.has(message.attemptId) && isRetryableAttemptStatus(attempts.get(message.attemptId)?.status)))
         .map(message => message.attemptId));
-      const lastAttemptId = thread.attempts.at(-1)?.id;
       const next = new Map(), rows = [];
       // A supplied document's passages stay linkable from the answers that follow the question that supplied it.
       let documentTargets = [];
@@ -147,7 +145,7 @@ export function createTranscript({ onProject = null } = {}) {
         const earlier = [], visited = new Set();
         let ancestor = attempt?.retryOf;
         while (collapsed.has(ancestor) && !visited.has(ancestor)) { visited.add(ancestor); earlier.unshift(attempts.get(ancestor)); ancestor = attempts.get(ancestor)?.retryOf; }
-        const retryable = message.role === 'assistant' && !!attempt && FAILED.has(attempt.status) && attempt.id === lastAttemptId && !busy;
+        const retryable = message.role === 'assistant' && canRetryAttempt(thread, attempt?.id, { busy });
         const signature = [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence, earlier.map(attemptSignature).join('|'), retryable, usable, message.role,
           message.role === 'assistant' ? JSON.stringify(documentTargets) : ''].join('\u0000');
         const previous = cache.get(id);
@@ -177,7 +175,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   }) })) : null;
   const sources = !user && attempt?.retrieval?.outcome === 'retrieved' ? attempt.retrieval.sources : [];
   const anchor = number => `source-${message.id}-${number}`;
-  const failed = !user && attempt && FAILED.has(attempt.status);
+  const failed = !user && attempt && isRetryableAttemptStatus(attempt.status);
   const retrieval = attempt?.retrieval;
   const toolRow = user ? null : attempt?.toolCall?.activity;
   const toolActivity = toolRow ? { id: toolRow.activityId, summary: toolActivitySummary(toolRow),
@@ -185,7 +183,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   let systemText = failed ? failureLabel(attempt) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
-  const observedPhase = attempt ? observedPhaseOf(!FAILED.has(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
+  const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
   const fallbackStatus = observedPhase ? `${PHASE_LABELS[observedPhase]}…` : AUTHOR_STATUS[attempt?.status] || '';
   const authorStatus = user || message.content || activity || systemText ? '' : fallbackStatus;
   return Object.freeze({

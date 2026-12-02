@@ -1,5 +1,6 @@
 import { canonicalPartitionJson } from '../contracts/partition.js';
 import { retrievalCostEntry, retrievalCostRecord } from '../retrieval/costs.js';
+import { isIncompleteLimitStopReason } from './retry-policy.js';
 import { SEARCH_RECIPIENTS_CHANGED } from './search-permission.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -61,14 +62,20 @@ function synthesisTarget(attempt, permission, currentNetwork) {
   return { kind: 'local', placement, recipients: [], networkId: currentNetwork };
 }
 
-export function prepareSynthesisRecovery({ messages, attempt, provider, permission, currentNetwork, refusalOf }) {
-  if (!['failed', 'interrupted'].includes(attempt.status)) return null;
-  if (attempt.retrieval?.outcome !== 'retrieved' || !Array.isArray(attempt.retrieval.sources) || !attempt.retrieval.sources.length) return null;
-  if (attempt.toolCall && attempt.toolCall.status !== 'completed') return null;
-  if (attempt.retrieval.verification) return null;
-  if (['max-tokens', 'length', 'context-limit'].includes(attempt.execution?.stopReason)) return null;
+/** Whether a failed or interrupted search attempt can resume synthesis from its already-retrieved sources. */
+export function canRecoverSynthesis(attempt, messages = null) {
+  if (!['failed', 'interrupted'].includes(attempt?.status)) return false;
+  if (attempt.retrieval?.outcome !== 'retrieved' || !Array.isArray(attempt.retrieval.sources) || !attempt.retrieval.sources.length) return false;
+  if (attempt.toolCall && attempt.toolCall.status !== 'completed') return false;
+  if (attempt.retrieval.verification) return false;
+  if (isIncompleteLimitStopReason(attempt.execution?.stopReason)) return false;
+  if (!Array.isArray(messages)) return true;
   const previousResponse = messages.find(item => item.id === attempt.responseId);
-  if (typeof previousResponse?.content !== 'string' || !previousResponse.content.length) return null;
+  return typeof previousResponse?.content === 'string' && previousResponse.content.length > 0;
+}
+
+export function prepareSynthesisRecovery({ messages, attempt, provider, permission, currentNetwork, refusalOf }) {
+  if (!canRecoverSynthesis(attempt, messages)) return null;
 
   // A dropped or interrupted partial search answer can start a new synthesis on its original source record only
   // when its digest, network, placement, binding and verified recipient identity are all verifiable before disclosure.

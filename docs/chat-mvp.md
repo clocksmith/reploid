@@ -127,7 +127,9 @@ Doppler's declared numerical and output comparison contract.
 Ordinary browser Send and Retry authorize one attempt through the host's live
 authorization port. The workspace binds this authorization to verified recipients,
 model, adapters and scope, retaining evidence without a separate review screen.
-Changed recipients fail the attempt; Retry is a new user action. With network answers
+Changed recipients fail the attempt; Retry is a new user action, and retrying onto
+a different operator requires explicit approval before disclosure even when
+standing permissions or prior thread grants exist. With network answers
 on (the default), the first Send records the stored contributor permission that covers
 the request, and later Sends it covers reuse it ([`chat-session.js`](../apps/poolday/host/chat-session.js),
 `prepareRemotePermission`). Viewing or restoring a conversation grants no execution.

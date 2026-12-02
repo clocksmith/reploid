@@ -7,11 +7,10 @@ description: Run and record Reploid's seven public-page critical user journeys (
 
 ## Prerequisites
 
-This skill is the executable browser-test front end for Reploid's single source of truth:
-[`journeys.json`](journeys.json). Read `journeys.json` before starting a run so you
-always follow the current canonical wording, steps, and assertions. Ensure you have
-a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the
-target Reploid URL and release SHA.
+This skill is the executable browser-test front end for Reploid's single source of truth for journey definitions:
+[`journeys.json`](journeys.json) (definitions only; run evidence stays separate in
+`reports/public-journeys/runs.jsonl` and `reports/public-journeys/scoreboard.md`). Read
+`journeys.json` before starting a run so you always follow the current canonical wording, steps, and assertions. Ensure you have a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the target Reploid URL and tested build `releaseSha` (7-40 hex characters; a run without a tested build SHA cannot record `status: "pass"`).
 
 ## Procedure
 

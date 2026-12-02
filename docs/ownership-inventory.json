@@ -20,7 +20,7 @@
   "counts": {
     "apps/poolday": 363,
     "self": 462,
-    "shared": 2627
+    "shared": 2629
   },
   "pendingMoves": 0,
   "violations": [],
@@ -16597,6 +16597,16 @@
     {
       "served": "vendor/reploid/chat/remote-permission.js",
       "source": "shared/vendor/reploid/chat/remote-permission.js",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/retry-policy.d.ts",
+      "source": "shared/vendor/reploid/chat/retry-policy.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/retry-policy.js",
+      "source": "shared/vendor/reploid/chat/retry-policy.js",
       "owner": "shared"
     },
     {

@@ -44,8 +44,9 @@ renders escaped state and emits controls that those modules bind.
 - Navigation is one compact horizontal shell: the brand link, the execution
   ribbon and a Settings menu. `POOLDAY_NAV_ROUTES` in
   [`constants.js`](../../apps/poolday/ui/pool-home/constants.js) holds one
-  primary route, Changes (`/improve`); Network, Examples and Experiments are
-  Settings shortcuts in [`shell-view.js`](../../apps/poolday/ui/pool-home/shell-view.js).
+  primary route, Changes (`/improve`); React workspace navigation is rendered in
+  [`WorkspaceNavigation.tsx`](../../apps/poolday-react/src/app/WorkspaceNavigation.tsx)
+  (replacing the former `shell-view.js`).
 
 ### 3. Implementation Notes
 

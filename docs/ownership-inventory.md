@@ -20,8 +20,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `document-study
 | --- | ---: |
 | apps/poolday | 363 |
 | self | 462 |
-| shared | 2627 |
-| total | 3452 |
+| shared | 2629 |
+| total | 3454 |
 
 Every file lives in its owner's root.
 
@@ -32,7 +32,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | Served tree | Files | Owner |
 | --- | ---: | --- |
 | `vendor/doppler/` | 2117 | shared |
-| `vendor/reploid/` | 415 | shared |
+| `vendor/reploid/` | 417 | shared |
 
 ## Files
 

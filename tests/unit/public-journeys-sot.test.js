@@ -7,6 +7,7 @@ import {
   REPO_ROOT,
   appendRun,
   loadJourneys,
+  renderScoreboard,
   validateRun,
 } from '../../scripts/record-public-journey-run.mjs';
 
@@ -37,13 +38,14 @@ describe('Reploid public-page CUJ single source of truth', () => {
     expect(skillMd).toContain('scripts/record-public-journey-run.mjs');
   });
 
-  it('rejects unknown journey IDs and missing required metrics', () => {
+  it('rejects unknown journey IDs, missing required metrics, and unattributed passing runs', () => {
     const doc = loadJourneys(DEFAULT_JOURNEYS_PATH);
     const errors = validateRun(
       {
         runId: 'test-invalid',
         recordedAt: '2026-12-01T15:10:00Z',
         targetUrl: 'https://replo.id',
+        releaseSha: 'unknown',
         device: 'desktop',
         results: [
           { journeyId: 'PJ-99', scenario: 'x', status: 'pass', clicks: 0, elapsedMs: 1000 },
@@ -56,6 +58,56 @@ describe('Reploid public-page CUJ single source of truth', () => {
     expect(errors.some((e) => e.includes('PJ-99'))).toBe(true);
     expect(errors.some((e) => e.includes('clicks'))).toBe(true);
     expect(errors.some((e) => e.includes('failureReason'))).toBe(true);
+    expect(errors.some((e) => e.includes('releaseSha'))).toBe(true);
+
+    // Unrecorded releaseSha is allowed for failed or blocked observations, never passes.
+    const observationErrors = validateRun(
+      {
+        runId: 'test-blocked',
+        recordedAt: '2026-12-01T15:10:00Z',
+        targetUrl: 'https://replo.id',
+        releaseSha: 'unknown',
+        device: 'desktop',
+        results: [
+          { journeyId: 'PJ-02', scenario: 'default-model', status: 'fail', clicks: 2, elapsedMs: 1500 },
+          { journeyId: 'PJ-05', scenario: 'download-and-select', status: 'blocked', failureReason: 'No local storage headroom' },
+        ],
+      },
+      doc
+    );
+    expect(observationErrors).toEqual([]);
+  });
+
+  it('never marks journeys passing on the scoreboard without a tested build SHA', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reploid-pj-unverified-'));
+    try {
+      const out = appendRun(
+        {
+          runId: 'run-fail-only',
+          recordedAt: '2026-12-01T15:10:00Z',
+          targetUrl: 'https://replo.id',
+          releaseSha: 'unknown',
+          device: 'desktop',
+          results: [
+            { journeyId: 'PJ-02', scenario: 'default-model', status: 'fail', clicks: 1, elapsedMs: 5000 },
+          ],
+        },
+        { reportsDir: tmpDir }
+      );
+      expect(out.scoreboard).toMatch(/\| PJ-02 \| Ask and get an answer \| fail \(desktop, unrecorded build\) \| 0\/1/);
+      const doc = loadJourneys(DEFAULT_JOURNEYS_PATH);
+      const rendered = renderScoreboard(doc, [{
+        runId: 'historical-unknown',
+        recordedAt: '2026-12-01T15:10:00Z',
+        targetUrl: 'https://replo.id',
+        releaseSha: 'unknown',
+        device: 'desktop',
+        results: [{ journeyId: 'PJ-01', scenario: 'fresh-profile', status: 'pass', clicks: 0, elapsedMs: 1200 }]
+      }]);
+      expect(rendered).toMatch(/\| PJ-01 \| Join the mesh \| unverified \(desktop, unrecorded build\) \| 0\/1 \|/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('records JSONL runs and builds an accurate scoreboard', () => {

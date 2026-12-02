@@ -700,13 +700,13 @@
     },
     {
       "path": "blueprints/0x000088-ui-pool-home-controls.md",
-      "byteLength": 5792,
-      "sha256": "sha256:4b53f7fd6aa0c41d4b50dee279f593c5c9b87ccfbbeecb42ac5ab0ecf78788ba"
+      "byteLength": 5659,
+      "sha256": "sha256:c37b83c11c399f08691bad643ee117bf6ee96eb2cb49268439afc5682a88ead5"
     },
     {
       "path": "blueprints/0x000089-ui-pool-home-view.md",
-      "byteLength": 2940,
-      "sha256": "sha256:47e63d1decf43d298a953f985f3e256d90206d5457dfe884c50c25a3ae06512f"
+      "byteLength": 2984,
+      "sha256": "sha256:31920a324891f5dd58bb73d983bcf9ab0081608a5b4cbed8dde262b299dfd1f0"
     },
     {
       "path": "blueprints/0x00008A-capabilities-system-doppler-optimizer.md",
@@ -1435,8 +1435,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 696294,
-      "sha256": "sha256:dd0a293135362b4d652a2541570a672dbdda7ae62e38c511ea420715d8515df9"
+      "byteLength": 696717,
+      "sha256": "sha256:8bfaa99bde80e0fc9bfc2309c7c53fa2a352d826e617f8f8d405dee9e182aec9"
     },
     {
       "path": "config/module-registry.json",
@@ -1530,8 +1530,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 153391,
-      "sha256": "sha256:a8c901032325825c9e6571d3096db22abeff39757ace2d9b94d7868a512dfd50"
+      "byteLength": 153434,
+      "sha256": "sha256:b3095ae0f6c2028d8bf53b4251e1abf19e5206dacc99e8edd5c9defe7f44d1be"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1960,8 +1960,8 @@
     },
     {
       "path": "host/decisions/ask.js",
-      "byteLength": 17245,
-      "sha256": "sha256:47623daf82d0b40252acba7025c02ef31ddde968a66db1999aaedbc6f1a46970"
+      "byteLength": 15556,
+      "sha256": "sha256:7ba223dd8108613afb87800c8217d6634ab111d17fe0676426c5877b5279755c"
     },
     {
       "path": "host/decisions/automatic-model.js",
@@ -1995,8 +1995,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 98335,
-      "sha256": "sha256:ebf8f4f978e40cd826aec708966f8ccc46598d881099344e66bb2e5f9c54d2aa"
+      "byteLength": 100238,
+      "sha256": "sha256:7a9b0445d1ebc797503da63a4abcb7df77722b3cb037f9ff8c02174f9de6b27f"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2010,8 +2010,8 @@
     },
     {
       "path": "host/decisions/examples.js",
-      "byteLength": 30595,
-      "sha256": "sha256:69c2fb0629792a0d14834418811a2b669b77d13d6a87c45445ede159bdeac92e"
+      "byteLength": 30405,
+      "sha256": "sha256:483fedf20b15292245a75f3cb877ae10ae32357f8b67f78722b269cdd8bf9cf5"
     },
     {
       "path": "host/decisions/experiments.js",
@@ -2100,8 +2100,8 @@
     },
     {
       "path": "host/decisions/transcript.js",
-      "byteLength": 14995,
-      "sha256": "sha256:559876b13477366a246ded8134fd2d5641c4fcc83101715229a683c00be53929"
+      "byteLength": 14926,
+      "sha256": "sha256:741f4054ef991dfbfd9f97037c140e732e960eb2a568a5bc536f3f5170ab4749"
     },
     {
       "path": "host/device-capability.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:bf6fe2410320cf3650d82107f887b86f0dbfa1144002c0d07386f8e6233188d6"
+      "sha256": "sha256:a72f969f8199aa5369aa3436d1edecb27a1b0938662b03f8477589b0df3efd77"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:9988f67c5b71b9cf39cb42ff666fc739864341575bef2b4f9946797312896601"
+      "sha256": "sha256:14c29b2b49c413788255e528bbc35bccb018b6d0522c94eb2934808fc03f83af"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4045,8 +4045,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 4993,
-      "sha256": "sha256:c8e1d39c53c741f935017858bd18a4c7e5e92ca01f99425df7b800f138b9ac48"
+      "byteLength": 5087,
+      "sha256": "sha256:a4e5a793e28c260ee6ce2623b6a283acf32cebb8e2e3ba9c78dcfd8c524772f3"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4075,8 +4075,8 @@
     },
     {
       "path": "ui/pool-home/pending-request-recovery.js",
-      "byteLength": 3066,
-      "sha256": "sha256:8fe1c64e5d6038e78a8872077d3de66c7b126747c6a0443878bb363d168e7f30"
+      "byteLength": 3804,
+      "sha256": "sha256:0cd112c823fc396ecb68e42453412e7ed02153da2899e594b9d70e0a797a0385"
     },
     {
       "path": "ui/pool-home/privacy-controls.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3313203,
-      "sha256": "sha256:4affdca29c9f334cf0ee1abb7884d2ac5348f03011249e2be08700b217e3e30f"
+      "byteLength": 3314635,
+      "sha256": "sha256:26990904f3f1c522223a892ffeccb1b6ea586611c100ce0bca39c308c64d84f6"
     },
     {
       "path": "ui/react/design.js",
@@ -12070,8 +12070,8 @@
     },
     {
       "path": "vendor/reploid/chat/index.js",
-      "byteLength": 1967,
-      "sha256": "sha256:f22220a2ea246717dcc18a46ca643cf67e79fb5b760215fae1fbf3623a6f7232"
+      "byteLength": 2335,
+      "sha256": "sha256:fd05cecc7acf2a99702d43d97485cf2eca350165579217e209c49ca5a073acc9"
     },
     {
       "path": "vendor/reploid/chat/policy.json",
@@ -12087,6 +12087,11 @@
       "path": "vendor/reploid/chat/remote-permission.js",
       "byteLength": 5975,
       "sha256": "sha256:716183f2614d7756074b30b63284eee64e806957cf379d211a71af451c190533"
+    },
+    {
+      "path": "vendor/reploid/chat/retry-policy.js",
+      "byteLength": 3552,
+      "sha256": "sha256:c022490ceb2cb04940103286179bf14218c206f97b46b1f5e9a5a2b722e3e813"
     },
     {
       "path": "vendor/reploid/chat/scheduler.js",
@@ -12120,8 +12125,8 @@
     },
     {
       "path": "vendor/reploid/chat/synthesis-recovery.js",
-      "byteLength": 7251,
-      "sha256": "sha256:45c9e43437bf661972d2bf6c900899c67b739ac62395b5840974d62154c63c6d"
+      "byteLength": 7575,
+      "sha256": "sha256:5fa9d476074d4f96e9f5b7b4a335f984963169caf23edd0f781eeca717f30b40"
     },
     {
       "path": "vendor/reploid/chat/thread-grants.js",
@@ -12140,8 +12145,8 @@
     },
     {
       "path": "vendor/reploid/chat/workspace.js",
-      "byteLength": 82380,
-      "sha256": "sha256:c57a74b96df2b2e118b0bfb161dede73fe4aabb774155626170ea366418f5e2f"
+      "byteLength": 83428,
+      "sha256": "sha256:7d2d57ff69e27a5cc1ca5226ee97ba1528cf0d1b983b029aa7a29375850eb1a2"
     },
     {
       "path": "vendor/reploid/config/defaults.json",
@@ -12690,8 +12695,8 @@
     },
     {
       "path": "vendor/reploid/package-assets.json",
-      "byteLength": 71003,
-      "sha256": "sha256:68c3277d2b006fa82c0d7209e37571e2fb0a6509a85c740bc40c2920626a4e22"
+      "byteLength": 71315,
+      "sha256": "sha256:84db03fb2f080c9ad092d8955d16c9ce68e894c03a8baf1a07d47222932de4fc"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -13064,5 +13069,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:b74deb59952d57e18130c2dc8694233cf78482abc9cb756b65a39bd5f94499da"
+  "bundleHash": "sha256:d05a1d2954ed46f55e45c3bbed304977c39f63f95024519a3ed0e2c044381e93"
 }

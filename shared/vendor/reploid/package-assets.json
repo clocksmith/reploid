@@ -635,13 +635,13 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 21687,
-      "sha256": "12938b13b28e92949b3969b8a81dc599ce2436f52143ddc2785fbabd26f4e8be"
+      "bytes": 22349,
+      "sha256": "8b4521e74940248d19c4a071c01ffd0f42ae8684085a8f251b47a34a499ae07e"
     },
     {
       "path": "chat/index.js",
-      "bytes": 1967,
-      "sha256": "f22220a2ea246717dcc18a46ca643cf67e79fb5b760215fae1fbf3623a6f7232"
+      "bytes": 2335,
+      "sha256": "fd05cecc7acf2a99702d43d97485cf2eca350165579217e209c49ca5a073acc9"
     },
     {
       "path": "chat/policy.json",
@@ -662,6 +662,16 @@
       "path": "chat/remote-permission.js",
       "bytes": 5975,
       "sha256": "716183f2614d7756074b30b63284eee64e806957cf379d211a71af451c190533"
+    },
+    {
+      "path": "chat/retry-policy.d.ts",
+      "bytes": 1495,
+      "sha256": "7237c292787f98c05eedaa62faf08692c3a694d427f46f6604f3c6ab111965b0"
+    },
+    {
+      "path": "chat/retry-policy.js",
+      "bytes": 3552,
+      "sha256": "c022490ceb2cb04940103286179bf14218c206f97b46b1f5e9a5a2b722e3e813"
     },
     {
       "path": "chat/scheduler.js",
@@ -710,8 +720,8 @@
     },
     {
       "path": "chat/synthesis-recovery.js",
-      "bytes": 7251,
-      "sha256": "45c9e43437bf661972d2bf6c900899c67b739ac62395b5840974d62154c63c6d"
+      "bytes": 7575,
+      "sha256": "5fa9d476074d4f96e9f5b7b4a335f984963169caf23edd0f781eeca717f30b40"
     },
     {
       "path": "chat/thread-grants.js",
@@ -740,8 +750,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 82380,
-      "sha256": "c57a74b96df2b2e118b0bfb161dede73fe4aabb774155626170ea366418f5e2f"
+      "bytes": 83428,
+      "sha256": "7d2d57ff69e27a5cc1ca5226ee97ba1528cf0d1b983b029aa7a29375850eb1a2"
     },
     {
       "path": "config/defaults.json",

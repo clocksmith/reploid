@@ -1,5 +1,9 @@
 export { openCanonicalWorkspaceHistory } from './workspace-history.js';
 export { createChatWorkspace, canRetryLongAnswer } from './workspace.js';
+export { canRecoverSynthesis } from './synthesis-recovery.js';
+export { RETRYABLE_ATTEMPT_STATUSES, OUTPUT_LIMIT_STOP_REASONS, INCOMPLETE_LIMIT_STOP_REASONS, isRetryableAttemptStatus,
+  isOutputLimitStopReason, isIncompleteLimitStopReason, canRetryAttempt, attemptDisclosedRecipients,
+  priorRetryDisclosureRecipients, retryChangesOperator } from './retry-policy.js';
 export { createChatScheduler } from './scheduler.js';
 export { createConversationPublication } from './workspace-publication.js';
 export { REMOTE_PERMISSION_SCHEMA, PERMISSION_KINDS, REMOTE_DISCLOSURES, remoteDisclosureKind, remotePermissionNeed, remotePermissionCovers,
