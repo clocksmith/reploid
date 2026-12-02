@@ -481,7 +481,7 @@
     {
       "path": "config/web-settings.js",
       "owner": "config",
-      "sha256": "sha256:e43aca70bb8a51bc4db2d0a1d94206d1d5fe847eadc8539b461b968c43443e45",
+      "sha256": "sha256:9a50093df3966ca3e86832f9d8fc20058439487673177456922ac2125384d9d5",
       "imports": [
         "../vendor/reploid/chat/execution-policy.js",
         "./chat-context-policy.json",
@@ -3191,7 +3191,7 @@
     {
       "path": "self/host/decisions/computers.js",
       "owner": "self",
-      "sha256": "sha256:408011afc562acadc2191cff01d13c6cbbf3735a6a36083994ce588a4c946c11",
+      "sha256": "sha256:db806da0a0ba8686e97a11bb977b996160787de1a74b53c19878cada03853d3d",
       "imports": [
         "../../capabilities/communication/library-adapter.js",
         "../../pool/model-contract.js",
@@ -3225,7 +3225,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:7a9b0445d1ebc797503da63a4abcb7df77722b3cb037f9ff8c02174f9de6b27f",
+      "sha256": "sha256:c28eb09fce660b9e2f9758a8b89f1488d7f697fbfb936e1650b017cb41288631",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3346,7 +3346,7 @@
     {
       "path": "self/host/decisions/privacy-dialog.js",
       "owner": "self",
-      "sha256": "sha256:7fdc3ab15cd40c9295098ee01c7d42da01f1ce91ad9f23ba36acd6f221d3c4d0",
+      "sha256": "sha256:4c756ccc49cb55182bf973594ab72677f3d64e8d9c10a44ff850a1bd576b633c",
       "imports": [
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/privacy-controls.js",
@@ -3366,7 +3366,7 @@
     {
       "path": "self/host/decisions/prompt-disclosure.js",
       "owner": "self",
-      "sha256": "sha256:a8fc033fe528dfa2d7a9abb1df08b25eca6da7bef823db634059b7efa21cdc1e",
+      "sha256": "sha256:436557251d5cb7a71e072bc860e3ff2410ed971dc82936ad0790074335f9afa5",
       "imports": [
         "../../vendor/reploid/chat/execution-policy.js",
         "../../vendor/reploid/inference/protections.js"
@@ -5378,13 +5378,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:26990904f3f1c522223a892ffeccb1b6ea586611c100ce0bca39c308c64d84f6",
+      "sha256": "sha256:cd69d04781bd66743f688457305af70145cfdd1a85c88c6fb9484a846e117dd7",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:9d29e6d3b5993db31660a8d457272bcbe8b7980ffff8a4e4af5482873e313acd",
+      "sha256": "sha256:a6a15e7dd704a558e55b6c16560cba42efd1e2ea1b20fee8dc420cac01ac2906",
       "imports": []
     },
     {

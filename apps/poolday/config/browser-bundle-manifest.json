@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 696717,
-      "sha256": "sha256:8bfaa99bde80e0fc9bfc2309c7c53fa2a352d826e617f8f8d405dee9e182aec9"
+      "sha256": "sha256:a1642c587dce059a4451b7fcdacc8742304d6a2cba91bcdc6eb3dd398711a7a4"
     },
     {
       "path": "config/module-registry.json",
@@ -1540,8 +1540,8 @@
     },
     {
       "path": "config/web-settings.js",
-      "byteLength": 11002,
-      "sha256": "sha256:e43aca70bb8a51bc4db2d0a1d94206d1d5fe847eadc8539b461b968c43443e45"
+      "byteLength": 10992,
+      "sha256": "sha256:9a50093df3966ca3e86832f9d8fc20058439487673177456922ac2125384d9d5"
     },
     {
       "path": "config/work-evolution.json",
@@ -1985,8 +1985,8 @@
     },
     {
       "path": "host/decisions/computers.js",
-      "byteLength": 45422,
-      "sha256": "sha256:408011afc562acadc2191cff01d13c6cbbf3735a6a36083994ce588a4c946c11"
+      "byteLength": 44966,
+      "sha256": "sha256:db806da0a0ba8686e97a11bb977b996160787de1a74b53c19878cada03853d3d"
     },
     {
       "path": "host/decisions/context-budget.js",
@@ -1995,8 +1995,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 100238,
-      "sha256": "sha256:7a9b0445d1ebc797503da63a4abcb7df77722b3cb037f9ff8c02174f9de6b27f"
+      "byteLength": 100502,
+      "sha256": "sha256:c28eb09fce660b9e2f9758a8b89f1488d7f697fbfb936e1650b017cb41288631"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2035,8 +2035,8 @@
     },
     {
       "path": "host/decisions/privacy-dialog.js",
-      "byteLength": 10720,
-      "sha256": "sha256:7fdc3ab15cd40c9295098ee01c7d42da01f1ce91ad9f23ba36acd6f221d3c4d0"
+      "byteLength": 11333,
+      "sha256": "sha256:4c756ccc49cb55182bf973594ab72677f3d64e8d9c10a44ff850a1bd576b633c"
     },
     {
       "path": "host/decisions/projected-store.js",
@@ -2045,8 +2045,8 @@
     },
     {
       "path": "host/decisions/prompt-disclosure.js",
-      "byteLength": 7243,
-      "sha256": "sha256:a8fc033fe528dfa2d7a9abb1df08b25eca6da7bef823db634059b7efa21cdc1e"
+      "byteLength": 6700,
+      "sha256": "sha256:436557251d5cb7a71e072bc860e3ff2410ed971dc82936ad0790074335f9afa5"
     },
     {
       "path": "host/decisions/records.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:a72f969f8199aa5369aa3436d1edecb27a1b0938662b03f8477589b0df3efd77"
+      "sha256": "sha256:8e5880ef05eb76ca9d0928da6e0d9443f105b82e78ea84b9bef7da07ad25cecc"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:14c29b2b49c413788255e528bbc35bccb018b6d0522c94eb2934808fc03f83af"
+      "sha256": "sha256:fe69ba989f2b0659845621a38f057f869a54022a3a886468668363a43511da10"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,13 +4270,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3314635,
-      "sha256": "sha256:26990904f3f1c522223a892ffeccb1b6ea586611c100ce0bca39c308c64d84f6"
+      "byteLength": 3313842,
+      "sha256": "sha256:cd69d04781bd66743f688457305af70145cfdd1a85c88c6fb9484a846e117dd7"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 383682,
-      "sha256": "sha256:9d29e6d3b5993db31660a8d457272bcbe8b7980ffff8a4e4af5482873e313acd"
+      "byteLength": 383736,
+      "sha256": "sha256:a6a15e7dd704a558e55b6c16560cba42efd1e2ea1b20fee8dc420cac01ac2906"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -13069,5 +13069,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:d05a1d2954ed46f55e45c3bbed304977c39f63f95024519a3ed0e2c044381e93"
+  "bundleHash": "sha256:6ecc5f2593e4cf5f32e222c7f9f7db07487d22d6d7cc8a434f772a1c47799c0b"
 }
