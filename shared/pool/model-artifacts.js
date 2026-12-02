@@ -263,6 +263,13 @@ export async function verifyModelArtifactManifest({
   if (expectedModelHash && manifestModelHash && !hashesMatch(expectedModelHash, manifestModelHash)) {
     throw new Error('model manifest modelHash mismatch');
   }
+  const expectedWeightCapsuleHash = model?.artifactIdentity?.weightCapsuleHash || null;
+  if (expectedWeightCapsuleHash) {
+    const manifestWeightCapsuleHash = manifest.artifactIdentity?.weightCapsuleHash || null;
+    if (!manifestWeightCapsuleHash || !hashesMatch(expectedWeightCapsuleHash, manifestWeightCapsuleHash)) {
+      throw new Error('model manifest weightCapsuleHash mismatch');
+    }
+  }
   return {
     ok: true,
     urls,

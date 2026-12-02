@@ -136,6 +136,10 @@ export async function verifyDopplerPersistentModelCache({
     if (model.modelHash && !digestsMatch(model.modelHash, storedModelHash)) {
       reasons.push('manifest.json: model hash does not match the configured model contract');
     }
+    const expectedWeightCapsuleHash = model.artifactIdentity?.weightCapsuleHash || null;
+    if (expectedWeightCapsuleHash && !digestsMatch(expectedWeightCapsuleHash, manifest.artifactIdentity?.weightCapsuleHash)) {
+      reasons.push('manifest.json: weightCapsuleHash does not match the configured model contract');
+    }
 
     const shards = Array.isArray(manifest.shards)
       ? manifest.shards.map(normalizeShard)
