@@ -14,7 +14,7 @@ import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../../share
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { openBrowserSupplyBudget, openBrowserAcquisitionBudget } from '../infrastructure/custody-supply-budget.js';
 import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-storage.js';
-import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import policy from '../config/chat-files.json' with { type: 'json' };
 
 const fileAllowance = file => file.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
@@ -388,7 +388,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
   };
   const adapterFile = adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' });
   const modelFiles = async (model, signal, onProgress, controls = {}) => {
-    const pinned = LOCAL_DOPPLER_MODELS.find(item => item.id === model.id && item.identity === model.identity);
+    const pinned = findCatalogModel(model, LOCAL_DOPPLER_MODELS);
     assert(pinned?.source, 'Verified model source is not in the catalog');
     const files = pinned.source.files.map(file => ({ ...file,
       url: file.url ? new URL(file.url, location.href).href : new URL(file.path, pinned.source.baseUrl).href }));
@@ -560,7 +560,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
      * site, never taken from a peer), so cached-only file sharing can later offer the downloaded model without fetching.
      */
     async retainPieceIndex(model, { signal } = {}) {
-      const pinned = LOCAL_DOPPLER_MODELS.find(item => item.id === model.id && item.identity === model.identity);
+      const pinned = findCatalogModel(model, LOCAL_DOPPLER_MODELS);
       const descriptor = pinned?.source?.files.find(file => file.role === 'model-piece-index');
       if (!descriptor) return false;
       await read(descriptor, { signal, originOnly: true });

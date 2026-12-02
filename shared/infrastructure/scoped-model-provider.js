@@ -1,7 +1,7 @@
 /** Shared scoped Doppler/provider bridge; hosts supply catalog and execution policy. */
 import { createGenerationContextCache } from '../vendor/reploid/mesh/generation-context-cache.js';
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
-import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS } from '../config/doppler-local-models.js';
+import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../config/doppler-local-models.js';
 import { publicProviderHardware } from '../vendor/reploid/mesh/provider-hardware.js';
 import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
@@ -14,7 +14,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
   generation = { ...generation, ...model.generation };
   // Whole chat uses the common cap for pinned product models. Operator-supplied ceilings still apply.
   // Partition generation continues using its separately qualified catalog settings.
-  const catalogChat = answerBudget && LOCAL_DOPPLER_MODELS.some(row => row.id === model.id && row.identity === model.identity);
+  const catalogChat = answerBudget && findCatalogModel(model, LOCAL_DOPPLER_MODELS) !== null;
   const modelCeiling = catalogChat ? generation.maxSeqLen : generation.maxTokens;
   const outputCeiling = Math.min(modelCeiling ?? Infinity, answerBudget?.maxOutputTokens ?? Infinity);
   const defaultOutput = Math.min(outputCeiling, answerBudget?.defaultOutputTokens ?? Infinity);

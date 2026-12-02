@@ -18,7 +18,7 @@ import { createLegacyNetworkOptions } from '../../../shared/capabilities/communi
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../../../shared/identity.js';
 import Utils from '../../../shared/core/utils.js';
 import EventBus from '../../../shared/infrastructure/event-bus.js';
-import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import profile from '../config/work-profile.json' with { type: 'json' };
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
@@ -550,8 +550,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       const active = consumer;
       if (!active) throw new Error('Peer discovery is stopped');
       if (discovery && controls.privacy?.placement === 'network-allowed' && controls.privacy.computation === 'plaintext') {
-        const pinned = LOCAL_DOPPLER_MODELS.find(model => model.id === controls.modelId
-          && (!controls.modelIdentity || model.identity === controls.modelIdentity));
+        const pinned = controls.modelIdentity
+          ? findCatalogModel({ id: controls.modelId, identity: controls.modelIdentity }, LOCAL_DOPPLER_MODELS)
+          : LOCAL_DOPPLER_MODELS.find(model => model.id === controls.modelId);
         if (pinned) await discovery.discover(pinned.identity, { signal: controls.signal,
           adapterIdentities: controls.adapterIdentities,
           recipientIds: controls.privacy.recipients?.kind === 'named' ? controls.privacy.recipients.ids : null });

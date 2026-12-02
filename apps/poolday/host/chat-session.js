@@ -42,7 +42,7 @@ import { attachmentInput, comparisonInput, comparisonSources, comparisonExport, 
 import { readonlyView } from './readonly-view.js';
 import profile from '../config/work-profile.json' with { type: 'json' };
 import requesterWeights from '../config/requester-weights.json' with { type: 'json' };
-import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS, findCatalogModel, sameCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import { openCanonicalChatHistory } from './chat-history.js';
 export { openChatHistory } from './chat-history.js';
 
@@ -149,7 +149,7 @@ export function createChatSession({
   const downloadSizes = new Map();
   let fitRegistry;
   const hasStoredFiles = model => !zeroRequesterWeights && !model.partition && !model.adapters?.length
-    && cachedModels.some(item => item.id === model.id && item.identity === model.identity);
+    && cachedModels.some(item => sameCatalogModel(item, model));
   const isCached = model => failedLocalModel !== model.id && hasStoredFiles(model);
   let discovering = false, peerDiscoveryTimedOut = false;
   // The last failed file-sharing change, shown as network.files.error until the next change starts. The swarm's own
@@ -340,7 +340,7 @@ export function createChatSession({
     const disclosure = execution.remoteDisclosure(model, permissions?.sharingScope, permissions?.executionLocation);
     if (!disclosure || askBeforeRemote && !remoteAccess.enabled()) return;
     assert(remoteAccess.enabled(), 'Network answers are off. Turn them on in Settings or choose this device.');
-    const known = getCatalogModels().find(item => item.id === model.id && item.identity === model.identity);
+    const known = findCatalogModel(model, getCatalogModels());
     assert(known, 'Choose a catalog model before allowing remote contributors');
     const need = remotePermissionNeed({ networkId: currentNetwork(), sharingScope: permissions.sharingScope, disclosure, model });
     if (remotePermissions.some(permission => remotePermissionCovers({ ...permission, policyId: undefined, routeId: undefined }, need))) return;
@@ -581,13 +581,13 @@ export function createChatSession({
       const network = swarm?.getState();
       if (network?.discoveryScope !== 'public' || network.paused || !remoteAccess.enabled()) return false;
       const model = getCatalogModels().find(item => modelKey(item) === modelId && !item.partition && !item.fleet);
-      if (!model || !models.some(item => item.id === model.id && item.identity === model.identity)) return false;
+      if (!model || !models.some(item => sameCatalogModel(item, model))) return false;
       return swarm.discoverProvider(model.identity, { signal, adapterIdentities: (model.adapters || []).map(adapter => adapter.identity) });
     },
     setCachedModels(available) {
       if (closed) return;
       cacheInventoryReady = true;
-      cachedModels = models.filter(model => available.some(item => item.id === model.id && item.identity === model.identity))
+      cachedModels = models.filter(model => available.some(item => sameCatalogModel(item, model)))
         .map(({ id, identity }) => ({ id, identity }));
       notifyAll();
     },
@@ -776,7 +776,7 @@ export function createChatSession({
       const pinned = thread?.model ?? model;
       if (!pinned) return null;
       // The catalog entry carries the declared limits that thread selections leave out (chat/workspace.js modelSelection).
-      const entry = models.find(item => item.id === pinned.id && item.identity === pinned.identity) ?? pinned;
+      const entry = findCatalogModel(pinned, models) ?? pinned;
       // A route's own declared limit (a partition or fleet selection) can be smaller than the catalog's.
       const catalog = (catalogContextLimit(pinned) ?? Infinity) < (catalogContextLimit(entry) ?? Infinity) ? { ...entry, ...pinned } : entry;
       const input = searched ? String(content) : attachmentInput(String(content), attachments);
@@ -885,7 +885,7 @@ export function createChatSession({
     /** Saves a reusable permission within the network's standing preference. A single-answer approval uses approveRemoteOnce. */
     async grantRemotePermission(need, { wording } = {}) {
       assertOpen();
-      const model = getCatalogModels().find(item => item.identity === need?.modelIdentity && item.id === need?.modelId);
+      const model = findCatalogModel({ id: need?.modelId, identity: need?.modelIdentity }, getCatalogModels());
       assert(model && Array.isArray(need.adapterIdentities) && need.adapterIdentities.every(identity => (model.adapters || [])
         .some(adapter => adapter.identity === identity)), 'Choose a catalog model before allowing remote contributors');
       assert(validPermissionWording(wording) && wording.id !== 'reploid.remote-answer-once', 'A reusable permission requires standing disclosure wording');

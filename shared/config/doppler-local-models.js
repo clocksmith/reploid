@@ -39,6 +39,13 @@ export function getLocalDopplerModel(modelId) {
   return LOCAL_DOPPLER_MODELS.find((model) => model.id === id) || null;
 }
 
+/**
+ * One catalog model is the pair (id, identity). A reissue keeps an id and changes the identity, so a lookup
+ * that must land on the exact pinned artifact compares both.
+ */
+export const sameCatalogModel = (a, b) => Boolean(a && b) && a.id === b.id && a.identity === b.identity;
+export const findCatalogModel = (model, models = LOCAL_DOPPLER_MODELS) => models.find(item => sameCatalogModel(item, model)) ?? null;
+
 export function getDefaultLocalDopplerModel() {
   return getLocalDopplerModel(DEFAULT_DOPPLER_MODEL_ID) || LOCAL_DOPPLER_MODELS[0] || null;
 }

@@ -25,7 +25,9 @@ export async function generateOnPeer({ swarm, model, privacy, messages, signal, 
   const result = await swarm.generate(messages, { approve, record, modelId: model.id, modelIdentity: model.identity,
     adapterIdentities, signal, onPartial, ...(settings ? { settings } : {}), ...(typeof onPhase === 'function' ? { onPhase } : {}),
     ...(typeof onDelivery === 'function' ? { onDelivery } : {}), ...(requiredRecipient ? { requiredRecipient } : {}), contextId, privacy });
-  if (result.model !== model.id || result.provider !== 'doppler') throw new Error('Peer returned an incompatible model identity');
+  if (result.model !== model.id || (model.identity && result.modelIdentity !== model.identity) || result.provider !== 'doppler') {
+    throw new Error('Peer returned an incompatible model identity');
+  }
   if (JSON.stringify(result.adapterIdentities || []) !== JSON.stringify(adapterIdentities)) {
     throw new Error('Peer returned an incompatible adapter identity');
   }

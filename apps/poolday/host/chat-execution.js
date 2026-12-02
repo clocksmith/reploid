@@ -1,5 +1,6 @@
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, executionError } from '../../../shared/vendor/reploid/chat/index.js';
 import { currentPartitionRoute } from './partition-release.js';
+import { findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 /** Adapt identified chat attempts to existing execution ports; own only the scheduler we create. */
 import { createChatScheduler, remoteDisclosureKind } from '../../../shared/vendor/reploid/chat/index.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
@@ -99,7 +100,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     assert(!controls.expectedRecipient || (!model.fleet && !model.partition && !staysHere),
       'This route cannot reach the computer that started this answer. Nothing was sent. Start a fresh search.');
     if (model.fleet) { assert(fleet, 'Private computers are not connected'); return fleet.execute(request, controls); }
-    const catalogModel = getModels().find(m => m.id === model.id && m.identity === model.identity);
+    const catalogModel = findCatalogModel(model, getModels());
     assert(catalogModel, 'Selected model is not in the verified catalog');
     const allowedAdapters = catalogModel.availableAdapters || [];
     for (const adapter of model.adapters || []) {
