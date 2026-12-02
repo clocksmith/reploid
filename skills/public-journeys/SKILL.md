@@ -5,15 +5,22 @@ description: Run and record Reploid's seven public-page critical user journeys (
 
 # Reploid Public-Page Journeys (Browser Integration Skill)
 
+## Prerequisites
+
 This skill is the executable browser-test front end for Reploid's single source of truth:
-[`journeys.json`](journeys.json).
+[`journeys.json`](journeys.json). Read `journeys.json` before starting a run so you
+always follow the current canonical wording, steps, and assertions. Ensure you have
+a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the
+target Reploid URL and release SHA.
+
+## Procedure
 
 Every agent (browser-controlled or paired with a physical phone) reads the exact journey list,
 steps, assertions, and click/time budgets from `journeys.json`, executes them in a real browser
 using visible UI labels (never brittle CSS selectors), and records structured results via
 `scripts/record-public-journey-run.mjs`.
 
-## The Seven Journeys
+### The Seven Journeys
 
 | ID | Journey | Default budget | Scenarios |
 | --- | --- | --- | --- |
@@ -25,10 +32,7 @@ using visible UI labels (never brittle CSS selectors), and records structured re
 | `PJ-06` | Keep working through an interruption | <= 3 clicks, <= 60s | `stop-mid-response`, `reload-mid-conversation`, `forced-disconnect-same-vs-different-recipient` |
 | `PJ-07` | Keep this conversation on my device | <= 2 clicks, <= 30s | `device-only-no-local-model`, `device-only-with-local-model` |
 
-Read `journeys.json` before starting a run so you always follow the current canonical wording,
-steps, and assertions.
-
-## Execution Rules
+### Execution Rules
 
 1. **Drive the UI like a user:** click visible button text, labels, and accessible controls. Do
    not read internal JS globals to declare a pass if the user cannot see it on screen.
@@ -46,7 +50,7 @@ steps, and assertions.
 5. **Capture evidence on failures:** save a screenshot path in `screenshots` for any `fail` or
    visual discrepancy.
 
-## Recording Results & Updating the Scoreboard
+### Recording Results & Updating the Scoreboard
 
 After running one or more journeys, write a JSON run report and feed it to the recorder:
 
@@ -78,11 +82,31 @@ Run JSON shape:
 }
 ```
 
-The recorder validates every `journeyId`, `status`, `clicks`, and `elapsedMs` against
-`skills/public-journeys/journeys.json`, appends the run to `reports/public-journeys/runs.jsonl`,
-and rebuilds `reports/public-journeys/scoreboard.md` with per-journey pass rates, click budgets,
-elapsed-time percentiles, and scenario coverage.
-
 Useful commands:
 - List canonical journeys: `node scripts/record-public-journey-run.mjs --list`
 - Print/rebuild scoreboard: `node scripts/record-public-journey-run.mjs --summary`
+
+## Validation
+
+Confirm the recorder validates every `journeyId`, `status`, `clicks`, and `elapsedMs`
+against `skills/public-journeys/journeys.json` without error, verify `PJ-07` sent no
+prompt payload off-device while `Device Only` is selected, and confirm failure
+screenshots are saved for any `fail` or visual discrepancy.
+
+## Stop Conditions
+
+- Stop and record `status: "blocked"` with a clear `failureReason` for any scenario
+  whose required hardware or network conditions (such as a physical phone or separate
+  serving computer for `PJ-05` / `PJ-06`) cannot be exercised in the current environment;
+  never fake conditions or mark unrun scenarios as passing.
+- Stop if `record-public-journey-run.mjs` rejects the run report schema or journey IDs.
+
+## Outputs
+
+Structured JSON run report, appended record in `reports/public-journeys/runs.jsonl`,
+updated `reports/public-journeys/scoreboard.md`, and screenshot paths for any failures.
+
+## Side Effects
+
+Drives browser sessions against the target Reploid URL, appends run records to
+`reports/public-journeys/runs.jsonl`, and rebuilds `reports/public-journeys/scoreboard.md`.

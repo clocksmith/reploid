@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reploid Public Journeys"
+  short_description: "Run and record Reploid public-page journeys"
+  default_prompt: "Use $public-journeys to execute Reploid's public-page journeys from journeys.json and record the run."
