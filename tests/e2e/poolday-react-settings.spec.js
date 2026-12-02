@@ -281,6 +281,30 @@ test('Settings and Computers share a profile choice across open tabs without dow
   expect(modelRequests).toEqual([]);
 });
 
+test('a saved Pause all holds across a reload on the real host', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+  await page.goto(privateRoom('pause-all-reload') + '&view=computers');
+  const device = page.getByRole('region', { name: 'This computer' });
+  const answer = page.locator('[data-toggle-contribution]'), files = page.locator('[data-toggle-device-files]');
+  const pause = page.locator('[data-device-pause-all]');
+  await expect(answer).toBeChecked();
+  await expect(files).toBeChecked();
+  await pause.click();
+  await expect(answer).not.toBeChecked();
+  await expect(files).not.toBeChecked();
+  await expect(pause).toHaveCount(0);
+  await expect(device.locator('p').first()).toHaveText('This computer · Paused');
+  expect(await page.evaluate(() => [localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'), localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE')]))
+    .toEqual(['false', 'false']);
+  await page.reload();
+  await expect(answer).not.toBeChecked();
+  await expect(files).not.toBeChecked();
+  await expect(pause).toHaveCount(0);
+  await expect(device.locator('p').first()).toHaveText('This computer · Paused');
+});
+
 test('appearance follows the saved choice across open tabs, and setting help opens by keyboard', async ({ page, context, baseURL }) => {
   const other = await context.newPage();
   await open(page, baseURL, 'settings');

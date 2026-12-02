@@ -90,6 +90,7 @@ type Session = {
   readonly setIntroductionAssistance?: (on: boolean) => unknown;
   readonly setComputeContribution?: (on: boolean) => Promise<unknown>;
   readonly setCachedFileContribution?: (on: boolean) => Promise<unknown>;
+  readonly pauseContribution?: () => Promise<unknown>;
   readonly setSharing?: (on: boolean, selection: string | null, approved: boolean) => Promise<unknown>;
   readonly recommendWeightSupply?: (options: { storageCapBytes: number }) => Promise<unknown>;
   readonly approveWeightSupply?: (options: { offerId: string; storageCapBytes: number }) => Promise<unknown>;
@@ -355,11 +356,7 @@ export function createComputersServices(product: { readonly host: object; readon
     device: {
       setCompute: (on) => act(() => need(session.setComputeContribution, 'Compute contribution').call(session, on)),
       setFiles: (on) => act(() => need(session.setCachedFileContribution, 'File sharing').call(session, on)),
-      pauseAll: () => act(async () => {
-        const device = projectView().device;
-        if (device.computeOn) await need(session.setComputeContribution, 'Compute contribution').call(session, false);
-        if (device.filesOn) await need(session.setCachedFileContribution, 'File sharing').call(session, false);
-      }),
+      pauseAll: () => act(() => need(session.pauseContribution, 'Pause all').call(session)),
       retryStop: () => act(() => need(session.setComputeContribution, 'Compute contribution').call(session, false)),
       cancelPreparation: async () => {
         if (host$.preparationCancel(session.getState()) === 'cancel-download') return session.cancelModelDownload?.();

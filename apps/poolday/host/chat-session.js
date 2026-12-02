@@ -1007,6 +1007,11 @@ export function createChatSession({
       routePreference.set(value);
       notifyAll();
     },
+    async pauseContribution() {
+      assertOpen();
+      assert(swarm?.pauseContribution, 'Contribution is unavailable');
+      try { await swarm.pauseContribution(); } finally { notifyAll(); }
+    },
     async setComputeContribution(enabled) {
       assertOpen();
       assert(swarm?.allowCachedCompute, 'Contribution is unavailable');

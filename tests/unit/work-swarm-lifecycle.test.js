@@ -343,6 +343,35 @@ it('preserves contribution cleanup failure when a peer reconnects', async () => 
   await swarm.close();
 });
 
+it('Pause all saves both choices before cleanup, still stops file sharing when compute cleanup fails, and holds across a reload', async () => {
+  ports.ensure.mockResolvedValue({ peerId: 'fixture', contribution: {} });
+  ports.createTransport.mockReturnValue({ init: async () => true, disconnect: vi.fn(), onMessage: vi.fn(), broadcast: vi.fn() });
+  let failStop = true;
+  const savedAtCleanupStart = [];
+  const snapshotChoices = () => savedAtCleanupStart.push({
+    compute: values.get('REPLOID_PRODUCER_COMPUTE_CHOICE'),
+    files: values.get('REPLOID_PRODUCER_FILES_CHOICE')
+  });
+  const stopFiles = vi.fn(async () => { snapshotChoices(); });
+  const swarm = fixture({}, { stop: async () => { snapshotChoices(); if (failStop) throw new Error('Cleanup not confirmed'); } }, { stop: stopFiles });
+  await swarm.connect();
+  expect(swarm.getState()).toMatchObject({ computeEnabled: true, filesEnabled: true });
+  await expect(swarm.pauseContribution()).rejects.toThrow('Cleanup not confirmed');
+  expect(savedAtCleanupStart).toEqual([
+    { compute: 'false', files: 'false' },
+    { compute: 'false', files: 'false' }
+  ]);
+  expect(stopFiles).toHaveBeenCalledTimes(1);
+  expect(swarm.getState()).toMatchObject({ computeEnabled: false, filesEnabled: false });
+  expect(values.get('REPLOID_PRODUCER_COMPUTE_CHOICE')).toBe('false');
+  expect(values.get('REPLOID_PRODUCER_FILES_CHOICE')).toBe('false');
+  failStop = false;
+  await swarm.close();
+  const reloaded = fixture();
+  expect(reloaded.getState()).toMatchObject({ computeEnabled: false, filesEnabled: false });
+  await reloaded.close();
+});
+
 it('Stop retries the original failed contribution owner without closing unrelated requester networks', async () => {
   const f = await supplierFixture(); f.load.resolve(f.session); await f.share;
   f.service.close.mockRejectedValueOnce(Error('cleanup unknown')).mockRejectedValueOnce(Error('still unknown')).mockResolvedValue();

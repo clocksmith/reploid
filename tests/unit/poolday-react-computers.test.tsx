@@ -37,6 +37,7 @@ function fixtureHost(initial: Record<string, unknown> = {}) {
     disconnect: vi.fn(async () => undefined),
     setComputeContribution: vi.fn(async () => undefined),
     setCachedFileContribution: vi.fn(async () => undefined),
+    pauseContribution: vi.fn(async () => undefined),
     setIntroductionAssistance: vi.fn(),
     ownerPairing: { state: () => ({ transportPath: 'relayed' }), pair: vi.fn(), unpair: vi.fn() },
   };
@@ -266,9 +267,9 @@ describe('Computers pane', () => {
     act(() => fixture.set({ network: { consumer: { connectionState: 'connected', peers: [] }, localOffers: localOffers({ compute: true, files: true, filesReadiness: 'ready' }),
       files: { enabled: true, sharing: true } } }));
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Share model files' }).getAttribute('aria-checked')).toBe('true'));
+    // Wiring only: the swarm owns what Pause all saves and stops (work-swarm-lifecycle.test.js covers the outcome).
     await userEvent.click(screen.getByRole('button', { name: 'Pause all' }));
-    expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(false);
-    expect(fixture.chat.setCachedFileContribution).toHaveBeenCalledWith(false);
+    expect(fixture.chat.pauseContribution).toHaveBeenCalledTimes(1);
   });
 
   it('pairs a desktop from a pasted link and says to approve it there', async () => {

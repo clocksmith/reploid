@@ -162,6 +162,11 @@ async function contributorFixture(page, scenario) {
         commands.push(['files', enabled]);
         state.network = { ...state.network, contributionChosen: true, files: enabled ? { ...state.network.files, enabled } : { enabled: false, sharing: false } }; notify();
       },
+      async pauseContribution() {
+        commands.push(['pause-all']);
+        state.network = { ...state.network, computeEnabled: false, contributionChosen: true, sharing: false, contribution: undefined,
+          files: { enabled: false, sharing: false } }; notify();
+      },
       // Reached only from a confirmed review. A switch must never get here: the opt-out journey asserts the exact commands.
       async getModelDownload() { return { sizeBytes: 555000000 }; },
       async setSharing(enabled, selection, approved) { commands.push(['share', enabled, selection, approved]); },
@@ -272,7 +277,7 @@ for (const width of [320, 390]) {
     await expect(device).toContainText('This computer · Not sharing');
     await expect(disclosure).toHaveText('Answering and file sharing stay off until you turn them on.');
     await expect(pause).toHaveCount(0);
-    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['files', false]]);
+    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['pause-all']]);
     expect(await fits(page)).toBe(true);
     expect(errors).toEqual([]);
   });

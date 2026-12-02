@@ -820,6 +820,25 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       if (!preserveChoice) { computeEnabled = false; storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'false'); }
       return stopContribution();
     },
+    /**
+     * Pause all: both saved choices turn off before either cleanup starts, and both cleanups run even when
+     * one fails, so a failed GPU release can never leave file sharing on or the choice unsaved across a reload.
+     */
+    async pauseContribution() {
+      if (closed) throw new Error('Network is closed');
+      computeEnabled = false;
+      storage?.setItem(PRODUCER_COMPUTE_CHOICE, 'false');
+      fileEpoch++;
+      filesEnabled = false;
+      storage?.setItem(PRODUCER_FILES_CHOICE, 'false');
+      notify();
+      const results = await Promise.allSettled([
+        Promise.resolve().then(() => api.stop({ preserveChoice: true })),
+        Promise.resolve().then(() => api.stopFiles({ persist: false }))
+      ]);
+      const failure = results.find(result => result.status === 'rejected');
+      if (failure) throw failure.reason;
+    },
     async allowCachedFiles(enabled) {
       if (closed) throw new Error('Network is closed');
       if (!enabled) return api.stopFiles();
