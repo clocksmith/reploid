@@ -24,6 +24,7 @@ const baseCommands: ConversationCommands = {
   downloadFromSheet: noop,
   openPrivacy: noop,
   closePrivacy: noop,
+  setDeviceOnly: noop,
   setOwnDevices: noop,
   pickRoute: noop,
   pickProtection: noop,

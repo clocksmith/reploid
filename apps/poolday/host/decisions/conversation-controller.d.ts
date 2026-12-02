@@ -147,6 +147,7 @@ export type PrivacyView = {
   readonly ownDevices: boolean;
   readonly protections: ReadonlyArray<PrivacyOption<Protection>>;
   readonly routes: ReadonlyArray<PrivacyOption<PrivacyRoute>>;
+  readonly deviceOnlyOption: PrivacyOption<'device-only'>;
   readonly ownDevicesOption: PrivacyOption<'own-devices'>;
   readonly splitNote: string;
   readonly splitModelChoice?: boolean;
@@ -278,6 +279,7 @@ export type ConversationController = {
   readonly openPrivacy: () => void;
   readonly pickProtection: (value: Protection) => void;
   readonly pickRoute: (value: PrivacyRoute) => void;
+  readonly setDeviceOnly: (on: boolean) => void;
   readonly setOwnDevices: (on: boolean) => void;
   readonly closePrivacy: () => void;
   readonly applyPrivacy: () => void;

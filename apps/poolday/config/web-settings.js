@@ -25,7 +25,7 @@ const choices = {
     ]
   },
   networkAnswers: {
-    label: 'Network answers', help: 'Applies to this network. When off, you can allow an individual answer at Send.',
+    label: 'Network answers', help: 'Let other computers answer automatically. When off, you approve each remote send.',
     location: advanced, owner: 'chat-remote-permission', scope: 'network', storageKey: 'reploid.remote-access:v1',
     type: 'boolean', defaultValue: remote.enabledByDefault, migration: 'Honor earlier revocations on that network.'
   },
@@ -45,8 +45,8 @@ const choices = {
     type: 'boolean', defaultValue: true
   },
   automaticDownloads: {
-    label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1024 ** 3} GiB if no computer can answer.`,
-    location: storage, owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
+    label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1048576 / 1024} GiB if no computer can answer.`,
+    location: storage, mirrors: [contribution], owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
     type: 'boolean', defaultValue: true, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
   },
   helpPeersConnect: {
@@ -67,7 +67,7 @@ const choices = {
     ]
   },
   downloadAllowance: {
-    label: 'Download allowance (MiB)', help: 'Limits total acquisition, including earlier attempts. Editing it starts no transfer.',
+    label: 'Download allowance (MiB)', help: 'Maximum MiB to download for file sharing.',
     location: storage, owner: 'file-sharing', scope: 'draft', type: 'positive-integer',
     defaultValue: files.defaultAcquisitionBytes / 1048576, maximum: files.maxAcquisitionBytes / 1048576
   },

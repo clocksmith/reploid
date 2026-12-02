@@ -894,13 +894,13 @@ for (const width of [1280, 390, 320]) test(`model source, selection and composer
   await expect(source).toHaveAttribute('data-composer-model-source', 'Contributors');
   await expect(input).toHaveValue('hi');
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Contributors · Qwen 3\.5 0\.8B/);
-  await expect(page.locator('[data-open-model]')).toHaveText('');
+  await expect(page.locator('[data-open-model]')).toHaveText('Qwen 3.5 0.8B');
   await expect(page.locator('[data-open-model] svg')).toBeVisible();
   await page.screenshot({ path: info.outputPath(`shared-ready-${width}.png`) });
   await page.evaluate(() => window.setVisualSources({ local: true, shared: false }));
   await expect(page.locator('[data-composer-send]')).toBeDisabled();
   // Keep the selection accessible, but don't repeat the unavailable route in the toolbar.
-  await expect(source).toHaveText('');
+  await expect(source).toHaveText('Qwen 3.5 0.8B');
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Contributors .*Unavailable/);
   await expect(page.locator('[data-model-status]')).toContainText('No eligible computer found');
   await expect(page.locator('[data-route-alternatives]')).toHaveCount(0);

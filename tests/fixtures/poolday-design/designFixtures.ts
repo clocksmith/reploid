@@ -99,6 +99,7 @@ export const privacyFixed: PrivacyView = {
     { value: 'split-local-edges', title: 'Several computers, your devices at both ends', status: 'Unavailable: This browser cannot bind both edge devices to you.', disabled: true },
     { value: 'auto', title: 'Let it choose', status: fixed, disabled: true },
   ],
+  deviceOnlyOption: { value: 'device-only', title: 'Device only', status: 'Nothing leaves this device.', disabled: true },
   ownDevicesOption: { value: 'own-devices', title: 'Only your devices', status: 'Unavailable: Pair a desktop in Computers to add it.', disabled: true },
   splitNote: '',
   preset: 'standard',

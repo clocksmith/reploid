@@ -25,8 +25,10 @@ type CommonButtonProps = {
   readonly describedBy?: string;
   /** The accessible name, when the visible label alone is not enough. */
   readonly accessibleLabel?: string;
-  /** A tooltip with more detail. */
+  /** Tooltip and accessible description when needed. */
   readonly title?: string;
+  /** Focuses the control each time this number changes. */
+  readonly focusSignal?: number;
   readonly data?: DataAttributes;
 };
 
@@ -51,6 +53,7 @@ export function Button({
   describedBy,
   accessibleLabel,
   title,
+  focusSignal,
   data,
 }: CommonButtonProps & {
   readonly label: string;
@@ -63,6 +66,8 @@ export function Button({
   readonly pending?: boolean;
   readonly pendingLabel?: string;
 }) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useFocusSignal(buttonRef, focusSignal);
   const className = cx('pool-button', BUTTON_VARIANT_CLASS[variant], size === 'action' && 'pool-button-action');
   const content = (
     <>
@@ -79,6 +84,7 @@ export function Button({
   }
   return (
     <button
+      ref={buttonRef}
       type={type}
       className={className}
       disabled={disabled || pending || (type === 'button' && !onPress)}

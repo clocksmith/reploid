@@ -100,6 +100,7 @@ export type DeviceView = {
   readonly filesOn: boolean;
   readonly filesLabel: string;
   readonly filesDisabled: boolean;
+  readonly automaticDownloads: boolean | null;
   readonly offers: string;
   readonly sharingFiles: boolean;
   readonly pauseAll: boolean;

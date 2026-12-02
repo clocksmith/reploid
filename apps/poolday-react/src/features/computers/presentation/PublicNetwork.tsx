@@ -198,16 +198,18 @@ export function PublicNetwork({ view, services, onClearFilter, onError }: {
           onChange={() => void services.network.toggleConnection()}
           data={{ 'data-mesh-connect': true, 'data-connection-label': view.connection.label }}
         />
-        <StatusLine data={{ 'data-connection-detail': true }}>{view.connection.detail}</StatusLine>
+        {view.connection.detail && <StatusLine data={{ 'data-connection-detail': true }}>{view.connection.detail}</StatusLine>}
         {view.filterLabel && (
           <Row justify="between" data={{ 'data-roster-filter': true }}>
             <Text variant="small">{view.filterLabel}</Text>
             <Button variant="quiet" label={t.network.showAll} onPress={onClearFilter} data={{ 'data-clear-roster-filter': true }} />
           </Row>
         )}
-        <Text variant="small" muted data={{ 'data-peer-readiness': true }}>
-          {view.readiness}
-        </Text>
+        {view.peers.length > 0 && (
+          <Text variant="small" muted data={{ 'data-peer-readiness': true }}>
+            {view.readiness}
+          </Text>
+        )}
         <ComputerRoster view={view} services={services} onError={onError} showQuiet={showQuiet} />
         {view.quiet && (
           <Row>

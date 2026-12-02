@@ -411,7 +411,7 @@ function SpecializedJobs({ services }: { readonly services: ComputersServices })
 function DeviceFacts({ device }: { readonly device: ComputersView['device'] }) {
   return (
     <Stack gap="xs">
-      <Text variant="small">{`${t.device.thisComputer} ${device.summary}`}</Text>
+      <Text variant="small">{device.summary.replace(/^·\s*/, '')}</Text>
       <Text variant="caption" muted data={{ 'data-local-computer': true }}>
         {device.localComputer}
       </Text>
@@ -472,6 +472,16 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
               controlData={{ 'data-toggle-device-files': true }}
               data={{ 'data-device-files-row': true }}
             />
+            {device.automaticDownloads !== null && (
+              <Toggle
+                title={services.choices.automaticDownloads.label}
+                help={services.choices.automaticDownloads.help}
+                checked={device.automaticDownloads}
+                onChange={(on) => void services.device.setAutomaticDownloads(on)}
+                controlData={{ 'data-automatic-downloads': true }}
+                data={{ 'data-automatic-downloads-row': true }}
+              />
+            )}
             <Toggle
               title={services.choices.helpPeersConnect.label}
               help={services.choices.helpPeersConnect.help}
@@ -480,6 +490,7 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
               data={{ 'data-toggle-introductions': true }}
             />
           </List>
+          <Facts items={[[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]]} />
           {/* Under the switches, so they keep their place at the top: what is stored here, then the defaults and the way out. */}
           <Stack gap="xs">
             <Text variant="caption" muted data={{ 'data-device-downloaded': true }}>
@@ -508,7 +519,6 @@ export function ThisComputer({ view, services, onStartSharing }: { readonly view
         <List>
           <Disclosure quiet summary={t.device.contribute} open={open} onToggle={setOpen} data={{ 'data-production-device': true }}>
             <Stack gap="md">
-              <Facts items={[[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]]} />
               <Text variant="caption" muted data={{ 'data-device-usage-scope': true }}>
                 {device.usageScope}
               </Text>

@@ -32,6 +32,15 @@ export function PrivacyDialog({ privacy, commands, presentation = 'modal' }: { r
       <Stack gap="md">
         <Text data={{ 'data-privacy-answer': true }}>{privacy.answer}</Text>
         <Toggle
+          title={privacy.deviceOnlyOption.title}
+          status={privacy.deviceOnlyOption.status}
+          checked={local}
+          disabled={privacy.deviceOnlyOption.disabled}
+          onChange={commands.setDeviceOnly}
+          controlData={{ 'data-privacy-device-only': true }}
+          data={{ 'data-device-only-choice': true }}
+        />
+        <Toggle
           title={privacy.ownDevicesOption.title}
           status={privacy.ownDevicesOption.status}
           checked={local || privacy.ownDevices}

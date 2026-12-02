@@ -113,10 +113,10 @@ function connectionView(network, peers) {
     : discoveryState === 'awaiting-introduction' ? privateScope ? 'Needs an invitation' : 'Discovering computers…'
       : discoveryState === 'retrying' ? 'Reconnecting…' : active ? 'Discovery connected' : surviving ? 'Discovery interrupted' : 'Disconnected';
   const detail = network.connecting || discoveryState === 'connecting' ? 'Connection requested. Waiting for network discovery.'
-    : discoveryState === 'awaiting-introduction' ? privateScope ? 'Open an invitation from another computer to continue.' : 'Looking for a public computer. You can also review a local model download.'
+    : discoveryState === 'awaiting-introduction' ? privateScope ? 'Open an invitation from another computer to continue.' : ''
       : discoveryState === 'retrying' ? 'Discovery interrupted. Retrying; existing computer connections may still work.'
         : surviving ? 'Existing peer connections may still work. Retry discovery to find other computers.'
-          : active ? (peers.length ? '' : 'Waiting for other computers to join.')
+          : active ? ''
             : 'Connect to discover computers. Model readiness is reported separately.';
   return { on: typeof network.paused === 'boolean' ? !network.paused : !!active || surviving, label,
     detail: !active && !surviving && network.paused === false ? 'Waiting to reconnect.' : detail, privateScope };
@@ -375,11 +375,10 @@ function servingSummary(network, { computeOn, filesOn, computeLabel, blocked, sh
  * while the person has not chosen (a saved choice is theirs, not a default).
  */
 function contributionDisclosure(network, { computeOn, filesOn, introductions }) {
-  if (!computeOn && !filesOn) return 'Answering and file sharing stay off until you turn them on.';
+  if (!computeOn && !filesOn) return 'Sharing stays off until you turn it on.';
   const allOn = computeOn && filesOn && introductions;
   const defaults = network.contributionChosen !== false ? '' : allOn ? 'On by default. ' : 'Some switches start on. ';
-  return defaults + 'Answering and file sharing use only downloaded models while this page is open. '
-    + 'Turn off any switch or choose Pause all. This browser remembers your choices.';
+  return defaults + 'Uses only downloaded models while this tab is open. Choices are saved.';
 }
 
 /** "This computer": what it shares, what it recorded and how far its preparation got (network-controls.js). */
@@ -388,9 +387,9 @@ function deviceView(state, network) {
   const cleanupPending = network.contribution?.unsettledOwners > 0;
   const tokens = localOutputTokenUsage(usage);
   const breakdown = usage?.consumedBySource;
-  let scope = `Output tokens from up to the latest ${usage?.supplied?.limit ?? 200} recorded requests in each direction.`;
-  if (usage?.consumed?.available && breakdown) scope += ` Used here: ${recordedOutputTokenText(breakdown.local)} local · ${recordedOutputTokenText(breakdown.network)} network`
-    + (breakdown.unknown.requests ? ` · ${recordedOutputTokenText(breakdown.unknown)} unknown placement.` : '.');
+  let scope = `Last ${usage?.supplied?.limit ?? 200} requests.`;
+  if (usage?.consumed?.available && breakdown) scope += ` Local: ${recordedOutputTokenText(breakdown.local)} · Network: ${recordedOutputTokenText(breakdown.network)}`
+    + (breakdown.unknown.requests ? ` · Unplaced: ${recordedOutputTokenText(breakdown.unknown)}.` : '.');
   const hardware = network.contribution?.hardware || state.localModel?.hardware;
   // Its requester connection names it: other peers list a contributor connection under the same computer (peerRows).
   const id = network.consumer?.peerId || network.supplier?.peerId;
@@ -436,6 +435,7 @@ function deviceView(state, network) {
     filesOn,
     filesLabel,
     filesDisabled: !network.files || !!network.files.stopping,
+    automaticDownloads: typeof state.automaticDownloads === 'boolean' ? state.automaticDownloads : null,
     ...rosterOffers({ compute: computeOffer && !computeOffer.paused && computeOn ? computeLabel : '', files: filesOffer && !filesOffer.paused && filesOn ? filesLabel : '' }),
     pauseAll: computeOn || filesOn,
     computeDisabled: !!network.stopping || cleanupPending,
@@ -467,13 +467,13 @@ function sharingSelection(state, models) {
   const automatic = automaticSharingModel(network.models || [], whole.filter(model => model.localReady || model.localCached));
   const servedId = network.sharing ? network.contribution?.modelId : null;
   const name = model => model?.name || model?.id;
-  const rule = automatic && `${name(automatic)}, the first downloaded model in catalog order.`;
-  const first = !automatic ? (models.length && !issue ? 'Choosing a model shows its download size and sharing choices before anything starts.' : '')
-    : servedId && servedId !== automatic.id ? `You picked ${name(whole.find(model => model.id === servedId)) || servedId} for this page. After a reload, Reploid starts with ${rule}`
-      : (servedId || network.files?.sharing ? 'Chosen automatically: ' : 'With a contribution switch on, Reploid starts with ') + rule
-        + ' A model you pick with Change model is used until this page reloads.';
+  const rule = automatic && `${name(automatic)}`;
+  const pickedName = name(whole.find(model => model.id === servedId)) || servedId;
+  const first = !automatic ? (models.length && !issue ? 'Choosing a model shows its download size before anything starts.' : '')
+    : servedId && servedId !== automatic.id ? `Using ${pickedName} until reload; then ${rule} starts automatically.`
+      : `Auto-selected: ${rule}. Pick another with Change model.`;
   return { automaticId: automatic?.id ?? null, servedId, observed, suggestion, unavailable: issue && 'Unavailable ' + unavailablePlace(state),
-    notes: [first, suggestion ? 'Suggested marks a model no visible computer serves. A suggestion starts nothing until you choose it.' : ''].filter(Boolean) };
+    notes: [first, suggestion ? 'Suggested models have no visible computer serving them yet.' : ''].filter(Boolean) };
 }
 
 /** What an active contribution is doing. Files alone are shared without answering: "Waiting for requests" would claim an answering offer that is off. */

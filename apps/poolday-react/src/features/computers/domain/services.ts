@@ -104,6 +104,7 @@ export type DeviceView = {
   readonly filesOn: boolean;
   readonly filesLabel: string;
   readonly filesDisabled: boolean;
+  readonly automaticDownloads: boolean | null;
   /** What this device offers, as the roster states it for other computers. */
   readonly offers: string;
   /** Something is on, so Pause all has an effect. */
@@ -244,7 +245,7 @@ export type ComputersServices = {
   readonly subscribe: (listener: () => void) => () => void;
   /** One view per host notification; the same object until the next one, for a given filter. */
   readonly getView: () => ComputersView;
-  readonly choices: Readonly<Record<'publicNetwork' | 'answerRequests' | 'shareModelFiles' | 'helpPeersConnect' | 'blockedComputer', { readonly label: string; readonly help: string }>> & {
+  readonly choices: Readonly<Record<'publicNetwork' | 'answerRequests' | 'shareModelFiles' | 'automaticDownloads' | 'helpPeersConnect' | 'blockedComputer', { readonly label: string; readonly help: string }>> & {
     readonly computerName: { readonly label: string; readonly help: string; readonly maximumLength: number };
   };
   readonly setFilter: (filter: ComputersFilter | null) => void;
@@ -259,6 +260,8 @@ export type ComputersServices = {
     readonly setCompute: (on: boolean) => Promise<unknown>;
     /** Model files from this device's cache, the same switch as Settings' Share model files. */
     readonly setFiles: (on: boolean) => Promise<unknown>;
+    /** Automatically download a compatible model when no computer can answer. */
+    readonly setAutomaticDownloads: (on: boolean) => Promise<unknown>;
     /** Turns both off. */
     readonly pauseAll: () => Promise<unknown>;
     readonly retryStop: () => Promise<unknown>;

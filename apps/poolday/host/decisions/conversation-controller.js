@@ -1332,6 +1332,7 @@ export function createConversationController(session, {
       const usable = modelExecutionState(pickerModel, pickerLocation).usable;
       maybeLookUpPickedModel(state, key, browsing, usable);
       if ((!moved || pickerModel?.fleet) && !browsing && pickerModel && usable && !recoverySelection) commitPickerChoice();
+      else if (!browsing && pickerModel && !usable && pickerLocation === 'local' && !pickerModel.adapters?.length && downloadableHere(pickerModel, state) && !busyAcquisition(state) && !recoverySelection) downloadHere();
     },
     commitSheet() { commitPickerChoice(); },
     runSheetAction() { runAnswerAction(snapshot.sheet.open ? snapshot.sheet.outcome.action || 'commit' : 'commit'); },
@@ -1342,7 +1343,7 @@ export function createConversationController(session, {
     },
     // "Who can read it" (privacy-dialog.js).
     openPrivacy: privacyChoice.open, pickProtection: privacyChoice.pickProtection, pickRoute: privacyChoice.pickRoute,
-    setOwnDevices: privacyChoice.setOwnDevices, closePrivacy: privacyChoice.close, applyPrivacy: privacyChoice.apply,
+    setDeviceOnly: privacyChoice.setDeviceOnly, setOwnDevices: privacyChoice.setOwnDevices, closePrivacy: privacyChoice.close, applyPrivacy: privacyChoice.apply,
     // The reviewed download.
     selectDownloadModel: downloads.selectModel,
     setDownloadSharing: downloads.setSharing,

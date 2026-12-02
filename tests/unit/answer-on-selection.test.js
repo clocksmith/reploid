@@ -46,7 +46,7 @@ describe('Answer on selection', () => {
     expect(describeAnswerChoice(pooled, 'network', { state }).label).toBe('Answer with your private computers');
     const blocked = describeAnswerChoice(pooled, 'local', { state, block: 'own-devices' });
     expect(blocked).toMatchObject({ action: 'use-contributors', label: 'Use private computers' });
-    expect(blocked.issue).toMatch(/your private pool can’t answer/);
+    expect(blocked.issue).toMatch(/Switch to your private pool/);
   });
 
   it('keeps only a model that runs on a tapped computer', () => {

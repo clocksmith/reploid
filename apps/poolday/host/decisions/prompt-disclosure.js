@@ -45,10 +45,10 @@ const WORDING = Object.freeze({
     route: 'This device runs the whole model. Nothing leaves it.',
     'own-devices': 'This device runs it; nothing leaves it.',
     alternative: 'Stays on this device.',
-    preset: 'Only this device runs the model. Nothing leaves this device, and no network participant sees its metadata.'
+    preset: 'Only this device runs the model. Nothing leaves it.'
   },
   'own-devices': {
-    preset: ({ desktop }) => `This device and ${desktop} run the model and read your content in plaintext, so they can also see its access patterns; no other computer can read it. When ${desktop} answers, a relay that carries the connection can see its timing and message sizes. ${desktop[0].toUpperCase()}${desktop.slice(1)} counts as yours because you approved its pairing code.`
+    preset: ({ desktop }) => `Only this device and ${desktop} can read your prompt. Relays can see timing and message sizes.`
   },
   operator: {
     composer: sendingTo, audience: 'Paired reader', sheet: sendingTo,
@@ -58,11 +58,11 @@ const WORDING = Object.freeze({
   },
   blocked: {
     sheet: BLOCKED_SHEET,
-    outcome: 'Only your devices can read this chat, so contributors can’t answer. Using contributors lets the answering computer read your messages.'
+    outcome: 'Only your devices can read this chat. Switch to Contributors to let another computer answer.'
   },
   'blocked-pool': {
     sheet: BLOCKED_SHEET,
-    outcome: 'Only your devices can read this chat, so your private pool can’t answer. Using it lets the answering pool computer read your messages.'
+    outcome: 'Only your devices can read this chat. Switch to your private pool to let it answer.'
   },
   named: { audience: 'Named readers', composer: 'Named computers can read your prompt.' },
   stages: { audience: 'Stage readers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
@@ -74,7 +74,7 @@ const WORDING = Object.freeze({
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,
-    preset: `The computer that answers reads your content in plaintext and can see its access patterns. The request's ${sentence(NETWORK_METADATA)} can also be visible to the coordinators, credit ledgers and relays that carry the request.`
+    preset: `The answering computer can read your prompt. Relays can see ${sentence(NETWORK_METADATA)}.`
   }
 });
 // A case a site has no wording of its own for is stated as the broader case (the composer names no private pool).

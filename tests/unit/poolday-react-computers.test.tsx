@@ -79,12 +79,11 @@ describe('Computers decisions', () => {
       const { device, production } = view([small, large], { computeEnabled: true, contributionChosen: false, introductionAssistance: true, files: { enabled: true } });
       expect(device).toMatchObject({ computeOn: true, filesOn: true, summary: '· Not answering: no model is downloaded', downloaded: 'No model is downloaded here.',
         computeLabel: 'On · waiting for a downloaded model', filesLabel: 'On · waiting for cached files', unavailable: '' });
-      expect(device.disclosure).toBe('On by default. Answering and file sharing use only downloaded models while this page is open. '
-        + 'Turn off any switch or choose Pause all. This browser remembers your choices.');
+      expect(device.disclosure).toBe('On by default. Uses only downloaded models while this tab is open. Choices are saved.');
       // Nothing is downloaded, so nothing is chosen automatically; the suggestion is the unserved model and starts nothing.
       expect(production.models.map((row: { status: string }) => row.status)).toEqual(['1 visible computer serves this', 'Suggested: no visible computer serves this']);
-      expect(production.selectionNotes).toEqual(['Choosing a model shows its download size and sharing choices before anything starts.',
-        'Suggested marks a model no visible computer serves. A suggestion starts nothing until you choose it.']);
+      expect(production.selectionNotes).toEqual(['Choosing a model shows its download size before anything starts.',
+        'Suggested models have no visible computer serving them yet.']);
     });
 
     it('names the automatic choice: the first downloaded model in catalog order, not the suggested one', () => {
@@ -94,12 +93,12 @@ describe('Computers decisions', () => {
       expect(device).toMatchObject({ summary: '· Ready to answer with Small · sharing its files', downloaded: 'Downloaded here: Small · Large', computeLabel: 'Ready', filesLabel: 'Sharing' });
       expect(production.models.map((row: { status: string }) => row.status)).toEqual(['Automatic choice · 1 visible computer serves this · Answering with this model',
         'Suggested: no visible computer serves this · Downloaded']);
-      expect(production.selectionNotes[0]).toBe('Chosen automatically: Small, the first downloaded model in catalog order. A model you pick with Change model is used until this page reloads.');
+      expect(production.selectionNotes[0]).toBe('Auto-selected: Small. Pick another with Change model.');
       expect(production.work).toBe('Waiting for requests');
       // A pick lasts for this page: the note says what a reload starts with.
       const picked = view(models, { computeEnabled: true, sharing: true, contribution: { modelId: 'large', phase: 'executing', ready: true }, files: { enabled: true } });
       expect(picked.device.summary).toBe('· Answering a request with Large');
-      expect(picked.production.selectionNotes[0]).toBe('You picked Large for this page. After a reload, Reploid starts with Small, the first downloaded model in catalog order.');
+      expect(picked.production.selectionNotes[0]).toBe('Using Large until reload; then Small starts automatically.');
     });
 
     it('a downloaded model with the switch on is not yet an answering computer, and a switch that is off stays off', () => {
@@ -110,11 +109,10 @@ describe('Computers decisions', () => {
         .toMatchObject({ summary: '· Not answering: Public network is off', computeLabel: 'Waiting for Public network', filesLabel: 'Waiting for Public network' });
       const idle = view(models, { computeEnabled: false, contributionChosen: true, files: { enabled: false } });
       // Nothing is chosen while both switches are off: the note says what turning one on would start.
-      expect(idle.production.selectionNotes[0]).toBe('With a contribution switch on, Reploid starts with Small, the first downloaded model in catalog order. '
-        + 'A model you pick with Change model is used until this page reloads.');
+      expect(idle.production.selectionNotes[0]).toBe('Auto-selected: Small. Pick another with Change model.');
       const off = idle.device;
       expect(off).toMatchObject({ computeOn: false, filesOn: false, summary: '· Not sharing', computeLabel: 'Not sharing', downloaded: 'Downloaded here: Small',
-        disclosure: 'Answering and file sharing stay off until you turn them on.' });
+        disclosure: 'Sharing stays off until you turn it on.' });
     });
 
     it('file sharing alone never reads as answering', () => {
@@ -472,6 +470,21 @@ describe('the roster against the selected model', () => {
     view.rerender(panel(null));
     expect(row('full').dataset.computerEligibility).toBe('');
     expect(within(row('full')).queryByText('Why not used')).toBeNull();
+  });
+
+  it('shows Automatic model downloads and output token counters on This computer without opening Activity', async () => {
+    const fixture = fixtureHost({ automaticDownloads: true, computerUsage: { supplied: { available: true, outputTokens: 120 }, consumed: { available: true, outputTokens: 45 } } });
+    (fixture.chat as Record<string, unknown>).setAutomaticDownloads = vi.fn(async () => undefined);
+    mount(fixture.host);
+    const section = document.querySelector('[data-this-computer]') as HTMLElement;
+    expect((document.querySelector('[data-production-device]') as HTMLDetailsElement).open).toBe(false);
+    expect(within(section).getByText('Offers')).toBeTruthy();
+    expect(within(section).getByText('Tokens supplied')).toBeTruthy();
+    expect(within(section).getByText('Tokens consumed')).toBeTruthy();
+    const autoToggle = within(section).getByRole('switch', { name: /Automatic model downloads/ });
+    expect(autoToggle.getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(autoToggle);
+    expect((fixture.chat as Record<string, unknown>).setAutomaticDownloads).toHaveBeenCalledWith(false);
   });
 });
 

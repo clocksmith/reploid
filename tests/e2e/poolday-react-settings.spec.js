@@ -295,14 +295,14 @@ test('a saved Pause all holds across a reload on the real host', async ({ page, 
   await expect(answer).not.toBeChecked();
   await expect(files).not.toBeChecked();
   await expect(pause).toHaveCount(0);
-  await expect(device.locator('p').first()).toHaveText('This computer · Paused');
+  await expect(device.locator('p').first()).toHaveText('Paused');
   expect(await page.evaluate(() => [localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'), localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE')]))
     .toEqual(['false', 'false']);
   await page.reload();
   await expect(answer).not.toBeChecked();
   await expect(files).not.toBeChecked();
   await expect(pause).toHaveCount(0);
-  await expect(device.locator('p').first()).toHaveText('This computer · Paused');
+  await expect(device.locator('p').first()).toHaveText('Paused');
 });
 
 test('appearance follows the saved choice across open tabs, and setting help opens by keyboard', async ({ page, context, baseURL }) => {

@@ -21,7 +21,7 @@ export const settingsStrings = {
   allowDownloads: 'Allow downloads',
   useFullSize: (mib: number) => `Use ${mib.toLocaleString()} MiB for the full model`,
   maximumTotal: (limit: string) => `Download limit: ${limit} total`,
-  allowancePolicy: 'Metadata and failed attempts count. Reloading keeps the same limit.',
+  allowancePolicy: 'Includes earlier attempts and persists across reloads.',
   yourData: 'Your data',
   exportData: 'Export my data',
   exportStatus: 'One file: conversations, computer names and blocks',

@@ -187,7 +187,7 @@ test.describe('keyboard and focus', () => {
     await open(page, '/');
     for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       const button = page.locator(opener).first();
-      await expect(button).toHaveText('');
+      await expect(button).not.toHaveText('');
       await expect(button.locator('svg')).toHaveCount(1);
       await expect(button).toHaveAttribute('aria-label', opener === '[data-open-model]' ? /^Answer on/ : /^Who can read it/);
       const bounds = await button.boundingBox();

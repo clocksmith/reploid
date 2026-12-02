@@ -121,8 +121,10 @@ export function ComposerBar({
           data={{ 'data-composer-input': true }}
         />
         <Toolbar compact data={{ 'data-composer-toolbar': true }}>
-          <IconButton
-            label={chip.label}
+          <Button
+            variant="quiet"
+            label={chip.name || composer.answerOnLabel}
+            accessibleLabel={chip.label}
             icon={composer.route.destination === 'contributors' ? 'peers' : 'device'}
             hasPopup="dialog"
             onPress={chip.visible ? commands.openSheet : undefined}
@@ -133,19 +135,18 @@ export function ComposerBar({
               'data-composer-model-source': chip.source,
               'data-composer-model-name': chip.name,
               'data-availability': chip.availability,
+              ...(chip.name ? { 'data-composer-selected-model': true } : {}),
             }}
           />
-          <IconButton
-            label={composer.privacy.label + '. ' + composer.disclosure}
+          <Button
+            variant="quiet"
+            label={composer.privacy.caption}
+            accessibleLabel={composer.privacy.label + '. ' + composer.disclosure}
             icon="privacy"
             hasPopup="dialog"
             onPress={composer.privacy.disabled ? undefined : commands.openPrivacy}
-            data={{ 'data-open-privacy': true }}
+            data={{ 'data-open-privacy': true, 'data-composer-audience': true }}
           />
-          <Text as="span" variant="caption" muted>
-            {chip.name && <><Text as="span" variant="caption" data={{ 'data-composer-selected-model': true }}>{chip.name}</Text>{' · '}</>}
-            <Text as="span" variant="caption" data={{ 'data-composer-audience': true }}>{composer.privacy.caption}</Text>
-          </Text>
           {composer.stop.visible ? (
             <IconButton variant="primary" label={t.stop} icon="stop" onPress={commands.stop} data={{ 'data-composer-stop': true }} />
           ) : (

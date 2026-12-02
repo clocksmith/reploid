@@ -72,18 +72,28 @@ describe('ChatWorkspace', () => {
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'peer-whole-request' } }]);
   });
 
-  it('reviews a download: its size is shown before anything downloads', async () => {
+  it('reviews a download directly on picking an undownloaded local model: size shows before download', async () => {
     const demo = mount();
     const picker = await openSheet();
     await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
     await userEvent.click(within(picker).getByRole('radio', { name: 'Qwen 3.5 0.8B' }));
-    const primary = within(sheet()).getByRole('button', { name: 'Download Qwen 3.5 0.8B' });
-    await userEvent.click(primary);
     const dialog = document.querySelector('[data-model-dialog]') as HTMLElement;
+    await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
     await waitFor(() => expect(dialog.querySelector('[data-download-size]')?.textContent).toBe('≈610.35 MiB download'));
     expect(demo.chat.getState().models.find((model) => model.id === 'qwen-0-8b')?.localCached).toBeFalsy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Download and use' }));
     await waitFor(() => expect(demo.chat.getState().models.find((model) => model.id === 'qwen-0-8b')?.localCached).toBe(true));
+  });
+
+  it('switches to Device only in two clicks from Who can read it?', async () => {
+    mount();
+    const privacyButton = document.querySelector('[data-open-privacy]') as HTMLElement;
+    await userEvent.click(privacyButton);
+    const dialog = document.querySelector('[data-privacy-dialog]') as HTMLElement;
+    await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
+    await userEvent.click(within(dialog).getByRole('switch', { name: /Device only/ }));
+    await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Device only');
   });
 
   it('keeps the chosen model and computer when a new thread starts', async () => {

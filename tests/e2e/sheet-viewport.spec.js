@@ -54,10 +54,10 @@ test('"Who can read it?" answers first, offers one audience control and keeps th
   const dialog = page.locator('[data-privacy-dialog]');
   await expect(dialog.getByRole('heading')).toHaveText(['Who can read it?']);
   await expect(dialog.locator('[data-privacy-answer]')).toHaveText(/can read|could read|Nothing leaves/);
-  await expect(dialog.getByRole('switch')).toHaveCount(1);
+  await expect(dialog.getByRole('switch')).toHaveCount(2);
   await expect(dialog.getByRole('radio')).toHaveCount(0);
   for (const gone of [/who may run it/i, 'Standard', /Unavailable options/]) await expect(dialog.getByText(gone)).toHaveCount(0);
-  const left = await dialog.evaluate(node => ['[data-privacy-answer]', '[data-participant-choices] .pool-row-title', '[data-privacy-detail] > summary .pool-row-title, [data-privacy-detail] > summary']
+  const left = await dialog.evaluate(node => ['[data-privacy-answer]', '[data-device-only-choice] .pool-row-title', '[data-participant-choices] .pool-row-title', '[data-privacy-detail] > summary .pool-row-title, [data-privacy-detail] > summary']
     .map(selector => { const target = node.querySelector(selector); const range = document.createRange(); range.selectNodeContents(target); return Math.round(range.getBoundingClientRect().left); }));
   expect(Math.max(...left) - Math.min(...left)).toBeLessThanOrEqual(1);
   // The answer follows what is staged, before Apply. Unavailable split routes are not controls.

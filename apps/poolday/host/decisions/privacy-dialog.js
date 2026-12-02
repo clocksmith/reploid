@@ -42,6 +42,16 @@ const ownDevicesFor = ({ context, route, editable, checked }) => {
   return editable ? { ...choice, status: route === 'local' ? 'No other computer is involved.'
     : desktop ? 'Include your paired desktop.' : 'Pair a desktop in Computers.' } : choice;
 };
+const deviceOnlyFor = (routes, editable) => {
+  const localRoute = routes.find(row => row.value === 'local');
+  const available = !!(localRoute && !localRoute.disabled);
+  return {
+    value: 'device-only',
+    title: 'Device only',
+    disabled: !editable || !available,
+    status: available ? 'Nothing leaves this device.' : (localRoute?.status || 'Unavailable on this device.')
+  };
+};
 const noteFor = (preset, { desktop }) => {
   if (preset === 'own-devices') return desktop
     ? 'Only your devices can read it. Relays may see timing and message sizes.'
@@ -60,6 +70,48 @@ const stagedKey = ({ protection, route, ownDevices }) => JSON.stringify([protect
 export function createPrivacyDialog({ session, getState, viewState, notify, requestFocus, presetContext, explicitPrivacy,
   blocked, beforeOpen, setDraftLocation }) {
   let dialog = CLOSED, applying = false, editingThread;
+  const apply = () => {
+    const state = getState();
+    if (!dialog.open || applying || editingThread !== state.selectedId || blocked() || !dialog.editable) return;
+    applying = true; notify();
+    void (async () => {
+      try {
+        // privacy-controls.js readPrivacyControls, from the staged choices.
+        const { protection, route } = dialog;
+        if (!protection) throw new Error('Choose who can read your content.');
+        if (protection !== 'plaintext') throw new Error(`${PROTECTION_DISPLAY[protection]?.label ?? protection} is unavailable here. Nothing was changed.`);
+        if (!route) throw new Error('Choose where it runs.');
+        const context = presetContext(state);
+        if (!availableRoutes(state, context.model, true, route).some(row => row.value === route && !row.disabled)) {
+          throw new Error(context.model?.partition ? 'No split route is ready. Choose another model in Answer on.'
+            : 'This route is unavailable. Nothing was changed.');
+        }
+        const own = ownDevicesFor({ context, route, editable: true, checked: dialog.ownDevices });
+        if (route === 'split' && own.checked) throw new Error('Turn off Only your devices to use this split. Nothing was changed.');
+        const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
+        const devices = route === 'local' ? [] : ownDevicesOf(context);
+        const stored = explicitPrivacy(state);
+        const current = stored && (requirementsOf(stored)?.route === 'local') === (route === 'local') ? stored : null;
+        const privacy = policyForPreset(preset, current, devices);
+        viewState.privacyTouched = true;
+        // The route is stored as the thread's execution location; the request derives `execution.route` from it.
+        const location = locationForRoute(route), model = context.model;
+        if (!state.activeThread) viewState.privacyPreset = privacy.placement === 'local-only' || privacy.recipients.kind === 'named' ? 'own-devices' : 'standard';
+        if (state.activeThread) {
+          await session.setExecutionPrivacy(state.activeThread.id, privacy);
+          if (!(location === 'local' && model?.partition) && state.activeThread.permissions?.executionLocation !== location) {
+            await session.setExecutionLocation(state.activeThread.id, location);
+          }
+        } else {
+          viewState.privacy = privacy;
+          setDraftLocation(location);
+        }
+        dialog = { ...dialog, open: false }; requestFocus('privacy');
+      } catch (cause) {
+        dialog = { ...dialog, error: cause.message };
+      } finally { applying = false; notify(); }
+    })();
+  };
   return {
     /**
      * The dialog's rows, lines and notes for what is staged (privacy-controls.js showPrivacyChoices, without markup).
@@ -81,6 +133,7 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
         protection: dialog.protection, route: dialog.route, ownDevices: own.checked,
         protections: protectionChoices({ editable, value: protection }).map(option),
         routes,
+        deviceOnlyOption: deviceOnlyFor(routes, editable),
         splitModelChoice: !routes.length || !context.model?.partition && (state.models ?? []).some(model => availablePartitionRoute(model)),
         ownDevicesOption: option(own),
         splitNote: !split || !routes.length ? '' : promptDisclosure({ site: 'split-note', stages: true, edges: route === 'split-local-edges', stageCount: stageCount(context.model) }),
@@ -121,48 +174,12 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
       dialog = { ...dialog, ownDevices: !!on, error: '' };
       notify();
     },
+    setDeviceOnly(on) {
+      if (!dialog.open || applying || !dialog.editable) return;
+      dialog = { ...dialog, protection: 'plaintext', route: on ? 'local' : 'auto', ownDevices: false, error: '' };
+      apply();
+    },
     close() { dialog = { ...dialog, open: false }; requestFocus('privacy'); notify(); },
-    apply() {
-      const state = getState();
-      if (!dialog.open || applying || editingThread !== state.selectedId || blocked() || !dialog.editable) return;
-      applying = true; notify();
-      void (async () => {
-        try {
-          // privacy-controls.js readPrivacyControls, from the staged choices.
-          const { protection, route } = dialog;
-          if (!protection) throw new Error('Choose who can read your content.');
-          if (protection !== 'plaintext') throw new Error(`${PROTECTION_DISPLAY[protection]?.label ?? protection} is unavailable here. Nothing was changed.`);
-          if (!route) throw new Error('Choose where it runs.');
-          const context = presetContext(state);
-          if (!availableRoutes(state, context.model, true, route).some(row => row.value === route && !row.disabled)) {
-            throw new Error(context.model?.partition ? 'No split route is ready. Choose another model in Answer on.'
-              : 'This route is unavailable. Nothing was changed.');
-          }
-          const own = ownDevicesFor({ context, route, editable: true, checked: dialog.ownDevices });
-          if (route === 'split' && own.checked) throw new Error('Turn off Only your devices to use this split. Nothing was changed.');
-          const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
-          const devices = route === 'local' ? [] : ownDevicesOf(context);
-          const stored = explicitPrivacy(state);
-          const current = stored && (requirementsOf(stored)?.route === 'local') === (route === 'local') ? stored : null;
-          const privacy = policyForPreset(preset, current, devices);
-          viewState.privacyTouched = true;
-          // The route is stored as the thread's execution location; the request derives `execution.route` from it.
-          const location = locationForRoute(route), model = context.model;
-          if (!state.activeThread) viewState.privacyPreset = privacy.placement === 'local-only' || privacy.recipients.kind === 'named' ? 'own-devices' : 'standard';
-          if (state.activeThread) {
-            await session.setExecutionPrivacy(state.activeThread.id, privacy);
-            if (!(location === 'local' && model?.partition) && state.activeThread.permissions?.executionLocation !== location) {
-              await session.setExecutionLocation(state.activeThread.id, location);
-            }
-          } else {
-            viewState.privacy = privacy;
-            setDraftLocation(location);
-          }
-          dialog = { ...dialog, open: false }; requestFocus('privacy');
-        } catch (cause) {
-          dialog = { ...dialog, error: cause.message };
-        } finally { applying = false; notify(); }
-      })();
-    }
+    apply
   };
 }

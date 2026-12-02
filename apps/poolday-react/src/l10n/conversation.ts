@@ -41,7 +41,7 @@ export const conversation = {
     carry: 'Start new with context',
     title: 'Start a new thread with context',
     choose: 'Messages to carry forward',
-    note: 'The chosen messages are copied into a new thread\u2019s message box. Review or edit them there; nothing is sent until you press Send. This thread stays as it is.',
+    note: 'Copied into a new thread\u2019s draft. Nothing sends until you press Send.',
     apply: 'Copy to new thread',
   },
   retryTitle: 'Retry this request; keeps any earlier response.',
@@ -64,7 +64,7 @@ export const conversation = {
       large: { label: 'Large models', note: 'Coding and long tasks' },
     },
     details: 'Model details',
-    routes: 'Execution routes',
+    routes: 'Route',
     noRoutes: 'No routes available.',
     adapterGuide: 'Prepare or serve an adapter',
   },
@@ -85,7 +85,7 @@ export const conversation = {
   },
   remote: {
     allow: 'Allow once',
-    recipient: 'Recipient identity:',
+    recipient: 'Recipient:',
   },
   threads: {
     newThread: 'New thread',

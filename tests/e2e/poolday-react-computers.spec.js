@@ -40,7 +40,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 
     // Public network: the discovery switch states its connection; external traffic is blocked, so none is found.
     await expect(panel.getByRole('switch', { name: 'Public network' })).toBeVisible();
-    await expect(panel.locator('[data-peer-readiness]')).toHaveText('0 computers ready');
+    await expect(panel.locator('[data-peer-readiness]')).toHaveCount(0);
     await expect(panel.locator('[data-mesh-invite]')).toHaveText('Copy private invitation');
     const self = panel.locator('[data-insp-device-list] [data-local-roster-computer]');
     await expect(self.locator('[data-computer-name]')).toHaveText('This computer');
@@ -57,7 +57,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
     await expect(panel.getByRole('switch', { name: 'Share model files' })).toBeChecked();
     await expect(panel.getByRole('switch', { name: 'Help peers connect' })).toBeVisible();
-    await expect(panel.locator('[data-device-usage-scope]')).toContainText('Output tokens from up to the latest');
+    await expect(panel.locator('[data-device-usage-scope]')).toContainText('Last 200 requests.');
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const foreign = await page.evaluate(() => [...document.querySelectorAll('[data-inspector-pane="participants"] [class]')]
@@ -234,20 +234,19 @@ for (const width of [320, 390]) {
       network: { sharing: false, computeEnabled: true, contributionChosen: false, introductionAssistance: true, files: { enabled: true, sharing: false } } });
     const device = pane(page).locator('[data-this-computer]');
     // Opted in is not serving: the switches are on, nothing is downloaded and nothing is answered.
-    await expect(device).toContainText('This computer · Not answering: no model is downloaded');
+    await expect(device).toContainText('Not answering: no model is downloaded');
     await expect(device.locator('[data-device-downloaded]')).toHaveText('No model is downloaded here.');
     await expect(device.locator('[data-compute-sharing-row]')).toContainText('On · waiting for a downloaded model');
     await expect(device.locator('[data-device-files-row]')).toContainText('On · waiting for cached files');
     const disclosure = device.locator('[data-contribution-disclosure]');
     await expect(disclosure).toBeVisible();
-    await expect(disclosure).toHaveText('On by default. Answering and file sharing use only downloaded models while this page is open. '
-      + 'Turn off any switch or choose Pause all. This browser remembers your choices.');
+    await expect(disclosure).toHaveText('On by default. Uses only downloaded models while this tab is open. Choices are saved.');
     // The models it could share say what choosing one does and what Suggested means.
     await device.locator('[data-production-device] > summary').focus();
     await page.keyboard.press('Enter');
     await expect(device.locator('[data-production-model="large"]')).toContainText('Suggested: no visible computer serves this');
-    await expect(device.locator('[data-production-selection-notes]')).toContainText('Choosing a model shows its download size and sharing choices before anything starts.');
-    await expect(device.locator('[data-production-selection-notes]')).toContainText('A suggestion starts nothing until you choose it.');
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('Choosing a model shows its download size before anything starts.');
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('Suggested models have no visible computer serving them yet.');
     expect(await fits(page)).toBe(true);
 
     // Opt out of answering with the keyboard: the switch is reachable, shows focus and Space turns it off.
@@ -267,15 +266,15 @@ for (const width of [320, 390]) {
     })).toBe(true);
     await page.keyboard.press('Space');
     await expect(answer).toHaveAttribute('aria-checked', 'false');
-    await expect(device).toContainText('This computer · Not answering · no files to share yet');
+    await expect(device).toContainText('Not answering · no files to share yet');
     await expect(disclosure).not.toContainText('by default');
     // Pause all turns off what is still on; then the page says both stay off.
     const pause = device.getByRole('button', { name: 'Pause all' });
     await pause.focus();
     await page.keyboard.press('Enter');
     await expect(device.getByRole('switch', { name: 'Share model files' })).toHaveAttribute('aria-checked', 'false');
-    await expect(device).toContainText('This computer · Not sharing');
-    await expect(disclosure).toHaveText('Answering and file sharing stay off until you turn them on.');
+    await expect(device).toContainText('Not sharing');
+    await expect(disclosure).toHaveText('Sharing stays off until you turn it on.');
     await expect(pause).toHaveCount(0);
     expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['pause-all']]);
     expect(await fits(page)).toBe(true);
@@ -290,14 +289,13 @@ for (const width of [320, 390]) {
     network: { sharing: true, computeEnabled: true, contributionChosen: false, contribution: { modelId: 'small', phase: 'ready', ready: true, completed: 0 },
       files: { enabled: true, sharing: true, mode: 'cached-only', model: { id: 'small', name: 'Small' } }, localOffers: [{ kind: 'inference', paused: false }, { kind: 'weight-supply', paused: false }] } });
     const device = pane(page).locator('[data-this-computer]');
-    await expect(device).toContainText('This computer · Ready to answer with Small · sharing its files');
+    await expect(device).toContainText('Ready to answer with Small · sharing its files');
     await expect(device.locator('[data-device-downloaded]')).toHaveText('Downloaded here: Small · Large');
     await expect(device.locator('[data-compute-sharing-row]')).toContainText('Ready');
     await expect(device.locator('[data-device-files-row]')).toContainText('Sharing');
     await device.locator('[data-production-device] > summary').click();
     // The automatic choice is the first downloaded model in catalog order, not the suggested one.
-    await expect(device.locator('[data-production-selection-notes]')).toContainText('Chosen automatically: Small, the first downloaded model in catalog order. '
-      + 'A model you pick with Change model is used until this page reloads.');
+    await expect(device.locator('[data-production-selection-notes]')).toContainText('Auto-selected: Small. Pick another with Change model.');
     const change = device.getByRole('button', { name: 'Change model' });
     await change.focus();
     await page.keyboard.press('Enter');
@@ -312,7 +310,7 @@ for (const width of [320, 390]) {
     // File sharing alone is never worded as answering.
     await device.getByRole('switch', { name: 'Answer requests' }).focus();
     await page.keyboard.press('Space');
-    await expect(device).toContainText('This computer · Not answering · sharing Small files');
+    await expect(device).toContainText('Not answering · sharing Small files');
     await expect(device.locator('[data-production-work]')).toHaveText('Sharing model files only. This computer is not answering requests.');
     expect(await fits(page)).toBe(true);
   });
@@ -325,7 +323,7 @@ test('a browser that cannot run models says so on the Answer requests switch at 
   await contributorFixture(page, { localDownloadIssue: issue, models: [contributorModel('small', 'Small', { providerIds: ['remote-a'] }), contributorModel('large', 'Large')],
     network: { sharing: false, computeEnabled: true, contributionChosen: false, files: { enabled: true, sharing: false } } });
   const device = pane(page).locator('[data-this-computer]');
-  await expect(device).toContainText('This computer · Not answering: unavailable in this browser');
+  await expect(device).toContainText('Not answering: unavailable in this browser');
   await expect(device.locator('[data-device-unavailable]')).toHaveText(issue);
   await expect(device.locator('[data-compute-sharing-row]')).toContainText('On · unavailable in this browser');
   await device.locator('[data-production-device] > summary').click();

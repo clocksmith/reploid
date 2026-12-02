@@ -64,7 +64,7 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
     {
       "blocked": {
         "composer": "Nothing leaves this device.",
-        "outcome": "Only your devices can read this chat, so contributors can’t answer. Using contributors lets the answering computer read your messages.",
+        "outcome": "Only your devices can read this chat. Switch to Contributors to let another computer answer.",
         "sheet": "Nothing leaves this device unless you choose Use contributors.",
       },
       "desktop": {
@@ -134,12 +134,12 @@ it('states who can read it in "Who can read it?": the Standard row, the notes, t
   }).toMatchInlineSnapshot(`
     {
       "localRoute": "This device runs the whole model. Nothing leaves it.",
-      "ownDevicesNote": "Only this device runs the model. Nothing leaves this device, and no network participant sees its metadata.",
+      "ownDevicesNote": "Only this device runs the model. Nothing leaves it.",
       "ownDevicesOnLocalRoute": "Unavailable: This device runs it; nothing leaves it.",
-      "ownDevicesWithDesktopNote": "This device and Studio run the model and read your content in plaintext, so they can also see its access patterns; no other computer can read it. When Studio answers, a relay that carries the connection can see its timing and message sizes. Studio counts as yours because you approved its pairing code.",
+      "ownDevicesWithDesktopNote": "Only this device and Studio can read your prompt. Relays can see timing and message sizes.",
       "splitEdgesNote": "Your devices handle the prompt and answer. Other computers see intermediate data that may reveal both.",
       "splitNote": "2 computers can read your message.",
-      "standardNote": "The computer that answers reads your content in plaintext and can see its access patterns. The request's model identity, timing and message sizes can also be visible to the coordinators, credit ledgers and relays that carry the request.",
+      "standardNote": "The answering computer can read your prompt. Relays can see model identity, timing and message sizes.",
       "standardRow": "Computers that process your request can read the data they receive.",
     }
   `);
@@ -157,8 +157,8 @@ it('states who can read it in the sheet outcome sentence', () => {
       { block: 'guest', locked: { label: 'Ada’s laptop' } }).issue,
   }).toMatchInlineSnapshot(`
     {
-      "blockedContributors": "Only your devices can read this chat, so contributors can’t answer. Using contributors lets the answering computer read your messages.",
-      "blockedPool": "Only your devices can read this chat, so your private pool can’t answer. Using it lets the answering pool computer read your messages.",
+      "blockedContributors": "Only your devices can read this chat. Switch to Contributors to let another computer answer.",
+      "blockedPool": "Only your devices can read this chat. Switch to your private pool to let it answer.",
       "guestOtherModel": "Only Ada’s laptop may read your messages. Choose a model it runs.",
       "onContributorsFromThisDevice": "Available from contributors. The answering computer reads your messages.",
       "onPoolFromThisDevice": "Available from your private computers. The answering computer reads your messages.",

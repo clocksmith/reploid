@@ -90,6 +90,7 @@ type Session = {
   readonly setIntroductionAssistance?: (on: boolean) => unknown;
   readonly setComputeContribution?: (on: boolean) => Promise<unknown>;
   readonly setCachedFileContribution?: (on: boolean) => Promise<unknown>;
+  readonly setAutomaticDownloads?: (on: boolean) => unknown;
   readonly pauseContribution?: () => Promise<unknown>;
   readonly setSharing?: (on: boolean, selection: string | null, approved: boolean) => Promise<unknown>;
   readonly recommendWeightSupply?: (options: { storageCapBytes: number }) => Promise<unknown>;
@@ -226,6 +227,10 @@ export function createComputersServices(product: { readonly host: object; readon
     void _unused;
     return {
       ...rest,
+      device: {
+        ...base.device,
+        automaticDownloads: session.setAutomaticDownloads && typeof base.device.automaticDownloads === 'boolean' ? base.device.automaticDownloads : null,
+      },
       message: notice || issue || (host$.relayUnavailableReason() ? host$.RELAY_UNAVAILABLE_TEXT : ''),
       fleet: host$.projectFleetAccount(session.fleetAccount),
       circleInvites: Boolean(session.circleInvites),
@@ -356,6 +361,7 @@ export function createComputersServices(product: { readonly host: object; readon
     device: {
       setCompute: (on) => act(() => need(session.setComputeContribution, 'Compute contribution').call(session, on)),
       setFiles: (on) => act(() => need(session.setCachedFileContribution, 'File sharing').call(session, on)),
+      setAutomaticDownloads: (on) => act(() => need(session.setAutomaticDownloads, 'Automatic model downloads').call(session, on)),
       pauseAll: () => act(() => need(session.pauseContribution, 'Pause all').call(session)),
       retryStop: () => act(() => need(session.setComputeContribution, 'Compute contribution').call(session, false)),
       cancelPreparation: async () => {
