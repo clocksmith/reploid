@@ -1285,8 +1285,8 @@
     },
     {
       "path": "config/doppler-local-models.js",
-      "byteLength": 2867,
-      "sha256": "sha256:94015d62a51079b9d5775cb16d592028bb79e845b3ff07491fdf3c380088ee94"
+      "byteLength": 3286,
+      "sha256": "sha256:97a54d9bb7266c7d924d9a32f36ed7aa45a26fa81585fef3c4781196eed865dc"
     },
     {
       "path": "config/doppler-metadata-contract.js",
@@ -1435,8 +1435,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 696249,
-      "sha256": "sha256:394e86e078298f703ec3d5098dd0666423187bb240a3eee272a7de49359d7b5a"
+      "byteLength": 696294,
+      "sha256": "sha256:dd0a293135362b4d652a2541570a672dbdda7ae62e38c511ea420715d8515df9"
     },
     {
       "path": "config/module-registry.json",
@@ -1880,8 +1880,8 @@
     },
     {
       "path": "host/chat-execution.js",
-      "byteLength": 18271,
-      "sha256": "sha256:8a9d9c93ad790dab48b9c4b9ec1544f71054585a4456126aabf6f4e5b0b08013"
+      "byteLength": 18304,
+      "sha256": "sha256:a29435cae5b542dc28fd0e0100d014836986f07de621304776489a1a9f5637e4"
     },
     {
       "path": "host/chat-history.js",
@@ -1895,8 +1895,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 69083,
-      "sha256": "sha256:b2e3fd31b194ce5f953237851332917785ca19a6691738a5561a41890b5db371"
+      "byteLength": 69138,
+      "sha256": "sha256:1ac7b0f05c9b6db3b6dae7ecdb35ddfd94c10e4df0c41c32dee012688e42f84e"
     },
     {
       "path": "host/chat-view.js",
@@ -2365,8 +2365,8 @@
     },
     {
       "path": "host/work-model-files.js",
-      "byteLength": 47151,
-      "sha256": "sha256:aca56bc31c6e828a26f77983d93427485f178a63222472449d036803afa48c15"
+      "byteLength": 47077,
+      "sha256": "sha256:1d45fc1650d6bd2f95401364ee11bd52b28bc09abad356c4fa41732d2ab1ece7"
     },
     {
       "path": "host/work-partition-artifact-source.js",
@@ -2425,8 +2425,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 60781,
-      "sha256": "sha256:a030b729e0944083d8634a222396bfa8fecd880dafbc20980a7b329099471eeb"
+      "byteLength": 61722,
+      "sha256": "sha256:bd2301911ce9bfc3f5fc18f47ba29ce6692dce30610aa361bbb55e1bc6e1945d"
     },
     {
       "path": "host/work-task.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:685dcd6363463ed72ea4ace156cf8e0728376cd4196caa6e259c4e43a703d785"
+      "sha256": "sha256:bf6fe2410320cf3650d82107f887b86f0dbfa1144002c0d07386f8e6233188d6"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2595,8 +2595,8 @@
     },
     {
       "path": "infrastructure/scoped-model-provider.js",
-      "byteLength": 22187,
-      "sha256": "sha256:10818bfdea7888c9afd2bb7ae529e0c200cd77893213958579715392054e5b14"
+      "byteLength": 22171,
+      "sha256": "sha256:317dcdd311384ad1292df6e2b2c4e561cff64990c3f43aac72ea927759b817e7"
     },
     {
       "path": "infrastructure/search-response.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:16101be73d0afb1b6a6f7c4de62440f65d9aecfbf01bf6c4ce476e96f6387c0b"
+      "sha256": "sha256:9988f67c5b71b9cf39cb42ff666fc739864341575bef2b4f9946797312896601"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3100,13 +3100,13 @@
     },
     {
       "path": "pool/model-artifacts.js",
-      "byteLength": 21130,
-      "sha256": "sha256:3d4bbc1b2634b7033428d2082105c8eaea8ec79e9eb6e1def61706156107f0cc"
+      "byteLength": 21531,
+      "sha256": "sha256:76266869cab93acff8c0c5da177c4e2f6029fe6e2b7ef3541aab3a67aa446eb0"
     },
     {
       "path": "pool/model-cache-integrity.js",
-      "byteLength": 7278,
-      "sha256": "sha256:bab7104efcae48ae5b9a119b4c95776d1df6c9b6eecfb24156eb0190495d4ac4"
+      "byteLength": 7601,
+      "sha256": "sha256:3b462915645126483e6a8f7d71fbbe95ab043881eecaf4195993b91acf19ff90"
     },
     {
       "path": "pool/model-contract.js",
@@ -3440,8 +3440,8 @@
     },
     {
       "path": "providers/peer-inference.js",
-      "byteLength": 6439,
-      "sha256": "sha256:6985eacc9347d414c88aeec041bae4040073b5261dd5214a22130c751a99425a"
+      "byteLength": 6512,
+      "sha256": "sha256:f84ee1b20227beaf0b8d8f7b21cdaf34f9b2b9361a125652af95152235f6a40e"
     },
     {
       "path": "providers/reploid-mesh.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3312696,
-      "sha256": "sha256:cb5f96742afb4dfe03f6901b49097726d8d85e420d7e06f54ea31ce486b3df5e"
+      "byteLength": 3313203,
+      "sha256": "sha256:4affdca29c9f334cf0ee1abb7884d2ac5348f03011249e2be08700b217e3e30f"
     },
     {
       "path": "ui/react/design.js",
@@ -13064,5 +13064,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:14ee43a4576a1c66c02a002401c72003547bc9da90959a0442d659f58d5d5a5f"
+  "bundleHash": "sha256:b74deb59952d57e18130c2dc8694233cf78482abc9cb756b65a39bd5f94499da"
 }
