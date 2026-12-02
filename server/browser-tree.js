@@ -17,6 +17,14 @@ import { BROWSER_ROOTS, REPOSITORY_ROOT, rootOf } from './browser-roots.js';
 export { BROWSER_ROOTS, REPOSITORY_ROOT, rootOf, servedPathOf, resolveServedFile } from './browser-roots.js';
 
 const posix = path.posix;
+
+/**
+ * Source-directory charters (component maps and intent) govern the repository;
+ * they are never served, mirrored or shipped, and each root keeps its own at the top.
+ */
+const CHARTER_FILES = Object.freeze(new Set(['CATSCAN.md', 'INTENT.md']));
+export const isCharterFile = name => CHARTER_FILES.has(name);
+
 const toPosix = value => String(value).split(path.sep).join('/');
 
 async function walk(root, relative = '') {
@@ -25,9 +33,7 @@ async function walk(root, relative = '') {
   catch (error) { if (error.code === 'ENOENT' && !relative) return []; throw error; }
   const files = [];
   for (const entry of entries) {
-    // Component charters govern source directories; they are never served, and
-    // each root keeps its own at the top.
-    if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'CATSCAN.md') continue;
+    if (entry.name.startsWith('.') || entry.name === 'node_modules' || isCharterFile(entry.name)) continue;
     const name = posix.join(relative, entry.name);
     if (entry.isDirectory()) files.push(...await walk(root, name));
     else if (entry.isFile()) files.push(name);
@@ -135,6 +141,7 @@ export function serveBrowserTree({ repoRoot = REPOSITORY_ROOT, roots = BROWSER_R
     let served = posix.join(prefix, requested.replace(/^\/+/, ''));
     if (served === '.' ) served = '';
     if (served.split('/').some(part => part === '..' || (part.startsWith('.') && part !== ''))) return next();
+    if (isCharterFile(posix.basename(served))) return next();
     if (!served || requested.endsWith('/')) {
       if (!index) return next();
       served = posix.join(served, index);

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'acorn';
 import browserAssets from './doppler-browser-assets.json' with { type: 'json' };
-import { openBrowserTree, openDirectoryTree, REPOSITORY_ROOT } from '../server/browser-tree.js';
+import { openBrowserTree, openDirectoryTree, REPOSITORY_ROOT, isCharterFile } from '../server/browser-tree.js';
 
 export async function walkFiles(root, relative = '') {
   const files = [];
@@ -71,7 +71,7 @@ export async function buildHostingFileSet(options = {}) {
   const tree = await resolveBrowserTree(options);
   const allFiles = tree.files;
   const selected = new Set(allFiles.filter(name => !name.startsWith('vendor/doppler/')
-    && !name.endsWith('.d.ts') && path.posix.basename(name) !== 'CATSCAN.md'));
+    && !name.endsWith('.d.ts') && !isCharterFile(path.posix.basename(name))));
   const pin = JSON.parse(await fs.readFile(tree.absolute('config/doppler-package.json'), 'utf8'));
   const pool = JSON.parse(await fs.readFile(tree.absolute('pool/pool-config.json'), 'utf8'));
   const entriesByVersion = new Map();

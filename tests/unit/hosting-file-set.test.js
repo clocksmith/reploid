@@ -12,6 +12,7 @@ import { packageHosting, verifyHostingSource, verifyPreparedHosting } from '../.
 import { buildBrowserBundleManifest, BROWSER_BUNDLE_DESCRIPTOR_PATH } from '../../apps/poolday/pool/browser-release-identity.js';
 import browserAssets from '../../scripts/doppler-browser-assets.json' with { type: 'json' };
 import { resolveServedFile } from '../../server/browser-roots.js';
+import { openBrowserTree, openDirectoryTree, isCharterFile } from '../../server/browser-tree.js';
 
 const fixtures = [];
 afterEach(async () => { await Promise.all(fixtures.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
@@ -51,6 +52,21 @@ describe('Hosting dependency projection', () => {
     expect(selected.some(name => name.startsWith('vendor/doppler/0.6.3-dev.split.1/'))).toBe(false);
     expect(selected.some(name => name.endsWith('.d.ts'))).toBe(false);
     expect(selected.some(name => name.includes('/src/cli/'))).toBe(false);
+  });
+
+  it('never serves or ships source-directory charters (CATSCAN.md, INTENT.md)', async () => {
+    const root = await fixture();
+    await put(root, 'site/index.html', '<!doctype html>');
+    await put(root, 'site/CATSCAN.md', '# Charter');
+    await put(root, 'site/INTENT.md', '# Intent');
+    await put(root, 'site/nested/INTENT.md', '# Nested intent');
+    await put(root, 'site/nested/view.js', 'export const view = true;');
+    const tree = await openDirectoryTree(path.join(root, 'site'));
+    expect(tree.files).toEqual(['index.html', 'nested/view.js']);
+    const real = await openBrowserTree();
+    expect(real.files.filter(name => isCharterFile(path.posix.basename(name)))).toEqual([]);
+    const selected = await buildHostingFileSet();
+    expect(selected.filter(name => isCharterFile(path.posix.basename(name)))).toEqual([]);
   });
 
   it('ships the live diagnostic handler and keeps the retired product simulations out', async () => {
