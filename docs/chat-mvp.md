@@ -171,11 +171,14 @@ signed complete-job integration, full three-participant model/adapter execution
 and independent-device qualification remain required. At this September checkpoint, the bounded layer split
 was unimplemented; the current implementation is described above. Placeholder adapter hashes cannot be admitted.
 
-The [three-tab harness](../tests/e2e/chat-three-tab.spec.js) uses one browser profile,
-real WebRTC, signed custody, interrupted-transfer checkpoints and cache reuse.
-It verifies isolated conversations, cancellation settlement, shared scheduler
-residency, execution-peer disconnection, explicit retry and reload recovery.
-Its files and model responses are synthetic. It does not qualify Doppler
+The three-tab harness (`tests/e2e/chat-three-tab.spec.js`, removed in 12277fde1 on
+2026-11-29) used one browser profile, real WebRTC, signed custody,
+interrupted-transfer checkpoints and cache reuse. It verified isolated conversations,
+cancellation settlement, shared scheduler residency, execution-peer disconnection,
+explicit retry and reload recovery. Its files and model responses were synthetic.
+No current test replaces it as one journey; see
+[AGENTS.md "Run and verify"](../AGENTS.md#run-and-verify) for the retained
+cancellation and authorization checks. It did not qualify Doppler
 inference, LoRA compatibility/application or the signed complete-job protocol.
 
 *Last updated: September 2026*

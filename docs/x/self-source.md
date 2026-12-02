@@ -126,9 +126,12 @@ export integrity, installed-tool seeding and deterministic descendant re-export:
 - [Minimal source tests](../../tests/unit/minimal-self-source.test.js)
 - [Boot seed tests](../../tests/unit/boot-seed.test.js)
 - [Required Worker gate tests](../../tests/unit/tool-verification-gate.test.js)
-- [Publication Genesis tests](../../tests/integration/genesis-publication-baseline.test.js)
 - [Export tests](../../tests/unit/self-image-export.test.js)
-- [Browser reproduction scenario](../../tests/e2e/self-source-reproduction.spec.js)
+
+The publication Genesis test (`tests/integration/genesis-publication-baseline.test.js`)
+and the browser reproduction scenario (`tests/e2e/self-source-reproduction.spec.js`)
+were removed in 12277fde1 on 2026-11-29. No current test covers publication Genesis or
+the browser reproduction gate below.
 
 The browser acceptance gate must use an export-only static map with no repository
 fallback. It cold-boots X, creates and executes a tool through the real loop,

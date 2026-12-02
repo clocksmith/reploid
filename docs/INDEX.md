@@ -237,7 +237,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - [Development environment template](../examples/.env.example) and [configuration example](../examples/.reploidrc.json.example).
 - [Test configuration](../tests/vitest.config.js), [browser test configuration](../tests/playwright.config.js), and [browser type-check configuration](../tests/tsconfig.browser.json).
-- [Cloud Run container](../deploy/Dockerfile) — build from the repository root with `docker build -f deploy/Dockerfile .`.
+- [Former Cloud Run image](../deploy/Dockerfile) — not used by any deploy since a656bb0af (2026-11-30); the hosted API is the `reploid-api` Worker (`npm run deploy:api-cloudflare`).
 - [Security audit policy](SECURITY_AUDIT.md) — cooperative self-audit scope and sanitized findings.
 - [Approved symbols](EMOJI.md) — presentation and documentation conventions.
 - [Primes example](../examples/primes.html) — standalone HTML example.

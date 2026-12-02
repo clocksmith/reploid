@@ -31,8 +31,8 @@ or provider. Completed-answer records remain historical execution evidence.
 | Execution controls and adapters | Doppler manifest owns supported execution semantics and compatibility; Reploid catalog/operator owns narrower load or generation choices, memory budgets, and selection of pinned adapter artifacts | A requirement cannot be overridden by a presentation field or an offer. The exact adapter set participates in the plan/route identity where applicable. |
 | Model display, aliases and availability | Reploid owns labels, sizes shown, supersession, recommendations and declared execution modes | Neither a listed mode nor a peer offer is admission authority. A ready stage must first verify manifest and plan; route eligibility and recipient consent are Reploid checks and remain separate from Doppler. |
 
-All five current catalog rows carry model-manifest, tokenizer and piece-index
-pins. The catalog also retains display context and quantization for all five.
+All six current catalog rows carry model-manifest, tokenizer and piece-index
+pins. The catalog also retains display context and quantization for all six.
 These are projections distinct from the underlying manifest; they must not be
 used as substitute artifact or geometry evidence.
 
@@ -40,6 +40,7 @@ used as substitute artifact or geometry evidence.
 | --- | --- |
 | Qwen 3.5 0.8B | No declared partition cut; lists one pinned optional adapter in `availableAdapters`. |
 | Qwen 3.5 2B | Legacy `partitionSplitLayer: 4`; no compact v3 contract. |
+| Inkling 2 Mini | Whole model; explicit generation and load settings, no cut; lists one adapter in `availableAdapters`. |
 | Qwen 3.8 27B | Whole model and partition; compact `splitLayers: [1]`, F32 and pinned `a000b91d…d882c`; explicit generation, load and per-stage budgets. |
 | Qwen 3.6 35B A3B | Whole model; explicit generation and load settings, no cut. |
 | Qwen 3.8 Flash-Next | Whole model; explicit generation, load and gather budgets, no cut. |

@@ -15,8 +15,10 @@ it does not gate catalog adapters.
 
 Each base model in [`shared/config/chat-models.json`](../shared/config/chat-models.json)
 lists `availableAdapters`. An adapter is offered only under the base whose exact
-artifact identity it declares (`baseModelIdentity`); names never decide
-compatibility. Open a model family and choose a model, then use its Adapter control
+artifact identity it declares (`baseModelIdentity`), and its manifest's `baseModel`
+must equal that base's catalog ID. Doppler refuses a LoRA whose `baseModel` differs from
+the loaded model and includes that name in the adapter's execution identity, so
+reissuing a base model under a new ID requires re-preparing its adapters. Open a model family and choose a model, then use its Adapter control
 to choose a compatible adapter or keep the default, No adapter. The selected adapter shows:
 
 | Field | Source | Kind |

@@ -1,6 +1,6 @@
 # INTENT: Hosted Services & Native Participants (`server`)
 
-Parent: [Reploid INTENT](../../INTENT.md) · Charter: [CATSCAN.md](CATSCAN.md)
+Parent: [Reploid INTENT](../INTENT.md) · Charter: [CATSCAN.md](CATSCAN.md)
 
 ## Why this exists
 

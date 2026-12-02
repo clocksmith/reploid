@@ -58,7 +58,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Changing the model is optional, and a model the visitor picks is the model that answers. (What happens to a pick that nothing serves, and across a reload, is CHAT-04's.)
   5. No privacy preference or budget is inferred: nothing asks for one and nothing is charged.
   6. The answer stays in the conversation and the composer stays usable for a follow-up.
-- **Evidence status:** physical acceptance on the tested network, sequential sessions only. On the deployed build at bbc49a7ec: 20/20 explicit picks in the scored fresh-profile batch were answered by the picked model with a verifying receipt; first visit 8/8 usable answers, 7/8 from a provider whose identity was verified. The disclosure line has been visible above the message field since 9aa668035, and the public-answer walk on the deployed 9aa668035 passed on desktop and mobile with one press, no prompt or dialog, and an explicit pick. Not shown: remote networks, concurrent visitors, and follow-ups in a scored batch (CHAT-02).
+- **Evidence status:** current live acceptance failed on 2026-12-01, pending a deployed retest (details below). Earlier record: physical acceptance on the tested network, sequential sessions only. On the deployed build at bbc49a7ec: 20/20 explicit picks in the scored fresh-profile batch were answered by the picked model with a verifying receipt; first visit 8/8 usable answers, 7/8 from a provider whose identity was verified. A 2026-12-01 desktop run on replo.id (release SHA not recorded; [runs.jsonl](../reports/public-journeys/runs.jsonl), ask scenario) lost the first two prompts with "Workspace history outcome is unknown". Fixes c58c26d79 and a182f056e are on main; a merged fix does not establish that the public site stopped losing prompts. The disclosure line has been visible above the message field since 9aa668035, and the public-answer walk on the deployed 9aa668035 passed on desktop and mobile with one press, no prompt or dialog, and an explicit pick. Not shown: remote networks, concurrent visitors, and follow-ups in a scored batch (CHAT-02).
 
 ### FIRST-03 — Use the mesh → contribute
 
@@ -789,7 +789,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   2. A published parameter matrix maps each sampling control faithfully or rejects it before execution; nothing is silently ignored.
   3. Host-owned credentials, grants and durable accepted output are preserved.
   4. Model-backed sessions through installed SDKs and clients pass, including tool results, continuation, cancellation and recovery. Protocol similarity is not conformance.
-- **Evidence status:** not shown. An installed Chat Completions adapter passes with injected computation (source integration); model-backed compatibility is not shown.
+- **Evidence status:** not shown. An installed Chat Completions adapter passes with injected computation (source integration); model-backed compatibility is not shown. A raw-HTTP model-backed run passed on 0.1.5 ([receipt](../reports/release-015-qualification/signed-api-and-cancellation.json)); no installed SDK client was run.
 
 ## Coverage matrix
 

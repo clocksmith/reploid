@@ -135,7 +135,7 @@ assigned ranges as needed. Both use the same pinned 27B manifest and verify
 each piece. The 0.8B and 2B origins retain their earlier directory names.
 35B and Flash use a local directory or authorized peers for weights.
 
-Every model in the catalog was reissued on 2026-11-20 under a name that
+Every model in the catalog on 2026-11-20 was reissued that day under a name that
 describes its manifest. A reissue is a new manifest over the same weights, so
 it has a new identity; the catalog entry lists what it replaces (`supersedes`).
 The earlier name still selects the model. Without a directory of its own the

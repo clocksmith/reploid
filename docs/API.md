@@ -15,13 +15,15 @@ session.stream([{ role: 'user', content: 'Question' }], {
   ...generationOptions, signal
 });
 // Ordered events, schema: 'doppler.generation-event/v1':
+// { type: 'phase', phase: 'preparing' | 'thinking' | 'writing' }
 // { type: 'text-delta', text: 'An addition to the answer', ... }
 // { type: 'complete', outputText: 'The entire answer', completion?, ... }
 ```
 
 `consumeWorkGenerationStream` in
 [`work-generation-completion.js`](../apps/poolday/providers/work-generation-completion.js)
-accepts only that schema and those event types. Text additions are bounded and
+accepts only that schema and those three event types; the implementation is in
+[`shared/infrastructure/generation-completion.js`](../shared/infrastructure/generation-completion.js). Text additions are bounded and
 delivered in order, awaiting each consumer. Exactly one completion must follow;
 its output must equal the accumulated text. Missing completion, unknown events,
 events after completion and contradictory output fail the request. Exceptions

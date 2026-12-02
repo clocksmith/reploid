@@ -8,8 +8,9 @@ model arithmetic or qualification rules.
 This is an operator-configured private fleet. A paired browser can use it from the
 normal chat workspace; unpaired public-network chats do not use this coordinator.
 Purchased credits and payouts are separate. The same ledger can also run with open
-enrollment behind replo.id's accounts, where people pair their own computers by code:
-see [self-serve accounts](self-serve-credits.md).
+enrollment through the self-serve mount on an operator-run Node server, where people pair
+their own computers by code: see [self-serve accounts](self-serve-credits.md). replo.id does
+not host it.
 
 ## Settlement rules
 
@@ -131,8 +132,8 @@ are retained before they return to the coordinator; each contributor independent
 submits its signed closing receipt. Invalid proof is retained as a rejected record
 rather than retried forever.
 
-Cancellation can settle an acknowledged prefix. All admitted stages must prove
-cleanup, and a signed final-stage receipt must match that prefix's output chain.
+Cancellation can settle an acknowledged prefix. All admitted stages must submit signed closing
+receipts (each stage's own statement of cleanup, not independently verified), and a signed final-stage receipt must match that prefix's output chain.
 Unacknowledged work is not billed, and neither is an acknowledgment signed after
 the request deadline plus clock skew: the ledger keeps the requester's earlier
 in-time acknowledgment and refuses to settle on the late one, as the
@@ -140,7 +141,7 @@ in-time acknowledgment and refuses to settle on the late one, as the
 counts when it arrives after the deadline and is signed by the deadline plus the
 release window plus clock skew, even when the steps it reports ran after the deadline; a step receipt signed
 after the deadline plus clock skew is verified and ignored.
-A signed `failed` receipt proves cleanup only
+A signed `failed` receipt counts as a closing statement only
 with its closing timestamp; it does not turn a failed answer into a completed one.
 Equivalent verified re-signatures retain the original economic outcome.
 

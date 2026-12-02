@@ -4,6 +4,9 @@
 credential issuance moved to Cloudflare. The current owner is
 [`server/cloudflare/CATSCAN.md`](../server/cloudflare/CATSCAN.md); the live browser
 configuration is [`shared/config/swarm-bootstrap.json`](../shared/config/swarm-bootstrap.json).
+Since 2026-11-30 (a656bb0af) the Poolday APIs and coordinator records also run on
+Cloudflare, in the `reploid-api` Worker; see [deploy/README.md](../deploy/README.md). The
+boundary below describes September 2026.
 
 ## Boundary
 

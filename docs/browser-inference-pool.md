@@ -7,6 +7,14 @@
 > The coordinator lane's journeys were retired on 2026-11-26 (see
 > [critical-user-journeys.md](critical-user-journeys.md)); its code remains on
 > specialist routes. Read this file as a runtime and protocol reference for that code.
+>
+> **Hosting changed on 2026-11-30 (a656bb0af).** The Cloud Run `reploid-pool` service,
+> Firestore store and Firebase Hosting API rewrites described below are retired. API paths
+> (`/pool/*`, `/api/*`, `/change-control/*`) are served by the `reploid-api` Cloudflare Worker
+> at `apiOrigin` in [`shared/config/hosted-api.json`](../shared/config/hosted-api.json), with
+> coordinator records in Durable Object SQLite and private adapters in R2. Firebase Hosting
+> serves static files only, and `scripts/verify-pool-production.js` rejects any `run` or
+> `function` rewrite. See [deploy/README.md](../deploy/README.md).
 
 Poolday is the internal name for the product code in `apps/poolday`, as the
 [glossary](glossary.md#1-overview) defines it; this file covers that code's coordinator
@@ -709,7 +717,7 @@ Product routes rewrite to `/index.html`:
 The `/pool` namespace is split:
 
 - Static browser modules such as `/pool/sdk.js` and `/pool/provider-client.js` are served from `shared/pool/` and `apps/poolday/pool/`.
-- API paths such as `/pool/jobs`, `/pool/receipts/**`, and `/pool/providers/**` rewrite to the Cloud Run service `reploid-pool` in `us-central1`.
+- API paths such as `/pool/jobs`, `/pool/receipts/**`, and `/pool/providers/**` are served by the `reploid-api` Cloudflare Worker at `apiOrigin` (until 2026-11-30 they rewrote to the Cloud Run service `reploid-pool`).
 
 Do not add a broad `/pool/**` backend rewrite. It would capture the browser module files and break the app shell.
 
