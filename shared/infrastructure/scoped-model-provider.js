@@ -7,6 +7,57 @@ import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompl
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
+function createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onAccepted }) {
+  let pending = null, failure = null, textLength = 0;
+  const track = promise => {
+    const tracked = promise.then(
+      () => { if (pending === tracked) pending = null; },
+      error => {
+        failure ??= error;
+        if (pending === tracked) pending = null;
+      }
+    );
+    pending = tracked;
+  };
+  return {
+    push(delta) {
+      if (!delta) return;
+      if (failure) throw failure;
+      signal.throwIfAborted();
+      textLength += delta.length;
+      requireValue(textLength <= maxOutcomeCharacters, 'Model response exceeded the configured size limit');
+      onAccepted(delta);
+      if (pending) {
+        track(pending.then(() => {
+          if (failure) return;
+          signal.throwIfAborted();
+          return onUpdate(delta);
+        }));
+        return;
+      }
+      const delivered = onUpdate(delta);
+      if (delivered && typeof delivered.then === 'function') track(delivered);
+    },
+    async flush({ throwOnError = true } = {}) {
+      if (pending) await pending;
+      if (throwOnError && failure) throw failure;
+    },
+  };
+}
+
+async function generateAdapterSession({ session, messages, cachedGeneration, signal, emitPhase,
+  reversePrompt, onUpdate, maxOutcomeCharacters, onAccepted }) {
+  const sink = createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onAccepted });
+  let result;
+  try {
+    result = await session.generate(messages, { ...cachedGeneration, signal,
+      ...(emitPhase ? { onPhase: emitPhase } : {}),
+      ...(reversePrompt ? {} : { onToken: (_token, delta) => { if (typeof delta === 'string') sink.push(delta); } }) });
+  } finally { await sink.flush({ throwOnError: false }); }
+  await sink.flush();
+  return result;
+}
+
 export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
   resolveAdapter, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
@@ -247,9 +298,8 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
             combined.throwIfAborted();
           }
           if (adapters.length || reversePrompt) {
-            const result = await session.generate(messages, { ...cachedGeneration, signal: combined,
-              ...(emitPhase ? { onPhase: emitPhase } : {}),
-              ...(reversePrompt ? {} : { onToken: (_token, delta) => { if (typeof delta === 'string') update(delta); } }) });
+            const result = await generateAdapterSession({ session, messages, cachedGeneration, signal: combined,
+              emitPhase, reversePrompt, onUpdate, maxOutcomeCharacters, onAccepted: delta => { text += delta; } });
             if (reversePrompt) {
               const actual = result.evidence?.generationConfig;
               const runtime = result.evidence?.runtimeProfile?.runtime;
@@ -264,7 +314,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
             // those sessions deliver completion text without decoding IDs here.
             requireValue(typeof result.outputText === 'string' && result.outputText.startsWith(text),
               'Doppler streamed text differs from generation evidence');
-            await update(result.outputText.slice(text.length));
+            if (!text || result.outputText.length > text.length) await update(result.outputText.slice(text.length));
             actualIdentity = evidencedIdentity(result, adapters);
             completion = readWorkGenerationCompletion(result);
             timing = readWorkGenerationTiming(result.evidence?.stats);

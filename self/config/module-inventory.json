@@ -1105,7 +1105,7 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:317dcdd311384ad1292df6e2b2c4e561cff64990c3f43aac72ea927759b817e7",
+      "sha256": "sha256:21256f99a9c50835ec859fef703fbfe8e339c383c7f149a363148db43d159033",
       "imports": [
         "../config/doppler-local-models.js",
         "../vendor/reploid/mesh/generation-context-cache.js",
@@ -5378,7 +5378,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:cd69d04781bd66743f688457305af70145cfdd1a85c88c6fb9484a846e117dd7",
+      "sha256": "sha256:44604e80f1e7a2eacc35e9fb2550b564f5b03a993539a4cf0246b6f007950699",
       "imports": []
     },
     {

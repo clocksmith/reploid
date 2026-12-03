@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 696717,
-      "sha256": "sha256:a1642c587dce059a4451b7fcdacc8742304d6a2cba91bcdc6eb3dd398711a7a4"
+      "sha256": "sha256:c3c2b17c4a8bf93cde362d90bf12666539ee037bfeaf71aaa6f601ededadc00b"
     },
     {
       "path": "config/module-registry.json",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:8e5880ef05eb76ca9d0928da6e0d9443f105b82e78ea84b9bef7da07ad25cecc"
+      "sha256": "sha256:a045861ea081209c833615a5190c53725b4803ac79b9880bc7faaa0f48194c33"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2595,8 +2595,8 @@
     },
     {
       "path": "infrastructure/scoped-model-provider.js",
-      "byteLength": 22171,
-      "sha256": "sha256:317dcdd311384ad1292df6e2b2c4e561cff64990c3f43aac72ea927759b817e7"
+      "byteLength": 23957,
+      "sha256": "sha256:21256f99a9c50835ec859fef703fbfe8e339c383c7f149a363148db43d159033"
     },
     {
       "path": "infrastructure/search-response.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:fe69ba989f2b0659845621a38f057f869a54022a3a886468668363a43511da10"
+      "sha256": "sha256:14638be4bb73eab19c41bbbacfbb866ba516a946c492d8b45ad73353d3ab45fe"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3313842,
-      "sha256": "sha256:cd69d04781bd66743f688457305af70145cfdd1a85c88c6fb9484a846e117dd7"
+      "byteLength": 3314800,
+      "sha256": "sha256:44604e80f1e7a2eacc35e9fb2550b564f5b03a993539a4cf0246b6f007950699"
     },
     {
       "path": "ui/react/design.js",
@@ -13069,5 +13069,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:6ecc5f2593e4cf5f32e222c7f9f7db07487d22d6d7cc8a434f772a1c47799c0b"
+  "bundleHash": "sha256:f26c2692e71c8f019abb878b199426fec47f15149cbb0e9d326651e2f4a99a8d"
 }
