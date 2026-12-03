@@ -13045,8 +13045,8 @@
     },
     {
       "path": "zero/poolday.css",
-      "byteLength": 94335,
-      "sha256": "sha256:624ec3119ca401610c81b0934b8cad1dca6263a375e0a447ae04ff8e77d5f03c"
+      "byteLength": 94419,
+      "sha256": "sha256:1386d8a033da403847152c6dd42b8a3047b9ff453c083e758aca01e4331951f1"
     },
     {
       "path": "zero/provider.js",
@@ -13056,7 +13056,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 20469,
-      "sha256": "sha256:6488d8f1706cc1b113a2ca524de3d4d2327522c9905cee9aec69e326eea83e62"
+      "sha256": "sha256:b549129296b51fe72f4d77ef13134292e7dbca8e9c33653e44d2ed14cda295ff"
     },
     {
       "path": "zero/store.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:9c43b331df2c556c92982cff580dced1927dd074c209c8b803363da160805c6a"
+  "bundleHash": "sha256:ddbdf5689e0979ed0d0416b7f2b0dcc9e8398e4660181fb715f2d856ae818e10"
 }
