@@ -94,7 +94,7 @@ describe('Doppler termination through ordinary chat owners (injected execution)'
       generation: {}, maxOutcomeCharacters: 100,
       resolveAdapter: async () => ({ manifest: { baseModel: model.id }, options: {} }) });
     const result = await provider.generate([], delta => deltas.push(delta), { signal, adapters: [adapter] });
-    expect(deltas).toEqual(['', 'answer', '!']);
+    expect(deltas).toEqual(['answer', '!']);
     expect(result.content).toBe('answer!');
     expect(result.completion).toEqual(complete('eos-token'));
     expect(active).toBeNull();
