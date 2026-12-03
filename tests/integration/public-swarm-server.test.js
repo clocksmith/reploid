@@ -62,7 +62,8 @@ describe('public discovery signaling, not application relay', () => {
     const f = await fixture();
     try {
       const members = [];
-      for (let i = 0; i < 24; i++) {
+      // Enough members that the newcomer is sampled rather than given the whole room.
+      for (let i = 0; i < meshLimits.sampleLimit + 8; i++) {
         const peer = await f.open(), id = 'member-' + i;
         peer.send(publicJoin(id));
         expect((await wait(peer, 'joined')).peers.length).toBeLessThanOrEqual(meshLimits.sampleLimit);

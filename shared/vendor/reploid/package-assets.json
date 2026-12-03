@@ -2115,13 +2115,13 @@
     },
     {
       "path": "transport/public-mesh-policy.json",
-      "bytes": 220,
-      "sha256": "2b0451e8a86178aebd54ba557a49981d38370715960300be1296ef54966a9623"
+      "bytes": 222,
+      "sha256": "f5cae322e36efcf5776195a4808a0802b7c086abdea6bb62d92f1f24b8ee94a7"
     },
     {
       "path": "transport/public-neighbors.js",
-      "bytes": 975,
-      "sha256": "48c5ec0531fe62b7b29e2b4e4a34ffc6358f7578f46a6e6abce94410d042b5cc"
+      "bytes": 1236,
+      "sha256": "cead35e31da92019c188a4ebf1bb53d2a2b2cd4643bb3636d6f9f8dfbbb0312e"
     },
     {
       "path": "transport/public-peer-dials.js",

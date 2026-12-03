@@ -1,5 +1,5 @@
 import { nativeWeightSupplyMode, participantOptions, participantHelp } from './native-participant-options.js';
-import { createNativeRtcConfigReader } from './native-rtc-config.js';
+import { resolveNativeRtcConfig } from './native-rtc-auto.js';
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
@@ -81,7 +81,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   'Owner pairing requires an interactive terminal and a private whole-model host');
   // Before source-runtime, identity, provider or connection side effects; read once.
   const roomToken = await resolveNativeRoomToken(values);
-  const getRtcConfig = values['rtc-config-file'] === undefined ? null : createNativeRtcConfigReader(values['rtc-config-file']);
+  const getRtcConfig = resolveNativeRtcConfig(values);
   if (getRtcConfig) await getRtcConfig();
   let sourceRuntime = null;
   if (values['runtime-source-config'] !== undefined) {

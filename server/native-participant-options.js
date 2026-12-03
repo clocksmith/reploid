@@ -4,6 +4,7 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
       ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
+participantOptions['no-relay'] = { type: 'boolean', default: false };
 participantOptions['upgrade-socket'] = { type: 'string' };
 
 export function nativeWeightSupplyMode(values) {
@@ -23,6 +24,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   --browser-search-profile <dedicated absolute directory> (override default profile beside --identity-file)
   --rtc-module @roamhq/wrtc --ws-module ws [--gpu-module webgpu]
   [--rtc-config-file <absolute private JSON path>] (expiring TURN credentials; reread on negotiation and heartbeat)
+  [--no-relay] (skip the default replo.id TURN relay credentials; direct STUN connections only)
   [--cache-directory <verified piece cache>] [--signaling-url <ws(s) URL>]
   [--room <namespace>] [--room-token-file <absolute path>] [--origin <allowed origin>]
   [--owner-pairing] (private whole-model host with desktop terminal approval)

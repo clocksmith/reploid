@@ -36,13 +36,13 @@ export const shortNames = {
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
 const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter(Boolean));
-const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'signaling-url', 'origin', 'identity-file'];
+const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
   'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' } };
 const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
-const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'signaling-url', 'origin', 'identity-file'];
+const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 const peersOwnOptions = { json: { type: 'boolean' }, 'wait-ms': { type: 'string' } };
 // The names ask accepts: a catalog id, its shortcut, or an id the catalog lists as replaced.
 const resolveModel = name => catalog.find(m => m.id === name || shortNames[m.id] === name) ?? findCatalogModel(catalog, name);
@@ -174,7 +174,10 @@ export function nativeCommand(argv) {
       throw Error(`--wait-ms takes ${PEERS_MIN_WAIT_MS} to ${PEERS_MAX_WAIT_MS} milliseconds.`);
     }
     const args = model ? [model.id, '--connect-only'] : ['--connect-only'];
-    for (const key of peersOptions) if (key !== 'model' && values[key] !== undefined) args.push('--' + key, values[key]);
+    for (const key of peersOptions) {
+      if (key === 'model' || values[key] === undefined || values[key] === false) continue;
+      args.push(...(values[key] === true ? ['--' + key] : ['--' + key, values[key]]));
+    }
     // peers reads no weights. With its own identity file, the empty model directory the participant opens stays beside it.
     if (values['identity-file'] !== undefined) args.push('--model-directory', path.join(path.dirname(values['identity-file']), 'weights'));
     return { args, peers: { model: model?.id ?? null, json: values.json === true, waitMs } };

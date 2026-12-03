@@ -83,8 +83,10 @@ it('bounds a legacy roster, incoming offers, virtual relays, early ICE and concu
 
 it('keeps redundant neighbors, rotates idle links, protects active work and repairs a failed sampled peer with a spare', async () => {
   vi.useFakeTimers();
-  vi.setSystemTime(0);
-  const members = ids(64), sample = publicNeighborSample('local-page', members, 0);
+  // Start where the rotating long links (offsets 4 and 5) lie outside the nearer ring neighbours.
+  const start = 20 * limits.rotationMs;
+  vi.setSystemTime(start);
+  const members = ids(64), sample = publicNeighborSample('local-page', members, start);
   const f = await fixture(sample);
   try {
     const connected = new Map(f.offered().map(id => [id, f.open(id)]));
@@ -102,7 +104,7 @@ it('keeps redundant neighbors, rotates idle links, protects active work and repa
     expect(connected.get(right).close).not.toHaveBeenCalled();
     expect(connected.get(left).close).not.toHaveBeenCalled();
     const alternate = 'replacement-peer';
-    await f.receive({ type: 'neighbor-sample', peers: [...next.slice(0, 6), alternate] });
+    await f.receive({ type: 'neighbor-sample', peers: [...next.slice(0, limits.neighborTarget), alternate] });
     const unavailable = next[4];
     expect(f.offered()).not.toContain(alternate);
     await f.receive({ type: 'peer-unavailable', targetPeer: unavailable });
