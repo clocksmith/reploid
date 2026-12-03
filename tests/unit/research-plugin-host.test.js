@@ -45,7 +45,7 @@ it('requires consent, pins exact models and recipients, and refuses substituted 
   const restored = await service.restore();
   await expect(restored.dispatch({ type: 'start' })).rejects.toThrow('fresh approval');
   expect(swarm.generate).not.toHaveBeenCalled();
-  await expect(session.dispatch({ type: 'start' })).rejects.toThrow('different model');
+  await expect(session.dispatch({ type: 'start' })).rejects.toThrow('Peer returned an incompatible model identity');
   expect(session.export().effects[0].status).toBe('failed');
 });
 
