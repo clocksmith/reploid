@@ -2918,5 +2918,13 @@
     "mode": "100644",
     "sourceCommit": "3220b3af5f08d73980d2e5bb166c571335431f82",
     "sha256": "f424d0ed78a706fceffa6e9fa8f3b649c7eb4d08ee70b150239f260fd695f3f2"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.5.tgz",
+    "gitBlob": "ef5e2f0f5eecea90b86a07a6a8ae902a4e7c11b7",
+    "bytes": 3964954,
+    "mode": "100644",
+    "sourceCommit": "9f11fcef3eb29d1321bbb38890bb797e477b9b53",
+    "sha256": "fbd7b5eeafdea69952b04a9764da741c13e676ade7157b95074d7c13b37b96d7"
   }
 ]
