@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 697881,
-      "sha256": "sha256:b8df22d931e4ecc6b93dab9cfbf927b23d3fdc0a7363611df39b79f2cea59de7"
+      "sha256": "sha256:43789621744396b1e137a68e9efd734d3711003c19c4dc6c04e7a52efe54cdd8"
     },
     {
       "path": "config/module-registry.json",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:c7e410fc34284466d5ecccac309b8555d353b0715d65497993866478f0366e1b"
+      "sha256": "sha256:f0844c6600e2d34259b5f0df2602dbce406b6f8c5e43952c1d11dbdb097541c8"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:6d7b668d5832813a606b17a136e4a6632b39da499b6453f15739b1ce82975255"
+      "sha256": "sha256:e222aed7c3c68cf90770461f7f9182f002da5c9be6bd157a97bd5c4145703463"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3314845,
-      "sha256": "sha256:3143bf3079e09a8af27bfec35cdbcca4121290707b1a9ad1156e7e1c0f300d3d"
+      "byteLength": 3315407,
+      "sha256": "sha256:e4e896acbfb7395dcd37d42cd1016f17b3bfb2c78cdeca261175b17b1d471da0"
     },
     {
       "path": "ui/react/design.js",
@@ -12711,7 +12711,7 @@
     {
       "path": "vendor/reploid/package-assets.json",
       "byteLength": 71316,
-      "sha256": "sha256:94565f2f028519f8eca1cde2163daf7fc9a740c676df4a4d55e3cea26c7aa79e"
+      "sha256": "sha256:e0771908890b9ef81a0340433554365e6df490c7537708c4144b5282d451ef3d"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -12995,8 +12995,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "byteLength": 76871,
-      "sha256": "sha256:0063ac8677641f5d0ca8c6f3573bb9c00598e2d2bb2f3a9517e152bdb516e487"
+      "byteLength": 78607,
+      "sha256": "sha256:65df9da625c0f883169e90840165a1c85a2ab529da40386c1ee474ee7dbd0c7d"
     },
     {
       "path": "vendor/reploid/transport/tool-offer-channel.js",
@@ -13056,7 +13056,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 20469,
-      "sha256": "sha256:ba1017e44777608e1af086433dc353b5ff5bc415c78715e8fdfc79fc08d3d37a"
+      "sha256": "sha256:6488d8f1706cc1b113a2ca524de3d4d2327522c9905cee9aec69e326eea83e62"
     },
     {
       "path": "zero/store.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:3b1612dd4463bae52023c49d41930914bc3f633f0486c9b1514eb8ecded93d4c"
+  "bundleHash": "sha256:d9e0d4c4487ac3576a6687362293a1014dc931ea0d3ae1b2b0f69d8bc792077b"
 }

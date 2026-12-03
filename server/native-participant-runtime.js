@@ -196,7 +196,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     },
     createTransport: () => transport = createSwarmTransport({ config, Utils: utils, EventBus: eventBus,
       WebSocket, RTCPeerConnection: rtc.RTCPeerConnection, RTCSessionDescription: rtc.RTCSessionDescription,
-      RTCIceCandidate: rtc.RTCIceCandidate, ...(getRtcConfig ? { getRtcConfig } : {}),
+      // @roamhq/wrtc deadlocked on macOS with about eight negotiations at once; see the swarm's negotiation limit.
+      RTCIceCandidate: rtc.RTCIceCandidate, ...(getRtcConfig ? { getRtcConfig } : {}), maxConcurrentNegotiations: 4,
       getSessionId: () => identity.peerId, getRoomCredentials: () => ({ roomId, token: roomToken }),
       introductions: { getIdentity: () => identity, ...(admission ? { createAdmission: admission.create } : {}),
         authorize: async request => !closed && request.roomId === roomId && request.action !== 'forward'

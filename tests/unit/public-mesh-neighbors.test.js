@@ -7,7 +7,7 @@ import limits from '../../packages/reploid/src/transport/public-mesh-policy.json
 afterEach(() => vi.useRealTimers());
 const ids = n => Array.from({ length: n }, (_, i) => 'computer-' + String(i).padStart(3, '0'));
 
-async function fixture(members, roomId = limits.publicRoomId, getRtcConfig) {
+async function fixture(members, roomId = limits.publicRoomId, getRtcConfig, extraDeps = {}) {
   const peers = [], sent = [], frames = [];
   let receive;
   class Connection {
@@ -32,9 +32,11 @@ async function fixture(members, roomId = limits.publicRoomId, getRtcConfig) {
       publish(message) { sent.push(message); return true; }
     },
     Utils: { generateId: () => peerId, logger: { info() {}, debug() {}, warn() {}, error() {} } },
-    EventBus: { emit: (...args) => frames.push(args) } });
+    EventBus: { emit: (...args) => frames.push(args) }, ...extraDeps });
   const started = swarm.init();
-  await receive({ type: 'joined', roomId, peerId, peers: members });
+  // With a negotiation limit the join handler keeps dialling as slots free, so only admission is awaited.
+  const joined = receive({ type: 'joined', roomId, peerId, peers: members });
+  if (!extraDeps.maxConcurrentNegotiations) await joined;
   expect(await started).toBe(true);
   const offered = () => sent.filter(message => message.type === 'offer').map(message => message.targetPeer);
   function open(id) {
@@ -154,4 +156,28 @@ it('backs off the whole sample on a local credential failure without trying each
     await vi.advanceTimersByTimeAsync(1);
     expect(f.sent.filter(message => message.type === 'join')).toHaveLength(2);
   } finally { f.swarm.disconnect(); }
+});
+
+it('limits simultaneous outgoing negotiations when the transport asks for it', async () => {
+  const f = await fixture(ids(10), limits.publicRoomId, undefined, { maxConcurrentNegotiations: 3 });
+  const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+  await vi.waitFor(() => expect(f.offered()).toHaveLength(3));
+  await settle();
+  expect(f.offered()).toHaveLength(3);
+  // A connected, failed or closed connection frees its slot for the next queued neighbour.
+  f.peers[0].connectionState = 'connected'; f.peers[0].onconnectionstatechange();
+  await vi.waitFor(() => expect(f.offered()).toHaveLength(4));
+  f.peers[1].connectionState = 'failed'; f.peers[1].onconnectionstatechange();
+  await vi.waitFor(() => expect(f.offered()).toHaveLength(5));
+  // Repeated state changes on one connection release its slot only once.
+  f.peers[0].onconnectionstatechange();
+  await settle();
+  expect(f.offered()).toHaveLength(5);
+  f.swarm.disconnect?.();
+});
+
+it('keeps browsers unlimited when no negotiation limit is given', async () => {
+  const f = await fixture(ids(10));
+  await vi.waitFor(() => expect(f.offered()).toHaveLength(10));
+  f.swarm.disconnect?.();
 });

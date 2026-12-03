@@ -775,8 +775,40 @@ const WebRTCSwarm = {
     /**
      * Connect to a remote peer
      */
+    // Outgoing negotiations at once. Native @roamhq/wrtc on macOS deadlocked its process with about eight
+    // simultaneous negotiations (2026-12-03); browsers keep no limit. A slot frees when the connection
+    // connects, fails or closes, or after NEGOTIATION_SLOT_MS.
+    const negotiationLimit = Number.isSafeInteger(deps.maxConcurrentNegotiations) && deps.maxConcurrentNegotiations > 0
+      ? deps.maxConcurrentNegotiations : Infinity;
+    const NEGOTIATION_SLOT_MS = 15000;
+    let negotiationsOpen = 0;
+    const negotiationWaiters = [];
+    const acquireNegotiation = async () => {
+      if (negotiationsOpen < negotiationLimit) negotiationsOpen += 1;
+      else await new Promise(resolve => negotiationWaiters.push(resolve));
+      let released = false;
+      const timer = setTimeout(() => release(), NEGOTIATION_SLOT_MS);
+      const release = () => {
+        if (released) return;
+        released = true; clearTimeout(timer);
+        const next = negotiationWaiters.shift();
+        if (next) next(); else negotiationsOpen -= 1;
+      };
+      return release;
+    };
+
     const connectToPeer = async (remotePeerId, exchange = null, neighbor = false) => {
       if (_manualStop) return;
+      if (negotiationLimit !== Infinity && !_peers.has(remotePeerId)) {
+        const release = await acquireNegotiation();
+        try { return await connectToPeerNow(remotePeerId, exchange, neighbor, release); }
+        catch (error) { release(); throw error; }
+      }
+      return connectToPeerNow(remotePeerId, exchange, neighbor, () => {});
+    };
+
+    const connectToPeerNow = async (remotePeerId, exchange, neighbor, releaseNegotiation) => {
+      if (_manualStop) return releaseNegotiation();
       // Skip if already connected or connecting
       const existingPeer = _peers.get(remotePeerId);
       if (existingPeer) {
@@ -784,7 +816,7 @@ const WebRTCSwarm = {
         if (existingPeer.status === 'connected' || existingPeer.status === 'connecting'
           && existingPeer.exchange?.attemptId === exchange?.attemptId) {
           logger.debug(`[WebRTCSwarm] Already connected to ${remotePeerId}, skipping`);
-          return;
+          return releaseNegotiation();
         }
         // Close stale connection before reconnecting
         logger.info(`[WebRTCSwarm] Closing stale connection to ${remotePeerId}`);
@@ -794,7 +826,7 @@ const WebRTCSwarm = {
       logger.info(`[WebRTCSwarm] Connecting to peer: ${remotePeerId}`);
 
       const peer = await preparePeer(remotePeerId, exchange, neighbor, true);
-      if (!peer) return;
+      if (!peer) return releaseNegotiation();
       const connection = peer.connection;
       let dataChannel;
       try { dataChannel = connection.createDataChannel('reploid', CONFIG.channelOptions); }
@@ -817,6 +849,7 @@ const WebRTCSwarm = {
 
       // Connection state monitoring
       connection.onconnectionstatechange = () => {
+        if (['connected', 'failed', 'closed'].includes(connection.connectionState)) releaseNegotiation();
         if (_peers.get(remotePeerId) !== peer) return;
         reportPeerProgress(peer, connection.connectionState === 'disconnected' ? 'interrupted' : peer.status);
         logger.debug(`[WebRTCSwarm] Connection state with ${remotePeerId}: ${connection.connectionState}`);
