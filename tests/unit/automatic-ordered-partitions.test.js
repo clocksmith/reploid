@@ -273,10 +273,14 @@ describe('explicit ordered automatic participation (injected discovery and numer
     expect(f.entry.generate).not.toHaveBeenCalled();
     // Retry may discover a replacement, but cannot reuse the old route's permission.
     const retry = app.retry(thread, attempt.id);
-    await vi.waitFor(() => expect(needs).toHaveLength(2));
-    expect(needs[1].routeId).not.toBe(needs[0].routeId);
+    const waiting = () => app.getState().threads.find(row => row.id === thread).attempts.at(-1);
+    await vi.waitFor(() => expect(waiting()).toMatchObject({ status: 'approval', retryOf: attempt.id }));
+    const replacementNeed = waiting().approval.permissionNeed;
+    expect(replacementNeed.routeId).not.toBe(needs[0].routeId);
+    // The changed operator requires explicit approval, not the first-use preparation hook.
+    expect(needs).toHaveLength(1);
     expect(f.entry.generate).not.toHaveBeenCalled();
-    permissions.push(createRemotePermission({ id: 'replacement', grantedAt: 2, need: needs[1], wording: remotePermissionWording(needs[1]) }));
+    permissions.push(createRemotePermission({ id: 'replacement', grantedAt: 2, need: replacementNeed, wording: remotePermissionWording(replacementNeed) }));
     app.resumePermitted();
     const retried = await retry;
     expect(retried).toMatchObject({ status: 'completed', retryOf: attempt.id, authorization: { permissionId: 'replacement', recipients: ids(replaced) } });
