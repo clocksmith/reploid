@@ -6,6 +6,7 @@ import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js'
 import * as host$ from '../../../../../poolday/host/decisions/computers.js';
 import * as ownerPairingHost from '../../../../../poolday/host/owner-pairing.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
+import { createScopedRead } from './scopedRead';
 import type {
   ComputersFilter,
   ComputersServices,
@@ -14,9 +15,12 @@ import type {
   DiagnosticPath,
   DiagnosticProgress,
   DiagnosticResult,
+  FleetAccountView,
   GuestInvite,
   OperationView,
   PairingTarget,
+  PrivateAccount,
+  PrivateComputersView,
   WeightSupplyView,
 } from '../domain/services';
 
@@ -131,8 +135,44 @@ type Host = {
 const { parseOwnerPairingUrl } = ownerPairingHost as unknown as { readonly parseOwnerPairingUrl: (value: string) => PairingTarget | null };
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+const need = <T>(value: T | null | undefined, what: string): T => {
+  if (value === null || value === undefined) throw new Error(`${what} is unavailable`);
+  return value;
+};
 const activityRows = (rows: ReadonlyArray<{ at: number; requestId: string; text: string }>): CreditActivity[] =>
   rows.map((row, index) => ({ key: `${row.requestId ?? index}:${index}`, text: row.text, at: Number.isFinite(row.at) ? new Date(row.at).toLocaleString() : null }));
+
+const fleetScopeOf = (view: FleetAccountView): string => (view.available && view.signedIn && view.hasAccount ? view.accountId || 'account' : '');
+const privateScopeOf = (view: PrivateComputersView): string => (view.available && view.connected ? view.requesterId || 'connected' : '');
+
+async function readFleetActivity(session: Session): Promise<ReadonlyArray<CreditActivity>> {
+  try {
+    return activityRows(host$.creditActivity(await need(session.fleetAccount, 'The account').statement()));
+  } catch (cause) {
+    if ((cause as { code?: string })?.code === 'no_computers') return [];
+    throw cause;
+  }
+}
+
+async function readPrivateAccount(session: Session): Promise<PrivateAccount> {
+  const port = need(session.privateComputers, 'Private computers');
+  const fleet = port.state();
+  const [snapshot, statement] = await Promise.all([
+    port.accounts(),
+    port.statement?.().catch(() => {
+      /* Statement endpoint is optional on older hosts. */
+      return null;
+    }) ?? null,
+  ]);
+  const { own, others } = host$.creditAccounts(snapshot, fleet.requester?.id);
+  const modelName = (id: string) => fleet.models?.find((model) => model.id === id)?.name || id;
+  return {
+    own: own ? `Your account (${own.name}): ${host$.accountText(own)}` : 'This host’s account was not reported.',
+    activity: statement ? activityRows(host$.creditActivity(statement, { modelName })) : null,
+    others: others.length ? `Other enrolled accounts: ${others.map((row) => `${row.name} · ${host$.accountText(row)}`).join('; ')}` : '',
+    hasStatement: Boolean(statement),
+  };
+}
 
 /** Saves JSON the person asked for, as a file download. */
 function saveJson(value: unknown, name: string) {
@@ -202,8 +242,13 @@ export function createComputersServices(product: { readonly host: object; readon
   let weightBusy = false;
   let weightError = '';
   let recommending: Promise<unknown> | null = null;
+  let privatePending = false;
+  let privateActionError = '';
+  let lastPrivateScope = '';
   // Declared before the store reads them through attach and project.
   const changed = () => store.changed();
+  const fleetActivity = createScopedRead({ read: () => readFleetActivity(session), onChange: changed });
+  const privateAccount = createScopedRead({ read: () => readPrivateAccount(session), onChange: changed, pollMs: 10000 });
 
   // The participation module is created on first read; read it only once the pane asks for it.
   const participation = () => {
@@ -212,6 +257,18 @@ export function createComputersServices(product: { readonly host: object; readon
     } catch {
       return null;
     }
+  };
+
+  const syncReads = (state?: State) => {
+    const fleet = host$.projectFleetAccount(session.fleetAccount);
+    const priv = host$.projectPrivateComputers((state ?? session.getState()).privateComputers);
+    const privScope = privateScopeOf(priv);
+    if (privScope !== lastPrivateScope) {
+      lastPrivateScope = privScope;
+      privateActionError = '';
+    }
+    fleetActivity.sync(fleetScopeOf(fleet), fleet.available ? fleet.activityKey : '');
+    privateAccount.sync(privScope, priv.available ? priv.activityKey : '');
   };
 
   const project = (): ComputersView => {
@@ -223,16 +280,33 @@ export function createComputersServices(product: { readonly host: object; readon
     const state = host$.withComputerLabels(session.getState(), session);
     const base = host$.projectComputers(state, { filter, selected, ...(prefs ? { names: prefs.names } : {}) });
     const issue = base.networkIssue || actionError;
-    const { networkIssue: _unused, ...rest } = base;
+    const { networkIssue: _unused, privateComputers: basePrivate, ...rest } = base;
     void _unused;
+    const fleetBase = host$.projectFleetAccount(session.fleetAccount);
+    const fleet: FleetAccountView = fleetBase.available
+      ? { ...fleetBase, activity: fleetActivity.snapshotFor(fleetScopeOf(fleetBase)) }
+      : fleetBase;
+    let privateComputers: PrivateComputersView = basePrivate;
+    if (basePrivate.available) {
+      const privScope = privateScopeOf(basePrivate);
+      const accountSnap = privateAccount.snapshotFor(privScope);
+      const scopedError = privScope === lastPrivateScope ? privateActionError : '';
+      privateComputers = {
+        ...basePrivate,
+        pending: privatePending,
+        error: scopedError || accountSnap.error || basePrivate.error,
+        account: accountSnap,
+      };
+    }
     return {
       ...rest,
+      privateComputers,
       device: {
         ...base.device,
         automaticDownloads: session.setAutomaticDownloads && typeof base.device.automaticDownloads === 'boolean' ? base.device.automaticDownloads : null,
       },
       message: notice || issue || (host$.relayUnavailableReason() ? host$.RELAY_UNAVAILABLE_TEXT : ''),
-      fleet: host$.projectFleetAccount(session.fleetAccount),
+      fleet,
       circleInvites: Boolean(session.circleInvites),
       diagnostic: host$.projectDiagnostic(prefs ?? null),
       // `in`, not a read: reading the getter starts the participation module.
@@ -248,7 +322,7 @@ export function createComputersServices(product: { readonly host: object; readon
     const key = JSON.stringify(((state.privateComputers as { computers?: Array<{ id: string; activeRequests?: number }> } | undefined)?.computers ?? []).map((row) => [row.id, row.activeRequests ?? 0]));
     if (key !== fleetKey) {
       fleetKey = key;
-      void fleet.reread().catch(() => undefined);
+      void fleet.reread().catch(() => { /* The next read retries. */ });
     }
   };
 
@@ -256,15 +330,17 @@ export function createComputersServices(product: { readonly host: object; readon
     let frame: number | null = null;
     const offSession = session.subscribe((state) => {
       rereadFleet(state);
+      syncReads(state);
       if (frame !== null) return;
       if (typeof window.requestAnimationFrame !== 'function') { changed(); return; }
       frame = window.requestAnimationFrame(() => { frame = null; changed(); });
     });
+    syncReads(session.getState());
     const offPreferences = preferences?.subscribe(changed) ?? (() => undefined);
     window.addEventListener('reploid:relay-state', changed);
-    void session.fleetAccount?.load?.()?.catch?.(() => undefined);
+    void session.fleetAccount?.load?.()?.catch?.(() => { /* Account load errors are reported on fleet state. */ });
     const timer = setInterval(() => {
-      if (!document.hidden) void session.fleetAccount?.reread().catch(() => undefined);
+      if (!document.hidden) void session.fleetAccount?.reread().catch(() => { /* The next read retries. */ });
     }, 5000);
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
@@ -272,6 +348,8 @@ export function createComputersServices(product: { readonly host: object; readon
       offPreferences();
       window.removeEventListener('reploid:relay-state', changed);
       clearInterval(timer);
+      fleetActivity.detach();
+      privateAccount.detach();
     };
   };
   const store = createProjectedStore({ attach, project });
@@ -290,9 +368,21 @@ export function createComputersServices(product: { readonly host: object; readon
     }
   };
 
-  const need = <T>(value: T | null | undefined, what: string): T => {
-    if (value === null || value === undefined) throw new Error(`${what} is unavailable`);
-    return value;
+  /** A private-computers action: marks pending and projects its error cleanly into PrivateComputersView. */
+  const privateAct = async <T>(work: () => Promise<T>): Promise<T> => {
+    privatePending = true;
+    privateActionError = '';
+    changed();
+    try {
+      return await work();
+    } catch (cause) {
+      privateActionError = messageOf(cause);
+      changed();
+      throw cause;
+    } finally {
+      privatePending = false;
+      changed();
+    }
   };
 
   /** A weight-supply command: busy until it settles; its error shows in the weight-supply block. */
@@ -326,6 +416,8 @@ export function createComputersServices(product: { readonly host: object; readon
 
   return {
     dispose() {
+      fleetActivity.dispose();
+      privateAccount.dispose();
       store.dispose();
     },
     subscribe: store.subscribe,
@@ -385,13 +477,10 @@ export function createComputersServices(product: { readonly host: object; readon
       cancelPairing: () => need(session.fleetAccount, 'The account').cancelPairing(),
       closePairing: () => session.fleetAccount?.closePairing(),
       revoke: (id) => need(session.fleetAccount, 'The account').revoke(id),
-      activity: async () => {
-        try {
-          return activityRows(host$.creditActivity(await need(session.fleetAccount, 'The account').statement()));
-        } catch (cause) {
-          if ((cause as { code?: string })?.code === 'no_computers') return [];
-          throw cause;
-        }
+      activity: () => readFleetActivity(session),
+      setActivityOpen: (open) => {
+        const fleet = host$.projectFleetAccount(session.fleetAccount);
+        fleetActivity.setOpen(open, fleetScopeOf(fleet), fleet.available ? fleet.activityKey : '');
       },
       saveStatement: async () => saveJson(await need(session.fleetAccount, 'The account').statement(), 'reploid-account-statement.json'),
     },
@@ -409,25 +498,17 @@ export function createComputersServices(product: { readonly host: object; readon
       },
     },
     privateComputers: {
-      connect: (address, secret) => need(session.privateComputers, 'Private computers').connect(address, secret),
-      disconnect: () => need(session.privateComputers, 'Private computers').disconnect(),
-      account: async () => {
-        const port = need(session.privateComputers, 'Private computers');
-        const fleet = port.state();
-        const [snapshot, statement] = await Promise.all([port.accounts(), port.statement?.().catch(() => null) ?? null]);
-        const { own, others } = host$.creditAccounts(snapshot, fleet.requester?.id);
-        const modelName = (id: string) => fleet.models?.find((model) => model.id === id)?.name || id;
-        return {
-          own: own ? `Your account (${own.name}): ${host$.accountText(own)}` : 'This host’s account was not reported.',
-          activity: statement ? activityRows(host$.creditActivity(statement, { modelName })) : null,
-          others: others.length ? `Other enrolled accounts: ${others.map((row) => `${row.name} · ${host$.accountText(row)}`).join('; ')}` : '',
-          hasStatement: Boolean(statement),
-        };
+      connect: (address, secret) => privateAct(() => need(session.privateComputers, 'Private computers').connect(address, secret)),
+      disconnect: () => privateAct(() => need(session.privateComputers, 'Private computers').disconnect()),
+      account: () => readPrivateAccount(session),
+      setAccountOpen: (open) => {
+        const priv = host$.projectPrivateComputers(session.getState().privateComputers);
+        privateAccount.setOpen(open, privateScopeOf(priv), priv.available ? priv.activityKey : '');
       },
-      saveStatement: async () => {
+      saveStatement: () => privateAct(async () => {
         const port = need(session.privateComputers, 'Private computers');
         saveJson(await need(port.statement, 'The statement').call(port), 'reploid-service-statement.json');
-      },
+      }),
     },
     invites: {
       list: async () => (await need(session.circleInvites, 'Guest links').list()).map(inviteView),

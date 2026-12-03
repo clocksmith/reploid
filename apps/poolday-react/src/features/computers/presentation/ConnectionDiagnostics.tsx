@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Disclosure, Facts, Notice, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import { computers as strings } from '../../../l10n/computers';
 import type { ComputersServices, DiagnosticPath, DiagnosticProgress, DiagnosticResult } from '../domain/services';
@@ -29,6 +29,13 @@ export function ConnectionDiagnostics({ owner, online }: { readonly owner: Compu
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const relayUnavailable = requested === 'relayed' && details.path !== 'relayed' && details.relayUnavailable;
   const send = async () => {
     setError('');
@@ -37,11 +44,17 @@ export function ConnectionDiagnostics({ owner, online }: { readonly owner: Compu
     setResult(null);
     setBusy(true);
     try {
-      const next = await owner.testConnection(requested, setProgress);
+      const next = await owner.testConnection(requested, (update) => {
+        if (live.current) setProgress(update);
+      });
+      if (!live.current) return;
       setResult(next);
       setStatus(next.passed ? t.passed : next.path ? t.mismatch : t.unverified);
-    } catch (cause) { setError(errorMessage(cause)); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      if (live.current) setError(errorMessage(cause));
+    } finally {
+      if (live.current) setBusy(false);
+    }
   };
   const retryRelay = async () => {
     setRetrying(true);
@@ -49,9 +62,13 @@ export function ConnectionDiagnostics({ owner, online }: { readonly owner: Compu
     setStatus('');
     try {
       await owner.retryRelay();
+      if (!live.current) return;
       if (!owner.connectionDetails().relayUnavailable) setStatus(t.relayReady);
-    } catch (cause) { setError(errorMessage(cause)); }
-    finally { setRetrying(false); }
+    } catch (cause) {
+      if (live.current) setError(errorMessage(cause));
+    } finally {
+      if (live.current) setRetrying(false);
+    }
   };
   return (
     <Stack gap="sm" data={{ 'data-connection-diagnostics': true }}>

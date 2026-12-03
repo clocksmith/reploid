@@ -15,12 +15,16 @@ import {
   StatusLine,
   Text,
 } from '@reploid/poolday-ui';
-import type { ComputersServices, ComputersView, GuestInvite, PrivateAccount, PrivateComputersView } from '../domain/services';
+import type { ComputersServices, ComputersView, GuestInvite, PrivateComputersView } from '../domain/services';
 import { computers as t } from '../../../l10n/computers';
 import { ActivityList } from './FleetAccount';
 import { ConnectionDiagnostics } from './ConnectionDiagnostics';
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+const quietPrivate = (work: () => Promise<unknown>) => () =>
+  void work().catch(() => {
+    /* Command error is projected into view.error by hostComputers. */
+  });
 
 /** Connect a desktop: paste the link the desktop shows, or enter its fields by hand; then forget it. */
 function OwnerPairing({ view, services }: { readonly view: NonNullable<ComputersView['ownerPairing']>; readonly services: ComputersServices }) {
@@ -30,7 +34,12 @@ function OwnerPairing({ view, services }: { readonly view: NonNullable<Computers
   const [fields, setFields] = useState({ hostParticipantId: '', code: '', hostLabel: '', roomId: '' });
   const [status, setStatus] = useState('');
   const live = useRef(true);
-  useEffect(() => () => void (live.current = false), []);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
   const applyLink = (raw: string) => {
     const target = services.owner.parseLink(raw);
@@ -106,37 +115,60 @@ function OwnerPairing({ view, services }: { readonly view: NonNullable<Computers
   );
 }
 
+type AvailablePrivateComputersView = Extract<PrivateComputersView, { available: true }>;
+
+/** Host-scoped credits & statement disclosure; remounted per connected requester. */
+function PrivateCreditsDisclosure({ view, services }: { readonly view: AvailablePrivateComputersView; readonly services: ComputersServices }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    services.privateComputers.setAccountOpen(open);
+    return () => services.privateComputers.setAccountOpen(false);
+  }, [services, open]);
+
+  const account = view.account?.data ?? null;
+  return (
+    <Disclosure quiet summary={t.private.credits} open={open} onToggle={setOpen} data={{ 'data-private-account': true }}>
+      <Text variant="caption" muted>
+        {t.private.creditsExplain}
+      </Text>
+      {account ? (
+        <>
+          <Text variant="small" data={{ 'data-private-own-account': true }}>
+            {account.own}
+          </Text>
+          {account.activity ? <ActivityList rows={account.activity} empty={t.account.noActivity} /> : <Text variant="small" muted>{t.private.noStatement}</Text>}
+          {account.others && (
+            <Text variant="caption" muted>
+              {account.others}
+            </Text>
+          )}
+          {account.hasStatement && (
+            <Row>
+              <Button variant="quiet" label={t.account.saveStatement} onPress={quietPrivate(() => services.privateComputers.saveStatement())} data={{ 'data-private-statement': true }} />
+            </Row>
+          )}
+        </>
+      ) : (
+        <Text variant="small" muted>
+          {t.private.loading}
+        </Text>
+      )}
+    </Disclosure>
+  );
+}
+
 /** Your private computers: connect the native host, see each enrolled computer, its account and statement. */
-function PrivateComputers({ view, services }: { readonly view: Extract<PrivateComputersView, { available: true }>; readonly services: ComputersServices }) {
+function PrivateComputers({ view, services }: { readonly view: AvailablePrivateComputersView; readonly services: ComputersServices }) {
   const [address, setAddress] = useState('');
   const [secret, setSecret] = useState('');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [account, setAccount] = useState<PrivateAccount | null>(null);
-  const [tick, setTick] = useState(0);
-
-  const act = (work: () => Promise<unknown>) => {
-    setPending(true);
-    setError('');
-    work()
-      .catch((cause: unknown) => setError(messageOf(cause)))
-      .finally(() => setPending(false));
-  };
-  // The account is read when opened, again when this pool's active work changes, and at most every 10 s while open.
+  const live = useRef(true);
   useEffect(() => {
-    if (!accountOpen || !view.connected) return undefined;
-    let live = true;
-    services.privateComputers.account().then(
-      (next) => live && setAccount(next),
-      (cause: unknown) => live && setError(messageOf(cause)),
-    );
-    const timer = setTimeout(() => setTick((value) => value + 1), 10000);
+    live.current = true;
     return () => {
-      live = false;
-      clearTimeout(timer);
+      live.current = false;
     };
-  }, [accountOpen, view.connected, view.activityKey, tick, services]);
+  }, []);
+  const pending = Boolean(view.pending);
 
   return (
     <>
@@ -151,10 +183,12 @@ function PrivateComputers({ view, services }: { readonly view: Extract<PrivateCo
           <Row>
             <Button
               label={t.private.connect}
-              onPress={pending || !address.trim() || !secret ? undefined : () => act(async () => {
-                await services.privateComputers.connect(address, secret);
-                setSecret('');
-              })}
+              onPress={pending || !address.trim() || !secret ? undefined : () => {
+                void services.privateComputers.connect(address, secret).then(
+                  () => { if (live.current) setSecret(''); },
+                  () => { /* Command error is projected into view.error by hostComputers. */ },
+                );
+              }}
               data={{ 'data-private-connect': true }}
             />
           </Row>
@@ -171,42 +205,14 @@ function PrivateComputers({ view, services }: { readonly view: Extract<PrivateCo
           <Facts items={computer.facts} />
         </DetailSheet>
       ))}
-      {view.connected && (
-        <Disclosure quiet summary={t.private.credits} open={accountOpen} onToggle={setAccountOpen} data={{ 'data-private-account': true }}>
-          <Text variant="caption" muted>
-            {t.private.creditsExplain}
-          </Text>
-          {account ? (
-            <>
-              <Text variant="small" data={{ 'data-private-own-account': true }}>
-                {account.own}
-              </Text>
-              {account.activity ? <ActivityList rows={account.activity} empty={t.account.noActivity} /> : <Text variant="small" muted>{t.private.noStatement}</Text>}
-              {account.others && (
-                <Text variant="caption" muted>
-                  {account.others}
-                </Text>
-              )}
-              {account.hasStatement && (
-                <Row>
-                  <Button variant="quiet" label={t.account.saveStatement} onPress={() => act(() => services.privateComputers.saveStatement())} data={{ 'data-private-statement': true }} />
-                </Row>
-              )}
-            </>
-          ) : (
-            <Text variant="small" muted>
-              {t.private.loading}
-            </Text>
-          )}
-        </Disclosure>
-      )}
+      {view.connected && <PrivateCreditsDisclosure key={view.requesterId || 'connected'} view={view} services={services} />}
       {view.hasRequester && (
         <Row>
-          <Button variant="quiet" label={t.private.disconnect} onPress={pending ? undefined : () => act(() => services.privateComputers.disconnect())} data={{ 'data-private-disconnect': true }} />
+          <Button variant="quiet" label={t.private.disconnect} onPress={pending ? undefined : quietPrivate(() => services.privateComputers.disconnect())} data={{ 'data-private-disconnect': true }} />
         </Row>
       )}
       <Notice tone="error" data={{ 'data-private-error': true }}>
-        {error || view.error || null}
+        {view.error || null}
       </Notice>
     </>
   );
@@ -221,21 +227,34 @@ function GuestInvites({ services }: { readonly services: ComputersServices }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const live = useRef(true);
-  useEffect(() => () => void (live.current = false), []);
+  const requestGen = useRef(0);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      requestGen.current += 1;
+    };
+  }, []);
 
   const run = (action: () => Promise<void>) => {
     if (busy) return;
+    requestGen.current += 1;
+    const gen = requestGen.current;
     setBusy(true);
     setStatus('');
     action()
       .then(() => services.invites.list())
       .then((next) => {
-        if (!live.current) return;
+        if (!live.current || gen !== requestGen.current) return;
         setRows(next);
         setShared((current) => (current && next.some((row) => row.id === current.id && row.active) ? current : null));
       })
-      .catch((cause: unknown) => live.current && setStatus(messageOf(cause)))
-      .finally(() => live.current && setBusy(false));
+      .catch((cause: unknown) => {
+        if (live.current && gen === requestGen.current) setStatus(messageOf(cause));
+      })
+      .finally(() => {
+        if (live.current && gen === requestGen.current) setBusy(false);
+      });
   };
   const create = () => {
     const hours = Number(limits.hours), maxRequests = Number(limits.maxRequests), maxOutputTokens = Number(limits.maxOutputTokens);
@@ -295,8 +314,8 @@ function GuestInvites({ services }: { readonly services: ComputersServices }) {
               onPress={() => {
                 const copied = shared.link;
                 services.invites.copy(copied).then(
-                  () => setStatus(t.invites.copied),
-                  () => setStatus(t.invites.selectCopy),
+                  () => { if (live.current) setStatus(t.invites.copied); },
+                  () => { if (live.current) setStatus(t.invites.selectCopy); },
                 );
               }}
               data={{ 'data-circle-invite-copy': true }}

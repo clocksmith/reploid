@@ -413,6 +413,8 @@
   flex: none;
   inline-size: var(--pool-size-16);
   block-size: var(--pool-size-16);
+  opacity: var(--pool-alpha-64);
+  transition: transform var(--pool-duration-fast);
 }
 .pool-home .pool-options-compact .pool-option-group[open] > summary > svg { transform: rotate(90deg); }
 

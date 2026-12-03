@@ -1,5 +1,6 @@
 // "Connect a desktop" and guest links in the React Computers pane, over the host's pairing and invite ports
 // (host/owner-pairing.js, host/circle-invites.js) and the pane's decisions (host/decisions/computers.js).
+import { StrictMode } from 'react';
 import { cleanup, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -83,4 +84,28 @@ it('displays active, expired and revoked guest links with the named host and the
   expect(query('[data-circle-invite-row="i-revoked"]').dataset.circleInviteState).toBe('revoked');
   await userEvent.click(query('[data-circle-invite-revoke="i-active"]'));
   await waitFor(() => expect(query('[data-circle-invite-status]').textContent).toContain('no duplicate settlement'));
+});
+
+it('lists and creates guest invites under React StrictMode', async () => {
+  const token = 'c'.repeat(43), hostPeerId = 'peer:strict';
+  const record = { inviteId: 'invite-strict', expiresAt: Date.now() + 5000, usedRequests: 0, maxRequests: 10, status: 'active', queuedRequests: 0 };
+  const request = vi.fn(async (command: { op: string }) => {
+    if (command.op === 'circle-invites.issue') return { ...record, token, hostPeerId };
+    return [record];
+  });
+  const circleInvites = createCircleInviteOwner({ request, baseUrl: 'https://replo.id/' });
+  const session = { getState: () => ({ models: [], network: {} }), subscribe: () => () => undefined, circleInvites };
+  const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
+  const view = render(
+    <StrictMode>
+      <PooldayRoot>
+        <ComputersPanel services={services} filter={null} onClearFilter={() => undefined} />
+      </PooldayRoot>
+    </StrictMode>,
+  );
+  const invites = view.container.querySelector('[data-circle-invites]') as HTMLElement;
+  await userEvent.click(within(invites).getAllByText(/./)[0] as HTMLElement);
+  await userEvent.click(view.container.querySelector('[data-circle-invite-submit]') as HTMLElement);
+  await waitFor(() => expect(view.container.querySelector('[data-circle-invite-revoke="invite-strict"]')).not.toBeNull());
+  services.dispose();
 });

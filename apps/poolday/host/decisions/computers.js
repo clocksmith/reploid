@@ -32,16 +32,18 @@ export function projectFleetAccount(port) {
   if (!state?.available) return { available: false };
   const account = state.account;
   const pairing = state.pairing;
+  const accountId = account ? String(account.account?.id ?? account.id ?? '') : '';
   return {
     available: true,
     busy: !!state.busy,
     signedIn: !!state.signedIn,
     hasAccount: !!account,
+    accountId,
     status: state.busy ? 'Working…' : !state.signedIn ? 'Not signed in' : !account ? 'Signed in · no account yet' : fleetAccountText(account),
     starter: account ? fleetStarterText(account) : '',
     computers: (account?.computers || []).map(row => ({ id: row.participantId, name: row.name || 'Computer',
       status: `${row.fingerprint}${row.revokedAt ? ' · removed' : ''}`, removable: !row.revokedAt })),
-    activityKey: account ? `${account.credits.balance}:${account.credits.held}` : '',
+    activityKey: account ? `${accountId}:${account.credits.balance}:${account.credits.held}` : '',
     error: state.error || '',
     pairing: pairing ? {
       state: pairing.state,
@@ -74,13 +76,15 @@ export function ownerPairingStatus(current) {
 /** Your private computers (host/private-computers.js): one row per enrolled computer with its reported facts. */
 export function projectPrivateComputers(fleet) {
   if (!fleet) return { available: false };
+  const requesterId = fleet.requester?.id ? String(fleet.requester.id) : '';
   return {
     available: true,
     connected: !!fleet.connected,
     hasRequester: !!fleet.requester,
+    requesterId,
     status: fleet.connected ? `${fleet.computers.filter(row => row.online).length} online · via ${fleet.requester.name}` : fleet.connecting ? 'Connecting…' : 'Not connected',
     error: fleet.error || '',
-    activityKey: JSON.stringify((fleet.computers || []).map(row => [row.id, row.activeRequests ?? 0, row.queuedRequests ?? 0])),
+    activityKey: JSON.stringify([requesterId, (fleet.computers || []).map(row => [row.id, row.activeRequests ?? 0, row.queuedRequests ?? 0])]),
     computers: (fleet.computers || []).map(row => {
       const online = fleet.connected && row.online;
       const queued = row.queuedRequests > 0 ? ` · ${row.queuedRequests} queued` : '';

@@ -941,4 +941,14 @@ describe('Page and ApprovalDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
+
+  it('uses a lighter stroke on the next chevron icon than standard icons', () => {
+    const nextView = render(<Icon name="next" />);
+    const nextSvg = nextView.container.querySelector('svg');
+    expect(nextSvg?.getAttribute('stroke-width')).toBe('1.15');
+    expect(nextSvg?.querySelector('path')?.getAttribute('d')).toBe('m10 8 4 4-4 4');
+
+    const checkView = render(<Icon name="check" />);
+    expect(checkView.container.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.5');
+  });
 });

@@ -1,5 +1,6 @@
 // The React Computers pane on a fixture host: what it states comes from the host's decisions, and each
 // control calls the host command the vanilla pane called. No real network, pairing or model execution.
+import { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +17,7 @@ const sharingFiles = (ids: string[]) => ids.map((connectionId) => weightSupplyOf
   hash: 'b'.repeat(64), hashAlgorithm: 'sha256', sizeBytes: 5 }], { connectionId }));
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   window.history.replaceState(null, '', '/');
 });
@@ -542,5 +544,194 @@ describe('pairing link', () => {
     await userEvent.click(within(next).getByRole('button', { name: 'Close' }));
     expect(document.querySelector('[data-owner-pairing-link]')).toBeNull();
     expect(signal?.aborted).toBe(true);
+  });
+
+  it('completes pairing under React StrictMode double-mount', async () => {
+    window.history.replaceState(null, '', `/#${new URLSearchParams({ pair: 'B'.repeat(24), host: `peer:${'a'.repeat(24)}`, name: 'Studio' })}`);
+    let approve: (value: { hostLabel: string }) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    const fixture = fixtureHost();
+    fixture.chat.ownerPairing.pair.mockImplementation((target: { signal?: AbortSignal }) => {
+      signal = target.signal;
+      return new Promise((resolve) => (approve = resolve));
+    });
+    const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
+    render(
+      <StrictMode>
+        <PooldayRoot>
+          <PairingLinkDialog services={services} />
+        </PooldayRoot>
+      </StrictMode>,
+    );
+    const dialog = document.querySelector('[data-owner-pairing-link]') as HTMLElement;
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Connect' }));
+    expect(signal?.aborted).toBe(false);
+    await act(async () => approve({ hostLabel: 'Studio' }));
+    expect(within(dialog).getByRole('heading').textContent).toBe('Paired with Studio');
+    services.dispose();
+  });
+
+  it('pairs from YourComputers OwnerPairing under React StrictMode', async () => {
+    const fixture = fixtureHost();
+    let approve: (value: { hostLabel: string }) => void = () => undefined;
+    fixture.chat.ownerPairing.pair.mockImplementation(() => new Promise((resolve) => (approve = resolve)));
+    const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
+    render(
+      <StrictMode>
+        <PooldayRoot>
+          <ComputersPanel services={services} filter={null} onClearFilter={() => undefined} />
+        </PooldayRoot>
+      </StrictMode>,
+    );
+    await userEvent.click(screen.getByText('Pair a computer'));
+    const link = `https://replo.id/#${new URLSearchParams({ pair: 'B'.repeat(24), host: `peer:${'a'.repeat(24)}`, name: 'Studio' })}`;
+    await userEvent.type(screen.getByLabelText('Pairing link'), link);
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await act(async () => approve({ hostLabel: 'Studio' }));
+    expect(screen.getByText('Paired with Studio.')).toBeTruthy();
+    services.dispose();
+  });
+});
+
+describe('scoped fleet and private account isolation', () => {
+  it('clears stale FleetAccount activity across account switch and ignores late responses', async () => {
+    type Statement = { entries: Array<{ sequence: number; requestId: string; delta: number; at: number; request: { model: { id: string } }; outcome: { outputTokens: number } }> };
+    let resolveA!: (value: Statement) => void;
+    let resolveB!: (value: Statement) => void;
+    const entry = (requestId: string, delta: number): Statement['entries'][number] => ({
+      sequence: 1,
+      requestId,
+      delta,
+      at: 1000,
+      request: { model: { id: 'qwen' } },
+      outcome: { outputTokens: Math.abs(delta) },
+    });
+    const accounts: Record<string, { account: { id: string }; credits: { balance: number; held: number; available: number; debtLimit: number; spendable: number }; computers: never[] }> = {
+      a: { account: { id: 'acct-a' }, credits: { balance: 0, held: 0, available: 0, debtLimit: 10, spendable: 10 }, computers: [] },
+      b: { account: { id: 'acct-b' }, credits: { balance: 0, held: 0, available: 0, debtLimit: 10, spendable: 10 }, computers: [] },
+    };
+    let current: 'a' | 'b' | 'signed-out' = 'a';
+    const statement = vi.fn(() => new Promise<Statement>((resolve) => {
+      if (current === 'a') resolveA = resolve;
+      else resolveB = resolve;
+    }));
+    const fleetAccount = {
+      state: () => (current === 'signed-out'
+        ? { available: true, signedIn: false, busy: false, error: '', account: null, pairing: null }
+        : { available: true, signedIn: true, busy: false, error: '', account: accounts[current], pairing: null }),
+      signIn: vi.fn(),
+      createAccount: vi.fn(),
+      startPairing: vi.fn(),
+      confirmPairing: vi.fn(),
+      useThisComputer: vi.fn(),
+      cancelPairing: vi.fn(),
+      closePairing: vi.fn(),
+      revoke: vi.fn(),
+      reread: vi.fn(async () => undefined),
+      statement,
+    };
+    const fixture = fixtureHost();
+    (fixture.chat as Record<string, unknown>).fleetAccount = fleetAccount;
+    const services = mount(fixture.host);
+
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    await act(async () => resolveA({ entries: [entry('req-a-1', 15)] }));
+    expect(document.querySelector('[data-fleet-activity-section]')?.textContent).toContain('Earned 15 credits');
+
+    // Switch to Account B with identical 0:0 balance: Account A rows must disappear immediately and disclosure closes.
+    current = 'b';
+    act(() => fixture.set({}));
+    await waitFor(() => expect(document.querySelector('[data-fleet-activity-section]')?.textContent).not.toContain('Earned 15 credits'));
+
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    await act(async () => resolveB({ entries: [entry('req-b-1', -4)] }));
+    expect(document.querySelector('[data-fleet-activity-section]')?.textContent).toContain('Spent 4 credits');
+
+    // Switch back to A, open Activity, then sign out before A finishes: late A response must be dropped.
+    current = 'a';
+    act(() => fixture.set({}));
+    await waitFor(() => expect(document.querySelector('[data-fleet-activity-section]')).not.toBeNull());
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    const callsBeforeSignOut = statement.mock.calls.length;
+    current = 'signed-out';
+    act(() => fixture.set({}));
+    await act(async () => resolveA({ entries: [entry('req-a-stale', 99)] }));
+    expect(document.querySelector('[data-fleet-activity-section]')).toBeNull();
+    expect(callsBeforeSignOut).toBeGreaterThanOrEqual(3);
+
+    // Signing back into B should not see A's late data.
+    current = 'b';
+    act(() => fixture.set({}));
+    expect(document.querySelector('[data-fleet-details]')?.textContent ?? '').not.toContain('Earned 99 credits');
+    services.dispose();
+  });
+
+  it('polls PrivateComputers credits every 10 s, clears on disconnect, and ignores late host responses', async () => {
+    type Req = { resolve: (value: { accounts: Array<{ id: string; name: string; balance: number; held: number; available: number }> }) => void };
+    const pending: Req[] = [];
+    let fleetState: Record<string, unknown> = {
+      connected: true,
+      requester: { id: 'host-a', name: 'Host A' },
+      computers: [{ id: 'host-a', name: 'Host A', online: true, activeRequests: 0, freeGpuBytes: 0, freeHostBytes: 0 }],
+      models: [],
+    };
+    const accounts = vi.fn(() => new Promise<{ accounts: Array<{ id: string; name: string; balance: number; held: number; available: number }> }>((resolve) => {
+      pending.push({ resolve });
+    }));
+    const fixture = fixtureHost({ privateComputers: fleetState });
+    (fixture.chat as Record<string, unknown>).privateComputers = {
+      state: () => fleetState,
+      connect: vi.fn(async () => undefined),
+      disconnect: vi.fn(async () => undefined),
+      accounts,
+    };
+    const services = mount(fixture.host);
+
+    const creditsSummary = within(document.querySelector('[data-private-account]') as HTMLElement).getByText('Service credits');
+    await userEvent.click(creditsSummary);
+    await waitFor(() => expect(accounts).toHaveBeenCalledTimes(1));
+
+    vi.useFakeTimers();
+    await act(async () => {
+      pending.shift()?.resolve({ accounts: [{ id: 'host-a', name: 'Host A', balance: 42, held: 0, available: 42 }] });
+      await Promise.resolve();
+    });
+    expect(document.querySelector('[data-private-own-account]')?.textContent).toContain('Your account (Host A): 42 credits');
+
+    // Polls again after 10 s while open.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(accounts).toHaveBeenCalledTimes(2);
+
+    // Disconnecting drops the stale host A account, stops timers, and ignores late replies.
+    fleetState = { connected: false, requester: null, computers: [], models: [] };
+    await act(async () => {
+      fixture.set({ privateComputers: fleetState });
+      await vi.advanceTimersByTimeAsync(20);
+      pending.shift()?.resolve({ accounts: [{ id: 'host-a', name: 'Stale Host A', balance: 99, held: 0, available: 99 }] });
+      await Promise.resolve();
+    });
+    expect(document.querySelector('[data-private-own-account]')).toBeNull();
+
+    // No further polling while disconnected.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20000);
+    });
+    expect(accounts).toHaveBeenCalledTimes(2);
+
+    // Reconnecting to host B opens fresh with no host A leftover.
+    fleetState = {
+      connected: true,
+      requester: { id: 'host-b', name: 'Host B' },
+      computers: [{ id: 'host-b', name: 'Host B', online: true, activeRequests: 0, freeGpuBytes: 0, freeHostBytes: 0 }],
+      models: [],
+    };
+    await act(async () => {
+      fixture.set({ privateComputers: fleetState });
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(document.querySelector('[data-private-own-account]')?.textContent ?? '').not.toContain('Host A');
+    services.dispose();
   });
 });

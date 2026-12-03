@@ -20,6 +20,12 @@ export type FleetPairingView = {
   readonly confirmed: boolean;
 };
 
+export type ScopedReadView<T> = {
+  readonly data: T | null;
+  readonly error: string;
+  readonly loading: boolean;
+};
+
 export type FleetAccountView =
   | { readonly available: false }
   | {
@@ -27,10 +33,12 @@ export type FleetAccountView =
       readonly busy: boolean;
       readonly signedIn: boolean;
       readonly hasAccount: boolean;
+      readonly accountId?: string;
       readonly status: string;
       readonly starter: string;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
       readonly activityKey: string;
+      readonly activity?: ScopedReadView<ReadonlyArray<CreditActivity>>;
       readonly error: string;
       readonly pairing: FleetPairingView | null;
     };
@@ -41,9 +49,12 @@ export type PrivateComputersView =
       readonly available: true;
       readonly connected: boolean;
       readonly hasRequester: boolean;
+      readonly requesterId?: string;
+      readonly pending?: boolean;
       readonly status: string;
       readonly error: string;
       readonly activityKey: string;
+      readonly account?: ScopedReadView<PrivateAccount>;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly tone: Tone; readonly facts: ReadonlyArray<Fact> }>;
     };
 
@@ -278,6 +289,7 @@ export type ComputersServices = {
     readonly closePairing: () => void;
     readonly revoke: (id: string) => Promise<unknown>;
     readonly activity: () => Promise<ReadonlyArray<CreditActivity>>;
+    readonly setActivityOpen: (open: boolean) => void;
     readonly saveStatement: () => Promise<void>;
   };
   readonly owner: {
@@ -296,6 +308,7 @@ export type ComputersServices = {
     readonly connect: (address: string, secret: string) => Promise<unknown>;
     readonly disconnect: () => Promise<unknown>;
     readonly account: () => Promise<PrivateAccount>;
+    readonly setAccountOpen: (open: boolean) => void;
     readonly saveStatement: () => Promise<void>;
   };
   readonly invites: {

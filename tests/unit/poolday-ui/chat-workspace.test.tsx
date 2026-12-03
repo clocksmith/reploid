@@ -7,6 +7,7 @@ import { createDemoChat } from '../../fixtures/poolday-design/demoChat';
 import { createConversation } from '../../../apps/poolday-react/src/features/chat/infrastructure/conversation';
 import { ChatWorkspace } from '../../../apps/poolday-react/src/features/chat/presentation/ChatWorkspace';
 import { ConversationProvider } from '../../../apps/poolday-react/src/features/chat/presentation/ConversationProvider';
+import { modelFamilyGroups } from '../../../apps/poolday-react/src/features/chat/presentation/modelFamilyGroups';
 import { ThreadsPanel } from '../../../apps/poolday-react/src/features/chat/presentation/ThreadsPanel';
 
 beforeEach(() => localStorage.clear());
@@ -173,5 +174,20 @@ describe('ChatWorkspace', () => {
     await waitFor(() => expect(screen.getByText('No threads yet.')).toBeTruthy());
     await userEvent.click(screen.getByRole('radio', { name: 'Archived' }));
     expect(within(list).getByRole('button', { name: /^Lisbon weekend/ })).toBeTruthy();
+  });
+
+  it('default-expands the Small, Medium, and Large model drawers while keeping them foldable', () => {
+    const groups = modelFamilyGroups([
+      { value: 's1', title: 'Small 1', usageTier: 'demo' },
+      { value: 'm1', title: 'Medium 1', usageTier: 'medium' },
+      { value: 'l1', title: 'Large 1', usageTier: 'large' },
+      { value: 'o1', title: 'Other 1', family: 'Experimental' },
+    ], 's1');
+    expect(groups.map((group) => ({ id: group.id, folded: group.folded, open: group.open }))).toEqual([
+      { id: 'family:demo', folded: true, open: true },
+      { id: 'family:medium', folded: true, open: true },
+      { id: 'family:large', folded: true, open: true },
+      { id: 'family:Experimental', folded: true, open: false },
+    ]);
   });
 });

@@ -27,6 +27,7 @@ export type FleetAccountView =
       readonly busy: boolean;
       readonly signedIn: boolean;
       readonly hasAccount: boolean;
+      readonly accountId?: string;
       readonly status: string;
       readonly starter: string;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
@@ -41,6 +42,7 @@ export type PrivateComputersView =
       readonly available: true;
       readonly connected: boolean;
       readonly hasRequester: boolean;
+      readonly requesterId?: string;
       readonly status: string;
       readonly error: string;
       readonly activityKey: string;

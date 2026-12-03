@@ -13,7 +13,7 @@ const PATHS = {
     </>
   ),
   chevron: <path d="m7 10 5 5 5-5" />,
-  next: <path d="m10 7 5 5-5 5" />,
+  next: <path d="m10 8 4 4-4 4" />,
   back: <path d="M19 12H5m6-6-6 6 6 6" />,
   compose: <path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M17.5 3.5a2 2 0 0 1 3 3L13 14l-4 1 1-4 7.5-7.5Z" />,
   download: <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />,
@@ -104,7 +104,7 @@ export function IconGlyph({ name }: { readonly name: IconName }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth={name === 'next' ? '1.15' : '1.5'}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

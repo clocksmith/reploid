@@ -20,6 +20,6 @@ export function modelFamilyGroups(
     ...(usageGroups.get(key) ?? { label: key }),
     options: rows,
     folded: populated.length > 1,
-    open: selected === null ? index === 0 : rows.some(row => row.value === selected),
+    open: usageGroups.has(key) || (selected === null && index === 0) || rows.some(row => row.value === selected),
   }));
 }

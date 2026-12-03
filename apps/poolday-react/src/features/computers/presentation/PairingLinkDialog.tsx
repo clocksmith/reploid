@@ -12,14 +12,21 @@ type Step = { readonly kind: 'request' } | { readonly kind: 'waiting' } | { read
 export function PairingLinkDialog({ services, presentation = 'modal' }: { readonly services: ComputersServices; readonly presentation?: 'modal' | 'inline' }) {
   const [target, setTarget] = useState<PairingTarget | null>(() => services.owner.linkTarget());
   const [step, setStep] = useState<Step>({ kind: 'request' });
-  const controller = useRef(new AbortController());
+  const controller = useRef<AbortController | null>(null);
 
-  useEffect(() => () => controller.current.abort(), []);
+  useEffect(() => {
+    const next = new AbortController();
+    controller.current = next;
+    return () => {
+      next.abort();
+      if (controller.current === next) controller.current = null;
+    };
+  }, []);
   if (!target) return null;
 
   const name = target.hostLabel || t.pairingLink.yourDesktop;
   const close = () => {
-    controller.current.abort();
+    controller.current?.abort();
     services.owner.forgetLink();
     setTarget(null);
   };
@@ -29,7 +36,9 @@ export function PairingLinkDialog({ services, presentation = 'modal' }: { readon
   };
   const connect = () => {
     setStep({ kind: 'waiting' });
-    const { signal } = controller.current;
+    const active = controller.current ?? new AbortController();
+    controller.current = active;
+    const { signal } = active;
     services.owner.pair(target, { signal }).then(
       (result) => {
         if (signal.aborted) return;
