@@ -36,13 +36,13 @@ export const shortNames = {
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
 const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter(Boolean));
-const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'relay', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
   'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' } };
 const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
-const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'relay', 'signaling-url', 'origin', 'identity-file'];
 const peersOwnOptions = { json: { type: 'boolean' }, 'wait-ms': { type: 'string' } };
 // The names ask accepts: a catalog id, its shortcut, or an id the catalog lists as replaced.
 const resolveModel = name => catalog.find(m => m.id === name || shortNames[m.id] === name) ?? findCatalogModel(catalog, name);

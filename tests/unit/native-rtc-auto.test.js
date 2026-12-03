@@ -56,10 +56,10 @@ describe('public neighbor sample', () => {
 
 describe('participant ICE source', async () => {
   const { resolveNativeRtcConfig } = await import('../../server/native-rtc-auto.js');
-  it('defaults to automatic relay credentials, honours --no-relay and refuses both flags', () => {
-    expect(typeof resolveNativeRtcConfig({ 'identity-file': '/tmp/x/identity.json' })).toBe('function');
-    expect(resolveNativeRtcConfig({ 'identity-file': '/tmp/x/identity.json', 'no-relay': true })).toBeNull();
-    expect(() => resolveNativeRtcConfig({ 'no-relay': true, 'rtc-config-file': '/tmp/x/rtc.json' })).toThrow('Choose');
+  it('uses direct STUN by default, automatic relay credentials with --relay, and refuses both relay sources', () => {
+    expect(resolveNativeRtcConfig({ 'identity-file': '/tmp/x/identity.json' })).toBeNull();
+    expect(typeof resolveNativeRtcConfig({ 'identity-file': '/tmp/x/identity.json', relay: true })).toBe('function');
+    expect(() => resolveNativeRtcConfig({ relay: true, 'rtc-config-file': '/tmp/x/rtc.json' })).toThrow('Choose');
     expect(typeof resolveNativeRtcConfig({ 'rtc-config-file': '/tmp/x/rtc.json' })).toBe('function');
   });
 });

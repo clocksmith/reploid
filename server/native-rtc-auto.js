@@ -1,7 +1,10 @@
-/** Default ICE for native participants started without --rtc-config-file: the same short-lived
+/** Opt-in ICE (--relay) for native participants without --rtc-config-file: the same short-lived
  * Cloudflare TURN credentials replo.id issues to browsers, obtained by a dedicated anonymous identity
  * kept beside the participant identity. Without credentials (issuer unreachable, Windows, permissions)
- * the participant keeps the built-in STUN configuration and warns once; it never reuses an expired relay. */
+ * the participant keeps the built-in STUN configuration and warns once; it never reuses an expired relay.
+ * Not the default: on macOS, @roamhq/wrtc with TURN servers and about 8 simultaneous negotiations left
+ * every connection in "new" and the process unresponsive to SIGINT (2026-12-03), while the same
+ * credentials with 6 neighbours and the 24-neighbour mesh without TURN both completed. */
 import { createNativeRtcRenewal } from './native-rtc-renewal.js';
 import path from 'node:path';
 import { createNativeRtcConfigReader } from './native-rtc-config.js';
@@ -34,10 +37,10 @@ export function createAutomaticRtcConfig(directory, { renew = createNativeRtcRen
 }
 
 /** The participant's ICE source: an operator credential file, automatic relay credentials beside the
- * identity file (the default), or none with --no-relay (the transport's built-in STUN). */
+ * identity file with --relay, or by default none (the transport's built-in STUN). */
 export function resolveNativeRtcConfig(values) {
-  if (values['no-relay'] && values['rtc-config-file'] !== undefined) throw new Error('Choose --rtc-config-file or --no-relay.');
+  if (values.relay && values['rtc-config-file'] !== undefined) throw new Error('Choose --rtc-config-file or --relay.');
   if (values['rtc-config-file'] !== undefined) return createNativeRtcConfigReader(values['rtc-config-file']);
-  if (values['no-relay'] || !values['identity-file']) return null;
+  if (!values.relay || !values['identity-file']) return null;
   return createAutomaticRtcConfig(path.join(path.dirname(path.resolve(values['identity-file'])), 'rtc-relay'));
 }
