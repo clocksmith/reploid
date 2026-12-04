@@ -3225,7 +3225,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:c28eb09fce660b9e2f9758a8b89f1488d7f697fbfb936e1650b017cb41288631",
+      "sha256": "sha256:9274c36b5badf0260a66ed036c4e3e582c7f87b789779e2111727a2127446cbd",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -5378,13 +5378,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:07d76ec3a266b23eb1dda25f6eab7f6d9949cfcab83a655ea8d72590d6256ea2",
+      "sha256": "sha256:f4f9de09d92e232d38f3aa8147c8ffd6d08ad4f74f8fe97dd14afe9ee72ee531",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:af7d90848c1b83252f0d4d5918e8db6865252ff3de65659e86d992c532bacdd6",
+      "sha256": "sha256:cbf87efa39cd02a1d6c3caf7ea208746cb23a190018a78f158f9729824da61e4",
       "imports": []
     },
     {

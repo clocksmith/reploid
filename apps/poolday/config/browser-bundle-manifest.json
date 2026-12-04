@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 698992,
-      "sha256": "sha256:3816a580039194dc3f22280334e20a24b2139e34c72aaf5421a670cf420ee3b5"
+      "sha256": "sha256:f2db557daad5296c22531b1ee1cdbb6cabf34c7ceab36d33523b6ff6ae0c0828"
     },
     {
       "path": "config/module-registry.json",
@@ -1995,8 +1995,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 100502,
-      "sha256": "sha256:c28eb09fce660b9e2f9758a8b89f1488d7f697fbfb936e1650b017cb41288631"
+      "byteLength": 101047,
+      "sha256": "sha256:9274c36b5badf0260a66ed036c4e3e582c7f87b789779e2111727a2127446cbd"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10591,
-      "sha256": "sha256:0d7bfe3b1c53d732228eb2729121be845f2e0ca82fed0d7de45d7c0f61849489"
+      "sha256": "sha256:93ec6e52430bff12431b4bcf0dd37502b689d017dfa81910a58f78258440235f"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5163,
-      "sha256": "sha256:a189185859b34c6b2da39723739bff5dfc9c9313d19a98ed4fdfd14157fb1401"
+      "sha256": "sha256:4f52fb46b0c75d0f8fdbe77f3b134aa057a69ef627044deb8c42c59b61901ed2"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3565,8 +3565,8 @@
     },
     {
       "path": "styles/poolday/primitives/messages.css",
-      "byteLength": 10807,
-      "sha256": "sha256:705bd7cb8e6c46c4f1d72795f6b9434024463edbcd544f0a67eec4a4e2bb3fec"
+      "byteLength": 10934,
+      "sha256": "sha256:37947f662e2f2af6fc14dca06ed3543241b4a1bfddfc56d3bfc7690a03e89ef9"
     },
     {
       "path": "styles/poolday/primitives/optical.css",
@@ -4270,13 +4270,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3195284,
-      "sha256": "sha256:07d76ec3a266b23eb1dda25f6eab7f6d9949cfcab83a655ea8d72590d6256ea2"
+      "byteLength": 3195360,
+      "sha256": "sha256:f4f9de09d92e232d38f3aa8147c8ffd6d08ad4f74f8fe97dd14afe9ee72ee531"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 178702,
-      "sha256": "sha256:af7d90848c1b83252f0d4d5918e8db6865252ff3de65659e86d992c532bacdd6"
+      "byteLength": 178755,
+      "sha256": "sha256:cbf87efa39cd02a1d6c3caf7ea208746cb23a190018a78f158f9729824da61e4"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -13045,8 +13045,8 @@
     },
     {
       "path": "zero/poolday.css",
-      "byteLength": 95099,
-      "sha256": "sha256:2928fa0baf0432e3e763e731392614553a68485734e36261ec38295c55ab9444"
+      "byteLength": 95226,
+      "sha256": "sha256:ebba968857643d2dbe8ca5485f1c21d462582a680f94384cd3d3a1a1b75b5da6"
     },
     {
       "path": "zero/provider.js",
@@ -13056,7 +13056,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 20469,
-      "sha256": "sha256:0fa0ce799340617e9dc89e82f18458c4c19c9af3c744a8e01eebec6b8ec7f14a"
+      "sha256": "sha256:1ff064a752d106fcc38c50c2b8aa3479ef4b0a15c542198d47312b38b0f628aa"
     },
     {
       "path": "zero/store.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:70622ffb886ee0512a23e3c37cd1be696cf793c3667b4a957e3591893d60e4e7"
+  "bundleHash": "sha256:9a57a58d5eed065a1cdb1bb12a92615a9726f5e454aac87ab79a1d4a3267bb0a"
 }
