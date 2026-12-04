@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef } from '@reploid/poolday-dom';
 import { BUTTON_VARIANT_CLASS } from './poolday-control-contract.js';
 import { Icon, type IconName } from './icon.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';

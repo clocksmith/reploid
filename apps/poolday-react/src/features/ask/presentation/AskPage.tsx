@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { ActionList, Badge, Button, CodeBlock, DataTable, Disclosure, Facts, Page, Row, Section, SingleChoice, Stack, Stats, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import { askStrings as t } from '../../../l10n/ask';
 import type { AskServices, AskSnapshot, ContributionView, RunRecovery, RunResultView } from '../domain/ask';

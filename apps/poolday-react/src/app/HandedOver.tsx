@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, Notice, Stack } from '@reploid/poolday-ui';
 import type { HandoverPort } from '../features/shell/domain/host';
 import { strings } from '../l10n/strings';

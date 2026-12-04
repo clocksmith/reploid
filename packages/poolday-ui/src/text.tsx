@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
 export type TextVariant = 'title' | 'heading' | 'subheading' | 'body' | 'small' | 'caption' | 'label';

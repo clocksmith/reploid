@@ -48,9 +48,18 @@ export const heavyTests = [
 export default defineConfig({
   root: repositoryRoot,
   plugins: [servedTreeTestImports],
-  // React screens (apps/poolday-react) compose @reploid/poolday-ui through its public entry.
-  esbuild: { jsx: 'automatic' },
-  resolve: { alias: { '@reploid/poolday-ui': resolve(repositoryRoot, 'packages/poolday-ui/src/index.ts') } },
+  // Poolday screens (apps/poolday-react) compose @reploid/poolday-ui over @reploid/poolday-dom.
+  esbuild: { jsx: 'automatic', jsxImportSource: '@reploid/poolday-dom' },
+  resolve: {
+    alias: {
+      '@reploid/poolday-ui': resolve(repositoryRoot, 'packages/poolday-ui/src/index.ts'),
+      '@reploid/poolday-dom/testing': resolve(repositoryRoot, 'tests/fixtures/poolday-dom-testing.ts'),
+      '@reploid/poolday-dom/client': resolve(repositoryRoot, 'packages/poolday-dom/src/client.ts'),
+      '@reploid/poolday-dom/jsx-dev-runtime': resolve(repositoryRoot, 'packages/poolday-dom/src/jsx-dev-runtime.ts'),
+      '@reploid/poolday-dom/jsx-runtime': resolve(repositoryRoot, 'packages/poolday-dom/src/jsx-runtime.ts'),
+      '@reploid/poolday-dom': resolve(repositoryRoot, 'packages/poolday-dom/src/index.ts'),
+    },
+  },
   test: {
     reporters: process.env.CI ? ['default', 'github-actions', ['json', { outputFile: 'test-results/vitest-results.json' }]] : ['default'],
     include: ['tests/**/*.test.js', 'tests/**/*.test.tsx'],

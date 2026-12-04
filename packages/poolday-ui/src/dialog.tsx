@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from '@reploid/poolday-dom';
 import { IconButton } from './buttons.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 

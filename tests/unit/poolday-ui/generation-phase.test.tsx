@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@reploid/poolday-dom/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranscript } from '../../../apps/poolday/host/decisions/transcript.js';
 import { Message } from '../../../apps/poolday-react/src/features/chat/presentation/MessagesView';

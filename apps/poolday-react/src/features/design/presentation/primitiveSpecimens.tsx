@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from '@reploid/poolday-dom';
 import {
   Badge,
   BarButton,

@@ -1,6 +1,6 @@
 // Settings and Conversation details on the React shell: the host's own wording through
 // apps/poolday/host/decisions, and the screens' effects through their ports. No host runs here.
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

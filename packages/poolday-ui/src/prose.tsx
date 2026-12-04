@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from '@reploid/poolday-dom';
 
 // Bounded Markdown presentation, ported from apps/poolday/ui/components/message-markdown.js: the
 // same grammar and limits, rendered as React elements. No HTML is evaluated; links open only

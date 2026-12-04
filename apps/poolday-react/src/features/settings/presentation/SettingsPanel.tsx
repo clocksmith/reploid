@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, Disclosure, List, Row, Section, SingleChoice, Stack, StatusLine, Toggle } from '@reploid/poolday-ui';
 import type { AppearancePort, SettingCopy, SettingsServices, Store } from '../domain/services';
 import { settingsStrings as t } from '../../../l10n/settings';

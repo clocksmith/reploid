@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from '@reploid/poolday-dom';
 import { Chip, ConversationLayout, Notice, Row, Transcript } from '@reploid/poolday-ui';
 import { conversation as t } from '../../../l10n/conversation';
 import { AnswerOnSheet } from './AnswerOnSheet';

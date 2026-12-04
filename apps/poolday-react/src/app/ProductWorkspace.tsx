@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from '@reploid/poolday-dom';
 import { Button, Drawer, Notice, Page, Row, Sheet, Workspace } from '@reploid/poolday-ui';
 import { createConversation } from '../features/chat/infrastructure/conversation';
 import { ConversationProvider } from '../features/chat/presentation/ConversationProvider';

@@ -1,5 +1,5 @@
 import { Badge, Button, Disclosure, Facts, List, ListItem, Notice, Row, Stack, Text } from '@reploid/poolday-ui';
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import type { RoomServices, RoomSnapshot } from '../domain/rooms';
 import { rooms as t } from '../../../l10n/rooms';
 

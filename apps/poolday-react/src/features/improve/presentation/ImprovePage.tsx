@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { Badge, Button, Card, CodeBlock, Disclosure, Notice, Page, Row, Section, Stack, Text } from '@reploid/poolday-ui';
 import type { ImproveServices } from '../domain/improve';
 import { improve as t } from '../../../l10n/improve';

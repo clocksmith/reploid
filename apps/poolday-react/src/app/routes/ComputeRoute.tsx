@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from '@reploid/poolday-dom';
 import { createComputeServices } from '../../features/compute/infrastructure/hostCompute';
 import { ComputePage } from '../../features/compute/presentation/ComputePage';
 

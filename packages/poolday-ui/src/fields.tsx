@@ -1,5 +1,5 @@
 import { INPUT_GROUP_CLASS, shouldSubmitComposer } from './poolday-control-contract.js';
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from '@reploid/poolday-dom';
 import { SettingHelp } from './rows.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 

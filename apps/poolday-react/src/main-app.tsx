@@ -1,5 +1,5 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { StrictMode } from '@reploid/poolday-dom';
+import { createRoot } from '@reploid/poolday-dom/client';
 import { ProductApp } from './app/ProductApp';
 import type { AppServices } from './app/services';
 import { createAppearanceStore } from './features/shell/infrastructure/appearance';

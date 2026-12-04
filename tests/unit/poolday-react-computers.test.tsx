@@ -1,7 +1,7 @@
 // The React Computers pane on a fixture host: what it states comes from the host's decisions, and each
 // control calls the host command the vanilla pane called. No real network, pairing or model execution.
-import { StrictMode } from 'react';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from '@reploid/poolday-dom';
+import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

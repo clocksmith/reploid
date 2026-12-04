@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from '@reploid/poolday-dom';
 import { Button } from './buttons.js';
 import { Dialog, Sheet } from './dialog.js';
 import { Icon, type IconName } from './icon.js';

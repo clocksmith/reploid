@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from '@reploid/poolday-dom';
 import { dataProps, type DataAttributes } from './internal.js';
 
 /** A stored record or an error shown verbatim: monospaced, on an inset well, scrolling sideways when long. */

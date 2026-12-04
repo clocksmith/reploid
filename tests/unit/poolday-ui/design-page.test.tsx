@@ -1,5 +1,5 @@
 // The /design page and the compositions it documents.
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

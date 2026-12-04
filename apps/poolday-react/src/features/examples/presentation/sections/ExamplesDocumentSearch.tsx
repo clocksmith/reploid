@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, Card, CodeBlock, Disclosure, Field, FilePicker, Row, SingleChoice, Stack, StatusLine, Surface, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import type { DocumentServices, TaskClass } from '../../domain/examples';
 import { examples as t } from '../../../../l10n/examples';

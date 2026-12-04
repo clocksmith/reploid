@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { Page, Stack, Text } from '@reploid/poolday-ui';
 import type { RoomServices } from '../domain/rooms';
 import { rooms as t } from '../../../l10n/rooms';

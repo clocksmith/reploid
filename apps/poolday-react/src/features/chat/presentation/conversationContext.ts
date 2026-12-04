@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from '@reploid/poolday-dom';
 import type { ConversationPort, ConversationSnapshot } from '../domain/conversation';
 
 /** Supplied once at the composition root; the design page and tests supply their own. */

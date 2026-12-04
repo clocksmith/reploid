@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import { cx, dataProps, gapClass, type DataAttributes, type Gap } from './internal.js';
 
 type LayoutProps = {

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { BarButton, IconButton, WorkspaceBar, WorkspaceHeader } from '@reploid/poolday-ui';
 import { compactWorkspace, subscribeViewport } from '../features/shell/infrastructure/workspaceLocation';
 import type { WorkspaceView } from '../features/shell/domain/navigation';

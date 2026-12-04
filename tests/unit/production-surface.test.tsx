@@ -1,7 +1,7 @@
 // "Activity" and the composer's one model picker, as the React product shows them: the Computers pane
 // (apps/poolday-react/src/features/computers) over the host's decisions (host/decisions/computers.js,
 // contribution-models.js), and the conversation controller (host/decisions/conversation-controller.js).
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

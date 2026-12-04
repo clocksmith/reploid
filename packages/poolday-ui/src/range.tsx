@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId } from '@reploid/poolday-dom';
 import { dataProps, type DataAttributes } from './internal.js';
 
 /**

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import type { ResolvedTheme } from '../features/shell/domain/appearance';
 import type { ProductRoute } from '../features/shell/domain/routes';
 import type { AppearanceStore } from '../features/shell/infrastructure/appearance';

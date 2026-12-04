@@ -1,12 +1,12 @@
 // React StrictMode runs each effect twice in development builds (mount, unmount, mount). The product must come
 // through that as one product: a host the page adopted stays open, and the conversation keeps one view state, so
 // an invite link read by the first mount is still there for the second.
-import { cleanup, waitFor } from '@testing-library/react';
+import { cleanup, waitFor } from '@reploid/poolday-dom/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const controllers = vi.hoisted(() => ({ options: [] as { viewState: object }[] }));
 vi.mock('../../../apps/poolday-react/src/app/ProductWorkspace', async () => {
-  const { createElement } = await import('react');
+  const { createElement } = await import('@reploid/poolday-dom');
   return { ProductWorkspace: () => createElement('span', { 'data-workspace-open': '' }) };
 });
 vi.mock('../../../apps/poolday/host/decisions/conversation-controller.js', () => ({

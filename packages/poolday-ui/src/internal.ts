@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, type RefObject } from '@reploid/poolday-dom';
 
 /** Helpers shared by the components. Not exported from the package entry. */
 

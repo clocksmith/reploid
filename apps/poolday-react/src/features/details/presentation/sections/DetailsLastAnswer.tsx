@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from '@reploid/poolday-dom';
 import { Button, CodeBlock, Disclosure, Facts, IconButton, List, ListItem, Row, Section, ShareBar, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { DetailsServices, DetailsView } from '../../domain/services';
 import { detailsStrings as t } from '../../../../l10n/details';

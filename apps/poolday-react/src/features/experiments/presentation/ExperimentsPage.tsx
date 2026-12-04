@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from '@reploid/poolday-dom';
 import { ApprovalDialog, Button, Card, Columns, DataTable, Disclosure, Notice, Page, RangeField, Row, SingleChoice, Stack, Text } from '@reploid/poolday-ui';
 import type { ExperimentsServices, ExperimentsSnapshot, Judgment } from '../domain/experiments';
 import { experiments as t } from '../../../l10n/experiments';

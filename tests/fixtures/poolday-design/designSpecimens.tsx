@@ -1,7 +1,7 @@
 // Composes each shipped screen for the design page: the conversation screens run on the host's conversation
 // controller over an in-memory session, and the Computers, Settings and details panels on their own
 // infrastructure adapters over the same session, so every specimen is the shipped screen, not a copy.
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from '@reploid/poolday-dom';
 import type { ConversationCommands, ConversationPort, ConversationSnapshot } from '../../../apps/poolday-react/src/features/chat/domain/conversation';
 import { createConversation } from '../../../apps/poolday-react/src/features/chat/infrastructure/conversation';
 import { AnswerOnSheet } from '../../../apps/poolday-react/src/features/chat/presentation/AnswerOnSheet';

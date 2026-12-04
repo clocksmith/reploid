@@ -1,8 +1,8 @@
 // Interaction and accessibility of each @reploid/poolday-ui primitive: roles, names, keyboard
 // operation, disabled and selected states, and the primitive classes each one renders.
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState } from '@reploid/poolday-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ApprovalDialog,

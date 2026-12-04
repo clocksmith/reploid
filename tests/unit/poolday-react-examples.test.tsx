@@ -1,7 +1,7 @@
 // The Examples page (/examples) on the host's examples decisions with the peer run session and the document assistant
 // replaced: local sequence validation, the public-sequence consent, each recovery choice the vanilla page offered, the
 // preserved request after a reload, and the document search panel's wording and staging. No real network or model.
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

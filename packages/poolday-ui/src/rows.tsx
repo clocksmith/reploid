@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from '@reploid/poolday-dom';
 import { Icon, type IconName } from './icon.js';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 

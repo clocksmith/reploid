@@ -1,7 +1,7 @@
 // "Sequence provider" on the host's contribution controller with the contribution session replaced: what the page
 // states comes from the session's own ports, as the vanilla page's did, and each control calls the session command
 // the vanilla page called. No real network, model load or contribution.
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

@@ -1,6 +1,6 @@
 // Settings' credits account, email sign-in, data export and import, and stored-model removal on the React Settings
 // pane, over the host's real local-data and session modules and stand-in earning ports.
-import { act, cleanup, render, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

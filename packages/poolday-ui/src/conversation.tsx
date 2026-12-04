@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from '@reploid/poolday-dom';
 import { Icon, IconGlyph, type IconName } from './icon.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 

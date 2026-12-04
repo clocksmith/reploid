@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, CodeBlock, DataTable, Disclosure, Field, List, Page, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { RecordFacet, RecordsServices, RecordsSnapshot } from '../domain/records';
 import { records as t } from '../../../l10n/records';

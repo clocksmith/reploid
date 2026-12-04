@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from '@reploid/poolday-dom';
 import { cx } from './internal.js';
 
 export type NavigatorItem = {

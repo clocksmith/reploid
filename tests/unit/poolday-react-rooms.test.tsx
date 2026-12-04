@@ -1,7 +1,7 @@
 // The React Research Room-1 on the host's room model over in-memory storage: the request keeps its unsent draft per
 // room, the empty room states what the vanilla room stated, the canonical dispute explains why it cannot load, and the
 // research workspace's lifecycle and review forms sign records with the vanilla builders. No coordinator, model run or network.
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

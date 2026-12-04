@@ -1,5 +1,5 @@
 import { NOTICE_BODY_CLASS, toneClass } from './poolday-control-contract.js';
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import { cx, dataProps, type DataAttributes } from './internal.js';
 
 /** Status tones, used sparingly: a dot or a badge, never a whole surface. */

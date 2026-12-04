@@ -1,6 +1,6 @@
 // A streaming answer re-renders only its own message: the cost of an update follows the new output, not the
 // length of the conversation or how many threads this browser keeps.
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

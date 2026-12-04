@@ -5378,13 +5378,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:995ec52c5f4a862c5f2feea10b142d40bd8f300fef7d04f56e2a56c20d4d213e",
+      "sha256": "sha256:070095d2d8cbea3594e48b7b10413a529d6452b3b0d0cfb2156096e88772ada5",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:6dc36d2b78ec980e4927482a6c299454037221d1668e59b754ffb3b1ec5feb09",
+      "sha256": "sha256:b8ba17df9130bbe466777cd8f259094bec2022c799cd3f9cf052a41ec9c9baae",
       "imports": []
     },
     {

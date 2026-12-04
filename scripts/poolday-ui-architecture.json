@@ -1,21 +1,35 @@
 {
   "origin": "Adapted from clocksmith/react-starter tool/architecture.json at cd07713; layers renamed to Reploid's layout.",
-  "sourceRoots": ["packages/poolday-ui/src", "apps/poolday-react/src"],
+  "sourceRoots": ["packages/poolday-dom/src", "packages/poolday-ui/src", "apps/poolday-react/src"],
   "extensions": [".ts", ".tsx"],
   "workspacePackages": {
+    "@reploid/poolday-dom": {
+      "root": "packages/poolday-dom",
+      "layer": "dom",
+      "entries": [".", "./jsx-runtime", "./jsx-dev-runtime", "./client", "./testing"],
+      "dependencies": [],
+      "peerDependencies": []
+    },
     "@reploid/poolday-ui": {
       "root": "packages/poolday-ui",
       "layer": "ui",
       "entries": ["."],
       "dependencies": [],
-      "peerDependencies": ["react", "react-dom"]
+      "peerDependencies": ["@reploid/poolday-dom"]
     }
   },
   "layers": {
+    "dom": {
+      "paths": ["^packages/poolday-dom/src/"],
+      "dependsOn": ["dom"],
+      "packages": [],
+      "markup": true,
+      "platform": true
+    },
     "ui": {
       "paths": ["^packages/poolday-ui/src/"],
-      "dependsOn": ["ui"],
-      "packages": ["react"],
+      "dependsOn": ["dom", "ui"],
+      "packages": [],
       "markup": true,
       "platform": true,
       "styleParams": true
@@ -39,9 +53,10 @@
     },
     "presentation": {
       "paths": ["^apps/poolday-react/src/features/[^/]+/presentation/"],
-      "dependsOn": ["ui", "domain", "application", "presentation", "l10n"],
-      "packages": ["react"],
-      "reactSymbols": [
+      "dependsOn": ["dom", "ui", "domain", "application", "presentation", "l10n"],
+      "packages": [],
+      "domSymbols": [
+        "component",
         "createContext",
         "memo",
         "useCallback",
@@ -53,16 +68,18 @@
         "useRef",
         "useState",
         "useSyncExternalStore",
+        "Child",
         "ReactNode"
       ]
     },
     "composition": {
       "paths": ["^apps/poolday-react/src/app/", "^apps/poolday-react/src/main-[a-z-]+\\.tsx$"],
-      "dependsOn": ["ui", "domain", "application", "infrastructure", "presentation", "composition", "l10n"],
-      "packages": ["react", "react-dom/client"],
+      "dependsOn": ["dom", "ui", "domain", "application", "infrastructure", "presentation", "composition", "l10n"],
+      "packages": [],
       "platform": true,
-      "reactSymbols": [
+      "domSymbols": [
         "StrictMode",
+        "component",
         "createContext",
         "useCallback",
         "useContext",
@@ -71,6 +88,7 @@
         "useRef",
         "useState",
         "useSyncExternalStore",
+        "Child",
         "ReactNode"
       ]
     },

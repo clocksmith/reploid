@@ -1,7 +1,7 @@
 // "Connect a desktop" and guest links in the React Computers pane, over the host's pairing and invite ports
 // (host/owner-pairing.js, host/circle-invites.js) and the pane's decisions (host/decisions/computers.js).
-import { StrictMode } from 'react';
-import { cleanup, render, waitFor, within } from '@testing-library/react';
+import { StrictMode } from '@reploid/poolday-dom';
+import { cleanup, render, waitFor, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

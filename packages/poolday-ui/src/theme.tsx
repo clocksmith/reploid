@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import { dataProps, type DataAttributes } from './internal.js';
 
 export type Theme = 'dark' | 'light';

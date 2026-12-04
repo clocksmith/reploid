@@ -12,6 +12,7 @@ import { legacyUiViolations } from '../../scripts/verify-poolday-ui-ratchet.mjs'
 const repo = resolve(import.meta.dirname, '..', '..');
 const policy = loadPolicy(repo);
 
+const domPkg = 'packages/poolday-dom/src/index.ts';
 const ui = 'packages/poolday-ui/src/index.tsx';
 const domain = 'apps/poolday-react/src/features/chat/domain/chat.ts';
 const infrastructure = 'apps/poolday-react/src/features/chat/infrastructure/api.ts';
@@ -21,13 +22,18 @@ const bridge = 'packages/reploid/src/chat/index.js';
 
 /** A minimal tree that satisfies the real policy. Each test breaks exactly one thing. */
 const baseline = {
-  'packages/poolday-ui/package.json': JSON.stringify({ name: '@reploid/poolday-ui', exports: { '.': './src/index.ts' }, peerDependencies: { react: '^19', 'react-dom': '^19' } }),
-  [ui]: `import type { ReactNode, CSSProperties } from 'react';\nexport function Box({ children, tone }: { children?: ReactNode; tone: string }) {\n  const style = { '--pool-param-tone': tone } as CSSProperties;\n  return <div className="pool-stack" style={style}>{children}</div>;\n}\n`,
+  'packages/poolday-dom/package.json': JSON.stringify({ name: '@reploid/poolday-dom', exports: { '.': './src/index.ts', './jsx-runtime': './src/jsx-runtime.ts', './jsx-dev-runtime': './src/jsx-dev-runtime.ts', './client': './src/client.ts', './testing': './src/testing.ts' } }),
+  [domPkg]: `export type ReactNode = unknown; export type CSSProperties = Record<string, string>; export const StrictMode = ({ children }: { children?: ReactNode }) => children; export const useState = <T,>(v: T): [T, (n: T) => void] => [v, () => undefined]; export const createElement = (..._args: unknown[]) => null;\n`,
+  'packages/poolday-dom/src/jsx-runtime.ts': `export const Fragment = Symbol('Fragment'); export const jsx = () => null; export const jsxs = jsx;\n`,
+  'packages/poolday-dom/src/jsx-dev-runtime.ts': `export { Fragment, jsx as jsxDEV } from './jsx-runtime';\n`,
+  'packages/poolday-dom/src/client.ts': `export const createRoot = () => ({ render: () => undefined, unmount: () => undefined });\n`,
+  'packages/poolday-ui/package.json': JSON.stringify({ name: '@reploid/poolday-ui', exports: { '.': './src/index.ts' }, peerDependencies: { '@reploid/poolday-dom': '0.1.0' } }),
+  [ui]: `import type { ReactNode, CSSProperties } from '@reploid/poolday-dom';\nexport function Box({ children, tone }: { children?: ReactNode; tone: string }) {\n  const style = { '--pool-param-tone': tone } as CSSProperties;\n  return <div className="pool-stack" style={style}>{children}</div>;\n}\n`,
   'apps/poolday-react/src/l10n/strings.ts': `export const strings = { title: 'Threads' } as const;\n`,
   [domain]: `export type Thread = { id: string; title: string };\n`,
   [infrastructure]: `import type { Thread } from '../domain/chat';\nimport { listThreads } from '../../../../../../packages/reploid/src/chat/index.js';\nexport const load = async (): Promise<Thread[]> => { void listThreads; return (await fetch('/threads')).json(); };\n`,
-  [presentation]: `import { Box } from '@reploid/poolday-ui';\nimport { useState } from 'react';\nimport type { Thread } from '../domain/chat';\nimport { strings } from '../../../l10n/strings';\nexport function Screen() {\n  const [thread] = useState<Thread | null>(null);\n  return <Box tone="ready">{thread ? thread.title : strings.title}</Box>;\n}\n`,
-  [app]: `import { StrictMode } from 'react';\nimport { load } from '../features/chat/infrastructure/api';\nimport { Screen } from '../features/chat/presentation/Screen';\nexport function App() {\n  void load;\n  void document.title;\n  return (\n    <StrictMode>\n      <Screen />\n    </StrictMode>\n  );\n}\n`,
+  [presentation]: `import { Box } from '@reploid/poolday-ui';\nimport { useState } from '@reploid/poolday-dom';\nimport type { Thread } from '../domain/chat';\nimport { strings } from '../../../l10n/strings';\nexport function Screen() {\n  const [thread] = useState<Thread | null>(null);\n  return <Box tone="ready">{thread ? thread.title : strings.title}</Box>;\n}\n`,
+  [app]: `import { StrictMode } from '@reploid/poolday-dom';\nimport { load } from '../features/chat/infrastructure/api';\nimport { Screen } from '../features/chat/presentation/Screen';\nexport function App() {\n  void load;\n  void document.title;\n  return (\n    <StrictMode>\n      <Screen />\n    </StrictMode>\n  );\n}\n`,
   'packages/reploid/package.json': JSON.stringify({ name: 'reploid', exports: { './chat': { types: './src/chat/index.d.ts', import: './src/chat/index.js' } } }),
   [bridge]: `export function listThreads(store) { return store.threads.map(thread => ({ id: thread.id })); }\n`,
   'packages/reploid/src/chat/index.d.ts': `export declare function listThreads(store: unknown): Array<{ id: string }>;\n`,
@@ -100,10 +106,10 @@ describe('poolday-ui boundaries', () => {
     expect(rulesFor({ [infrastructure]: `import { x } from '../../../../../../packages/reploid/src/chat/thread-grants.js';\nexport const y = x;\n`, 'packages/reploid/src/chat/thread-grants.js': `export const x = 1;\n` }, infrastructure)).toEqual(['internal-access']);
   });
 
-  it('rejects platform globals outside infrastructure and composition, and presentation React beyond hooks', () => {
+  it('rejects platform globals outside infrastructure and composition, and presentation @reploid/poolday-dom beyond hooks', () => {
     expect(rulesFor({ [presentation]: `export const where = () => window.location.href;\n` }, presentation)).toEqual(['platform']);
     expect(rulesFor({ [domain]: `export type Thread = { id: string; title: string; at: (location: string) => string };\n` }, domain)).toEqual([]);
-    expect(rulesFor({ [presentation]: `import { createElement } from 'react';\nexport const S = () => createElement('div');\n` }, presentation)).toEqual(['react-symbol']);
+    expect(rulesFor({ [presentation]: `import { createElement } from '@reploid/poolday-dom';\nexport const S = () => createElement('div');\n` }, presentation)).toEqual(['dom-symbol']);
   });
 
   it('keeps the API bridge framework-free and typed', () => {
@@ -125,7 +131,7 @@ describe('poolday-ui boundaries', () => {
     const root = tree();
     symlinkSync(join(root, domain), join(root, 'apps/poolday-react/src/features/chat/domain/linked.ts'));
     expect(checkArchitecture({ root, policy }).map((violation) => violation.rule)).toEqual(['symlink']);
-    expect(rulesFor({ 'packages/poolday-ui/package.json': JSON.stringify({ name: '@reploid/poolday-ui', exports: { '.': './src/index.ts' }, peerDependencies: { react: '^19', 'react-dom': '^19' }, dependencies: { clsx: '^2' } }) })).toEqual(['manifest']);
+    expect(rulesFor({ 'packages/poolday-ui/package.json': JSON.stringify({ name: '@reploid/poolday-ui', exports: { '.': './src/index.ts' }, peerDependencies: { '@reploid/poolday-dom': '0.1.0' }, dependencies: { clsx: '^2' } }) })).toEqual(['manifest']);
   });
 
   it('collects every form of module reference', () => {

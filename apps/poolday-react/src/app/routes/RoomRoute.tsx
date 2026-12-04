@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from '@reploid/poolday-dom';
 import { createRoomServices } from '../../features/rooms/infrastructure/hostRooms';
 import type { RoomServices } from '../../features/rooms/domain/rooms';
 import { RoomPage } from '../../features/rooms/presentation/RoomPage';

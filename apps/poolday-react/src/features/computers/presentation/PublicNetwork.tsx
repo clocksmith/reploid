@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from '@reploid/poolday-dom';
 import { Badge, Button, Dialog, Disclosure, Facts, Field, Icon, List, ListItem, Progress, Row, Section, Stack, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import type { ComputersServices, ComputersView, PeerView } from '../domain/services';
 import { computers as t } from '../../../l10n/computers';

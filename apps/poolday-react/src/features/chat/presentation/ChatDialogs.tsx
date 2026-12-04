@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from '@reploid/poolday-dom';
 import { ApprovalDialog, Button, Disclosure, Field, MultiChoice, Section, SingleChoice, Stack, Swap, Text, TextArea, Toggle } from '@reploid/poolday-ui';
 import type { ConversationCommands, ConversationSnapshot, DownloadView, PrivacyView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';

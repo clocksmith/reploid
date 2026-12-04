@@ -1,7 +1,7 @@
 // "Run a model" on the host's run controller with the peer run session replaced: what the page states comes from the
 // host's decisions, consent is required before a sequence leaves, and each recovery choice does what the vanilla page did.
 // No real network, contributor or model execution.
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

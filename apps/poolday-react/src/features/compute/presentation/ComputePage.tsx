@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from '@reploid/poolday-dom';
 import { Button, CodeBlock, DataTable, Disclosure, Facts, Field, Notice, Page, Row, Section, SingleChoice, Stack, Stats, StatusLine, Text, Toggle } from '@reploid/poolday-ui';
 import { computeStrings as t } from '../../../l10n/compute';
 import type { ComputeServices, ComputeSnapshot, HealthRow, LimitKey } from '../domain/compute';

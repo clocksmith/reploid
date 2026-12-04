@@ -1,7 +1,7 @@
 // The weight-supply block of "Activity" in the React Computers pane, over the session's five
 // weight-supply commands (apps/poolday/host/chat-session.js) and its projection (host/weight-supply-host.js getState).
-import { StrictMode } from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from '@reploid/poolday-dom';
+import { act, cleanup, render, screen, waitFor } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

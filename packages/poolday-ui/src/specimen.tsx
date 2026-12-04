@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties } from '@reploid/poolday-dom';
 
 /** How a token's value is previewed on the design page. */
 export type SwatchKind = 'color' | 'image' | 'shadow' | 'length' | 'radius' | 'border' | 'text' | 'weight' | 'family' | 'none';

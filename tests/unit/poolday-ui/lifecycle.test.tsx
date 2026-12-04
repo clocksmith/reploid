@@ -1,6 +1,6 @@
 // What the React product's infrastructure holds on to, and when it lets go: each feature's services attach to the
 // host on their first subscriber and detach on their last; closing a host removes what the page lifecycle added.
-import { cleanup, waitFor } from '@testing-library/react';
+import { cleanup, waitFor } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mountPoolday } from '../../../apps/poolday-react/src/main-app';

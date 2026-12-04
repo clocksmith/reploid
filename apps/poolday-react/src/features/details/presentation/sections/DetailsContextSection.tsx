@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from '@reploid/poolday-dom';
 import { List, Section, SingleChoice, Stack, Text, Toggle } from '@reploid/poolday-ui';
 import type { ContextSelection, DetailsServices, DetailsView } from '../../domain/services';
 import { detailsStrings as t } from '../../../../l10n/details';

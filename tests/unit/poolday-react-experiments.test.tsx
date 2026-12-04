@@ -1,6 +1,6 @@
 // The React Experiments page (/experiments) on a fixture host: set-up and consent come from the research plugin
 // service, judging is blind, and an early export asks first. No model runs; the study session is a fixture.
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';

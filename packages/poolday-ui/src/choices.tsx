@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from '@reploid/poolday-dom';
 import { Icon, IconGlyph, type IconName } from './icon.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
 import { RowText, SettingHelp } from './rows.js';

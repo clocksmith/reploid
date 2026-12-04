@@ -16,7 +16,13 @@ export const REACT_ENTRIES = Object.freeze([
   // The product shell for every route.
   { source: 'apps/poolday-react/src/main-app.tsx', served: 'ui/react/app.js' }
 ]);
-export const REACT_ALIASES = { '@reploid/poolday-ui': path.join(root, 'packages/poolday-ui/src/index.ts') };
+export const REACT_ALIASES = {
+  '@reploid/poolday-ui': path.join(root, 'packages/poolday-ui/src/index.ts'),
+  '@reploid/poolday-dom/client': path.join(root, 'packages/poolday-dom/src/client.ts'),
+  '@reploid/poolday-dom/jsx-dev-runtime': path.join(root, 'packages/poolday-dom/src/jsx-dev-runtime.ts'),
+  '@reploid/poolday-dom/jsx-runtime': path.join(root, 'packages/poolday-dom/src/jsx-runtime.ts'),
+  '@reploid/poolday-dom': path.join(root, 'packages/poolday-dom/src/index.ts'),
+};
 
 async function emit(output, checkOnly, label) {
   if (checkOnly) {
@@ -36,7 +42,7 @@ export async function reactEntryInputs() {
   for (const entry of REACT_ENTRIES) {
     const result = await build({
       absWorkingDir: root, entryPoints: [path.join(root, entry.source)], bundle: true, write: false, metafile: true,
-      format: 'esm', platform: 'browser', target: 'es2022', jsx: 'automatic', alias: REACT_ALIASES,
+      format: 'esm', platform: 'browser', target: 'es2022', jsx: 'automatic', jsxImportSource: '@reploid/poolday-dom', alias: REACT_ALIASES,
       external: ['https://*', 'http://*'], logLevel: 'silent'
     });
     inputs[entry.served] = Object.keys(result.metafile.inputs);
@@ -62,7 +68,7 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
       outfile: path.join(root, 'apps/poolday', entry.served),
       bundle: true, format: 'esm', platform: 'browser', target: 'es2022',
       minify: true, legalComments: 'eof', write: false,
-      jsx: 'automatic', alias: REACT_ALIASES, external: ['https://*', 'http://*'],
+      jsx: 'automatic', jsxImportSource: '@reploid/poolday-dom', alias: REACT_ALIASES, external: ['https://*', 'http://*'],
       define: { 'process.env.NODE_ENV': '"production"' }
     });
     await emit(react.outputFiles[0], checkOnly, `React entry ${entry.served}`);

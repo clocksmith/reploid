@@ -1,5 +1,5 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { StrictMode } from '@reploid/poolday-dom';
+import { createRoot } from '@reploid/poolday-dom/client';
 import { DesignApp } from './app/DesignApp';
 
 const mount = document.getElementById('app');

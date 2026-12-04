@@ -110,7 +110,7 @@ export function inspectSource(code, file) {
       case 'ImportDeclaration': {
         specifiers.push(node.source.value);
         for (const specifier of node.specifiers) declared.add(specifier.local.name);
-        if (node.source.value === 'react') {
+        if (node.source.value === '@reploid/poolday-dom') {
           for (const specifier of node.specifiers) reactImports.push(importedName(specifier));
         }
         break;
@@ -337,6 +337,16 @@ function checkBridge(root, policy, report) {
   }
 }
 
+const checkDomSymbols = (file, layerName, layer, facts, report) => {
+  const allowed = layer.domSymbols ?? layer.reactSymbols;
+  if (!allowed) return;
+  for (const name of facts.reactImports) {
+    if (!allowed.includes(name)) {
+      report(file, 'dom-symbol', `${layerName} may not import "${name}" from @reploid/poolday-dom. Allowed: ${allowed.join(', ')}.`);
+    }
+  }
+};
+
 /** Returns every violation of `policy` under `root`. An empty list means the tree conforms. */
 export function checkArchitecture({ root, policy }) {
   const violations = [];
@@ -423,13 +433,7 @@ export function checkArchitecture({ root, policy }) {
       }
     }
 
-    if (layer.reactSymbols) {
-      for (const name of facts.reactImports) {
-        if (!layer.reactSymbols.includes(name)) {
-          report(file, 'react-symbol', `${layerName} may not import "${name}" from react. Allowed: ${layer.reactSymbols.join(', ')}.`);
-        }
-      }
-    }
+    checkDomSymbols(file, layerName, layer, facts, report);
 
     if (!layer.markup) {
       for (const element of new Set(facts.intrinsicElements)) {

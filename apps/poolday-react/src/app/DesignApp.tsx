@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from '@reploid/poolday-dom';
 import type { Theme } from '@reploid/poolday-ui';
 import { DesignPage, type TokenValueState } from '../features/design/presentation/DesignPage';
 import { loadTokenValues } from '../features/design/infrastructure/tokenSource';

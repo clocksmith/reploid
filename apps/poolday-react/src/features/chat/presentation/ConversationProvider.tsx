@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from '@reploid/poolday-dom';
 import type { ConversationPort } from '../domain/conversation';
 import { ConversationContext } from './conversationContext';
 

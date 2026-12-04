@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, Page, Prism, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import type { ExamplesServices } from '../domain/examples';
 import { examples as t } from '../../../l10n/examples';

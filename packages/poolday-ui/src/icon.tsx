@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import { cx } from './internal.js';
 
 // Line icons on a 24-unit grid, the same set as apps/poolday/ui/components/interface-icons.js.

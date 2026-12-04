@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId } from '@reploid/poolday-dom';
 import {
   Button, IconButton, InputGroup, Notice, Progress, Row, Stack, Text, TextArea, Toolbar,
 } from '@reploid/poolday-ui';

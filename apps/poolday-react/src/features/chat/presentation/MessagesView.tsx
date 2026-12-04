@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState } from '@reploid/poolday-dom';
 import { Button, Disclosure, IconButton, List, ListItem, MessageRow, MessageText, Prose, Readout, Row, Stack, Text } from '@reploid/poolday-ui';
 import type { ConversationCommands, MessageView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';

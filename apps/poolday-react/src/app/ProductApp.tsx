@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from '@reploid/poolday-dom';
 import { Button, Notice, PooldayRoot, Spinner, Stack } from '@reploid/poolday-ui';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { strings } from '../l10n/strings';

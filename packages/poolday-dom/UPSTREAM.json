@@ -1,0 +1,17 @@
+{
+  "upstream": "vanilla-web-starter/packages/dom",
+  "commit": "a5a79051d25e28d330dc660a0a459eeb7fd65860",
+  "files": {
+    "client.ts": "sha256:37e8f29a5b7e4653db8d7566c4407590c1fe27334cdd3e916e6ea5bbfb0b1442",
+    "hooks.ts": "sha256:2bcba79f0dc078a067632123896dae3f4dc66dfef83f0e1bcba13d29861bbebc",
+    "index.ts": "sha256:9abc41cf2b61b26e2f2ef19495c228e7d8771f603fed893f421fa46ead554fbc",
+    "jsx-dev-runtime.ts": "sha256:7f9875be211c0b4a619e1ebd1a3eeb6951a3360bcc4917b498bc9854ab5d66c5",
+    "jsx-runtime.ts": "sha256:b1871ea92067e10540a1910a1ae45123c6eb6de0947411228fac670ea20107dc",
+    "props.ts": "sha256:be9d8900fe7986ec564ac4fca4836258ce1af6028845ffe577ab8e2cf7750428",
+    "reconcile.ts": "sha256:b146466723733f54aa197c3c79d0f5ce53f3a882020e0e2600a5480c5f56323b",
+    "runtime.ts": "sha256:4eae1847732b1c4dc25f320083648bec53a2998f6a8db9e102e30cb20fab0fc2",
+    "store.ts": "sha256:65a0635c99085e8a25f584f23edced1c25dffada6a15efe251cfdeb35edde40a",
+    "testing.ts": "sha256:65de8b5a2ebf232a55a905624fe7aacc7d7b59ab84ee022903d2132d3b17ca63",
+    "vnode.ts": "sha256:3fc7ff4df3de818ca15ce7b3b10ffdb547516630ad3797690f428c8502e94359"
+  }
+}

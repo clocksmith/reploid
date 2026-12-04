@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from '@reploid/poolday-dom';
 import { Button, CodeBlock, Disclosure, List, Row, Section, Stack, Text } from '@reploid/poolday-ui';
 import type { ContextSelection, DetailsServices } from '../domain/services';
 import { detailsStrings as t } from '../../../l10n/details';

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from '@reploid/poolday-dom';
 import { Button, Disclosure, Facts, Notice, Row, SingleChoice, Stack, StatusLine, Text } from '@reploid/poolday-ui';
 import { computers as strings } from '../../../l10n/computers';
 import type { ComputersServices, DiagnosticPath, DiagnosticProgress, DiagnosticResult } from '../domain/services';

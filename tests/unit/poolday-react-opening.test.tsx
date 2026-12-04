@@ -1,7 +1,7 @@
 // How the React product opens this page's host: the ordered participation it asks the session for, and
 // the opening's lifecycle (a late host after unmount is closed, a failed opening never binds a screen).
 // Ported from the vanilla shell's entry tests (ordered-browser-entry, canonical-shell-opening).
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@reploid/poolday-dom/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
 import { isWorkOrderedModel } from '../../apps/poolday/host/work-partition-plan.js';

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from '@reploid/poolday-dom';
 import type { PageRoute } from '../features/shell/domain/routes';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { RouteFrame } from './RouteFrame';

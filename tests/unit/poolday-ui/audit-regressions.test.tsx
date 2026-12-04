@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState } from '@reploid/poolday-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@reploid/poolday-dom/testing';
 import { ActionList, Button, Card, Disclosure, Notice, PooldayRoot, SingleChoice, Text } from '@reploid/poolday-ui';
 import { Message } from '../../../apps/poolday-react/src/features/chat/presentation/MessagesView';
 import { ComposerBar } from '../../../apps/poolday-react/src/features/chat/presentation/ComposerBar';
