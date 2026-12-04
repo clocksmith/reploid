@@ -1530,8 +1530,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 156690,
-      "sha256": "sha256:dabdc126082047b02bd9e058563b8b29ef41bc8171406054eab2f16744c0221f"
+      "byteLength": 156772,
+      "sha256": "sha256:30d967a39aecb81895397282a9e40deaa298be6a4b9066d68f335fbacdb246ab"
     },
     {
       "path": "config/vfs-policy.js",
@@ -13245,8 +13245,8 @@
     },
     {
       "path": "zero/poolday.css",
-      "byteLength": 94908,
-      "sha256": "sha256:0b0fe95cf7766ad91e57cfb4229fb62dcf528b05852d43d54980b17c7a584d36"
+      "byteLength": 97099,
+      "sha256": "sha256:d3a857e0767620d7ff99600977895f4f92cae92e81e4e8fcdc07d54e6e1f4020"
     },
     {
       "path": "zero/provider.js",
@@ -13256,7 +13256,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 20469,
-      "sha256": "sha256:0ca641c2ae7c35b70ab8f61d644e5672adc3fde0904fd4409d283f1d0c575cde"
+      "sha256": "sha256:0a9567b99374f5be59fee4664ec2abadef6d7ab96e8a79e3b535fe35147fbe40"
     },
     {
       "path": "zero/store.js",
@@ -13284,5 +13284,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:b19ce7c15be0445f888a83d982c1cfd9a79cad743da5f1ae47b70e122190d18d"
+  "bundleHash": "sha256:0a43a25f7e363865b605b43400f03a3175a4ad160f24fec48e2c4ccaabfeb7ce"
 }

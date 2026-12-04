@@ -447,12 +447,19 @@
 .pool-home .pool-swatch-weight { font-size: var(--pool-text-lg); font-weight: var(--pool-param-swatch); }
 .pool-home .pool-swatch-family { font-size: var(--pool-text-lg); font-family: var(--pool-param-swatch); }
 /* Rendered Markdown blocks (the Prose component): spaced blocks, wrapped text, scrolling code. */
-.pool-home .pool-prose-blocks { display: grid; gap: var(--pool-size-8); min-inline-size: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pool-home .pool-prose-blocks { display: grid; gap: var(--pool-size-12); min-inline-size: 0; line-height: var(--pool-leading-read); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pool-home .pool-prose-blocks :is(ul, ol, table) { white-space: normal; }
 .pool-home .pool-prose-blocks :is(ul, ol) { padding-inline-start: var(--pool-size-24); }
-.pool-home .pool-prose-blocks pre { max-inline-size: 100%; padding: var(--pool-size-8); overflow-x: auto; white-space: pre; }
-.pool-home .pool-prose-blocks table { border-collapse: collapse; }
+.pool-home .pool-prose-blocks li + li { margin-block-start: var(--pool-size-4); }
+.pool-home .pool-prose-blocks pre { position: relative; max-inline-size: 100%; padding: var(--pool-size-16); overflow-x: auto; white-space: pre; line-height: var(--pool-leading-read); }
+.pool-home .pool-prose-blocks pre:has(> [data-copy-code]) { padding-inline-end: calc(var(--pool-size-64) + var(--pool-size-16)); }
+.pool-home .pool-prose-blocks pre > [data-copy-code] { position: absolute; inset-block-start: var(--pool-size-8); inset-inline-end: var(--pool-size-8); min-height: var(--pool-size-32); padding: var(--pool-size-4) var(--pool-size-8); color: var(--pool-color-muted); }
+.pool-home .pool-prose-blocks pre > [data-copy-code]:is(:hover, :focus-visible) { color: var(--pool-color-ink); }
+.pool-home .pool-prose-blocks :not(pre) > code { padding: var(--pool-size-2) var(--pool-size-4); border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+.pool-home .pool-prose-blocks a { color: var(--pool-color-focus); text-underline-offset: var(--pool-size-2); }
+.pool-home .pool-prose-blocks table { width: 100%; border-collapse: collapse; font-size: var(--pool-text-sm); }
 .pool-home .pool-prose-blocks :is(th, td) { padding: var(--pool-size-8); text-align: start; }
+.pool-home .pool-prose-blocks th { color: var(--pool-color-muted); font-size: var(--pool-text-xs); font-weight: var(--pool-weight-semibold); letter-spacing: var(--pool-tracking-label); text-transform: uppercase; }
 
 /* Compact empty state surface. */
 .pool-home .pool-empty-state {
@@ -1084,7 +1091,8 @@
 .pool-home .pool-choice-row { display: grid; grid-template-columns: minmax(0, 1fr); }
 .pool-home .pool-choice-row > * { grid-area: 1 / 1; }
 .pool-home .pool-choice-row > .pool-option { padding-inline-end: calc(var(--pool-size-44) + var(--pool-size-8)); }
-.pool-home .pool-option-action { position: relative; z-index: 2; justify-self: end; align-self: center; }
+.pool-home .pool-option-action { position: relative; z-index: 2; justify-self: end; align-self: center; color: var(--pool-color-muted); }
+.pool-home .pool-option-action:is(:hover, :focus-visible) { color: var(--pool-color-ink); }
 .pool-home .pool-option-group > .pool-options-label { padding-inline: var(--pool-size-12); }
 .pool-home details.pool-option-group > summary { cursor: pointer; }
 .pool-home .pool-option-empty { display: flex; align-items: center; min-block-size: var(--pool-size-56); margin: 0; padding-inline: var(--pool-size-12); }
@@ -1196,7 +1204,7 @@
 .pool-home .pool-sidebar-layout {
   display: grid;
   grid-template-columns: var(--pool-size-320) minmax(0, 1fr);
-  gap: var(--pool-space-page-gap);
+  gap: var(--pool-space-page-gap) var(--pool-size-32);
   max-inline-size: var(--pool-size-1280);
   min-block-size: 100dvh;
   margin-inline: auto;
@@ -1229,7 +1237,7 @@
    specimen's height rather than the window's. */
 .pool-home .pool-frame .pool-workspace { block-size: var(--pool-size-640); }
 @media (max-width: 760px) {
-  .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); padding-block-start: 0; }
+  .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); gap: var(--pool-size-24); padding-block-start: 0; }
   /* The navigator is pinned as a bar here: a section it jumps to stops below the bar, not under it. */
   .pool-home .pool-sidebar-main [id] { scroll-margin-block-start: var(--pool-size-64); }
   .pool-home .pool-sidebar-nav {
@@ -1291,7 +1299,9 @@
 .pool-home .pool-facts dt { color: var(--pool-color-muted); }
 .pool-home .pool-facts code { font-size: var(--pool-text-xs); }
 .pool-home .pool-plain { color: inherit; text-decoration: none; border-bottom: 0; }
-.pool-home .pool-wordmark { font-family: var(--pool-font-ui); font-size: var(--pool-text-display); font-weight: var(--pool-weight-medium); line-height: var(--pool-leading-solid); letter-spacing: 0; text-transform: uppercase; }
+.pool-home .pool-wordmark { display: inline-flex; align-items: center; flex: none; color: var(--pool-color-ink); line-height: var(--pool-leading-solid); }
+.pool-home .pool-wordmark-svg { display: block; block-size: var(--pool-size-32); inline-size: auto; }
+.pool-home .pool-wordmark-sm > .pool-wordmark-svg { block-size: var(--pool-size-20); }
 /* A table wider than its column scrolls inside its own region, never the page. */
 .pool-home .pool-table { max-inline-size: 100%; overflow-x: auto; }
 .pool-home .pool-table table { width: 100%; border-collapse: collapse; font-size: var(--pool-text-sm); }
@@ -1356,13 +1366,13 @@
    pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
    pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
    pool-bar-button       a destination in the header: icon and 1-word label on one line
-   pool-drawer           contextual side pane in its own column (start: Chat Threads; end: Details); covers the page on mobile
+   pool-drawer           contextual side pane (start: Chat Threads in its own column; end: Details overlaid at the end edge); covers the page on mobile
    pool-workspace-main   the active destination page (Chat, Computers, Settings, or specialist page) */
 .pool-home .pool-workspace {
   --pool-param-workspace-gutter: var(--pool-size-16);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   box-sizing: border-box;
   block-size: var(--pool-param-workspace-height, 100dvh);
   min-block-size: 0;
@@ -1379,6 +1389,7 @@
   margin-block-end: var(--pool-param-workspace-gutter);
   padding: var(--pool-size-4);
 }
+.pool-home .pool-workspace-brand { display: inline-flex; flex: none; align-items: center; padding-inline: var(--pool-size-12) var(--pool-size-20); }
 .pool-home .pool-workspace-bar-lead,
 .pool-home .pool-workspace-bar-end {
   display: flex;
@@ -1426,9 +1437,12 @@
   margin-inline-end: var(--pool-param-workspace-gutter);
 }
 .pool-home .pool-drawer-end {
-  grid-area: 2 / 3;
+  grid-area: 2 / 2;
+  justify-self: end;
   inline-size: min(var(--pool-size-360), 40vw);
-  margin-inline-start: var(--pool-param-workspace-gutter);
+  background: var(--pool-color-inset);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .pool-home .pool-drawer-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
 .pool-home .pool-drawer-header > h2 { margin: 0; }
@@ -1452,7 +1466,7 @@
 }
 .pool-home .pool-drawer-footer .pool-bar-button:has(> .pool-icon-box) { display: flex; justify-content: flex-start; padding-inline: var(--pool-size-8); }
 .pool-home .pool-workspace-header { justify-content: space-between; }
-.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-4); }
+.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-12); }
 
 @media (max-width: 760px) {
   .pool-home .pool-workspace {
@@ -1464,12 +1478,12 @@
   .pool-home .pool-workspace-bar {
     grid-area: 1 / 1;
     justify-content: space-between;
-    margin: 0;
+    margin: 0 0 var(--pool-size-8);
     padding: 0;
   }
   .pool-home .pool-workspace-main,
   .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
-  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; margin: 0; }
+  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; justify-self: stretch; margin: 0; }
   .pool-home .pool-workspace:has(> [data-full-height-navigation]) { position: relative; }
   .pool-home .pool-workspace > .pool-drawer[data-full-height-navigation] {
     grid-area: auto;
@@ -1481,9 +1495,9 @@
   }
   .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
   .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
-  /* Phone drawers cover the page. Show the content immediately without sampling the page behind it. */
+  .pool-home .pool-workspace-bar .pool-wordmark-sm > .pool-wordmark-svg { block-size: var(--pool-size-16); }
+  /* Phone drawers cover the page without sampling the page behind them. */
   .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
-    animation: none;
     background: var(--pool-color-inset);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1492,7 +1506,7 @@
 .pool-home .pool-navigation-links {
   position: fixed;
   inset: max(var(--pool-size-56), calc(env(safe-area-inset-top) + var(--pool-size-44))) auto auto max(var(--pool-size-8), env(safe-area-inset-left));
-  margin: 0;
+  margin: var(--pool-size-8) 0 0;
   inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-16)));
   max-block-size: calc(100dvh - var(--pool-size-64));
   overflow-y: auto;
@@ -1513,16 +1527,24 @@
 .pool-home .pool-workspace-scroll { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .pool-home .pool-workspace-scroll > * { inline-size: min(100%, var(--pool-size-720)); margin-inline: auto; padding-block: var(--pool-size-16); }
 .pool-home .pool-navigation-links .pool-bar-button:has(> .pool-icon-box) { justify-content: flex-start; }
-/* Drawers expand snappily from their own edge; reduced motion turns it off above. */
-.pool-home .pool-drawer-start:not([hidden]) { animation: pool-expand-ltr var(--pool-duration-fast) var(--pool-ease-emphasis); }
-.pool-home .pool-drawer-end:not([hidden]) { animation: pool-expand-rtl var(--pool-duration-fast) var(--pool-ease-emphasis); }
-@keyframes pool-expand-ltr {
-  from { opacity: 0; clip-path: inset(0 100% 0 0); }
-  to { opacity: 1; clip-path: inset(0); }
+/* Drawers slide and fade forwards on open and backwards on close on the compositor. */
+.pool-home .pool-drawer {
+  transition:
+    transform var(--pool-duration-fast) var(--pool-ease-emphasis),
+    opacity var(--pool-duration-fast) var(--pool-ease-emphasis),
+    display var(--pool-duration-fast) allow-discrete;
 }
-@keyframes pool-expand-rtl {
-  from { opacity: 0; clip-path: inset(0 0 0 100%); }
-  to { opacity: 1; clip-path: inset(0); }
+.pool-home .pool-drawer[hidden] {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.pool-home .pool-drawer-start[hidden] { transform: translateX(calc(-1 * var(--pool-size-16))); }
+.pool-home .pool-drawer-end[hidden] { transform: translateX(var(--pool-size-16)); }
+@starting-style {
+  .pool-home .pool-drawer:not([hidden]) { opacity: 0; }
+  .pool-home .pool-drawer-start:not([hidden]) { transform: translateX(calc(-1 * var(--pool-size-16))); }
+  .pool-home .pool-drawer-end:not([hidden]) { transform: translateX(var(--pool-size-16)); }
 }
 
 /* Conversation primitives: the transcript, its messages and the composer's controls.
