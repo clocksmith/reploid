@@ -1,11 +1,11 @@
-import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
+import { createSlot, type Scope } from '@reploid/poolday-dom';
 import { Text } from '@reploid/poolday-ui';
 import type { PageRoute } from '../features/shell/domain/routes';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { RouteFrame } from './RouteFrame';
 import type { AppServices } from './services';
 
-const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) => Promise<DomChild>> = {
+const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) => Promise<HTMLElement>> = {
   improve: (product, scope) => import('./routes/ImproveRoute').then(({ ImproveRoute }) => ImproveRoute({ product }, scope)),
   experiments: (product, scope) =>
     import('./routes/ExperimentsRoute').then(({ ExperimentsRoute }) => ExperimentsRoute({ product }, scope)),
@@ -24,19 +24,18 @@ export function RoutePage(
   { route, product, services }: { readonly route: PageRoute; readonly product: OpenedProduct; readonly services: AppServices },
   scope: Scope,
 ): HTMLDivElement {
-  const slot = createSlot();
+  const placeholder = createSlot();
   void ROUTE_LOADERS[route](product, scope).then(
     (node) => {
-      if (!scope.disposed) setChildren(slot, node);
+      if (!scope.disposed) placeholder.replaceWith(node);
     },
     (error) => {
       if (!scope.disposed) {
-        setChildren(
-          slot,
+        placeholder.replaceWith(
           Text({ variant: 'small', muted: true, children: error instanceof Error ? error.message : String(error) }),
         );
       }
     },
   );
-  return RouteFrame({ route, product, services, children: slot }, scope);
+  return RouteFrame({ route, product, services, children: placeholder }, scope);
 }
