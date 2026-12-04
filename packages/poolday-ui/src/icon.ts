@@ -15,6 +15,10 @@ const PATHS = {
     ['circle', 12, 12, 9],
     ['path', 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3v.1'],
   ],
+  info: [
+    ['circle', 12, 12, 9],
+    ['path', 'M12 11v5m0-8v.1'],
+  ],
   chevron: [['path', 'm7 10 5 5 5-5']],
   next: [['path', 'm10 8 4 4-4 4']],
   back: [['path', 'M19 12H5m6-6-6 6 6 6']],

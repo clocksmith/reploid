@@ -272,7 +272,7 @@ it('keeps a picked model when nothing serves it: says so, sends nothing, and off
   expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(MEDIUM), route: 'contributors', picked: true });
   f.publish({ models: [served(SMALL), MEDIUM] });
   expect([chip(f).selectionId, chip(f).availability]).toEqual([key(MEDIUM), 'unavailable']);
-  expect(f.view.composer().status.text).toBe('No eligible computer found for this model.');
+  expect(f.view.composer().status.text).toBe(`No eligible computer found for ${chip(f).name}.`);
   expect(f.view.composer().send.disabled).toBe(true);
   expect(f.view.composer().nextAction).toBe('review-shared');
   f.view.send('For the model I picked');
@@ -372,7 +372,7 @@ it('keeps a remembered pick whose selection never appears: unavailable, Send off
   const storage = memoryStorage(pickOf(POOL)), f = fixture({ storage });
   f.publish({ ...observed, models: [served(SMALL), MEDIUM] });
   expect([chip(f).selectionId, chip(f).name, chip(f).availability]).toEqual([key(POOL), POOL.name, 'unavailable']);
-  expect(f.view.composer().status.text).toBe('No eligible computer found for this model.');
+  expect(f.view.composer().status.text).toBe(`No eligible computer found for ${chip(f).name}.`);
   expect(f.view.composer().send.disabled).toBe(true);
   f.view.send('For my own pool');
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -580,7 +580,7 @@ it('waits for a remembered public pick during the discovery wait: Finding comput
   g.publish({ discoveryPhase: 'observed', peerDiscoveryTimedOut: false, network: observed.network, models: [served(SMALL), MEDIUM] });
   g.publish({ peerDiscoveryTimedOut: true });
   expect([chip(g).selectionId, chip(g).availability]).toEqual([key(MEDIUM), 'unavailable']);
-  expect(g.view.composer().status.text).toBe('No eligible computer found for this model.');
+  expect(g.view.composer().status.text).toBe(`No eligible computer found for ${chip(g).name}.`);
   expect(g.view.composer().send.disabled).toBe(true);
   // A computer that turns up later still makes it the model that answers.
   g.publish({ models: [served(SMALL), served(MEDIUM)] });

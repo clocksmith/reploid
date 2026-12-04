@@ -59,7 +59,7 @@ function answerModelGroups(
         ? {
             action: {
               label: row.providers.label,
-              icon: 'next' as const,
+              icon: 'info' as const,
               onPress: () => onInspectProviders(row.value),
               data: { 'data-inspect-model-providers': row.value },
             },

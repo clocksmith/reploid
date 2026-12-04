@@ -1064,6 +1064,9 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expectReadableAnswerOn(page);
         await expectStartersClear(page);
         await expectComposerUncovered(page);
+        const sendTarget = await page.locator('[data-composer-send]').boundingBox();
+        expect(sendTarget?.width).toBeGreaterThanOrEqual(44);
+        expect(sendTarget?.height).toBeGreaterThanOrEqual(44);
         // With the keyboard open (a shorter visual viewport) the starters stay clear of the composer.
         if (width !== 1280) {
           await page.locator('[data-composer-input]').focus();

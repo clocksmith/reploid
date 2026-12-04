@@ -227,7 +227,7 @@ describe('Conversation workspace', () => {
       vi.advanceTimersByTime(8000);
       expect(selected()).toBe(medium.id);
       expect(composer().chip.availability).toBe('unavailable');
-      expect(composer().status.text).toContain('No eligible computer found for this model.');
+      expect(composer().status.text).toContain(`No eligible computer found for ${medium.name}.`);
       expect(composer().send.disabled).toBe(true);
       // The choice stays remembered for a visit where it is served again.
       expect(JSON.parse(saved.get('reploid.answer-choice.v1')).selectionId).toBe(medium.id);
@@ -621,6 +621,33 @@ describe('Conversation workspace', () => {
     expect(view.modelRows()[0].adapterOptions.find(option => option.title === 'Named adapter').status).toBe('Finding computers…');
     if (sheet().open && !sheet().outcome.disabled) c().runSheetAction();
     await vi.waitFor(() => expect(digest()).toBe(`Contributors · ${base.name}`));
+  });
+
+  it('does not show a different model build as ready for a pinned thread', () => {
+    const original = CANONICAL_CHAT_MODELS[1];
+    session.createThread({ model: original, sharingScope: 'mesh', executionLocation: 'network', privacy: openPolicy });
+    const replacement = { ...original, identity: 'sha256:' + 'f'.repeat(64), availability: 'ready',
+      networkAvailability: 'ready', providerIds: ['replacement-computer'], reachableProviderIds: ['replacement-computer'] };
+    let state = { ...session.getState(), models: [replacement], discoveryPhase: 'observed', peerDiscoveryTimedOut: true };
+    let emit;
+    open({ ...session, getState: () => state, subscribe(fn) { emit = fn; fn(state); return () => {}; } });
+    c().setDraft('Keep this question');
+    expect(composer().send.disabled).toBe(true);
+    c().openSheet();
+    const pinned = view.modelRows().find(row => row.checked);
+    expect(pinned.status).not.toMatch(/Ready/);
+    expect(pinned.providers).toBeNull();
+    expect(c().modelProviders(original.id)).toBeNull();
+    expect(sheet().outcome.disabled).toBe(true);
+    expect(composer().draft).toBe('Keep this question');
+    expect(service.calls).toHaveLength(0);
+    const returned = { ...replacement, identity: original.identity, providerIds: ['original-computer'] };
+    state = { ...state, models: [replacement, returned] }; emit(state);
+    expect(view.modelRows().find(row => row.checked).status).toBe('Ready · 1 computer');
+    expect(c().modelProviders(original.id)?.providerIds).toEqual(['original-computer']);
+    expect(composer().send.disabled).toBe(false);
+    expect(composer().draft).toBe('Keep this question');
+    expect(service.calls).toHaveLength(0);
   });
 
   it('selects the ready shared route through the composer picker without claiming an unavailable route is selected', async () => {

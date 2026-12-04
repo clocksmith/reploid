@@ -10,6 +10,7 @@ import { designIndex } from '../../../apps/poolday-ui/src/app/designIndex.genera
 import { compositionSpecimens } from '../../fixtures/poolday-design/designSpecimens';
 import * as fixtures from '../../fixtures/poolday-design/designFixtures';
 import type { ConversationCommands } from '../../../apps/poolday-ui/src/features/chat/domain/conversation';
+import { createAnswerOnSheet } from '../../../apps/poolday-ui/src/features/chat/presentation/AnswerOnSheet';
 import { createComposerBar } from '../../../apps/poolday-ui/src/features/chat/presentation/ComposerBar';
 import { createDownloadDialog } from '../../../apps/poolday-ui/src/features/chat/presentation/ChatDialogs';
 import { buildDesignIndex, renderDesignIndex } from '../../../scripts/build-poolday-design-index.mjs';
@@ -107,6 +108,27 @@ const commands = (overrides: Partial<ConversationCommands> = {}) =>
   new Proxy(overrides, { get: (target, key) => (target as Record<string | symbol, unknown>)[key] ?? (() => undefined) }) as ConversationCommands;
 
 describe('compositions', () => {
+  it('uses a separate information button to inspect computers serving a model', async () => {
+    const inspect = vi.fn();
+    const pickModel = vi.fn();
+    const label = 'View 1 computer serving Inkling 2 Mini';
+    render((scope) => createAnswerOnSheet(scope, {
+      presentation: 'inline', commands: commands({ pickModel }), onInspectProviders: inspect,
+      sheet: {
+        open: true, title: 'Answer on', computers: [], disclosure: '', threadNote: false,
+        sections: [{ id: 'large', label: 'Large models', folded: false, open: true, empty: '',
+          rows: [{ key: 'inkling', value: 'inkling', title: 'Inkling 2 Mini', status: 'Ready · 1 computer', family: 'inkling',
+            usageTier: 'large', checked: true, disabled: false, providers: { count: 1, label } }] }],
+        selectedKey: 'inkling', outcome: { issue: '', action: '', label: '', disabled: true },
+        facts: '', localFit: '', routes: [], adapterGuide: '', adapter: null, detailsOpen: false,
+      },
+    }).element);
+    const button = screen.getByRole('button', { name: label });
+    expect(button.querySelector('svg[aria-hidden="true"] circle')).toBeTruthy();
+    await userEvent.click(button);
+    expect(inspect).toHaveBeenCalledExactlyOnceWith('inkling');
+    expect(pickModel).not.toHaveBeenCalled();
+  });
   it('composer: Enter sends a draft, Stop replaces Send while running, and the next action follows the status', async () => {
     const send = vi.fn();
     const stop = vi.fn();

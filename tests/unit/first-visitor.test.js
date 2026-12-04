@@ -185,7 +185,7 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
   expect(offered()).toBe(false);
   publish({ reachableProviderIds: ['peer'] });
   expect(offered()).toBe(true);
-  expect(f.view.composer().nextLabels.reviewShared).toBe(`Review ${other.name}`);
+  expect(f.view.composer().nextLabels.reviewShared).toBe(`Review ${other.name} instead`);
   expect(f.view.composer().chip.selectionId).toBe(requested.id);
   // Reviewing opens Answer on with that model staged on contributors.
   f.c.reviewSharedModel();

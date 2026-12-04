@@ -45,6 +45,9 @@ import chatPrompts from '../../config/chat-prompts.json' with { type: 'json' };
 
 const busyAcquisition = state => state.acquisition?.phase === 'downloading';
 const modelIdentity = model => JSON.stringify([modelKey(model), model?.identity, (model?.adapters || []).map(adapter => adapter.identity)]);
+const matchesModelSelection = (model, key, pinned) => modelKey(model) === key
+  && (!pinned?.identity || modelIdentity(model) === modelIdentity(pinned));
+const findModelSelection = (models, key, pinned) => models?.find(model => matchesModelSelection(model, key, pinned));
 const selectable = model => selectableStatus(model.availability);
 /**
  * How Ask names this device's paired desktop. The desktop's own name (its pairing `hostLabel`) is private to its owner
@@ -516,17 +519,23 @@ export function createConversationController(session, {
   const localFitShown = model => !!model?.source && !model.partition && !model.fleet
     && (hasBrowserModelOrigin(model) || model.localCached || model.localReady);
   /** The sheet's staged computer and model follow the session until the person touches them; details fetch the fit. */
+  const pinnedSelection = state => state.activeThread?.model
+    || (waitsForAnyModel(state) ? viewState.draftModel : choice.model || viewState.draftModel);
+  const currentModelForPicker = state => {
+    const pinned = pinnedSelection(state);
+    return findModelSelection(state.models, currentKey, pinned) || (pinned && unavailableModelChoice(pinned));
+  };
   function advanceSheet(state) {
     if (pickerLocation === 'local') pickerChoice = 'device';
     else if (!pickerChoice || pickerChoice === 'device') pickerChoice = 'contributors';
     const block = blockFor(state);
     if (block || state.remoteAnswersEnabled === false || pickerChoice !== 'contributors') stopModelLookup();
     if (pickerModelImplied && pickerLocation === 'network' && pickerChoice === 'contributors' && !block) {
-      const current = state.models?.find(model => modelKey(model) === modelKey(pickerModel)) || pickerModel;
+      const current = findModelSelection(state.models, modelKey(pickerModel), pickerModel) || pickerModel;
       pickerModel = modelForLocation(state.models, current, 'network', { state, canDownload });
       if (modelKey(pickerModel) !== modelKey(current)) pickerPicked = false;
     }
-    if (!pickerTouched) pickerModel = (state.models || []).find(model => modelKey(model) === currentKey) || pickerModel;
+    if (!pickerTouched) pickerModel = currentModelForPicker(state) || pickerModel;
     const key = localFitShown(pickerModel) && sheet.detailsOpen ? modelIdentity(pickerModel) : null;
     if (fitKey !== key) {
       fitRequest?.abort(); fitInfo = null; fitKey = key;
@@ -541,9 +550,10 @@ export function createConversationController(session, {
   function projectSheet(snapshotState) {
     const state = snapshotState.computerLabels ? snapshotState : withComputerLabels(snapshotState, session);
     const block = blockFor(state), locked = lockedDestination(state);
-    const models = [...(state.models || [])];
-    const selected = (state.models || []).find(model => modelKey(model) === modelKey(pickerModel));
-    if (pickerModel && !models.some(model => modelKey(model) === modelKey(pickerModel))) models.push(selected || unavailableModelChoice(pickerModel));
+    const key = modelKey(pickerModel);
+    const models = (state.models || []).filter(model => modelKey(model) !== key || matchesModelSelection(model, key, pickerModel));
+    const selected = findModelSelection(models, key, pickerModel);
+    if (pickerModel && !selected) models.push(unavailableModelChoice(pickerModel));
     // Other models may appear before the selected model's discovery window closes.
     const discovering = state.discoveryPhase === 'searching' || (state.discoveryPhase === 'observed' && !state.peerDiscoveryTimedOut);
     const side = pickerLocation === 'local' ? 'local' : 'network';
@@ -623,7 +633,7 @@ export function createConversationController(session, {
       if (viewState.draftModel && !choice.model && !served(viewState.draftModel)) viewState.draftModel = null;
       if (choice.model && choice.automatic && !choice.waiting && !served(choice.model)) setChosen(null);
     }
-    const pinnedModel = thread?.model || (publicAuto ? viewState.draftModel : choice.model || viewState.draftModel);
+    const pinnedModel = pinnedSelection(state);
     const models = catalogModels.filter(model => modelKey(model) !== modelKey(pinnedModel)
       || !pinnedModel?.identity || modelIdentity(model) === modelIdentity(pinnedModel));
     if (pinnedModel && !models.some(model => modelKey(model) === modelKey(pinnedModel))) models.push(unavailableModelChoice(pinnedModel));
@@ -645,8 +655,7 @@ export function createConversationController(session, {
       || (publicAuto ? modelKey(whole.find(model => modelKey(model) === modelKey(defaultModel))) : undefined)
       || modelKey(whole[0]);
     currentKey = current || '';
-    const selectedModel = catalogModels.find(model => modelKey(model) === current
-      && (!pinnedModel?.identity || modelIdentity(model) === modelIdentity(pinnedModel)));
+    const selectedModel = findModelSelection(catalogModels, current, pinnedModel);
     const execution = modelExecutionState(selectedModel, location);
     // A typed draft keeps the model it was written for, once computers are known: nothing is pinned while they are
     // being found. For a visitor who chose nothing that lasts the whole bounded discovery wait, so the model is the
@@ -751,7 +760,7 @@ export function createConversationController(session, {
         || (publicCanAnswer ? 'Not on this device. A public computer can answer.' : 'Model not downloaded yet.');
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
-      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = 'No eligible computer found for this model.';
+      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
     if (!busy && !files.length && searchDestination() && !thread?.closed && !state.storageError
@@ -853,7 +862,7 @@ export function createConversationController(session, {
       optionalAction,
       nextLabels: {
         join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
-        reviewShared: shared ? `Review ${modelVariantLabel(shared)}` : '',
+        reviewShared: shared ? `Review ${modelVariantLabel(shared)} instead` : '',
         downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
         retry: 'Reconnect',
         retryPending: !!retryPending
@@ -909,7 +918,7 @@ export function createConversationController(session, {
     const content = draftText.trim(), state = sessionState, original = draftText, finding = searchingNow(state);
     if (!content || attachmentReader.pending || submitting() || (state.runningIds || []).includes(state.selectedId)) return;
     if (intent ? !readyForQueuedSend(state, intent) : sendDisabled) return;
-    const model = state.models.find(item => modelKey(item) === currentKey);
+    const model = findModelSelection(state.models, currentKey, pinnedSelection(state));
     if (!intent && !state.activeThread && viewState.privacy === undefined && !viewState.privacyTouched && !lockedDestination(state)
       && !modelExecutionState(model, effectiveLocation(state)).usable
       && !(finding && canWaitForPublicModel(state, model, effectiveLocation(state)))) {
@@ -1046,8 +1055,7 @@ export function createConversationController(session, {
     const state = sessionState;
     // The sheet opens on the current model. It is a pick only if the person picked it earlier, or picks one here.
     pickerPicked = !state.activeThread && !!choice.model && !choice.automatic;
-    pickerModel = alternative || (state.models || []).find(model => modelKey(model) === currentKey)
-      || state.activeThread?.model || choice.model || state.defaultModel || null;
+    pickerModel = alternative || currentModelForPicker(state) || state.defaultModel || null;
     const key = destinationKey(state);
     pickerLocation = alternative ? 'network'
       : key === 'device' || modelExecutionState(pickerModel, effectiveLocation(state)).source === 'local' ? 'local' : 'network';
@@ -1098,10 +1106,10 @@ export function createConversationController(session, {
     const next = modelKey(pickerModel), picked = pickerPicked;
     const state = sessionState;
     if (recoverySelection && !matchesRecovery(state)) { notify(); return; }
-    const model = (state.models || []).find(item => modelKey(item) === next && (modelExecutionState(item, pickerLocation).usable
+    const model = (state.models || []).find(item => matchesModelSelection(item, next, pickerModel) && (modelExecutionState(item, pickerLocation).usable
       || pickerLocation === 'local' && state.activeThread?.permissions?.sharingScope === 'local' && isDownloadableBaseModel(item) && !state.localDownloadIssue));
     if (!model) {
-      const wanted = (state.models || []).find(item => modelKey(item) === next);
+      const wanted = findModelSelection(state.models, next, pickerModel);
       if (pickerLocation !== 'network' && wanted && downloadableHere(wanted, state)) { sheet = { open: false, title: WEB_SETTINGS.answerChoice.label }; reviewLocalDownload(wanted); return; }
       notify(); return;
     }
@@ -1323,7 +1331,7 @@ export function createConversationController(session, {
       if (modelKey(recoverySelection) !== key) recoverySelection = null;
       pickerTouched = true; pickerModelImplied = false;
       const state = sessionState;
-      pickerModel = (state.models || []).find(model => modelKey(model) === key) || pickerModel;
+      pickerModel = findModelSelection(state.models, key, modelKey(pickerModel) === key ? pickerModel : null) || pickerModel;
       pickerPicked = modelKey(pickerModel) === key;
       const side = locationForModel(pickerModel, pickerLocation, { block: blockFor(state), choice: pickerChoice });
       const moved = side !== (pickerLocation === 'local' ? 'local' : 'network');
@@ -1338,7 +1346,7 @@ export function createConversationController(session, {
     runSheetAction() { runAnswerAction(snapshot.sheet.open ? snapshot.sheet.outcome.action || 'commit' : 'commit'); },
     /** The model the sheet stages and its serving computers, for the Computers drawer. */
     modelProviders(key) {
-      const model = sessionState.models?.find(item => modelKey(item) === key);
+      const model = findModelSelection(sessionState.models, key, sheet.open && modelKey(pickerModel) === key ? pickerModel : null);
       return model?.providerIds?.length ? { providerIds: [...model.providerIds], label: modelVariantLabel(model) } : null;
     },
     // "Who can read it" (privacy-dialog.js).
