@@ -2,7 +2,9 @@ import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
   CodeBlock,
+  createStoreBinding,
   Disclosure,
+  errorMessage,
   List,
   Row,
   Section,
@@ -15,8 +17,6 @@ import { detailsStrings as t } from '../../../l10n/details';
 import { createContextSection } from './sections/DetailsContextSection';
 import { createLastAnswer } from './sections/DetailsLastAnswer';
 
-const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-
 export type ConversationDetailsPanelProps = {
   readonly services: DetailsServices;
   /** An answer selected from its receipt; null inspects the last answer. */
@@ -24,8 +24,6 @@ export type ConversationDetailsPanelProps = {
   /** The context selection a new conversation will start with, held by the composition root for the composer. */
   readonly draftContext?: ContextSelection | null;
   readonly onDraftContext?: (selection: ContextSelection) => void;
-  readonly onOpenThread?: () => void;
-  readonly onRetry?: () => void;
 };
 
 function buildGrantsSection(
@@ -129,7 +127,6 @@ export function createConversationDetailsPanel(
 ): ControlHandle<HTMLDivElement, ConversationDetailsPanelProps> {
   let current = initialProps;
   let error: string | null = null;
-  let unsub: (() => void) | null = null;
 
   const setError = (nextError: string | null) => {
     if (error === nextError) return;
@@ -140,7 +137,7 @@ export function createConversationDetailsPanel(
   const act = (work: () => Promise<unknown>) => {
     setError(null);
     work().catch((cause: unknown) => {
-      if (!scope?.disposed) setError(message(cause));
+      if (!scope?.disposed) setError(errorMessage(cause));
     });
   };
 
@@ -166,21 +163,17 @@ export function createConversationDetailsPanel(
   });
 
   const render = () => renderDetailsPanel(h, current, error, act);
-  const bindServices = (services: DetailsServices) => {
-    unsub?.();
-    unsub = scope && !scope.disposed ? scope.subscribe(services.subscribe, render) : null;
-  };
+  const bindServices = scope
+    ? createStoreBinding(scope, render)
+    : (() => { render(); });
 
   bindServices(initialProps.services);
-  render();
 
   return {
     element: root,
     update(next) {
-      const servicesChanged = next.services !== current.services;
       current = next;
-      if (servicesChanged) bindServices(next.services);
-      render();
+      bindServices(next.services);
     },
   };
 }

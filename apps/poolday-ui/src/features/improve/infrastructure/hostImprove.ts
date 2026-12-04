@@ -1,6 +1,7 @@
 // Adapts the host's improve controller (apps/poolday/host/decisions/improve.js) to the Changes page. The work
 // session, evolution, swarm and training owners decide everything; this file only reads the lazy host parts, hands
 // files to the browser and opens home for a revision.
+import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import * as controllerModule from '../../../../../poolday/host/decisions/improve.js';
 import type { DownloadFile, ImproveServices, ImproveSnapshot, TrainingField } from '../domain/improve';
 
@@ -40,12 +41,7 @@ const { createImproveController } = controllerModule as unknown as { readonly cr
 
 /** Saves a file through the browser. */
 export function download(file: DownloadFile | null) {
-  if (!file) return;
-  const url = URL.createObjectURL(new Blob([file.text as BlobPart], { type: file.type }));
-  const link = document.createElement('a');
-  link.href = url; link.download = file.name;
-  document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  if (file) saveDownloadFile(file);
 }
 
 type Host = { readonly work?: object; readonly evolution?: object; readonly swarm?: object; readonly training?: object };

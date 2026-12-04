@@ -96,7 +96,7 @@ function subscribeExamplesServices(scope: Scope, services: ExamplesServices, syn
  * The Examples page (/examples): protein-sequence and document-search examples of specific model operations, under
  * the product's name, its promise and a decorative prism, with links to the experimental surfaces.
  */
-export function createExamplesPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createExamplesPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const initialRun = currentServices.run.getSnapshot();
   const headerExtraSlot = createSlot();

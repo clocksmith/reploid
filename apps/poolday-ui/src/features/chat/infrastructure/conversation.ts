@@ -2,18 +2,11 @@
 // (apps/poolday/host/decisions/conversation-controller.js) makes every decision with the host's
 // decision functions; this adapter only supplies the page's ports: this browser's storage for the
 // remembered "Answer on" choice, the address bar an invite link is read from, and the clipboard.
+import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { createConversationController, type ConversationSession } from '../../../../../poolday/host/decisions/conversation-controller.js';
 import type { ConversationPort } from '../domain/conversation';
 
 type Host = { readonly chat: ConversationSession; readonly webSearch?: object | null; readonly search?: object | null; readonly historyHandover?: object | null };
-
-function safeStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 // Session storage belongs to this tab alone and survives its reload.
 const CARRY_KEY = 'reploid.history-handover.draft.v1';
@@ -39,8 +32,8 @@ const carry = {
 };
 
 // What the person has staged in the conversation belongs to the product, not to one mount of its screens: a
-// remount (React StrictMode mounts twice in development) gets the same state, so an invite link the first mount
-// read from the address bar, and removed from it, is not lost to the second.
+// remount preserves the same state, so an invite link the first mount read from the address bar and removed
+// from it is not lost across re-mounts.
 const viewStates = new WeakMap<object, object>();
 function viewStateOf(product: object): object {
   let state = viewStates.get(product);
@@ -52,7 +45,7 @@ export function createConversation(product: { readonly host: object }, viewState
   const host = product.host as Host;
   // The domain's record of the controller is checked against the controller's declaration here.
   const port: ConversationPort = createConversationController(host.chat, {
-    storage: safeStorage(),
+    storage: safeLocalStorage(),
     viewState,
     webSearch: host.webSearch ?? null,
     search: host.search ?? null,

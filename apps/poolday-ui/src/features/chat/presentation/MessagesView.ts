@@ -3,6 +3,7 @@ import {
   createButton,
   createDisclosure,
   createIconButton,
+  createListItem,
   createMessageRow,
   createMessageText,
   createProse,
@@ -77,14 +78,15 @@ function createCopyButton(
 
 function createAnswerActivity() {
   let open = false;
+  let prevHistory: NonNullable<MessageView['activity']>['history'] | undefined;
+  let prevDuration: number | null | undefined;
+  const rows: Array<ReturnType<typeof createListItem>> = [];
   const list = List({ children: [] });
   const disclosure = createDisclosure({
     quiet: true,
     summary: t.activity,
     open,
-    onToggle: (nextOpen) => {
-      open = nextOpen;
-    },
+    onToggle: (nextOpen) => { open = nextOpen; },
     data: { 'data-answer-activity': true },
     children: list,
   });
@@ -93,24 +95,22 @@ function createAnswerActivity() {
     element: disclosure.element,
     update(activity: MessageView['activity']): boolean {
       if (!activity?.history?.length) return false;
-      setChildren(
-        list,
-        activity.history.map((event) =>
-          ListItem({
-            title: event.text,
-            status: t.activityTime(event.elapsedMs),
-            data: { 'data-answer-activity-event': true },
-          }),
-        ),
-      );
+      if (activity.history === prevHistory && activity.durationMs === prevDuration) return true;
+      prevHistory = activity.history;
+      prevDuration = activity.durationMs;
+      activity.history.forEach((event, index) => {
+        const itemProps = { title: event.text, status: t.activityTime(event.elapsedMs), data: { 'data-answer-activity-event': true } };
+        if (rows[index]) rows[index].update(itemProps);
+        else rows[index] = createListItem(itemProps);
+      });
+      rows.length = activity.history.length;
+      setChildren(list, rows.map((row) => row.element));
       disclosure.update({
         quiet: true,
         summary: t.activity,
         status: activity.durationMs == null ? undefined : t.activityTime(activity.durationMs),
         open,
-        onToggle: (nextOpen) => {
-          open = nextOpen;
-        },
+        onToggle: (nextOpen) => { open = nextOpen; },
         data: { 'data-answer-activity': true },
         children: list,
       });
@@ -119,54 +119,13 @@ function createAnswerActivity() {
   };
 }
 
+const lazy = <T>(create: () => T): (() => T) => {
+  let cached: T | undefined;
+  return () => (cached ??= create());
+};
+
 function createMessageHandles(scope: Scope | undefined, getCurrent: () => MessageProps) {
-  const userText = createMessageText({ label: t.yourMessage, children: '' });
-  const prose = createProse(scope, { markdown: '', label: t.modelOutput, copyLabels: COPY_CODE });
-  const systemText = createText(scope, { variant: 'small', data: { 'data-system-status': true }, children: '' });
-  const toolText = createText(scope, { variant: 'small', muted: true, children: '' });
-  const prevAttempts = createDisclosure({
-    quiet: true,
-    summary: '',
-    data: { 'data-previous-attempts': true },
-    children: [],
-  });
-  const activityBtn = createButton({ variant: 'quiet', label: '', data: { 'data-execution-trigger': true } });
-  const activityRow = createRow({ children: activityBtn.element });
-  const answerActivity = createAnswerActivity();
-  const readout = createReadout({ items: [] });
-  const sourcesList = List({ children: [] });
-  const sourcesDisclosure = createDisclosure({ quiet: true, summary: '', children: sourcesList });
-  const retryBtn = createButton({ icon: 'retry', label: t.retry });
-  const copyMsgBtn = createCopyButton(scope, {
-    label: t.copyResponse,
-    onCopy: () => getCurrent().actions.copyMessage(getCurrent().message.id),
-    data: { 'data-copy-message': true },
-  });
-  const copyErrBtn = createCopyButton(scope, {
-    label: t.copyError,
-    onCopy: () => getCurrent().actions.copyError(getCurrent().message.attemptId ?? ''),
-    data: { 'data-copy-error': '' },
-  });
   let thinkingDisclosure: ReturnType<typeof createThinkingDisclosure> | null = null;
-  const updateThinking = (thinking: MessageView['thinking']): Child => {
-    if (!thinking) return null;
-    const summary = thinking.streaming
-      ? t.thinking
-      : thinking.durationMs == null
-        ? t.showThinking
-        : t.thoughtFor(thinking.durationMs);
-    const props = {
-      summary,
-      text: thinking.text,
-      streaming: thinking.streaming,
-      since: thinking.since ?? undefined,
-      status: t.thinkingElapsed,
-      data: { 'data-answer-thinking': true } as const,
-    };
-    if (!thinkingDisclosure) thinkingDisclosure = createThinkingDisclosure(scope, props);
-    else thinkingDisclosure.update(props);
-    return thinkingDisclosure.element;
-  };
   let prevRawTargets: MessageView['markdownTargets'] | undefined;
   let cachedTargetsMap = new Map<string, string>();
   const targetsMapFor = (raw: MessageView['markdownTargets']): ReadonlyMap<string, string> => {
@@ -176,23 +135,44 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     }
     return cachedTargetsMap;
   };
+  const updateThinking = (thinking: MessageView['thinking']): Child => {
+    if (!thinking) return null;
+    const summary = thinking.streaming ? t.thinking : thinking.durationMs == null ? t.showThinking : t.thoughtFor(thinking.durationMs);
+    const props = { summary, text: thinking.text, streaming: thinking.streaming, since: thinking.since ?? undefined, status: t.thinkingElapsed, data: { 'data-answer-thinking': true } as const };
+    if (!thinkingDisclosure) thinkingDisclosure = createThinkingDisclosure(scope, props);
+    else thinkingDisclosure.update(props);
+    return thinkingDisclosure.element;
+  };
+  let prevSources: MessageView['sources'] | undefined;
+  const sources = lazy(() => {
+    const list = List({ children: [] });
+    return { list, disclosure: createDisclosure({ quiet: true, summary: '', children: list }) };
+  });
   return {
-    userText,
+    userText: lazy(() => createMessageText({ label: t.yourMessage, children: '' })),
     updateThinking,
-    prose,
+    prose: lazy(() => createProse(scope, { markdown: '', label: t.modelOutput, copyLabels: COPY_CODE })),
     targetsMapFor,
-    systemText,
-    toolText,
-    prevAttempts,
-    activityBtn,
-    activityRow,
-    answerActivity,
-    readout,
-    sourcesList,
-    sourcesDisclosure,
-    retryBtn,
-    copyMsgBtn,
-    copyErrBtn,
+    systemText: lazy(() => createText(scope, { variant: 'small', data: { 'data-system-status': true }, children: '' })),
+    toolText: lazy(() => createText(scope, { variant: 'small', muted: true, children: '' })),
+    prevAttempts: lazy(() => createDisclosure({ quiet: true, summary: '', data: { 'data-previous-attempts': true }, children: [] })),
+    activityBtn: lazy(() => createButton({ variant: 'quiet', label: '', data: { 'data-execution-trigger': true } })),
+    activityRow: lazy(() => createRow({ children: null })),
+    answerActivity: lazy(createAnswerActivity),
+    readout: lazy(() => createReadout({ items: [] })),
+    updateSources(nextSources: MessageView['sources']): Child | null {
+      if (nextSources.length === 0) return null;
+      const box = sources();
+      if (nextSources !== prevSources) {
+        prevSources = nextSources;
+        setChildren(box.list, nextSources.map((s) => ListItem({ id: s.anchor, title: `[${s.number}] ${s.title}`, href: s.url, data: { 'data-source': s.anchor } })));
+        box.disclosure.update({ quiet: true, summary: t.sourcesSearched(nextSources.length), children: box.list });
+      }
+      return box.disclosure.element;
+    },
+    retryBtn: lazy(() => createButton({ icon: 'retry', label: t.retry })),
+    copyMsgBtn: lazy(() => createCopyButton(scope, { label: t.copyResponse, onCopy: () => getCurrent().actions.copyMessage(getCurrent().message.id), data: { 'data-copy-message': true } })),
+    copyErrBtn: lazy(() => createCopyButton(scope, { label: t.copyError, onCopy: () => getCurrent().actions.copyError(getCurrent().message.attemptId ?? ''), data: { 'data-copy-error': '' } })),
   };
 }
 
@@ -200,8 +180,9 @@ function updateUserBody(
   h: ReturnType<typeof createMessageHandles>,
   message: MessageView,
 ): Child {
+  const userText = h.userText();
   if (message.documents) {
-    h.userText.update({
+    userText.update({
       label: t.yourMessage,
       children: Stack({
         gap: 'sm',
@@ -219,9 +200,9 @@ function updateUserBody(
       }),
     });
   } else {
-    h.userText.update({ label: t.yourMessage, children: message.content });
+    userText.update({ label: t.yourMessage, children: message.content });
   }
-  return h.userText.element;
+  return userText.element;
 }
 
 function updateBodyNodes(
@@ -235,40 +216,44 @@ function updateBodyNodes(
     const thinkingNode = h.updateThinking(message.thinking);
     if (thinkingNode) nodes.push(thinkingNode);
     if (message.content !== '') {
-      h.prose.update({
+      const prose = h.prose();
+      prose.update({
         markdown: message.content,
         sources: h.targetsMapFor(message.markdownTargets),
         label: t.modelOutput,
         copyLabels: COPY_CODE,
       });
-      nodes.push(h.prose.element);
+      nodes.push(prose.element);
     }
   }
   if (message.systemText !== '') {
-    h.systemText.update({
+    const systemText = h.systemText();
+    systemText.update({
       variant: 'small',
       data: { 'data-system-status': true },
       children: `System · ${message.systemText}`,
     });
-    nodes.push(h.systemText.element);
+    nodes.push(systemText.element);
   }
   if (message.toolActivity) {
-    h.toolText.update({
+    const toolText = h.toolText();
+    toolText.update({
       variant: 'small',
       muted: true,
       data: { 'data-tool-activity-id': message.toolActivity.id },
       children: `${message.toolActivity.summary}${message.toolActivity.reused ? ' · Reused sources' : ''}`,
     });
-    nodes.push(h.toolText.element);
+    nodes.push(toolText.element);
   }
   if (message.previousAttempts.length > 0) {
-    h.prevAttempts.update({
+    const prevAttempts = h.prevAttempts();
+    prevAttempts.update({
       quiet: true,
       summary: t.previousAttempts(message.previousAttempts.length),
       data: { 'data-previous-attempts': true },
       children: message.previousAttempts.map((line) => Text({ variant: 'small', muted: true, children: line })),
     });
-    nodes.push(h.prevAttempts.element);
+    nodes.push(prevAttempts.element);
   }
   return nodes;
 }
@@ -284,7 +269,8 @@ function updateActivityFooter(
     const label = activity.active
       ? activity.activeText
       : [activity.count ? String(activity.count) : '', activity.readable || t.executionDetails].filter(Boolean).join(' ');
-    h.activityBtn.update({
+    const activityBtn = h.activityBtn();
+    activityBtn.update({
       variant: 'quiet',
       icon: activity.icon ?? undefined,
       label,
@@ -294,41 +280,21 @@ function updateActivityFooter(
       onPress: message.attemptId ? () => actions.inspect(message.attemptId as string) : undefined,
       data: { 'data-execution-trigger': true },
     });
-    h.activityRow.update({
+    const activityRow = h.activityRow();
+    activityRow.update({
       data: {
         'data-execution-activity': true,
         'data-active': activity.active,
         ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
       },
-      children: h.activityBtn.element,
+      children: activityBtn.element,
     });
-    nodes.push(h.activityRow.element);
+    nodes.push(activityRow.element);
   }
-  if (h.answerActivity.update(activity)) nodes.push(h.answerActivity.element);
-}
-
-function updateSourcesFooter(
-  h: ReturnType<typeof createMessageHandles>,
-  sources: MessageView['sources'],
-): Child | null {
-  if (sources.length === 0) return null;
-  setChildren(
-    h.sourcesList,
-    sources.map((source) =>
-      ListItem({
-        id: source.anchor,
-        title: `[${source.number}] ${source.title}`,
-        href: source.url,
-        data: { 'data-source': source.anchor },
-      }),
-    ),
-  );
-  h.sourcesDisclosure.update({
-    quiet: true,
-    summary: t.sourcesSearched(sources.length),
-    children: h.sourcesList,
-  });
-  return h.sourcesDisclosure.element;
+  if (activity?.history?.length) {
+    const answerActivity = h.answerActivity();
+    if (answerActivity.update(activity)) nodes.push(answerActivity.element);
+  }
 }
 
 function updateFooterNodes(
@@ -339,7 +305,8 @@ function updateFooterNodes(
   const nodes: Child[] = [];
   updateActivityFooter(h, message, actions, nodes);
   if (message.measurements && !message.systemOnly) {
-    h.readout.update({
+    const readout = h.readout();
+    readout.update({
       items: message.measurements.map((item) => ({
         icon: item.icon,
         text: item.text,
@@ -347,13 +314,14 @@ function updateFooterNodes(
         data: { 'data-metric': item.metric },
       })),
     });
-    nodes.push(h.readout.element);
+    nodes.push(readout.element);
   }
-  const sourcesNode = updateSourcesFooter(h, message.sources);
+  const sourcesNode = h.updateSources(message.sources);
   if (sourcesNode) nodes.push(sourcesNode);
   if (message.retry) {
     const retry = message.retry;
-    h.retryBtn.update({
+    const retryBtn = h.retryBtn();
+    retryBtn.update({
       icon: 'retry',
       label: retry.longAnswer ? t.retryLongAnswer : t.retry,
       accessibleLabel: retry.longAnswer ? t.retryLongAnswer : t.retryResponse,
@@ -363,23 +331,25 @@ function updateFooterNodes(
         : () => actions.retryAttempt(retry.attemptId, retry.longAnswer ? { longAnswer: true } : undefined),
       data: { 'data-retry-attempt': retry.attemptId },
     });
-    nodes.push(h.retryBtn.element);
+    nodes.push(retryBtn.element);
   }
   if (message.copy) {
-    h.copyMsgBtn.update({
+    const copyMsgBtn = h.copyMsgBtn();
+    copyMsgBtn.update({
       label: message.role === 'user' ? t.copyMessage : t.copyResponse,
       onCopy: () => actions.copyMessage(message.id),
       data: { 'data-copy-message': true },
     });
-    nodes.push(h.copyMsgBtn.element);
+    nodes.push(copyMsgBtn.element);
   }
   if (message.error) {
-    h.copyErrBtn.update({
+    const copyErrBtn = h.copyErrBtn();
+    copyErrBtn.update({
       label: t.copyError,
       onCopy: () => actions.copyError(message.attemptId ?? ''),
       data: { 'data-copy-error': message.attemptId ?? '' },
     });
-    nodes.push(h.copyErrBtn.element);
+    nodes.push(copyErrBtn.element);
   }
   return nodes;
 }

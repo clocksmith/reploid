@@ -23,10 +23,11 @@ import { examples as t } from '../../../../l10n/examples';
 
 const TASK_CLASSES: ReadonlyArray<TaskClass> = ['local-only', 'derived-remote', 'public-remote'];
 
-function setupProps(view: DocumentSnapshot, getDocs: () => DocumentServices, bodySlot: HTMLElement) {
+function setupProps(view: DocumentSnapshot, getDocs: () => DocumentServices, bodySlot: HTMLElement, onOpen: () => void) {
   return {
     disc: { summary: t.documents.models, open: view.setupOpen, onToggle: (o: boolean) => getDocs().setSetupOpen(o), data: { 'data-document-setup': true } as const, children: bodySlot },
-    picker: { label: t.documents.settings, accept: '.json', onFiles: (f: File[]) => getDocs().setModelsFile(f[0] ?? null), data: { 'data-document-models': true } as const, children: (open: () => void) => Button({ label: t.documents.chooseSettings, onPress: view.busy ? undefined : open }) },
+    picker: { label: t.documents.settings, accept: '.json', onFiles: (f: File[]) => getDocs().setModelsFile(f[0] ?? null), data: { 'data-document-models': true } as const },
+    pickerBtn: { label: t.documents.chooseSettings, onPress: view.busy ? undefined : onOpen },
     trust: { title: t.documents.trust, checked: view.trusted, onChange: (on: boolean) => getDocs().setTrusted(on), controlData: { 'data-document-trust': true } as const },
     configure: { variant: 'primary' as const, label: t.documents.useModels, onPress: view.busy ? undefined : () => getDocs().configure(), data: { 'data-document-configure': true } as const },
     status: { variant: 'caption' as const, data: { 'data-document-model-status': true } as const, children: view.modelStatus },
@@ -35,8 +36,11 @@ function setupProps(view: DocumentSnapshot, getDocs: () => DocumentServices, bod
 
 function createSetupDisclosure(initial: DocumentSnapshot, getDocs: () => DocumentServices) {
   const bodySlot = createSlot();
-  const p = setupProps(initial, getDocs, bodySlot);
-  const modelsPicker = createFilePicker(p.picker);
+  const pickerBtn = createButton({ label: t.documents.chooseSettings });
+  let modelsPicker: ReturnType<typeof createFilePicker>;
+  const p = setupProps(initial, getDocs, bodySlot, () => modelsPicker.open());
+  modelsPicker = createFilePicker({ ...p.picker, children: pickerBtn.element });
+  pickerBtn.update(p.pickerBtn);
   const trustToggle = createToggle(p.trust);
   const configureBtn = createButton(p.configure);
   const modelStatus = createText(undefined, p.status);
@@ -49,11 +53,17 @@ function createSetupDisclosure(initial: DocumentSnapshot, getDocs: () => Documen
     Button({ variant: 'quiet', label: t.documents.whereSettings, href: t.documents.settingsHelp, external: true }),
   );
   const disclosure = createDisclosure(p.disc);
+  let initialized = false;
+  let wasOpen = false;
 
   const update = (view: DocumentSnapshot): void => {
-    const next = setupProps(view, getDocs, bodySlot);
+    const next = setupProps(view, getDocs, bodySlot, () => modelsPicker.open());
     disclosure.update(next.disc);
-    modelsPicker.update(next.picker);
+    if (initialized && !view.setupOpen && !wasOpen) return;
+    initialized = true;
+    wasOpen = view.setupOpen;
+    modelsPicker.update({ ...next.picker, children: pickerBtn.element });
+    pickerBtn.update(next.pickerBtn);
     trustToggle.update(next.trust);
     configureBtn.update(next.configure);
     modelStatus.update(next.status);
@@ -158,6 +168,7 @@ function createOutputsSlots() {
   const evidenceSlot = createSlot();
   let answerText: ReturnType<typeof createText> | null = null;
   let evidenceCode: ReturnType<typeof createCodeBlock> | null = null;
+  let prevMatches: DocumentSnapshot['matches'] | undefined;
 
   const update = (view: DocumentSnapshot): void => {
     if (view.answer !== '') {
@@ -170,19 +181,22 @@ function createOutputsSlots() {
       setChildren(answerSlot, null);
     }
 
-    setChildren(
-      resultsSlot,
-      view.matches.length > 0
-        ? Stack({
-            gap: 'sm',
-            data: { 'data-document-results': true },
-            children: [
-              Text({ variant: 'small', muted: true, children: t.documents.resultsLabel }),
-              ...view.matches.map((match, index) => Card({ title: match.title, data: { 'data-document-result': index }, children: Text({ variant: 'small', children: match.text }) })),
-            ],
-          })
-        : null,
-    );
+    if (view.matches !== prevMatches) {
+      prevMatches = view.matches;
+      setChildren(
+        resultsSlot,
+        view.matches.length > 0
+          ? Stack({
+              gap: 'sm',
+              data: { 'data-document-results': true },
+              children: [
+                Text({ variant: 'small', muted: true, children: t.documents.resultsLabel }),
+                ...view.matches.map((match, index) => Card({ title: match.title, data: { 'data-document-result': index }, children: Text({ variant: 'small', children: match.text }) })),
+              ],
+            })
+          : null,
+      );
+    }
 
     if (view.evidence !== '') {
       if (!evidenceCode) {
@@ -198,10 +212,11 @@ function createOutputsSlots() {
   return { answerSlot, resultsSlot, evidenceSlot, update };
 }
 
-function docControlsProps(view: DocumentSnapshot, getDocs: () => DocumentServices) {
+function docControlsProps(view: DocumentSnapshot, getDocs: () => DocumentServices, onOpenFiles: () => void) {
   return {
     status: { muted: false, data: { 'data-document-status': true } as const, children: view.status },
-    files: { label: t.documents.files, accept: '.txt,.md', multiple: true, onFiles: (f: File[]) => getDocs().addDocuments(f), data: { 'data-document-files': true } as const, children: (open: () => void) => Button({ label: t.documents.chooseFiles, onPress: view.busy ? undefined : open }) },
+    files: { label: t.documents.files, accept: '.txt,.md', multiple: true, onFiles: (f: File[]) => getDocs().addDocuments(f), data: { 'data-document-files': true } as const },
+    filesBtn: { label: t.documents.chooseFiles, onPress: view.busy ? undefined : onOpenFiles },
     corpus: { variant: 'caption' as const, data: { 'data-document-corpus': true } as const, children: view.corpus },
     query: { label: t.documents.question, value: view.query, onChange: (v: string) => getDocs().setQuery(v), required: true, maxLength: 4096, autoComplete: 'off', data: { 'data-document-query': true } as const },
     rerank: { title: t.documents.rerank, checked: view.rerank, onChange: (on: boolean) => getDocs().setRerank(on), disabled: !view.rerankAvailable, controlData: { 'data-document-rerank': true } as const },
@@ -217,6 +232,7 @@ function syncDocControls(
     statusLine: ReturnType<typeof createStatusLine>;
     setupDisc: ReturnType<typeof createSetupDisclosure>;
     filesPicker: ReturnType<typeof createFilePicker>;
+    filesBtn: ReturnType<typeof createButton>;
     corpusText: ReturnType<typeof createText>;
     queryField: ReturnType<typeof createField>;
     rerankToggle: ReturnType<typeof createToggle>;
@@ -228,10 +244,11 @@ function syncDocControls(
     outputs: ReturnType<typeof createOutputsSlots>;
   },
 ): void {
-  const next = docControlsProps(view, getDocs);
+  const next = docControlsProps(view, getDocs, () => handles.filesPicker.open());
   handles.statusLine.update(next.status);
   handles.setupDisc.update(view);
-  handles.filesPicker.update(next.files);
+  handles.filesPicker.update({ ...next.files, children: handles.filesBtn.element });
+  handles.filesBtn.update(next.filesBtn);
   handles.corpusText.update(next.corpus);
   handles.queryField.update(next.query);
   handles.rerankToggle.update(next.rerank);
@@ -254,13 +271,18 @@ function syncDocControls(
 export function createDocumentSearch(scope: Scope, props: { readonly documents: DocumentServices }) {
   let currentDocs = props.documents;
   const initial = currentDocs.getSnapshot();
-  const p = docControlsProps(initial, () => currentDocs);
+  const filesBtn = createButton({ label: t.documents.chooseFiles });
+  let filesPicker: ReturnType<typeof createFilePicker>;
+  const p = docControlsProps(initial, () => currentDocs, () => filesPicker.open());
+  filesPicker = createFilePicker({ ...p.files, children: filesBtn.element });
+  filesBtn.update(p.filesBtn);
   const heading = nextId('doc-search');
   const cancelRef = { current: null as ReturnType<typeof createButton> | null };
   const handles = {
     statusLine: createStatusLine(p.status),
     setupDisc: createSetupDisclosure(initial, () => currentDocs),
-    filesPicker: createFilePicker(p.files),
+    filesPicker,
+    filesBtn,
     corpusText: createText(scope, p.corpus),
     queryField: createField(p.query),
     rerankToggle: createToggle(p.rerank),

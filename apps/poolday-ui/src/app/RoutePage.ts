@@ -1,5 +1,5 @@
 import { createSlot, type Scope } from '@reploid/poolday-dom';
-import { Text } from '@reploid/poolday-ui';
+import { errorMessage, Text } from '@reploid/poolday-ui';
 import type { PageRoute } from '../features/shell/domain/routes';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { RouteFrame } from './RouteFrame';
@@ -32,7 +32,7 @@ export function RoutePage(
     (error) => {
       if (!scope.disposed) {
         placeholder.replaceWith(
-          Text({ variant: 'small', muted: true, children: error instanceof Error ? error.message : String(error) }),
+          Text({ variant: 'small', muted: true, children: errorMessage(error) }),
         );
       }
     },

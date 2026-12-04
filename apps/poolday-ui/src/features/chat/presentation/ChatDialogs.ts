@@ -274,13 +274,17 @@ export function createPrivacyDialog(
     toPrivacyApprovalProps(initialProps, controls.body, () => current.commands),
   );
 
-  let wasOpen = initialProps.privacy.open;
+  let mounted = false;
+  let wasOpen = false;
+  let prevPrivacy: PrivacyDialogProps['privacy'] | null = null;
 
   const apply = (next: PrivacyDialogProps) => {
-    if (next.privacy.open || wasOpen) {
-      updatePrivacyControls(controls, next.privacy, () => current.commands);
-    }
+    if (mounted && !next.privacy.open && !wasOpen) return;
+    if (mounted && next.privacy === prevPrivacy) return;
+    mounted = true;
+    prevPrivacy = next.privacy;
     wasOpen = next.privacy.open;
+    if (next.privacy.open) updatePrivacyControls(controls, next.privacy, () => current.commands);
     dialog.update(toPrivacyApprovalProps(next, controls.body, () => current.commands));
   };
 
@@ -421,8 +425,17 @@ export function createDownloadDialog(
   });
 
   const dialog = createApprovalDialog(scope, toDialogProps(initialProps));
+  let mounted = false;
+  let wasOpen = false;
+  let prevDownload: DownloadDialogProps['download'] | undefined;
 
   const apply = (next: DownloadDialogProps) => {
+    const open = Boolean(next.download?.open);
+    if (mounted && !open && !wasOpen) return;
+    if (mounted && next.download === prevDownload) return;
+    mounted = true;
+    wasOpen = open;
+    prevDownload = next.download;
     controls.sizeText.update({
       as: 'span',
       variant: 'small',
@@ -484,11 +497,17 @@ export function createRenameDialog(
   });
 
   const dialog = createApprovalDialog(scope, toDialogProps(initialProps));
+  let mounted = false;
+  let prevRename: RenameDialogProps['rename'] | null = null;
 
   const apply = (next: RenameDialogProps) => {
+    if (mounted && !next.rename.open && !wasOpen) return;
+    if (mounted && next.rename === prevRename) return;
     if (!wasOpen && next.rename.open && (next.presentation ?? 'modal') !== 'inline') {
       focusSeq += 1;
     }
+    mounted = true;
+    prevRename = next.rename;
     wasOpen = next.rename.open;
     field.update({
       label: t.rename.name,
@@ -545,8 +564,17 @@ export function createRemotePermissionDialog(
   });
 
   const dialog = createApprovalDialog(scope, toDialogProps(initialProps));
+  let mounted = false;
+  let wasOpen = false;
+  let prevPermission: RemotePermissionDialogProps['permission'] | undefined;
 
   const apply = (next: RemotePermissionDialogProps) => {
+    const open = Boolean(next.permission);
+    if (mounted && !open && !wasOpen) return;
+    if (mounted && next.permission === prevPermission) return;
+    mounted = true;
+    wasOpen = open;
+    prevPermission = next.permission;
     setChildren(
       bodySlot,
       next.permission
@@ -682,8 +710,13 @@ export function createCarryForwardDialog(
     children: next.carry.open ? controls.body : null,
   });
   const dialog = createApprovalDialog(scope, toDialogProps(initialProps, false));
+  let mounted = false;
+  let wasOpen = false;
 
   const apply = (next: CarryForwardDialogProps) => {
+    if (mounted && !next.carry.open && !wasOpen) return;
+    mounted = true;
+    wasOpen = next.carry.open;
     if (!next.carry.open) {
       edited = null;
       draft = '';

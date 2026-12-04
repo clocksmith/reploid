@@ -1,4 +1,4 @@
-// Opens the Poolday host for the React shell the way the vanilla shell does
+// Opens the Poolday host for the Poolday UI the way the vanilla shell does
 // (apps/poolday/host/open-product-host.js), and wires the page lifecycle both shells wire. The host
 // owns sessions, execution, admission and settlement; nothing here decides any of them.
 import * as hostOpening from '../../../../../poolday/host/open-product-host.js';

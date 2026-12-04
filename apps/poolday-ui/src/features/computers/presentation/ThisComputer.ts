@@ -1,4 +1,4 @@
-import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, nextId, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
 import {
   EmptyState,
   Icon,
@@ -13,14 +13,17 @@ import {
   createDisclosure,
   createFacts,
   createFilePicker,
+  createList,
   createListItem,
   createNotice,
   createProgress,
+  createScopedSlot,
   createSheet,
   createSingleChoice,
   createStatusLine,
   createText,
   createToggle,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -33,7 +36,6 @@ import type {
   WeightSupplyView,
 } from '../domain/services';
 
-const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 const IMPORT = '__import__';
 
 function createModelRows(scope: Scope, initialModels: ReadonlyArray<ShareableModel>, onChoose: (id: string) => void) {
@@ -43,10 +45,11 @@ function createModelRows(scope: Scope, initialModels: ReadonlyArray<ShareableMod
     (model: ShareableModel) => model.id,
     (initialModel) => {
       let current = initialModel;
+      const nextIcon = Icon({ name: 'next', size: 'sm' });
       const item = createListItem({
         icon: 'model', title: current.name, status: current.status, label: `${current.name}: ${current.label}`,
         disabled: current.disabled, onPress: () => onChoose(current.id),
-        trailing: Icon({ name: 'next', size: 'sm' }), data: { 'data-production-model': current.id },
+        trailing: nextIcon, data: { 'data-production-model': current.id },
       });
       return {
         element: item.element,
@@ -55,7 +58,7 @@ function createModelRows(scope: Scope, initialModels: ReadonlyArray<ShareableMod
           item.update({
             icon: 'model', title: next.name, status: next.status, label: `${next.name}: ${next.label}`,
             disabled: next.disabled, onPress: () => onChoose(current.id),
-            trailing: Icon({ name: 'next', size: 'sm' }), data: { 'data-production-model': next.id },
+            trailing: nextIcon, data: { 'data-production-model': next.id },
           });
         },
       };
@@ -171,7 +174,7 @@ function createProduction(scope: Scope, initial: ProductionProps): ControlHandle
   const onCancel = (): void => {
     pending = true; error = ''; sync();
     props.services.device.cancelPreparation()
-      .catch((cause: unknown) => { error = messageOf(cause); })
+      .catch((cause: unknown) => { error = errorMessage(cause); })
       .finally(() => { pending = false; if (!scope.disposed) sync(); });
   };
   const h = createProductionHandles(scope, initial, choose, onCancel, () => { modelsOpen = true; sync(); }, () => { modelsOpen = false; sync(); });
@@ -195,7 +198,7 @@ function createDiagnostic(scope: Scope, initial: DiagnosticProps): ControlHandle
 
   const run = (work: () => Promise<unknown>): void => {
     error = ''; sync();
-    work().catch((cause: unknown) => { error = messageOf(cause); if (!scope.disposed) sync(); });
+    work().catch((cause: unknown) => { error = errorMessage(cause); if (!scope.disposed) sync(); });
   };
   const runBtn = createButton({ label: t.diagnostic.run, data: { 'data-gpu-check': true } });
   const stopBtn = createButton({ label: t.diagnostic.stop, onPress: () => props.services.preferences.cancel(), data: { 'data-gpu-stop': true } });
@@ -249,8 +252,9 @@ function createWeightSupplyHandles(scope: Scope) {
   const approvalSlot = createSlot();
   const offerFacts = createFacts(scope, { items: [] });
   const capChoice = createSingleChoice<string>({ label: w.cap, value: null, onChange: () => undefined, options: [], data: { 'data-weight-supply-cap': true } });
-  const approveBtn = createButton({ variant: 'primary', label: w.approve, describedBy: 'weight-supply-approve-reason', data: { 'data-weight-supply-approve': true } });
-  const approveReason = createStatusLine({ id: 'weight-supply-approve-reason', children: w.approveFirst });
+  const reasonId = nextId('weight-supply-approve-reason');
+  const approveBtn = createButton({ variant: 'primary', label: w.approve, describedBy: reasonId, data: { 'data-weight-supply-approve': true } });
+  const approveReason = createStatusLine({ id: reasonId, children: w.approveFirst });
   const offerIdSlot = createSlot();
 
   const transfersListEl = Stack({ gap: 'xs' });
@@ -281,7 +285,7 @@ function createWeightSupplyHandles(scope: Scope) {
   const errorNotice = createNotice({ tone: 'error', data: { 'data-weight-supply-error': true }, children: null });
   const bodyChildren: Child[] = [headerRow, approvalSlot, offerIdSlot, transfersSlot, noOfferSlot, askingSlot, pauseSlot, errorNotice.element];
 
-  return { refreshBtn, approvalFacts, approvalSlot, offerFacts, capChoice, approveBtn, approveReason, offerIdSlot, transfersListEl, transfersKeyed, transfersDisclosure, transfersSlot, noOfferSlot, askingLine, askingSlot, pauseBtn, pausedLabel, pausedLabelSlot, pauseRow, pauseSlot, errorNotice, bodyChildren };
+  return { refreshBtn, approvalFacts, approvalSlot, offerFacts, capChoice, approveBtn, reasonId, approveReason, offerIdSlot, transfersListEl, transfersKeyed, transfersDisclosure, transfersSlot, noOfferSlot, askingLine, askingSlot, pauseBtn, pausedLabel, pausedLabelSlot, pauseRow, pauseSlot, errorNotice, bodyChildren };
 }
 
 function syncWeightSupplyOffer(
@@ -302,8 +306,8 @@ function syncWeightSupplyOffer(
   const chosen = view.capOptions.find((option) => String(option.bytes) === state.cap && !option.disabled) ?? null;
   h.offerFacts.update({ items: [[w.download, offer.download], [w.pieces, String(offer.pieces)], [w.offerExpires, formatWhen(offer.expiresAt)]] });
   h.capChoice.update({ label: w.cap, value: chosen ? state.cap : null, onChange: onCapChange, options: view.capOptions.map((o) => ({ value: String(o.bytes), title: o.label, disabled: o.disabled, status: o.disabled ? w.capTooSmall : '' })), data: { 'data-weight-supply-cap': true } });
-  h.approveBtn.update({ variant: 'primary', label: w.approve, onPress: chosen && !view.busy ? () => onApprove(offer.offerId, chosen.bytes) : undefined, describedBy: 'weight-supply-approve-reason', data: { 'data-weight-supply-approve': true } });
-  h.approveReason.update({ id: 'weight-supply-approve-reason', children: chosen ? '' : w.approveFirst });
+  h.approveBtn.update({ variant: 'primary', label: w.approve, onPress: chosen && !view.busy ? () => onApprove(offer.offerId, chosen.bytes) : undefined, describedBy: h.reasonId, data: { 'data-weight-supply-approve': true } });
+  h.approveReason.update({ id: h.reasonId, children: chosen ? '' : w.approveFirst });
   if (!state.offerContainer || state.activeOfferId !== offer.offerId) {
     state.activeOfferId = offer.offerId;
     state.offerContainer = Stack({ gap: 'sm', data: { 'data-weight-supply-offer': offer.offerId }, children: [h.offerFacts.element, h.capChoice.element, Text({ variant: 'caption', muted: true, children: w.capHelp }), Row({ children: [h.approveBtn.element, h.approveReason.element] })] });
@@ -361,10 +365,9 @@ function createWeightSupply(scope: Scope, initial: WeightSupplyProps): ControlHa
   let props = initial;
   let asked: string | null = null;
   let expiryTimer: ReturnType<typeof setTimeout> | null = null;
-  let outerAttrsKey = '';
   const offerState = { cap: null as string | null, activeOfferId: null as string | null, offerContainer: null as HTMLDivElement | null };
-  const rootSlot = createSlot();
   const h = createWeightSupplyHandles(scope);
+  const root = Stack({ gap: 'sm', data: { 'data-weight-supply': true }, children: h.bodyChildren });
   scope.onCleanup(() => { if (expiryTimer !== null) { clearTimeout(expiryTimer); expiryTimer = null; } });
 
   const sync = (): void => {
@@ -379,15 +382,13 @@ function createWeightSupply(scope: Scope, initial: WeightSupplyProps): ControlHa
       if (asked !== key) { asked = key; void services.weightSupply.recommend(); }
     }
     const kind = syncWeightSupplyView(h, props, offerState, (c) => { offerState.cap = c; sync(); }, (id, bytes) => { offerState.cap = null; sync(); void services.weightSupply.approve(id, bytes); });
-    const nextKey = `${kind}:${view.paused}:${view.verifiedBytes}`;
-    if (nextKey !== outerAttrsKey) {
-      outerAttrsKey = nextKey;
-      setChildren(rootSlot, Stack({ gap: 'sm', data: { 'data-weight-supply': true, 'data-weight-supply-state': kind, 'data-weight-supply-paused': view.paused ? 'true' : 'false', 'data-weight-supply-verified-bytes': String(view.verifiedBytes) }, children: h.bodyChildren }));
-    }
+    root.dataset.weightSupplyState = kind;
+    root.dataset.weightSupplyPaused = view.paused ? 'true' : 'false';
+    root.dataset.weightSupplyVerifiedBytes = String(view.verifiedBytes);
   };
 
   sync();
-  return { element: rootSlot, update(next) { props = next; sync(); } };
+  return { element: root, update(next) { props = next; sync(); } };
 }
 
 function createSpecializedHandles(
@@ -398,6 +399,7 @@ function createSpecializedHandles(
   onFiles: (files: File[]) => void,
   onApprove: (next: boolean) => void,
 ) {
+  const reasonId = nextId('operation-reason');
   const pickerBtn = createButton({ variant: 'quiet', icon: 'upload', label: t.specialized.chooseDescriptor });
   return {
     modelChoice: createSingleChoice<string>({ label: t.specialized.model, value: initialModel, onChange: onModel, options: [], data: { 'data-operation-model': true } }),
@@ -406,9 +408,10 @@ function createSpecializedHandles(
     filePicker: createFilePicker({ label: t.specialized.descriptor, accept: '.json', onFiles, data: { 'data-operation-settings': true }, children: () => pickerBtn.element }),
     pickerSlot: createSlot(),
     approveToggle: createToggle({ title: t.specialized.approve, status: t.specialized.approveStatus, checked: false, onChange: onApprove, data: { 'data-operation-approve': true } }),
-    toggleBtn: createButton({ variant: 'primary', label: t.specialized.share, describedBy: 'operation-reason', data: { 'data-operation-toggle': true } }),
+    toggleBtn: createButton({ variant: 'primary', label: t.specialized.share, describedBy: reasonId, data: { 'data-operation-toggle': true } }),
     statusLine: createStatusLine({ data: { 'data-operation-status': true }, children: '' }),
-    reasonLine: createStatusLine({ id: 'operation-reason', data: { 'data-operation-reason': true }, children: '' }),
+    reasonId,
+    reasonLine: createStatusLine({ id: reasonId, data: { 'data-operation-reason': true }, children: '' }),
     models,
   };
 }
@@ -429,12 +432,12 @@ function createSpecializedJobs(scope: Scope, services: ComputersServices): HTMLD
   const toggle = async (): Promise<void> => {
     const active = operations.getState().phase !== 'idle';
     error = ''; sync();
-    if (active) { await operations.stop().catch((c: unknown) => { error = messageOf(c); }); if (!scope.disposed) sync(); return; }
+    if (active) { await operations.stop().catch((c: unknown) => { error = errorMessage(c); }); if (!scope.disposed) sync(); return; }
     if (pending) return;
     pending = true;
     const attempt = revision;
     try { if (attempt === revision) await operations.start({ ...(model === IMPORT ? { file: file as File } : { modelId: model }), approved }); }
-    catch (cause) { error = messageOf(cause); }
+    catch (cause) { error = errorMessage(cause); }
     finally { pending = false; if (!scope.disposed) sync(); }
   };
 
@@ -448,9 +451,9 @@ function createSpecializedJobs(scope: Scope, services: ComputersServices): HTMLD
       setChildren(h.pickerSlot, h.filePicker.element);
     } else setChildren(h.pickerSlot);
     h.approveToggle.update({ title: t.specialized.approve, status: t.specialized.approveStatus, checked: approved, disabled: active, onChange: (next) => { approved = next; sync(); }, data: { 'data-operation-approve': true } });
-    h.toggleBtn.update({ variant: 'primary', label: active ? t.specialized.stop : t.specialized.share, pressed: active, onPress: state.phase === 'stopping' || (!active && !approved) ? undefined : () => void toggle(), describedBy: 'operation-reason', data: { 'data-operation-toggle': true } });
+    h.toggleBtn.update({ variant: 'primary', label: active ? t.specialized.stop : t.specialized.share, pressed: active, onPress: state.phase === 'stopping' || (!active && !approved) ? undefined : () => void toggle(), describedBy: h.reasonId, data: { 'data-operation-toggle': true } });
     h.statusLine.update({ data: { 'data-operation-status': true }, children: error || state.status });
-    h.reasonLine.update({ id: 'operation-reason', data: { 'data-operation-reason': true }, children: !active && !approved ? t.specialized.reason : '' });
+    h.reasonLine.update({ id: h.reasonId, data: { 'data-operation-reason': true }, children: !active && !approved ? t.specialized.reason : '' });
   };
 
   scope.subscribe(operations.subscribe, sync);
@@ -482,27 +485,25 @@ export type ThisComputerProps = {
 };
 
 function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onToggle: (next: boolean) => void, onSpecOpen: (next: boolean) => void) {
-  const specializedBodySlot = createSlot();
-  const diagnosticSlot = createSlot();
-  const specializedSlot = createSlot();
+  const specializedBodySlot = createScopedSlot(scope);
   const usageScopeText = createText(scope, { variant: 'caption', muted: true, data: { 'data-device-usage-scope': true } });
   const usageErrorNotice = createNotice({ tone: 'error', data: { 'data-device-usage-error': true }, children: null });
-  const weightSupplySlot = createSlot();
+  const weightSupplySlot = createScopedSlot(scope);
   const production = createProduction(scope, { view: props.view.production, services: props.services, onStartSharing: props.onStartSharing });
   const limitsText = createText(scope, { variant: 'caption', muted: true, data: { 'data-contribution-limits': true } });
   const limitsSlot = createSlot();
-  const toolsList = List({ children: [diagnosticSlot, specializedSlot] });
+  const toolsList = createList({ children: null });
   const toolsSlot = createSlot();
-  const disclosureBody = Stack({ gap: 'md', children: [usageScopeText.element, usageErrorNotice.element, weightSupplySlot, production.element, limitsSlot, toolsSlot] });
+  const disclosureBody = Stack({ gap: 'md', children: [usageScopeText.element, usageErrorNotice.element, weightSupplySlot.element, production.element, limitsSlot, toolsSlot] });
 
   return {
+    deviceList: createList({ children: null }),
     sharingSummaryText: createText(scope, { variant: 'small', data: { 'data-tab-sharing-summary': true } }),
     sharingSummarySlot: createSlot(),
     deviceFacts: createDeviceFacts(scope, props.view.device),
     answerToggle: createToggle({ title: props.services.choices.answerRequests.label, help: props.services.choices.answerRequests.help, checked: props.view.device.computeOn, onChange: () => undefined, controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } }),
     filesToggle: createToggle({ title: props.services.choices.shareModelFiles.label, help: props.services.choices.shareModelFiles.help, checked: props.view.device.filesOn, onChange: () => undefined, controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } }),
     autoToggle: createToggle({ title: props.services.choices.automaticDownloads.label, help: props.services.choices.automaticDownloads.help, checked: Boolean(props.view.device.automaticDownloads), onChange: () => undefined, controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } }),
-    autoSlot: createSlot(),
     introToggle: createToggle({ title: props.services.choices.helpPeersConnect.label, help: props.services.choices.helpPeersConnect.help, checked: props.view.device.introductions, onChange: () => undefined, data: { 'data-toggle-introductions': true } }),
     summaryFacts: createFacts(scope, { items: [] }),
     downloadedText: createText(scope, { variant: 'caption', muted: true, data: { 'data-device-downloaded': true } }),
@@ -513,8 +514,8 @@ function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onTog
     pauseAllBtn: createButton({ variant: 'quiet', label: t.device.pauseAll, data: { 'data-device-pause-all': true } }),
     actionsSlot: createSlot(),
     usageScopeText, usageErrorNotice, weightSupplySlot, production, limitsText, limitsSlot,
-    diagnosticSlot, specializedBodySlot, specializedSlot, toolsList, toolsSlot, disclosureBody,
-    specializedSheet: createDetailSheet(scope, { title: t.specialized.title, closeLabel: t.close, open: false, onOpenChange: onSpecOpen, data: { 'data-specialized-jobs': true }, children: specializedBodySlot }),
+    specializedBodySlot, toolsList, toolsSlot, disclosureBody,
+    specializedSheet: createDetailSheet(scope, { title: t.specialized.title, closeLabel: t.close, open: false, onOpenChange: onSpecOpen, data: { 'data-specialized-jobs': true }, children: specializedBodySlot.element }),
     contributeDisclosure: createDisclosure({ quiet: true, summary: t.device.contribute, open: false, onToggle, data: { 'data-production-device': true }, children: disclosureBody }),
   };
 }
@@ -532,9 +533,9 @@ function syncDeviceSwitchesAndSummary(
   h.filesToggle.update({ title: services.choices.shareModelFiles.label, help: services.choices.shareModelFiles.help, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled, onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } });
   if (device.automaticDownloads !== null) {
     h.autoToggle.update({ title: services.choices.automaticDownloads.label, help: services.choices.automaticDownloads.help, checked: device.automaticDownloads, onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } });
-    setChildren(h.autoSlot, h.autoToggle.element);
-  } else setChildren(h.autoSlot);
+  }
   h.introToggle.update({ title: services.choices.helpPeersConnect.label, help: services.choices.helpPeersConnect.help, checked: device.introductions, onChange: (on) => void services.network.setIntroductions(on), data: { 'data-toggle-introductions': true } });
+  h.deviceList.update({ children: [h.deviceFacts.element, h.answerToggle.element, h.filesToggle.element, device.automaticDownloads !== null ? h.autoToggle.element : null, h.introToggle.element] });
   h.summaryFacts.update({ items: [[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]] });
   h.downloadedText.update({ variant: 'caption', muted: true, data: { 'data-device-downloaded': true }, children: device.downloaded });
   h.disclosureText.update({ variant: 'caption', muted: true, data: { 'data-contribution-disclosure': true }, children: device.disclosure });
@@ -547,21 +548,40 @@ function syncDeviceSwitchesAndSummary(
   } else setChildren(h.actionsSlot);
 }
 
-function syncOptionalChild<T>(
+function syncThisComputerBody(
   scope: Scope,
-  slot: HTMLDivElement,
-  active: boolean,
-  current: { scope: Scope; handle: ControlHandle<HTMLDivElement, T> } | null,
-  create: (childScope: Scope, p: T) => ControlHandle<HTMLDivElement, T>,
-  props: T,
-): { scope: Scope; handle: ControlHandle<HTMLDivElement, T> } | null {
-  if (active) {
-    if (!current) { const s = scope.child(); const handle = create(s, props); setChildren(slot, handle.element); return { scope: s, handle }; }
-    current.handle.update(props);
-    return current;
+  h: ReturnType<typeof createThisComputerHandles>,
+  props: ThisComputerProps,
+  open: boolean,
+  specializedOpen: boolean,
+  onSpecOpen: (next: boolean) => void,
+  diagnosticEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null,
+  disposeDiag: () => void,
+): { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null {
+  const { view, services, onStartSharing } = props;
+  h.usageScopeText.update({ variant: 'caption', muted: true, data: { 'data-device-usage-scope': true }, children: view.device.usageScope });
+  h.usageErrorNotice.update({ tone: 'error', data: { 'data-device-usage-error': true }, children: view.device.usageError || null });
+  if (view.weightSupply) h.weightSupplySlot.show('ws', (s) => createWeightSupply(s, { view: view.weightSupply!, services, open }), (handle) => handle.update({ view: view.weightSupply!, services, open }));
+  else h.weightSupplySlot.clear();
+  h.production.update({ view: view.production, services, onStartSharing });
+  if (view.device.limits) { h.limitsText.update({ variant: 'caption', muted: true, data: { 'data-contribution-limits': true }, children: view.device.limits }); setChildren(h.limitsSlot, h.limitsText.element); }
+  else setChildren(h.limitsSlot);
+
+  let nextDiag = diagnosticEntry;
+  if (view.diagnostic.available) {
+    const diagProps = { view: view.diagnostic as AvailableDiagnosticView, services };
+    if (!nextDiag) { const s = scope.child(); nextDiag = { scope: s, handle: createDiagnostic(s, diagProps) }; }
+    else nextDiag.handle.update(diagProps);
+  } else { disposeDiag(); nextDiag = null; }
+
+  if (view.specialized) {
+    if (specializedOpen) h.specializedBodySlot.show('jobs', (s) => createSpecializedJobs(s, services));
+    else h.specializedBodySlot.clear();
+    h.specializedSheet.update({ title: t.specialized.title, closeLabel: t.close, open: specializedOpen, onOpenChange: onSpecOpen, data: { 'data-specialized-jobs': true }, children: h.specializedBodySlot.element });
   }
-  if (current) { current.scope.dispose(); setChildren(slot); }
-  return null;
+  h.toolsList.update({ children: [nextDiag?.handle.element ?? null, view.specialized ? h.specializedSheet.element : null] });
+  setChildren(h.toolsSlot, view.diagnostic.available || view.specialized ? h.toolsList.element : null);
+  return nextDiag;
 }
 
 /**
@@ -573,35 +593,20 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
   let props = initialProps;
   let open = false;
   let specializedOpen = false;
-  let specializedLoaded = false;
   let attention = false;
-  let weightSupply: { scope: Scope; handle: ControlHandle<HTMLDivElement, WeightSupplyProps> } | null = null;
-  let diagnostic: { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null = null;
-  let specializedNode: HTMLDivElement | null = null;
+  let diagnosticEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null = null;
 
-  const h = createThisComputerHandles(scope, initialProps, (next) => { open = next; sync(); }, (next) => { specializedOpen = next; if (next) specializedLoaded = true; sync(); });
+  const h = createThisComputerHandles(scope, initialProps, (next) => { open = next; sync(); }, (next) => { specializedOpen = next; sync(); });
+  const disposeDiag = (): void => { diagnosticEntry?.scope.dispose(); diagnosticEntry = null; };
+  scope.onCleanup(disposeDiag);
 
   const sync = (): void => {
-    const { view, services, onStartSharing } = props;
-    if (view.production.attention && !attention) open = true;
-    attention = view.production.attention;
-    syncDeviceSwitchesAndSummary(h, view, services);
-
-    h.usageScopeText.update({ variant: 'caption', muted: true, data: { 'data-device-usage-scope': true }, children: view.device.usageScope });
-    h.usageErrorNotice.update({ tone: 'error', data: { 'data-device-usage-error': true }, children: view.device.usageError || null });
-    weightSupply = syncOptionalChild(scope, h.weightSupplySlot, Boolean(view.weightSupply), weightSupply, createWeightSupply, { view: view.weightSupply!, services, open });
-    h.production.update({ view: view.production, services, onStartSharing });
-    if (view.device.limits) { h.limitsText.update({ variant: 'caption', muted: true, data: { 'data-contribution-limits': true }, children: view.device.limits }); setChildren(h.limitsSlot, h.limitsText.element); }
-    else setChildren(h.limitsSlot);
-
-    diagnostic = syncOptionalChild(scope, h.diagnosticSlot, view.diagnostic.available, diagnostic, createDiagnostic, { view: view.diagnostic as AvailableDiagnosticView, services });
-    if (view.specialized) {
-      if (specializedLoaded && !specializedNode) { specializedNode = createSpecializedJobs(scope, services); setChildren(h.specializedBodySlot, specializedNode); }
-      h.specializedSheet.update({ title: t.specialized.title, closeLabel: t.close, open: specializedOpen, onOpenChange: (next) => { specializedOpen = next; if (next) specializedLoaded = true; sync(); }, data: { 'data-specialized-jobs': true }, children: h.specializedBodySlot });
-      setChildren(h.specializedSlot, h.specializedSheet.element);
-    } else setChildren(h.specializedSlot);
-
-    setChildren(h.toolsSlot, view.diagnostic.available || view.specialized ? h.toolsList : null);
+    if (props.view.production.attention && !attention) open = true;
+    attention = props.view.production.attention;
+    syncDeviceSwitchesAndSummary(h, props.view, props.services);
+    if (open) {
+      diagnosticEntry = syncThisComputerBody(scope, h, props, open, specializedOpen, (next) => { specializedOpen = next; sync(); }, diagnosticEntry, disposeDiag);
+    }
     h.contributeDisclosure.update({ quiet: true, summary: t.device.contribute, open, onToggle: (next) => { open = next; sync(); }, data: { 'data-production-device': true }, children: h.disclosureBody });
   };
 
@@ -613,7 +618,7 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
       gap: 'md',
       data: { 'data-this-computer': true },
       children: [
-        Stack({ gap: 'sm', children: [h.sharingSummarySlot, List({ children: [h.deviceFacts.element, h.answerToggle.element, h.filesToggle.element, h.autoSlot, h.introToggle.element] }), h.summaryFacts.element, Stack({ gap: 'xs', children: [h.downloadedText.element, h.disclosureText.element] }), h.progressSlot, h.actionsSlot] }),
+        Stack({ gap: 'sm', children: [h.sharingSummarySlot, h.deviceList.element, h.summaryFacts.element, Stack({ gap: 'xs', children: [h.downloadedText.element, h.disclosureText.element] }), h.progressSlot, h.actionsSlot] }),
         List({ children: h.contributeDisclosure.element }),
       ],
     }),

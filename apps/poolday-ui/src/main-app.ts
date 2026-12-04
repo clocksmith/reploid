@@ -23,7 +23,7 @@ function mountProduct(root: HTMLElement, services: AppServices): () => void {
 }
 
 /**
- * The React Poolday product, with the vanilla shell's entry contract: mount into the page's root and
+ * The Poolday product, with the vanilla shell's entry contract: mount into the page's root and
  * return a disposer. It opens this page's host.
  */
 export function initPoolHome(root: HTMLElement, { signal }: { readonly signal?: AbortSignal } = {}): () => void {

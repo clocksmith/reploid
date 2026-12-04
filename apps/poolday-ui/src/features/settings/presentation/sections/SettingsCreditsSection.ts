@@ -1,6 +1,5 @@
 import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
 import {
-  List,
   ListItem,
   Row,
   Section,
@@ -9,22 +8,22 @@ import {
   createButton,
   createDisclosure,
   createField,
+  createList,
   createListItem,
   createStatusLine,
   createText,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../../l10n/settings';
 import type { CreditAccountPort, CreditAccountView, SettingCopy } from '../../domain/services';
-
-const message = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 function createLocalSignIn(scope: Scope, port: CreditAccountPort, onError: (text: string) => void): HTMLDivElement {
   let name = '';
   const root = createSlot();
   const signedInText = createText(scope, { variant: 'small', muted: true, data: { 'data-earning-local-signed-in': true }, children: '' });
   const nameField = createField({ label: t.name, value: name, onChange: (next) => { name = next; sync(); }, autoComplete: 'username', required: true, data: { 'data-earning-local-subject': true } });
-  const submitBtn = createButton({ label: t.signIn, onPress: () => void port.useSubject(name).catch((cause: unknown) => onError(message(cause))), data: { 'data-earning-local-submit': true } });
+  const submitBtn = createButton({ label: t.signIn, onPress: () => void port.useSubject(name).catch((cause: unknown) => onError(errorMessage(cause))), data: { 'data-earning-local-submit': true } });
   const formStack = Stack({ gap: 'xs', data: { 'data-earning-local-form': true }, children: [Text({ variant: 'small', muted: true, children: t.localSignInNote }), nameField.element, Row({ children: submitBtn.element })] });
 
   const sync = (): void => {
@@ -47,7 +46,7 @@ function createEmailForm(scope: Scope, port: CreditAccountPort, onStatus: (text:
   const update = (formShown: boolean, sendDisabled: boolean): void => {
     if (!formShown) { setChildren(formSlot); return; }
     emailField.update({ type: 'email', label: t.email, value: email, onChange: (next) => { email = next; }, autoComplete: 'email', required: true, data: { 'data-account-sign-in-email': true } });
-    sendBtn.update({ label: t.sendLink, onPress: sendDisabled ? undefined : () => void port.requestLink(email).catch((c: unknown) => { if (!scope.disposed) onStatus(message(c)); }), data: { 'data-account-sign-in-send': true } });
+    sendBtn.update({ label: t.sendLink, onPress: sendDisabled ? undefined : () => void port.requestLink(email).catch((c: unknown) => { if (!scope.disposed) onStatus(errorMessage(c)); }), data: { 'data-account-sign-in-send': true } });
     setChildren(formSlot, formStack);
   };
   return { element: formSlot, update };
@@ -58,7 +57,7 @@ function createEmailSignIn(scope: Scope, port: CreditAccountPort): HTMLDivElemen
   let status: string | null = null;
   const summaryText = createText(scope, { variant: 'small', muted: true, data: { 'data-account-sign-in-summary': true }, children: '' });
   const form = createEmailForm(scope, port, (next) => { status = next; sync(); });
-  const signOutRow = Row({ data: { 'data-account-signed-in': true }, children: createButton({ variant: 'quiet', label: t.signOut, onPress: () => void port.signOut().catch((c: unknown) => { status = message(c); if (!scope.disposed) sync(); }), data: { 'data-account-sign-out': true } }).element });
+  const signOutRow = Row({ data: { 'data-account-signed-in': true }, children: createButton({ variant: 'quiet', label: t.signOut, onPress: () => void port.signOut().catch((c: unknown) => { status = errorMessage(c); if (!scope.disposed) sync(); }), data: { 'data-account-sign-out': true } }).element });
   const signOutSlot = createSlot();
   const statusLine = createStatusLine({ data: { 'data-account-sign-in-status': true }, children: '' });
 
@@ -83,15 +82,8 @@ function createReadyHandles(scope: Scope, port: CreditAccountPort, setting: Sett
   });
   scope.onCleanup(() => topUpsList.dispose());
 
-  const journalListEl = List({ data: { 'data-earning-journal': true }, children: null });
-  const journalEmptySlot = createSlot();
-  const journalItemsSlot = createSlot();
-  const journalKeyed = keyedList(journalItemsSlot, (entry: CreditAccountView['journal'][number]) => entry.id, (initialEntry) => {
-    const item = createListItem({ title: initialEntry.text, data: { 'data-earning-entry': initialEntry.type } });
-    return { element: item.element, update: (entry) => item.update({ title: entry.text, data: { 'data-earning-entry': entry.type } }) };
-  });
-  scope.onCleanup(() => journalKeyed.dispose());
-  setChildren(journalListEl, journalEmptySlot, journalItemsSlot);
+  const journalList = createList({ data: { 'data-earning-journal': true }, children: null });
+  const journalRows = new Map<string, ReturnType<typeof createListItem>>();
 
   return {
     balanceLine: createStatusLine({ muted: false, data: { 'data-earning-balance': true }, children: '' }),
@@ -100,8 +92,8 @@ function createReadyHandles(scope: Scope, port: CreditAccountPort, setting: Sett
     limitField: createField({ type: 'number', label: setting.label, help: setting.help, min: 1, value: '', onChange: onLimit, data: { 'data-earning-limit': true } }),
     saveLimitBtn: createButton({ label: t.saveLimit, disabled: true, onPress: onSaveLimit, data: { 'data-earning-limit-save': true } }),
     quoteText: createText(scope, { variant: 'small', muted: true, data: { 'data-earning-quote': true }, children: '' }), quoteSlot: createSlot(),
-    journalEmpty: ListItem({ title: t.noActivity }), journalEmptySlot, journalKeyed,
-    activityDisclosure: createDisclosure({ quiet: true, summary: t.recentActivity, data: { 'data-earning-activity': true }, children: journalListEl }),
+    journalEmpty: ListItem({ title: t.noActivity }), journalList, journalRows,
+    activityDisclosure: createDisclosure({ quiet: true, summary: t.recentActivity, data: { 'data-earning-activity': true }, children: journalList.element }),
     signOutRow: port.local ? Row({ children: createButton({ variant: 'quiet', label: t.signOut, onPress: () => report(port.accountSignOut()), data: { 'data-earning-sign-out': true } }).element }) : null,
   };
 }
@@ -124,18 +116,25 @@ function syncReadyHandles(
   h.saveLimitBtn.update({ label: t.saveLimit, disabled: limit === null || limit.trim() === storedLimit, onPress: onSaveLimit, data: { 'data-earning-limit-save': true } });
   if (account.quote !== '') { h.quoteText.update({ variant: 'small', muted: true, data: { 'data-earning-quote': true }, children: account.quote }); setChildren(h.quoteSlot, h.quoteText.element); }
   else setChildren(h.quoteSlot);
-  if (account.journal.length === 0) { h.journalKeyed.update([]); setChildren(h.journalEmptySlot, h.journalEmpty); }
-  else { setChildren(h.journalEmptySlot); h.journalKeyed.update(account.journal); }
+  const activeIds = new Set(account.journal.map((entry) => entry.id));
+  for (const key of h.journalRows.keys()) if (!activeIds.has(key)) h.journalRows.delete(key);
+  const rowEls = account.journal.map((entry) => {
+    let row = h.journalRows.get(entry.id);
+    if (!row) { row = createListItem({ title: entry.text, data: { 'data-earning-entry': entry.type } }); h.journalRows.set(entry.id, row); }
+    else row.update({ title: entry.text, data: { 'data-earning-entry': entry.type } });
+    return row.element;
+  });
+  h.journalList.update({ data: { 'data-earning-journal': true }, children: rowEls.length === 0 ? [h.journalEmpty] : rowEls });
 }
 
 function createReadyAccountBlock(scope: Scope, port: CreditAccountPort, initialSetting: SettingCopy, onStatus: (text: string) => void) {
   let setting = initialSetting;
   let limit: string | null = null;
-  const report = (work: Promise<unknown>): void => { void work.catch((cause: unknown) => onStatus(message(cause))); };
+  const report = (work: Promise<unknown>): void => { void work.catch((cause: unknown) => onStatus(errorMessage(cause))); };
   const onLimit = (next: string) => { limit = next; sync(port.account.getState(), setting); };
   const onSaveLimit = () => {
     try { port.setSpendingLimit(limit ?? ''); limit = null; onStatus(''); }
-    catch (error) { onStatus(message(error)); }
+    catch (error) { onStatus(errorMessage(error)); }
   };
   const h = createReadyHandles(scope, port, setting, onLimit, onSaveLimit, report);
   const sync = (account: CreditAccountView, nextSetting: SettingCopy): void => {
@@ -149,22 +148,26 @@ function createReadyAccountBlock(scope: Scope, port: CreditAccountPort, initialS
 function createCreditAccount(scope: Scope, port: CreditAccountPort, initialSetting: SettingCopy): ControlHandle<HTMLElement, SettingCopy> {
   let setting = initialSetting;
   let status = '';
-  const readySlot = createSlot();
   const statusLine = createStatusLine({ data: { 'data-earning-status': true }, children: '' });
   const readyBlock = createReadyAccountBlock(scope, port, setting, (next) => { status = next; sync(); });
   let readyShown = false;
   const signInChild: Child = port.local ? createLocalSignIn(scope, port, (text) => { status = text; sync(); }) : createEmailSignIn(scope, port);
+  const signInBox = Stack({ gap: 'sm', data: { 'data-earning-sign-in': true }, children: signInChild });
+  const mainList = createList({ children: [signInBox] });
 
   const sync = (): void => {
     const account = port.account.getState();
-    if (account.ready) { readyBlock.update(account, setting); if (!readyShown) { readyShown = true; setChildren(readySlot, readyBlock.element); } }
-    else if (readyShown) { readyShown = false; setChildren(readySlot); }
+    if (account.ready) readyBlock.update(account, setting);
+    if (account.ready !== readyShown) {
+      readyShown = account.ready;
+      mainList.update({ children: [signInBox, readyShown ? readyBlock.element : null] });
+    }
     statusLine.update({ data: { 'data-earning-status': true }, children: status || account.status });
   };
 
   scope.subscribe(port.account.subscribe, sync);
   sync();
-  const element = Section({ title: t.credits, data: { 'data-earning-account': true }, children: [List({ children: [Stack({ gap: 'sm', data: { 'data-earning-sign-in': true }, children: signInChild }), readySlot] }), statusLine.element] });
+  const element = Section({ title: t.credits, data: { 'data-earning-account': true }, children: [mainList.element, statusLine.element] });
   return { element, update(nextSetting) { setting = nextSetting; sync(); } };
 }
 
@@ -197,14 +200,9 @@ export function createCreditsSection(scope: Scope, initialProps: CreditsSectionP
     port = null; failure = ''; renderState();
     promise.then(
       (opened) => { if (!scope.disposed && token === resolveToken) { port = opened; renderState(); } },
-      (cause: unknown) => { if (!scope.disposed && token === resolveToken) { failure = message(cause); renderState(); } },
+      (cause: unknown) => { if (!scope.disposed && token === resolveToken) { failure = errorMessage(cause); renderState(); } },
     );
   };
   watchAccount(initialProps.account);
   return { element: rootSlot, update(next) { const changed = next.account !== props.account; props = next; if (changed) watchAccount(next.account); else renderState(); } };
-}
-
-/** Credits section resolving the optional server credit account port. */
-export function CreditsSection(props: CreditsSectionProps, scope: Scope): HTMLDivElement {
-  return createCreditsSection(scope, props).element;
 }

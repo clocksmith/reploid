@@ -186,8 +186,3 @@ export function createContextSection(
     },
   };
 }
-
-/** Renders the conversation context settings section. */
-export function ContextSection(props: ContextSectionProps, scope?: Scope): HTMLDivElement {
-  return createContextSection(scope, props).element;
-}

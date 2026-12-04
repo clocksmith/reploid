@@ -3,7 +3,6 @@ import {
   Button,
   Disclosure,
   Icon,
-  List,
   Row,
   Section,
   Stack,
@@ -14,11 +13,14 @@ import {
   createDisclosure,
   createFacts,
   createField,
+  createList,
   createListItem,
   createProgress,
+  createScopedSlot,
   createStatusLine,
   createText,
   createToggle,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -90,7 +92,7 @@ function syncLocalPrefsControls(
   });
 }
 
-function createLocalPreferences(initial: LocalPrefsProps): ControlHandle<HTMLDetailsElement, LocalPrefsProps> {
+function createLocalPreferences(scope: Scope, initial: LocalPrefsProps): ControlHandle<HTMLDetailsElement, LocalPrefsProps> {
   let props = initial;
   const own0 = initial.peer.members[0] ?? { id: initial.peer.id, identity: initial.peer.identity };
   const state: LocalPrefsState = { name: initial.peer.localName, edited: false, busy: false, lastIdentity: own0.identity };
@@ -126,8 +128,8 @@ function createLocalPreferences(initial: LocalPrefsProps): ControlHandle<HTMLDet
     state.busy = true;
     sync();
     work()
-      .catch((cause: unknown) => props.onError(cause instanceof Error ? cause.message : String(cause)))
-      .finally(() => { state.busy = false; sync(); });
+      .catch((cause: unknown) => props.onError(errorMessage(cause)))
+      .finally(() => { state.busy = false; if (!scope.disposed) sync(); });
   };
 
   const controls = { nameField, saveBtn, renameSlot, renameStack, blockToggle };
@@ -187,7 +189,7 @@ type PeerDetailsProps = {
 };
 
 function syncPeerDetailsSlots(
-  scope: Scope,
+  _scope: Scope,
   next: PeerDetailsProps,
   handles: {
     readonly statusBadge: ReturnType<typeof createBadge>;
@@ -226,7 +228,6 @@ function syncPeerDetailsSlots(
   handles.connFacts.update({ items: peer.connection });
   handles.usageFacts.update({ items: peer.usage });
   handles.idsFacts.update({ items: peer.ids });
-  void scope;
 }
 
 function createPeerDetails(
@@ -257,7 +258,7 @@ function createPeerDetails(
     syncPeerDetailsSlots(scope, next, handles);
     if (next.preferences) {
       if (!prefsHandle) {
-        prefsHandle = createLocalPreferences({ peer: next.peer, services: next.services, onError: next.onError });
+        prefsHandle = createLocalPreferences(scope, { peer: next.peer, services: next.services, onError: next.onError });
         setChildren(prefsSlot, prefsHandle.element);
       } else {
         prefsHandle.update({ peer: next.peer, services: next.services, onError: next.onError });
@@ -355,16 +356,14 @@ function createComputerRoster(
   const peersList = keyedList(peersContainer, (item: PeerRowItem) => rosterId(item.peer), createPeerRow);
   scope.onCleanup(() => peersList.dispose());
 
-  const detailsSlot = createSlot();
-  let detailsHandle: ControlHandle<HTMLDivElement, PeerDetailsProps> | null = null;
-  let detailsKey: string | null = null;
+  const detailsSlot = createScopedSlot(scope);
   const dialog = createDialog(scope, {
     title: t.network.details,
     open: false,
     closeLabel: t.close,
     onClose: () => { selection = null; sync(); },
     data: { 'data-computer-details-dialog': true },
-    children: detailsSlot,
+    children: detailsSlot.element,
   });
 
   const sync = (): void => {
@@ -383,13 +382,11 @@ function createComputerRoster(
     const selected = findSelectedPeer(view, selection);
     if (!selected && selection !== null) selection = null;
     if (selected) {
-      const nextKey = rosterId(selected);
       const detailProps: PeerDetailsProps = { peer: selected, model: modelOf(selected), preferences: selected !== local && view.diagnostic.available, services, onError };
-      if (!detailsHandle || detailsKey !== nextKey) { detailsKey = nextKey; detailsHandle = createPeerDetails(scope, detailProps); setChildren(detailsSlot, detailsHandle.element); }
-      else detailsHandle.update(detailProps);
-    } else if (detailsHandle) { detailsHandle = null; detailsKey = null; setChildren(detailsSlot); }
+      detailsSlot.show(rosterId(selected), (s) => createPeerDetails(s, detailProps), (h) => h.update(detailProps));
+    } else detailsSlot.clear();
 
-    dialog.update({ title: selected?.name ?? t.network.details, open: Boolean(selected), closeLabel: t.close, onClose: () => { selection = null; sync(); }, data: { 'data-computer-details-dialog': true }, children: detailsSlot });
+    dialog.update({ title: selected?.name ?? t.network.details, open: Boolean(selected), closeLabel: t.close, onClose: () => { selection = null; sync(); }, data: { 'data-computer-details-dialog': true }, children: detailsSlot.element });
   };
 
   sync();
@@ -407,6 +404,7 @@ export type PublicNetworkProps = {
 function createPublicNetworkHandles(
   scope: Scope,
   props: PublicNetworkProps,
+  getServices: () => ComputersServices,
   onToggleQuiet: () => void,
 ) {
   const connectionToggle = createToggle({
@@ -415,40 +413,34 @@ function createPublicNetworkHandles(
     help: props.services.choices.publicNetwork.help,
     status: props.view.connection.label,
     checked: props.view.connection.on,
-    onChange: () => void props.services.network.toggleConnection(),
+    onChange: () => void getServices().network.toggleConnection(),
     data: { 'data-mesh-connect': true, 'data-connection-label': props.view.connection.label },
   });
   const detailLine = createStatusLine({ data: { 'data-connection-detail': true }, children: '' });
-  const detailSlot = createSlot();
   const filterText = createText(scope, { variant: 'small', children: '' });
   const showAllBtn = createButton({ variant: 'quiet', label: t.network.showAll, data: { 'data-clear-roster-filter': true } });
   const filterRow = Row({ justify: 'between', data: { 'data-roster-filter': true }, children: [filterText.element, showAllBtn.element] });
-  const filterSlot = createSlot();
   const readinessText = createText(scope, { variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: '' });
-  const readinessSlot = createSlot();
   const roster = createComputerRoster(scope, { ...props, showQuiet: false });
   const quietBtn = createButton({ variant: 'quiet', label: '', onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
   const quietRow = Row({ children: quietBtn.element });
-  const quietSlot = createSlot();
   const usageHelpDisclosure = Disclosure({
     quiet: true,
     summary: t.network.usageHelp,
     data: { 'data-computer-usage-help': true },
     children: Text({ variant: 'small', muted: true, children: t.network.usageScope }),
   });
-  const usageHelpSlot = createSlot();
-  const inviteRow = Row({ children: Button({ variant: 'quiet', label: t.network.invite, onPress: () => void props.services.network.copyInvite(), data: { 'data-mesh-invite': true } }) });
-  const inviteSlot = createSlot();
-  return { connectionToggle, detailLine, detailSlot, filterText, showAllBtn, filterRow, filterSlot, readinessText, readinessSlot, roster, quietBtn, quietRow, quietSlot, usageHelpDisclosure, usageHelpSlot, inviteRow, inviteSlot };
+  const inviteRow = Row({ children: Button({ variant: 'quiet', label: t.network.invite, onPress: () => void getServices().network.copyInvite(), data: { 'data-mesh-invite': true } }) });
+  const list = createList({ children: null });
+  return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, readinessText, roster, quietBtn, quietRow, usageHelpDisclosure, inviteRow, list };
 }
 
 function syncPublicNetworkHandles(
   h: ReturnType<typeof createPublicNetworkHandles>,
   props: PublicNetworkProps,
   showQuiet: boolean,
-  usageHelpShown: boolean,
   onToggleQuiet: () => void,
-): boolean {
+): void {
   const { view, services, onClearFilter } = props;
   h.connectionToggle.update({
     icon: 'peers', title: services.choices.publicNetwork.label, help: services.choices.publicNetwork.help,
@@ -456,28 +448,26 @@ function syncPublicNetworkHandles(
     onChange: () => void services.network.toggleConnection(),
     data: { 'data-mesh-connect': true, 'data-connection-label': view.connection.label },
   });
-  if (view.connection.detail) { h.detailLine.update({ data: { 'data-connection-detail': true }, children: view.connection.detail }); setChildren(h.detailSlot, h.detailLine.element); }
-  else setChildren(h.detailSlot);
-
+  if (view.connection.detail) h.detailLine.update({ data: { 'data-connection-detail': true }, children: view.connection.detail });
   if (view.filterLabel) {
     h.filterText.update({ variant: 'small', children: view.filterLabel });
     h.showAllBtn.update({ variant: 'quiet', label: t.network.showAll, onPress: onClearFilter, data: { 'data-clear-roster-filter': true } });
-    setChildren(h.filterSlot, h.filterRow);
-  } else setChildren(h.filterSlot);
-
-  if (view.peers.length > 0) { h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readiness }); setChildren(h.readinessSlot, h.readinessText.element); }
-  else setChildren(h.readinessSlot);
-
+  }
+  if (view.peers.length > 0) h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readiness });
   h.roster.update({ ...props, showQuiet });
-  if (view.quiet) {
-    h.quietBtn.update({ variant: 'quiet', label: showQuiet ? view.quiet.hide : view.quiet.show, expanded: showQuiet, onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
-    setChildren(h.quietSlot, h.quietRow);
-  } else setChildren(h.quietSlot);
-
-  const nextUsageHelp = view.peers.length > 0;
-  if (nextUsageHelp !== usageHelpShown) setChildren(h.usageHelpSlot, nextUsageHelp ? h.usageHelpDisclosure : null);
-  setChildren(h.inviteSlot, view.connection.privateScope ? h.inviteRow : null);
-  return nextUsageHelp;
+  if (view.quiet) h.quietBtn.update({ variant: 'quiet', label: showQuiet ? view.quiet.hide : view.quiet.show, expanded: showQuiet, onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
+  h.list.update({
+    children: [
+      h.connectionToggle.element,
+      view.connection.detail ? h.detailLine.element : null,
+      view.filterLabel ? h.filterRow : null,
+      view.peers.length > 0 ? h.readinessText.element : null,
+      h.roster.element,
+      view.quiet ? h.quietRow : null,
+      view.peers.length > 0 ? h.usageHelpDisclosure : null,
+      view.connection.privateScope ? h.inviteRow : null,
+    ],
+  });
 }
 
 /** Public network: the discovery connection, the computers it found and how many can answer now. */
@@ -487,19 +477,16 @@ export function createPublicNetwork(
 ): ControlHandle<HTMLElement, PublicNetworkProps> {
   let props = initialProps;
   let showQuiet = false;
-  let usageHelpShown = false;
 
   const onToggleQuiet = (): void => { showQuiet = !showQuiet; sync(); };
-  const h = createPublicNetworkHandles(scope, initialProps, onToggleQuiet);
-  const sync = (): void => { usageHelpShown = syncPublicNetworkHandles(h, props, showQuiet, usageHelpShown, onToggleQuiet); };
+  const h = createPublicNetworkHandles(scope, initialProps, () => props.services, onToggleQuiet);
+  const sync = (): void => syncPublicNetworkHandles(h, props, showQuiet, onToggleQuiet);
 
   sync();
 
   const element = Section({
     title: t.network.title,
-    children: List({
-      children: [h.connectionToggle.element, h.detailSlot, h.filterSlot, h.readinessSlot, h.roster.element, h.quietSlot, h.usageHelpSlot, h.inviteSlot],
-    }),
+    children: h.list.element,
   });
   return { element, update(next) { props = next; sync(); } };
 }

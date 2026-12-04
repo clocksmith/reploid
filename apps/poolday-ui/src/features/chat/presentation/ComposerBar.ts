@@ -16,7 +16,6 @@ import {
   createTextArea,
   Row,
   Stack,
-  Text,
   Toolbar,
   type ControlHandle,
 } from '@reploid/poolday-ui';
@@ -210,6 +209,12 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
   const contextSlot = createSlot();
   const context = createContextHandles(contextId, contextDetailId, getCurrent);
   const resetSlot = createSlot();
+  const resetText = createText(scope, {
+    variant: 'small',
+    muted: true,
+    data: { 'data-execution-settings-reset': true },
+    children: t.settingsReset,
+  });
   const files = createFilesList(scope, getCurrent);
   const textArea = createTextArea({
     bare: true,
@@ -242,6 +247,7 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
     ...context,
     contextShown: false,
     resetSlot,
+    resetText,
     ...files,
     textArea,
     ...bar,
@@ -394,20 +400,23 @@ export function createComposerBar(
 ): ControlHandle<HTMLDivElement, ComposerBarProps> {
   let current = initialProps;
   const h = createComposerHandles(scope, () => current);
+  let prevReset: boolean | undefined;
+  let prevFiles: ComposerBarProps['composer']['files'] | undefined;
 
   const apply = (next: ComposerBarProps) => {
     const { composer } = next;
     const { statusTextValue } = updateStatusArea(h, composer, () => current.commands);
     const alert = updateContextAlert(h, composer);
     const contextIds = alert ? [h.contextId, h.contextDetailId] : [];
-    setChildren(
-      h.resetSlot,
-      composer.executionSettingsReset
-        ? Text({ variant: 'small', muted: true, data: { 'data-execution-settings-reset': true }, children: t.settingsReset })
-        : null,
-    );
-    h.filesList.update(composer.files.map((file, index) => ({ name: file.name, index })));
-    setChildren(h.filesSlot, composer.files.length > 0 ? h.filesRow : null);
+    if (composer.executionSettingsReset !== prevReset) {
+      prevReset = composer.executionSettingsReset;
+      setChildren(h.resetSlot, composer.executionSettingsReset ? h.resetText.element : null);
+    }
+    if (composer.files !== prevFiles) {
+      prevFiles = composer.files;
+      h.filesList.update(composer.files.map((file, index) => ({ name: file.name, index })));
+      setChildren(h.filesSlot, composer.files.length > 0 ? h.filesRow : null);
+    }
     h.textArea.update({
       bare: true,
       rows: 1,

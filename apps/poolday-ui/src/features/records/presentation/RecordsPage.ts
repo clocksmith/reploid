@@ -6,6 +6,7 @@ import {
   createDisclosure,
   createField,
   createSingleChoice,
+  createStoreBinding,
   createText,
   Disclosure,
   List,
@@ -222,14 +223,24 @@ function createRecordTools(initial: RecordsSnapshot, getServices: () => RecordsS
   const scoresRef = { current: null as ReturnType<typeof createDataTable> | null };
   const receiptsRef = { current: null as ReturnType<typeof createDataTable> | null };
 
+  let initialized = false;
+  let wasOpen = false;
+  let prevLookup = initial.lookup;
   const update = (view: RecordsSnapshot): void => {
     currentView = view;
+    const isOpen = view.open['technical-tools'] === true;
     disc.update(discProps(view));
     activityStack.dataset.poolRoomActivity = view.roomActivity.state;
+    if (!initialized || isOpen || view.lookup !== prevLookup) {
+      prevLookup = view.lookup;
+      lookupDisc.update(view);
+    }
+    if (initialized && !isOpen && !wasOpen) return;
+    initialized = true;
+    wasOpen = isOpen;
     syncActivitySlot(activityBody, activityRef, view.roomActivity);
     syncTableSlot(scoresBody, scoresRef, t.scoresLabel, t.scoreColumns, view.peerScores, t.noScores);
     syncTableSlot(receiptsBody, receiptsRef, t.receiptsLabel, t.receiptColumns, view.receipts, t.noReceipts);
-    lookupDisc.update(view);
     protocolText.update({ variant: 'caption', muted: true, children: view.protocol });
   };
 
@@ -238,7 +249,7 @@ function createRecordTools(initial: RecordsSnapshot, getServices: () => RecordsS
 }
 
 /** Recent jobs: the record timeline, this tab's document searches, and the folded technical tools. */
-export function createRecordsPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createRecordsPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const initial = currentServices.getSnapshot();
   const ledger = createRecordLedger(scope, initial, () => currentServices);
@@ -253,38 +264,39 @@ export function createRecordsPage(scope: Scope, props: Props): { readonly elemen
     children: [ledger.element, docSlot, tools.element],
   });
 
+  let prevDocs: RecordsSnapshot['documentHistory'] | undefined;
   const sync = (): void => {
     const view = currentServices.getSnapshot();
     element.dataset.poolRecordRoom = view.roomId;
     ledger.update(view);
-    setChildren(
-      docSlot,
-      view.documentHistory.length > 0
-        ? Stack({
-            gap: 'sm',
-            data: { 'data-pool-document-history': true },
-            children: [
-              Text({ variant: 'subheading', as: 'h2', children: t.documents }),
-              StatusLine({ children: t.documentsNote }),
-              List({ children: view.documentHistory.map((entry) => Disclosure({ summary: entry.summary, children: createCodeBlock({ children: entry.detail }).element })) }),
-            ],
-          })
-        : null,
-    );
+    if (view.documentHistory !== prevDocs) {
+      prevDocs = view.documentHistory;
+      setChildren(
+        docSlot,
+        view.documentHistory.length > 0
+          ? Stack({
+              gap: 'sm',
+              data: { 'data-pool-document-history': true },
+              children: [
+                Text({ variant: 'subheading', as: 'h2', children: t.documents }),
+                StatusLine({ children: t.documentsNote }),
+                List({ children: view.documentHistory.map((entry) => Disclosure({ summary: entry.summary, children: createCodeBlock({ children: entry.detail }).element })) }),
+              ],
+            })
+          : null,
+      );
+    }
     tools.update(view);
   };
 
-  let unsub = scope.subscribe(currentServices.subscribe, sync);
-  sync();
+  const bindServices = createStoreBinding(scope, sync);
+  bindServices(currentServices);
 
   return {
     element,
     update(next) {
-      if (next.services === currentServices) return;
-      unsub();
       currentServices = next.services;
-      unsub = scope.subscribe(currentServices.subscribe, sync);
-      sync();
+      bindServices(currentServices);
     },
   };
 }

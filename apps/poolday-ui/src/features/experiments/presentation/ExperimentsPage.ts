@@ -103,6 +103,7 @@ function createJudgingPhase(initial: JudgingSnap, getServices: () => Experiments
   const judgeBtn = createButton({ variant: 'primary', label: t.judge, onPress: () => getServices().judge(), data: { 'data-study-judge': true } });
   const followupBtnSlot = createSlot();
   let followupBtn: ReturnType<typeof createButton> | null = null;
+  let lastAnswers: JudgingSnap['answers'] | undefined;
 
   const element = Stack({
     gap: 'md',
@@ -114,18 +115,21 @@ function createJudgingPhase(initial: JudgingSnap, getServices: () => Experiments
     roundText.update(next.round);
     promptText.update(next.prompt);
     setChildren(followupSlot, view.followup !== '' ? Text({ children: t.followupLabel(view.followup) }) : null);
-    setChildren(
-      answersSlot,
-      Columns({
-        children: view.answers.map((answer) =>
-          Card({
-            title: answer.side,
-            data: { 'data-study-answer': answer.side },
-            children: answer.turns.map((turn) => Stack({ gap: 'xs', children: [Text({ variant: 'small', muted: true, children: turn.label }), Text({ children: turn.text })] })),
-          }),
-        ),
-      }),
-    );
+    if (view.answers !== lastAnswers) {
+      lastAnswers = view.answers;
+      setChildren(
+        answersSlot,
+        Columns({
+          children: view.answers.map((answer) =>
+            Card({
+              title: answer.side,
+              data: { 'data-study-answer': answer.side },
+              children: answer.turns.map((turn) => Stack({ gap: 'xs', children: [Text({ variant: 'small', muted: true, children: turn.label }), Text({ children: turn.text })] })),
+            }),
+          ),
+        }),
+      );
+    }
     judgment.update(next.judgment);
     confidence.update(next.confidence);
     if (view.canFollowup) {
@@ -225,7 +229,7 @@ function exportDialogProps(open: boolean, onClose: () => void, onExport: () => v
  * The Experiments page (/experiments): the built-in "Spot the imitation" study. Starting is the consent to send the
  * frozen public prompts to the reviewed recipients; judging stays blind until the study completes.
  */
-export function createExperimentsPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createExperimentsPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const confirming = createSignal(false);
   const body = createStudyBody(() => currentServices);

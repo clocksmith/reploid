@@ -1,9 +1,12 @@
 // Appearance: System, Light or Dark, stored for this browser as the vanilla shell stores it
 // (reploid.appearance.v1). System follows the operating system and changes with it.
+import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
 import type { Appearance, ResolvedTheme } from '../domain/appearance';
 
 import { WEB_APPEARANCE } from '../../../../../poolday/host/decisions/settings.js';
+
+export { safeLocalStorage };
 
 const { storageKey: KEY, defaultValue, options } = WEB_APPEARANCE;
 const CHOICES: ReadonlySet<string> = new Set(options);
@@ -18,7 +21,7 @@ export type AppearanceStore = {
   readonly dispose: () => void;
 };
 
-export function createAppearanceStore(storage: Storage | null = safeStorage()): AppearanceStore {
+export function createAppearanceStore(storage: Storage | null = safeLocalStorage()): AppearanceStore {
   const read = (): Appearance => {
     try {
       const value = storage?.getItem(KEY) ?? defaultValue;
@@ -78,12 +81,4 @@ export function createAppearanceStore(storage: Storage | null = safeStorage()): 
       store.dispose();
     },
   };
-}
-
-function safeStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 }

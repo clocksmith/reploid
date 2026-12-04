@@ -10,6 +10,7 @@ import {
   createSingleChoice,
   createStats,
   createStatusLine,
+  createStoreBinding,
   createText,
   createTextArea,
   createToggle,
@@ -414,7 +415,7 @@ function identityProps(snapshot: AskSnapshot) {
  * "Run a model": a public protein sequence, a model and a verification policy, then the verified
  * embedding with its proof, or the recovery choices when no contributor can answer.
  */
-export function createAskPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createAskPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const initial = currentServices.getSnapshot();
   const identity = createText(scope, identityProps(initial));
@@ -459,17 +460,14 @@ export function createAskPage(scope: Scope, props: Props): { readonly element: H
     }
   };
 
-  let unsub = scope.subscribe(currentServices.subscribe, sync);
-  sync();
+  const bindServices = createStoreBinding(scope, sync);
+  bindServices(currentServices);
 
   return {
     element,
     update(next) {
-      if (next.services === currentServices) return;
-      unsub();
       currentServices = next.services;
-      unsub = scope.subscribe(currentServices.subscribe, sync);
-      sync();
+      bindServices(currentServices);
     },
   };
 }

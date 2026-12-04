@@ -1,6 +1,7 @@
 // Adapts the Poolday host's computers, pairing, accounts, discovery and contribution to the Computers screens.
 // Every line comes from apps/poolday/host/decisions/computers.js, the decisions the vanilla pane used; this
 // file only reads host snapshots, calls host commands and hands files to the browser.
+import { errorMessage, safeLocalStorage, saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { formatByteSize } from '../../../../../poolday/host/decisions/byte-size.js';
 import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
 import * as host$ from '../../../../../poolday/host/decisions/computers.js';
@@ -134,7 +135,6 @@ type Host = {
 
 const { parseOwnerPairingUrl } = ownerPairingHost as unknown as { readonly parseOwnerPairingUrl: (value: string) => PairingTarget | null };
 
-const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 const need = <T>(value: T | null | undefined, what: string): T => {
   if (value === null || value === undefined) throw new Error(`${what} is unavailable`);
   return value;
@@ -176,19 +176,14 @@ async function readPrivateAccount(session: Session): Promise<PrivateAccount> {
 
 /** Saves JSON the person asked for, as a file download. */
 function saveJson(value: unknown, name: string) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveDownloadFile({ text: JSON.stringify(value, null, 2), name, type: 'application/json' });
 }
 
 /** Weight supply shows only behind this flag until the owner writes its copy: localStorage['reploid.dev.weight-supply'] = '1'. */
 export const WEIGHT_SUPPLY_FLAG = 'reploid.dev.weight-supply';
 const weightSupplyFlag = () => {
   try {
-    return window.localStorage.getItem(WEIGHT_SUPPLY_FLAG) === '1';
+    return safeLocalStorage()?.getItem(WEIGHT_SUPPLY_FLAG) === '1';
   } catch {
     return false;
   }
@@ -199,33 +194,35 @@ const MIB = 1024 * 1024;
 export const STORAGE_CAP_OPTIONS: ReadonlyArray<number> = [16 * MIB, 64 * MIB, 256 * MIB, 1024 * MIB];
 const QUERY_CAP_BYTES = Math.max(...STORAGE_CAP_OPTIONS);
 
-let weightSupplyCache: { key: string; view: WeightSupplyView } | null = null;
-function weightSupplyView(state: WeightSupplyState, busy: boolean, error: string): WeightSupplyView {
-  const key = JSON.stringify([state, busy, error]);
-  if (weightSupplyCache?.key === key) return weightSupplyCache.view;
-  const offer = state.recommendation?.offer ?? null;
-  const downloadBytes = offer?.totalDownloadBytes ?? 0;
-  const view: WeightSupplyView = {
-    offer: offer && { offerId: offer.offerId, downloadBytes, download: formatByteSize(downloadBytes), pieces: offer.pieces.length, expiresAt: offer.expiresAt },
-    noOffer: state.recommendation?.noOffer ?? null,
-    recommended: Boolean(state.recommendation),
-    approval: state.approval && { storageCapBytes: state.approval.storageCapBytes, cap: formatByteSize(state.approval.storageCapBytes, { exact: true }), expiresAt: state.approval.expiresAt },
-    paused: state.paused,
-    capOptions: STORAGE_CAP_OPTIONS.map((bytes) => ({ bytes, label: formatByteSize(bytes, { exact: true }), disabled: !offer || bytes < downloadBytes })),
-    queryCapBytes: QUERY_CAP_BYTES,
-    verifiedBytes: state.verifiedBytes,
-    verified: formatByteSize(state.verifiedBytes),
-    transfers: (state.transfers ?? []).map((row) => ({ id: row.transferId, pieceId: row.pieceId, deliveredBytes: row.deliveredBytes,
-      delivered: formatByteSize(row.deliveredBytes), consumer: row.roles?.consumer?.connectionId ?? '' })),
-    served: formatByteSize(state.servedBytes),
-    servedTransfers: state.servedTransfers,
-    acquisition: { queuedPieces: state.acquisition.queuedPieces, acquiringPieces: state.acquisition.acquiringPieces,
-      failedPieces: state.acquisition.failedPieces, pending: formatByteSize(state.acquisition.pendingBytes) },
-    busy,
-    error: error || state.error || '',
+function createWeightSupplyProjector(): (state: WeightSupplyState, busy: boolean, error: string) => WeightSupplyView {
+  let cache: { key: string; view: WeightSupplyView } | null = null;
+  return (state, busy, error) => {
+    const key = JSON.stringify([state, busy, error]);
+    if (cache?.key === key) return cache.view;
+    const offer = state.recommendation?.offer ?? null;
+    const downloadBytes = offer?.totalDownloadBytes ?? 0;
+    const view: WeightSupplyView = {
+      offer: offer && { offerId: offer.offerId, downloadBytes, download: formatByteSize(downloadBytes), pieces: offer.pieces.length, expiresAt: offer.expiresAt },
+      noOffer: state.recommendation?.noOffer ?? null,
+      recommended: Boolean(state.recommendation),
+      approval: state.approval && { storageCapBytes: state.approval.storageCapBytes, cap: formatByteSize(state.approval.storageCapBytes, { exact: true }), expiresAt: state.approval.expiresAt },
+      paused: state.paused,
+      capOptions: STORAGE_CAP_OPTIONS.map((bytes) => ({ bytes, label: formatByteSize(bytes, { exact: true }), disabled: !offer || bytes < downloadBytes })),
+      queryCapBytes: QUERY_CAP_BYTES,
+      verifiedBytes: state.verifiedBytes,
+      verified: formatByteSize(state.verifiedBytes),
+      transfers: (state.transfers ?? []).map((row) => ({ id: row.transferId, pieceId: row.pieceId, deliveredBytes: row.deliveredBytes,
+        delivered: formatByteSize(row.deliveredBytes), consumer: row.roles?.consumer?.connectionId ?? '' })),
+      served: formatByteSize(state.servedBytes),
+      servedTransfers: state.servedTransfers,
+      acquisition: { queuedPieces: state.acquisition.queuedPieces, acquiringPieces: state.acquisition.acquiringPieces,
+        failedPieces: state.acquisition.failedPieces, pending: formatByteSize(state.acquisition.pendingBytes) },
+      busy,
+      error: error || state.error || '',
+    };
+    cache = { key, view };
+    return view;
   };
-  weightSupplyCache = { key, view };
-  return view;
 }
 
 const EMPTY_SESSION: Session ={ getState: () => ({}), subscribe: () => () => undefined };
@@ -245,10 +242,10 @@ export function createComputersServices(product: { readonly host: object; readon
   let privatePending = false;
   let privateActionError = '';
   let lastPrivateScope = '';
-  // Declared before the store reads them through attach and project.
+  const projectWeightSupply = createWeightSupplyProjector(), projectOperation = createOperationProjector();
+  const fleetActivity = createScopedRead({ read: () => readFleetActivity(session), onChange: () => store.changed() });
+  const privateAccount = createScopedRead({ read: () => readPrivateAccount(session), onChange: () => store.changed(), pollMs: 10000 });
   const changed = () => store.changed();
-  const fleetActivity = createScopedRead({ read: () => readFleetActivity(session), onChange: changed });
-  const privateAccount = createScopedRead({ read: () => readPrivateAccount(session), onChange: changed, pollMs: 10000 });
 
   // The participation module is created on first read; read it only once the pane asks for it.
   const participation = () => {
@@ -311,7 +308,7 @@ export function createComputersServices(product: { readonly host: object; readon
       diagnostic: host$.projectDiagnostic(prefs ?? null),
       // `in`, not a read: reading the getter starts the participation module.
       specialized: 'operationSharing' in host,
-      weightSupply: weightSupplyFlag() && state.network?.weightSupply ? weightSupplyView(state.network.weightSupply, weightBusy, weightError) : null,
+      weightSupply: weightSupplyFlag() && state.network?.weightSupply ? projectWeightSupply(state.network.weightSupply, weightBusy, weightError) : null,
     };
   };
 
@@ -362,7 +359,7 @@ export function createComputersServices(product: { readonly host: object; readon
     try {
       return await work();
     } catch (cause) {
-      actionError = messageOf(cause);
+      actionError = errorMessage(cause);
       changed();
       return undefined;
     }
@@ -376,7 +373,7 @@ export function createComputersServices(product: { readonly host: object; readon
     try {
       return await work();
     } catch (cause) {
-      privateActionError = messageOf(cause);
+      privateActionError = errorMessage(cause);
       changed();
       throw cause;
     } finally {
@@ -393,7 +390,7 @@ export function createComputersServices(product: { readonly host: object; readon
     try {
       return await work();
     } catch (cause) {
-      weightError = messageOf(cause);
+      weightError = errorMessage(cause);
       return undefined;
     } finally {
       weightBusy = false;
@@ -510,20 +507,7 @@ export function createComputersServices(product: { readonly host: object; readon
         saveJson(await need(port.statement, 'The statement').call(port), 'reploid-service-statement.json');
       }),
     },
-    invites: {
-      list: async () => (await need(session.circleInvites, 'Guest links').list()).map(inviteView),
-      issue: async ({ hours, maxRequests, maxOutputTokens }) => {
-        const invite = await need(session.circleInvites, 'Guest links').issue({ expiresAt: Date.now() + hours * 3600000, maxRequests, maxOutputTokens });
-        return { id: invite.inviteId, link: invite.link };
-      },
-      revoke: async (id) => {
-        const result = await need(session.circleInvites, 'Guest links').revoke(id);
-        return result?.revocationPolicy === 'stop'
-          ? 'Invite revoked. Running answers were stopped with no duplicate settlement.'
-          : 'Invite revoked. Answers already running can finish.';
-      },
-      copy: (link) => navigator.clipboard.writeText(link),
-    },
+    invites: createInvitesPort(session),
     preferences: {
       rename: (peerId, name, identity) => need(preferences, 'Computer preferences').rename(peerId, name, { participantId: identity }),
       setBlocked: async (peerId, blocked, identity) => {
@@ -540,14 +524,14 @@ export function createComputersServices(product: { readonly host: object; readon
     operations: {
       models: () => host$.operationModels().map((model) => ({ id: model.modelId, label: model.label || model.modelId })),
       limits: () => host$.operationLimitsText(),
-      getState: () => operationView(participation()),
+      getState: () => projectOperation(participation()),
       // The participation module reports changes only to the page that opened it; poll while the pane listens.
       subscribe: (listener) => {
         const own = participation()?.subscribe?.(listener);
         if (own) return own;
-        let last = JSON.stringify(operationView(participation()));
+        let last = JSON.stringify(projectOperation(participation()));
         const timer = setInterval(() => {
-          const next = JSON.stringify(operationView(participation()));
+          const next = JSON.stringify(projectOperation(participation()));
           if (next !== last) {
             last = next;
             listener();
@@ -569,13 +553,32 @@ export function createComputersServices(product: { readonly host: object; readon
   }
 }
 
-let operationCache: { key: string; view: OperationView } | null = null;
-function operationView(port: Participation | null): OperationView {
-  const state = port?.getState() ?? { phase: 'idle' as const };
-  const status = host$.operationStatusText(state);
-  const key = `${state.phase}\n${status}`;
-  if (operationCache?.key !== key) operationCache = { key, view: { phase: state.phase, status } };
-  return operationCache.view;
+function createInvitesPort(session: Session): ComputersServices['invites'] {
+  return {
+    list: async () => (await need(session.circleInvites, 'Guest links').list()).map(inviteView),
+    issue: async ({ hours, maxRequests, maxOutputTokens }) => {
+      const invite = await need(session.circleInvites, 'Guest links').issue({ expiresAt: Date.now() + hours * 3600000, maxRequests, maxOutputTokens });
+      return { id: invite.inviteId, link: invite.link };
+    },
+    revoke: async (id) => {
+      const result = await need(session.circleInvites, 'Guest links').revoke(id);
+      return result?.revocationPolicy === 'stop'
+        ? 'Invite revoked. Running answers were stopped with no duplicate settlement.'
+        : 'Invite revoked. Answers already running can finish.';
+    },
+    copy: (link) => navigator.clipboard.writeText(link),
+  };
+}
+
+function createOperationProjector(): (port: Participation | null) => OperationView {
+  let cache: { key: string; view: OperationView } | null = null;
+  return (port) => {
+    const state = port?.getState() ?? { phase: 'idle' as const };
+    const status = host$.operationStatusText(state);
+    const key = `${state.phase}\n${status}`;
+    if (cache?.key !== key) cache = { key, view: { phase: state.phase, status } };
+    return cache.view;
+  };
 }
 
 function inviteView(row: InviteRow): GuestInvite {

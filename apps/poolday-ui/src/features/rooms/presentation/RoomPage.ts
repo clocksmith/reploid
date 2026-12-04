@@ -9,7 +9,7 @@ import { createRoomRequest } from './sections/RoomRequest';
 type Props = { readonly services: RoomServices };
 
 /** Research Room-1: the request, the active room, any opened review or discovery panel, and the research workspace. */
-export function createRoomPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createRoomPage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const initial = currentServices.getSnapshot();
   const request = createRoomRequest({ view: initial, services: currentServices });

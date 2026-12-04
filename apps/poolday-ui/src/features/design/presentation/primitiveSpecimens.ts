@@ -1,4 +1,4 @@
-import { createSignal, createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
+import { createSignal, createSlot, type Scope } from '@reploid/poolday-dom';
 import {
   ActionList,
   ApprovalDialog,
@@ -777,27 +777,6 @@ const SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
   ...CORE_SPECIMENS,
   ...CONTROL_SPECIMENS,
 };
-
-/** Creates an updatable specimen container for a named Poolday primitive. */
-export function createPrimitiveSpecimen(scope: Scope, props: { readonly name: string }) {
-  const slot = createSlot();
-  let childScope: Scope | null = null;
-
-  const update = (next: { readonly name: string }): void => {
-    childScope?.dispose();
-    childScope = null;
-    const render = SPECIMENS[next.name];
-    if (!render) {
-      setChildren(slot, null);
-      return;
-    }
-    childScope = scope.child();
-    setChildren(slot, render(childScope));
-  };
-
-  update(props);
-  return { element: slot, update };
-}
 
 /** The live specimen of one primitive, or an empty slot for a component this page does not know yet. */
 export function PrimitiveSpecimen(props: { readonly name: string }, scope: Scope): HTMLElement {

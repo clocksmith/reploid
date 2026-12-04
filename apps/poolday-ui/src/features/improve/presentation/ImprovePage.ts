@@ -161,7 +161,7 @@ function createInspectionSection(getServices: () => ImproveServices) {
  * which opens its result on selection. The host runs, evaluates and records; this page shows its decisions and
  * asks for the person's.
  */
-export function createImprovePage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createImprovePage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const errorNotice = createNotice({ tone: 'error', data: { 'data-work-error': true }, children: null });
   const trainingSlot = createSlot();

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../../poolday/host/decisions/browser-utils.js';
 import type { ScopedReadView } from '../domain/services';
 
 export type ScopedReadHandle<T> = {
@@ -9,8 +10,6 @@ export type ScopedReadHandle<T> = {
 };
 
 const EMPTY: ScopedReadView<never> = Object.freeze({ data: null, error: '', loading: false });
-
-const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 /**
  * Scope-bound async reader for infrastructure stores: drops stale data and ignores late
@@ -79,7 +78,7 @@ export function createScopedRead<T>({
       },
       (cause: unknown) => {
         if (disposed || gen !== generation || scope !== activeScope) return;
-        snapshot = { data: snapshot.data, error: messageOf(cause), loading: false };
+        snapshot = { data: snapshot.data, error: errorMessage(cause), loading: false };
         onChange();
         schedulePoll(gen, scope);
       },

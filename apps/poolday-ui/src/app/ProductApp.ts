@@ -1,5 +1,5 @@
 import { setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
-import { Button, createPooldayRoot, Notice, Spinner, Stack } from '@reploid/poolday-ui';
+import { Button, createPooldayRoot, errorMessage, Notice, Spinner, Stack } from '@reploid/poolday-ui';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { strings } from '../l10n/strings';
 import { HandedOver } from './HandedOver';
@@ -16,14 +16,13 @@ function openingView(): HTMLDivElement {
 }
 
 function failedView(cause: unknown, onRetry: () => void): HTMLDivElement {
-  const message = cause instanceof Error ? cause.message : String(cause);
   return Stack({
     gap: 'lg',
     data: { 'data-app-opening': 'failed' },
     children: Notice({
       tone: 'error',
       action: Button({ variant: 'quiet', label: strings.common.retry, onPress: onRetry }),
-      children: `${strings.app.failed} ${message}`,
+      children: `${strings.app.failed} ${errorMessage(cause)}`,
     }),
   });
 }

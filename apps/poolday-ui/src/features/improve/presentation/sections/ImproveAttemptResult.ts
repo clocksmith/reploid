@@ -190,8 +190,3 @@ export function createAttemptResult(initial: Props) {
   update(initial);
   return { element, update };
 }
-
-/** The selected attempt's result: deliverables, outcome tags, review, activity and the audit details. */
-export function AttemptResult(props: Props): HTMLElement {
-  return createAttemptResult(props).element;
-}

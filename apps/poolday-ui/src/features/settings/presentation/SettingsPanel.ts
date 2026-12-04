@@ -8,7 +8,9 @@ import {
   createDisclosure,
   createSingleChoice,
   createStatusLine,
+  createStoreBinding,
   createToggle,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../l10n/settings';
@@ -42,19 +44,10 @@ function createAppearanceSection(scope: Scope, initialAppearance: AppearancePort
       options: appearance.choices.map((value) => ({ value, title: t[value], data: { 'data-pool-theme-choice': value } })),
     });
   };
-  let subScope: Scope | null = null;
-  let subPort: AppearancePort | null = null;
-  const subscribe = (): void => {
-    if (subPort === appearance) return;
-    subScope?.dispose();
-    subPort = appearance;
-    subScope = scope.child();
-    subScope.subscribe(appearance.subscribe, sync);
-  };
-  subscribe();
-  sync();
+  const bindAppearance = createStoreBinding(scope, sync);
+  bindAppearance(appearance);
   const element = Section({ title: setting.label, help: setting.help, data: { 'data-settings-appearance': true }, children: choice.element });
-  return { element, update(nextAppearance: AppearancePort, nextSetting: SettingCopy) { appearance = nextAppearance; setting = nextSetting; subscribe(); sync(); } };
+  return { element, update(nextAppearance: AppearancePort, nextSetting: SettingCopy) { appearance = nextAppearance; setting = nextSetting; bindAppearance(nextAppearance); sync(); } };
 }
 
 function createRoutingSection(services: SettingsServices, onFix: () => void) {
@@ -113,7 +106,7 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
       remoteToggle.update({
         icon: 'peers', title: choices.networkAnswers.label, help: choices.networkAnswers.help, focusSignal: networkFocus,
         status: snapshot.remoteAnswers.status, checked: snapshot.remoteAnswers.enabled,
-        onChange: (on) => { networkError = ''; sync(); void services.setRemoteAnswersEnabled(on).catch((error: unknown) => { networkError = error instanceof Error ? error.message : String(error); if (!scope.disposed) sync(); }); },
+        onChange: (on) => { networkError = ''; sync(); void services.setRemoteAnswersEnabled(on).catch((error: unknown) => { networkError = errorMessage(error); if (!scope.disposed) sync(); }); },
         data: { 'data-remote-permission-settings': true, 'data-remote-answers-toggle': true },
       });
       setChildren(remoteSlot, remoteToggle.element);
@@ -144,8 +137,6 @@ export function createSettingsPanel(
 ): ControlHandle<HTMLDivElement, SettingsPanelProps> {
   let props = initialProps;
   let localDataEntry: { scope: Scope; handle: ReturnType<typeof createLocalDataSection> } | null = null;
-  let subScope: Scope | null = null;
-  let subServices: SettingsServices | null = null;
 
   const appearanceSection = createAppearanceSection(scope, props.appearance, props.services.choices.appearance);
   const advancedSection = createAdvancedSection(scope, props);
@@ -168,18 +159,10 @@ export function createSettingsPanel(
     advancedSection.update(props);
   };
 
-  const subscribe = (): void => {
-    if (subServices === props.services) return;
-    subScope?.dispose();
-    subServices = props.services;
-    subScope = scope.child();
-    subScope.subscribe(props.services.snapshot.subscribe, sync);
-  };
-
-  subscribe();
-  sync();
+  const bindSnapshot = createStoreBinding(scope, sync);
+  bindSnapshot(props.services.snapshot);
   const children: Child[] = [appearanceSection.element, routingSection.element, storageSection.element, localDataSlot, creditsSection.element, advancedSection.element];
-  return { element: Stack({ gap: 'xl', data: { 'data-settings': true }, children }), update(next) { props = next; subscribe(); sync(); } };
+  return { element: Stack({ gap: 'xl', data: { 'data-settings': true }, children }), update(next) { props = next; bindSnapshot(next.services.snapshot); sync(); } };
 }
 
 /**

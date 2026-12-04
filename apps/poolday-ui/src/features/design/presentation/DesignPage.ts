@@ -18,7 +18,7 @@ import {
   Surface,
   Text,
   TokenSwatch,
-  useScrollSpy,
+  bindScrollSpy,
   Wordmark,
   type NavigatorItem,
   type Theme,
@@ -306,7 +306,7 @@ export function createDesignPage(scope: Scope, props: DesignPageProps): { readon
   let currentProps = props;
   const navItems = buildNavItems(props.index);
   const navigator = createNavigator({ items: navItems, current: navItems[0]?.id ?? null, onSelect: () => undefined });
-  const spy = useScrollSpy(navItems, (current) => navigator.update({ items: navItems, current, onSelect: spy.select }), scope);
+  const spy = bindScrollSpy(navItems, (current) => navigator.update({ items: navItems, current, onSelect: spy.select }), scope);
   navigator.update({ items: navItems, current: spy.current, onSelect: spy.select });
 
   const spinnerSlot = createSlot();

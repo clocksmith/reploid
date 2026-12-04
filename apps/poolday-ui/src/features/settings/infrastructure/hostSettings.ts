@@ -1,6 +1,7 @@
 // Adapts the Poolday host to Settings: the chat session's preferences and file sharing, model storage, local data,
 // the credits account, web search and the change list. The host decides and stores everything; the wording comes
 // from apps/poolday/host/decisions/settings.js, so both shells say the same thing.
+import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import * as settings from '../../../../../poolday/host/decisions/settings.js';
 import * as localDataModule from '../../../../../poolday/host/local-data.js';
 import * as context from '../../../../../poolday/host/product-context.js';
@@ -87,16 +88,6 @@ function store<S, T>(opened: Opened, source: Subscribable<S> | null | undefined,
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
-/** Saves a file through the browser's download, as the vanilla shell does. */
-function saveFile(text: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 /** The address of another product route in this room (shell-view.js roomHref). */
 function roomHref(path: string): string {
@@ -222,7 +213,7 @@ export function createSettingsServices(product: { readonly host: object; readonl
           return {
             exportFile: () => {
               const file = data.export();
-              saveFile(JSON.stringify(file, null, 2), 'reploid-data.json', 'application/json');
+              saveDownloadFile({ text: JSON.stringify(file, null, 2), name: 'reploid-data.json', type: 'application/json' });
               return `Exported ${plural(file.conversations.length, 'conversation')}.`;
             },
             plan: async (file: File): Promise<ImportPlan> => {

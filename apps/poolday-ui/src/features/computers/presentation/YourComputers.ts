@@ -11,10 +11,13 @@ import {
   createDisclosure,
   createFacts,
   createField,
+  createList,
   createListItem,
   createNotice,
+  createScopedSlot,
   createStatusLine,
   createText,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -22,7 +25,6 @@ import type { ComputersServices, ComputersView, GuestInvite, PrivateComputersVie
 import { createConnectionDiagnostics } from './ConnectionDiagnostics';
 import { ActivityList } from './FleetAccount';
 
-const messageOf = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 const quietPrivate = (work: () => Promise<unknown>) => () =>
   void work().catch(() => { /* Command error is projected into view.error by hostComputers. */ });
 
@@ -98,7 +100,7 @@ function submitOwnerPairing(
       state.fields = { ...state.fields, code: '' }; state.link = ''; state.manualOpen = false;
       state.status = t.owner.paired(result.hostLabel); sync();
     },
-    (cause: unknown) => { if (!scope.disposed) { state.status = messageOf(cause) || t.owner.failed; sync(); } },
+    (cause: unknown) => { if (!scope.disposed) { state.status = errorMessage(cause) || t.owner.failed; sync(); } },
   );
 }
 
@@ -166,18 +168,25 @@ function createPrivateCreditsDisclosure(scope: Scope, initial: PrivateProps): Co
   const children: Child[] = [Text({ variant: 'caption', muted: true, children: t.private.creditsExplain }), bodySlot];
   const disclosure = createDisclosure({ quiet: true, summary: t.private.credits, open, onToggle: (next) => { open = next; props.services.privateComputers.setAccountOpen(next); sync(); }, data: { 'data-private-account': true }, children });
 
+  let prevOpen = false;
+  let lastAccount: AvailablePrivateComputersView['account'] | undefined;
+
   const sync = (): void => {
     const { view, services } = props;
-    const account = view.account?.data ?? null;
-    if (account) {
-      setChildren(
-        bodySlot,
-        Text({ variant: 'small', data: { 'data-private-own-account': true }, children: account.own }),
-        account.activity ? ActivityList({ rows: account.activity, empty: t.account.noActivity }) : Text({ variant: 'small', muted: true, children: t.private.noStatement }),
-        account.others ? Text({ variant: 'caption', muted: true, children: account.others }) : null,
-        account.hasStatement ? Row({ children: createButton({ variant: 'quiet', label: t.account.saveStatement, onPress: quietPrivate(() => services.privateComputers.saveStatement()), data: { 'data-private-statement': true } }).element }) : null,
-      );
-    } else setChildren(bodySlot, Text({ variant: 'small', muted: true, children: t.private.loading }));
+    if (open && (!prevOpen || view.account !== lastAccount)) {
+      lastAccount = view.account;
+      const account = view.account?.data ?? null;
+      if (account) {
+        setChildren(
+          bodySlot,
+          Text({ variant: 'small', data: { 'data-private-own-account': true }, children: account.own }),
+          account.activity ? ActivityList({ rows: account.activity, empty: t.account.noActivity }) : Text({ variant: 'small', muted: true, children: t.private.noStatement }),
+          account.others ? Text({ variant: 'caption', muted: true, children: account.others }) : null,
+          account.hasStatement ? Row({ children: createButton({ variant: 'quiet', label: t.account.saveStatement, onPress: quietPrivate(() => services.privateComputers.saveStatement()), data: { 'data-private-statement': true } }).element }) : null,
+        );
+      } else setChildren(bodySlot, Text({ variant: 'small', muted: true, children: t.private.loading }));
+    }
+    prevOpen = open;
     disclosure.update({ quiet: true, summary: t.private.credits, open, onToggle: (next) => { open = next; services.privateComputers.setAccountOpen(next); sync(); }, data: { 'data-private-account': true }, children });
   };
 
@@ -231,11 +240,8 @@ function createPrivateComputers(scope: Scope, initial: PrivateProps): ControlHan
   let props = initial;
   let address = '';
   let secret = '';
-  let credits: { scope: Scope; handle: ControlHandle<HTMLDetailsElement, PrivateProps>; key: string } | null = null;
-
+  const creditsSlot = createScopedSlot(scope);
   const h = createPrivateHandles(scope, initial, (v) => { address = v; sync(); }, (v) => { secret = v; sync(); });
-  const disposeCredits = (): void => { credits?.scope.dispose(); credits = null; setChildren(h.creditsSlot); };
-  scope.onCleanup(disposeCredits);
 
   const sync = (): void => {
     const { view, services } = props;
@@ -255,9 +261,8 @@ function createPrivateComputers(scope: Scope, initial: PrivateProps): ControlHan
     h.computersList.update(view.computers);
     if (view.connected) {
       const nextKey = view.requesterId || 'connected';
-      if (!credits || credits.key !== nextKey) { disposeCredits(); const s = scope.child(); credits = { key: nextKey, scope: s, handle: createPrivateCreditsDisclosure(s, { view, services }) }; setChildren(h.creditsSlot, credits.handle.element); }
-      else credits.handle.update({ view, services });
-    } else disposeCredits();
+      creditsSlot.show(nextKey, (s) => createPrivateCreditsDisclosure(s, { view, services }), (handle) => handle.update({ view, services }));
+    } else creditsSlot.clear();
 
     if (view.hasRequester) {
       h.disconnectBtn.update({ variant: 'quiet', label: t.private.disconnect, onPress: pending ? undefined : quietPrivate(() => services.privateComputers.disconnect()), data: { 'data-private-disconnect': true } });
@@ -267,8 +272,7 @@ function createPrivateComputers(scope: Scope, initial: PrivateProps): ControlHan
   };
 
   sync();
-  const root = createSlot();
-  setChildren(root, h.headerItem.element, h.connectSlot, h.computersSlot, h.creditsSlot, h.disconnectSlot, h.errorNotice.element);
+  const root = Stack({ gap: 'sm', children: [h.headerItem.element, h.connectSlot, h.computersSlot, creditsSlot.element, h.disconnectSlot, h.errorNotice.element] });
   return { element: root, update(next) { props = next; sync(); } };
 }
 
@@ -372,7 +376,7 @@ function createGuestInvites(scope: Scope, initialServices: ComputersServices) {
     state.busy = true; state.status = ''; sync();
     action().then(() => services.invites.list())
       .then((next) => { if (!scope.disposed && gen === requestGen) { state.rows = next; state.shared = state.shared && next.some((r) => r.id === state.shared?.id && r.active) ? state.shared : null; } })
-      .catch((cause: unknown) => { if (!scope.disposed && gen === requestGen) state.status = messageOf(cause); })
+      .catch((cause: unknown) => { if (!scope.disposed && gen === requestGen) state.status = errorMessage(cause); })
       .finally(() => { if (!scope.disposed && gen === requestGen) { state.busy = false; sync(); } });
   };
   const create = (): void => {
@@ -395,20 +399,19 @@ function createGuestInvites(scope: Scope, initialServices: ComputersServices) {
 
 export type YourComputersProps = { readonly view: ComputersView; readonly services: ComputersServices };
 
-function syncSlotChild<T, H extends { readonly element: HTMLElement; update(p: T): void }>(
+function syncDirectChild<T, H extends { readonly element: HTMLElement; update(p: T): void }>(
   scope: Scope,
-  slot: HTMLDivElement,
   active: boolean,
   current: { scope: Scope; handle: H } | null,
   create: (childScope: Scope, p: T) => H,
   props: T,
 ): { scope: Scope; handle: H } | null {
   if (active) {
-    if (!current) { const s = scope.child(); const handle = create(s, props); setChildren(slot, handle.element); return { scope: s, handle }; }
+    if (!current) { const s = scope.child(); return { scope: s, handle: create(s, props) }; }
     current.handle.update(props);
     return current;
   }
-  if (current) { current.scope.dispose(); setChildren(slot); }
+  current?.scope.dispose();
   return null;
 }
 
@@ -416,19 +419,18 @@ function syncSlotChild<T, H extends { readonly element: HTMLElement; update(p: T
 export function createYourComputers(scope: Scope, initialProps: YourComputersProps): ControlHandle<HTMLDivElement, YourComputersProps> {
   let props = initialProps;
   const rootSlot = createSlot();
-  const ownerSlot = createSlot();
-  const privateSlot = createSlot();
-  const invitesSlot = createSlot();
+  const list = createList({ children: null });
   let ownerEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, OwnerPairingProps> } | null = null;
   let privateEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, PrivateProps> } | null = null;
   let invitesEntry: { scope: Scope; handle: ReturnType<typeof createGuestInvites> } | null = null;
 
-  const section = Section({ title: t.yours.title, children: List({ children: [ownerSlot, privateSlot, invitesSlot] }) });
+  const section = Section({ title: t.yours.title, children: list.element });
   let sectionMounted = false;
   const disposeAll = (): void => {
-    ownerEntry?.scope.dispose(); ownerEntry = null; setChildren(ownerSlot);
-    privateEntry?.scope.dispose(); privateEntry = null; setChildren(privateSlot);
-    invitesEntry?.scope.dispose(); invitesEntry = null; setChildren(invitesSlot);
+    ownerEntry?.scope.dispose(); ownerEntry = null;
+    privateEntry?.scope.dispose(); privateEntry = null;
+    invitesEntry?.scope.dispose(); invitesEntry = null;
+    list.update({ children: null });
   };
   scope.onCleanup(disposeAll);
 
@@ -441,9 +443,10 @@ export function createYourComputers(scope: Scope, initialProps: YourComputersPro
       return;
     }
     if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
-    ownerEntry = syncSlotChild(scope, ownerSlot, Boolean(view.ownerPairing), ownerEntry, createOwnerPairing, { view: view.ownerPairing!, services });
-    privateEntry = syncSlotChild(scope, privateSlot, privateView.available, privateEntry, createPrivateComputers, { view: privateView as AvailablePrivateComputersView, services });
-    invitesEntry = syncSlotChild(scope, invitesSlot, view.circleInvites, invitesEntry, createGuestInvites, services);
+    ownerEntry = syncDirectChild(scope, Boolean(view.ownerPairing), ownerEntry, createOwnerPairing, { view: view.ownerPairing!, services });
+    privateEntry = syncDirectChild(scope, privateView.available, privateEntry, createPrivateComputers, { view: privateView as AvailablePrivateComputersView, services });
+    invitesEntry = syncDirectChild(scope, view.circleInvites, invitesEntry, createGuestInvites, services);
+    list.update({ children: [ownerEntry?.handle.element ?? null, privateEntry?.handle.element ?? null, invitesEntry?.handle.element ?? null] });
   };
 
   sync();

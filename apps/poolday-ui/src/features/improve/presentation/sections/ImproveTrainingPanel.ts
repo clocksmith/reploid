@@ -68,9 +68,10 @@ function createPooledDisclosure(initial: TrainingView, getServices: () => Improv
   return { element, update };
 }
 
-function trainingFieldProps(tr: TrainingView, getServices: () => ImproveServices) {
+function trainingFieldProps(tr: TrainingView, getServices: () => ImproveServices, onOpenSamples: () => void) {
   return {
-    samples: { label: t.training.samples, accept: '.json,application/json', onFiles: (f: File[]) => getServices().chooseSamples(f[0] ?? null), data: { 'data-lora-file': true } as const, children: (open: () => void) => Button({ label: t.training.chooseSamples, icon: 'upload', onPress: tr.disabled ? undefined : open }) },
+    samples: { label: t.training.samples, accept: '.json,application/json', onFiles: (f: File[]) => getServices().chooseSamples(f[0] ?? null), data: { 'data-lora-file': true } as const },
+    samplesBtn: { label: t.training.chooseSamples, icon: 'upload' as const, onPress: tr.disabled ? undefined : onOpenSamples },
     adapter: { label: t.training.adapterId, value: tr.adapterId, maxLength: 96, onChange: (v: string) => getServices().setTrainingField('adapterId', v), data: { 'data-lora-id': true } as const },
     version: { label: t.training.version, value: tr.version, onChange: (v: string) => getServices().setTrainingField('version', v), data: { 'data-lora-version': true } as const },
     consent: { title: t.training.consent, status: t.training.consentStatus, checked: tr.consent, onChange: (on: boolean) => getServices().setTrainingField('consent', on), controlData: { 'data-lora-consent': true } as const },
@@ -132,8 +133,11 @@ function syncDownloadsSlot(
 /** LoRA adapter training: samples, the adapter's name and version, consent, then a local or pooled round. */
 export function createTrainingPanel(initial: { readonly training: TrainingView; readonly services: ImproveServices }) {
   let currentServices = initial.services;
-  const p = trainingFieldProps(initial.training, () => currentServices);
-  const samplesPicker = createFilePicker(p.samples);
+  const samplesBtn = createButton({ label: t.training.chooseSamples, icon: 'upload' });
+  let samplesPicker: ReturnType<typeof createFilePicker>;
+  const p = trainingFieldProps(initial.training, () => currentServices, () => samplesPicker.open());
+  samplesPicker = createFilePicker({ ...p.samples, children: samplesBtn.element });
+  samplesBtn.update(p.samplesBtn);
   const adapterField = createField(p.adapter);
   const versionField = createField(p.version);
   const checkpointSlot = createSlot();
@@ -173,8 +177,9 @@ export function createTrainingPanel(initial: { readonly training: TrainingView; 
   const update = (next: { readonly training: TrainingView; readonly services: ImproveServices }): void => {
     currentServices = next.services;
     const tr = next.training;
-    const np = trainingFieldProps(tr, () => currentServices);
-    samplesPicker.update(np.samples);
+    const np = trainingFieldProps(tr, () => currentServices, () => samplesPicker.open());
+    samplesPicker.update({ ...np.samples, children: samplesBtn.element });
+    samplesBtn.update(np.samplesBtn);
     adapterField.update(np.adapter);
     versionField.update(np.version);
     syncResumeToggle(checkpointSlot, resumeRef, tr, () => currentServices);
@@ -188,9 +193,4 @@ export function createTrainingPanel(initial: { readonly training: TrainingView; 
 
   update(initial);
   return { element, update };
-}
-
-/** LoRA adapter training: samples, the adapter's name and version, consent, then a local or pooled round. */
-export function TrainingPanel(props: { readonly training: TrainingView; readonly services: ImproveServices }): HTMLElement {
-  return createTrainingPanel(props).element;
 }

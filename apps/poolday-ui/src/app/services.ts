@@ -27,3 +27,10 @@ export function subscribeAppearance(
   scope.subscribe(store.subscribe, () => onTheme(store.getTheme()));
   return store.getTheme();
 }
+
+/** Creates a disposable resource and registers its disposal on `scope`. */
+export function own<T extends { readonly dispose: () => void }>(scope: Scope, create: () => T): T {
+  const owned = create();
+  scope.onCleanup(() => owned.dispose());
+  return owned;
+}

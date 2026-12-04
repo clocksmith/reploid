@@ -7,6 +7,7 @@ import {
   createDataTable,
   createDisclosure,
   createFacts,
+  createScopedSlot,
   createSingleChoice,
   createStatusLine,
   createText,
@@ -222,26 +223,6 @@ function createSummarySlot(scope: Scope) {
   };
 }
 
-function syncOptionalSlot<T, H extends { readonly element: HTMLElement }>(
-  slot: HTMLElement,
-  ref: { current: H | null },
-  data: T | null | undefined,
-  create: (value: T) => H,
-  update: (handle: H, value: T) => void,
-): void {
-  if (!data) {
-    if (ref.current) {
-      ref.current = null;
-      setChildren(slot, null);
-    }
-    return;
-  }
-  if (!ref.current) {
-    ref.current = create(data);
-    setChildren(slot, ref.current.element);
-  } else update(ref.current, data);
-}
-
 /** A run's result: its summary, the embedding outcome, the answer text, recovery choices, proof and the raw record. */
 function createRunResult(
   scope: Scope,
@@ -251,26 +232,21 @@ function createRunResult(
   onCopy: () => Promise<string>,
 ) {
   const summary = createSummarySlot(scope);
-  const embeddingSlot = createSlot();
+  const embeddingSlot = createScopedSlot(scope);
   const outputCode = createCodeBlock({ label: t.run.output, data: { 'data-pool-run-stream': true }, children: initial.output });
-  const recoverySlot = createSlot();
-  const proofSlot = createSlot();
+  const recoverySlot = createScopedSlot(scope);
+  const proofSlot = createScopedSlot(scope);
   const vector = createVectorSlot(scope);
   const rawCode = createCodeBlock({ label: t.run.raw, data: { 'data-pool-run-raw': true }, children: initial.raw });
-
-  let embeddingHandle: ReturnType<typeof createEmbeddingCard> | null = null;
-  let embeddingScope: Scope | null = null;
-  const recoveryRef = { current: null as ReturnType<typeof createRecoveryCard> | null };
-  const proofRef = { current: null as { readonly element: HTMLElement; readonly inner: ReturnType<typeof createContributorEvidence> } | null };
 
   const element = Stack({
     gap: 'md',
     children: [
       summary.slot,
-      embeddingSlot,
+      embeddingSlot.element,
       Stack({ gap: 'xs', children: [Text({ variant: 'small', muted: true, children: t.run.output }), outputCode.element] }),
-      recoverySlot,
-      proofSlot,
+      recoverySlot.element,
+      proofSlot.element,
       vector.slot,
       Disclosure({ summary: t.run.raw, children: rawCode.element }),
     ],
@@ -279,29 +255,25 @@ function createRunResult(
   const update = (result: RunResultView, nextHref: string, nextRecover: (id: string) => void, nextCopy: () => Promise<string>): void => {
     summary.update(result.summary);
     if (result.embedding) {
-      if (!embeddingHandle) {
-        embeddingScope = scope.child();
-        embeddingHandle = createEmbeddingCard(embeddingScope, result.embedding, nextHref, nextCopy);
-        setChildren(embeddingSlot, embeddingHandle.element);
-      } else embeddingHandle.update(result.embedding, nextHref, nextCopy);
-    } else if (embeddingHandle) {
-      embeddingScope?.dispose();
-      embeddingScope = null;
-      embeddingHandle = null;
-      setChildren(embeddingSlot, null);
-    }
+      const emb = result.embedding;
+      embeddingSlot.show('embedding', (s) => createEmbeddingCard(s, emb, nextHref, nextCopy), (h) => h.update(emb, nextHref, nextCopy));
+    } else embeddingSlot.clear();
     outputCode.update({ label: t.run.output, data: { 'data-pool-run-stream': true }, children: result.output });
-    syncOptionalSlot(recoverySlot, recoveryRef, result.recovery, (r) => createRecoveryCard(r, nextRecover), (h, r) => h.update(r, nextRecover));
-    syncOptionalSlot(
-      proofSlot,
-      proofRef,
-      result.contributors,
-      (c) => {
-        const inner = createContributorEvidence(scope, c);
-        return { element: Disclosure({ summary: t.run.proof, children: inner.element }), inner };
-      },
-      (h, c) => h.inner.update(c),
-    );
+    if (result.recovery) {
+      const rec = result.recovery;
+      recoverySlot.show('recovery', () => createRecoveryCard(rec, nextRecover), (h) => h.update(rec, nextRecover));
+    } else recoverySlot.clear();
+    if (result.contributors) {
+      const contrib = result.contributors;
+      proofSlot.show(
+        'proof',
+        (s) => {
+          const inner = createContributorEvidence(s, contrib);
+          return { element: Disclosure({ summary: t.run.proof, children: inner.element }), inner };
+        },
+        (h) => h.inner.update(contrib),
+      );
+    } else proofSlot.clear();
     vector.update(result.embedding);
     rawCode.update({ label: t.run.raw, data: { 'data-pool-run-raw': true }, children: result.raw });
   };
@@ -447,9 +419,4 @@ export function createSequenceRun(scope: Scope, props: SequenceRunProps) {
       sync();
     },
   };
-}
-
-/** The protein-sequence run: model, the public sequence and its consent, verification, Run model and the result. */
-export function SequenceRun(props: SequenceRunProps, scope: Scope): HTMLElement {
-  return createSequenceRun(scope, props).element;
 }

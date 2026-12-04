@@ -2,7 +2,6 @@ import { createSlot, setChildren, type Child } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
-  createBadge,
   createButton,
   createDisclosure,
   Facts,
@@ -15,11 +14,11 @@ import {
 } from '@reploid/poolday-ui';
 import type { RoomServices, RoomSnapshot, RoomView } from '../domain/rooms';
 import { rooms as t } from '../../../l10n/rooms';
+import { createSectionHeader } from './sections/ResearchWorkspacePanels';
 
 type Props = { readonly view: RoomSnapshot; readonly services: RoomServices };
 type Data = Record<`data-${string}`, string | boolean>;
 
-/** A room section: its kicker, heading and a count or status beside it, as the vanilla room labelled each one. */
 function createRoomSection({
   kicker,
   title,
@@ -35,32 +34,10 @@ function createRoomSection({
   readonly children: Child;
   readonly data: Data;
 }) {
-  const badgeHandle = badge !== undefined ? createBadge({ data: badgeData, children: badge }) : null;
-  const element = Stack({
-    gap: 'sm',
-    data,
-    children: [
-      Row({
-        justify: 'between',
-        children: [
-          Stack({
-            gap: 'xs',
-            children: [
-              Text({ variant: 'label', muted: true, children: kicker }),
-              Text({ variant: 'subheading', as: 'h2', children: title }),
-            ],
-          }),
-          badgeHandle ? badgeHandle.element : null,
-        ],
-      }),
-      children,
-    ],
-  });
+  const header = createSectionHeader({ kicker, title, as: 'h2', badge, badgeData });
   return {
-    element,
-    updateBadge(nextBadge: string) {
-      badgeHandle?.update({ data: badgeData, children: nextBadge });
-    },
+    element: Stack({ gap: 'sm', data, children: [header.element, children] }),
+    updateBadge: header.updateBadge,
   };
 }
 

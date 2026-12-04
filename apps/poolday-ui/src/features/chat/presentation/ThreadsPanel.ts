@@ -3,6 +3,7 @@ import {
   Button,
   createMenu,
   createSingleChoice,
+  createStoreBinding,
   createThreadItem,
   EmptyState,
   ListItem,
@@ -188,7 +189,6 @@ export function createThreadsPanel(
   initialProps: ThreadsPanelProps,
 ): ControlHandle<HTMLDivElement, ThreadsPanelProps> {
   let current = initialProps;
-  let unsub: (() => void) | null = null;
   let archivedFlag = initialProps.port.getSnapshot().threads.archived;
 
   const finish = () => {
@@ -237,21 +237,17 @@ export function createThreadsPanel(
       archivedFlag = archived;
     });
   };
-  const bindPort = (port: ConversationPort) => {
-    unsub?.();
-    unsub = scope && !scope.disposed ? scope.subscribe(port.subscribe, render) : null;
-  };
+  const bindPort = scope
+    ? createStoreBinding(scope, render)
+    : (() => { render(); });
 
   bindPort(initialProps.port);
-  render();
 
   return {
     element: root,
     update(next) {
-      const portChanged = next.port !== current.port;
       current = next;
-      if (portChanged) bindPort(next.port);
-      render();
+      bindPort(next.port);
     },
   };
 }

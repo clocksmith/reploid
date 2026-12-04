@@ -1,7 +1,6 @@
-import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
-  List,
   ListItem,
   Row,
   Section,
@@ -10,6 +9,7 @@ import {
   createButton,
   createDisclosure,
   createFacts,
+  createList,
   createListItem,
   createNotice,
   createSheet,
@@ -160,7 +160,7 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
 }
 
 function createActivitySection(
-  scope: Scope,
+  _scope: Scope,
   services: ComputersServices,
   onToggle: (open: boolean) => void,
 ) {
@@ -194,17 +194,24 @@ function createActivitySection(
     children,
   });
 
+  let prevOpen = false;
+  let lastActivity: AvailableFleetAccountView['activity'] | undefined;
+
   const update = (view: AvailableFleetAccountView, open: boolean): void => {
-    const activity = view.activity?.data ?? null;
-    const activityError = view.activity?.error ?? '';
-    setChildren(
-      bodySlot,
-      activityError
-        ? Text({ variant: 'small', muted: true, children: activityError })
-        : activity
-          ? ActivityList({ rows: activity, empty: t.account.noActivity })
-          : null,
-    );
+    if (open && (!prevOpen || view.activity !== lastActivity)) {
+      lastActivity = view.activity;
+      const activity = view.activity?.data ?? null;
+      const activityError = view.activity?.error ?? '';
+      setChildren(
+        bodySlot,
+        activityError
+          ? Text({ variant: 'small', muted: true, children: activityError })
+          : activity
+            ? ActivityList({ rows: activity, empty: t.account.noActivity })
+            : null,
+      );
+    }
+    prevOpen = open;
     disclosure.update({
       quiet: true,
       summary: t.account.activity,
@@ -215,7 +222,6 @@ function createActivitySection(
     });
   };
 
-  void scope;
   return { element: disclosure.element, update };
 }
 
@@ -226,19 +232,13 @@ function createFleetDetailsHandles(
   onToggleActivity: (next: boolean) => void,
   onClosePair: () => void,
 ) {
-  const computersContainer = createSlot();
-  const computerList = keyedList(
-    computersContainer,
-    (item: { readonly computer: FleetComputer; readonly busy: boolean }) => item.computer.id,
-    (item) => createComputerRow(item, (id) => quiet(() => services.fleet.revoke(id))()),
-  );
-  scope.onCleanup(() => computerList.dispose());
+  const computersList = createList({ data: { 'data-fleet-computers': true }, children: null });
+  const computerRows = new Map<string, ReturnType<typeof createComputerRow>>();
   return {
     starterText: createText(scope, { variant: 'caption', muted: true, children: initialView.starter }),
     emptyComputerItem: ListItem({ title: t.account.noComputers }),
-    emptyComputerSlot: createSlot(),
-    computersContainer,
-    computerList,
+    computersList,
+    computerRows,
     pairItem: createListItem({ icon: 'peers', title: t.account.pair, status: t.account.pairStatus, onPress: () => undefined, data: { 'data-fleet-pair': true } }),
     activitySection: createActivitySection(scope, services, onToggleActivity),
     pairSheet: createPairingSheet(scope, services, onClosePair),
@@ -268,8 +268,20 @@ function createFleetAccountDetails(
   const sync = (): void => {
     const view = currentView;
     h.starterText.update({ variant: 'caption', muted: true, children: view.starter });
-    setChildren(h.emptyComputerSlot, view.computers.length === 0 ? h.emptyComputerItem : null);
-    h.computerList.update(view.computers.map((computer) => ({ computer, busy: view.busy })));
+    const nextIds = new Set(view.computers.map((c) => c.id));
+    for (const key of h.computerRows.keys()) if (!nextIds.has(key)) h.computerRows.delete(key);
+    const computerEls = view.computers.map((computer) => {
+      let entry = h.computerRows.get(computer.id);
+      if (!entry) {
+        entry = createComputerRow({ computer, busy: view.busy }, (id) => quiet(() => services.fleet.revoke(id))());
+        h.computerRows.set(computer.id, entry);
+      } else entry.update({ computer, busy: view.busy });
+      return entry.element;
+    });
+    h.computersList.update({
+      data: { 'data-fleet-computers': true },
+      children: [...(view.computers.length === 0 ? [h.emptyComputerItem] : computerEls), h.pairItem.element],
+    });
     h.pairItem.update({
       icon: 'peers', title: t.account.pair, status: t.account.pairStatus, disabled: view.busy,
       onPress: quiet(async () => { await services.fleet.startPairing(); pairOpen = true; sync(); }),
@@ -286,7 +298,7 @@ function createFleetAccountDetails(
       Stack({
         gap: 'sm',
         data: { 'data-fleet-details': true },
-        children: [h.starterText.element, List({ data: { 'data-fleet-computers': true }, children: [h.emptyComputerSlot, h.computersContainer, h.pairItem.element] }), h.activitySection.element],
+        children: [h.starterText.element, h.computersList.element, h.activitySection.element],
       }),
       h.pairSheet.element,
     ],

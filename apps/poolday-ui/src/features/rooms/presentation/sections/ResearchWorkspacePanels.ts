@@ -30,6 +30,38 @@ type Props = { readonly view: RoomSnapshot; readonly services: RoomServices };
 type Data = Record<`data-${string}`, string | boolean>;
 type IndexedFormItem = { readonly key: string; readonly item: FormItem };
 
+/** Shared room/workspace section header: kicker, heading, and optional badge or count. */
+export function createSectionHeader({
+  kicker,
+  title,
+  as = 'h2',
+  anchor,
+  badge,
+  badgeData,
+}: {
+  readonly kicker: string;
+  readonly title: string;
+  readonly as?: 'h2' | 'h3';
+  readonly anchor?: string;
+  readonly badge?: string;
+  readonly badgeData?: Data;
+}) {
+  const badgeHandle = badge !== undefined ? createBadge({ data: badgeData, children: badge }) : null;
+  const element = Row({
+    justify: 'between',
+    children: [
+      Stack({ gap: 'xs', children: [Text({ variant: 'label', muted: true, children: kicker }), Text({ variant: 'subheading', as, ...(anchor ? { id: anchor } : {}), children: title })] }),
+      badgeHandle ? badgeHandle.element : null,
+    ],
+  });
+  return {
+    element,
+    updateBadge(nextBadge: string) {
+      badgeHandle?.update({ data: badgeData, children: nextBadge });
+    },
+  };
+}
+
 /** A workspace panel: its kicker and heading over its body, as the vanilla research panels were laid out. */
 export function Panel({
   kicker,
@@ -46,22 +78,17 @@ export function Panel({
   readonly children: Child;
   readonly data?: Data;
 }): HTMLElement {
+  const header = createSectionHeader({
+    kicker,
+    title,
+    as: 'h3',
+    anchor,
+    badge: count !== undefined ? t.count(count) : undefined,
+  });
   return Surface({
     as: 'section',
     data,
-    children: Stack({
-      gap: 'sm',
-      children: [
-        Row({
-          justify: 'between',
-          children: [
-            Stack({ gap: 'xs', children: [Text({ variant: 'label', muted: true, children: kicker }), Text({ variant: 'subheading', as: 'h3', ...(anchor ? { id: anchor } : {}), children: title })] }),
-            count !== undefined ? Badge({ children: t.count(count) }) : null,
-          ],
-        }),
-        children,
-      ],
-    }),
+    children: Stack({ gap: 'sm', children: [header.element, children] }),
   });
 }
 
@@ -102,8 +129,9 @@ const indexFormItems = (items: ReadonlyArray<FormItem>): IndexedFormItem[] => it
 
 function createGroupControlRow(scope: Scope, action: string, initial: Extract<FormItem, { readonly k: 'group' }>, getServices: () => RoomServices): KeyedRow<IndexedFormItem> {
   const legendSlot = createSlot();
-  const stack = Stack({ gap: 'sm', data: initial.hook ? ({ [initial.hook]: true } as Data) : { 'data-research-group': initial.legend }, children: legendSlot });
-  const list = keyedList<IndexedFormItem>(stack, (e) => e.key, (e) => {
+  const itemsSlot = Stack({ gap: 'sm' });
+  const stack = Stack({ gap: 'sm', data: initial.hook ? ({ [initial.hook]: true } as Data) : { 'data-research-group': initial.legend }, children: [legendSlot, itemsSlot] });
+  const list = keyedList<IndexedFormItem>(itemsSlot, (e) => e.key, (e) => {
     const rowScope = scope.child();
     const row = createFormControlRow(rowScope, action, e.item, getServices);
     return {
@@ -178,10 +206,23 @@ function createFormControlRow(scope: Scope, action: string, initial: FormItem, g
   return createLeafControlRow(action, initial, getServices);
 }
 
+function sameLifecycleForm(prev: LifecycleForm | null, next: LifecycleForm): boolean {
+  return Boolean(
+    prev &&
+      prev.action === next.action &&
+      prev.items === next.items &&
+      prev.ready === next.ready &&
+      prev.pending === next.pending &&
+      prev.error === next.error &&
+      prev.submit === next.submit &&
+      prev.quiet === next.quiet,
+  );
+}
+
 /** A lifecycle form: its fields, the signing button (unavailable until its records exist) and what went wrong. */
 export function createLifecycleFormView(scope: Scope, initial: { readonly form: LifecycleForm; readonly services: RoomServices }) {
   let currentServices = initial.services;
-  let prevFormJson: string | null = null;
+  let prevForm: LifecycleForm | null = null;
   const itemsSlot = createSlot();
   const itemsList = keyedList<IndexedFormItem>(itemsSlot, (e) => e.key, (e) => createFormControlRow(scope, initial.form.action, e.item, () => currentServices));
   scope.onCleanup(() => itemsList.dispose());
@@ -196,9 +237,8 @@ export function createLifecycleFormView(scope: Scope, initial: { readonly form: 
   const update = (next: { readonly form: LifecycleForm; readonly services: RoomServices }): void => {
     currentServices = next.services;
     const { form } = next;
-    const nextJson = JSON.stringify(form);
-    if (nextJson === prevFormJson) return;
-    prevFormJson = nextJson;
+    if (sameLifecycleForm(prevForm, form)) return;
+    prevForm = form;
     itemsList.update(indexFormItems(form.items));
     submitBtn.update({ variant: form.quiet ? 'quiet' : 'primary', label: form.submit, disabled: !form.ready, pending: form.pending, pendingLabel: t.signingLifecycle, onPress: () => void currentServices.submitLifecycle(form.action), data: { 'data-research-lifecycle-submit': form.action } });
     setChildren(errorSlot, form.error !== '' ? Notice({ tone: 'error', data: { 'data-research-lifecycle-status': form.action }, children: form.error }) : null);
@@ -206,11 +246,6 @@ export function createLifecycleFormView(scope: Scope, initial: { readonly form: 
 
   update(initial);
   return { element, update };
-}
-
-/** A lifecycle form: its fields, the signing button (unavailable until its records exist) and what went wrong. */
-export function LifecycleFormView(props: { readonly form: LifecycleForm; readonly services: RoomServices }, scope: Scope): HTMLElement {
-  return createLifecycleFormView(scope, props).element;
 }
 
 function reviewInputProps(r: RoomSnapshot['workspace']['review'], getServices: () => RoomServices) {
@@ -282,11 +317,6 @@ export function createReviewPanel(initial: Props) {
 
   update(initial);
   return { element, update };
-}
-
-/** The review form: the evidence to review with its question context, the signed decision and its reason. */
-export function ReviewPanel(props: Props): HTMLElement {
-  return createReviewPanel(props).element;
 }
 
 function renderCandidateCards(candidates: RoomSnapshot['workspace']['nextWork']['candidates'], getServices: () => RoomServices) {
@@ -361,9 +391,4 @@ export function createNextWorkPanel(initial: Props) {
 
   update(initial);
   return { element, update };
-}
-
-/** The governed next work: admitted candidate actions with their exact contracts, and the projected follow-up tasks. */
-export function NextWorkPanel(props: Props): HTMLElement {
-  return createNextWorkPanel(props).element;
 }

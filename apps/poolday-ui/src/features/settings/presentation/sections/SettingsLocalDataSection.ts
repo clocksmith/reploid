@@ -10,12 +10,11 @@ import {
   createListItem,
   createStatusLine,
   createText,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../../l10n/settings';
 import type { ImportPlan, SettingsServices } from '../../domain/services';
-
-const message = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 export type LocalDataSectionProps = {
   readonly port: NonNullable<SettingsServices['localData']>;
@@ -29,11 +28,15 @@ function createImportDialog(scope: Scope, onClose: () => void, onConfirm: () => 
     createButton({ variant: 'primary', label: t.importConfirm, onPress: onConfirm, data: { 'data-data-confirm': true } }).element,
   ];
   const dialog = createDialog(scope, { title: t.importTitle, open: false, onClose, closeLabel: t.close, data: { 'data-data-dialog': true }, footerStatus: null, footer, children: body });
+  let wasOpen = false;
   return {
     element: dialog.element,
     update(plan: ImportPlan | null, error: string | null) {
+      const open = plan !== null;
+      if (!open && !wasOpen) return;
+      wasOpen = open;
       summaryText.update({ data: { 'data-data-summary': true }, children: plan?.summary ?? '' });
-      dialog.update({ title: t.importTitle, open: plan !== null, onClose, closeLabel: t.close, data: { 'data-data-dialog': true }, footerStatus: error, footer, children: body });
+      dialog.update({ title: t.importTitle, open, onClose, closeLabel: t.close, data: { 'data-data-dialog': true }, footerStatus: error, footer, children: body });
     },
   };
 }
@@ -49,7 +52,7 @@ export function createLocalDataSection(
   let error: string | null = null;
 
   const guard = (work: () => Promise<void> | void): void => {
-    Promise.resolve().then(work).catch((cause: unknown) => { if (!scope.disposed) { status = message(cause); sync(); } });
+    Promise.resolve().then(work).catch((cause: unknown) => { if (!scope.disposed) { status = errorMessage(cause); sync(); } });
   };
   const exportItem = createListItem({ icon: 'download', title: t.exportData, status: t.exportStatus, onPress: () => guard(() => { status = props.port.exportFile(); sync(); }), data: { 'data-data-export': true } });
   const importItem = createListItem({ icon: 'upload', title: t.importData, status: t.importStatus, onPress: () => undefined, data: { 'data-data-import': true } });
@@ -74,7 +77,7 @@ export function createLocalDataSection(
   const dialog = createImportDialog(scope, () => { plan = null; sync(); }, () => {
     if (!plan) return;
     try { const done = plan.apply(); plan = null; status = done; }
-    catch (cause) { error = message(cause); }
+    catch (cause) { error = errorMessage(cause); }
     sync();
   });
 
@@ -87,9 +90,4 @@ export function createLocalDataSection(
 
   const element = Section({ title: t.yourData, note: t.dataNote, data: { 'data-settings-data': true }, children: [List({ children: [exportItem.element, filePicker.element] }), statusSlot, dialog.element] });
   return { element, update(next) { props = next; sync(); } };
-}
-
-/** Local browser data export and reviewed import section. */
-export function LocalDataSection(props: LocalDataSectionProps, scope: Scope): HTMLElement {
-  return createLocalDataSection(scope, props).element;
 }

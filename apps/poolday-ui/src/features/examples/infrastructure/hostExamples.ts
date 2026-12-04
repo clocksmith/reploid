@@ -1,6 +1,7 @@
 // Adapts the host's examples decisions (apps/poolday/host/decisions/examples.js) to the Examples page. The peer run
 // session and the page's document assistant (host.documents) own execution; this file supplies this browser's
 // storage and the clipboard.
+import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-utils.js';
 import * as decisions from '../../../../../poolday/host/decisions/examples.js';
 import type { DocumentServices, ExamplesServices, RunServices } from '../domain/examples';
 
@@ -10,14 +11,6 @@ const { createExamplesRun, createDocumentSearch, createPrismEnhancer, examplesPa
   readonly createDocumentSearch: (assistant: unknown, options: object) => Disposable<DocumentServices> | null;
   readonly createPrismEnhancer: (run: RunServices) => (shell: HTMLElement) => () => void;
   readonly examplesPageCopy: () => ExamplesServices['copy'] & { readonly recordsHref: string };
-};
-
-const safeStorage = (): Storage | null => {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
 };
 
 const hasSessionStorage = () => {
@@ -38,7 +31,7 @@ const documentAssistant = (host: { readonly documents?: unknown }) => {
 };
 
 export function createExamplesServices(product: { readonly host: object }): ExamplesServices {
-  const run = createExamplesRun({ storage: safeStorage(), sessionStorageAvailable: hasSessionStorage() });
+  const run = createExamplesRun({ storage: safeLocalStorage(), sessionStorageAvailable: hasSessionStorage() });
   const documents = createDocumentSearch(documentAssistant(product.host as { readonly documents?: unknown }), {});
   const { recordsHref, ...copy } = examplesPageCopy();
   // A fresh suggestion every four seconds while the sequence field is empty and not being edited.

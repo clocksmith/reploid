@@ -1,4 +1,4 @@
-/** Every visible label of the React Poolday screens. Components receive text; they own none. */
+/** Visible labels of the Poolday screens. Components receive text; they own none. */
 export const strings = {
   common: {
     close: 'Close',

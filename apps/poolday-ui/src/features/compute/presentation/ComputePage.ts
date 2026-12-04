@@ -321,7 +321,7 @@ function createAdvancedDetails(scope: Scope, initial: ComputeSnapshot) {
  * "Sequence provider": share this tab's browser for public protein sequence work within limits the
  * person sets, see its readiness and recent receipts, and stop at any time.
  */
-export function createComputePage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
+function createComputePage(scope: Scope, props: Props): { readonly element: HTMLElement; update(next: Props): void } {
   let currentServices = props.services;
   const initial = currentServices.getSnapshot();
   const modelSection = createModelSection(scope, initial, () => currentServices);

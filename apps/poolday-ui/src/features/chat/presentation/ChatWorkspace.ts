@@ -9,6 +9,7 @@ import {
   ConversationLayout,
   createChip,
   createNotice,
+  createStoreBinding,
   createTranscript,
   Row,
   type ControlHandle,
@@ -105,9 +106,8 @@ function createTranscriptWithMessages(
     data: { 'data-chat-transcript': true },
     children: emptyChildren,
   });
-  const logEl = transcript.element.firstElementChild as Element;
   const messagesList = keyedList<MessageView>(
-    logEl,
+    transcript.log,
     (message) => message.id,
     (message) => {
       const rowScope = scope?.child();
@@ -163,12 +163,23 @@ function createWorkspaceHandles(
     dialogs.remotePermissionDialog.element,
   );
 
+  let prevStarter: ConversationSnapshot['composer']['startingPrompt'] | undefined = undefined;
+  let starterInitialized = false;
+
+  const syncStarters = (starter: ConversationSnapshot['composer']['startingPrompt']): void => {
+    if (starterInitialized && starter === prevStarter) return;
+    starterInitialized = true;
+    prevStarter = starter;
+    starters.list.update(starter ? starter.texts.map((text) => ({ text, inert: starter.inert })) : []);
+  };
+
   return {
     root,
     emptyChildren,
     headerSlot,
     handoverSlot,
     starters,
+    syncStarters,
     transcript,
     messagesList,
     errorNotice,
@@ -185,11 +196,7 @@ function updateWorkspaceView(
   const { port } = props;
   const { focus } = snapshot;
   const starter = snapshot.composer.startingPrompt;
-  if (starter) {
-    h.starters.list.update(starter.texts.map((text) => ({ text, inert: starter.inert })));
-  } else {
-    h.starters.list.update([]);
-  }
+  h.syncStarters(starter);
   h.messagesList.update(snapshot.messages);
   h.transcript.update({
     label: t.messages,
@@ -233,7 +240,6 @@ export function createChatWorkspace(
   initialProps: ChatWorkspaceProps,
 ): ControlHandle<HTMLElement, ChatWorkspaceProps> {
   let current = initialProps;
-  let unsub: (() => void) | null = null;
   let hasMountedSlots = false;
   let prevHeader: Child;
   let prevHandover: Child;
@@ -253,21 +259,17 @@ export function createChatWorkspace(
     updateWorkspaceView(h, current, current.port.getSnapshot());
   };
 
-  const bindPort = (port: ConversationPort) => {
-    unsub?.();
-    unsub = scope && !scope.disposed ? scope.subscribe(port.subscribe, render) : null;
-  };
+  const bindPort = scope
+    ? createStoreBinding(scope, render)
+    : (() => { render(); });
 
   bindPort(initialProps.port);
-  render();
 
   return {
     element: h.root,
     update(next) {
-      const portChanged = next.port !== current.port;
       current = next;
-      if (portChanged) bindPort(next.port);
-      render();
+      bindPort(next.port);
     },
   };
 }

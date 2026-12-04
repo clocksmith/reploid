@@ -247,6 +247,7 @@ export function createResearchWorkspace(scope: Scope, initial: Props) {
     ],
   });
 
+  let prevWorkspace: RoomSnapshot['workspace'] | null = null;
   const update = (next: Props): void => {
     currentServices = next.services;
     const { workspace } = next.view;
@@ -254,13 +255,18 @@ export function createResearchWorkspace(scope: Scope, initial: Props) {
     syncBadge.update({ data: { 'data-pool-research-sync': true }, children: workspace.sync });
     stats.update({ label: t.stats, items: workspace.stats, data: { 'data-research-stats': true } });
     searchField.update(workspaceSearchProps(workspace.query, () => currentServices));
-    setChildren(recordsSlot, workspace.records.length ? Stack({ gap: 'md', data: { 'data-research-records': true }, children: workspace.records.map((record) => RecordCard({ record })) }) : Caption({ children: t.noEvidence }));
+    if (!prevWorkspace || workspace.records !== prevWorkspace.records) {
+      setChildren(recordsSlot, workspace.records.length ? Stack({ gap: 'md', data: { 'data-research-records': true }, children: workspace.records.map((record) => RecordCard({ record })) }) : Caption({ children: t.noEvidence }));
+    }
     setChildren(modelEvidenceSlot, renderModelEvidence(workspace));
     reviewPanel.update(next);
-    formsList.update(workspace.forms);
+    if (!prevWorkspace || workspace.forms !== prevWorkspace.forms) formsList.update(workspace.forms);
     discoveryPanel.update(next);
     nextWorkPanel.update(next);
-    setChildren(rewardsSlot, workspace.rewards.length ? List({ children: workspace.rewards.map((reward) => ListItem({ title: reward.title, status: reward.detail })) }) : Caption({ children: t.noRewards }));
+    if (!prevWorkspace || workspace.rewards !== prevWorkspace.rewards) {
+      setChildren(rewardsSlot, workspace.rewards.length ? List({ children: workspace.rewards.map((reward) => ListItem({ title: reward.title, status: reward.detail })) }) : Caption({ children: t.noRewards }));
+    }
+    prevWorkspace = workspace;
   };
 
   update(initial);

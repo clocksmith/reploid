@@ -10,6 +10,7 @@ import {
   createNotice,
   createSingleChoice,
   createStatusLine,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as strings } from '../../../l10n/computers';
@@ -27,8 +28,6 @@ const paths = [
 ] as const;
 const label = (path: string | null): string =>
   paths.find((option) => option.value === path)?.title ?? t.unknown;
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 export type ConnectionDiagnosticsProps = {
   readonly owner: ComputersServices['owner'];

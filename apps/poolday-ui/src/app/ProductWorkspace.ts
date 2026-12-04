@@ -35,7 +35,7 @@ import type { OpenedProduct } from '../features/shell/infrastructure/productHost
 import { hrefFor, isWide, readLocation, subscribeLocation, subscribeWidth, writeLocation } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
 import { HistoryHandoverNotice } from './HandedOver';
-import type { AppServices } from './services';
+import { own, type AppServices } from './services';
 import {
   createDrawerDestinations,
   createPhoneHeader,
@@ -51,12 +51,6 @@ const primaryOf = (view: WorkspaceView): PrimaryDestination => {
   if (view === 'settings') return 'settings';
   return 'chat';
 };
-
-function own<T extends { readonly dispose: () => void }>(scope: Scope, create: () => T): T {
-  const owned = create();
-  scope.onCleanup(() => owned.dispose());
-  return owned;
-}
 
 function createErrorRaisedOn(target: string, initialPage: string, initialError: string) {
   let entry = { page: initialPage, error: initialError };
@@ -392,7 +386,6 @@ function updateWorkspaceChrome(
   actions: ChromeActions,
   port: ConversationPort,
 ): void {
-  const inChat = state.page === 'chat';
   if (state.isPhone) {
     chrome.phoneHeader.update({
       current: state.page,
@@ -414,21 +407,7 @@ function updateWorkspaceChrome(
     });
   }
   updateDrawers(chrome, state, actions, port);
-  workspace.update({
-    scroll: !inChat,
-    startOpen: state.threads,
-    endOpen: state.detailsOpen && !state.isPhone,
-    data: {
-      'data-chat-workspace': true,
-      'data-destination': state.page,
-      'data-threads-open': state.threads,
-      'data-end-view': state.detailsOpen ? 'conversation' : undefined,
-    },
-    bar: state.isPhone ? chrome.phoneHeader.element : chrome.desktopNav.element,
-    start: inChat || state.isPhone ? chrome.startDrawer.element : undefined,
-    end: inChat && !state.isPhone ? chrome.endDrawer.element : undefined,
-    children: mainChildren,
-  });
+  workspace.update(workspacePropsFrom(chrome, state, mainChildren));
 }
 
 function workspacePropsFrom(
@@ -452,6 +431,21 @@ function workspacePropsFrom(
     end: inChat && !state.isPhone ? chrome.endDrawer.element : undefined,
     children,
   };
+}
+
+function conversationAffectsWorkspace(
+  location: WorkspaceLocation,
+  prev: ConversationSnapshot,
+  next: ConversationSnapshot,
+): boolean {
+  const detailsChanged = location.view === 'conversation' && next.draftContext !== prev.draftContext;
+  if (detailsChanged) return true;
+  return (
+    primaryOf(location.view) === 'computers' &&
+    (next.download !== prev.download ||
+      next.composer.chip.selectionId !== prev.composer.chip.selectionId ||
+      next.composer.error !== prev.composer.error)
+  );
 }
 
 /**
@@ -550,20 +544,17 @@ export function ProductWorkspace(
     updateWorkspaceChrome(chrome, workspace, state, pageManager.sync(state), actions, port);
   };
 
-  subscribeConversation(scope, port, (nextSnapshot) => {
-    conversation = nextSnapshot;
-    render();
+  subscribeConversation(scope, port, (next) => {
+    const prev = conversation;
+    conversation = next;
+    if (conversationAffectsWorkspace(location, prev, next)) render();
   });
+  const bindWidth = (wide: boolean) => {
+    const next = restore(location, wide);
+    if (next !== location) go(next, { replace: true });
+  };
   scope.subscribe(subscribeLocation, () => go(restore(readLocation(), isWide()), { replace: true }));
-  scope.onCleanup(
-    subscribeWidth((wide) => {
-      const next = restore(location, wide);
-      if (next === location) return;
-      writeLocation(next, { replace: true });
-      location = next;
-      render();
-    }),
-  );
+  scope.onCleanup(subscribeWidth(bindWidth));
 
   return fragment(pairingDialog, workspace.element);
 }

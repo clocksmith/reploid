@@ -10,7 +10,9 @@ import {
   createField,
   createListItem,
   createStatusLine,
+  createStoreBinding,
   createToggle,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../../l10n/settings';
@@ -21,8 +23,6 @@ import type {
   WebSearchPort,
   WebSearchView,
 } from '../../domain/services';
-
-const message = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 type SearchConfigProps = { readonly view: WebSearchView; readonly port: WebSearchPort; readonly choices: SettingsChoices };
 type SearchDraft = { url: string; tool: string; token: string; removeToken: boolean; issue: string };
@@ -63,10 +63,10 @@ function createSearchConfiguration(initial: SearchConfigProps): ControlHandle<HT
   const onUrl = (next: string) => { draft.url = next; draft.token = ''; draft.removeToken = false; sync(); };
   const onToken = (next: string) => { draft.token = next; draft.removeToken = false; sync(); };
   const onTool = (next: string) => { draft.tool = next; sync(); };
-  const onCheck = () => { try { draft.issue = ''; props.port.check(props.view.recipientKey); } catch (c) { draft.issue = message(c); } sync(); };
+  const onCheck = () => { try { draft.issue = ''; props.port.check(props.view.recipientKey); } catch (c) { draft.issue = errorMessage(c); } sync(); };
   const onSave = () => {
     try { props.port.configure({ url: draft.url, tool: draft.tool, ...(draft.removeToken || draft.token ? { token: draft.token } : {}) }, props.view.recipientKey); draft.token = ''; draft.removeToken = false; draft.issue = ''; }
-    catch (c) { draft.issue = message(c); }
+    catch (c) { draft.issue = errorMessage(c); }
     sync();
   };
   const h = createSearchFields(draft, props.choices, onUrl, onToken, () => { draft.token = ''; draft.removeToken = true; sync(); }, onTool);
@@ -111,7 +111,7 @@ function syncWebSearchView(
 export function createWebSearchSettings(scope: Scope, initialProps: WebSearchSettingsProps): ControlHandle<HTMLDivElement, WebSearchSettingsProps> {
   let props = initialProps;
   const state = { config: false, status: null as string | null, configKey: '', configHandle: null as ControlHandle<HTMLDivElement, SearchConfigProps> | null };
-  const attempt = (work: () => void): void => { try { state.status = null; work(); } catch (cause) { state.status = message(cause); } sync(); };
+  const attempt = (work: () => void): void => { try { state.status = null; work(); } catch (cause) { state.status = errorMessage(cause); } sync(); };
   const fixBtn = createButton({ variant: 'quiet', label: '', onPress: () => { state.config = true; sync(); }, data: { 'data-web-search-fix': true } });
   const configSlot = createSlot();
   const h = {
@@ -121,17 +121,9 @@ export function createWebSearchSettings(scope: Scope, initialProps: WebSearchSet
     statusLine: createStatusLine({ children: '' }), statusSlot: createSlot(),
   };
   const sync = (): void => syncWebSearchView(props, state, h, attempt, sync);
-  let subScope: Scope | null = null;
-  let subPort: WebSearchPort | null = null;
-  const subscribe = (): void => { if (subPort !== props.port) { subScope?.dispose(); subPort = props.port; subScope = scope.child(); subScope.subscribe(props.port.subscribe, sync); } };
-  subscribe();
-  sync();
-  return { element: Stack({ gap: 'sm', data: { 'data-web-search-settings': true }, children: [h.toggle.element, h.fixSlot, h.configDisclosure.element, h.statusSlot] }), update(next) { props = next; subscribe(); sync(); } };
-}
-
-/** Built-in search and configured MCP search server settings. */
-export function WebSearchSettings(props: WebSearchSettingsProps, scope: Scope): HTMLDivElement {
-  return createWebSearchSettings(scope, props).element;
+  const bindPort = createStoreBinding(scope, sync);
+  bindPort(props.port);
+  return { element: Stack({ gap: 'sm', data: { 'data-web-search-settings': true }, children: [h.toggle.element, h.fixSlot, h.configDisclosure.element, h.statusSlot] }), update(next) { props = next; bindPort(next.port); sync(); } };
 }
 
 export type AppShortcutsProps = { readonly services: SettingsServices };
@@ -162,15 +154,7 @@ export function createAppShortcuts(scope: Scope, initialProps: AppShortcutsProps
     const awaiting = props.services.changesAwaiting.getState();
     shortcutsList.update(props.services.apps.map((app) => ({ app, awaiting })));
   };
-  let subScope: Scope | null = null;
-  let subStore: SettingsServices['changesAwaiting'] | null = null;
-  const subscribe = (): void => { if (subStore !== props.services.changesAwaiting) { subScope?.dispose(); subStore = props.services.changesAwaiting; subScope = scope.child(); subScope.subscribe(props.services.changesAwaiting.subscribe, sync); } };
-  subscribe();
-  sync();
-  return { element: Stack({ gap: 'xs', data: { 'data-settings-apps': true }, children: [Text({ variant: 'label', muted: true, children: t.apps }), listEl] }), update(next) { props = next; subscribe(); sync(); } };
-}
-
-/** Changes, Examples and Experiments: routes outside the workspace. */
-export function AppShortcuts(props: AppShortcutsProps, scope: Scope): HTMLDivElement {
-  return createAppShortcuts(scope, props).element;
+  const bindChanges = createStoreBinding(scope, sync);
+  bindChanges(props.services.changesAwaiting);
+  return { element: Stack({ gap: 'xs', data: { 'data-settings-apps': true }, children: [Text({ variant: 'label', muted: true, children: t.apps }), listEl] }), update(next) { props = next; bindChanges(next.services.changesAwaiting); sync(); } };
 }

@@ -353,6 +353,17 @@ function updateOpenSheetControls(
   setChildren(controls.detailsContent, ...buildDetailsNodes(open, () => state.current.commands));
 }
 
+function shouldSkipSheetUpdate(prev: AnswerOnSheetProps | null, next: AnswerOnSheetProps, wasOpen: boolean): boolean {
+  if (!prev) return false;
+  if (!next.sheet.open && !wasOpen) return true;
+  return (
+    next.sheet === prev.sheet &&
+    next.routeAlternatives === prev.routeAlternatives &&
+    next.localDownloadLabel === prev.localDownloadLabel &&
+    next.commands === prev.commands
+  );
+}
+
 /**
  * Creates an updatable "Answer on" sheet handle keeping the dialog, choices, and disclosures alive in place.
  */
@@ -367,7 +378,13 @@ export function createAnswerOnSheet(
     toSheetShellProps(initialProps, null, controls.footerBtn.element, null, () => state.current.commands),
   );
 
+  let prev: AnswerOnSheetProps | null = null;
+  let wasOpen = false;
+
   const apply = (next: AnswerOnSheetProps) => {
+    if (shouldSkipSheetUpdate(prev, next, wasOpen)) return;
+    prev = next;
+    wasOpen = next.sheet.open;
     const open = next.sheet.open ? (next.sheet as OpenSheet) : null;
     controls.footerBtn.update({
       variant: 'primary',

@@ -1,4 +1,4 @@
-import { createSlot, setChildren } from '@reploid/poolday-dom';
+import { createSlot, nextId, setChildren } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
@@ -22,28 +22,11 @@ import {
   createRoomProposals,
   createRoomTimeline,
 } from '../RoomEvidence';
+import { createSectionHeader } from './ResearchWorkspacePanels';
 
 type Props = { readonly room: RoomView; readonly view: RoomSnapshot; readonly services: RoomServices };
 
-/** A room section: its kicker, heading and an optional count, as the vanilla room labelled each one. */
-function createHeading(kicker: string, title: string, count?: number) {
-  const badge = count !== undefined ? createBadge({ data: { 'data-pool-room-count': true }, children: t.count(count) }) : null;
-  const element = Row({
-    justify: 'between',
-    children: [
-      Stack({ gap: 'xs', children: [Text({ variant: 'label', muted: true, children: kicker }), Text({ variant: 'subheading', as: 'h2', children: title })] }),
-      badge ? badge.element : null,
-    ],
-  });
-  return {
-    element,
-    updateCount(nextCount: number) {
-      badge?.update({ data: { 'data-pool-room-count': true }, children: t.count(nextCount) });
-    },
-  };
-}
-
-function renderQuestionContent(room: RoomView, view: RoomSnapshot) {
+function renderQuestionContent(room: RoomView, view: RoomSnapshot, blockedId: string) {
   if (!room.question) {
     return [
       Text({ variant: 'subheading', as: 'h2', children: t.noQuestion }),
@@ -51,10 +34,10 @@ function renderQuestionContent(room: RoomView, view: RoomSnapshot) {
         gap: 'sm',
         children: [
           Button({ label: t.askQuestion, href: room.next.href }),
-          Button({ label: t.loadSample, disabled: true, describedBy: 'pool-room-sample-blocked', data: { 'data-pool-load-sample-dispute': true } }),
+          Button({ label: t.loadSample, disabled: true, describedBy: blockedId, data: { 'data-pool-load-sample-dispute': true } }),
         ],
       }),
-      Text({ variant: 'small', muted: true, id: 'pool-room-sample-blocked', data: { 'data-pool-load-sample-dispute-reason': true }, children: view.sampleBlocked }),
+      Text({ variant: 'small', muted: true, id: blockedId, data: { 'data-pool-load-sample-dispute-reason': true }, children: view.sampleBlocked }),
     ];
   }
   return [
@@ -164,9 +147,9 @@ function renderRoomLists(
 
 function createHistoryDisclosure(initial: Props) {
   const slots = { participants: Stack({ gap: 'xs', data: { 'data-pool-room-participants': true } }), unresolvedBody: createSlot(), memoryBody: createSlot(), archiveBody: createSlot(), rolesList: List({ children: null }) };
-  const unresolvedHead = createHeading(t.openQuestions, t.unresolved, initial.room.unresolved.length);
-  const memoryHead = createHeading(t.decisionMemory, t.remembered, initial.room.memory.length);
-  const archiveHead = createHeading(t.immutable, t.archive, initial.room.archive.length);
+  const unresolvedHead = createSectionHeader({ kicker: t.openQuestions, title: t.unresolved, as: 'h2', badge: t.count(initial.room.unresolved.length), badgeData: { 'data-pool-room-count': true } });
+  const memoryHead = createSectionHeader({ kicker: t.decisionMemory, title: t.remembered, as: 'h2', badge: t.count(initial.room.memory.length), badgeData: { 'data-pool-room-count': true } });
+  const archiveHead = createSectionHeader({ kicker: t.immutable, title: t.archive, as: 'h2', badge: t.count(initial.room.archive.length), badgeData: { 'data-pool-room-count': true } });
   const evidence = createRoomEvidence({ view: initial.view, services: initial.services });
   const timeline = createRoomTimeline({ view: initial.view });
   const proposals = createRoomProposals({ view: initial.view });
@@ -182,29 +165,72 @@ function createHistoryDisclosure(initial: Props) {
       Stack({ gap: 'sm', data: { 'data-pool-room-archive': true }, children: [archiveHead.element, slots.archiveBody] }),
       timeline.element,
       proposals.element,
-      Stack({ gap: 'sm', data: { 'data-pool-room-roles': true }, children: [createHeading(t.participate, t.roles).element, slots.rolesList] }),
+      Stack({ gap: 'sm', data: { 'data-pool-room-roles': true }, children: [createSectionHeader({ kicker: t.participate, title: t.roles, as: 'h2' }).element, slots.rolesList] }),
       facts.element,
     ],
   });
-  const disc = createDisclosure({ summary: t.history, quiet: true, data: { 'data-pool-room-technical-disclosure': true }, children: body });
-
-  const update = ({ room, view, services }: Props): void => {
-    unresolvedHead.updateCount(room.unresolved.length);
-    memoryHead.updateCount(room.memory.length);
-    archiveHead.updateCount(room.archive.length);
+  let open = false;
+  let dirty = false;
+  let latest = initial;
+  const apply = ({ room, view, services }: Props): void => {
+    dirty = false;
+    unresolvedHead.updateBadge(t.count(room.unresolved.length));
+    memoryHead.updateBadge(t.count(room.memory.length));
+    archiveHead.updateBadge(t.count(room.archive.length));
     renderRoomLists(room, slots);
     evidence.update({ view, services });
     timeline.update({ view });
     proposals.update({ view });
     facts.update({ items: room.facts });
   };
+  const disc = createDisclosure({
+    summary: t.history,
+    quiet: true,
+    onToggle: (nextOpen) => {
+      open = nextOpen;
+      if (open && dirty) apply(latest);
+    },
+    data: { 'data-pool-room-technical-disclosure': true },
+    children: body,
+  });
 
-  update(initial);
+  const update = (next: Props): void => {
+    latest = next;
+    if (!open) { dirty = true; return; }
+    apply(next);
+  };
+
+  apply(initial);
   return { element: disc.element, update };
+}
+
+const recoveryNotice = (room: RoomView) =>
+  room.recovery
+    ? Notice({ tone: 'pending', data: { 'data-pool-room-recovery': true }, children: [room.recovery.states.join(' · '), ...room.recovery.details].filter(Boolean).join(' ') })
+    : null;
+
+function syncRoomCards(
+  prev: Props | null,
+  next: Props,
+  slots: { readonly recoverySlot: HTMLElement; readonly questionBody: HTMLElement; readonly resultBody: HTMLElement; readonly actionCard: HTMLElement },
+  blockedId: string,
+): void {
+  const { room, view, services } = next;
+  if (!prev || room.recovery !== prev.room.recovery) setChildren(slots.recoverySlot, recoveryNotice(room));
+  if (!prev || room.question !== prev.room.question || view.sampleBlocked !== prev.view.sampleBlocked) {
+    setChildren(slots.questionBody, renderQuestionContent(room, view, blockedId));
+  }
+  if (!prev || room.result !== prev.room.result || room.requestHref !== prev.room.requestHref) {
+    setChildren(slots.resultBody, renderResultContent(room));
+  }
+  if (!prev || room.next !== prev.room.next || view.pending !== prev.view.pending || view.errors !== prev.view.errors || services !== prev.services) {
+    setChildren(slots.actionCard, renderNextCardContent(room, view, services));
+  }
 }
 
 /** The research room projected from signed records: question, result, next action, then its history and details. */
 export function createResearchRoom(initial: Props) {
+  const blockedId = nextId('pool-room-sample-blocked');
   const statusBadge = createBadge({ data: { 'data-pool-room-status': initial.room.status }, children: initial.room.statusLabel });
   const recoverySlot = createSlot();
   const questionBody = createSlot();
@@ -241,22 +267,17 @@ export function createResearchRoom(initial: Props) {
     ],
   });
 
+  let prev: Props | null = null;
+  const slots = { recoverySlot, questionBody, resultBody, actionCard };
   const update = (next: Props): void => {
-    const { room, view, services } = next;
+    const { room, view } = next;
     element.dataset.roomId = room.roomId;
     element.dataset.roomPanel = view.panel;
     statusBadge.update({ data: { 'data-pool-room-status': room.status }, children: room.statusLabel });
-    setChildren(
-      recoverySlot,
-      room.recovery
-        ? Notice({ tone: 'pending', data: { 'data-pool-room-recovery': true }, children: [room.recovery.states.join(' · '), ...room.recovery.details].filter(Boolean).join(' ') })
-        : null,
-    );
-    setChildren(questionBody, renderQuestionContent(room, view));
-    setChildren(resultBody, renderResultContent(room));
+    syncRoomCards(prev, next, slots, blockedId);
     canvas.update({ view });
-    setChildren(actionCard, renderNextCardContent(room, view, services));
     history.update(next);
+    prev = next;
   };
 
   update(initial);

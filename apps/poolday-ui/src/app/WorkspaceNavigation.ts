@@ -1,6 +1,5 @@
 import {
   createSlot,
-  fragment,
   setAttr,
   setChildren,
   type Scope,
@@ -194,11 +193,6 @@ export function createPhoneHeader(
   };
 }
 
-/** The phone's workspace header: one menu that opens navigation and a way back to the conversation. */
-export function PhoneHeader(props: PhoneHeaderProps): HTMLElement {
-  return createPhoneHeader(props).element;
-}
-
 /** Creates updatable drawer destination links preserving anchor nodes in the drawer footer. */
 export function createDrawerDestinations(initialProps: DrawerDestinationsProps): {
   readonly elements: readonly HTMLAnchorElement[];
@@ -230,10 +224,4 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps):
       updateDestinationAnchor(settingsLink, 'settings', next.current, next.hrefOf);
     },
   };
-}
-
-/** The other pages, at the end of the phone's drawer. */
-export function DrawerDestinations(props: DrawerDestinationsProps): DocumentFragment {
-  const { elements } = createDrawerDestinations(props);
-  return fragment(...elements);
 }

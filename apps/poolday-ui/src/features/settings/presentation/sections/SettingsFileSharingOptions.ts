@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
 import {
   Stack,
   Text,
@@ -11,6 +11,7 @@ import {
   createStatusLine,
   createText,
   createToggle,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../../l10n/settings';
@@ -58,12 +59,16 @@ function createApprovalReviewDialog(scope: Scope, onCancel: () => void, onConfir
   const approvalSlot = createSlot();
   const dialog = createApprovalDialog(scope, { title: t.reviewDownload, open: false, onCancel, closeLabel: t.close, cancelLabel: t.cancel, confirmLabel: t.allowDownloads, confirmData: { 'data-confirm-file-download': true }, children: approvalSlot });
 
+  let wasOpen = false;
   const update = (download: FileDownload | null, files: FileSharingView): void => {
     if (!download) {
+      if (!wasOpen) return;
+      wasOpen = false;
       setChildren(approvalSlot);
       dialog.update({ title: t.reviewDownload, open: false, onCancel, closeLabel: t.close, cancelLabel: t.cancel, confirmLabel: t.allowDownloads, confirmData: { 'data-confirm-file-download': true }, children: approvalSlot });
       return;
     }
+    wasOpen = true;
     approvalName.update({ children: download.name });
     approvalMode.update({ variant: 'small', children: files.modes.find(({ value }) => value === download.mode)?.title });
     approvalLimit.update({ variant: 'small', children: t.maximumTotal(download.limitLabel) });
@@ -96,8 +101,9 @@ function syncFileSharingHandles(
   props: FileSharingOptionsProps,
   files: FileSharingView,
   state: { error: string; picker: { modelId: string | null } | null; download: FileDownload | null },
+  pickerWasOpen: boolean,
   handlers: { onToggle: (on: boolean) => void; onStage: (c: Partial<FileSharingSelection>) => void; onClosePicker: () => void; onBrowseModel: (id: string) => void; onChooseModel: (id: string) => void },
-): void {
+): boolean {
   const { choices } = props.services;
   h.toggle.update({ icon: 'copy', title: choices.shareModelFiles.label, help: choices.shareModelFiles.help, status: files.status, checked: files.enabled, disabled: files.toggleDisabled, onChange: handlers.onToggle, controlData: { 'data-toggle-file-contribution': true }, data: { 'data-file-sharing-row': true } });
   if (state.error) { h.errorLine.update({ muted: false, children: state.error }); setChildren(h.errorSlot, h.errorLine.element); } else setChildren(h.errorSlot);
@@ -105,17 +111,22 @@ function syncFileSharingHandles(
   h.modeChoice.update({ label: choices.filesToShare.label, value: files.mode, onChange: (mode) => handlers.onStage({ mode }), options: files.modes.map(({ value, title, status, disabled }) => ({ value, title, status, disabled, inputData: { 'data-file-mode': value } })) });
   if (files.allowanceShown) { h.allowanceControls.update(files); setChildren(h.allowanceSlot, h.allowanceControls.element); } else setChildren(h.allowanceSlot);
   if (files.limits) { h.limitsText.update({ variant: 'small', muted: true, data: { 'data-file-limits': true }, children: files.limits }); setChildren(h.limitsSlot, h.limitsText.element); } else setChildren(h.limitsSlot);
-  h.pickerChoice.update({ label: choices.downloadModel.label, labelHidden: true, value: state.picker?.modelId ?? null, onChange: (id, input) => (input.browsing ? handlers.onBrowseModel(id) : handlers.onChooseModel(id)), onCommit: handlers.onChooseModel, autoFocusChecked: true, disabled: files.modelDisabled, options: files.models.map(({ id, name }) => ({ value: id, title: name, data: { 'data-contribution-model': id } })), data: { 'data-contribution-models': true } });
-  h.pickerSheet.update({ title: t.chooseModel, closeLabel: t.close, open: state.picker !== null, onClose: handlers.onClosePicker, children: h.pickerChoice.element });
+  const pickerOpen = state.picker !== null;
+  if (pickerOpen || pickerWasOpen) {
+    h.pickerChoice.update({ label: choices.downloadModel.label, labelHidden: true, value: state.picker?.modelId ?? null, onChange: (id, input) => (input.browsing ? handlers.onBrowseModel(id) : handlers.onChooseModel(id)), onCommit: handlers.onChooseModel, autoFocusChecked: true, disabled: files.modelDisabled, options: files.models.map(({ id, name }) => ({ value: id, title: name, data: { 'data-contribution-model': id } })), data: { 'data-contribution-models': true } });
+    h.pickerSheet.update({ title: t.chooseModel, closeLabel: t.close, open: pickerOpen, onClose: handlers.onClosePicker, children: h.pickerChoice.element });
+  }
   h.approvalReview.update(state.download, files);
+  return pickerOpen;
 }
 
 /** Creates an updatable FileSharingOptions handle preserving toggles, disclosures, number fields, and dialogs. */
 export function createFileSharingOptions(scope: Scope, initialProps: FileSharingOptionsProps): ControlHandle<HTMLDivElement, FileSharingOptionsProps> {
   let props = initialProps;
   const state = { selection: { modelId: null, mode: props.snapshot.defaultFileMode, allowance: null } as FileSharingSelection, picker: null as { modelId: string | null } | null, download: null as FileDownload | null, error: '' };
+  let pickerWasOpen = false;
   const rootSlot = createSlot();
-  const run = (action: () => Promise<unknown>): void => { state.error = ''; sync(); void action().catch((c: unknown) => { state.error = c instanceof Error ? c.message : String(c); if (!scope.disposed) sync(); }); };
+  const run = (action: () => Promise<unknown>): void => { state.error = ''; sync(); void action().catch((c: unknown) => { state.error = errorMessage(c); if (!scope.disposed) sync(); }); };
   const handlers = {
     onToggle: (on: boolean) => run(() => props.services.setFileSharing(on)),
     onStage: (c: Partial<FileSharingSelection>) => { state.selection = { ...state.selection, ...c }; sync(); },
@@ -127,20 +138,15 @@ export function createFileSharingOptions(scope: Scope, initialProps: FileSharing
     onConfirm: (d: FileDownload) => { state.download = null; sync(); run(() => props.services.downloadFiles(d)); },
   };
   const h = createFileSharingHandles(scope, props, state, handlers);
-  const mountedNodes: Child[] = [h.toggle.element, h.errorSlot, h.progressSlot, h.optionsDisclosure.element, h.pickerSheet.element, h.approvalReview.element];
+  const body = Stack({ gap: 'sm', children: [h.toggle.element, h.errorSlot, h.progressSlot, h.optionsDisclosure.element, h.pickerSheet.element, h.approvalReview.element] });
   let mounted = false;
 
   const sync = (): void => {
     const files = props.snapshot.fileSharing(state.selection);
     if (!files) { if (mounted) { mounted = false; setChildren(rootSlot); } return; }
-    if (!mounted) { mounted = true; setChildren(rootSlot, mountedNodes); }
-    syncFileSharingHandles(h, props, files, state, handlers);
+    if (!mounted) { mounted = true; setChildren(rootSlot, body); }
+    pickerWasOpen = syncFileSharingHandles(h, props, files, state, pickerWasOpen, handlers);
   };
   sync();
   return { element: rootSlot, update(next) { props = next; sync(); } };
-}
-
-/** File sharing switch, download allowance options, model picker, and download approval dialog. */
-export function FileSharingOptions(props: FileSharingOptionsProps, scope: Scope): HTMLDivElement {
-  return createFileSharingOptions(scope, props).element;
 }

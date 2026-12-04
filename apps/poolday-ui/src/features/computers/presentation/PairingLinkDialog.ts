@@ -7,6 +7,7 @@ import {
   createDisclosure,
   createStatusLine,
   createText,
+  errorMessage,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -133,7 +134,7 @@ function startPairRequest(
       finish(
         t.pairingLink.failed,
         t.pairingLink.failedHelp,
-        cause instanceof Error ? cause.message : String(cause),
+        errorMessage(cause),
       );
     },
   );

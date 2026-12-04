@@ -1,6 +1,7 @@
 // Adapts the host's chat session to Conversation details. The projections are
 // apps/poolday/host/decisions/conversation-details.js, shared with the vanilla inspector's wording; the session
 // records, revokes and exports, and the paired host's ledger issues receipts.
+import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { projectConversationDetails, ledgerOutcomeText, CONTEXT_WORD_LIMITS } from '../../../../../poolday/host/decisions/conversation-details.js';
 import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
@@ -21,15 +22,6 @@ type Session = {
   readonly privateComputers?: { readonly receipt?: (id: string) => Promise<unknown> } | null;
 };
 
-
-function saveFile(text: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 const asView = (context: Context): ContextView => ({ enabled: context.metadata.enabled, maxWords: context.metadata.maxWords, wordCount: context.metadata.wordCount, content: context.content });
 
@@ -76,7 +68,7 @@ export function createDetailsServices(product: { readonly host: object }): Detai
     },
     saveReceipt: async (requestId) => {
       const receipt = await session.privateComputers?.receipt?.(requestId);
-      saveFile(JSON.stringify(receipt, null, 2), 'reploid-service-receipt.json', 'application/json');
+      saveDownloadFile({ text: JSON.stringify(receipt, null, 2), name: 'reploid-service-receipt.json', type: 'application/json' });
       return ledgerOutcomeText(receipt, 'Saved');
     },
     ledgerNow: async (requestId) => {
@@ -89,7 +81,7 @@ export function createDetailsServices(product: { readonly host: object }): Detai
     },
     downloadConversation(threadId) {
       const text = session.exportConversation?.(threadId);
-      if (typeof text === 'string') saveFile(text, 'reploid-conversation.md', 'text/markdown;charset=utf-8');
+      if (typeof text === 'string') saveDownloadFile({ text, name: 'reploid-conversation.md', type: 'text/markdown;charset=utf-8' });
     },
   };
 }

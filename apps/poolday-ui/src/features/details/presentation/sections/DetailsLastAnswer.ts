@@ -238,7 +238,13 @@ export function createLastAnswer(
     });
   };
 
+  let prevView: DetailsView | null = null;
+  let prevReceiptStatus: string | null = null;
+
   const render = (next: LastAnswerProps) => {
+    if (next.view === prevView && receiptStatus === prevReceiptStatus) return;
+    prevView = next.view;
+    prevReceiptStatus = receiptStatus;
     const activity = next.view.activity;
     if (!activity) {
       setChildren(slot);
@@ -265,9 +271,4 @@ export function createLastAnswer(
       apply(next);
     },
   };
-}
-
-/** Renders the last or selected answer facts, execution record, receipt, and timeline. */
-export function LastAnswer(props: LastAnswerProps, scope?: Scope): HTMLDivElement {
-  return createLastAnswer(scope, props).element;
 }

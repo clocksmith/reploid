@@ -1,14 +1,15 @@
-import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
+import type { Scope } from '@reploid/poolday-dom';
 import type { Theme } from '@reploid/poolday-ui';
 import { loadTokenValues } from '../features/design/infrastructure/tokenSource';
-import { DesignPage, type TokenValueState } from '../features/design/presentation/DesignPage';
+import { safeLocalStorage } from '../features/shell/infrastructure/appearance';
+import { createDesignPage, type TokenValueState } from '../features/design/presentation/DesignPage';
 import { designIndex } from './designIndex.generated';
 
 const THEME_KEY = 'poolday-design:theme';
 
 function initialTheme(): Theme {
   try {
-    const stored = window.localStorage.getItem(THEME_KEY);
+    const stored = safeLocalStorage()?.getItem(THEME_KEY);
     if (stored === 'dark' || stored === 'light') return stored;
   } catch {
     // Storage is optional.
@@ -19,61 +20,44 @@ function initialTheme(): Theme {
 function persistTheme(theme: Theme): void {
   document.documentElement.dataset.reploidTheme = theme;
   try {
-    window.localStorage.setItem(THEME_KEY, theme);
+    safeLocalStorage()?.setItem(THEME_KEY, theme);
   } catch {
     // Storage is optional.
   }
 }
 
 /** Composition root of /design: theme on the page root, token values from the served stylesheet. */
-export function DesignApp(scope: Scope): HTMLDivElement {
+export function DesignApp(scope: Scope): HTMLElement {
   let theme: Theme = initialTheme();
   let tokenValues: TokenValueState = { status: 'loading' };
-  let pageScope: Scope | null = null;
-  const slot = createSlot();
 
-  const renderPage = (): void => {
-    pageScope?.dispose();
-    if (scope.disposed) return;
-    pageScope = scope.child();
-    setChildren(
-      slot,
-      DesignPage(
-        {
-          index: designIndex,
-          tokenValues,
-          compositions: [],
-          theme,
-          onTheme: (next) => {
-            theme = next;
-            persistTheme(next);
-            renderPage();
-          },
-        },
-        pageScope,
-      ),
-    );
-  };
+  const currentProps = () => ({
+    index: designIndex,
+    tokenValues,
+    compositions: [] as const,
+    theme,
+    onTheme: (next: Theme) => {
+      theme = next;
+      persistTheme(next);
+      page.update(currentProps());
+    },
+  });
 
   persistTheme(theme);
-  renderPage();
+  const page = createDesignPage(scope, currentProps());
 
-  let live = true;
-  scope.onCleanup(() => {
-    live = false;
-  });
   loadTokenValues().then(
     (values) => {
-      if (!live) return;
+      if (scope.disposed) return;
       tokenValues = { status: 'ready', values };
-      renderPage();
+      page.update(currentProps());
     },
     () => {
-      if (!live) return;
+      if (scope.disposed) return;
       tokenValues = { status: 'failed' };
-      renderPage();
+      page.update(currentProps());
     },
   );
 
-  return slot;
+  return page.element;
 }

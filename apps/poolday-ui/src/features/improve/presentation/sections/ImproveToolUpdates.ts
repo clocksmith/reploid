@@ -25,12 +25,14 @@ function createCandidateSendBlock(getServices: () => ImproveServices) {
   let emptyText: ReturnType<typeof createText> | null = null;
   let sendBtn: ReturnType<typeof createButton> | null = null;
   let container: HTMLDivElement | null = null;
+  let choiceSlot: HTMLElement | null = null;
 
   const update = (candidate: CandidateView): void => {
     const send = candidate.send;
     if (!send) {
       if (container) {
         container = null;
+        choiceSlot = null;
         peerChoice = null;
         emptyText = null;
         sendBtn = null;
@@ -39,25 +41,24 @@ function createCandidateSendBlock(getServices: () => ImproveServices) {
       return;
     }
     if (!container) {
-      const choiceSlot = createSlot();
+      choiceSlot = createSlot();
       sendBtn = createButton({ variant: 'quiet', label: t.tools.sendCandidate, onPress: send.disabled || !send.value ? undefined : () => getServices().sendOffer(candidate.id), data: { 'data-tool-offer-send': candidate.id } });
       container = Stack({ gap: 'sm', children: [choiceSlot, Row({ children: sendBtn.element })] });
       setChildren(slot, container);
     }
-    const choiceSlot = container.firstElementChild as HTMLElement;
     if (send.peers.length) {
       emptyText = null;
       const cProps = { label: t.tools.recipient, value: send.value, onChange: (peer: string) => getServices().choosePeer(candidate.id, peer), options: send.peers, disabled: send.disabled, data: { 'data-tool-peer': candidate.id } as const };
       if (!peerChoice) {
         peerChoice = createSingleChoice(cProps);
-        setChildren(choiceSlot, peerChoice.element);
+        setChildren(choiceSlot!, peerChoice.element);
       } else peerChoice.update(cProps);
     } else {
       peerChoice = null;
       const text = `${t.tools.recipient}: ${send.empty}`;
       if (!emptyText) {
         emptyText = createText(undefined, { variant: 'small', muted: true, children: text });
-        setChildren(choiceSlot, emptyText.element);
+        setChildren(choiceSlot!, emptyText.element);
       } else emptyText.update({ variant: 'small', muted: true, children: text });
     }
     sendBtn?.update({ variant: 'quiet', label: t.tools.sendCandidate, onPress: send.disabled || !send.value ? undefined : () => getServices().sendOffer(candidate.id), data: { 'data-tool-offer-send': candidate.id } });
@@ -105,7 +106,10 @@ function createCandidateRow(initial: CandidateView, getServices: () => ImproveSe
   setChildren(cardBody, slots.origin, slots.imported, reasonText.element, slots.checks, slots.latency, slots.error, Disclosure({ summary: t.tools.codeAndSharing, children: codeBody }), slots.decide, slots.rollback);
   const card = createCard(undefined, { title: initial.targetId, status: initial.state, data: { 'data-work-candidate': initial.id, 'data-change-card': true }, children: cardBody });
 
+  let prevCandidate: CandidateView | null = null;
   const update = (candidate: CandidateView): void => {
+    if (candidate === prevCandidate) return;
+    prevCandidate = candidate;
     card.update({ title: candidate.targetId, status: candidate.state, data: { 'data-work-candidate': candidate.id, 'data-change-card': true }, children: cardBody });
     reasonText.update({ variant: 'small', children: candidate.reason });
     codeBlock.update({ label: t.tools.code, children: candidate.code });
@@ -118,10 +122,11 @@ function createCandidateRow(initial: CandidateView, getServices: () => ImproveSe
   return { element: card.element, update };
 }
 
-function offerControlProps(offers: NonNullable<ToolsView['offers']>, getServices: () => ImproveServices) {
+function offerControlProps(offers: NonNullable<ToolsView['offers']>, getServices: () => ImproveServices, onOpen: () => void) {
   return {
     receive: { title: t.tools.receive, status: t.tools.receiveStatus, checked: offers.receive.checked, disabled: offers.receive.disabled, onChange: (on: boolean) => getServices().allowOffers(on), controlData: { 'data-tool-offer-receive': true } as const },
-    picker: { label: t.tools.candidateFile, accept: '.json,application/json', onFiles: (files: File[]) => getServices().importOfferFile(files[0] ?? null), data: { 'data-tool-offer-file': true } as const, children: (open: () => void) => Button({ label: t.tools.chooseFile, icon: 'upload', onPress: offers.fileDisabled ? undefined : open }) },
+    picker: { label: t.tools.candidateFile, accept: '.json,application/json', onFiles: (files: File[]) => getServices().importOfferFile(files[0] ?? null), data: { 'data-tool-offer-file': true } as const },
+    pickerBtn: { label: t.tools.chooseFile, icon: 'upload' as const, onPress: offers.fileDisabled ? undefined : onOpen },
   };
 }
 
@@ -144,35 +149,63 @@ function renderOfferPreview(preview: NonNullable<ToolsView['offers']>['preview']
 function createOffersPanel(getServices: () => ImproveServices) {
   const slot = createSlot();
   let receiveToggle: ReturnType<typeof createToggle> | null = null;
+  let pickerBtn: ReturnType<typeof createButton> | null = null;
   let filePicker: ReturnType<typeof createFilePicker> | null = null;
   let previewSlot: HTMLDivElement | null = null;
   let disc: ReturnType<typeof createDisclosure> | null = null;
+  let open = false;
+  let dirty = false;
+  let latestOffers: ToolsView['offers'] = null;
+
+  const applyOpenBody = (offers: NonNullable<ToolsView['offers']>): void => {
+    dirty = false;
+    const next = offerControlProps(offers, getServices, () => filePicker?.open());
+    receiveToggle?.update(next.receive);
+    if (pickerBtn) {
+      filePicker?.update({ ...next.picker, children: pickerBtn.element });
+      pickerBtn.update(next.pickerBtn);
+    }
+    if (previewSlot) setChildren(previewSlot, renderOfferPreview(offers.preview, getServices));
+  };
 
   const update = (offers: ToolsView['offers']): void => {
+    latestOffers = offers;
     if (!offers) {
       if (disc) {
         disc = null;
         receiveToggle = null;
+        pickerBtn = null;
         filePicker = null;
         previewSlot = null;
+        dirty = false;
         setChildren(slot, null);
       }
       return;
     }
-    const next = offerControlProps(offers, getServices);
     if (!disc) {
+      const next = offerControlProps(offers, getServices, () => filePicker?.open());
       receiveToggle = createToggle(next.receive);
-      filePicker = createFilePicker(next.picker);
+      pickerBtn = createButton(next.pickerBtn);
+      filePicker = createFilePicker({ ...next.picker, children: pickerBtn.element });
       previewSlot = createSlot();
       const body = createSlot();
       setChildren(body, receiveToggle.element, filePicker.element, previewSlot);
-      disc = createDisclosure({ summary: t.tools.importTitle, data: { 'data-tool-offer-panel': true }, children: body });
+      disc = createDisclosure({
+        summary: t.tools.importTitle,
+        open,
+        onToggle: (nextOpen) => {
+          open = nextOpen;
+          if (open && dirty && latestOffers) applyOpenBody(latestOffers);
+        },
+        data: { 'data-tool-offer-panel': true },
+        children: body,
+      });
       setChildren(slot, disc.element);
-    } else {
-      receiveToggle?.update(next.receive);
-      filePicker?.update(next.picker);
+      applyOpenBody(offers);
+      return;
     }
-    setChildren(previewSlot!, renderOfferPreview(offers.preview, getServices));
+    if (!open) { dirty = true; return; }
+    applyOpenBody(offers);
   };
 
   return { slot, update };
@@ -224,21 +257,23 @@ export function createToolUpdates(scope: Scope, initial: { readonly tools: Tools
     children: Stack({ gap: 'md', children: [emptySlot, offersPanel.slot, transfersSlot, candidatesStack, statusNotice.element] }),
   });
 
+  let prevOffers: ToolsView['offers'] | undefined;
+  let offersInitialized = false;
+
   const update = (next: { readonly tools: ToolsView; readonly services: ImproveServices }): void => {
     currentServices = next.services;
     const { tools } = next;
     setChildren(emptySlot, tools.empty ? Text({ variant: 'small', muted: true, data: { 'data-improvement-empty': true }, children: t.tools.empty }) : null);
-    offersPanel.update(tools.offers);
-    setChildren(transfersSlot, renderTransfers(tools.offers, () => currentServices));
+    if (!offersInitialized || tools.offers !== prevOffers) {
+      offersInitialized = true;
+      prevOffers = tools.offers;
+      offersPanel.update(tools.offers);
+      setChildren(transfersSlot, renderTransfers(tools.offers, () => currentServices));
+    }
     candidatesList.update(tools.candidates);
     statusNotice.update({ data: { 'data-experiment-status': true }, children: tools.status || null });
   };
 
   update(initial);
   return { element, update };
-}
-
-/** Tool updates: tested candidates awaiting a decision, and the explicit import and peer handoff of a candidate file. */
-export function ToolUpdates(props: { readonly tools: ToolsView; readonly services: ImproveServices }, scope: Scope): HTMLElement {
-  return createToolUpdates(scope, props).element;
 }
