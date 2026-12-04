@@ -78,12 +78,19 @@
 .pool-home .pool-swatch-weight { font-size: var(--pool-text-lg); font-weight: var(--pool-param-swatch); }
 .pool-home .pool-swatch-family { font-size: var(--pool-text-lg); font-family: var(--pool-param-swatch); }
 /* Rendered Markdown blocks (the Prose component): spaced blocks, wrapped text, scrolling code. */
-.pool-home .pool-prose-blocks { display: grid; gap: var(--pool-size-8); min-inline-size: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pool-home .pool-prose-blocks { display: grid; gap: var(--pool-size-12); min-inline-size: 0; line-height: var(--pool-leading-read); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pool-home .pool-prose-blocks :is(ul, ol, table) { white-space: normal; }
 .pool-home .pool-prose-blocks :is(ul, ol) { padding-inline-start: var(--pool-size-24); }
-.pool-home .pool-prose-blocks pre { max-inline-size: 100%; padding: var(--pool-size-8); overflow-x: auto; white-space: pre; }
-.pool-home .pool-prose-blocks table { border-collapse: collapse; }
+.pool-home .pool-prose-blocks li + li { margin-block-start: var(--pool-size-4); }
+.pool-home .pool-prose-blocks pre { position: relative; max-inline-size: 100%; padding: var(--pool-size-16); overflow-x: auto; white-space: pre; line-height: var(--pool-leading-read); }
+.pool-home .pool-prose-blocks pre:has(> [data-copy-code]) { padding-inline-end: calc(var(--pool-size-64) + var(--pool-size-16)); }
+.pool-home .pool-prose-blocks pre > [data-copy-code] { position: absolute; inset-block-start: var(--pool-size-8); inset-inline-end: var(--pool-size-8); min-height: var(--pool-size-32); padding: var(--pool-size-4) var(--pool-size-8); color: var(--pool-color-muted); }
+.pool-home .pool-prose-blocks pre > [data-copy-code]:is(:hover, :focus-visible) { color: var(--pool-color-ink); }
+.pool-home .pool-prose-blocks :not(pre) > code { padding: var(--pool-size-2) var(--pool-size-4); border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
+.pool-home .pool-prose-blocks a { color: var(--pool-color-focus); text-underline-offset: var(--pool-size-2); }
+.pool-home .pool-prose-blocks table { width: 100%; border-collapse: collapse; font-size: var(--pool-text-sm); }
 .pool-home .pool-prose-blocks :is(th, td) { padding: var(--pool-size-8); text-align: start; }
+.pool-home .pool-prose-blocks th { color: var(--pool-color-muted); font-size: var(--pool-text-xs); font-weight: var(--pool-weight-semibold); letter-spacing: var(--pool-tracking-label); text-transform: uppercase; }
 
 /* Compact empty state surface. */
 .pool-home .pool-empty-state {

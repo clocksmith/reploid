@@ -29,7 +29,7 @@
 .pool-home .pool-sidebar-layout {
   display: grid;
   grid-template-columns: var(--pool-size-320) minmax(0, 1fr);
-  gap: var(--pool-space-page-gap);
+  gap: var(--pool-space-page-gap) var(--pool-size-32);
   max-inline-size: var(--pool-size-1280);
   min-block-size: 100dvh;
   margin-inline: auto;
@@ -62,7 +62,7 @@
    specimen's height rather than the window's. */
 .pool-home .pool-frame .pool-workspace { block-size: var(--pool-size-640); }
 @media (max-width: 760px) {
-  .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); padding-block-start: 0; }
+  .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); gap: var(--pool-size-24); padding-block-start: 0; }
   /* The navigator is pinned as a bar here: a section it jumps to stops below the bar, not under it. */
   .pool-home .pool-sidebar-main [id] { scroll-margin-block-start: var(--pool-size-64); }
   .pool-home .pool-sidebar-nav {

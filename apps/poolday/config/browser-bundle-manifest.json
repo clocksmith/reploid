@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 706646,
-      "sha256": "sha256:7a5add99b31785bbc57cf1c3b0f153e5e6005189760cca1f8ce2826b3d8969fc"
+      "sha256": "sha256:13aefd58b325c5d5298990ccbf06bc4249ccf381a1901ee86c10a4ebbf66af58"
     },
     {
       "path": "config/module-registry.json",
@@ -3565,8 +3565,8 @@
     },
     {
       "path": "styles/poolday/primitives/layout.css",
-      "byteLength": 5429,
-      "sha256": "sha256:4861a713a1fe2e8286fe9a7966d302beec9869b4baf2a52f01f66cd44704636f"
+      "byteLength": 5475,
+      "sha256": "sha256:4e2ba4d4fe16b45aa64323209e9cb64895b166cd523594298160546ca5935fc2"
     },
     {
       "path": "styles/poolday/primitives/messages.css",
@@ -3590,8 +3590,8 @@
     },
     {
       "path": "styles/poolday/primitives/surfaces.css",
-      "byteLength": 7061,
-      "sha256": "sha256:6fd0124b1b1a80895563ff1833bf13c4fd2ec43855d78eb9a5ffa2a4dc993556"
+      "byteLength": 8342,
+      "sha256": "sha256:a75df848d0df1e839046425dfaf45105c95ba6b013fe6a83680d1214a0b29922"
     },
     {
       "path": "styles/poolday/primitives/text.css",
@@ -3600,8 +3600,8 @@
     },
     {
       "path": "styles/poolday/primitives/workspace.css",
-      "byteLength": 8335,
-      "sha256": "sha256:58e75da4e34fe876ed52782a4a61532cade22d9c98cfba9b0f130f380e9841c5"
+      "byteLength": 8399,
+      "sha256": "sha256:e45e8b8e77bb436831f22168ca6abc8c05f9a8fe305f2fd876da5479978f30f2"
     },
     {
       "path": "styles/poolday/tokens.css",
@@ -4470,13 +4470,13 @@
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 107699,
-      "sha256": "sha256:531d73fda48da18ff7d0692358c945e7d111e4c88ee95f073ba08be2e5a0d066"
+      "byteLength": 107817,
+      "sha256": "sha256:2808267aed20c723bbbcc580dbd60edb93f99a077e5afb476cab23e301e17a6e"
     },
     {
       "path": "ui/react/docs.js",
-      "byteLength": 13605,
-      "sha256": "sha256:74444dd92f6d4720e358a07b85ea1180a627b6149795e55be2228925d8c551cb"
+      "byteLength": 10276,
+      "sha256": "sha256:a976a318d51cd444c5db71e0aa8c1734e0d687dcfb96e0d4ea9275a96484e9d7"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -13284,5 +13284,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:a964e8270255eb53630fa4cc76bd2f38f16c313a392ebd38b685007f9075e839"
+  "bundleHash": "sha256:4f7724ba8f99c643c4286fa769f4d784166b73ad75e688372eddb8185f6a6953"
 }

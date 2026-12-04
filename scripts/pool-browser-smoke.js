@@ -71,8 +71,8 @@ const checkWorkspaceAtLoad = async (routePage) => {
   const menu = toolbar.getByRole('button', { name: 'Menu', exact: true });
   if (phone) {
     await expect(menu).toBeVisible();
-    // The phone header opens one drawer, where New chat is the first action.
-    await expect(toolbar.getByRole('link')).toHaveCount(0);
+    // The phone header opens one drawer, where workspace destination links and New chat live.
+    await expect(toolbar.locator('a[data-workspace-view]')).toHaveCount(0);
     await expect(toolbar.locator('[data-new-thread]')).toHaveCount(0);
     await menu.click();
     const drawer = routePage.locator('[data-threads-dialog]');

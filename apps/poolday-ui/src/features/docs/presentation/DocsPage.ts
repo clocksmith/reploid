@@ -1,20 +1,13 @@
-import type { Child, Scope } from '@reploid/poolday-dom';
+import type { Scope } from '@reploid/poolday-dom';
 import {
-  Badge,
   bindScrollSpy,
   Button,
-  Card,
-  CodeBlock,
   createNavigator,
   createPooldayRoot,
   createSingleChoice,
-  DataTable,
-  Facts,
-  List,
-  ListItem,
-  Notice,
+  Divider,
+  Prose,
   Row,
-  Section,
   SidebarLayout,
   Stack,
   Text,
@@ -22,92 +15,34 @@ import {
   type NavigatorItem,
   type Theme,
 } from '@reploid/poolday-ui';
-import {
-  DOC_PAGE_COPY,
-  DOC_REFERENCES,
-  DOC_SECTIONS,
-  type DocSectionContent,
-} from '../domain/docsContent';
+import { DOC_PAGE_COPY, DOC_SECTIONS, type DocSection } from '../domain/docsContent';
 
 export type DocsPageProps = {
   readonly theme: Theme;
   readonly onTheme: (theme: Theme) => void;
 };
 
-function renderDocSection(section: DocSectionContent): HTMLElement {
-  const bodyNodes: Child[] = [
-    Row({ gap: 'sm', children: Badge({ children: section.badge }) }),
-    Text({ variant: 'body', children: section.summary }),
-    ...section.paragraphs.map((paragraph) => Text({ variant: 'small', muted: true, children: paragraph })),
-  ];
-
-  if (section.facts?.length) {
-    bodyNodes.push(Facts({ items: section.facts }));
-  }
-  if (section.table) {
-    bodyNodes.push(
-      DataTable({
-        label: section.table.label,
-        columns: section.table.columns,
-        rows: section.table.rows,
-        rowHeaders: true,
-      }),
-    );
-  }
-  if (section.codeSamples?.length) {
-    for (const sample of section.codeSamples) {
-      bodyNodes.push(
-        Stack({
-          gap: 'xs',
-          children: [
-            Text({ variant: 'label', muted: true, children: sample.label }),
-            CodeBlock({ label: sample.label, children: sample.code }),
-          ],
-        }),
-      );
-    }
-  }
-  if (section.callout) {
-    bodyNodes.push(Notice({ tone: section.callout.tone, children: section.callout.text }));
-  }
-
-  return Stack({
-    gap: 'md',
-    data: { 'data-doc-section': section.id },
-    children: [
-      Text({ variant: 'title', as: 'h2', id: section.id, children: section.label }),
-      Card({ children: bodyNodes }),
-    ],
-  });
-}
-
-function buildReferencesSection(): HTMLElement {
-  return Stack({
-    gap: 'md',
-    data: { 'data-doc-section': 'references' },
-    children: [
-      Text({ variant: 'title', as: 'h2', id: 'references', children: DOC_PAGE_COPY.referencesTitle }),
-      Section({
-        title: DOC_PAGE_COPY.referencesTitle,
-        children: List({
-          children: DOC_REFERENCES.map((doc) =>
-            ListItem({
-              icon: 'docs',
-              title: doc.title,
-              status: doc.status,
-              href: doc.href,
-            }),
-          ),
-        }),
-      }),
-    ],
-  });
-}
-
 const THEME_OPTIONS = [
   { value: 'dark' as const, title: DOC_PAGE_COPY.dark },
   { value: 'light' as const, title: DOC_PAGE_COPY.light },
 ];
+
+const COPY_LABELS = {
+  copy: DOC_PAGE_COPY.copy,
+  copied: DOC_PAGE_COPY.copied,
+};
+
+function renderDocSection(scope: Scope, section: DocSection): HTMLElement {
+  return Stack({
+    gap: 'md',
+    data: { 'data-doc-section': section.id },
+    children: [
+      Divider(),
+      Text({ variant: 'title', as: 'h2', id: section.id, children: section.label }),
+      Prose({ markdown: section.markdown, copyLabels: COPY_LABELS }, scope),
+    ],
+  });
+}
 
 function createDocsMasthead(initialTheme: Theme, onTheme: (theme: Theme) => void) {
   const themeChoice = createSingleChoice<Theme>({
@@ -128,7 +63,7 @@ function createDocsMasthead(initialTheme: Theme, onTheme: (theme: Theme) => void
       Row({
         gap: 'sm',
         children: [
-          Button({ variant: 'primary', label: DOC_PAGE_COPY.openApp, href: '/', data: { 'data-docs-open-app': true } }),
+          Button({ variant: 'quiet', label: DOC_PAGE_COPY.openApp, href: '/', data: { 'data-docs-open-app': true } }),
           Button({
             variant: 'quiet',
             label: DOC_PAGE_COPY.openDesign,
@@ -163,18 +98,18 @@ function createDocsMasthead(initialTheme: Theme, onTheme: (theme: Theme) => void
 }
 
 /**
- * The developer documentation guide (/docs): architecture, APIs, privacy scopes, and local workflows,
- * built strictly from @reploid/poolday-ui primitives with live scrollspy navigation.
+ * The developer documentation guide (/docs): traditional prose, copyable code blocks, tables, and
+ * repository links with sticky scrollspy navigation.
  */
 export function createDocsPage(
   scope: Scope,
   initialProps: DocsPageProps,
 ): { readonly element: HTMLElement; update(next: DocsPageProps): void } {
   let current = initialProps;
-  const navItems: NavigatorItem[] = [
-    ...DOC_SECTIONS.map((section) => ({ id: section.id, label: section.label })),
-    { id: 'references', label: DOC_PAGE_COPY.referencesTitle },
-  ];
+  const navItems: NavigatorItem[] = DOC_SECTIONS.map((section) => ({
+    id: section.id,
+    label: section.label,
+  }));
   const navigator = createNavigator({
     items: navItems,
     current: navItems[0]?.id ?? null,
@@ -191,7 +126,7 @@ export function createDocsPage(
   const layout = SidebarLayout({
     navLabel: DOC_PAGE_COPY.navLabel,
     nav: navigator.element,
-    children: [masthead.element, ...DOC_SECTIONS.map(renderDocSection), buildReferencesSection()],
+    children: [masthead.element, ...DOC_SECTIONS.map((section) => renderDocSection(scope, section))],
   });
 
   const root = createPooldayRoot(scope, {

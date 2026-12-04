@@ -1,14 +1,14 @@
-// The /docs Developer Guide page built from @reploid/poolday-ui primitives.
+// The /docs Developer Guide page built with pure prose, code blocks, and links.
 import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DOC_PAGE_COPY, DOC_REFERENCES, DOC_SECTIONS } from '../../../apps/poolday-ui/src/features/docs/domain/docsContent';
+import { DOC_PAGE_COPY, DOC_SECTIONS } from '../../../apps/poolday-ui/src/features/docs/domain/docsContent';
 import { DocsPage } from '../../../apps/poolday-ui/src/features/docs/presentation/DocsPage';
 
 afterEach(cleanup);
 
 describe('developer guide (/docs)', () => {
-  it('renders custom wordmark, all sections, navigator, theme toggle, and primitive-only classes', async () => {
+  it('renders custom wordmark, prose sections, copyable code blocks, navigator, and primitive-only classes', async () => {
     const onTheme = vi.fn();
     const { container } = render((scope) => DocsPage({ theme: 'dark', onTheme }, scope));
 
@@ -19,12 +19,16 @@ describe('developer guide (/docs)', () => {
     expect(screen.getByRole('heading', { level: 1, name: DOC_PAGE_COPY.title })).toBeTruthy();
 
     for (const section of DOC_SECTIONS) {
-      expect(document.querySelector(`[data-doc-section="${section.id}"]`)).toBeTruthy();
+      const node = document.querySelector(`[data-doc-section="${section.id}"]`) as HTMLElement;
+      expect(node).toBeTruthy();
+      expect(node.querySelector('.pool-prose-blocks')).toBeTruthy();
     }
-    expect(document.querySelector('[data-doc-section="references"]')).toBeTruthy();
-    for (const doc of DOC_REFERENCES) {
-      expect(screen.getByRole('link', { name: new RegExp(doc.title) })).toBeTruthy();
-    }
+
+    // Pure documentation flow: code blocks with Copy controls and links, without app card/badge chrome.
+    expect(root.querySelectorAll('.pool-prose pre')).toHaveLength(5);
+    expect(root.querySelectorAll('.pool-prose pre > [data-copy-code]')).toHaveLength(5);
+    expect(root.querySelectorAll('.pool-card, .pool-badge, .pool-action-row')).toHaveLength(0);
+    expect(screen.getByRole('link', { name: 'Quick Start Guide' }).getAttribute('href')).toContain('docs/QUICK-START.md');
 
     const nav = screen.getByRole('navigation', { name: DOC_PAGE_COPY.navLabel });
     const current = () => within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current'));

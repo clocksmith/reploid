@@ -25,7 +25,7 @@
   margin-block-end: var(--pool-param-workspace-gutter);
   padding: var(--pool-size-4);
 }
-.pool-home .pool-workspace-brand { display: inline-flex; flex: none; align-items: center; padding-inline: var(--pool-size-8); }
+.pool-home .pool-workspace-brand { display: inline-flex; flex: none; align-items: center; padding-inline: var(--pool-size-12) var(--pool-size-20); }
 .pool-home .pool-workspace-bar-lead,
 .pool-home .pool-workspace-bar-end {
   display: flex;
@@ -102,7 +102,7 @@
 }
 .pool-home .pool-drawer-footer .pool-bar-button:has(> .pool-icon-box) { display: flex; justify-content: flex-start; padding-inline: var(--pool-size-8); }
 .pool-home .pool-workspace-header { justify-content: space-between; }
-.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-4); }
+.pool-home .pool-workspace-header-start { display: flex; align-items: center; gap: var(--pool-size-12); }
 
 @media (max-width: 760px) {
   .pool-home .pool-workspace {
@@ -114,7 +114,7 @@
   .pool-home .pool-workspace-bar {
     grid-area: 1 / 1;
     justify-content: space-between;
-    margin: 0;
+    margin: 0 0 var(--pool-size-8);
     padding: 0;
   }
   .pool-home .pool-workspace-main,
@@ -142,7 +142,7 @@
 .pool-home .pool-navigation-links {
   position: fixed;
   inset: max(var(--pool-size-56), calc(env(safe-area-inset-top) + var(--pool-size-44))) auto auto max(var(--pool-size-8), env(safe-area-inset-left));
-  margin: 0;
+  margin: var(--pool-size-8) 0 0;
   inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-16)));
   max-block-size: calc(100dvh - var(--pool-size-64));
   overflow-y: auto;
