@@ -70,13 +70,18 @@ function checkSync() {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const localFiles = hashDir(localDir);
   const errors = diffMaps('manifest', manifest.files ?? {}, localFiles);
-  if (existsSync(upstreamDir)) {
+  const upstreamHead = existsSync(upstreamDir) ? readUpstreamCommit() : null;
+  const sameUpstream = Boolean(manifest.commit && upstreamHead === manifest.commit);
+  if (sameUpstream) {
     errors.push(...diffMaps('upstream', hashDir(upstreamDir), localFiles));
   }
   if (errors.length > 0) {
     throw new Error(`poolday-dom out of sync (${errors.join(', ')}). Run "npm run sync:poolday-dom".`);
   }
-  console.log(`[verify:poolday-dom] ${Object.keys(localFiles).length} files match UPSTREAM.json.`);
+  const note = upstreamHead && !sameUpstream
+    ? ` (pinned at ${String(manifest.commit ?? 'unknown').slice(0, 7)}; sibling upstream at ${upstreamHead.slice(0, 7)})`
+    : '';
+  console.log(`[verify:poolday-dom] ${Object.keys(localFiles).length} files match UPSTREAM.json${note}.`);
 }
 
 if (process.argv.includes('--write')) writeSync();
