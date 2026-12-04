@@ -180,7 +180,7 @@ function syncTranscriptFooter(
 export function createTranscript(
   scope: Scope | undefined,
   initialProps: TranscriptProps,
-): ControlHandle<HTMLDivElement, TranscriptProps> {
+): ControlHandle<HTMLDivElement, TranscriptProps> & { readonly log: HTMLDivElement } {
   let current = initialProps;
   const positions = new Map<string | null, number>();
   let shown: string | null | undefined = undefined;
@@ -241,6 +241,7 @@ export function createTranscript(
 
   return {
     element: scroller,
+    log: logEl,
     update(next) {
       const prev = current;
       current = next;
@@ -292,7 +293,6 @@ export function createMessageRow(
 ): ControlHandle<HTMLElement, MessageRowProps> {
   let current = initialProps;
   let hasMounted = false;
-  let prevAuthor: string | undefined;
   let prevFooter: DomChild | undefined;
   let prevChildren: DomChild;
   const authorEl = el('span', { className: 'pool-small pool-muted' });
@@ -301,29 +301,25 @@ export function createMessageRow(
   });
   const element = el('article', null);
 
-  const apply = (next: MessageRowProps, prev: MessageRowProps | undefined) => {
-    if (!hasMounted || next.role !== prev?.role) {
+  const syncRoleAndMeta = (next: MessageRowProps, prev: MessageRowProps | undefined) => {
+    if (!prev || next.role !== prev.role) {
       element.className = cx(
         'pool-message',
         next.role === 'user' ? 'pool-message-user pool-reveal-host' : 'pool-message-assistant',
       );
     }
     syncDataAttrs(element, prev?.data, next.data);
-    if (next.author && (!hasMounted || next.author !== prevAuthor)) {
-      authorEl.textContent = next.author;
-    }
-    const hadAuthor = Boolean(hasMounted && prevAuthor);
+    if (next.author && next.author !== prev?.author) authorEl.textContent = next.author;
+  };
+
+  const apply = (next: MessageRowProps, prev: MessageRowProps | undefined) => {
+    syncRoleAndMeta(next, prev);
     const hasAuthor = Boolean(next.author);
-    prevAuthor = next.author;
-
-    const hadFooter = hasMounted && hasRenderableChild(prevFooter);
     const hasFooter = hasRenderableChild(next.footer);
-    if (hasFooter && (!hasMounted || !Object.is(next.footer, prevFooter))) {
-      setChildren(footerEl, next.footer);
-    }
+    if (hasFooter && (!hasMounted || !Object.is(next.footer, prevFooter))) setChildren(footerEl, next.footer);
+    const slotsChanged = hasAuthor !== Boolean(prev?.author) || hasFooter !== (hasMounted && hasRenderableChild(prevFooter));
     prevFooter = next.footer;
-
-    if (!hasMounted || !Object.is(next.children, prevChildren) || hasAuthor !== hadAuthor || hasFooter !== hadFooter) {
+    if (!hasMounted || !Object.is(next.children, prevChildren) || slotsChanged) {
       hasMounted = true;
       prevChildren = next.children;
       setChildren(element, hasAuthor ? authorEl : null, next.children, hasFooter ? footerEl : null);
@@ -405,6 +401,56 @@ function elapsedThinkingStatus(next: ThinkingDisclosureProps): string | undefine
   return next.status(Math.max(0, Math.floor((Date.now() - next.since) / 1000)));
 }
 
+function syncThinkingView(
+  region: HTMLElement,
+  disclosure: ControlHandle<HTMLDetailsElement, {
+    quiet?: boolean;
+    summary: string;
+    status?: string;
+    open: boolean;
+    onToggle: (open: boolean) => void;
+    data?: DataAttributes;
+    children: HTMLElement;
+  }>,
+  state: {
+    props: ThinkingDisclosureProps;
+    open: boolean;
+    text: string;
+    streaming: boolean;
+    summary: string;
+    status: string | undefined;
+    data: DataAttributes | undefined;
+  },
+  onToggle: (nextOpen: boolean) => void,
+): void {
+  const { props } = state;
+  const textChanged = props.text !== state.text;
+  if (props.streaming !== state.streaming) {
+    region.className = cx('pool-thinking', props.streaming && 'pool-thinking-live');
+    state.streaming = props.streaming;
+  }
+  if (textChanged) {
+    region.textContent = props.text;
+    state.text = props.text;
+  }
+  const nextStatus = elapsedThinkingStatus(props);
+  if (props.summary !== state.summary || nextStatus !== state.status || props.data !== state.data) {
+    state.summary = props.summary;
+    state.status = nextStatus;
+    state.data = props.data;
+    disclosure.update({
+      quiet: true,
+      summary: props.summary,
+      status: nextStatus,
+      open: state.open,
+      onToggle,
+      data: props.data,
+      children: region,
+    });
+  }
+  if (textChanged && props.streaming && state.open) region.scrollTop = region.scrollHeight;
+}
+
 /**
  * Creates an updatable ThinkingDisclosure handle with a scoped 1s live timer and streaming auto-scroll.
  */
@@ -412,96 +458,57 @@ export function createThinkingDisclosure(
   scope: Scope | undefined,
   initialProps: ThinkingDisclosureProps,
 ): ControlHandle<HTMLDetailsElement, ThinkingDisclosureProps> {
-  let current = initialProps;
-  let open = initialProps.streaming && wideViewport();
   let wasStreaming = initialProps.streaming;
   let timer: ReturnType<typeof setInterval> | null = null;
-  const region = el('div');
-
+  const region = el('div', {
+    className: cx('pool-thinking', initialProps.streaming && 'pool-thinking-live'),
+  }, initialProps.text);
+  const initialStatus = elapsedThinkingStatus(initialProps);
+  const state = {
+    props: initialProps,
+    open: initialProps.streaming && wideViewport(),
+    text: initialProps.text,
+    streaming: initialProps.streaming,
+    summary: initialProps.summary,
+    status: initialStatus,
+    data: initialProps.data,
+  };
+  const onToggle = (nextOpen: boolean) => { state.open = nextOpen; };
   const stopTimer = () => {
-    if (timer !== null) {
-      clearInterval(timer);
-      timer = null;
-    }
+    if (timer === null) return;
+    clearInterval(timer);
+    timer = null;
   };
   scope?.onCleanup(stopTimer);
-
-  const initialStatus = elapsedThinkingStatus(initialProps);
   const disclosure = createDisclosure({
     quiet: true,
     summary: initialProps.summary,
     status: initialStatus,
-    open,
-    onToggle: (nextOpen) => {
-      open = nextOpen;
-    },
+    open: state.open,
+    onToggle,
     data: initialProps.data,
     children: region,
   });
-
-  let prevText = initialProps.text;
-  let prevStreaming = initialProps.streaming;
-  let prevSummary = initialProps.summary;
-  let prevStatus = initialStatus;
-  let prevData = initialProps.data;
-  region.className = cx('pool-thinking', initialProps.streaming && 'pool-thinking-live');
-  region.textContent = initialProps.text;
-
-  const renderDisclosure = () => {
-    const textChanged = current.text !== prevText;
-    if (current.streaming !== prevStreaming) {
-      region.className = cx('pool-thinking', current.streaming && 'pool-thinking-live');
-      prevStreaming = current.streaming;
-    }
-    if (textChanged) {
-      region.textContent = current.text;
-      prevText = current.text;
-    }
-    const nextStatus = elapsedThinkingStatus(current);
-    if (current.summary !== prevSummary || nextStatus !== prevStatus || current.data !== prevData) {
-      prevSummary = current.summary;
-      prevStatus = nextStatus;
-      prevData = current.data;
-      disclosure.update({
-        quiet: true,
-        summary: current.summary,
-        status: nextStatus,
-        open,
-        onToggle: (nextOpen) => {
-          open = nextOpen;
-        },
-        data: current.data,
-        children: region,
-      });
-    }
-    if (textChanged && current.streaming && open) region.scrollTop = region.scrollHeight;
-  };
-
   const syncTimer = (next: ThinkingDisclosureProps) => {
     const needsTimer = next.streaming && next.since !== undefined && Boolean(next.status) && !scope?.disposed;
     if (needsTimer && timer === null) {
       timer = setInterval(() => {
-        if (scope?.disposed) {
-          stopTimer();
-          return;
-        }
-        renderDisclosure();
+        if (scope?.disposed) { stopTimer(); return; }
+        syncThinkingView(region, disclosure, state, onToggle);
       }, 1000);
     } else if (!needsTimer) {
       stopTimer();
     }
   };
-
   syncTimer(initialProps);
-
   return {
     element: disclosure.element,
     update(next) {
-      if (wasStreaming && !next.streaming) open = false;
+      if (wasStreaming && !next.streaming) state.open = false;
       wasStreaming = next.streaming;
-      current = next;
+      state.props = next;
       syncTimer(next);
-      renderDisclosure();
+      syncThinkingView(region, disclosure, state, onToggle);
     },
   };
 }
@@ -588,6 +595,16 @@ export function createSelectorButton(
     on: { click: () => current.onPress() },
   });
 
+  const renderParts = (parts: SelectorButtonProps['parts']) =>
+    parts.map((part, index) =>
+      el(
+        'span',
+        { className: 'pool-selector-part' },
+        index > 0 ? el('span', { attrs: { 'aria-hidden': 'true' } }, ' · ') : null,
+        el('span', { attrs: dataProps(part.data) }, part.text),
+      ),
+    );
+
   const apply = (next: SelectorButtonProps, prev: SelectorButtonProps | undefined) => {
     element.className = cx(
       'pool-button btn-ghost pool-selector',
@@ -599,25 +616,12 @@ export function createSelectorButton(
     setAttr(element, 'data-activity', next.activity ?? 'idle');
     syncDataAttrs(element, prev?.data, next.data);
 
-    if (next.compactLabel !== undefined && compactEl.textContent !== next.compactLabel) {
-      compactEl.textContent = next.compactLabel;
-    }
-    if (next.placeholder !== undefined && placeholderEl.textContent !== next.placeholder) {
-      placeholderEl.textContent = next.placeholder;
-    }
-    if (next.status && next.status !== prev?.status) {
-      statusDot.update({ state: next.status, data: SELECTOR_STATUS_DATA });
-    }
+    if (next.compactLabel !== undefined) compactEl.textContent = next.compactLabel;
+    if (next.placeholder !== undefined) placeholderEl.textContent = next.placeholder;
+    if (next.status && next.status !== prev?.status) statusDot.update({ state: next.status, data: SELECTOR_STATUS_DATA });
     if (!selectorPartsEqual(prevParts, next.parts)) {
       prevParts = next.parts;
-      partNodes = next.parts.map((part, index) =>
-        el(
-          'span',
-          { className: 'pool-selector-part' },
-          index > 0 ? el('span', { attrs: { 'aria-hidden': 'true' } }, ' · ') : null,
-          el('span', { attrs: dataProps(part.data) }, part.text),
-        ),
-      );
+      partNodes = renderParts(next.parts);
     }
     setChildren(partsEl, next.status ? statusDot.element : null, ...partNodes);
     setChildren(

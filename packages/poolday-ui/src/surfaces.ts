@@ -47,6 +47,10 @@ export function Surface({
   );
 }
 
+function syncOptionalSlot(el: HTMLElement, prev: DomChild | undefined, next: DomChild | undefined): void {
+  if (next !== undefined && !Object.is(next, prev)) setChildren(el, next);
+}
+
 /** A padded raised panel with a title, body and optional actions. */
 export function createCard(
   _scope: Scope | undefined,
@@ -57,27 +61,19 @@ export function createCard(
   const statusEl = el('p', { className: 'pool-row-status' });
   const headerEl = el('div', { className: 'pool-row-text' });
   const footerEl = el('div', { className: 'pool-row pool-row-end pool-gap-sm' });
-  let prevData: DataAttributes | undefined;
-  let hasMounted = false;
   let prev: CardProps | undefined;
 
   const update = (next: CardProps): void => {
-    syncDataAttrs(element, prevData, next.data);
-    prevData = next.data;
-    const hasHeader = next.title !== undefined || next.status !== undefined;
-    if (next.title !== undefined && (!hasMounted || !Object.is(next.title, prev?.title))) {
-      setChildren(titleEl, next.title);
+    syncDataAttrs(element, prev?.data, next.data);
+    syncOptionalSlot(titleEl, prev?.title, next.title);
+    syncOptionalSlot(statusEl, prev?.status, next.status);
+    syncOptionalSlot(footerEl, prev?.actions, next.actions);
+    const hasTitle = next.title !== undefined;
+    const hasStatus = next.status !== undefined;
+    const hasHeader = hasTitle || hasStatus;
+    if (hasHeader && (!prev || hasTitle !== (prev.title !== undefined) || hasStatus !== (prev.status !== undefined))) {
+      setChildren(headerEl, hasTitle ? titleEl : null, hasStatus ? statusEl : null);
     }
-    if (next.status !== undefined && (!hasMounted || !Object.is(next.status, prev?.status))) {
-      setChildren(statusEl, next.status);
-    }
-    if (hasHeader) {
-      setChildren(headerEl, next.title !== undefined ? titleEl : null, next.status !== undefined ? statusEl : null);
-    }
-    if (next.actions !== undefined && (!hasMounted || !Object.is(next.actions, prev?.actions))) {
-      setChildren(footerEl, next.actions);
-    }
-    hasMounted = true;
     prev = next;
     setChildren(element, hasHeader ? headerEl : null, next.children, next.actions !== undefined ? footerEl : null);
   };

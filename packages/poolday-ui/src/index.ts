@@ -94,7 +94,7 @@ export {
   createDisclosure,
   type DisclosureHandle,
 } from './rows.js';
-export { Navigator, createNavigator, observeScrollSpy, useScrollSpy, type NavigatorItem } from './navigator.js';
+export { Navigator, createNavigator, observeScrollSpy, bindScrollSpy, type NavigatorItem } from './navigator.js';
 export { Dialog, createDialog, Sheet, createSheet, type DialogProps } from './dialog.js';
 export { Prose, createProse } from './prose.js';
 export { TokenSwatch, type SwatchKind } from './specimen.js';

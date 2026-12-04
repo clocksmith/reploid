@@ -217,7 +217,7 @@ export function observeScrollSpy(
  * Tracks which in-page section is being read, for a Navigator. Selecting an item scrolls to it and
  * keeps it current even where the page cannot scroll it to the top (the last sections).
  */
-export function useScrollSpy(
+export function bindScrollSpy(
   items: ReadonlyArray<NavigatorItem | string>,
   onChange?: (id: string | null) => void,
   scope?: Scope,
