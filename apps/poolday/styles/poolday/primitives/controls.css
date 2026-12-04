@@ -237,3 +237,11 @@
 .pool-home .pool-input-group { display: grid; gap: var(--pool-size-4); padding: var(--pool-size-8) var(--pool-size-8) var(--pool-size-8) var(--pool-size-12); border-radius: var(--pool-radius-panel); }
 /* A page's one main action stands at the action height. */
 .pool-home .pool-button.pool-button-action { min-block-size: var(--pool-size-48); }
+
+/* Touch feedback paints immediately; a lifted finger should never leave a hover sheen behind. */
+@media (hover: none) and (pointer: coarse) {
+  .pool-home :is(.pool-button, :where(.btn)),
+  .pool-home :is(.pool-button, :where(.btn))::before { transition: none; }
+  .pool-home :is(.pool-button, :where(.btn)):hover:not(:disabled):not(:active)::before { opacity: 0; }
+  .pool-home :is(.pool-button, :where(.btn)):active:not(:disabled)::before { opacity: 1; }
+}

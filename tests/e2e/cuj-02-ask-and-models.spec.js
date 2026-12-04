@@ -1062,6 +1062,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(page.locator('[data-chat-workspace]')).not.toContainText(/is offline/i);
         await expect(page.locator('[data-download-local], [data-optional-download]')).toHaveCount(0);
         await expectReadableAnswerOn(page);
+        expect(Math.round((await page.locator('.pool-transcript-log').boundingBox()).x)).toBe(16);
         await expectStartersClear(page);
         await expectComposerUncovered(page);
         const sendTarget = await page.locator('[data-composer-send]').boundingBox();
@@ -1214,7 +1215,18 @@ async function expectReadableAnswerOn(page) {
   expect(facts.inView).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await selector.click();
-  await expect(page.locator('[data-model-picker]')).toBeVisible();
+  const sheet = page.locator('[data-model-picker]');
+  await expect(sheet).toBeVisible();
+  expect(await sheet.evaluate(node => {
+    const parts = ['.pool-dialog-header', '.pool-dialog-body', '.pool-dialog-footer'];
+    const style = getComputedStyle(node);
+    return {
+      gutters: parts.map(selector => getComputedStyle(node.querySelector(selector)).paddingLeft),
+      animation: style.animationName,
+      blur: style.backdropFilter,
+      emptyStatus: getComputedStyle(node.querySelector('.pool-dialog-footer > .pool-status-line')).display,
+    };
+  })).toEqual({ gutters: ['16px', '16px', '16px'], animation: 'none', blur: 'none', emptyStatus: 'none' });
   await page.locator('[data-model-picker-close]').click();
 }
 

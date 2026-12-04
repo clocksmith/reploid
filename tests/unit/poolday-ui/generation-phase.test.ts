@@ -68,9 +68,14 @@ describe('Poolday observed generation phase', () => {
     expect(container.querySelector('[data-generation-phase="preparing"]')).toBeTruthy();
     expect(container.querySelector('.pool-dot-phase-preparing')).toBeNull();
 
+    const trigger = screen.getByRole('button', { name: /Preparing/ });
+    const wrapper = trigger.parentElement;
+    trigger.focus();
     const thinking = projectAssistant({ status: 'executing', phase: 'thinking' });
     handle.update({ message: thinking, actions });
-    expect(screen.getByRole('button', { name: /Thinking/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Thinking/ })).toBe(trigger);
+    expect(trigger.parentElement).toBe(wrapper);
+    expect(document.activeElement).toBe(trigger);
     expect(container.querySelector('[data-generation-phase="thinking"]')).toBeTruthy();
     expect(container.querySelector('.pool-dot-phase-thinking')).toBeNull();
 

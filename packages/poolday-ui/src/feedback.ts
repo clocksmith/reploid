@@ -64,6 +64,8 @@ export function Badge(props: BadgeProps): HTMLSpanElement {
 export function createNotice(initialProps: NoticeProps): ControlHandle<HTMLDivElement, NoticeProps> {
   let current = initialProps;
   const element = el('div');
+  const messageEl = el('p');
+  const body = el('div', { className: NOTICE_BODY_CLASS });
 
   const apply = (next: NoticeProps, prevData: DataAttributes | undefined) => {
     const tone = next.tone ?? 'neutral';
@@ -82,10 +84,11 @@ export function createNotice(initialProps: NoticeProps): ControlHandle<HTMLDivEl
       return;
     }
 
-    const messageEl = hasMessage
-      ? el('p', { className: cx('pool-small', toneClass(tone)) }, next.children)
-      : null;
-    const body = el('div', { className: NOTICE_BODY_CLASS }, messageEl, hasAction ? next.action : null);
+    if (hasMessage) {
+      messageEl.className = cx('pool-small', toneClass(tone));
+      setChildren(messageEl, next.children);
+    }
+    setChildren(body, hasMessage ? messageEl : null, hasAction ? next.action : null);
     setChildren(element, body);
   };
 

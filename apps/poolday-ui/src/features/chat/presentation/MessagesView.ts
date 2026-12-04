@@ -7,12 +7,12 @@ import {
   createMessageText,
   createProse,
   createReadout,
+  createRow,
   createText,
   createThinkingDisclosure,
   Disclosure,
   List,
   ListItem,
-  Row,
   Stack,
   Text,
   type ControlHandle,
@@ -131,6 +131,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     children: [],
   });
   const activityBtn = createButton({ variant: 'quiet', label: '', data: { 'data-execution-trigger': true } });
+  const activityRow = createRow({ children: activityBtn.element });
   const answerActivity = createAnswerActivity();
   const readout = createReadout({ items: [] });
   const sourcesList = List({ children: [] });
@@ -174,6 +175,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     toolText,
     prevAttempts,
     activityBtn,
+    activityRow,
     answerActivity,
     readout,
     sourcesList,
@@ -282,17 +284,15 @@ function updateActivityFooter(
       onPress: message.attemptId ? () => actions.inspect(message.attemptId as string) : undefined,
       data: { 'data-execution-trigger': true },
     });
-    nodes.push(
-      Row({
-        gap: 'sm',
-        data: {
-          'data-execution-activity': true,
-          'data-active': activity.active,
-          ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
-        },
-        children: h.activityBtn.element,
-      }),
-    );
+    h.activityRow.update({
+      data: {
+        'data-execution-activity': true,
+        'data-active': activity.active,
+        ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
+      },
+      children: h.activityBtn.element,
+    });
+    nodes.push(h.activityRow.element);
   }
   if (h.answerActivity.update(activity)) nodes.push(h.answerActivity.element);
 }

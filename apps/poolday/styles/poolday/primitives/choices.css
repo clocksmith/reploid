@@ -250,6 +250,11 @@
   .pool-home .pool-dialog-tall .pool-dialog-footer {
     grid-template-columns: minmax(0, 1fr);
   }
+  .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
+    block-size: auto;
+    overflow: visible;
+  }
+  .pool-home .pool-dialog-footer > .pool-status-line:empty { display: none; }
   .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
     justify-self: end;
     inline-size: min(100%, var(--pool-size-240));
@@ -257,6 +262,9 @@
   /* Narrow screens show every dialog as a bottom sheet of the same structure. */
   .pool-home .pool-dialog {
     inline-size: 100%;
+    background: var(--pool-color-inset);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     max-block-size: calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap));
     margin-block-end: var(--pool-param-visible-below, 0);
     /* The page draws under the system navigation bar (viewport-fit=cover); the sheet's content stays above it. */
@@ -265,6 +273,12 @@
     border-end-end-radius: 0;
   }
   .pool-home .pool-dialog.pool-dialog-wide { inline-size: 100%; }
+  .pool-home dialog.pool-dialog[open],
+  .pool-home .pool-dialog.pool-dialog-fixed[open] { animation: none; }
+  .pool-home .pool-dialog :is(.pool-dialog-header, .pool-dialog-body, .pool-dialog-footer) {
+    padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
+  }
+  .pool-home .pool-dialog .pool-dialog-header:has(> .pool-button) { padding-inline-end: max(var(--pool-space-page-gutter), env(safe-area-inset-right)); }
   /* The footer's reason takes its own line above the actions, which stay together. */
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }

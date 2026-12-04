@@ -28,22 +28,24 @@ export function Stack({ gap = 'md', children, data }: LayoutProps): HTMLDivEleme
   return el('div', { className: cx('pool-stack', gapClass(gap)), attrs: dataProps(data) }, children);
 }
 
+/** A horizontal flow that keeps the same wrapper and controls as its state changes. */
+export function createRow(initial: RowProps): ControlHandle<HTMLDivElement, RowProps> {
+  const element = el('div');
+  let prevData: DataAttributes | undefined;
+  const update = ({ gap = 'sm', justify = 'start', wrap = true, children, data }: RowProps) => {
+    element.className = cx('pool-row', gapClass(gap), !wrap && 'pool-row-nowrap',
+      justify === 'between' && 'pool-row-between', justify === 'end' && 'pool-row-end');
+    syncDataAttrs(element, prevData, data);
+    prevData = data;
+    setChildren(element, children);
+  };
+  update(initial);
+  return { element, update };
+}
+
 /** Horizontal flow that wraps; `justify` aligns it. */
-export function Row({ gap = 'sm', justify = 'start', wrap = true, children, data }: RowProps): HTMLDivElement {
-  return el(
-    'div',
-    {
-      className: cx(
-        'pool-row',
-        gapClass(gap),
-        !wrap && 'pool-row-nowrap',
-        justify === 'between' && 'pool-row-between',
-        justify === 'end' && 'pool-row-end',
-      ),
-      attrs: dataProps(data),
-    },
-    children,
-  );
+export function Row(props: RowProps): HTMLDivElement {
+  return createRow(props).element;
 }
 
 /** Equal responsive columns that fold to one on narrow screens. */

@@ -140,10 +140,22 @@
 .pool-home .pool-toolbar :is([data-composer-send], [data-composer-stop]) { flex: none; min-inline-size: var(--pool-size-44); }
 
 @media (max-width: 760px) {
-  .pool-home .pool-conversation { gap: var(--pool-size-16); }
+  .pool-home .pool-conversation { gap: var(--pool-space-page-gap); }
+  /* The workspace owns the phone gutter; do not inset the transcript twice. */
+  .pool-home .pool-transcript { padding-inline: 0; scrollbar-gutter: auto; }
   .pool-home .pool-message { max-inline-size: 100%; }
   /* On phones an answer's measurements fold into its execution details. */
   .pool-home .pool-message-footer .pool-readouts { display: none; }
+  .pool-home .pool-message-footer > [data-execution-activity] { flex: 1 1 var(--pool-size-160); min-inline-size: 0; }
+  .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
+  .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
+  .pool-home .pool-message-footer > [data-copy-message] { margin-inline-start: auto; }
+  .pool-home [data-composer-status-row] .pool-well {
+    padding: var(--pool-size-8);
+    gap: var(--pool-size-4) var(--pool-size-8);
+  }
+  .pool-home [data-composer-status-row] p { margin: 0; }
+  .pool-home [data-composer-status-row] .pool-button { padding-inline: var(--pool-size-8); }
 }
 /* On a phone, and at any width where enlarged text leaves the same room (the query is in em, so it follows the
    browser's text size), "Answer on" takes its own line above the other controls and its computer and model wrap

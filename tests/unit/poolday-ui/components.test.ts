@@ -496,6 +496,19 @@ describe('feedback', () => {
     expect(alert.textContent).toBe('Disconnected');
   });
 
+  it('keeps a focused notice action mounted while its status changes', () => {
+    const action = Button({ label: 'Review model', onPress: vi.fn() });
+    const notice = createNotice({ children: 'No computer is ready.', action });
+    render(notice.element);
+    const button = screen.getByRole('button', { name: 'Review model' });
+    const before = button.parentElement;
+    button.focus();
+    notice.update({ children: 'Still looking for computers.', action });
+    expect(button.parentElement).toBe(before);
+    expect(document.activeElement).toBe(button);
+    expect(screen.getByRole('status').textContent).toContain('Still looking for computers.');
+  });
+
   it('labels progress and spinners, and reserves a status line', () => {
     render([
       Progress({ label: 'Download', value: 0.5 }),

@@ -419,11 +419,16 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     expect(menuBox.x).toBeLessThan(width / 4);
     const composer = await page.locator('[data-composer-area]').boundingBox();
     expect(height - composer.y - composer.height).toBeLessThanOrEqual(16);
+    expect([Math.round(menuBox.x), Math.round(composer.x)]).toEqual([16, 16]);
 
     await menu.press('Enter');
     await expect(drawer).toBeVisible();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(drawer.getByRole('heading')).toBeFocused();
+    expect(await drawer.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.paddingLeft, style.paddingRight, style.animationName, style.backdropFilter];
+    })).toEqual(['16px', '16px', 'none', 'none']);
     await expect(header).toHaveAttribute('inert', '');
     await expect(drawer.getByRole('button', { name: 'New chat', exact: true })).toBeVisible();
     await expect(drawer.locator('[data-thread-panel] > :first-child')).toHaveAttribute('data-new-thread', '');
@@ -446,6 +451,7 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     await navigateWorkspace(page, 'computers');
     const computers = page.getByRole('heading', { name: 'Computers', level: 1 });
     await expect(computers).toBeVisible();
+    expect(Math.round((await computers.boundingBox()).x)).toBe(16);
     await expect(drawer).toBeHidden();
     await page.screenshot({ path: info.outputPath('computers.png'), animations: 'disabled' });
     await menu.click();

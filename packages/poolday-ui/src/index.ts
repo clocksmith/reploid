@@ -31,6 +31,7 @@ export { Surface, Card, createCard } from './surfaces.js';
 export {
   Stack,
   Row,
+  createRow,
   Columns,
   Grow,
   Swap,
