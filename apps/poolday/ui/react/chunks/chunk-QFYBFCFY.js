@@ -1,0 +1,1 @@
+var e=["B","KiB","MiB","GiB","TiB","PiB"],o=new Intl.NumberFormat(void 0,{maximumFractionDigits:2});function f(n,{exact:u=!1}={}){if(!Number.isSafeInteger(n)||n<0)return"Unknown";for(let i=e.length-1;i>0;i--){let r=1024**i;if(n<r)continue;let t=n%(r/4)!==0;if(!(u&&t))return(t?"\u2248":"")+o.format(n/r)+" "+e[i]}return o.format(n)+" B"}export{f as a};

@@ -192,14 +192,12 @@
 :root.pool-page body { margin: 0; }
 :root.pool-page #app { display: block; }
 :where(.pool-home).pool-boot-failure { justify-content: center; align-items: center; text-align: center; }
+/* The Poolday root is a column at least one viewport tall inside the page gutters. Narrow screens
+   keep the safe-area insets and leave room under the content for the docked app bar. */
 .pool-home {
   background: var(--pool-surface-page);
   color: var(--pool-color-ink);
   font-family: var(--pool-font-ui);
-}
-/* The Poolday root is a column at least one viewport tall inside the page gutters. Narrow screens
-   keep the safe-area insets and leave room under the content for the docked app bar. */
-.pool-home {
   min-height: min(100vh, 100dvh);
   position: relative;
   padding: var(--pool-space-page-gap) var(--pool-space-page-gutter) 0;
@@ -333,15 +331,8 @@
   }
 }
 
-/* Field and code defaults every screen shares. */
+/* Field defaults every screen shares. */
 .pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
-.pool-home :is(pre, code) { font-family: var(--pool-font-mono); }
-.pool-home :where(input, select, textarea) {
-  border-color: transparent;
-  border-radius: var(--pool-radius-xs);
-  background: var(--pool-color-inset);
-  box-shadow: var(--pool-shadow-inset);
-}
 
 .pool-home :where(input:not([type='checkbox']):not([type='radio']), select) {
   min-height: var(--pool-size-48);
@@ -384,7 +375,6 @@
    pool-prose    rendered markdown: headings, links, code blocks, tables
    pool-bar      proportional bar; each child span sets --pool-param-share
    pool-dot      leading status dot (pool-dot-open: hollow)
-   pool-reveal   hidden until its pool-reveal-host is hovered or focused
  */
 .pool-home :is(.pool-surface, .pool-card) {
   border: var(--pool-border-hairline) solid var(--pool-color-line);
@@ -414,10 +404,6 @@
 .pool-home .pool-dot { display: inline-flex; align-items: center; gap: var(--pool-size-4); }
 .pool-home .pool-dot::before { content: ''; flex: none; width: var(--pool-size-8); height: var(--pool-size-8); border-radius: 50%; background: currentColor; }
 .pool-home .pool-dot.pool-dot-open::before { background: transparent; border: var(--pool-border-hairline) solid currentColor; }
-@media (hover: hover) and (pointer: fine) {
-  .pool-home .pool-reveal-host .pool-reveal { opacity: 0; pointer-events: none; }
-  .pool-home .pool-reveal-host:is(:hover, :focus-within) .pool-reveal { opacity: 1; pointer-events: auto; }
-}
 
 /* Pulse only for observed active work; waiting and attention remain static. */
 .pool-home .pool-dot.pool-dot-pulse::before { animation: pool-dot-pulse var(--pool-duration-loop) ease-in-out infinite; }
@@ -614,7 +600,6 @@
   box-shadow: var(--pool-shadow-raised);
 }
 
-.pool-home .pool-segment:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-segment:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 
 /* Chips and badges: small inline labels. A chip is an inset choice; a badge is raised status. */
@@ -677,13 +662,12 @@
 .pool-home .pool-disclosure > :not(summary) { box-sizing: border-box; max-width: calc(100% - (var(--pool-size-16) * 2)); margin: var(--pool-size-16); }
 .pool-home .pool-disclosure > summary span { font-weight: var(--pool-weight-regular); color: var(--pool-color-muted); }
 
-/* Quiet switches: one track and thumb shared by button[role="switch"] and input.pool-switch[type="checkbox"]. */
+/* Quiet switches: one track and thumb on button[role="switch"]. */
 .pool-home .pool-switch {
   position: relative; flex: none; width: calc(var(--pool-size-48) + var(--pool-size-4)); height: var(--pool-size-48);
   padding: 0; border: 0; border-radius: var(--pool-radius-control);
   background: transparent; box-shadow: none; cursor: pointer;
 }
-.pool-home input.pool-switch[type='checkbox'] { appearance: none; margin: 0; }
 .pool-home .pool-switch::before {
   content: ''; position: absolute; inset-inline: 0; top: 50%; box-sizing: border-box;
   height: calc(var(--pool-size-24) + var(--pool-size-4)); transform: translateY(-50%);
@@ -692,21 +676,17 @@
   box-shadow: none; pointer-events: none;
   transition: background var(--pool-duration-fast);
 }
-.pool-home .pool-switch > span,
-.pool-home input.pool-switch::after {
+.pool-home .pool-switch > span {
   content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
   width: var(--pool-size-20); height: var(--pool-size-20); transform: translate(0, -50%);
   border: 0; border-radius: 50%; background: var(--pool-color-muted);
   box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
   transition: transform var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
 }
-.pool-home .pool-switch[aria-checked='true']::before,
-.pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
-.pool-home .pool-switch[aria-checked='true'] > span,
-.pool-home input.pool-switch:checked::after {
+.pool-home .pool-switch[aria-checked='true']::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
+.pool-home .pool-switch[aria-checked='true'] > span {
   transform: translate(var(--pool-size-16), -50%); background: var(--pool-color-page);
 }
-.pool-home .pool-switch:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 @media (forced-colors: active) {
   .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }
@@ -745,7 +725,6 @@
    pool-toggle-row     an on/off setting with immediate effect: text and a role="switch"
    pool-action-row     an action or destination: icon, text and a trailing chevron
    pool-status-line    status text whose line is reserved, so it never moves its neighbours
-   pool-reserve        alternatives in one cell; the tallest reserves the height
 
    Sections and groups
    pool-section        a panel section: a small heading, then its group; sections are spaced, never boxed twice
@@ -827,11 +806,8 @@
   cursor: inherit;
 }
 .pool-home .pool-option > label { cursor: inherit; }
-.pool-home .pool-option:hover:not(:has(> input:disabled), :disabled) { background: var(--pool-color-inset); }
-/* A row can also be a role="radio" button with aria-checked, where a caller owns the choice logic. */
-.pool-home button.pool-option { inline-size: 100%; background: transparent; font: inherit; cursor: pointer; }
-.pool-home button.pool-option[aria-checked='true'] .pool-option-mark > svg { visibility: visible; }
-.pool-home .pool-option:is(:has(> input:checked), button[aria-checked='true']) {
+.pool-home .pool-option:hover:not(:has(> input:disabled)) { background: var(--pool-color-inset); }
+.pool-home .pool-option:has(> input:checked) {
   border-color: var(--pool-color-line);
   background: var(--pool-color-inset);
   box-shadow: var(--pool-shadow-inset);
@@ -865,8 +841,7 @@
 /* Segmented control: equal segments, one selected; the selected segment is raised, focus is a ring. */
 /* Segments share the row equally; on a narrow screen a long label wraps inside its segment instead of pushing the row past the edge. */
 .pool-home .pool-segmented[role='radiogroup'] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); }
-.pool-home label.pool-segment { white-space: normal; text-align: center; }
-.pool-home label.pool-segment { position: relative; cursor: pointer; }
+.pool-home label.pool-segment { position: relative; cursor: pointer; white-space: normal; text-align: center; }
 .pool-home label.pool-segment > input {
   position: absolute;
   inset: 0;
@@ -888,7 +863,6 @@
 /* Toggle rows: the switch shares the row's centre line with the title (switch track/thumb live in controls.css). */
 .pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
 .pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
-.pool-home label.pool-toggle-row { cursor: pointer; }
 
 /* Action rows: a whole-row button or link; destinations end in a chevron. */
 .pool-home .pool-action-row { cursor: pointer; background: transparent; font: inherit; inline-size: 100%; }
@@ -1115,7 +1089,7 @@
 .pool-home details.pool-option-group > summary { cursor: pointer; }
 .pool-home .pool-option-empty { display: flex; align-items: center; min-block-size: var(--pool-size-56); margin: 0; padding-inline: var(--pool-size-12); }
 
-.pool-home .pool-options-compact :is(.pool-option, .pool-option-empty) {
+.pool-home .pool-options-compact .pool-option-empty {
   min-block-size: var(--pool-size-44);
 }
 .pool-home .pool-section:has(> .pool-options-compact) > :is(.pool-section-title, .pool-section-note),
@@ -1242,6 +1216,7 @@
 .pool-home .pool-nav-item { display: flex; inline-size: 100%; }
 .pool-home .pool-nav-list-nested .pool-nav-item { min-block-size: var(--pool-size-32); padding-block: var(--pool-size-4); }
 .pool-home .pool-frame {
+  contain: layout paint;
   min-inline-size: 0;
   margin: 0;
   padding: var(--pool-size-16);
@@ -1252,7 +1227,6 @@
 .pool-home .pool-frame-narrow { inline-size: 100%; max-inline-size: var(--pool-size-360); }
 /* A frame contains its specimen: fixed bars and drawers place themselves in it, and a whole workspace takes a
    specimen's height rather than the window's. */
-.pool-home .pool-frame { contain: layout paint; }
 .pool-home .pool-frame .pool-workspace { block-size: var(--pool-size-640); }
 @media (max-width: 760px) {
   .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); padding-block-start: 0; }
@@ -1325,10 +1299,9 @@
 .pool-home .pool-table th { color: var(--pool-color-muted); font-size: var(--pool-text-xs); font-weight: var(--pool-weight-semibold); letter-spacing: var(--pool-tracking-label); text-transform: uppercase; }
 .pool-home .pool-table tbody th[scope="row"] { font-size: var(--pool-text-sm); font-weight: var(--pool-weight-regular); letter-spacing: 0; text-transform: none; }
 .pool-home .pool-stats { --pool-param-column: var(--pool-size-128); margin: 0; }
-.pool-home .pool-stats dd { margin: 0; }
 .pool-home .pool-stats > div { padding: var(--pool-size-12); border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
 .pool-home .pool-stats dt { color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
-.pool-home .pool-stats dd { font-size: var(--pool-text-xl); font-weight: var(--pool-weight-bold); }
+.pool-home .pool-stats dd { margin: 0; font-size: var(--pool-text-xl); font-weight: var(--pool-weight-bold); }
 
 /* Quiet measured values: inspectable, without a button surface. */
 .pool-home .pool-readout { font-variant-numeric: tabular-nums; cursor: help; }
@@ -1379,8 +1352,6 @@
   .pool-activity-edge::after { display: none; }
 }
 
-[data-context-peers] { fill: none; stroke: currentColor; stroke-width: var(--pool-border-thin); }
-
 /* Workspace primitives: the application frame of the product routes.
    pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
    pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
@@ -1398,8 +1369,6 @@
   padding: var(--pool-param-workspace-gutter);
   overflow: hidden;
 }
-.pool-home .pool-workspace *, .pool-home .pool-workspace *::before, .pool-home .pool-workspace *::after { box-sizing: border-box; }
-.pool-home .pool-workspace [hidden] { display: none; }
 .pool-home .pool-workspace-main { display: flex; grid-area: 2 / 2; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
 .pool-home .pool-workspace-bar {
   display: flex;
@@ -1579,8 +1548,6 @@
 }
 .pool-home .pool-conversation-notices,
 .pool-home .pool-conversation-composer { flex: none; inline-size: var(--pool-param-reading); align-self: center; min-inline-size: 0; }
-/* The page has one scroll area, the transcript. The composer never scrolls on its own: when height runs out (a phone
-   keyboard) the transcript gives it up, and the field keeps its size and its place at the bottom. */
 .pool-home .pool-conversation-composer { display: flex; flex-direction: column; gap: var(--pool-size-8); }
 .pool-home .pool-conversation-composer > .pool-stack > .pool-input-group { flex: none; }
 .pool-home .pool-transcript {
