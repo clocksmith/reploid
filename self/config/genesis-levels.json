@@ -107,7 +107,6 @@
         "HybridRetrieval",
         "ImprovementEpisodeLedger",
         "IntentBundleLoRA",
-        "MultiModelCoordinator",
         "MultiModelEvaluator",
         "NeuralCompiler",
         "PromptScoreMap",
@@ -210,9 +209,6 @@
     ],
     "MemoryManager": [
       "core/memory-manager.js"
-    ],
-    "MultiModelCoordinator": [
-      "experimental/intelligence/multi-model-coordinator.js"
     ],
     "MultiModelEvaluator": [
       "core/multi-model-evaluator.js"

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-26T21:56:21.924Z",
+  "generatedAt": "2026-12-04T14:43:42.350Z",
   "modules": {
     "AgentLoop": {
       "id": "AgentLoop",
@@ -870,21 +870,6 @@
         }
       ],
       "blueprint": "blueprints/0x000068-hierarchical-memory-architecture.md"
-    },
-    "MultiModelCoordinator": {
-      "id": "MultiModelCoordinator",
-      "entry": "experimental/intelligence/multi-model-coordinator.js",
-      "files": [
-        "experimental/intelligence/multi-model-coordinator.js"
-      ],
-      "introduced": "full",
-      "dependencies": [
-        {
-          "id": "LLMClient",
-          "optional": false
-        }
-      ],
-      "blueprint": null
     },
     "MultiModelEvaluator": {
       "id": "MultiModelEvaluator",

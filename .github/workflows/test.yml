@@ -97,6 +97,7 @@ jobs:
           npm run verify:emoji
           npm run verify:surface-claims
           npm run verify:journeys
+          npm run verify:cuj-map
       - run: npm run build:browser-bundle
       - run: npm run package:hosting
 
