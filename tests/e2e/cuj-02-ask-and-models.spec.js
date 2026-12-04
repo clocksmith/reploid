@@ -1062,6 +1062,18 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(page.locator('[data-chat-workspace]')).not.toContainText(/is offline/i);
         await expect(page.locator('[data-download-local], [data-optional-download]')).toHaveCount(0);
         await expectReadableAnswerOn(page);
+        await page.locator('[data-open-model]').click();
+        const info = page.locator('[data-inspect-model-providers]').first();
+        await expect(info).toBeVisible();
+        const infoTarget = await info.boundingBox();
+        expect(infoTarget?.width).toBeGreaterThanOrEqual(44);
+        expect(infoTarget?.height).toBeGreaterThanOrEqual(44);
+        await expect(info.locator('svg')).toHaveAttribute('stroke-width', '1.15');
+        await expect(info.locator('circle')).toHaveAttribute('r', '7.5');
+        await info.tap();
+        await expect(page.locator('[data-computers]:visible')).toContainText('Computers for');
+        await page.goBack();
+        await expect(page.locator('[data-chat-workspace]')).toBeVisible();
         expect(Math.round((await page.locator('.pool-transcript-log').boundingBox()).x)).toBe(16);
         await expectStartersClear(page);
         await expectComposerUncovered(page);
