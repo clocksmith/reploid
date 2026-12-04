@@ -43,7 +43,7 @@
       window.REPLOID_VFS_VERSION = window.REPLOID_BUILD_VERSION;
     </script>
     <script>
-      if (!['/zero', '/x'].includes(location.pathname.replace(/\/+$/, ''))) {
+      if (!['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/improve', '/examples', '/experiments', '/zero', '/x'].includes(location.pathname.replace(/\/+$/, '') || '/')) {
         for (const href of ['/styles/rd.css', '/styles/boot.css']) {
           const link = document.createElement('link');
           link.rel = 'stylesheet'; link.href = href; document.head.appendChild(link);
@@ -136,7 +136,7 @@
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is served by the Poolday UI bundle (apps/poolday-ui).
-      const productBundle = '/ui/react/app.js?v=3cdcd8e11b5d9cfbda6c2e0bf4d84d88c32f985a0542aa072987bb1cd9089dec';
+      const productBundle = '/ui/react/app.js?v=8df2e063d1679034ca32ec540a6b14e627fed8f0947611edd0526d5aff37cb1f';
       const loadProductRoute = async (appRoot) => {
         let timeoutId;
         const controller = new AbortController();

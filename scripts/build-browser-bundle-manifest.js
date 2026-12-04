@@ -17,8 +17,9 @@ import {
 const checkOnly = process.argv.includes('--check');
 
 async function main() {
-  const tree = await resolveBrowserTree();
-  await buildProductEntry({ checkOnly, tree });
+  const initialTree = await resolveBrowserTree();
+  await buildProductEntry({ checkOnly, tree: initialTree });
+  const tree = checkOnly ? initialTree : await resolveBrowserTree();
   // Hash the emitted product bytes before the descriptor includes the inventory.
   await synchronizeInventory({ tree, checkOnly });
   const files = await buildHostingFileSet({ tree });
