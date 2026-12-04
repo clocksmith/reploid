@@ -1236,7 +1236,7 @@
         "pooldayState": "enabled",
         "nodeWebGpu": "qualified",
         "browserWebGpu": "enabled_release_receipt_required",
-        "browserJourney": "tests/e2e/p2p-actual-inference.spec.js",
+        "browserJourney": "tests/e2e/cuj-05-multi-peer-and-split.spec.js",
         "scientificFitness": "baseline_release_receipt_required",
         "claimBoundary": "Embedding execution and reproducibility do not establish biological function."
       },

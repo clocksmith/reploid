@@ -27,7 +27,7 @@ Outputs: the [app entry](src/main-app.tsx) (`initPoolHome`, `mountPoolday`) buil
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance
-- Evidence: [shell](../../tests/e2e/poolday-react-shell.spec.js), [navigation](../../tests/e2e/workspace-navigation.spec.js), [conversations](../../tests/e2e/chat-material.spec.js), [workspace](../../tests/unit/poolday-ui/chat-workspace.test.tsx), [boundaries](../../scripts/check-poolday-ui-boundaries.mjs).
+- Evidence: [shell](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [navigation](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [conversations](../../tests/e2e/cuj-02-ask-and-models.spec.js), [workspace](../../tests/unit/poolday-ui/chat-workspace.test.tsx), [boundaries](../../scripts/check-poolday-ui-boundaries.mjs).
 
 ## Non-goals
 Primitives ([@reploid/poolday-ui](../../packages/poolday-ui)), host decisions, [projections](../poolday/ui/pool-home/CATSCAN.md).

@@ -162,7 +162,7 @@ evidence is retained.
 | `tests/fixtures/change-passport/` | Canonical valid and adversarial conformance fixtures |
 | `tests/unit/change-passport*.test.js` | Contract, projection, policy, and adapter unit evidence |
 | `tests/integration/change-passport*.test.js` | Hosted API, store, auth, GitHub, and effect integration evidence |
-| `tests/e2e/change-passport.spec.js` | Browser review and complete governed-change journey |
+| `tests/e2e/cuj-06-tools-and-approvals.spec.js` | Browser review and complete governed-change journey |
 | `scripts/verify-change-passport.js` | Offline export and signature verifier |
 | `scripts/build-change-passport-sdk.js` | Deterministic standalone SDK bundle, declaration build, and stale-distribution check |
 | `server/change-control/visual-workflow.js` | Bridge receipt ingestion, independent evaluation, human acceptance, CI activation, render outcome, reversal, and reopening orchestration |

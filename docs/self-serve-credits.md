@@ -296,7 +296,7 @@ an explicit migration.
 - Integration: [HTTP, `join`, earn, spend, statements, debt caps, removal,
   restart and rate limits](../tests/integration/fleet-self-serve.test.js), with the real ledger, signatures
   and settlement over loopback HTTP.
-- Browser journey: [new account, pair, earn, spend, statement](../tests/e2e/self-serve-credit-journey.spec.js).
+- Browser journey: [new account, pair, earn, spend, statement](../tests/e2e/cuj-07-credits-and-settlement.spec.js).
   The account service, ledger, `join` and browser bridge are real. The native
   host behind the bridge is a fixture that returns fixed text.
 

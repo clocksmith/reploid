@@ -45,7 +45,7 @@ Outputs:
 - Browser tests cover connection, selection, review submission, export, and
   narrow-screen interaction.
 - Evidence: [UI tests](../../../tests/unit/change-passport-ui.test.js) and
-  [browser journey](../../../tests/e2e/change-passport.spec.js).
+  [browser journey](../../../tests/e2e/cuj-06-tools-and-approvals.spec.js).
 
 ## Non-goals
 

@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/core/vfs.js`, `/packages/reploid/src/artifacts/store.js`, `/packages/reploid/src/adapters/browser.js`, `/tests/integration/vfs.test.js`, `/tests/e2e/vfs-roundtrip.spec.js`
+**Verified Artifacts:** `/self/core/vfs.js`, `/packages/reploid/src/artifacts/store.js`, `/packages/reploid/src/adapters/browser.js`, `/tests/integration/vfs.test.js`, `/tests/e2e/cuj-08-self-improvement.spec.js`
 
 **Planned Artifacts:** None
 
@@ -58,4 +58,4 @@ The VFS itself does not restrict paths. Tool-level write policy lives in `self/c
 
 ### 5. Verification
 
-`tests/integration/vfs.test.js` exercises the module against an IndexedDB implementation. `tests/e2e/vfs-roundtrip.spec.js` checks persistence in a real browser.
+`tests/integration/vfs.test.js` exercises the module against an IndexedDB implementation. `tests/e2e/cuj-08-self-improvement.spec.js` checks persistence in a real browser.

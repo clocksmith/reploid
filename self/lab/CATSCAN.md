@@ -31,7 +31,7 @@ Outputs:
 
 ## Acceptance
 - Route profiles resolve to the correct isolated surface intent.
-- Evidence: [surface-intent tests](../../tests/unit/surface-intents.test.js) and [browser boot test](../../tests/e2e/boot.spec.js).
+- Evidence: [surface-intent tests](../../tests/unit/surface-intents.test.js) and [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js).
 
 ## Non-goals
 - Presenting Zero or X as ordinary Research Room navigation before prospective proof.

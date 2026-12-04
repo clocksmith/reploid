@@ -35,7 +35,7 @@ Outputs: [product session](product-session.js), [conversations](chat-session.js)
 - Candidates cannot read protected tests or self-activate; attempts pin rollback sources; objective edits require reevaluation.
 
 ## Acceptance
-- Evidence: [chat](../../../tests/e2e/chat-real-adapter.spec.js), [races](../../../tests/unit/work-swarm-lifecycle.test.js),
+- Evidence: [chat](../../../tests/e2e/cuj-02-ask-and-models.spec.js), [races](../../../tests/unit/work-swarm-lifecycle.test.js),
   [history](../../../tests/unit/ordered-requester-history.test.js), [search](../../../tests/unit/search-answer-permission.test.js), [storage](../../../tests/unit/model-storage.test.js).
 
 ## Non-goals

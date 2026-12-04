@@ -33,7 +33,7 @@ Outputs:
 
 ## Acceptance
 - Supported surfaces boot from their declared profiles and preserve the runtime contract.
-- Evidence: [browser boot test](../tests/e2e/boot.spec.js) and [runtime unit test](../tests/unit/self-runtime.test.js).
+- Evidence: [browser boot test](../tests/e2e/cuj-08-self-improvement.spec.js) and [runtime unit test](../tests/unit/self-runtime.test.js).
 
 ## Non-goals
 - Making every substrate capability visible in each product surface.

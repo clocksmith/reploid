@@ -34,7 +34,7 @@ Outputs:
 
 ## Acceptance
 - Optimization views preserve candidate evidence and gated operator actions.
-- Evidence: [optimization UI tests](../../../tests/unit/doppler-optimization-ui.test.js) and [safe-candidate journey](../../../tests/e2e/x-one-safe-candidate.spec.js).
+- Evidence: [optimization UI tests](../../../tests/unit/doppler-optimization-ui.test.js) and [safe-candidate journey](../../../tests/e2e/cuj-08-self-improvement.spec.js).
 
 ## Non-goals
 - Claiming causal self-improvement without frozen paired evaluation and independent authority.

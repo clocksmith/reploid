@@ -250,7 +250,7 @@ Dialogs use the `Dialog` shell: a fixed header (title and Close), a
 scrolling body and a pinned footer. A dialog whose body shows live data
 (discovery, download checks) adds `pool-dialog-fixed`, which sets its height at
 first paint. On narrow screens every dialog becomes a bottom sheet with the same
-structure. `tests/e2e/poolday-layout-stability.spec.js` checks that each dialog
+structure. `tests/e2e/cuj-01-first-visit-and-mesh.spec.js` checks that each dialog
 and panel keeps its box while data loads and while choices change, and that row
 icons and text are centred within 1 px.
 
@@ -299,7 +299,7 @@ only custom properties to inline styles; a measured height or a share becomes a
 
 `npm run verify:pool:css` checks the layer manifest, external compositions (such as Daily), and
 both entry paths. It also checks token references, structural-only literals and product inline
-styles. `tests/e2e/chat-rail-layout.spec.js` covers the conversation screen in both themes and
+styles. `tests/e2e/cuj-02-ask-and-models.spec.js` covers the conversation screen in both themes and
 at narrow widths.
 
 The live catalog is `/design`; what it shows is described in

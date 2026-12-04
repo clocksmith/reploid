@@ -65,7 +65,7 @@ So tool execution keeps the main thread's permission, policy, audit and HITL pat
 
 ## Verification
 
-`tests/unit/worker-manager.test.js` covers the manager; `tests/e2e/workers.spec.js` exercises workers in a browser.
+`tests/unit/worker-manager.test.js` covers the manager; `tests/e2e/cuj-08-self-improvement.spec.js` exercises workers in a browser.
 
 ## Related blueprints
 

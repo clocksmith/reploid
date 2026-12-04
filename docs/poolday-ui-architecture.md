@@ -94,7 +94,7 @@ and composition styles in the former vanilla UI directories.
 `tests/unit/poolday-ui-checks.test.js` exercises the guard with fixtures.
 
 Keyboard, focus and narrow screens are checked in a browser by `npm run test:e2e:ui`
-(`tests/e2e/ui-keyboard-viewport.spec.js`, headless Chromium with the GPU disabled): no sideways
+(`tests/e2e/cuj-02-ask-and-models.spec.js`, headless Chromium with the GPU disabled): no sideways
 scroll or clipped control at 320 and 390 px, a visible focus ring on every control, drawers and
 dialogs that take focus, close on Escape and return it. Where an open drawer covers the main column
 (a phone), `Workspace` makes the main column inert and the drawer closes on Escape from the bar.

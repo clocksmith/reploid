@@ -1,0 +1,30 @@
+// CUJ-08: Self-improvement across Zero and X substrates (covers: JOB-06, TRUST-04, TRUST-05)
+import { register as register1 } from "../fixtures/e2e-slices/boot.js";
+import { register as register2 } from "../fixtures/e2e-slices/boot-contract.js";
+import { register as register3 } from "../fixtures/e2e-slices/boot-replay.js";
+import { register as register4 } from "../fixtures/e2e-slices/zero-one-safe-iteration.js";
+import { register as register5 } from "../fixtures/e2e-slices/zero-self-patch.js";
+import { register as register6 } from "../fixtures/e2e-slices/zero-ui-refresh.js";
+import { register as register7 } from "../fixtures/e2e-slices/zero-actual-rsi.js";
+import { register as register8 } from "../fixtures/e2e-slices/x-one-safe-candidate.js";
+import { register as register9 } from "../fixtures/e2e-slices/minimal-candidate-harness.js";
+import { register as register10 } from "../fixtures/e2e-slices/iteration-artifacts.js";
+import { register as register11 } from "../fixtures/e2e-slices/vfs-roundtrip.js";
+import { register as register12 } from "../fixtures/e2e-slices/workers.js";
+import { register as register13 } from "../fixtures/e2e-slices/dashboard.js";
+import { register as register14 } from "../fixtures/e2e-slices/independent-units.js";
+
+register1();
+register2();
+register3();
+register4();
+register5();
+register6();
+register7();
+register8();
+register9();
+register10();
+register11();
+register12();
+register13();
+register14();

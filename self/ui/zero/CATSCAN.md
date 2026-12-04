@@ -31,7 +31,7 @@ Outputs:
 
 ## Acceptance
 - The compact interface renders the declared surface and survives state refresh without authority leakage.
-- Evidence: [Zero UI tests](../../../tests/unit/zero-ui.test.js) and [Zero refresh journey](../../../tests/e2e/zero-ui-refresh.spec.js).
+- Evidence: [Zero UI tests](../../../tests/unit/zero-ui.test.js) and [Zero refresh journey](../../../tests/e2e/cuj-08-self-improvement.spec.js).
 
 ## Non-goals
 - Presenting Zero as the Research Room or as proof of recursive improvement.

@@ -37,4 +37,4 @@ separately.
 ## Verification
 
 - Public journeys: [journeys.json](../../skills/public-journeys/journeys.json) and [scoreboard.md](../../reports/public-journeys/scoreboard.md).
-- Automated checks: [chat-workspace.test.tsx](../../tests/unit/poolday-ui/chat-workspace.test.tsx), [poolday-react-shell.spec.js](../../tests/e2e/poolday-react-shell.spec.js), and [check-poolday-ui-boundaries.mjs](../../scripts/check-poolday-ui-boundaries.mjs).
+- Automated checks: [chat-workspace.test.tsx](../../tests/unit/poolday-ui/chat-workspace.test.tsx), [poolday-react-shell.spec.js](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), and [check-poolday-ui-boundaries.mjs](../../scripts/check-poolday-ui-boundaries.mjs).

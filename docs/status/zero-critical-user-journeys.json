@@ -52,8 +52,7 @@
         "self/config/zero-inference.js"
       ],
       "testPaths": [
-        "tests/e2e/boot.spec.js",
-        "tests/e2e/boot-contract.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/zero-goals.test.js"
       ],
       "limitations": [
@@ -86,8 +85,7 @@
         "self/infrastructure/telemetry-timeline.js"
       ],
       "testPaths": [
-        "tests/e2e/zero-one-safe-iteration.spec.js",
-        "tests/e2e/iteration-artifacts.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/zero-ui.test.js"
       ],
       "limitations": [
@@ -122,9 +120,8 @@
         "shared/config/tool-surfaces.js"
       ],
       "testPaths": [
-        "tests/e2e/tool-calling-smoke.spec.js",
-        "tests/e2e/zero-one-safe-iteration.spec.js",
-        "tests/e2e/zero-self-patch.spec.js",
+        "tests/e2e/cuj-06-tools-and-approvals.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/tools/create-tool.test.js"
       ],
       "limitations": [
@@ -159,8 +156,7 @@
         "self/config/vfs-policy.js"
       ],
       "testPaths": [
-        "tests/e2e/zero-self-patch.spec.js",
-        "tests/e2e/zero-ui-refresh.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/tools/create-tool.test.js"
       ],
       "limitations": [
@@ -195,7 +191,7 @@
       ],
       "testPaths": [
         "tests/unit/zero-ui.test.js",
-        "tests/e2e/zero-ui-refresh.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "limitations": [
         "Zero has no Run or Resume control after an ordinary user stop.",
@@ -228,10 +224,8 @@
         "self/ui/zero-home/index.js"
       ],
       "testPaths": [
-        "tests/e2e/boot-replay.spec.js",
-        "tests/unit/zero-boot-recordings.test.js",
-        "tests/e2e/vfs-roundtrip.spec.js",
-        "tests/e2e/iteration-artifacts.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js",
+        "tests/unit/zero-boot-recordings.test.js"
       ],
       "limitations": [
         "The minimal Zero UI has no VFS browser. Its Recordings and Inspect panels import, reopen and play a recorded run trace without running models or tools, and Inspect exports run JSON.",
@@ -265,7 +259,7 @@
         "self/tools/CreateTool.js"
       ],
       "testPaths": [
-        "tests/e2e/zero-actual-rsi.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "limitations": [
         "The actual-inference lane is skipped by default.",

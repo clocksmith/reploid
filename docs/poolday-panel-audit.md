@@ -137,7 +137,7 @@ Playwright on a local server (reduced motion, so no entrance animation counts):
 
 After the change every panel and dialog above, except "Answer on" (fixed
 separately), keeps a 0 px box change in desktop and mobile widths:
-`tests/e2e/poolday-layout-stability.spec.js` checks the four drawers, Who can
+`tests/e2e/cuj-01-first-visit-and-mesh.spec.js` checks the four drawers, Who can
 read it, the download and sharing dialog, and both confirmations, while data
 loads and while choices change.
 
@@ -183,7 +183,7 @@ Added to `primitives/choices.css`, with markup helpers in
 
 Screenshots of every surface were taken before and after, at both widths and
 in both themes; they are review evidence and are not stored in the repository.
-The lasting checks are `tests/e2e/poolday-layout-stability.spec.js` (0 px box
+The lasting checks are `tests/e2e/cuj-01-first-visit-and-mesh.spec.js` (0 px box
 change after first paint for the drawers and dialogs, and row icons, text and
 trailing controls centred within 1 px), `tests/unit/choice-availability.test.js`
 (option derivation) and `tests/unit/poolday-choices.test.js` (roles and markup).

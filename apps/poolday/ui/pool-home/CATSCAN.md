@@ -24,7 +24,7 @@ Outputs: records and labels for the React screens, through the host decisions.
 - Discovery, contribution and bounded automatic downloads default on with independent opt-outs. Preserve training consent, bounded rounds, unadopted results, provenance, budgets, adapter compatibility and separate Room-1 administration.
 
 ## Acceptance
-Evidence: [routes](../../../../tests/e2e/poolday-react-shell.spec.js), [UI](../../../../tests/unit/production-surface.test.tsx), [CSS](../../../../scripts/verify-poolday-css-layers.js), desktop/mobile checks. Qualification separate.
+Evidence: [routes](../../../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [UI](../../../../tests/unit/production-surface.test.tsx), [CSS](../../../../scripts/verify-poolday-css-layers.js), desktop/mobile checks. Qualification separate.
 
 ## Non-goals
 Primary research administration, reputation or protocol internals; the conversation workspace.

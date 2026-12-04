@@ -34,7 +34,7 @@
         "tests/unit/pool-research-lifecycle.test.js",
         "tests/unit/pool-room-projection.test.js",
         "tests/unit/pool-research-routes.test.js",
-        "tests/e2e/pool-evidence-journey.spec.js",
+        "tests/e2e/cuj-01-first-visit-and-mesh.spec.js",
         "tests/unit/pool-routes.test.js",
         "docs/critical-user-journeys.md",
         "docs/poolday/claims-and-nonclaims.md"
@@ -48,7 +48,7 @@
       "evidencePaths": [
         "shared/config/surface-intents.js",
         "tests/unit/surface-intents.test.js",
-        "tests/e2e/boot.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "docs/status/zero-critical-user-journeys.json"
       ],
       "blockers": [],
@@ -61,7 +61,7 @@
       "evidencePaths": [
         "shared/config/surface-intents.js",
         "tests/unit/surface-intents.test.js",
-        "tests/e2e/boot.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "docs/status/x-critical-user-journeys.json"
       ],
       "blockers": [],
@@ -82,7 +82,7 @@
         "server/change-control/routes.js",
         "tests/unit/change-passport-ui.test.js",
         "tests/integration/visual-change-passport.test.js",
-        "tests/e2e/change-passport.spec.js"
+        "tests/e2e/cuj-06-tools-and-approvals.spec.js"
       ],
       "blockers": [],
       "claimPermission": false,
@@ -161,7 +161,7 @@
       "status": "supported",
       "evidencePaths": [
         "shared/config/doppler-local-models.js",
-        "tests/e2e/boot.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "blockers": [],
       "claimPermission": true
@@ -171,7 +171,7 @@
       "status": "supported",
       "evidencePaths": [
         "self/ui/boot-home/index.js",
-        "tests/e2e/boot.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "blockers": [],
       "claimPermission": true
@@ -207,7 +207,7 @@
         "scripts/verify-pool-release.js",
         "server/pool/release-identity.js",
         "server/pool/routes.js",
-        "tests/e2e/p2p-actual-inference.spec.js",
+        "tests/e2e/cuj-05-multi-peer-and-split.spec.js",
         "tests/unit/pool-browser-qualification.test.js",
         "tests/unit/pool-browser-release-identity.test.js",
         "tests/unit/pool-coordinator-release-identity.test.js"

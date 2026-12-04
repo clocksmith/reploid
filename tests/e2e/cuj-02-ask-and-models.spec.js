@@ -1,0 +1,34 @@
+// CUJ-02: Ask, follow-up, attachments, and model selection (covers: FIRST-02, CHAT-01, CHAT-02, CHAT-03, CHAT-04, CHAT-05, TRUST-01)
+import { register as register1 } from "../fixtures/e2e-slices/answer-choice.js";
+import { register as register2 } from "../fixtures/e2e-slices/conversation-acceptance.js";
+import { register as register3 } from "../fixtures/e2e-slices/transcript-scroll.js";
+import { register as register4 } from "../fixtures/e2e-slices/ui-keyboard-viewport.js";
+import { register as register5 } from "../fixtures/e2e-slices/sheet-viewport.js";
+import { register as register6 } from "../fixtures/e2e-slices/chat-workspace.js";
+import { register as register7 } from "../fixtures/e2e-slices/chat-rails.js";
+import { register as register8 } from "../fixtures/e2e-slices/chat-rail-layout.js";
+import { register as register9 } from "../fixtures/e2e-slices/chat-context.js";
+import { register as register10 } from "../fixtures/e2e-slices/chat-material.js";
+import { register as register11 } from "../fixtures/e2e-slices/chat-model-service-journey.js";
+import { register as register12 } from "../fixtures/e2e-slices/chat-real-adapter.js";
+import { register as register13 } from "../fixtures/e2e-slices/conversation-interactions.js";
+import { register as register14 } from "../fixtures/e2e-slices/document-comparison.js";
+import { register as register15 } from "../fixtures/e2e-slices/network-changes-material.js";
+import { register as register16 } from "../fixtures/e2e-slices/ask-android.js";
+
+register1();
+register2();
+register3();
+register4();
+register5();
+register6();
+register7();
+register8();
+register9();
+register10();
+register11();
+register12();
+register13();
+register14();
+register15();
+register16();

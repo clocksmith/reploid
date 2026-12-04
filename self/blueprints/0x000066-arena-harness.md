@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/testing/arena/arena-harness.js`, `/tests/e2e/x-one-safe-candidate.spec.js`
+**Verified Artifacts:** `/self/testing/arena/arena-harness.js`, `/tests/e2e/cuj-08-self-improvement.spec.js`
 
 **Planned Artifacts:** None
 
@@ -53,7 +53,7 @@ Repeats the last `runCompetition` with the same config.
 | FunctionGemma orchestrator | `runExpertPool` | `self/core/functiongemma-orchestrator.js:355-360` |
 | Tool runner | Offers `ArenaHarness` to tools through the filtered tool dependencies (`filterToolDepsForTool`) | `self/core/tool-runner.js:404-425` |
 | Observability | Listens to `arena:complete` and counts a pass rate of 80 % or more as passed | `self/infrastructure/observability.js:367-380` |
-| `/x` end-to-end test | `verifySolution` evidence, then `Promote` | `tests/e2e/x-one-safe-candidate.spec.js` |
+| `/x` end-to-end test | `verifySolution` evidence, then `Promote` | `tests/e2e/cuj-08-self-improvement.spec.js` |
 
 The retired integration suite exercised `runCompetition`. The `runCompetition` and `rerunLast` entry points lack a caller in `self/`. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/arena-harness.test.js)
 

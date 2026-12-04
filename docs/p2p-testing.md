@@ -99,7 +99,7 @@ For the automated hosted journey, run from its Reploid checkout:
 ```bash
 REPLOID_PUBLIC_URL='https://reploid.example.invalid/' \
 REPLOID_E2E_SKIP_LOCAL_SERVER=1 REPLOID_E2E_CHROMIUM_CHANNEL=chrome \
-  npx playwright test --config tests/playwright.config.js tests/e2e/chat-public-mesh.spec.js --project=chromium
+  npx playwright test --config tests/playwright.config.js tests/e2e/cuj-05-multi-peer-and-split.spec.js --project=chromium
 ```
 
 Inspect `test-results/e2e-results.json`. Check complete answers, retained-weight

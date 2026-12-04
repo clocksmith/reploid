@@ -4,7 +4,7 @@
 
 **Implementation Status:** Implemented
 
-**Verified Artifacts:** `/self/entry/start-app.js`, `/self/host/start-app.js`, `/self/host/reploid-launch.js`, `/self/host/start-reploid.js`, `/self/host/seed-vfs.js`, `/self/boot-helpers/index.js`, `/self/boot-spec.js`, `/tests/e2e/boot.spec.js`, `/tests/unit/boot-services.test.js`
+**Verified Artifacts:** `/self/entry/start-app.js`, `/self/host/start-app.js`, `/self/host/reploid-launch.js`, `/self/host/start-reploid.js`, `/self/host/seed-vfs.js`, `/self/boot-helpers/index.js`, `/self/boot-spec.js`, `/tests/e2e/cuj-08-self-improvement.spec.js`, `/tests/unit/boot-services.test.js`
 
 **Planned Artifacts:** None
 
@@ -76,4 +76,4 @@ Boot starts the agent only from the operator's Awaken. Loading a module or start
 
 ### 7. Verification
 
-`tests/e2e/boot.spec.js`, `tests/e2e/boot-contract.spec.js` and `tests/e2e/boot-replay.spec.js` drive the real boot in a browser; `tests/unit/boot-services.test.js`, `tests/unit/boot-seed.test.js` and `tests/unit/boot-library-loading.test.js` cover the boot helpers.
+`tests/e2e/cuj-08-self-improvement.spec.js`, `tests/e2e/cuj-08-self-improvement.spec.js` and `tests/e2e/cuj-08-self-improvement.spec.js` drive the real boot in a browser; `tests/unit/boot-services.test.js`, `tests/unit/boot-seed.test.js` and `tests/unit/boot-library-loading.test.js` cover the boot helpers.

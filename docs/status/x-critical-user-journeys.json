@@ -66,8 +66,7 @@
         "shared/config/surface-intents.js"
       ],
       "testPaths": [
-        "tests/e2e/boot.spec.js",
-        "tests/e2e/boot-contract.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/genesis-integrity.test.js"
       ],
       "limitations": [
@@ -105,9 +104,8 @@
         "self/ui/proto/telemetry.js"
       ],
       "testPaths": [
-        "tests/e2e/iteration-artifacts.spec.js",
-        "tests/e2e/dashboard.spec.js",
-        "tests/e2e/agent-goals.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js",
+        "tests/e2e/cuj-06-tools-and-approvals.spec.js"
       ],
       "limitations": [
         "Most deterministic iteration tests use mock cognition.",
@@ -144,8 +142,7 @@
         "self/tools/WriteFile.js"
       ],
       "testPaths": [
-        "tests/e2e/vfs-roundtrip.spec.js",
-        "tests/e2e/boot-replay.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/integration/vfs.test.js",
         "tests/unit/tools/write-file.test.js"
       ],
@@ -180,8 +177,7 @@
         "self/core/promotion-policy.js"
       ],
       "testPaths": [
-        "tests/e2e/x-one-safe-candidate.spec.js",
-        "tests/e2e/minimal-candidate-harness.spec.js",
+        "tests/e2e/cuj-08-self-improvement.spec.js",
         "tests/unit/tools/promote.test.js",
         "tests/unit/clockwork-promotion-policy.test.js"
       ],
@@ -254,7 +250,7 @@
       ],
       "testPaths": [
         "tests/unit/worker-manager.test.js",
-        "tests/e2e/workers.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "limitations": [
         "The browser worker suite currently proves the panel and empty states, not a real spawned worker reaching a useful result through the UI.",
@@ -290,7 +286,7 @@
         "tests/integration/prompt-memory.test.js",
         "tests/unit/episodic-memory.test.js",
         "tests/unit/knowledge-tree.test.js",
-        "tests/e2e/dashboard.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "limitations": [
         "The visible panels prove inspectability, not that retrieval improves objective success.",
@@ -322,7 +318,7 @@
       ],
       "testPaths": [
         "tests/integration/replay-engine.test.js",
-        "tests/e2e/dashboard.spec.js"
+        "tests/e2e/cuj-08-self-improvement.spec.js"
       ],
       "limitations": [
         "Current browser coverage proves that replay and export controls exist, not that an exported X run round-trips through the importer.",

@@ -46,7 +46,7 @@ artifacts and types). Poolday UI changes also require the checks below.
 - `npm run verify:pool:css`: the CSS layer manifest and token references.
 - `npm run test:poolday-ui`: component and check tests.
 - `npm run test:e2e:ui`: keyboard, focus and 320/390 px checks in headless Chromium with the GPU
-  disabled (`tests/e2e/ui-keyboard-viewport.spec.js`, a scripted executor, no model).
+  disabled (`tests/e2e/cuj-02-ask-and-models.spec.js`, a scripted executor, no model).
 
 The CI `design-system` job runs `verify:poolday-ui`, the CSS checks and the component tests.
 The `ui-keyboard` job runs the browser checks.
@@ -84,7 +84,7 @@ These checks stay when their behavior changes; replace one only with a stronger 
 | Settlement | `npm run verify:fleet-receipts`; `tests/unit/settlement-*.test.js`, `credit-ledger.test.js`; `tests/integration/whole-model-signed-charge.test.js` |
 | Model parity with Doppler | `npm run verify:doppler-generation`; `tests/unit/doppler-runtime-service.test.js`, `doppler-partition-contract.test.js` |
 | Deployment compatibility | `npm run verify:library`, `verify:browser-bundle:local`, `package:hosting`; `tests/unit/pool-hash-compatibility.test.js`, `hosting-file-set.test.js` |
-| Conversation journey | `tests/e2e/conversation-acceptance.spec.js` (scripted executor, real page) |
+| Conversation journey | `tests/e2e/cuj-02-ask-and-models.spec.js` (scripted executor, real page) |
 
 **What opens a GPU device.** Three things, and nothing else:
 

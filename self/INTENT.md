@@ -35,4 +35,4 @@ separate from the public exchange's product commitments ([GOALS.md](../GOALS.md#
 ## Verification
 
 - Extension boundary: `npm run verify:x-extension`.
-- Boot & runtime checks: [boot.spec.js](../tests/e2e/boot.spec.js) and [self-runtime.test.js](../tests/unit/self-runtime.test.js).
+- Boot & runtime checks: [boot.spec.js](../tests/e2e/cuj-08-self-improvement.spec.js) and [self-runtime.test.js](../tests/unit/self-runtime.test.js).

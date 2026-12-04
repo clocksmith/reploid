@@ -20,18 +20,13 @@ export default defineConfig({
   testMatch: process.env.REPLOID_UI_E2E_SPECS
     ? process.env.REPLOID_UI_E2E_SPECS.split(',')
     : [
-        'ui-keyboard-viewport.spec.js',
-        'workspace-navigation.spec.js',
-        'answer-choice.spec.js',
-        'conversation-acceptance.spec.js',
-        'context-recovery.spec.js',
-        'search-recovery.spec.js',
-        'transcript-scroll.spec.js',
-
-        'poolday-react-computers.spec.js',
-        'poolday-react-settings.spec.js',
-        'self-serve-credit-journey.spec.js',
+        'cuj-01-first-visit-and-mesh.spec.js',
+        'cuj-02-ask-and-models.spec.js',
+        'cuj-03-recovery-and-history.spec.js',
+        'cuj-04-contribute.spec.js',
+        'cuj-07-credits-and-settlement.spec.js',
       ],
+  grep: process.env.REPLOID_UI_E2E_SPECS ? undefined : /@ui/,
   outputDir: '../test-results/ui',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
