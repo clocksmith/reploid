@@ -1028,7 +1028,9 @@
 .pool-home .pool-group > :not([hidden]) ~ :not([hidden]) { border-block-start: var(--pool-border-hairline) solid var(--pool-color-line); }
 .pool-home .pool-group > :is(p, form, .pool-stack, .pool-segmented, .pool-row) { margin: 0; padding-block: var(--pool-size-12); }
 .pool-home .pool-group > .pool-segmented { inline-size: 100%; max-inline-size: none; margin-block: var(--pool-size-12); padding-block: var(--pool-size-4); }
-.pool-home .pool-group > :is(.pool-option, .pool-action-row) { padding-inline: 0; border-radius: 0; }
+.pool-home .pool-group > :is(.pool-option, .pool-action-row),
+.pool-home .pool-group > .pool-detail-sheet > .pool-action-row { padding-inline: 0; border-radius: 0; }
+.pool-home .pool-detail-sheet { display: grid; min-inline-size: 0; }
 .pool-home .pool-group .pool-segmented[role='radiogroup'] { inline-size: 100%; }
 
 /* A quiet disclosure: a row with a trailing chevron; its content follows without another box. */
