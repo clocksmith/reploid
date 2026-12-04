@@ -24,7 +24,7 @@ async function preparePhysicalResident() {
   const { createWorkResidentProvider } = await import('../../apps/poolday/providers/work-resident-provider.js');
   const { createReploidDopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
   const { DOPPLER_MODULE_URL, DOPPLER_PACKAGE_VERSION } = await import('../../shared/config/doppler-local-models.js');
-  const { default: profile } = await import('../../apps/poolday/config/work-profile.json', { with: { type: 'json' } });
+  const { default: profile } = await import('../../shared/config/work-profile.json', { with: { type: 'json' } });
   const { createHttpArtifactStorageContext } = await import(new URL('./storage/artifact-storage-context.js', new URL(DOPPLER_MODULE_URL, location.href)).href);
   const baseUrl = new URL('/weights/', location.href).href;
   const manifestText = await (await fetch(baseUrl + 'manifest.json')).text(), manifest = JSON.parse(manifestText);

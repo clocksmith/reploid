@@ -40,7 +40,7 @@ const withRoute = (requirements, request) => requirements.route === 'local' ? re
   : { ...requirements, route: executionRouteFor({ privacy: request.privacy, model: request.model, executionLocation: request.permissions?.executionLocation }) };
 import { attachmentInput, comparisonInput, comparisonSources, comparisonExport, COMPARISON_CHECK } from './document-comparison.js';
 import { readonlyView } from './readonly-view.js';
-import profile from '../config/work-profile.json' with { type: 'json' };
+import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
 import requesterWeights from '../config/requester-weights.json' with { type: 'json' };
 import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS, findCatalogModel, sameCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import { openCanonicalChatHistory } from './chat-history.js';

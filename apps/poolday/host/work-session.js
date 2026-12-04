@@ -7,7 +7,7 @@ import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequi
 import { createReploid } from '../../../shared/vendor/reploid/agent/index.js';
 import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
 import protocol from '../../../shared/vendor/reploid/agent/protocol.json' with { type: 'json' };
-import policy from '../config/work-profile.json' with { type: 'json' };
+import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { LOCAL_DOPPLER_MODELS, DOPPLER_BROWSER_RUNTIME_VERSION } from '../../../shared/config/doppler-local-models.js';
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { createWorkFileTools } from './work-inputs.js';

@@ -16,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadEdgesModel } from './edges-plan.js';
 import { createWorkPartitionPlan } from '../../apps/poolday/host/work-partition-plan.js';
-import { resolvePartitionGeneration } from '../../apps/poolday/config/partition-generation.js';
-import policy from '../../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import { resolvePartitionGeneration } from '../../shared/config/partition-generation.js';
+import policy from '../../shared/config/partition-policy.json' with { type: 'json' };
 import { openNativeModelSource } from '../../server/native-model-source.js';
 
 /** A seeded standard-normal tensor (xorshift + Box-Muller), scaled: the same bytes for the same seed. */

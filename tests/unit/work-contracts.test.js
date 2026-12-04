@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createWorkRepository } from '../../apps/poolday/host/work-repository.js';
 import { createWorkSession } from '../../apps/poolday/host/work-session.js';
 import { selectWorkModel, openWorkProvider } from '../../apps/poolday/providers/work-provider.js';
-import policy from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import policy from '../../shared/config/work-profile.json' with { type: 'json' };
 import { resolveWorkTask } from '../../apps/poolday/host/work-task.js';
 
 const row = () => ({ id: 'a', goal: 'Repair the input', modelId: 'cloud', revision: 0,

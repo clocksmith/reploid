@@ -1,5 +1,5 @@
 import { WEB_SETTINGS, readBrowserToggle } from '../../config/web-settings.js';
-import profile from '../../config/work-profile.json' with { type: 'json' };
+import profile from '../../../../shared/config/work-profile.json' with { type: 'json' };
 import { findAnswerChoice, readAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { isDownloadableBaseModel } from '../../ui/components/model-select.js';
 import { servesPublicAnswers, storedHere } from './model-state.js';

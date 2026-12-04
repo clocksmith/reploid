@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { snapshotWorkPartitionSelection, createWorkPartitionPlan, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../apps/poolday/host/work-partition-plan.js';
-import { resolvePartitionGeneration } from '../apps/poolday/config/partition-generation.js';
-import policy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
+import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { createPartitionPreparationOwner } from '../shared/vendor/reploid/mesh/partitions/preparation-owner.js';
 import { createPartitionTokenizerGuard } from '../apps/poolday/host/work-partition-tokenizer-guard.js';
 import { createResidentPartition, createSignedResidentFactory, createPartitionStageCommitAuthority, residentPreparationProgress } from '../shared/vendor/reploid/mesh/index.js';

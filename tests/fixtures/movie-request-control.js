@@ -25,7 +25,7 @@ const { createNativeGpuHost } = await fromSnapshot('server/native-participant.js
 const { createReploidDopplerRuntimeService } = await fromSnapshot('shared/infrastructure/doppler-runtime-service.js');
 const { openWorkProvider } = await fromSnapshot('apps/poolday/providers/work-provider.js');
 const runtime = await fromSnapshot('node_modules/dopplerx/src/index.js');
-const profile = await load(resolve(contract.snapshot, 'apps/poolday/config/work-profile.json'));
+const profile = await load(resolve(contract.snapshot, 'shared/config/work-profile.json'));
 const generation = runtime.resolveGenerationOptions({ ...profile.generation, ...model.generation,
   maxTokens: contract.maxTokens, maxSeqLen: contract.maxSeqLen });
 // Both APIs use the same bounded settings; preserve the original policy in the contract.

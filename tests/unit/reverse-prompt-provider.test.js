@@ -4,7 +4,7 @@ import { openScopedModelProvider } from '../../shared/infrastructure/scoped-mode
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
 import { DOPPLER_PACKAGE_VERSION } from '../../shared/config/doppler-local-models.js';
-import workProfile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import workProfile from '../../shared/config/work-profile.json' with { type: 'json' };
 
 const digest = 'sha256:' + 'a'.repeat(64);
 const backend = 'sha256:' + 'b'.repeat(64);

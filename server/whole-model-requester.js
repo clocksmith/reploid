@@ -5,7 +5,7 @@ import { assertAvailableExecutionPolicy, requestExecutionPolicy } from '../share
  * provider reports one; the completion must then report the same count. */
 import { randomUUID } from 'node:crypto';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
-import { resolvePartitionGeneration } from '../apps/poolday/config/partition-generation.js';
+import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import { projectChatCatalog } from '../apps/poolday/host/chat-view.js';
 import { readWorkGenerationCompletion } from '../shared/infrastructure/generation-completion.js';
 import { canonicalPartitionJson, partitionAdapterIdentities } from '../shared/vendor/reploid/mesh/partitions/partition-contract.js';

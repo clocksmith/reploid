@@ -1,5 +1,5 @@
 /** Bounded host-supplied text and result files. No filesystem, URL fetch, or code execution. */
-import policy from '../config/work-profile.json' with { type: 'json' };
+import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 const bytes = text => new TextEncoder().encode(text).byteLength;

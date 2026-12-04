@@ -1,5 +1,5 @@
 /** Product-selected provider defaults; runtime lifetime belongs to shared infrastructure. */
-import profile from '../config/work-profile.json' with { type: 'json' };
+import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { openScopedModelProvider } from '../../../shared/infrastructure/scoped-model-provider.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 

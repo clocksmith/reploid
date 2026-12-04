@@ -5,7 +5,7 @@ import { createWorkResidentProvider as createBrowserResidentProvider } from '../
 import { withWorkDevice as withBrowserDevice } from '../../apps/poolday/providers/work-device.js';
 import { createNativeResidentProvider } from '../../server/native-resident-provider.js';
 import { withDevice } from '../../shared/vendor/reploid/adapters/device-lane.js';
-import providerPolicy from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import providerPolicy from '../../shared/config/work-profile.json' with { type: 'json' };
 
 describe.each([
   ['browser', createBrowserResidentProvider, withBrowserDevice],

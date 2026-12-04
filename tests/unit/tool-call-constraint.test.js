@@ -10,7 +10,7 @@ import { TOOL_CALL_FORMAT, createToolCallEnforcement, expectedConstraintIdentity
 import { normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
 import { NATIVE_WHOLE_MODEL_SETTINGS, nativeWholeModelSettings } from '../../server/native-whole-model.js';
 import { readToolOutput } from '../../server/text-requester.js';
-import profile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 import { addCall, addTool, callText, createFakeTokenizer, createScriptedSession } from '../helpers/tool-round-trip.js';
 
 const settings = (toolChoice, extra = {}) => normalizeGenerationSettings({ tools: [addTool], toolChoice, ...extra });

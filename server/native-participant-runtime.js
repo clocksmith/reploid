@@ -22,7 +22,7 @@ import { createWebAccessNetwork } from '../shared/vendor/reploid/mesh/web-access
 import { createNativeModelFiles } from './native-model-files.js';
 import { snapshotNativeSourceFiles } from './native-source-files.js';
 import { createCustodyKeyCertifier } from '../shared/vendor/reploid/artifacts/custody-certificate.js';
-import policy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import path from 'node:path';
 import { NO_OWNER_POLICY } from './native-owner/controls.js';
 import { requireValue, events } from './native-host-utils.js';

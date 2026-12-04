@@ -19,7 +19,7 @@ import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '
 import Utils from '../../../shared/core/utils.js';
 import EventBus from '../../../shared/infrastructure/event-bus.js';
 import { LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
-import profile from '../config/work-profile.json' with { type: 'json' };
+import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
@@ -33,7 +33,7 @@ import { createAttemptEvidenceSigner } from '../../../shared/vendor/reploid/mesh
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from './work-partition-plan.js';
 import { createWorkPartitionNetworks } from './work-partition-networks.js';
 import { createReadinessRecorder, createReadinessRecordStore } from '../../../shared/vendor/reploid/measurement/index.js';
-import partitionPolicy from '../config/partition-policy.json' with { type: 'json' };
+import partitionPolicy from '../../../shared/config/partition-policy.json' with { type: 'json' };
 import { createContributionHistory } from './contribution-history.js';
 import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';

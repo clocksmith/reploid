@@ -9,7 +9,7 @@ import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 import { ANSWER_CHOICE_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/answer-choice.js';
 import { selectAvailableChatModel } from '../../apps/poolday/host/chat-view.js';
-import profile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const cleanups = [];

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
-import { resolvePartitionGeneration } from '../../apps/poolday/config/partition-generation.js';
+import { resolvePartitionGeneration } from '../../shared/config/partition-generation.js';
 import { expect, it, vi } from 'vitest';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';

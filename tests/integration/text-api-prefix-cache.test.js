@@ -9,7 +9,7 @@ import { deriveStatelessConversationThreadId } from '../../server/text-requester
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
 import { openScopedModelProvider } from '../../shared/infrastructure/scoped-model-provider.js';
-import workProfile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import workProfile from '../../shared/config/work-profile.json' with { type: 'json' };
 
 const model = {
   id: 'qwen-3-5-2b-q4k-ef16-af32',

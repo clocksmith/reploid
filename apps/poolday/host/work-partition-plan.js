@@ -3,7 +3,7 @@ import { freezeJson } from '../../../shared/vendor/reploid/config/index.js';
 import { partitionActivationContract } from '../../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { validateRouteCostPolicy } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-ranking.js';
 import { selectWorkAdapters } from '../providers/work-adapter.js';
-import partitionPolicy from '../config/partition-policy.json' with { type: 'json' };
+import partitionPolicy from '../../../shared/config/partition-policy.json' with { type: 'json' };
 
 export function snapshotWorkPartitionSelection(selected) {
   const adapters = selectWorkAdapters(selected);

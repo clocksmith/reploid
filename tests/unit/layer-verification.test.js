@@ -33,7 +33,7 @@ describe('layer verification', () => {
       source: "import { createWorkResidentProvider } from '../apps/poolday/providers/work-resident-provider.js'" }))
       .toEqual([expect.objectContaining({ reason: 'native hosts must use shared execution ports, not product provider implementations' })]);
     expect(findLayerViolations({ repoRoot, sourcePath,
-      source: "import policy from '../apps/poolday/config/work-profile.json' with { type: 'json' }" })).toEqual([]);
+      source: "import policy from '../shared/config/work-profile.json' with { type: 'json' }" })).toEqual([]);
   });
   it.each([
     ['partition-discovery.js', './partition-placement.js'],

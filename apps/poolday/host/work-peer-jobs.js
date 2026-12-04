@@ -2,7 +2,7 @@
 import { assertAvailableExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
 import { OPERATION_CONSENT_SCHEMA, operationObserverEvidence } from '../../../shared/vendor/reploid/mesh/jobs/operation-privacy.js';
 import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
-import policy from '../config/work-profile.json' with { type: 'json' };
+import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { listPoolModels } from '../../../shared/pool/model-contract.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';

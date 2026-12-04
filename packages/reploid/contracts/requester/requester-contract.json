@@ -704,19 +704,19 @@
       "check": "prose"
     },
     "constants.attachments.maxFiles": {
-      "file": "apps/poolday/config/work-profile.json",
+      "file": "shared/config/work-profile.json",
       "pointer": "/files/maxInputs"
     },
     "constants.attachments.maxNameCharacters": {
-      "file": "apps/poolday/config/work-profile.json",
+      "file": "shared/config/work-profile.json",
       "pointer": "/files/maxNameCharacters"
     },
     "constants.attachments.maxFileBytes": {
-      "file": "apps/poolday/config/work-profile.json",
+      "file": "shared/config/work-profile.json",
       "pointer": "/files/maxFileBytes"
     },
     "constants.attachments.maxInputBytes": {
-      "file": "apps/poolday/config/work-profile.json",
+      "file": "shared/config/work-profile.json",
       "pointer": "/files/maxInputBytes"
     },
     "constants.attachments.extensions": {

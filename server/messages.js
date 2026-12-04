@@ -1,5 +1,5 @@
 /** Stateless Anthropic-shaped Messages over declared local token semantics, with client tools. */
-import policy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { canonicalTextRequest, parseTextChatCompletion, stripDescriptiveKeywords } from './chat-completions.js';
 import { createTextRequester } from './text-requester.js';
 import { fail, object, freeze } from './text-request-values.js';

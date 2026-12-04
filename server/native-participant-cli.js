@@ -14,7 +14,7 @@ import { snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-part
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { installedPackageDirectory, nativeShaderCacheIdentity, openNativeShaderCache } from './native-shader-cache.js';
 import dopplerPin from '../shared/config/doppler-package.json' with { type: 'json' };
-import policy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { createSigningIdentity } from '../shared/vendor/reploid/artifacts/identity.js';
 import { openNativeReadinessLog } from './native-readiness-log.js';
 import { createReadinessRecorder } from '../shared/vendor/reploid/measurement/index.js';

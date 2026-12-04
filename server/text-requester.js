@@ -10,7 +10,7 @@ import { TOOL_CALL_OPEN } from '../shared/infrastructure/output-constraint.js';
 import { parseToolCallOutput, toolCallId } from '../shared/infrastructure/tool-call-format.js';
 /** Text-only HTTP projection of admitted whole-model and partition routes. No model fallback. */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import policy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import partitionFailures from '../shared/vendor/reploid/transport/partition-errors.json' with { type: 'json' };
 
 const STATELESS_THREAD_SALT = randomBytes(16).toString('hex');

@@ -622,7 +622,7 @@ composition must still supply approved terms and those ledger/execution projecti
 | Usage | Chat Completions returns `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, and `prompt_tokens_details.cached_tokens` when a prefix was reused) when the route measured them, on the response or according to the requested stream options. Responses with a caller ceiling and Messages use actual `raw-model-tokens/v1` local accounting described below; missing counts remain absent |
 
 The adapter uses existing input/output/admission limits from
-`apps/poolday/config/partition-policy.json`. Adapters borrowing the same participant share
+`shared/config/partition-policy.json`. Adapters borrowing the same participant share
 the HTTP admission limit; closing one adapter aborts only its own requests.
 `getState().active` counts that adapter's HTTP requests,
 not GPU ownership; remote cleanup debt remains with participant/resident owners.

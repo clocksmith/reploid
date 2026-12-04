@@ -4,7 +4,7 @@ import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-g
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
-import profile from '../../apps/poolday/config/work-profile.json';
+import profile from '../../shared/config/work-profile.json';
 
 // Real workspace, execution adapter, mesh identity and receipt code. Transport and
 // inference are controlled ports; this fixture does not qualify a physical model.

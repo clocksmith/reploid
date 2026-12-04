@@ -126,7 +126,7 @@ it('runs a catalog model without explicit generation under its partition route p
   const f = await fixture({ omitBudget: true });
   await f.participant.contribute(true);
   const options = f.createResident.mock.calls[0][0];
-  const { resolvePartitionGeneration } = await import('../../apps/poolday/config/partition-generation.js');
+  const { resolvePartitionGeneration } = await import('../../shared/config/partition-generation.js');
   const expected = resolvePartitionGeneration(f.model);
   expect(options.generation).toEqual(expected);
   expect(options.generation.maxSeqLen).toBeGreaterThan(options.generation.maxTokens);

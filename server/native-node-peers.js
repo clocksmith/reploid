@@ -8,7 +8,7 @@
  * the catalog projection every requester reads.
  */
 import { setTimeout as delay } from 'node:timers/promises';
-import partitionPolicy from '../apps/poolday/config/partition-policy.json' with { type: 'json' };
+import partitionPolicy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { projectChatCatalog } from '../apps/poolday/host/chat-view.js';
 import defaultCatalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { findCatalogModel, supersededIdentities } from './native-model-names.js';

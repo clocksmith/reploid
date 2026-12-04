@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { createNativeWholeModel, NATIVE_WHOLE_MODEL_SETTINGS } from '../../server/native-whole-model.js';
 import { openScopedModelProvider } from '../../shared/infrastructure/scoped-model-provider.js';
 import { normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
-import profile from '../../apps/poolday/config/work-profile.json' with { type: 'json' };
+import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 
 const messages = [{ role: 'user', content: 'Count upward from one.' }];
 const roots = [];

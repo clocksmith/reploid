@@ -50,7 +50,7 @@ outside this arrangement.
 Where admission is enforced without these switches: Doppler's device budget
 (`configureDeviceMemoryBudget`, called in `apps/poolday/host/work-partitions.js` and
 `server/native-partition.js` with `maxGpuBufferBytes` from
-`apps/poolday/config/partition-policy.json`, 1,420,000,000 bytes) rejects allocations above
+`shared/config/partition-policy.json`, 1,420,000,000 bytes) rejects allocations above
 that budget while executing, not at admission. Slots are counted per resident
 (`createPartitionReservations`, used by `packages/reploid/src/mesh/partitions/resident-partition.js`)
 and per route runner (`packages/reploid/src/mesh/partitions/partition-route-execution.js`). Nothing charges

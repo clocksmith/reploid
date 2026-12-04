@@ -40,7 +40,7 @@ import { selectAvailableChatModel } from '../chat-view.js';
 import { createSendIntentStore } from '../send-intents.js';
 
 export { relativeTime } from './threads.js';
-import workProfile from '../../config/work-profile.json' with { type: 'json' };
+import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
 import chatPrompts from '../../config/chat-prompts.json' with { type: 'json' };
 
 const busyAcquisition = state => state.acquisition?.phase === 'downloading';

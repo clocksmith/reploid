@@ -3,7 +3,7 @@ import { openConversation } from '../fixtures/conversation-view.js';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 
-vi.mock('../../apps/poolday/config/work-profile.json', async importOriginal => {
+vi.mock('../../shared/config/work-profile.json', async importOriginal => {
   const { default: profile } = await importOriginal();
   return { default: { ...profile, files: { ...profile.files, maxInputs: 2, maxFileBytes: 16, maxInputBytes: 24 } } };
 });
