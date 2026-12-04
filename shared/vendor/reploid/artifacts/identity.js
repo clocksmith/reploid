@@ -13,13 +13,22 @@ const getCryptoApi = (cryptoApi) => {
 };
 
 
+const SUPPORTED_ALGORITHMS = new Set(['Ed25519', 'ECDSA']);
+const CLASSICAL_JWK_FIELDS = ['kty', 'crv', 'x', 'y', 'n', 'e'];
+const PQC_JWK_FIELDS = ['kty', 'alg', 'crv', 'x', 'y', 'pub'];
+const trimField = (value) => String(value || '').trim();
+const hasText = (value) => typeof value === 'string' && value.length > 0;
+const pickNullableFields = (source, keys) => Object.fromEntries(keys.map((key) => [key, source[key] || null]));
+
 function inferIdentityAlgorithm(bundleOrJwk = {}) {
-  const algorithm = String(bundleOrJwk?.algorithm || '').trim();
-  const crv = String(bundleOrJwk?.crv || bundleOrJwk?.publicJwk?.crv || '').trim();
-  if (algorithm === 'Ed25519' || crv === 'Ed25519') {
-    return 'Ed25519';
-  }
-  return 'ECDSA';
+  const algorithm = trimField(bundleOrJwk?.algorithm);
+  if (SUPPORTED_ALGORITHMS.has(algorithm)) return algorithm;
+  if (algorithm) throw new TypeError(`Unsupported signing algorithm: ${algorithm}`);
+  const jwk = bundleOrJwk?.publicJwk || bundleOrJwk;
+  const crv = trimField(jwk?.crv);
+  if (crv === 'Ed25519') return 'Ed25519';
+  if (crv === 'P-256' || trimField(jwk?.kty) === 'EC') return 'ECDSA';
+  throw new TypeError(`Unsupported signing algorithm: ${crv || trimField(jwk?.kty) || 'unknown'}`);
 }
 
 export function getIdentityImportAlgorithm(bundleOrJwk = {}) {
@@ -34,15 +43,22 @@ export function getIdentitySignAlgorithm(bundleOrJwk = {}) {
     : { name: 'ECDSA', hash: 'SHA-256' };
 }
 
+function buildPublicKeyDigestShape(publicJwk) {
+  if (!publicJwk || typeof publicJwk !== 'object') {
+    throw new TypeError('Public key material is required to derive a peerId');
+  }
+  const keys = Array.isArray(publicJwk.keys) && publicJwk.keys.length > 0 ? publicJwk.keys : null;
+  if (hasText(publicJwk.pub) || keys) {
+    return { v: 2, ...pickNullableFields(publicJwk, PQC_JWK_FIELDS), keys };
+  }
+  if (!hasText(publicJwk.x) && !hasText(publicJwk.n)) {
+    throw new TypeError('Public key material is required to derive a peerId');
+  }
+  return pickNullableFields(publicJwk, CLASSICAL_JWK_FIELDS);
+}
+
 export async function createPeerIdFromPublicJwk(publicJwk, cryptoApi = globalThis.crypto) {
-  const publicShape = publicJwk ? {
-    kty: publicJwk.kty || null,
-    crv: publicJwk.crv || null,
-    x: publicJwk.x || null,
-    y: publicJwk.y || null,
-    n: publicJwk.n || null,
-    e: publicJwk.e || null
-  } : {};
+  const publicShape = buildPublicKeyDigestShape(publicJwk);
   const digest = await sha256HexUnprefixed(stableJson(publicShape), getCryptoApi(cryptoApi));
   return `peer:${digest.slice(0, 24)}`;
 }

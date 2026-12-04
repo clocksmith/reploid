@@ -525,8 +525,8 @@
     },
     {
       "path": "artifacts/identity.js",
-      "bytes": 4609,
-      "sha256": "d90fd189b032014d6df12047c80b131d8b06349fb99e899d16b58687a4e3bf4f"
+      "bytes": 5744,
+      "sha256": "d289e37f03b5669019d48f71b548a8c9e9550324988a0bae463bf6c13dd1aca0"
     },
     {
       "path": "artifacts/independent-unit-journal.d.ts",

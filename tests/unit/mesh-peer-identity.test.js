@@ -1,6 +1,13 @@
 import { it, expect, vi } from 'vitest';
 import { createMeshPeerIdentity, signComputerLink, verifyComputerLink } from '../../packages/reploid/src/mesh/peer-identity.js';
-import { createSigningIdentity, toBase64Url, verifyIdentitySignature } from '../../packages/reploid/src/artifacts/identity.js';
+import {
+  createPeerIdFromPublicJwk,
+  createSigningIdentity,
+  getIdentityImportAlgorithm,
+  getIdentitySignAlgorithm,
+  toBase64Url,
+  verifyIdentitySignature
+} from '../../packages/reploid/src/artifacts/identity.js';
 import { signReceiptDraft, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
 
 async function fixture() {
@@ -208,4 +215,21 @@ it('checks RFC 8032 signatures on both implementations and rejects a small-order
   expect(await verifyIdentitySignature({ ...jwk, x: toBase64Url(fakeKey) }, fakeSignature, empty, legacy)).toBe(false);
   expect(await verifyIdentitySignature({ ...jwk, key_ops: ['sign'] }, signature, empty, legacy)).toBe(false);
   await expect(verifyIdentitySignature(jwk, signature, empty, denied)).rejects.toMatchObject({ name: 'DataError' });
+});
+
+it('fails closed on unknown signing algorithms and derives collision-free peer IDs for PQC/hybrid keys', async () => {
+  expect(getIdentityImportAlgorithm({ algorithm: 'Ed25519' })).toEqual({ name: 'Ed25519' });
+  expect(getIdentitySignAlgorithm({ kty: 'EC', crv: 'P-256' })).toEqual({ name: 'ECDSA', hash: 'SHA-256' });
+  expect(() => getIdentityImportAlgorithm({ algorithm: 'ML-DSA-65' })).toThrow(TypeError);
+  expect(() => getIdentitySignAlgorithm({ algorithm: 'Ed25519+ML-DSA-65' })).toThrow(TypeError);
+  expect(() => getIdentityImportAlgorithm({})).toThrow(TypeError);
+  await expect(verifyIdentitySignature({ kty: 'AKP', alg: 'ML-DSA-65', pub: 'AAAA' }, new Uint8Array(64), new Uint8Array())).rejects.toThrow(TypeError);
+
+  await expect(createPeerIdFromPublicJwk(null)).rejects.toThrow(TypeError);
+  await expect(createPeerIdFromPublicJwk({ kty: 'AKP', alg: 'ML-DSA-65' })).rejects.toThrow(TypeError);
+  const pqcA = await createPeerIdFromPublicJwk({ kty: 'AKP', alg: 'ML-DSA-65', pub: 'AAAA' });
+  const pqcB = await createPeerIdFromPublicJwk({ kty: 'AKP', alg: 'ML-DSA-65', pub: 'BBBB' });
+  expect(pqcA).toMatch(/^peer:[0-9a-f]{24}$/);
+  expect(pqcB).toMatch(/^peer:[0-9a-f]{24}$/);
+  expect(pqcA).not.toBe(pqcB);
 });
