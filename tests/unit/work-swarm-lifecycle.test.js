@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { projectComputers } from '../../apps/poolday/host/decisions/computers.js';
 import { parseOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
@@ -144,6 +145,46 @@ it('disconnect immediately after share cannot deadlock or create a late contribu
   await swarm.disconnect(); await failure;
   expect(service.open).not.toHaveBeenCalled(); expect(ports.ensure).not.toHaveBeenCalled();
   await swarm.close();
+});
+
+it('keeps requester offers when the separate compute connection loses the same peers', async () => {
+  vi.stubGlobal('navigator', { gpu: {} });
+  ports.ensure.mockResolvedValue({ peerId: 'fixture', contribution: {} });
+  const buses = new Map(), handlers = new Map();
+  const peers = ['remote-a', 'remote-b'];
+  ports.createTransport.mockImplementation(({ config, EventBus }) => {
+    const role = config.value.mesh.executeJobs ? 'supplier' : 'requester';
+    buses.set(role, EventBus ?? networkEvents);
+    return { init: async () => true, disconnect: vi.fn(), broadcast: vi.fn(),
+      getPeerId: () => role,
+      getPeerStates: () => peers.map(id => ({ id, phase: 'connected', attemptId: role + id })),
+      onMessage: (name, fn) => handlers.set(role + name, fn) };
+  });
+
+  const loading = deferred();
+  const service = { open: vi.fn(() => loading.promise), close: vi.fn() };
+  const swarm = fixture(service);
+  const sharing = swarm.share('whole-model-lifecycle-fixture', true);
+  try {
+    await vi.waitFor(() => expect(service.open).toHaveBeenCalledOnce());
+    const receive = handlers.get('requesterreploid:peer-advertisement');
+    for (const id of peers) receive(id, { updatedAt: Date.now(), model: 'test-model', readiness: 'ready', availableSlots: 1 });
+    expect(swarm.getState().consumer.peers.map(peer => peer.readiness)).toEqual(['ready', 'ready']);
+    expect(projectComputers({ network: swarm.getState() }).readiness).toBe('2 computers ready');
+    for (const id of peers) buses.get('supplier').emit('swarm:peer-disconnected', { peerId: id, attemptId: 'supplier' + id });
+    expect(swarm.getState().consumer.peers.map(peer => peer.readiness)).toEqual(['ready', 'ready']);
+    expect(projectComputers({ network: swarm.getState() }).readiness).toBe('2 computers ready');
+    buses.get('requester').emit('swarm:peer-disconnected', { peerId: peers[0], attemptId: 'requester' + peers[0] });
+    expect(swarm.getState().consumer.peers.map(peer => peer.peerId)).toEqual([peers[1]]);
+    receive(peers[0], { updatedAt: Date.now(), model: 'test-model', readiness: 'ready', availableSlots: 1 });
+    expect(swarm.getState().consumer.peers.map(peer => peer.readiness)).toEqual(['ready', 'ready']);
+    expect(projectComputers({ network: swarm.getState() }).readiness).toBe('2 computers ready');
+  } finally {
+    const stopped = swarm.stop();
+    loading.resolve(null);
+    await Promise.allSettled([sharing, stopped]);
+    await swarm.close();
+  }
 });
 
 async function supplierFixture(modelId = 'whole-model-lifecycle-fixture') {

@@ -233,12 +233,15 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     // Weight supply's projection (weight-supply-host.js getState), null before a connection.
     weightSupply: weightSupply?.getState() ?? null });
   const notify = () => onChange(getState());
-  for (const event of ['swarm:bootstrap-error', 'swarm:connection-failed']) eventBus.on(event, detail => {
-    if (!closed && !paused) {
-      connectionFailure = { message: detail.message, attemptId: detail.attemptId || null, peerId: event === 'swarm:connection-failed' ? detail.peerId : null };
-      notify();
-    }
-  });
+  const observeTransportFailure = (bus) => {
+    for (const event of ['swarm:bootstrap-error', 'swarm:connection-failed']) bus.on(event, detail => {
+      if (!closed && !paused) {
+        connectionFailure = { message: detail.message, attemptId: detail.attemptId || null, peerId: event === 'swarm:connection-failed' ? detail.peerId : null };
+        notify();
+      }
+    });
+  };
+  observeTransportFailure(eventBus);
   const peerOffers = evolution ? createWorkPeerOffers({ storage, evolution, roomId: options.config.value.mesh.roomId,
     getTransport: () => consumerTransport, onChange: notify }) : null;
   // A browser uses separate connections for its file and compute offers. Both connections should reach
@@ -253,7 +256,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       });
     }
   }
-  eventBus.on('swarm:peer-connected', detail => {
+  const onPeerConnected = (detail) => {
     if (closed || paused) return;
     if (detail.peerId && connectionFailure?.peerId === detail.peerId) {
       connectionFailure = null;
@@ -261,7 +264,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     }
     modelFiles?.announce();
     shareComputeWithFilePeers(detail.peerId);
-  });
+  };
+  eventBus.on('swarm:peer-connected', onPeerConnected);
   const build = (model, peerId, execution = null) => {
     const version = generation;
     let signingIdentity = null, registeredBuild = false, contributorClosing = false;
@@ -269,13 +273,19 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     // after a reload or room reconnect. Each contributor build keeps its own connection-scoped instance.
     const instanceId = model ? 'work-swarm:' + crypto.randomUUID() : REQUESTER_INSTANCE_ID;
     const contributorIdentity = model ? createContributorIdentity({ storage }) : null;
+    // A contributor disconnect must not retire the requester's still-live connection to the same peer.
+    const transportEvents = model ? EventBus.factory({ Utils: utils }) : eventBus;
+    if (model) {
+      observeTransportFailure(transportEvents);
+      transportEvents.on('swarm:peer-connected', onPeerConnected);
+    }
     const events = EventBus.factory({ Utils: utils });
     events.on('swarm-state', notify);
     const currentOptions = activeOptions;
     const config = resolveConfig({ overrides: { ...currentOptions.config.value, mesh: { ...currentOptions.config.value.mesh,
       enabled: true, executeJobs: !!model, maxInboundJobs: 1 } } });
     const mesh = createPeerGenerationMesh({ config, ports: {
-      instanceId, modelConfig: model, utils, eventBus, events, getBlockedComputers,
+      instanceId, modelConfig: model, utils, eventBus: transportEvents, events, getBlockedComputers,
       // A contributor connection is linked to this browser's requester key, so other peers list one computer.
       ...(model ? { computerIdentity: () => consumerIdentity } : {}),
       ...(rankProviders ? { rankProviders } : {}),
@@ -306,7 +316,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         const getRtcConfig = currentOptions.enrolledRelay ? createEnrolledRtcConfigProvider({
           ...currentOptions.enrolledRelay, getIdentity: () => consumerIdentity || signingIdentity
         }) : currentOptions.getRtcConfig;
-        const transport = createSwarmTransport({ ...currentOptions, config, ...(getRtcConfig ? { getRtcConfig } : {}),
+        const transport = createSwarmTransport({ ...currentOptions, config, EventBus: transportEvents, ...(getRtcConfig ? { getRtcConfig } : {}),
           introductions: publicRoom && introductions ? { ...introductions, directory: { getLocalCapabilities: read, isBlocked: blocked } } : introductions,
           ...(peerId ? { peerId } : {}) });
         if (publicRoom) capabilityPublications.set(transport, { read, last: null });
