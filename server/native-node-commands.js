@@ -39,7 +39,7 @@ const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter
 const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
-  'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' } };
+  'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' }, 'show-thinking': { type: 'boolean' } };
 const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
 const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
@@ -223,5 +223,6 @@ export function nativeCommand(argv) {
       allowMetadata: values['allow-metadata'] }) : undefined;
   // A Send intent (reploid.send-intent/1) bounds the wait for a route and, when pinned, the exact artifact asked.
   const sendIntent = command === 'ask' && values['send-intent'] !== undefined ? parseAskSendIntent(values['send-intent']) : undefined;
-  return { args, prompt, ...(execution ? { execution } : {}), ...(anyModel ? { anyModel } : {}), ...(sendIntent ? { sendIntent } : {}) };
+  const showThinking = command === 'ask' && values['show-thinking'] === true;
+  return { args, prompt, ...(execution ? { execution } : {}), ...(anyModel ? { anyModel } : {}), ...(sendIntent ? { sendIntent } : {}), ...(showThinking ? { showThinking } : {}) };
 }

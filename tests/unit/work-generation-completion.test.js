@@ -142,7 +142,7 @@ describe('Doppler termination through ordinary chat owners (injected execution)'
     expect(phases).toEqual(['preparing', 'thinking', 'writing']);
     expect(calls[0]).toEqual({
       messages,
-      options: { maxTokens: 7, temperature: 0, signal: expect.any(AbortSignal), onPhase: expect.any(Function) }
+      options: { maxTokens: 7, temperature: 0, signal: expect.any(AbortSignal), onPhase: expect.any(Function), onThinking: expect.any(Function) }
     });
     await provider.generate(messages, () => {}, { signal, maxOutputTokens: 100 });
     expect(calls[1].options.maxTokens).toBe(20);

@@ -52,7 +52,7 @@ export const askableRoute = (candidate, executionClass) => candidate.availabilit
 
 /** One prompt through `reploid/inference`, the same API the browser and the SDK use. */
 export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = 120000,
-  execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null } = {}) {
+  execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null } = {}) {
   // Protections this command cannot run (secret-sharing, homomorphic, attested) and malformed requirements fail before
   // discovery or any message, with their stable codes. Nothing is retried as plaintext.
   compileExecutionRequirements(structuredClone(execution));
@@ -102,7 +102,7 @@ export async function askMesh(participant, model, prompt, { signal, report = con
     // A split binds its exact stages; the plan already checked they are within the caller's participants.
     execute: ({ policy, request }, controls) => participant.generate({ model: route, threadId, attemptId, messages: request.messages,
       privacy: stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: stages } }) : policy },
-      { ...controls, onState() {} })
+      { ...controls, ...(typeof onThinking === 'function' ? { onThinking } : {}), onState() {} })
   });
   const context = { stages, execution };
   const runSignal = AbortSignal.any([signal, AbortSignal.timeout(generationMs)]);

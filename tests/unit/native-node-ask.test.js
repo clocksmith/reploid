@@ -222,3 +222,35 @@ it.each(['public-pool', 'private-pool'])('sends to a matching %s split and binds
   expect(await askMesh(participant, route, 'hello', { signal: new AbortController().signal, report })).toBe('answer');
   expect(report).toHaveBeenCalledTimes(1);
 });
+
+it('forwards thinking chunks through askMesh and whole-model requester without polluting the answer', async () => {
+  const model = { id: 'small', identity: 'sha256:' + 'a'.repeat(64), name: 'Small', provider: 'doppler' };
+  const provider = { peerId: 'connection', participantId: 'signing-id', identityVerified: true, model: model.id,
+    modelIdentity: model.identity, hasInference: true, readiness: 'ready', availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 };
+  const observedThinking = [];
+  const mesh = {
+    getSwarmSnapshot: () => ({ peers: [provider] }),
+    async generate(messages, onDelta, options) {
+      const request = { model, privacy: options.privacy };
+      const privacyBinding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients: [provider.participantId] }));
+      expect(await requester.authorize({ action: 'mesh.dispatch', messages, privacyBinding,
+        peerId: provider.peerId, recipientIdentity: provider.participantId, admission: { schema: 'reploid.generation-admission/v2' },
+        modelId: options.modelId, modelIdentity: options.modelIdentity, adapterIdentities: options.adapterIdentities,
+        requestContext: options.requestContext })).toBe(true);
+      options.onThinking?.('Drafting...');
+      onDelta('answer');
+      return { model: model.id, modelIdentity: model.identity, content: 'answer',
+        completion: { schema: GENERATION_CONTRACT.completionSchema, stopReason: 'eos-token', promptTokenCount: 1, generatedTokenCount: 1 } };
+    }
+  };
+  const requester = createWholeModelRequester({ mesh, models: [model] });
+  const participant = { roomId: 'test-room', executionClass: 'public-pool',
+    getState: () => ({ models: requester.getModels() }), generate: requester.generate };
+  const answer = await askMesh(participant, model, 'query', {
+    signal: new AbortController().signal,
+    report: vi.fn(),
+    onThinking: ({ text }) => observedThinking.push(text)
+  });
+  expect(answer).toBe('answer');
+  expect(observedThinking).toEqual(['Drafting...']);
+});

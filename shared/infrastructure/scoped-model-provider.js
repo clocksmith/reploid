@@ -45,13 +45,25 @@ function createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onA
   };
 }
 
-async function generateAdapterSession({ session, messages, cachedGeneration, signal, emitPhase,
+function createBoundedThinkingEmitter(onThinking, maxOutcomeCharacters, signal) {
+  if (typeof onThinking !== 'function') return null;
+  let thinkingLength = 0;
+  return text => {
+    if (signal.aborted || typeof text !== 'string' || !text) return;
+    thinkingLength += text.length;
+    requireValue(thinkingLength <= maxOutcomeCharacters, 'Model thinking exceeded the configured size limit');
+    return onThinking(text);
+  };
+}
+
+async function generateAdapterSession({ session, messages, cachedGeneration, signal, emitPhase, emitThinking,
   reversePrompt, onUpdate, maxOutcomeCharacters, onAccepted }) {
   const sink = createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onAccepted });
   let result;
   try {
     result = await session.generate(messages, { ...cachedGeneration, signal,
       ...(emitPhase ? { onPhase: emitPhase } : {}),
+      ...(emitThinking && !reversePrompt ? { onThinking: emitThinking } : {}),
       ...(reversePrompt ? {} : { onToken: (_token, delta) => { if (typeof delta === 'string') sink.push(delta); } }) });
   } finally { await sink.flush({ throwOnError: false }); }
   await sink.flush();
@@ -212,7 +224,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
       return { promptTokens: advanced.tokenizePrompt(tooling.messages, { useChatTemplate }).length, maxSeqLen, useChatTemplate,
         defaultOutputTokens: Number.isSafeInteger(defaultOutput) && defaultOutput > 0 ? defaultOutput : null };
     },
-    async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage, onPhase }) {
+    async generate(messages, onUpdate = () => {}, { signal: attemptSignal, adapters = [], maxOutputTokens, contextOwner, contextId, settings, onUsage, onPhase, onThinking }) {
       const combined = AbortSignal.any([signal, attemptSignal]);
       combined.throwIfAborted();
       requireValue(maxOutputTokens === undefined || Number.isSafeInteger(maxOutputTokens) && maxOutputTokens > 0,
@@ -252,6 +264,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
         requireValue(GENERATION_PHASES.includes(phase), 'Provider emitted an invalid generation phase');
         return onPhase(phase);
       } : null;
+      const emitThinking = createBoundedThinkingEmitter(onThinking, maxOutcomeCharacters, combined);
       const update = delta => {
         combined.throwIfAborted();
         requireValue(typeof delta === 'string', 'Provider emitted an invalid text delta');
@@ -299,7 +312,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
           }
           if (adapters.length || reversePrompt) {
             const result = await generateAdapterSession({ session, messages, cachedGeneration, signal: combined,
-              emitPhase, reversePrompt, onUpdate, maxOutcomeCharacters, onAccepted: delta => { text += delta; } });
+              emitPhase, emitThinking, reversePrompt, onUpdate, maxOutcomeCharacters, onAccepted: delta => { text += delta; } });
             if (reversePrompt) {
               const actual = result.evidence?.generationConfig;
               const runtime = result.evidence?.runtimeProfile?.runtime;
@@ -322,7 +335,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
           } else {
             actualIdentity = executionIdentity();
             const result = await consumeWorkGenerationStream(session.stream(messages, { ...cachedGeneration, signal: combined }),
-              { signal: combined, onDelta: update, onPhase: emitPhase, maxOutcomeCharacters });
+              { signal: combined, onDelta: update, onPhase: emitPhase, onThinking: emitThinking, maxOutcomeCharacters });
             completion = result.completion;
             timing = readWorkGenerationTiming(session.supports?.('advanced') === false
               ? null : session.advanced?.getStats?.());

@@ -199,8 +199,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/identity.js",
-      "bytes": 4609,
-      "sha256": "d90fd189b032014d6df12047c80b131d8b06349fb99e899d16b58687a4e3bf4f"
+      "bytes": 5744,
+      "sha256": "d289e37f03b5669019d48f71b548a8c9e9550324988a0bae463bf6c13dd1aca0"
     },
     {
       "path": "vendor/reploid/artifacts/participant-proofs.js",
@@ -209,8 +209,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/receipt.js",
-      "bytes": 4577,
-      "sha256": "c9ae0504199623a90b78791baa35914e34505574bcc60b118cef23b9bedb6156"
+      "bytes": 4998,
+      "sha256": "15fb08734f95f83ba796c5bfff9493e84e8376c6268007d1242a24a6f92b8afb"
     },
     {
       "path": "vendor/reploid/artifacts/signatures.js",
@@ -329,8 +329,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 104282,
-      "sha256": "9b4d9e46c1692d308267e7defc1a18240ca27b5c2f88b761fafc9a6255bee602"
+      "bytes": 105084,
+      "sha256": "28c03b5831ce38d745fbbdf32872fb167eb984f070d41eba983f4dfe8207d383"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",

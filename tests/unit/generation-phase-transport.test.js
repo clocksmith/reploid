@@ -144,4 +144,63 @@ describe('generation phase transport', () => {
     expect(persisted.execution?.generationPhase).toBeUndefined();
     await workspace.close();
   });
+
+  it('streams Doppler thinking-delta separately from answer text and enforces maxOutcomeCharacters', async () => {
+    const thinking = [];
+    const deltas = [];
+    const session = {
+      loaded: true, modelId: model.id, manifestHash: model.identity.slice(7),
+      resetGenerationState: vi.fn(),
+      async *stream() {
+        yield { schema: 'doppler.generation-event/v1', type: 'phase', phase: 'thinking' };
+        yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'Let me ' };
+        yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'check.' };
+        yield { schema: 'doppler.generation-event/v1', type: 'phase', phase: 'writing' };
+        yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: 'Answer' };
+        yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: 'Answer', thinkingText: 'Let me check.', completion: complete };
+      }
+    };
+    const signal = new AbortController().signal;
+    const provider = await openWorkProvider({ model, service: { open: async () => session },
+      signal, generation: {}, maxOutcomeCharacters: 100 });
+    const result = await provider.generate([], delta => deltas.push(delta), { signal, onThinking: text => thinking.push(text) });
+    expect(thinking).toEqual(['Let me ', 'check.']);
+    expect(deltas).toEqual(['Answer']);
+    expect(result.content).toBe('Answer');
+
+    await expect(consumeWorkGenerationStream((async function* () {
+      yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'x'.repeat(20) };
+    })(), { signal, onDelta: () => {}, maxOutcomeCharacters: 10 })).rejects.toThrow('Model thinking exceeded the configured size limit');
+  });
+
+  it('carries thinking chunks on reploid:generation-update without polluting answer text or older requesters', async () => {
+    const f = await createRecoveryMesh(cleanup, {
+      execute: async (_messages, onUpdate, controls) => {
+        controls.onPhase?.('thinking');
+        controls.onThinking?.('Step 1. ');
+        controls.onThinking?.('Step 2.');
+        controls.onPhase?.('writing');
+        onUpdate('Final answer');
+        return { ...f.response, content: 'Final answer', raw: 'Final answer' };
+      }
+    });
+    const observedThinking = [];
+    const chunks = [];
+    const result = await f.requesterMesh.generate(f.messages, chunk => chunks.push(chunk), {
+      modelId: f.response.model, modelIdentity: f.response.modelIdentity, privacy,
+      onThinking: text => observedThinking.push(text)
+    });
+    expect(observedThinking).toEqual(['Step 1. ', 'Step 2.']);
+    expect(chunks).toEqual(['Final answer']);
+    expect(result.content).toBe('Final answer');
+    const thinkingFrames = f.wire
+      .filter(item => item.type === 'reploid:generation-update' && item.payload.thinking !== undefined)
+      .map(item => item.payload);
+    expect(thinkingFrames.map(frame => frame.thinking)).toEqual(['Step 1. ', 'Step 2.']);
+
+    const silentResult = await f.requesterMesh.generate(f.messages, () => {}, {
+      modelId: f.response.model, modelIdentity: f.response.modelIdentity, privacy
+    });
+    expect(silentResult.content).toBe('Final answer');
+  });
 });

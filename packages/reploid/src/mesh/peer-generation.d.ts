@@ -28,6 +28,8 @@ export interface PeerGenerationMesh extends GenerationProvider {
       /** Called when the provider observes a typed generation phase ('preparing', 'thinking', 'writing').
        * Carries no raw reasoning or tags; a peer without phase support never calls it. */
       onPhase?: (phase: GenerationPhase) => void;
+      /** Called when the provider streams model thinking text on its own channel, separate from answer chunks. */
+      onThinking?: (text: string) => void;
       /** Remote execution only: the caller's own check of a completed answer, run before the provider's receipt is
        * countersigned or its closing record acknowledged. Throwing or returning false fails the request with nothing
        * countersigned, so a caller never refuses an answer it was already charged for. */
@@ -70,7 +72,9 @@ export interface PeerGenerationMeshPorts {
        * Later, repeated or non-positive reports are dropped. Never call it with an estimate. */
       onUsage?: (usage: { inputTokens: number }) => void;
       /** Provider side: report an observed typed generation phase ('preparing', 'thinking', 'writing'). */
-      onPhase?: (phase: GenerationPhase) => void }): Promise<GenerationResult>;
+      onPhase?: (phase: GenerationPhase) => void;
+      /** Provider side: stream model thinking text on its own channel, separate from answer chunks. */
+      onThinking?: (text: string) => void }): Promise<GenerationResult>;
   /** Provider side: the settings this host's `generate` enforces. Advertised to peers; absent means none. */
   getGenerationSettingsCapability?(): GenerationSettingsCapability | null | undefined;
   /** Requester side: the output constraint identity expected for these settings, or null for no expectation.

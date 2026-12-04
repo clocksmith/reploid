@@ -165,13 +165,13 @@
     },
     {
       "path": "adapters/resident-execution.d.ts",
-      "bytes": 4419,
-      "sha256": "97004a9913dd27aa90649df099bd38692e32e11ba628f4fb8239467040565034"
+      "bytes": 4553,
+      "sha256": "67101f644e98076ae14ddcdcac54d1eb6e0689ccc5c30e62ff7b303ada4d73c5"
     },
     {
       "path": "adapters/resident-execution.js",
-      "bytes": 10406,
-      "sha256": "beabda9b98f1def88423891b506bd1639203aa1db36e2519b9d66ce5e3053818"
+      "bytes": 10489,
+      "sha256": "02f113852d4d0887eacbbafaa3dfbb9d88ac97823ececd739a724d6835b0f769"
     },
     {
       "path": "adapters/resident.d.ts",
@@ -830,8 +830,8 @@
     },
     {
       "path": "contracts/doppler-partitions.provenance.json",
-      "bytes": 1806,
-      "sha256": "0bb0e1e1bfa2d67ca6a6fb0fa2216978c88dfd1e5f47a380c08357424cd2b531"
+      "bytes": 1807,
+      "sha256": "e7a063e120d4655384c23058e0a7fe50c33139f5ee125fbae2bf302bac19b416"
     },
     {
       "path": "contracts/error.d.ts",
@@ -1650,13 +1650,13 @@
     },
     {
       "path": "mesh/peer-generation.d.ts",
-      "bytes": 9150,
-      "sha256": "0947da35f431f395ac4c787216246f8c710df41478737ff820772b78ac974300"
+      "bytes": 9455,
+      "sha256": "f81f55a37db216c6ed312d2bfdb7beda953c778b2af45386c59c27bbe296e9c1"
     },
     {
       "path": "mesh/peer-generation.js",
-      "bytes": 104282,
-      "sha256": "9b4d9e46c1692d308267e7defc1a18240ca27b5c2f88b761fafc9a6255bee602"
+      "bytes": 105084,
+      "sha256": "28c03b5831ce38d745fbbdf32872fb167eb984f070d41eba983f4dfe8207d383"
     },
     {
       "path": "mesh/peer-identity.js",

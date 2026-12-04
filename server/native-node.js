@@ -83,6 +83,20 @@ async function runPeers(options, runParticipant) {
   } finally { clearTimeout(starting); }
 }
 
+function createStderrThinkingWriter(enabled) {
+  if (!enabled) return { onThinking: null, finish() {} };
+  let wrote = false, endsWithNewline = true;
+  return {
+    onThinking({ text }) {
+      if (typeof text !== 'string' || !text) return;
+      wrote = true;
+      endsWithNewline = text.endsWith('\n');
+      process.stderr.write(text);
+    },
+    finish() { if (wrote && !endsWithNewline) process.stderr.write('\n'); }
+  };
+}
+
 async function main() {
   let command;
   try { command = nativeCommand(process.argv.slice(2)); }
@@ -123,9 +137,12 @@ async function main() {
   const { main: runParticipant } = await import('./native-participant.js');
   if (command.peers) { await runPeers(command.peers, runParticipant); return; }
   if (command.prompt !== undefined) {
+    const thinking = createStderrThinkingWriter(command.showThinking);
     const response = await runParticipant({ anyModel: command.anyModel === true, runOnce: (participant, model, signal) => askMesh(participant, model, command.prompt,
       { signal, anyModel: command.anyModel === true, ...(command.execution ? { execution: command.execution } : {}),
-        ...(command.sendIntent ? { sendIntent: command.sendIntent } : {}) }) });
+        ...(command.sendIntent ? { sendIntent: command.sendIntent } : {}),
+        ...(thinking.onThinking ? { onThinking: thinking.onThinking } : {}) }) });
+    thinking.finish();
     console.log(response);
     return;
   }

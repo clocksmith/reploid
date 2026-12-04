@@ -157,6 +157,11 @@ export function createWholeModelRequester({ mesh, models }) {
             requireValue(item.providerId, 'Whole-model phase preceded disclosure');
             return controls.onPhase({ threadId, attemptId, phase });
           } } : {}),
+          ...(typeof controls.onThinking === 'function' ? { onThinking: text => {
+            controls.signal.throwIfAborted();
+            requireValue(item.providerId, 'Whole-model thinking preceded disclosure');
+            return controls.onThinking({ threadId, attemptId, text });
+          } } : {}),
           requestContext: {
             id,
             recoverable: true,
