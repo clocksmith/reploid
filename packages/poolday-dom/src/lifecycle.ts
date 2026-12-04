@@ -95,9 +95,15 @@ export function createScope(): Scope {
       isDisposed = true;
       const snapshot = [...cleanups];
       cleanups.clear();
+      let firstError: unknown = undefined;
       for (let i = snapshot.length - 1; i >= 0; i -= 1) {
-        snapshot[i]!();
+        try {
+          snapshot[i]!();
+        } catch (error) {
+          if (firstError === undefined) firstError = error;
+        }
       }
+      if (firstError !== undefined) throw firstError;
     },
   };
 

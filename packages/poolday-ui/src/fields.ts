@@ -92,6 +92,7 @@ function createFieldFrame(id: string, control: HTMLElement) {
   const element = el('div', { className: 'pool-stack pool-gap-xs' }, labelEl, control, errorEl);
 
   let prevHelpKey: string | undefined;
+  let prevError = '';
 
   const update = (props: Pick<CommonFieldProps, 'label' | 'labelHidden' | 'hint' | 'help' | 'error'>) => {
     labelEl.className = cx('pool-small', props.labelHidden && 'pool-visually-hidden');
@@ -123,7 +124,11 @@ function createFieldFrame(id: string, control: HTMLElement) {
       hintEl.remove();
     }
 
-    errorEl.textContent = props.error ?? '';
+    const nextError = props.error ?? '';
+    if (nextError !== prevError) {
+      prevError = nextError;
+      errorEl.textContent = nextError;
+    }
   };
 
   return { element, update };

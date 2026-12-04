@@ -21,7 +21,7 @@ Inputs:
 - Surface selection from [surface intents](../../shared/config/surface-intents.js) and [shared browser code](../../shared/CATSCAN.md).
 
 Outputs:
-- replo.id routes through [index.html](index.html) and the React product bundle ([bundle](ui/react/app.js)), built from [apps/poolday-react](../poolday-react/CATSCAN.md).
+- replo.id routes through [index.html](index.html) and the Poolday UI bundle ([bundle](ui/react/app.js)), built from [apps/poolday-ui](../poolday-ui/CATSCAN.md).
 - `/design` through [design.html](design.html): the design system page, built from `@reploid/poolday-ui` ([contract](../../docs/poolday-ui-architecture.md)).
 
 ## Invariants

@@ -103,7 +103,18 @@ const indexFormItems = (items: ReadonlyArray<FormItem>): IndexedFormItem[] => it
 function createGroupControlRow(scope: Scope, action: string, initial: Extract<FormItem, { readonly k: 'group' }>, getServices: () => RoomServices): KeyedRow<IndexedFormItem> {
   const legendSlot = createSlot();
   const stack = Stack({ gap: 'sm', data: initial.hook ? ({ [initial.hook]: true } as Data) : { 'data-research-group': initial.legend }, children: legendSlot });
-  const list = keyedList<IndexedFormItem>(stack, (e) => e.key, (e) => createFormControlRow(scope, action, e.item, getServices));
+  const list = keyedList<IndexedFormItem>(stack, (e) => e.key, (e) => {
+    const rowScope = scope.child();
+    const row = createFormControlRow(rowScope, action, e.item, getServices);
+    return {
+      element: row.element,
+      update: row.update,
+      dispose: () => {
+        row.dispose?.();
+        rowScope.dispose();
+      },
+    };
+  });
   scope.onCleanup(() => list.dispose());
 
   const update = (entry: IndexedFormItem): void => {

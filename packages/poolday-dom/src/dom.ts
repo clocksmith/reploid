@@ -221,6 +221,38 @@ export function setInputValue(
   }
 }
 
+function applyDatasetProps(node: Element, dataset: CommonElementProps<Element>['dataset']): void {
+  if (!dataset || !(node instanceof HTMLElement || node instanceof SVGElement)) return;
+  for (const [key, value] of Object.entries(dataset)) {
+    if (value === undefined) delete node.dataset[key];
+    else node.dataset[key] = String(value);
+  }
+}
+
+function applyAttributeProps(node: Element, attrs: CommonElementProps<Element>['attrs']): void {
+  if (!attrs) return;
+  for (const [key, value] of Object.entries(attrs)) {
+    setAttr(node, key, value);
+  }
+}
+
+function applyEventMap<E extends Element>(
+  node: E,
+  events: CommonElementProps<E>['on'] | CommonElementProps<E>['onCapture'],
+  capture: boolean,
+): void {
+  if (!events) return;
+  for (const [eventName, handler] of Object.entries(events)) {
+    if (typeof handler === 'function') {
+      node.addEventListener(
+        eventName,
+        handler as EventListener,
+        capture ? { capture: true } : undefined,
+      );
+    }
+  }
+}
+
 function applyCommonProps<E extends Element>(node: E, props: CommonElementProps<E>): void {
   if (props.className !== undefined) node.setAttribute('class', props.className);
   if (props.id !== undefined) node.id = props.id;
@@ -228,34 +260,13 @@ function applyCommonProps<E extends Element>(node: E, props: CommonElementProps<
   if (props.tabIndex !== undefined && (node instanceof HTMLElement || node instanceof SVGElement)) {
     node.tabIndex = props.tabIndex;
   }
-  if (props.dataset && (node instanceof HTMLElement || node instanceof SVGElement)) {
-    for (const [key, value] of Object.entries(props.dataset)) {
-      if (value === undefined) delete node.dataset[key];
-      else node.dataset[key] = String(value);
-    }
-  }
-  if (props.attrs) {
-    for (const [key, value] of Object.entries(props.attrs)) {
-      setAttr(node, key, value);
-    }
-  }
+  applyDatasetProps(node, props.dataset);
+  applyAttributeProps(node, props.attrs);
   if (props.style && (node instanceof HTMLElement || node instanceof SVGElement)) {
     setStyle(node, props.style);
   }
-  if (props.on) {
-    for (const [eventName, handler] of Object.entries(props.on)) {
-      if (typeof handler === 'function') {
-        node.addEventListener(eventName, handler as EventListener);
-      }
-    }
-  }
-  if (props.onCapture) {
-    for (const [eventName, handler] of Object.entries(props.onCapture)) {
-      if (typeof handler === 'function') {
-        node.addEventListener(eventName, handler as EventListener, { capture: true });
-      }
-    }
-  }
+  applyEventMap(node, props.on, false);
+  applyEventMap(node, props.onCapture, true);
 }
 
 const ORDERED_ELEMENT_PROPS = [

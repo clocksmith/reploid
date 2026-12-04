@@ -1,11 +1,6 @@
 import { el, setAttr, type Scope } from '@reploid/poolday-dom';
 import { type ControlHandle } from './internal.js';
 
-function listenClick(scope: Scope | undefined, target: EventTarget, handler: (event: MouseEvent) => void): void {
-  if (scope) scope.listen(target, 'click', handler);
-  else target.addEventListener('click', handler as EventListener);
-}
-
 // Bounded Markdown presentation, ported from apps/poolday/ui/components/message-markdown.js: the
 // same grammar and limits, rendered as DOM elements. No HTML is evaluated; links open only
 // http(s) URLs without credentials; numbered citations link only to sources the caller names.
@@ -268,7 +263,7 @@ function reconcileCodeBlock(
     );
     const state = { code, labels, button, copied: false };
     codeBlockCache.set(pre, state);
-    listenClick(scope, button, () => {
+    button.addEventListener('click', () => {
       void navigator.clipboard?.writeText(state.code).then(
         () => {
           if (scope?.disposed) return;
@@ -346,7 +341,7 @@ export function createProse(
 ): ControlHandle<HTMLDivElement, ProseProps> {
   const element = el('div', { className: 'pool-prose pool-prose-blocks pool-body' });
   // A citation opens and focuses the passage it names, inside its folded document, without leaving the page.
-  listenClick(scope, element, handleCitationClick);
+  element.addEventListener('click', handleCitationClick);
 
   const update = (next: ProseProps): void => {
     setAttr(element, 'aria-label', next.label);

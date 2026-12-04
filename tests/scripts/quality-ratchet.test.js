@@ -306,4 +306,12 @@ describe('quality-ratchet swallowed errors, waivers, and report-only vs enforce 
       fs.rmSync(repoDir, { recursive: true, force: true });
     }
   });
+
+  it('skips TypeScript declaration files (.d.ts) in scope classification', () => {
+    assert.deepEqual(classifyPath('packages/poolday-dom/src/index.d.ts'), {
+      included: false,
+      isTest: false,
+      reason: 'declaration-file',
+    });
+  });
 });

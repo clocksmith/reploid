@@ -1,47 +1,33 @@
 # Poolday UI architecture
 
-**Status:** canonical contract for the React Poolday interface and its design system. React serves
-every product route.
-
-## Assessment: React on the react-starter layout, or a componentized vanilla system
-
-Decided 2026-11-25 for the owner's direction that the UI use only design-system components.
-
-| Question | Componentized vanilla (template strings) | React on the react-starter layout |
-| --- | --- | --- |
-| Enforceability | Markup is text inside strings; a check can only pattern-match it, and an escaped attribute or a `createElement` call slips past | JSX is syntax: a parser rejects any HTML element, `className`, `style` or injected markup outside the ui package, deterministically |
-| Architecture | One markup sink (`setPoolHtml`) plus hand-written node updates and focus bookkeeping per view (17.7k lines in `pool-home`) | Components own their markup and focus; screens are props in, callbacks out; state reaches them through hooks |
-| Bundle | No framework | React 19 and `react-dom/client`: the `/design` entry, with the library and every composition, is 371 kB minified and 100 kB gzipped |
-| Migration risk | Low per change, but nothing stops new bespoke markup | A rewrite risk, contained by moving one screen at a time behind the real routes with the e2e journeys as the parity bar |
-| Behaviour parity | Unchanged | Kept by stable `data-*` hooks the journeys use and by reusing the host's decisions (`describeAnswerChoice` and the rest) rather than re-deriving them |
-
-React wins on enforceability, which is the owner's requirement, and simplifies each screen.
-The bridge, the host and the runtime do not move.
+**Status:** canonical contract for the pure imperative DOM Poolday interface (`apps/poolday-ui`) and its design system (`packages/poolday-ui`, backed by `@reploid/poolday-dom`). Serves every product route with zero React/JSX/VDOM runtime.
 
 ## Layout
 
+- `packages/poolday-dom` (`@reploid/poolday-dom`): vendored imperative DOM primitives, lifecycle scopes, signals, and `keyedList` / `setChildren` reconciliation from `vanilla-web-starter/packages/dom`.
 - `packages/poolday-ui` (`@reploid/poolday-ui`): the design system. Components emit the primitive
   classes of `apps/poolday/styles/poolday/primitives/*.css`; tokens stay in `tokens.css`. No
   value is restated in TypeScript.
-- `apps/poolday-react/src`: features in layers (`domain`, `application` when needed,
+- `apps/poolday-ui/src`: features in layers (`domain`, `application` when needed,
   `infrastructure`, `presentation`), `l10n` for every visible string, and `app/` plus
-  `main-*.tsx` for composition. Builds land in the served tree as `apps/poolday/ui/react/*.js`
+  `main-*.ts` for composition. Builds land in the served tree as `apps/poolday/ui/react/*.js`
   (`scripts/build-product-entry.js`), checked by `npm run verify:browser-bundle:local`.
 - `packages/reploid/src`: the API bridge. Framework-free, typed by its `.d.ts` entries.
 
 ## Layers and rules
 
 This section is the canonical contract; `scripts/poolday-ui-architecture.json` is the checked
-policy. Paths in `features/`, `app/` and `l10n/` are under `apps/poolday-react/src/`.
+policy. Paths in `features/`, `app/` and `l10n/` are under `apps/poolday-ui/src/`.
 
 | Layer | Path | May import |
 | --- | --- | --- |
-| ui | `packages/poolday-ui/src/` | ui, `react`; may render markup, use platform globals and set `--pool-param-*` styles |
+| dom | `packages/poolday-dom/src/` | DOM platform globals only (`@vanilla-web-starter/dom` subset) |
+| ui | `packages/poolday-ui/src/` | `@reploid/poolday-dom`, ui; may render markup, use platform globals and set `--pool-param-*` styles |
 | domain | `features/<f>/domain/` | domain |
 | application | `features/<f>/application/` (when a feature needs one) | domain, application |
 | infrastructure | `features/<f>/infrastructure/` | domain, infrastructure, platform globals, the API bridge's public entries, `apps/poolday/host/` and `apps/poolday/pool/` |
-| presentation | `features/<f>/presentation/` | ui, domain, application, presentation, l10n; from `react` only hooks, `createContext`, `memo` and `ReactNode` |
-| composition | `app/`, `main-*.tsx` | every layer, `react`, `react-dom/client`, platform globals |
+| presentation | `features/<f>/presentation/` | `@reploid/poolday-dom` (slots, scopes, signals, `keyedList`, `fragment`), ui, domain, application, presentation, l10n |
+| composition | `app/`, `main-*.ts` | every layer, platform globals |
 | l10n | `l10n/` | l10n |
 
 Features never import each other; the composition layer joins them.
@@ -50,23 +36,24 @@ Features never import each other; the composition layer joins them.
   design system. Its components render the primitive classes over `tokens.css`; those
   stylesheets are the implementation and the single source of every value. No second component
   set, no page CSS.
-- **Outside `packages/poolday-ui`:** no HTML elements (so no raw `button`, `input`, `select`,
-  `textarea` or `a`), no `className`, `style` or `dangerouslySetInnerHTML`, no literal
-  colours, sizes or durations, and no token names (only the design page, which documents the
-  tokens, names them). **Inside it:** values come from tokens, and `style` may set only
-  `--pool-param-*`. Tokens are read only by primitives; screens are composed of primitives.
+- **Outside `packages/poolday-ui` and `packages/poolday-dom`:** no HTML elements (`el()`, `svg()`,
+  `document.createElement`, raw button/input/select/textarea/a), no `className`, `style`, `.innerHTML`,
+  or `dangerouslySetInnerHTML`, no literal colours, sizes or durations, and no token names (only
+  the design page, which documents the tokens, names them). **Inside it:** values come from
+  tokens, and `style` may set only `--pool-param-*`. Tokens are read only by primitives; screens
+  are composed of primitives.
 - **Choice controls by decision** ([style guide](style-guide.md#choosing-the-right-control)):
   exactly one is `SingleChoice`, several is `MultiChoice`, on/off is `Toggle`.
-- **The API bridge stays pure.** `packages/reploid/src` has no React, JSX, DOM rendering or
+- **The API bridge stays pure.** `packages/reploid/src` has no framework, JSX, DOM rendering or
   presentation state, and every public entry has `.d.ts` types. Only infrastructure adapts it.
 
 ### Adding a primitive
 
-1. Add the component to `packages/poolday-ui/src` and export it from `index.ts`.
+1. Add the component (`ControlHandle` + functional wrapper) to `packages/poolday-ui/src` and export it from `index.ts`.
 2. Put any new look in a primitives stylesheet using tokens (`npm run verify:pool:css`).
 3. Add it to `PRIMITIVE_ORDER` in `scripts/build-poolday-design-index.mjs`, a specimen in
-   `apps/poolday-react/src/features/design/presentation/primitiveSpecimens.tsx`, and an
-   interaction and accessibility test in `tests/unit/poolday-ui/components.test.tsx`.
+   `apps/poolday-ui/src/features/design/presentation/primitiveSpecimens.ts`, and an
+   interaction and accessibility test in `tests/unit/poolday-ui/components.test.ts`.
 4. Run `npm run build:browser-bundle`. The primitive then appears on `/design` with its tokens
    and compositions.
 
@@ -74,18 +61,17 @@ The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-des
 
 ## What the checks enforce
 
-`scripts/check-poolday-ui-boundaries.mjs`, adapted from clocksmith/react-starter
-`tool/check_boundaries.mjs` (commit cd07713), parses every file and rejects:
+`scripts/check-poolday-ui-boundaries.mjs` parses every file and rejects:
 
-- HTML elements, `className`, `style` or `dangerouslySetInnerHTML` outside `packages/poolday-ui`;
+- HTML elements, `el()`, `document.createElement`, `className`, `style`, `.innerHTML`, or `dangerouslySetInnerHTML` outside `packages/poolday-ui` / `packages/poolday-dom` (with infrastructure platform globals separated);
 - literal colours (`#hex`, `rgb()`, `color-mix()` and the rest), sizes and durations in any layer;
-- a `style` in the ui package that sets anything but `--pool-param-*` through an object literal;
+- a `style` in the ui package that sets anything but `--pool-param-*`;
+- any `react`, `react-dom`, `preact`, JSX, or `.tsx` residue in UI, build, or test layers;
 - a layer importing a layer it may not, one feature importing another, a package not
   allowlisted for the layer, reaching past `@reploid/poolday-ui`'s entry, unresolvable or
   computed imports, cycles, symlinks and manifest drift;
-- platform globals outside infrastructure and composition, and React beyond hooks, types and `memo`
-  (so a message re-renders only when its own record changes) in presentation;
-- for `packages/reploid/src`: React or design-system imports, JSX, markup writes
+- platform globals outside infrastructure and composition;
+- for `packages/reploid/src`: UI or design-system imports, JSX, markup writes
   (`innerHTML` and the like), DOM globals, and public entries without types; only
   infrastructure may import the bridge, and only its public entries.
 
@@ -104,7 +90,7 @@ Do not add exemptions: move a boundary by changing the policy and this document 
 
 ## The design page
 
-`/design` (`apps/poolday/design.html`, `apps/poolday-react/src/main-design.tsx`; locally
+`/design` (`apps/poolday/design.html`, `apps/poolday-ui/src/main-design.ts`; locally
 `npm start`, then `http://localhost:8000/design`) is built only from the library.
 `scripts/build-poolday-design-index.mjs` reads tokens, the components and the screens and
 records who uses what; the page reads token values from the served `tokens.css`. It shows
@@ -114,15 +100,15 @@ the compositions that use it. The Zero / X RD specimen is at `/x/design`.
 
 ## Current state
 
-React is the only Poolday interface. `index.html` and `pool-entry.html` load one bundle,
-`/ui/react/app.js` (built from `apps/poolday-react/src/main-app.tsx`), on every product route:
+Pure imperative DOM (`apps/poolday-ui` + `packages/poolday-ui` + `packages/poolday-dom`) serves every product route. `index.html` and `pool-entry.html` load one bundle,
+`/ui/react/app.js` (built from `apps/poolday-ui/src/main-app.ts`), on every product route:
 the conversation workspace on `/`, `/network` and `/work`, and the pages `/ask`, `/compute`,
 `/records` (also `/history`), `/room-1`, `/improve`, `/examples` and `/experiments`
-(`features/shell/domain/routes.ts`). `/design` loads `/ui/react/design.js`. The vanilla
-shell and its composition stylesheets were deleted in `63eec5cbe`; no vanilla bundle is built
+(`features/shell/domain/routes.ts`). `/design` loads `/ui/react/design.js`. The legacy vanilla
+shell and the React/TSX layer have both been retired; no React bundle is built
 or served.
 
-`main-app.tsx` exports `initPoolHome(root, { signal })`, the entry contract the HTML pages
+`main-app.ts` exports `initPoolHome(root, { signal })`, the entry contract the HTML pages
 call, and `mountPoolday(root, { host, viewState })`, which the browser journeys use to mount the
 product on a fixture host.
 

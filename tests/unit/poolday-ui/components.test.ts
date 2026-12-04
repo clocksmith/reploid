@@ -61,21 +61,27 @@ import {
   VisuallyHidden,
   Wordmark,
   WorkspaceBar,
+  createActionList,
   createApprovalDialog,
   createButton,
   createDialog,
   createDisclosure,
   createDrawer,
   createField,
+  createListItem,
+  createMessageRow,
   createNavigator,
   createNotice,
+  createSelectorButton,
   createSheet,
   createSingleChoice,
   createTextArea,
   createThinkingDisclosure,
+  createThreadItem,
   createToggle,
   createTranscript,
   createWorkspace,
+  createWorkspaceBar,
   type ApprovalDialogProps,
   type ChoiceInput,
   type ControlHandle,
@@ -1297,5 +1303,253 @@ describe('Page and ApprovalDialog', () => {
 
     const checkView = render(Icon({ name: 'check' }));
     expect(checkView.container.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.5');
+  });
+});
+
+describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, Field)', () => {
+  it('keeps <nav> as direct child of Workspace via createWorkspaceBar across compact switches', () => {
+    let navHandle!: ReturnType<typeof createWorkspaceBar>;
+    const { container } = render((scope) => {
+      navHandle = createWorkspaceBar(scope, {
+        label: 'Workspace',
+        lead: [Button({ label: 'Chat', onPress: () => undefined })],
+        children: Button({ label: 'Settings', onPress: () => undefined }),
+      });
+      return createWorkspace(scope, {
+        bar: navHandle.element,
+        children: Text({ children: 'Body' }),
+      }).element;
+    });
+    const workspace = container.firstElementChild as HTMLElement;
+    const initialNav = workspace.querySelector(':scope > nav');
+    expect(initialNav).toBe(navHandle.element);
+    expect(initialNav?.querySelector('[data-workspace-menu]')).toBeNull();
+
+    navHandle.update({
+      label: 'Workspace',
+      compactLabel: 'Menu',
+      lead: [Button({ label: 'Chat', onPress: () => undefined })],
+      children: Button({ label: 'Settings', onPress: () => undefined }),
+    });
+    expect(workspace.querySelector(':scope > nav')).toBe(initialNav);
+    expect(initialNav?.querySelector('[data-workspace-menu]')).toBeTruthy();
+  });
+
+  it('preserves footer button focus in createMessageRow across streaming updates', () => {
+    const retry = Button({ label: 'Retry', onPress: () => undefined });
+    const row = createMessageRow({
+      role: 'assistant',
+      children: Text({ children: 'chunk 1' }),
+      footer: [retry],
+    });
+    document.body.appendChild(row.element);
+    retry.focus();
+    expect(document.activeElement).toBe(retry);
+
+    row.update({
+      role: 'assistant',
+      children: Text({ children: 'chunk 1 chunk 2' }),
+      footer: [retry],
+    });
+    expect(document.activeElement).toBe(retry);
+    row.element.remove();
+  });
+
+  it('ignores inside-to-backdrop drag clicks and syncs state on external dialog close', async () => {
+    const onClose = vi.fn();
+    let handle!: ReturnType<typeof createDialog>;
+    render((scope) => {
+      handle = createDialog(scope, {
+        title: 'Confirm',
+        open: true,
+        onClose,
+        closeLabel: 'Close',
+        children: Text({ children: 'Details' }),
+      });
+      return handle.element;
+    });
+    const dialogEl = handle.element as HTMLDialogElement;
+    await waitFor(() => expect(dialogEl.hasAttribute('open') || dialogEl.open).toBe(true));
+    if (!dialogEl.open) Object.defineProperty(dialogEl, 'open', { configurable: true, get: () => dialogEl.hasAttribute('open') });
+    vi.spyOn(dialogEl, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      right: 300,
+      top: 100,
+      bottom: 300,
+      width: 200,
+      height: 200,
+      x: 100,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+    // Pointer down inside content, release outside -> must NOT trigger backdrop close.
+    const inner = screen.getByText('Details');
+    fireEvent(inner, new MouseEvent('pointerdown', { bubbles: true, clientX: 150, clientY: 150 }));
+    fireEvent(dialogEl, new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10, detail: 1 }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Pointer down on backdrop, click on backdrop -> triggers onClose.
+    fireEvent(dialogEl, new MouseEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10 }));
+    fireEvent(dialogEl, new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10, detail: 1 }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Native close event without update() still invokes onClose and restores open tracking.
+    dialogEl.dispatchEvent(new Event('close'));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws when createListItem receives onPress after static div creation', () => {
+    const row = createListItem({ title: 'Static row' });
+    expect(() => row.update({ title: 'Interactive', onPress: () => undefined })).toThrow(
+      /cannot attach onPress after construction/i,
+    );
+  });
+
+  it('avoids rewriting identical field error text during repeated updates', () => {
+    const field = createField({ label: 'Name', value: '', error: 'Required', onChange: () => undefined });
+    const errorEl = field.element.querySelector('[aria-live="polite"]')!;
+    const setter = vi.fn();
+    const desc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent')!;
+    Object.defineProperty(errorEl, 'textContent', {
+      configurable: true,
+      get: () => desc.get!.call(errorEl),
+      set: (value: string) => {
+        setter(value);
+        desc.set!.call(errorEl, value);
+      },
+    });
+    field.update({ label: 'Name', value: 'a', error: 'Required', onChange: () => undefined });
+    expect(setter).not.toHaveBeenCalled();
+    field.update({ label: 'Name', value: 'ab', error: '', onChange: () => undefined });
+    expect(setter).toHaveBeenCalledWith('');
+  });
+
+  it('preserves inner DOM nodes across updates between mousedown and click on Button, ActionList, ThreadItem, ListItem, SelectorButton, and Disclosure', async () => {
+    const onButtonPress = vi.fn();
+    const btn = createButton({ label: 'Threads', icon: 'threads', pressed: false, onPress: onButtonPress });
+    const btnSpan = btn.element.querySelector('span:last-child')!;
+    const btnIcon = btn.element.querySelector('.pool-icon-box')!;
+    fireEvent.mouseDown(btnSpan);
+    btn.update({ label: 'Threads', icon: 'threads', pressed: true, onPress: onButtonPress });
+    expect(btn.element.querySelector('span:last-child')).toBe(btnSpan);
+    expect(btn.element.querySelector('.pool-icon-box')).toBe(btnIcon);
+    fireEvent.mouseUp(btnSpan);
+    fireEvent.click(btnSpan);
+    expect(onButtonPress).toHaveBeenCalledTimes(1);
+
+    const onAction = vi.fn();
+    const actionList = createActionList({ actions: [{ id: 'save', label: 'Save' }], onAction });
+    const actionBtn = actionList.element.querySelector('button')!;
+    const actionSpan = actionBtn.querySelector('span')!;
+    actionList.update({ actions: [{ id: 'save', label: 'Save now', primary: true }], onAction });
+    expect(actionList.element.querySelector('button')).toBe(actionBtn);
+    expect(actionList.element.querySelector('button span')).toBe(actionSpan);
+    expect(actionSpan.textContent).toBe('Save now');
+
+    const onThreadPress = vi.fn();
+    const thread = createThreadItem({
+      title: 'Initial thread',
+      digest: 'First digest',
+      monogram: 'I',
+      time: '10:00',
+      current: false,
+      label: 'Initial thread',
+      onPress: onThreadPress,
+    });
+    const titleEl = thread.element.querySelector('.pool-thread-title')!;
+    const digestEl = thread.element.querySelector('.pool-thread-digest')!;
+    const monogramEl = thread.element.querySelector('.pool-thread-monogram')!;
+    fireEvent.mouseDown(titleEl);
+    thread.update({
+      title: 'Updated thread',
+      digest: 'Second digest',
+      monogram: 'U',
+      mark: 'working',
+      time: '10:01',
+      current: true,
+      label: 'Updated thread',
+      onPress: onThreadPress,
+    });
+    expect(thread.element.querySelector('.pool-thread-title')).toBe(titleEl);
+    expect(thread.element.querySelector('.pool-thread-digest')).toBe(digestEl);
+    expect(thread.element.querySelector('.pool-thread-monogram')).toBe(monogramEl);
+    fireEvent.mouseUp(titleEl);
+    fireEvent.click(titleEl);
+    expect(onThreadPress).toHaveBeenCalledTimes(1);
+
+    const onRowPress = vi.fn();
+    const row = createListItem({ title: 'Computer', status: 'Ready', icon: 'device', onPress: onRowPress });
+    const rowTitle = row.element.querySelector('.pool-row-title')!;
+    const rowIcon = row.element.querySelector('.pool-icon-box')!;
+    row.update({ title: 'Computer', status: 'Working', icon: 'device', onPress: onRowPress });
+    expect(row.element.querySelector('.pool-row-title')).toBe(rowTitle);
+    expect(row.element.querySelector('.pool-icon-box')).toBe(rowIcon);
+
+    const selector = createSelectorButton({
+      label: 'Answer on',
+      status: 'ready',
+      parts: [{ text: 'Contributors' }, { text: 'Qwen' }],
+      onPress: () => undefined,
+    });
+    const partsEl = selector.element.querySelector('.pool-selector-parts')!;
+    const dotEl = selector.element.querySelector('.pool-dot')!;
+    selector.update({
+      label: 'Answer on',
+      status: 'waiting',
+      parts: [{ text: 'Contributors' }, { text: 'Qwen' }],
+      onPress: () => undefined,
+    });
+    expect(selector.element.querySelector('.pool-selector-parts')).toBe(partsEl);
+    expect(selector.element.querySelector('.pool-dot')).toBe(dotEl);
+
+    const disc = createDisclosure({ quiet: true, summary: 'Thinking', status: '1s', children: Text({ children: 'thought' }) });
+    const summaryTextWrap = disc.element.querySelector('summary .pool-row-text')!;
+    disc.update({ quiet: true, summary: 'Thinking', status: '2s', children: Text({ children: 'thought' }) });
+    expect(disc.element.querySelector('summary .pool-row-text')).toBe(summaryTextWrap);
+  });
+
+  it('preserves ApprovalDialog footer buttons and inner label spans across updates between mousedown and click', () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const body = Text({ children: 'Approve this route?' });
+    const makeProps = (label: string, confirm?: () => void): ApprovalDialogProps => ({
+      title: 'Who can read it?',
+      open: true,
+      presentation: 'inline',
+      onCancel,
+      closeLabel: 'Close',
+      cancelLabel: 'Cancel',
+      confirmLabel: label,
+      onConfirm: confirm,
+      cancelData: { 'data-approval-cancel': true },
+      confirmData: { 'data-approval-confirm': true },
+      status: 'Peer status updated',
+      children: body,
+    });
+    let dialogHandle!: ControlHandle<HTMLElement, ApprovalDialogProps>;
+    render((scope) => {
+      dialogHandle = createApprovalDialog(scope, makeProps('Apply'));
+      return dialogHandle.element;
+    });
+    const cancelBtn = dialogHandle.element.querySelector<HTMLButtonElement>('[data-approval-cancel]')!;
+    const cancelSpan = cancelBtn.querySelector('span')!;
+    const confirmBtn = dialogHandle.element.querySelector<HTMLButtonElement>('[data-approval-confirm]')!;
+    const confirmSpan = confirmBtn.querySelector('span')!;
+
+    cancelBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    confirmBtn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    dialogHandle.update(makeProps('Apply now', onConfirm));
+
+    expect(dialogHandle.element.querySelector('[data-approval-cancel]')).toBe(cancelBtn);
+    expect(cancelBtn.querySelector('span')).toBe(cancelSpan);
+    expect(cancelBtn.isConnected).toBe(true);
+    expect(dialogHandle.element.querySelector('[data-approval-confirm]')).toBe(confirmBtn);
+    expect(confirmBtn.querySelector('span')).toBe(confirmSpan);
+    expect(confirmSpan.textContent).toBe('Apply now');
+    expect(confirmBtn.isConnected).toBe(true);
+
+    confirmBtn.click();
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
 });

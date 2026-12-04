@@ -1,4 +1,4 @@
-import { el, setAttr, setChildren, type DomChild } from '@reploid/poolday-dom';
+import { el, setAttr, setChildren } from '@reploid/poolday-dom';
 import { BUTTON_VARIANT_CLASS } from './poolday-control-contract.js';
 import { Icon, type IconName } from './icon.js';
 import { cx, syncDataAttrs, syncFocusSignal, type ControlHandle, type DataAttributes } from './internal.js';
@@ -78,10 +78,6 @@ function buttonBaseClass(variant: ButtonVariant = 'secondary', size?: 'action'):
   return cx('pool-button', BUTTON_VARIANT_CLASS[variant], size === 'action' && 'pool-button-action');
 }
 
-function renderButtonContent(icon: IconName | undefined, label: string): DomChild[] {
-  return [icon ? Icon({ name: icon }) : null, el('span', null, label)];
-}
-
 function applyAnchorAttrs(
   anchor: HTMLAnchorElement,
   prevData: DataAttributes | undefined,
@@ -132,12 +128,15 @@ function applyButtonAttrs(
   setAttr(button, 'title', props.title);
 }
 
-/** Creates an updatable Button handle preserving the underlying button or anchor element. */
+/** Creates an updatable Button handle preserving the underlying button or anchor element and inner child nodes. */
 export function createButton(
   initialProps: ButtonProps,
 ): ControlHandle<HTMLButtonElement | HTMLAnchorElement, ButtonProps> {
   let current = initialProps;
   let prevFocusSignal: number | undefined;
+  let prevIcon: IconName | undefined;
+  let iconEl: HTMLSpanElement | null = null;
+  const labelEl = el('span');
   const isLink = initialProps.href !== undefined;
   const element = isLink
     ? el('a', null)
@@ -150,8 +149,13 @@ export function createButton(
       });
 
   const apply = (next: ButtonProps, prevData: DataAttributes | undefined) => {
+    if (next.icon !== prevIcon) {
+      prevIcon = next.icon;
+      iconEl = next.icon ? Icon({ name: next.icon }) : null;
+    }
     const text = next.pending && next.pendingLabel ? next.pendingLabel : next.label;
-    setChildren(element, ...renderButtonContent(next.icon, text));
+    if (labelEl.textContent !== text) labelEl.textContent = text;
+    setChildren(element, iconEl, labelEl);
     if (element instanceof HTMLAnchorElement) {
       applyAnchorAttrs(element, prevData, next);
     } else {
@@ -223,12 +227,31 @@ export function IconButton(props: IconButtonProps): HTMLButtonElement {
   return createIconButton(props).element;
 }
 
-/** Creates an updatable ActionList handle whose container updates its action buttons in place. */
+/** Creates an updatable ActionList handle whose container and keyed action buttons update in place. */
 export function createActionList(
   initialProps: ActionListProps,
 ): ControlHandle<HTMLDivElement, ActionListProps> {
   let current = initialProps;
   const element = el('div');
+  const keyedButtons = new Map<
+    string,
+    { handle: ControlHandle<HTMLButtonElement | HTMLAnchorElement, ButtonProps>; isLink: boolean }
+  >();
+
+  const toButtonProps = (action: ActionItem): ButtonProps =>
+    action.href
+      ? {
+          label: action.label,
+          href: action.href,
+          variant: action.primary ? 'primary' : 'quiet',
+          data: action.data,
+        }
+      : {
+          label: action.label,
+          variant: action.primary ? 'primary' : 'quiet',
+          onPress: () => current.onAction(action.id),
+          data: action.data,
+        };
 
   const apply = (next: ActionListProps, prevData: DataAttributes | undefined) => {
     const gap = next.gap ?? 'sm';
@@ -236,24 +259,26 @@ export function createActionList(
     element.hidden = next.actions.length === 0;
     syncDataAttrs(element, prevData, next.data);
     if (next.actions.length === 0) {
+      keyedButtons.clear();
       element.replaceChildren();
       return;
     }
-    const items = next.actions.map((action) =>
-      action.href
-        ? Button({
-            label: action.label,
-            href: action.href,
-            variant: action.primary ? 'primary' : 'quiet',
-            data: action.data,
-          })
-        : Button({
-            label: action.label,
-            variant: action.primary ? 'primary' : 'quiet',
-            onPress: () => current.onAction(action.id),
-            data: action.data,
-          }),
-    );
+    const nextIds = new Set(next.actions.map((action) => action.id));
+    for (const id of keyedButtons.keys()) {
+      if (!nextIds.has(id)) keyedButtons.delete(id);
+    }
+    const items = next.actions.map((action) => {
+      const isLink = Boolean(action.href);
+      const props = toButtonProps(action);
+      const existing = keyedButtons.get(action.id);
+      if (existing && existing.isLink === isLink) {
+        existing.handle.update(props);
+        return existing.handle.element;
+      }
+      const handle = createButton(props);
+      keyedButtons.set(action.id, { handle, isLink });
+      return handle.element;
+    });
     setChildren(element, ...items);
   };
 

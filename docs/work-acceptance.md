@@ -66,8 +66,8 @@ independently evaluated agent improvements.
 `node tests/library-package-acceptance.js` packs and installs the browser library
 into a detached consumer and checks its independence from the application.
 The installed Work-goal cases mounted the vanilla Work surface and were removed
-with it; the React Changes page (`/improve`) is covered by
-`tests/unit/poolday-react-improve.test.tsx`. An installed-library Work journey
+with it; the Changes page (`/improve`) is covered by
+`tests/unit/poolday-react-improve.test.ts`. An installed-library Work journey
 on the React page is not yet written.
 
 Reports are kept under `artifacts/library-acceptance/<run>/`.

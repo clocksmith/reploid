@@ -20,7 +20,7 @@ Inputs:
 - `GET /v1/client` from the page's own server; the [earning client](../earning/CATSCAN.md); [Supabase sign-in](../supabase-sign-in.js).
 
 Outputs:
-- `openBrowserEarning` and `deferredEarning` in [browser.js](browser.js) for the product session and the Settings credits panel ([hostSettings.ts](../../../poolday-react/src/features/settings/infrastructure/hostSettings.ts)).
+- `openBrowserEarning` and `deferredEarning` in [browser.js](browser.js) for the product session and the Settings credits panel ([hostSettings.ts](../../../poolday-ui/src/features/settings/infrastructure/hostSettings.ts)).
 
 ## Invariants
 - Off unless the page's server publishes the service; failures leave the product unchanged.

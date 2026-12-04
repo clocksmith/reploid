@@ -131,6 +131,7 @@ function attachTranscriptObservers(
   scope: Scope | undefined,
   scroller: HTMLDivElement,
   logEl: HTMLDivElement,
+  footerEl: HTMLDivElement,
   onScroll: () => void,
   follow: () => void,
 ): void {
@@ -139,11 +140,13 @@ function attachTranscriptObservers(
     if (typeof ResizeObserver === 'function') {
       const resize = new ResizeObserver(follow);
       resize.observe(logEl);
+      resize.observe(footerEl);
       resize.observe(scroller);
       scope.onCleanup(() => resize.disconnect());
     } else if (typeof MutationObserver === 'function') {
       const mutation = new MutationObserver(follow);
       mutation.observe(logEl, { childList: true, subtree: true, characterData: true });
+      mutation.observe(footerEl, { childList: true, subtree: true, characterData: true });
       scope.onCleanup(() => mutation.disconnect());
     }
   } else {
@@ -228,7 +231,7 @@ export function createTranscript(
     syncConversation(next.conversation);
   };
 
-  attachTranscriptObservers(scope, scroller, logEl, onScroll, follow);
+  attachTranscriptObservers(scope, scroller, logEl, footerEl, onScroll, follow);
   apply(initialProps, undefined);
 
   return {
@@ -278,11 +281,15 @@ export function ConversationLayout({
   );
 }
 
-/** Creates an updatable MessageRow handle preserving the article element. */
+/** Creates an updatable MessageRow handle preserving the article, author, and footer elements. */
 export function createMessageRow(
   initialProps: MessageRowProps,
 ): ControlHandle<HTMLElement, MessageRowProps> {
   let current = initialProps;
+  const authorEl = el('span', { className: 'pool-small pool-muted' });
+  const footerEl = el('div', {
+    className: 'pool-message-footer pool-row pool-gap-sm pool-small pool-muted',
+  });
   const element = el('article', null);
 
   const apply = (next: MessageRowProps, prev: MessageRowProps | undefined) => {
@@ -291,17 +298,15 @@ export function createMessageRow(
       next.role === 'user' ? 'pool-message-user pool-reveal-host' : 'pool-message-assistant',
     );
     syncDataAttrs(element, prev?.data, next.data);
-    const authorEl = next.author
-      ? el('span', { className: 'pool-small pool-muted' }, next.author)
-      : null;
-    const footerEl = hasRenderableChild(next.footer)
-      ? el(
-          'div',
-          { className: 'pool-message-footer pool-row pool-gap-sm pool-small pool-muted' },
-          next.footer,
-        )
-      : null;
-    setChildren(element, authorEl, next.children, footerEl);
+    if (next.author) setChildren(authorEl, next.author);
+    const hasFooter = hasRenderableChild(next.footer);
+    if (hasFooter) setChildren(footerEl, next.footer);
+    setChildren(
+      element,
+      next.author ? authorEl : null,
+      next.children,
+      hasFooter ? footerEl : null,
+    );
   };
 
   apply(initialProps, undefined);
@@ -505,39 +510,23 @@ export function StatusDot(props: StatusDotProps): HTMLSpanElement {
   return createStatusDot(props).element;
 }
 
-function buildSelectorContent(props: SelectorButtonProps): DomChild[] {
-  const compactEl =
-    props.compactLabel !== undefined
-      ? el('span', { className: 'pool-selector-compact-label pool-small' }, props.compactLabel)
-      : null;
-  const placeholderEl =
-    props.placeholder !== undefined
-      ? el('span', { className: 'pool-small' }, props.placeholder)
-      : null;
-  const partNodes = props.parts.map((part, index) =>
-    el(
-      'span',
-      { className: 'pool-selector-part' },
-      index > 0 ? el('span', { attrs: { 'aria-hidden': 'true' } }, ' · ') : null,
-      el('span', { attrs: dataProps(part.data) }, part.text),
-    ),
-  );
-  const partsEl = el(
-    'span',
-    { className: 'pool-selector-parts pool-small' },
-    props.status ? StatusDot({ state: props.status, data: { 'data-composer-availability': true } }) : null,
-    ...partNodes,
-  );
-  const chevronEl = el('span', { className: 'pool-selector-chevron' }, IconGlyph({ name: 'chevron' }));
-  return [compactEl, placeholderEl, partsEl, chevronEl];
-}
-
-/** Creates an updatable SelectorButton handle preserving the button element. */
+/** Creates an updatable SelectorButton handle preserving the button and inner label/parts nodes. */
 export function createSelectorButton(
   initialProps: SelectorButtonProps,
 ): ControlHandle<HTMLButtonElement, SelectorButtonProps> {
   let current = initialProps;
   let prevFocusSignal: number | undefined;
+  let prevPartsKey: string | undefined;
+  let partNodes: HTMLSpanElement[] = [];
+
+  const compactEl = el('span', { className: 'pool-selector-compact-label pool-small' });
+  const placeholderEl = el('span', { className: 'pool-small' });
+  const statusDot = createStatusDot({
+    state: initialProps.status ?? 'ready',
+    data: { 'data-composer-availability': true },
+  });
+  const partsEl = el('span', { className: 'pool-selector-parts pool-small' });
+  const chevronEl = el('span', { className: 'pool-selector-chevron' }, IconGlyph({ name: 'chevron' }));
   const element = el('button', {
     type: 'button',
     attrs: { 'aria-haspopup': 'dialog' },
@@ -554,7 +543,36 @@ export function createSelectorButton(
     setAttr(element, 'aria-describedby', next.describedBy);
     setAttr(element, 'data-activity', next.activity ?? 'idle');
     syncDataAttrs(element, prev?.data, next.data);
-    setChildren(element, ...buildSelectorContent(next));
+
+    if (next.compactLabel !== undefined && compactEl.textContent !== next.compactLabel) {
+      compactEl.textContent = next.compactLabel;
+    }
+    if (next.placeholder !== undefined && placeholderEl.textContent !== next.placeholder) {
+      placeholderEl.textContent = next.placeholder;
+    }
+    if (next.status) {
+      statusDot.update({ state: next.status, data: { 'data-composer-availability': true } });
+    }
+    const nextPartsKey = JSON.stringify(next.parts);
+    if (nextPartsKey !== prevPartsKey) {
+      prevPartsKey = nextPartsKey;
+      partNodes = next.parts.map((part, index) =>
+        el(
+          'span',
+          { className: 'pool-selector-part' },
+          index > 0 ? el('span', { attrs: { 'aria-hidden': 'true' } }, ' · ') : null,
+          el('span', { attrs: dataProps(part.data) }, part.text),
+        ),
+      );
+    }
+    setChildren(partsEl, next.status ? statusDot.element : null, ...partNodes);
+    setChildren(
+      element,
+      next.compactLabel !== undefined ? compactEl : null,
+      next.placeholder !== undefined ? placeholderEl : null,
+      partsEl,
+      chevronEl,
+    );
     prevFocusSignal = syncFocusSignal(element, prevFocusSignal, next.focusSignal);
   };
 
@@ -720,50 +738,58 @@ export function Menu(props: MenuProps, scope?: Scope): HTMLDetailsElement {
   return createMenu(scope, props).element;
 }
 
-function buildThreadButtonContent(props: ThreadItemProps): DomChild[] {
-  const markEl = props.mark
-    ? el('span', {
-        className: cx(
-          'pool-thread-mark',
-          'pool-dot',
-          props.mark === 'working' && 'pool-dot-pulse',
-          props.mark === 'attention' && 'pool-dot-open',
-        ),
-        attrs: { 'data-thread-mark': props.mark },
-      })
-    : null;
-  const timeEl = props.time
-    ? el(
-        'time',
-        {
-          className: 'pool-thread-time pool-caption pool-muted',
-          dateTime: props.timestamp?.iso,
-          title: props.timestamp?.title,
-        },
-        props.time,
-      )
-    : null;
-  return [
-    el('span', { className: 'pool-thread-title pool-small' }, props.title),
-    el('small', { className: 'pool-thread-digest pool-caption pool-muted' }, props.digest),
-    el(
-      'span',
-      {
-        className: 'pool-thread-monogram pool-caption',
-        attrs: { 'aria-hidden': 'true', 'data-thread-monogram': '' },
-      },
-      props.monogram,
-      markEl,
-    ),
-    timeEl,
-  ];
+function syncThreadMonogram(
+  monogramEl: HTMLSpanElement,
+  monogramText: Text | HTMLSpanElement,
+  markEl: HTMLSpanElement,
+  next: ThreadItemProps,
+): void {
+  if (monogramText instanceof Text) {
+    if (monogramText.data !== next.monogram) monogramText.data = next.monogram;
+  } else if (monogramText.textContent !== next.monogram) {
+    monogramText.textContent = next.monogram;
+  }
+  if (!next.mark) {
+    setChildren(monogramEl, monogramText);
+    return;
+  }
+  markEl.className = cx(
+    'pool-thread-mark',
+    'pool-dot',
+    next.mark === 'working' && 'pool-dot-pulse',
+    next.mark === 'attention' && 'pool-dot-open',
+  );
+  setAttr(markEl, 'data-thread-mark', next.mark);
+  setChildren(monogramEl, monogramText, markEl);
 }
 
-/** Creates an updatable ThreadItem handle preserving the row wrapper and button element. */
+function syncThreadTime(timeEl: HTMLTimeElement, next: ThreadItemProps): HTMLTimeElement | null {
+  if (!next.time) return null;
+  if (timeEl.textContent !== next.time) timeEl.textContent = next.time;
+  timeEl.dateTime = next.timestamp?.iso ?? '';
+  timeEl.title = next.timestamp?.title ?? '';
+  return timeEl;
+}
+
+/** Creates an updatable ThreadItem handle preserving the row wrapper, button, and inner child elements. */
 export function createThreadItem(
   initialProps: ThreadItemProps,
 ): ControlHandle<HTMLDivElement, ThreadItemProps> {
   let current = initialProps;
+  const doc = typeof document !== 'undefined' ? document : null;
+  const titleEl = el('span', { className: 'pool-thread-title pool-small' });
+  const digestEl = el('small', { className: 'pool-thread-digest pool-caption pool-muted' });
+  const monogramText = doc ? doc.createTextNode('') : el('span');
+  const markEl = el('span');
+  const monogramEl = el(
+    'span',
+    {
+      className: 'pool-thread-monogram pool-caption',
+      attrs: { 'aria-hidden': 'true', 'data-thread-monogram': '' },
+    },
+    monogramText,
+  );
+  const timeEl = el('time', { className: 'pool-thread-time pool-caption pool-muted' });
   const button = el('button', {
     type: 'button',
     className: 'pool-button btn-ghost pool-activity-edge pool-thread-item',
@@ -776,7 +802,10 @@ export function createThreadItem(
     setAttr(button, 'aria-label', next.label);
     setAttr(button, 'data-activity', next.activity ?? 'idle');
     syncDataAttrs(button, prev?.data, next.data);
-    setChildren(button, ...buildThreadButtonContent(next));
+    if (titleEl.textContent !== next.title) titleEl.textContent = next.title;
+    if (digestEl.textContent !== next.digest) digestEl.textContent = next.digest;
+    syncThreadMonogram(monogramEl, monogramText, markEl, next);
+    setChildren(button, titleEl, digestEl, monogramEl, syncThreadTime(timeEl, next));
     if (!prev || next.menu !== prev.menu) {
       setChildren(wrapper, button, next.menu);
     }

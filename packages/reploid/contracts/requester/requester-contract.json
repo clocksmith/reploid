@@ -4294,7 +4294,7 @@
     {
       "channel": "pairing",
       "text": "Open a new pairing link from your desktop.",
-      "source": "apps/poolday-react/src/l10n/computers.ts",
+      "source": "apps/poolday-ui/src/l10n/computers.ts",
       "promptSent": "no: pairing carries no prompt",
       "meaning": "What the web client tells the user after any failed pairing attempt."
     },

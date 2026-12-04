@@ -1,5 +1,5 @@
-import { createSlot, el, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
-import { Button } from './buttons.js';
+import { el, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
+import { createButton } from './buttons.js';
 import { createDialog, createSheet, type DialogProps } from './dialog.js';
 import { Icon, type IconName } from './icon.js';
 import { dataProps, type ControlHandle, type DataAttributes } from './internal.js';
@@ -92,7 +92,7 @@ export function createDetailSheet(
 ): ControlHandle<HTMLDivElement, DetailSheetProps> {
   let current = initialProps;
   let internalOpen = false;
-  const slot = createSlot();
+  const wrapper = el('div', { className: 'pool-detail-sheet' });
 
   const setOpen = (next: boolean) => {
     if (current.open === undefined) {
@@ -116,10 +116,10 @@ export function createDetailSheet(
     toSheetProps(initialProps, initialProps.open ?? internalOpen, () => setOpen(false)),
   );
 
-  setChildren(slot, trigger.element, sheet.element);
+  setChildren(wrapper, trigger.element, sheet.element);
 
   return {
-    element: slot,
+    element: wrapper,
     update(next) {
       current = next;
       trigger.update({
@@ -205,9 +205,18 @@ export function Page({
   return Stack({ gap: 'lg', data, children: [top, children] });
 }
 
+function approvalFooterNodes(
+  extraAction: DomChild | undefined,
+  cancelEl: HTMLElement,
+  confirmEl: HTMLElement,
+): readonly DomChild[] {
+  return extraAction !== undefined ? [extraAction, cancelEl, confirmEl] : [cancelEl, confirmEl];
+}
+
 function toApprovalDialogProps(
   props: ApprovalDialogProps,
   getCurrent: () => ApprovalDialogProps,
+  footer: readonly DomChild[],
 ): DialogProps {
   return {
     title: props.title,
@@ -218,22 +227,7 @@ function toApprovalDialogProps(
     headingData: props.headingData,
     data: props.data,
     footerStatus: props.status,
-    footer: [
-      props.extraAction,
-      Button({
-        variant: 'quiet',
-        label: props.cancelLabel,
-        onPress: () => getCurrent().onCancel(),
-        data: props.cancelData,
-      }),
-      Button({
-        variant: 'primary',
-        label: props.confirmLabel,
-        pending: props.confirmPending,
-        onPress: props.onConfirm ? () => getCurrent().onConfirm?.() : undefined,
-        data: props.confirmData,
-      }),
-    ],
+    footer,
     children: props.children,
   };
 }
@@ -246,16 +240,52 @@ export function createApprovalDialog(
   initialProps: ApprovalDialogProps,
 ): ControlHandle<HTMLElement, ApprovalDialogProps> {
   let current = initialProps;
+  let prevExtraAction = initialProps.extraAction;
+  const cancelButton = createButton({
+    variant: 'quiet',
+    label: initialProps.cancelLabel,
+    onPress: () => current.onCancel(),
+    data: initialProps.cancelData,
+  });
+  const confirmButton = createButton({
+    variant: 'primary',
+    label: initialProps.confirmLabel,
+    pending: initialProps.confirmPending,
+    onPress: initialProps.onConfirm ? () => current.onConfirm?.() : undefined,
+    data: initialProps.confirmData,
+  });
+  let footerNodes = approvalFooterNodes(
+    initialProps.extraAction,
+    cancelButton.element,
+    confirmButton.element,
+  );
   const dialog = createDialog(
     scope,
-    toApprovalDialogProps(initialProps, () => current),
+    toApprovalDialogProps(initialProps, () => current, footerNodes),
   );
 
   return {
     element: dialog.element,
     update(next) {
       current = next;
-      dialog.update(toApprovalDialogProps(next, () => current));
+      cancelButton.update({
+        variant: 'quiet',
+        label: next.cancelLabel,
+        onPress: () => current.onCancel(),
+        data: next.cancelData,
+      });
+      confirmButton.update({
+        variant: 'primary',
+        label: next.confirmLabel,
+        pending: next.confirmPending,
+        onPress: next.onConfirm ? () => current.onConfirm?.() : undefined,
+        data: next.confirmData,
+      });
+      if (next.extraAction !== prevExtraAction) {
+        prevExtraAction = next.extraAction;
+        footerNodes = approvalFooterNodes(next.extraAction, cancelButton.element, confirmButton.element);
+      }
+      dialog.update(toApprovalDialogProps(next, () => current, footerNodes));
     },
   };
 }

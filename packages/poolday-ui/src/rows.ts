@@ -99,34 +99,48 @@ export function SettingHelp({ label, text, id }: SettingHelpProps): DocumentFrag
   );
 }
 
-/** Internal row text pair shared by ListItem, Disclosure, SingleChoice, MultiChoice and Toggle. */
-export function RowText({
-  title,
-  status,
-  htmlFor,
-  titleId,
-  statusId,
-  statusData,
-  alwaysStatus = false,
-}: RowTextProps): HTMLLabelElement | HTMLSpanElement {
-  const titleSpan = el('span', { className: 'pool-row-title', id: titleId }, title);
-  const statusSpan =
-    alwaysStatus || status !== undefined
-      ? el(
-          'span',
-          {
-            className: 'pool-row-status',
-            id: statusId,
-            attrs: dataProps(statusData),
-          },
-          status,
-        )
-      : null;
+function createRowText(initialProps: RowTextProps): ControlHandle<HTMLLabelElement | HTMLSpanElement, RowTextProps> {
+  let prevStatusData = initialProps.statusData;
+  const titleSpan = el('span', { className: 'pool-row-title', id: initialProps.titleId }, initialProps.title);
+  const statusSpan = el('span', {
+    className: 'pool-row-status',
+    id: initialProps.statusId,
+    attrs: dataProps(initialProps.statusData),
+  });
+  const element = initialProps.htmlFor
+    ? el('label', { className: 'pool-row-text', htmlFor: initialProps.htmlFor })
+    : el('span', { className: 'pool-row-text' });
 
-  if (htmlFor) {
-    return el('label', { className: 'pool-row-text', htmlFor }, titleSpan, statusSpan);
-  }
-  return el('span', { className: 'pool-row-text' }, titleSpan, statusSpan);
+  const update = (next: RowTextProps) => {
+    if (typeof next.title === 'string') {
+      if (titleSpan.textContent !== next.title) titleSpan.textContent = next.title;
+    } else {
+      setChildren(titleSpan, next.title);
+    }
+    setAttr(titleSpan, 'id', next.titleId);
+    const showStatus = Boolean(next.alwaysStatus || next.status !== undefined);
+    if (showStatus) {
+      setAttr(statusSpan, 'id', next.statusId);
+      syncDataAttrs(statusSpan, prevStatusData, next.statusData);
+      prevStatusData = next.statusData;
+      if (typeof next.status === 'string') {
+        if (statusSpan.textContent !== next.status) statusSpan.textContent = next.status;
+      } else {
+        setChildren(statusSpan, next.status);
+      }
+      setChildren(element, titleSpan, statusSpan);
+    } else {
+      setChildren(element, titleSpan);
+    }
+  };
+
+  update(initialProps);
+  return { element, update };
+}
+
+/** Internal row text pair shared by ListItem, Disclosure, SingleChoice, MultiChoice and Toggle. */
+export function RowText(props: RowTextProps): HTMLLabelElement | HTMLSpanElement {
+  return createRowText(props).element;
 }
 
 /**
@@ -171,47 +185,64 @@ function createListItemElement(initialProps: ListItemProps, onPress: () => void)
   return el('div', null);
 }
 
-/** Creates an updatable ListItem handle preserving the row element in place. */
+function syncListItemNode(
+  element: HTMLElement,
+  next: ListItemProps,
+  leadingEl: HTMLSpanElement | null,
+  rowTextEl: HTMLElement,
+  trailingEl: HTMLSpanElement,
+  linkChevronEl: HTMLSpanElement,
+): void {
+  const compact = next.compact ?? false;
+  const currentItem = next.current ?? false;
+  if (element instanceof HTMLAnchorElement) {
+    element.className = cx('pool-action-row', 'pool-plain', compact && 'pool-action-row-compact');
+    setAttr(element, 'href', next.href);
+    setAttr(element, 'aria-current', currentItem ? 'page' : undefined);
+    setChildren(element, leadingEl, rowTextEl, next.trailing ?? linkChevronEl);
+    return;
+  }
+  setChildren(trailingEl, next.trailing);
+  if (element instanceof HTMLButtonElement) {
+    element.className = cx('pool-action-row', compact && 'pool-action-row-compact');
+    element.disabled = next.disabled ?? false;
+    setAttr(element, 'aria-current', currentItem ? 'true' : undefined);
+    setAttr(element, 'aria-haspopup', next.opensDialog ? 'dialog' : undefined);
+    setChildren(element, leadingEl, rowTextEl, trailingEl);
+    return;
+  }
+  element.className = cx('pool-action-row', 'pool-row-static', compact && 'pool-action-row-compact');
+  if (next.onPress) {
+    throw new Error('createListItem: cannot attach onPress after construction; provide onPress initially');
+  }
+  setChildren(element, leadingEl, rowTextEl, trailingEl);
+}
+
+/** Creates an updatable ListItem handle preserving the row element and inner child nodes in place. */
 export function createListItem(
   initialProps: ListItemProps,
 ): ControlHandle<HTMLElement, ListItemProps> {
   let current = initialProps;
+  let prevIcon = initialProps.icon;
+  let leadingEl: HTMLSpanElement | null = prevIcon ? Icon({ name: prevIcon }) : null;
+  const rowText = createRowText({ title: initialProps.title, status: initialProps.status });
   const trailingEl = el('span', { className: 'pool-row-trailing' });
+  const linkChevronEl = Icon({ name: 'next', size: 'sm' });
   const element = createListItemElement(initialProps, () => {
     current.onPress?.();
   });
 
   const apply = (next: ListItemProps, prevData: DataAttributes | undefined) => {
-    const compact = next.compact ?? false;
-    const currentItem = next.current ?? false;
     if (next.id !== undefined) element.id = next.id;
     else element.removeAttribute('id');
     setAttr(element, 'aria-label', next.label);
     syncDataAttrs(element, prevData, next.data);
-
-    const leading = next.icon ? Icon({ name: next.icon }) : null;
-    const text = RowText({ title: next.title, status: next.status });
-
-    if (element instanceof HTMLAnchorElement) {
-      element.className = cx('pool-action-row', 'pool-plain', compact && 'pool-action-row-compact');
-      setAttr(element, 'href', next.href);
-      setAttr(element, 'aria-current', currentItem ? 'page' : undefined);
-      setChildren(element, leading, text, next.trailing ?? Icon({ name: 'next', size: 'sm' }));
-      return;
+    if (next.icon !== prevIcon) {
+      prevIcon = next.icon;
+      leadingEl = prevIcon ? Icon({ name: prevIcon }) : null;
     }
-
-    setChildren(trailingEl, next.trailing);
-    if (element instanceof HTMLButtonElement) {
-      element.className = cx('pool-action-row', compact && 'pool-action-row-compact');
-      element.disabled = next.disabled ?? false;
-      setAttr(element, 'aria-current', currentItem ? 'true' : undefined);
-      setAttr(element, 'aria-haspopup', next.opensDialog ? 'dialog' : undefined);
-      setChildren(element, leading, text, trailingEl);
-      return;
-    }
-
-    element.className = cx('pool-action-row', 'pool-row-static', compact && 'pool-action-row-compact');
-    setChildren(element, leading, text, trailingEl);
+    rowText.update({ title: next.title, status: next.status });
+    syncListItemNode(element, next, leadingEl, rowText.element, trailingEl, linkChevronEl);
   };
 
   apply(initialProps, undefined);
@@ -234,6 +265,39 @@ export function ListItem(props: ListItemProps): HTMLElement {
   return createListItem(props).element;
 }
 
+function createSummarySync(initialProps: DisclosureProps) {
+  const quietRowText = createRowText({
+    title: initialProps.summary,
+    status: initialProps.status,
+    statusData: initialProps.statusData,
+  });
+  const doc = typeof document !== 'undefined' ? document : null;
+  const plainSummaryText = doc ? doc.createTextNode(initialProps.summary) : el('span', null, initialProps.summary);
+  const plainStatusEl = el('span', { attrs: dataProps(initialProps.statusData) });
+  let prevPlainStatusData = initialProps.statusData;
+
+  return (summaryEl: HTMLElement, next: DisclosureProps) => {
+    if (next.quiet) {
+      quietRowText.update({ title: next.summary, status: next.status, statusData: next.statusData });
+      setChildren(summaryEl, quietRowText.element);
+      return;
+    }
+    if (plainSummaryText instanceof Text) {
+      if (plainSummaryText.data !== next.summary) plainSummaryText.data = next.summary;
+    } else if (plainSummaryText.textContent !== next.summary) {
+      plainSummaryText.textContent = next.summary;
+    }
+    if (next.status !== undefined) {
+      syncDataAttrs(plainStatusEl, prevPlainStatusData, next.statusData);
+      prevPlainStatusData = next.statusData;
+      if (plainStatusEl.textContent !== next.status) plainStatusEl.textContent = next.status;
+      setChildren(summaryEl, plainSummaryText, plainStatusEl);
+      return;
+    }
+    setChildren(summaryEl, plainSummaryText);
+  };
+}
+
 /** Creates an updatable Disclosure handle preserving `<details>`, `<summary>`, and body container. */
 export function createDisclosure(initialProps: DisclosureProps): DisclosureHandle {
   let current = initialProps;
@@ -243,6 +307,7 @@ export function createDisclosure(initialProps: DisclosureProps): DisclosureHandl
   let prevChildren: DomChild;
 
   const summaryEl = el('summary');
+  const syncSummary = createSummarySync(initialProps);
   const body = el('div', { className: 'pool-stack pool-gap-sm' });
   const element = el(
     'details',
@@ -270,10 +335,8 @@ export function createDisclosure(initialProps: DisclosureProps): DisclosureHandl
   }
 
   const apply = (next: DisclosureProps, prevData: DataAttributes | undefined) => {
-    const quiet = next.quiet ?? false;
-    element.className = cx('pool-disclosure', quiet && 'pool-disclosure-quiet');
+    element.className = cx('pool-disclosure', next.quiet && 'pool-disclosure-quiet');
     syncDataAttrs(element, prevData, next.data);
-
     if (next.open !== undefined && next.open !== prevControlledOpen) {
       prevControlledOpen = next.open;
       if (element.open !== next.open) {
@@ -281,20 +344,7 @@ export function createDisclosure(initialProps: DisclosureProps): DisclosureHandl
         element.open = next.open;
       }
     }
-
-    if (quiet) {
-      setChildren(
-        summaryEl,
-        RowText({ title: next.summary, status: next.status, statusData: next.statusData }),
-      );
-    } else {
-      const statusEl =
-        next.status !== undefined
-          ? el('span', { attrs: dataProps(next.statusData) }, next.status)
-          : null;
-      setChildren(summaryEl, next.summary, statusEl);
-    }
-
+    syncSummary(summaryEl, next);
     if (!hasMountedChildren || next.children !== prevChildren) {
       hasMountedChildren = true;
       prevChildren = next.children;

@@ -85,7 +85,8 @@ function createThreadRowsList(
     container,
     (thread) => thread.id,
     (thread) => {
-      const menu = createMenu(scope, buildThreadMenuProps(thread, getArchived(), getPort));
+      const rowScope = scope?.child();
+      const menu = createMenu(rowScope, buildThreadMenuProps(thread, getArchived(), getPort));
       const item = createThreadItem(buildThreadItemProps(thread, menu.element, getPort, onSelect));
       return {
         element: item.element,
@@ -93,6 +94,7 @@ function createThreadRowsList(
           menu.update(buildThreadMenuProps(nextThread, getArchived(), getPort));
           item.update(buildThreadItemProps(nextThread, menu.element, getPort, onSelect));
         },
+        dispose: () => rowScope?.dispose(),
       };
     },
   );

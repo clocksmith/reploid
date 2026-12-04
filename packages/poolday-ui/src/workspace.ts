@@ -180,23 +180,12 @@ export function Workspace(props: WorkspaceProps, scope?: Scope): HTMLDivElement 
   return createWorkspace(scope, props).element;
 }
 
-/** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
-export function WorkspaceBar(
-  { label, compactLabel, lead, children, data }: WorkspaceBarProps,
-  scope?: Scope,
-): HTMLElement {
-  const leadEl = el('div', { className: 'pool-workspace-bar-lead' }, lead);
-  const endEl = el('div', { className: 'pool-workspace-bar-end' }, children);
-  const nav = el('nav', {
-    className: cx('pool-workspace-bar', compactLabel ? 'pool-workspace-menu' : 'pool-surface'),
-    attrs: { 'aria-label': label, ...dataProps(data) },
-  });
-
-  if (!compactLabel) {
-    setChildren(nav, leadEl, endEl);
-    return nav;
-  }
-
+function buildCompactBarPopover(
+  popoverScope: Scope | null,
+  compactLabel: string,
+  leadEl: HTMLDivElement,
+  endEl: HTMLDivElement,
+): readonly [HTMLButtonElement, HTMLDivElement] {
   const menuId = nextId('pool-workspace-menu');
   const trigger = el(
     'button',
@@ -211,33 +200,83 @@ export function WorkspaceBar(
   );
   const links = el(
     'div',
-    {
-      id: menuId,
-      popover: 'auto',
-      className: 'pool-navigation-links pool-surface',
-    },
+    { id: menuId, popover: 'auto', className: 'pool-navigation-links pool-surface' },
     leadEl,
     endEl,
   );
-
   const onCaptureClick = (event: MouseEvent) => {
     if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
     links.hidePopover?.();
     trigger.focus({ preventScroll: true });
   };
-
-  if (scope) {
-    scope.listen(links, 'click', onCaptureClick, { capture: true });
+  if (popoverScope) {
+    popoverScope.listen(links, 'click', onCaptureClick, { capture: true });
     const closePopover = () => links.hidePopover?.();
-    scope.listen(window, 'popstate', closePopover);
-    scope.listen(window, 'pagehide', closePopover);
+    popoverScope.listen(window, 'popstate', closePopover);
+    popoverScope.listen(window, 'pagehide', closePopover);
   } else {
     links.addEventListener('click', onCaptureClick, { capture: true });
   }
+  return [trigger, links] as const;
+}
 
-  setChildren(nav, trigger, links);
-  return nav;
+/** Creates an updatable WorkspaceBar handle preserving the `<nav>` element across layout switches. */
+export function createWorkspaceBar(
+  scope: Scope | undefined,
+  initialProps: WorkspaceBarProps,
+): ControlHandle<HTMLElement, WorkspaceBarProps> {
+  let current = initialProps;
+  let popoverScope: Scope | null = null;
+  let builtCompact: boolean | null = null;
+  const nav = el('nav');
+  const leadEl = el('div', { className: 'pool-workspace-bar-lead' });
+  const endEl = el('div', { className: 'pool-workspace-bar-end' });
+
+  const disposePopover = (): void => {
+    popoverScope?.dispose();
+    popoverScope = null;
+  };
+  scope?.onCleanup(disposePopover);
+
+  const apply = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
+    const isCompact = Boolean(next.compactLabel);
+    nav.className = cx('pool-workspace-bar', isCompact ? 'pool-workspace-menu' : 'pool-surface');
+    setAttr(nav, 'aria-label', next.label);
+    syncDataAttrs(nav, prev?.data, next.data);
+    setChildren(leadEl, next.lead);
+    setChildren(endEl, next.children);
+    if (!isCompact) {
+      if (builtCompact !== false) {
+        disposePopover();
+        builtCompact = false;
+        setChildren(nav, leadEl, endEl);
+      }
+      return;
+    }
+    if (builtCompact !== true || next.compactLabel !== prev?.compactLabel) {
+      disposePopover();
+      popoverScope = scope && !scope.disposed ? scope.child() : null;
+      builtCompact = true;
+      setChildren(nav, ...buildCompactBarPopover(popoverScope, next.compactLabel!, leadEl, endEl));
+    }
+  };
+
+  apply(initialProps, undefined);
+
+  return {
+    element: nav,
+    update(next) {
+      const prev = current;
+      current = next;
+      apply(next, prev);
+    },
+  };
+}
+
+/** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
+export function WorkspaceBar(props: WorkspaceBarProps, scope?: Scope): HTMLElement {
+  return createWorkspaceBar(scope, props).element;
 }
 
 /** A phone page's header: keep its controls out of tab order while a drawer covers it. */

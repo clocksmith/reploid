@@ -110,12 +110,14 @@ function createTranscriptWithMessages(
     logEl,
     (message) => message.id,
     (message) => {
-      const handle = createMessage(scope, { message, actions });
+      const rowScope = scope?.child();
+      const handle = createMessage(rowScope, { message, actions });
       return {
         element: handle.element,
         update(nextMessage) {
           handle.update({ message: nextMessage, actions });
         },
+        dispose: () => rowScope?.dispose(),
       };
     },
   );

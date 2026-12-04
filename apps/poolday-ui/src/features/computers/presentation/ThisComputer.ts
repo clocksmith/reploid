@@ -372,7 +372,7 @@ function createWeightSupply(scope: Scope, initial: WeightSupplyProps): ControlHa
     if (expiryTimer !== null) { clearTimeout(expiryTimer); expiryTimer = null; }
     const expiresAt = view.offer?.expiresAt ?? null;
     const offer = view.offer && view.offer.expiresAt > Date.now() ? view.offer : null;
-    if (open && expiresAt !== null) expiryTimer = setTimeout(() => { if (!scope.disposed) sync(); }, Math.max(0, expiresAt - Date.now()) + 50);
+    if (open && offer !== null) expiryTimer = setTimeout(() => { if (!scope.disposed) sync(); }, Math.max(0, offer.expiresAt - Date.now()) + 50);
     if (!open) asked = null;
     else if (!view.approval && !offer) {
       const key = String(expiresAt ?? 'none');

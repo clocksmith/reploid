@@ -88,7 +88,16 @@ export { Navigator, createNavigator, observeScrollSpy, useScrollSpy, type Naviga
 export { Dialog, createDialog, Sheet, createSheet, type DialogProps } from './dialog.js';
 export { Prose, createProse } from './prose.js';
 export { TokenSwatch, type SwatchKind } from './specimen.js';
-export { Workspace, createWorkspace, WorkspaceBar, WorkspaceHeader, BarButton, Drawer, createDrawer } from './workspace.js';
+export {
+  Workspace,
+  createWorkspace,
+  WorkspaceBar,
+  createWorkspaceBar,
+  WorkspaceHeader,
+  BarButton,
+  Drawer,
+  createDrawer,
+} from './workspace.js';
 export { CodeBlock, createCodeBlock, ShareBar, createShareBar, FilePicker, createFilePicker } from './records.js';
 export {
   Transcript,

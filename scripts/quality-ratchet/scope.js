@@ -51,6 +51,9 @@ export function normalizeRepoPath(filePath) {
 
 export function classifyPath(filePath) {
   const normalized = normalizeRepoPath(filePath);
+  if (/\.d\.ts$/i.test(normalized)) {
+    return { included: false, isTest: false, reason: 'declaration-file' };
+  }
   if (!SOURCE_EXTENSION.test(normalized)) {
     return { included: false, isTest: false, reason: 'non-source-extension' };
   }

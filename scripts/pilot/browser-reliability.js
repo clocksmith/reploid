@@ -64,7 +64,7 @@ import { PROMPTS, RULE, percentile, summarize } from './reliability.js';
 /**
  * How an answer ended, in the page's own words. Each answer row has an execution line whose first word is the
  * attempt's status (apps/poolday/host/decisions/transcript.js projectActivity: Complete, Failed, Stopped, Interrupted,
- * Disconnected) and, for a failure only, a system line that says why (apps/poolday-react/src/features/chat/presentation/MessagesView.tsx, "System · ...").
+ * Disconnected) and, for a failure only, a system line that says why (apps/poolday-ui/src/features/chat/presentation/MessagesView.ts, "System · ...").
  */
 export function labelOf({ activity = '', statusText = '', outputChars, timedOut, sheetProblem }) {
   if (sheetProblem) return 'unavailable';

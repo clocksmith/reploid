@@ -219,25 +219,99 @@ function bindDialogElementListeners(
   dialog: HTMLDialogElement,
   scope: Scope | undefined,
   onCancel: () => void,
+  onNativeClose: () => void,
 ): void {
+  let pointerDownOnBackdrop = false;
+  const handlePointerDown = (event: MouseEvent) => {
+    pointerDownOnBackdrop = isBackdropClick(dialog, event);
+  };
   const handleCancel = (event: Event) => {
     event.preventDefault();
     onCancel();
   };
   const handleClick = (event: MouseEvent) => {
-    if (isBackdropClick(dialog, event)) onCancel();
+    const shouldClose = pointerDownOnBackdrop && isBackdropClick(dialog, event);
+    pointerDownOnBackdrop = false;
+    if (shouldClose) onCancel();
+  };
+  const handleClose = () => {
+    pointerDownOnBackdrop = false;
+    onNativeClose();
   };
   if (scope) {
+    scope.listen(dialog, 'pointerdown', handlePointerDown);
     scope.listen(dialog, 'cancel', handleCancel);
     scope.listen(dialog, 'click', handleClick);
+    scope.listen(dialog, 'close', handleClose);
   } else {
+    dialog.addEventListener('pointerdown', handlePointerDown);
     dialog.addEventListener('cancel', handleCancel);
     dialog.addEventListener('click', handleClick);
+    dialog.addEventListener('close', handleClose);
   }
 }
 
 function hasModalFooter(props: DialogProps | undefined): boolean {
   return Boolean(props && (props.footer !== undefined || props.footerStatus !== undefined));
+}
+
+function createOpenRetrier(shouldRetry: () => boolean, onConnected: () => void) {
+  let pendingRafId: number | null = null;
+  const cancel = () => {
+    if (pendingRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(pendingRafId);
+      pendingRafId = null;
+    }
+  };
+  const schedule = (framesLeft = 5) => {
+    const step = () => {
+      pendingRafId = null;
+      if (!shouldRetry()) return;
+      onConnected();
+      if (shouldRetry() && framesLeft > 0 && typeof requestAnimationFrame === 'function') {
+        pendingRafId = requestAnimationFrame(() => schedule(framesLeft - 1));
+      }
+    };
+    if (framesLeft === 5) queueMicrotask(step);
+    else if (typeof requestAnimationFrame === 'function') {
+      pendingRafId = requestAnimationFrame(step);
+    }
+  };
+  return { cancel, schedule };
+}
+
+function showDialogElement(
+  dialog: HTMLDialogElement,
+  scope: Scope | undefined,
+  onShown: () => void,
+): Element | null {
+  const hasShowModal = typeof dialog.showModal === 'function';
+  const opener = dialog.ownerDocument.activeElement;
+  if (hasShowModal) dialog.showModal();
+  else dialog.setAttribute('open', '');
+  focusDialogOnOpen(dialog);
+  onShown();
+  if (!hasShowModal && scope?.disposed) return null;
+  return opener;
+}
+
+function teardownOpenDialog(
+  dialog: HTMLDialogElement,
+  opener: Element | null,
+  closeNative: boolean,
+  setClosing: (closing: boolean) => void,
+): void {
+  if (closeNative && dialog.open) {
+    setClosing(true);
+    try {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    } finally {
+      setClosing(false);
+    }
+  }
+  dialog.replaceChildren();
+  restoreOpenerFocus(dialog, opener);
 }
 
 function createModalShell(
@@ -249,30 +323,34 @@ function createModalShell(
   let opener: Element | null = null;
   let stopViewport: (() => void) | null = null;
   let renderedOpen = false;
+  let closingInternally = false;
   const titleId = nextId('pool-dialog-title');
   const dialog = el('dialog', { attrs: { 'aria-labelledby': titleId } });
   const shell = createShellDom(titleId, () => current);
 
-  const openModal = () => {
-    if (dialog.open || scope?.disposed) return;
-    const hasShowModal = typeof dialog.showModal === 'function';
-    if (hasShowModal && !dialog.isConnected) return;
-    opener = dialog.ownerDocument.activeElement;
-    if (hasShowModal) dialog.showModal();
-    else dialog.setAttribute('open', '');
-    focusDialogOnOpen(dialog);
-    stopViewport = trackVisibleViewport(dialog, scope);
-  };
-
-  const closeModal = () => {
+  const stopTracking = () => {
+    retrier.cancel();
     stopViewport?.();
     stopViewport = null;
-    if (dialog.open) {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    }
-    dialog.replaceChildren();
-    restoreOpenerFocus(dialog, opener);
+  };
+
+  const openModal = () => {
+    if (dialog.open || scope?.disposed) return;
+    if (typeof dialog.showModal === 'function' && !dialog.isConnected) return;
+    stopTracking();
+    opener = showDialogElement(dialog, scope, () => {
+      stopViewport = trackVisibleViewport(dialog, scope);
+    });
+  };
+
+  const retrier = createOpenRetrier(
+    () => Boolean(current.open && !dialog.open && !scope?.disposed),
+    () => { if (dialog.isConnected) openModal(); },
+  );
+
+  const finishClose = (closeNative: boolean) => {
+    stopTracking();
+    teardownOpenDialog(dialog, opener, closeNative, (v) => { closingInternally = v; });
     opener = null;
   };
 
@@ -281,7 +359,7 @@ function createModalShell(
     syncDataAttrs(dialog, prev?.data, next.data);
     if (!next.open) {
       renderedOpen = false;
-      closeModal();
+      finishClose(true);
       return;
     }
     shell.update(next, renderedOpen ? prev : undefined);
@@ -290,18 +368,18 @@ function createModalShell(
       renderedOpen = true;
     }
     if (!dialog.open) {
-      const hasShowModal = typeof dialog.showModal === 'function';
-      if (dialog.isConnected || !hasShowModal) openModal();
-      else queueMicrotask(() => { if (current.open && !dialog.open && !scope?.disposed && dialog.isConnected) openModal(); });
+      if (dialog.isConnected || typeof dialog.showModal !== 'function') openModal();
+      else retrier.schedule();
     }
   };
 
-  bindDialogElementListeners(dialog, scope, () => current.onClose());
-  scope?.onCleanup(() => {
-    stopViewport?.();
-    stopViewport = null;
-    if (dialog.open) closeModal();
+  bindDialogElementListeners(dialog, scope, () => current.onClose(), () => {
+    if (closingInternally) return;
+    renderedOpen = false;
+    finishClose(false);
+    if (current.open) current.onClose();
   });
+  scope?.onCleanup(() => (dialog.open ? finishClose(true) : stopTracking()));
   syncContentAndState(initialProps, undefined);
 
   return {

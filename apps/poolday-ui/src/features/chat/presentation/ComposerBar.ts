@@ -59,40 +59,75 @@ function toNextActionProps(
   }
 }
 
-function buildContextAlert(
-  composer: ComposerView,
-  contextId: string,
-  contextDetailId: string,
-  carryBtnElement: HTMLElement,
-): Child {
-  const alert = composer.context && composer.context.state !== 'ok' && composer.context.text !== '' ? composer.context : null;
-  if (!alert) return null;
-  return Stack({
-    gap: 'xs',
-    data: {
-      'data-context-preview': true,
-      'data-context-state': alert.state,
-      'data-context-basis': alert.basis,
-      'data-context-pending': alert.pending,
-    },
-    children: [
-      Row({
-        gap: 'sm',
-        children: [
-          Text({
-            as: 'span',
-            variant: 'small',
-            muted: alert.pending,
-            id: contextId,
-            data: { 'data-context-text': true },
-            children: `${t.context.label}: ${alert.text}${t.context.reply(alert.replyTokens, alert.basis === 'estimate')}`,
-          }),
-          alert.carryForward ? carryBtnElement : null,
-        ],
-      }),
-      Text({ variant: 'small', muted: true, id: contextDetailId, data: { 'data-context-detail': true }, children: alert.detail }),
-    ],
+function createContextHandles(contextId: string, contextDetailId: string, getCurrent: () => ComposerBarProps) {
+  const carryBtn = createButton({
+    variant: 'quiet',
+    label: t.context.carry,
+    hasPopup: 'dialog',
+    onPress: () => getCurrent().commands.openCarryForward(),
+    data: { 'data-carry-open': true },
   });
+  const contextText = createText(undefined, {
+    as: 'span',
+    variant: 'small',
+    id: contextId,
+    data: { 'data-context-text': true },
+    children: '',
+  });
+  const contextDetail = createText(undefined, {
+    variant: 'small',
+    muted: true,
+    id: contextDetailId,
+    data: { 'data-context-detail': true },
+    children: '',
+  });
+  const contextRow = Row({ gap: 'sm', children: [contextText.element] });
+  const contextBox = Stack({
+    gap: 'xs',
+    data: { 'data-context-preview': true },
+    children: [contextRow, contextDetail.element],
+  });
+  return { carryBtn, contextText, contextDetail, contextRow, contextBox };
+}
+
+function updateContextAlert(
+  h: ReturnType<typeof createComposerHandles>,
+  composer: ComposerView,
+): NonNullable<ComposerView['context']> | null {
+  const alert = composer.context && composer.context.state !== 'ok' && composer.context.text !== '' ? composer.context : null;
+  if (!alert) {
+    if (h.contextShown) {
+      h.contextShown = false;
+      setChildren(h.contextSlot, null);
+    }
+    return null;
+  }
+  const box = h.contextBox;
+  box.dataset.contextState = alert.state;
+  box.dataset.contextBasis = alert.basis;
+  if (alert.pending) box.dataset.contextPending = '';
+  else delete box.dataset.contextPending;
+  h.contextText.update({
+    as: 'span',
+    variant: 'small',
+    muted: alert.pending,
+    id: h.contextId,
+    data: { 'data-context-text': true },
+    children: `${t.context.label}: ${alert.text}${t.context.reply(alert.replyTokens, alert.basis === 'estimate')}`,
+  });
+  setChildren(h.contextRow, h.contextText.element, alert.carryForward ? h.carryBtn.element : null);
+  h.contextDetail.update({
+    variant: 'small',
+    muted: true,
+    id: h.contextDetailId,
+    data: { 'data-context-detail': true },
+    children: alert.detail,
+  });
+  if (!h.contextShown) {
+    h.contextShown = true;
+    setChildren(h.contextSlot, box);
+  }
+  return alert;
 }
 
 function createFilesList(scope: Scope | undefined, getCurrent: () => ComposerBarProps) {
@@ -173,13 +208,7 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
   const contextDetailId = nextId('composer-context-detail');
   const status = createStatusHandles(scope, statusId);
   const contextSlot = createSlot();
-  const carryBtn = createButton({
-    variant: 'quiet',
-    label: t.context.carry,
-    hasPopup: 'dialog',
-    onPress: () => getCurrent().commands.openCarryForward(),
-    data: { 'data-carry-open': true },
-  });
+  const context = createContextHandles(contextId, contextDetailId, getCurrent);
   const resetSlot = createSlot();
   const files = createFilesList(scope, getCurrent);
   const textArea = createTextArea({
@@ -210,8 +239,8 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
     contextDetailId,
     ...status,
     contextSlot,
-    carryBtn,
-    prevContextKey: undefined as string | null | undefined,
+    ...context,
+    contextShown: false,
     resetSlot,
     ...files,
     textArea,
@@ -369,14 +398,7 @@ export function createComposerBar(
   const apply = (next: ComposerBarProps) => {
     const { composer } = next;
     const { statusTextValue } = updateStatusArea(h, composer, () => current.commands);
-    const alert = composer.context && composer.context.state !== 'ok' && composer.context.text !== '' ? composer.context : null;
-    const contextKey = alert
-      ? JSON.stringify([alert.state, alert.basis, alert.pending, alert.text, alert.replyTokens, alert.detail, alert.carryForward])
-      : null;
-    if (contextKey !== h.prevContextKey) {
-      h.prevContextKey = contextKey;
-      setChildren(h.contextSlot, buildContextAlert(composer, h.contextId, h.contextDetailId, h.carryBtn.element));
-    }
+    const alert = updateContextAlert(h, composer);
     const contextIds = alert ? [h.contextId, h.contextDetailId] : [];
     setChildren(
       h.resetSlot,

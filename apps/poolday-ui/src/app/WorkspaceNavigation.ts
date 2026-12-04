@@ -8,7 +8,7 @@ import {
 import {
   BarButton,
   createIconButton,
-  WorkspaceBar,
+  createWorkspaceBar,
   WorkspaceHeader,
   type ControlHandle,
 } from '@reploid/poolday-ui';
@@ -67,22 +67,26 @@ function updateDestinationAnchor(
   setAttr(anchor, 'aria-current', view === current ? 'page' : undefined);
 }
 
-/** Creates an updatable WorkspaceNavigation handle preserving desktop destination links across page changes. */
+/** Creates an updatable WorkspaceNavigation handle preserving the `<nav>` element and destination links. */
 export function createWorkspaceNavigation(
   scope: Scope | undefined,
   initialProps: WorkspaceNavigationProps,
 ): ControlHandle<HTMLElement, WorkspaceNavigationProps> {
   let current = initialProps;
-  let barScope: Scope | null = null;
   let chatLink: HTMLAnchorElement | null = null;
   let computersLink: HTMLAnchorElement | null = null;
   let settingsLink: HTMLAnchorElement | null = null;
   let builtPhone: boolean | null = null;
-  const slot = createSlot();
 
-  const buildBar = (props: WorkspaceNavigationProps) => {
-    barScope?.dispose();
-    barScope = scope && !scope.disposed ? scope.child() : null;
+  const toBarProps = (props: WorkspaceNavigationProps) => ({
+    label: t.destinations,
+    compactLabel: props.phone ? t.menu : undefined,
+    data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
+    lead: [chatLink!, computersLink!],
+    children: settingsLink!,
+  });
+
+  const buildLinks = (props: WorkspaceNavigationProps) => {
     builtPhone = props.phone;
     chatLink = BarButton({
       icon: 'chat',
@@ -112,29 +116,20 @@ export function createWorkspaceNavigation(
       current: props.current === 'settings',
       data: { 'data-workspace-view': 'settings', 'data-inspector-section': 'settings' },
     });
-    const bar = WorkspaceBar(
-      {
-        label: t.destinations,
-        compactLabel: props.phone ? t.menu : undefined,
-        data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
-        lead: [chatLink, computersLink],
-        children: settingsLink,
-      },
-      barScope ?? undefined,
-    );
-    setChildren(slot, bar);
   };
 
-  buildBar(initialProps);
+  buildLinks(initialProps);
+  const bar = createWorkspaceBar(scope, toBarProps(initialProps));
 
   return {
-    element: slot,
+    element: bar.element,
     update(next) {
       const hadCurrent = Boolean(current.current);
       const hasCurrent = Boolean(next.current);
       current = next;
       if (next.phone !== builtPhone || hadCurrent !== hasCurrent) {
-        buildBar(next);
+        buildLinks(next);
+        bar.update(toBarProps(next));
         return;
       }
       if (chatLink) updateDestinationAnchor(chatLink, 'chat', next.current, next.hrefOf);
@@ -146,9 +141,7 @@ export function createWorkspaceNavigation(
 
 /** The desktop header, and the menu of a specialist page on phones. Every page shares these destination links. */
 export function WorkspaceNavigation(props: WorkspaceNavigationProps, scope?: Scope): HTMLElement {
-  const handle = createWorkspaceNavigation(scope, props);
-  const child = handle.element.firstElementChild;
-  return child instanceof HTMLElement ? child : handle.element;
+  return createWorkspaceNavigation(scope, props).element;
 }
 
 /** Creates an updatable PhoneHeader handle preserving the menu button element for drawer focus restoration. */

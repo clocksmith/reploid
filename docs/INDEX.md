@@ -252,7 +252,8 @@ The [browser ownership inventory](./ownership-inventory.md) assigns every served
 ```
 reploid/
 ├── apps/poolday/               # Poolday product, served at the same URLs (index.html, ui/pool-home/, pool/, host/)
-├── apps/poolday-react/         # React Poolday UI source (features, app composition, l10n)
+├── apps/poolday-ui/            # Imperative Poolday UI source (features, app composition, l10n)
+├── packages/poolday-dom/       # Vendored imperative DOM primitives & lifecycle scopes
 ├── shared/                     # Browser code both surfaces load (vendor/, config/, identity.js, ...)
 │   └── infrastructure/event-bus.js # Shared pub/sub event system
 ├── self/                       # Agent/VFS substrate; with the two roots above, one served tree

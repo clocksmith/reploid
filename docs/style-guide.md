@@ -144,7 +144,7 @@ three layers, and each layer uses only the one below it.
   segmented controls, chips, badges, disclosures, stacks, rows, columns, gaps, text styles,
   prose, bars and the brand mark. Layout is a primitive too: spacing comes from
   `pool-stack`, `pool-row`, `pool-columns` and the `pool-gap-*` steps.
-- **Compositions** are the React screens in `apps/poolday-react`, made only of
+- **Compositions** are the imperative UI screens in `apps/poolday-ui`, made only of
   `@reploid/poolday-ui` components. They have no stylesheet: reuse an existing primitive
   whenever it expresses the interaction, and add a primitive or variant when the shared library
   lacks the needed semantics or accessible behavior (even if one screen needs it first). External compositions (such as Daily's
