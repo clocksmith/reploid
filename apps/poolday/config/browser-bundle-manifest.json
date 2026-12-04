@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 698992,
-      "sha256": "sha256:c868da3952498ebd2f29af47d802eace01036609716b39bb4a01ffec27266385"
+      "sha256": "sha256:3816a580039194dc3f22280334e20a24b2139e34c72aaf5421a670cf420ee3b5"
     },
     {
       "path": "config/module-registry.json",
@@ -2425,8 +2425,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 61821,
-      "sha256": "sha256:17422d1a42066d3d6fa788979a46b3f1db6dd33dac257233ad9f95a75bc151df"
+      "byteLength": 62329,
+      "sha256": "sha256:7dc2a59b0b9b17ed3290f2fa0f8c841169ba018a13ca01c5e9262403cd7422f4"
     },
     {
       "path": "host/work-task.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10591,
-      "sha256": "sha256:ffd798882b814724430f9eac39e6f73b849fb577e482478e842a32ba24165a22"
+      "sha256": "sha256:0d7bfe3b1c53d732228eb2729121be845f2e0ca82fed0d7de45d7c0f61849489"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5163,
-      "sha256": "sha256:bab9363d01ece5544b3f41eaf72b5d1e9174ff217c978df438178a9e88a737d5"
+      "sha256": "sha256:a189185859b34c6b2da39723739bff5dfc9c9313d19a98ed4fdfd14157fb1401"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3195165,
-      "sha256": "sha256:8495ddb8cd72f5560c3cdb8005ac714468ad89e03e766e60efbe87481864511e"
+      "byteLength": 3195284,
+      "sha256": "sha256:07d76ec3a266b23eb1dda25f6eab7f6d9949cfcab83a655ea8d72590d6256ea2"
     },
     {
       "path": "ui/react/design.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:39fc70539fc750833282085e1349fb5354346c59cd3b3126bc11f711be9f7c77"
+  "bundleHash": "sha256:70622ffb886ee0512a23e3c37cd1be696cf793c3667b4a957e3591893d60e4e7"
 }
