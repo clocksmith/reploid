@@ -1,4 +1,4 @@
-import { el, setAttr, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { el, setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import { syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
 
 export type Theme = 'dark' | 'light';
@@ -7,7 +7,7 @@ export type PooldayRootProps = {
   readonly theme?: Theme;
   /** A theme scope inside a page: the tokens without the page material. */
   readonly inline?: boolean;
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
@@ -22,6 +22,8 @@ export function createPooldayRoot(
 ): ControlHandle<HTMLDivElement, PooldayRootProps> {
   const element = el('div');
   let prevData: DataAttributes | undefined;
+  let hasMounted = false;
+  let prevChildren: DomChild;
 
   const update = (next: PooldayRootProps): void => {
     const theme = next.theme ?? 'dark';
@@ -30,7 +32,11 @@ export function createPooldayRoot(
     syncDataAttrs(element, prevData, next.data);
     prevData = next.data;
     setAttr(element, 'data-pool-theme', theme);
-    setChildren(element, next.children);
+    if (!hasMounted || !Object.is(next.children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, next.children);
+    }
   };
 
   update(props);

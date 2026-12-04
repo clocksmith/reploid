@@ -10,6 +10,11 @@
     <title>Reploid</title>
     <script>
       window.REPLOID_BUILD_VERSION = '2026091901';
+      try {
+        if (localStorage.getItem('REPLOID_THEME') === 'light') {
+          document.documentElement.dataset.reploidTheme = 'light';
+        }
+      } catch { /* storage may be restricted */ }
     </script>
     <link rel="stylesheet" href="/styles/poolday/tokens.css" />
     <link rel="stylesheet" href="/styles/poolday/primitives/base.css" />

@@ -21,8 +21,6 @@
 }
 .pool-home .pool-conversation-notices,
 .pool-home .pool-conversation-composer { flex: none; inline-size: var(--pool-param-reading); align-self: center; min-inline-size: 0; }
-/* The page has one scroll area, the transcript. The composer never scrolls on its own: when height runs out (a phone
-   keyboard) the transcript gives it up, and the field keeps its size and its place at the bottom. */
 .pool-home .pool-conversation-composer { display: flex; flex-direction: column; gap: var(--pool-size-8); }
 .pool-home .pool-conversation-composer > .pool-stack > .pool-input-group { flex: none; }
 .pool-home .pool-transcript {

@@ -35,12 +35,18 @@ export type ProgressProps = {
 /** Creates an updatable Badge handle preserving the underlying span element. */
 export function createBadge(initialProps: BadgeProps): ControlHandle<HTMLSpanElement, BadgeProps> {
   let current = initialProps;
+  let hasMounted = false;
+  let prevChildren: DomChild;
   const element = el('span');
 
   const apply = (next: BadgeProps, prevData: DataAttributes | undefined) => {
     element.className = cx('pool-badge', toneClass(next.tone ?? 'neutral'));
     syncDataAttrs(element, prevData, next.data);
-    setChildren(element, next.children);
+    if (!hasMounted || !Object.is(next.children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, next.children);
+    }
   };
 
   apply(initialProps, undefined);
@@ -63,6 +69,8 @@ export function Badge(props: BadgeProps): HTMLSpanElement {
 /** Creates an updatable Notice handle preserving the live region container element. */
 export function createNotice(initialProps: NoticeProps): ControlHandle<HTMLDivElement, NoticeProps> {
   let current = initialProps;
+  let hasMounted = false;
+  let prevMsg: DomChild;
   const element = el('div');
   const messageEl = el('p');
   const body = el('div', { className: NOTICE_BODY_CLASS });
@@ -86,8 +94,10 @@ export function createNotice(initialProps: NoticeProps): ControlHandle<HTMLDivEl
 
     if (hasMessage) {
       messageEl.className = cx('pool-small', toneClass(tone));
-      setChildren(messageEl, next.children);
+      if (!hasMounted || !Object.is(next.children, prevMsg)) setChildren(messageEl, next.children);
     }
+    hasMounted = true;
+    prevMsg = next.children;
     setChildren(body, hasMessage ? messageEl : null, hasAction ? next.action : null);
     setChildren(element, body);
   };
@@ -117,14 +127,19 @@ export function createStatusLine(
   initialProps: StatusLineProps,
 ): ControlHandle<HTMLParagraphElement, StatusLineProps> {
   let current = initialProps;
+  let hasMounted = false;
+  let prevChildren: DomChild;
   const element = el('p', { role: 'status' });
 
   const apply = (next: StatusLineProps, prevData: DataAttributes | undefined) => {
     element.className = cx('pool-status-line', (next.muted ?? true) && 'pool-muted');
-    if (next.id !== undefined) element.id = next.id;
-    else element.removeAttribute('id');
+    setAttr(element, 'id', next.id);
     syncDataAttrs(element, prevData, next.data);
-    setChildren(element, next.children);
+    if (!hasMounted || !Object.is(next.children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, next.children);
+    }
   };
 
   apply(initialProps, undefined);
@@ -168,8 +183,6 @@ export function createProgress(
       element.removeAttribute('max');
     } else {
       const max = next.max ?? 1;
-      setAttr(element, 'max', max);
-      setAttr(element, 'value', next.value);
       element.max = max;
       element.value = next.value;
     }

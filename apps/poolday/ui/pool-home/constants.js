@@ -10,8 +10,6 @@ export const PUBLIC_PRODUCT_NAME = 'Reploid';
 export const POOLDAY_NAME = PUBLIC_PRODUCT_NAME;
 export const POOLDAY_PROTOCOL = 'Browser AI';
 export const POOLDAY_VERSION_TAG = 'vBI-1.6';
-export const POOLDAY_NETWORK_VISUAL_EVENT = 'reploid:pool-network-visual-state';
-export const POOLDAY_RUN_VISUAL_EVENT = 'reploid:pool-run-visual-state';
 
 const createPooldayRoute = (route) => Object.freeze({
   ...route
@@ -169,10 +167,6 @@ export const POOLDAY_RECEIPT_LEDGER_LIMIT = 10;
 
 export const POOLDAY_RUNNER_NODE_IDS = Object.freeze(['runner0', 'runner1', 'runner2', 'runner3']);
 export const POOLDAY_VERIFIER_NODE_IDS = Object.freeze(['verifier0', 'verifier1']);
-export const POOLDAY_PARTICIPANT_NODE_IDS = Object.freeze([
-  ...POOLDAY_RUNNER_NODE_IDS,
-  ...POOLDAY_VERIFIER_NODE_IDS
-]);
 
 export const POOLDAY_RECEIPT_LEDGER_STORAGE_KEY = 'reploid.receiptLedgerRows.v1';
 export const POOLDAY_PEER_LEDGER_STORAGE_KEY = 'reploid.peerLedgerEvents.v1';

@@ -118,7 +118,7 @@
       const showProductBootFailure = (appRoot) => {
         appRoot.replaceChildren();
         const failure = document.createElement('main');
-        failure.className = 'pool-boot-failure';
+        failure.className = 'pool-home pool-boot-failure';
         failure.setAttribute('role', 'alert');
         failure.textContent = 'Reploid could not load. Reload the page to try again.';
         appRoot.appendChild(failure);

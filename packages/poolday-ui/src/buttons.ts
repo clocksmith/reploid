@@ -1,4 +1,4 @@
-import { el, setAttr, setChildren } from '@reploid/poolday-dom';
+import { el, keyedList, setAttr, setChildren } from '@reploid/poolday-dom';
 import { BUTTON_VARIANT_CLASS } from './poolday-control-contract.js';
 import { Icon, type IconName } from './icon.js';
 import { cx, syncDataAttrs, syncFocusSignal, type ControlHandle, type DataAttributes } from './internal.js';
@@ -149,19 +149,20 @@ export function createButton(
       });
 
   const apply = (next: ButtonProps, prevData: DataAttributes | undefined) => {
-    if (next.icon !== prevIcon) {
+    const iconChanged = next.icon !== prevIcon;
+    if (iconChanged) {
       prevIcon = next.icon;
       iconEl = next.icon ? Icon({ name: next.icon }) : null;
     }
     const text = next.pending && next.pendingLabel ? next.pendingLabel : next.label;
     if (labelEl.textContent !== text) labelEl.textContent = text;
-    setChildren(element, iconEl, labelEl);
+    if (iconChanged || !element.contains(labelEl)) setChildren(element, iconEl, labelEl);
     if (element instanceof HTMLAnchorElement) {
       applyAnchorAttrs(element, prevData, next);
     } else {
       applyButtonAttrs(element, prevData, next);
-      prevFocusSignal = syncFocusSignal(element, prevFocusSignal, next.focusSignal);
     }
+    prevFocusSignal = syncFocusSignal(element, prevFocusSignal, next.focusSignal);
   };
 
   apply(initialProps, undefined);
@@ -233,10 +234,6 @@ export function createActionList(
 ): ControlHandle<HTMLDivElement, ActionListProps> {
   let current = initialProps;
   const element = el('div');
-  const keyedButtons = new Map<
-    string,
-    { handle: ControlHandle<HTMLButtonElement | HTMLAnchorElement, ButtonProps>; isLink: boolean }
-  >();
 
   const toButtonProps = (action: ActionItem): ButtonProps =>
     action.href
@@ -253,33 +250,24 @@ export function createActionList(
           data: action.data,
         };
 
+  const rows = keyedList<ActionItem>(
+    element,
+    (action) => `${action.id}:${action.href ? 'a' : 'b'}`,
+    (action) => {
+      const btn = createButton(toButtonProps(action));
+      return {
+        element: btn.element,
+        update: (nextAction) => btn.update(toButtonProps(nextAction)),
+      };
+    },
+  );
+
   const apply = (next: ActionListProps, prevData: DataAttributes | undefined) => {
     const gap = next.gap ?? 'sm';
     element.className = cx('pool-row', `pool-gap-${gap}`);
     element.hidden = next.actions.length === 0;
     syncDataAttrs(element, prevData, next.data);
-    if (next.actions.length === 0) {
-      keyedButtons.clear();
-      element.replaceChildren();
-      return;
-    }
-    const nextIds = new Set(next.actions.map((action) => action.id));
-    for (const id of keyedButtons.keys()) {
-      if (!nextIds.has(id)) keyedButtons.delete(id);
-    }
-    const items = next.actions.map((action) => {
-      const isLink = Boolean(action.href);
-      const props = toButtonProps(action);
-      const existing = keyedButtons.get(action.id);
-      if (existing && existing.isLink === isLink) {
-        existing.handle.update(props);
-        return existing.handle.element;
-      }
-      const handle = createButton(props);
-      keyedButtons.set(action.id, { handle, isLink });
-      return handle.element;
-    });
-    setChildren(element, ...items);
+    rows.update(next.actions);
   };
 
   apply(initialProps, undefined);

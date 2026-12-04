@@ -1,19 +1,19 @@
-import { el, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { el, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import { cx, dataProps, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
 
 export type SurfaceProps = {
   readonly variant?: 'raised' | 'card' | 'well';
   readonly as?: 'div' | 'section' | 'article' | 'aside';
   readonly labelledBy?: string;
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
 export type CardProps = {
-  readonly title?: Child;
-  readonly status?: Child;
-  readonly actions?: Child;
-  readonly children?: Child;
+  readonly title?: DomChild;
+  readonly status?: DomChild;
+  readonly actions?: DomChild;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
@@ -53,25 +53,33 @@ export function createCard(
   props: CardProps,
 ): ControlHandle<HTMLDivElement, CardProps> {
   const element = el('div', { className: 'pool-card pool-stack pool-gap-md' });
+  const titleEl = el('h3', { className: 'pool-subheading' });
+  const statusEl = el('p', { className: 'pool-row-status' });
+  const headerEl = el('div', { className: 'pool-row-text' });
+  const footerEl = el('div', { className: 'pool-row pool-row-end pool-gap-sm' });
   let prevData: DataAttributes | undefined;
+  let hasMounted = false;
+  let prev: CardProps | undefined;
 
   const update = (next: CardProps): void => {
     syncDataAttrs(element, prevData, next.data);
     prevData = next.data;
-    const header =
-      next.title !== undefined || next.status !== undefined
-        ? el(
-            'div',
-            { className: 'pool-row-text' },
-            next.title !== undefined ? el('h3', { className: 'pool-subheading' }, next.title) : null,
-            next.status !== undefined ? el('p', { className: 'pool-row-status' }, next.status) : null,
-          )
-        : null;
-    const footer =
-      next.actions !== undefined
-        ? el('div', { className: 'pool-row pool-row-end pool-gap-sm' }, next.actions)
-        : null;
-    setChildren(element, header, next.children, footer);
+    const hasHeader = next.title !== undefined || next.status !== undefined;
+    if (next.title !== undefined && (!hasMounted || !Object.is(next.title, prev?.title))) {
+      setChildren(titleEl, next.title);
+    }
+    if (next.status !== undefined && (!hasMounted || !Object.is(next.status, prev?.status))) {
+      setChildren(statusEl, next.status);
+    }
+    if (hasHeader) {
+      setChildren(headerEl, next.title !== undefined ? titleEl : null, next.status !== undefined ? statusEl : null);
+    }
+    if (next.actions !== undefined && (!hasMounted || !Object.is(next.actions, prev?.actions))) {
+      setChildren(footerEl, next.actions);
+    }
+    hasMounted = true;
+    prev = next;
+    setChildren(element, hasHeader ? headerEl : null, next.children, next.actions !== undefined ? footerEl : null);
   };
 
   update(props);

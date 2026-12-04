@@ -1,9 +1,9 @@
-import { el, setAttr, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { el, setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import { cx, dataProps, gapClass, syncDataAttrs, type ControlHandle, type DataAttributes, type Gap } from './internal.js';
 
 export type LayoutProps = {
   readonly gap?: Gap;
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
@@ -14,12 +14,12 @@ export type RowProps = LayoutProps & {
 
 export type SwapProps<T extends string> = {
   readonly shown: T;
-  readonly options: Readonly<Record<T, Child>>;
+  readonly options: Readonly<Record<T, DomChild>>;
 };
 
 export type LogProps = {
   readonly label: string;
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
@@ -32,12 +32,18 @@ export function Stack({ gap = 'md', children, data }: LayoutProps): HTMLDivEleme
 export function createRow(initial: RowProps): ControlHandle<HTMLDivElement, RowProps> {
   const element = el('div');
   let prevData: DataAttributes | undefined;
+  let hasMounted = false;
+  let prevChildren: DomChild;
   const update = ({ gap = 'sm', justify = 'start', wrap = true, children, data }: RowProps) => {
     element.className = cx('pool-row', gapClass(gap), !wrap && 'pool-row-nowrap',
       justify === 'between' && 'pool-row-between', justify === 'end' && 'pool-row-end');
     syncDataAttrs(element, prevData, data);
     prevData = data;
-    setChildren(element, children);
+    if (!hasMounted || !Object.is(children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = children;
+      setChildren(element, children);
+    }
   };
   update(initial);
   return { element, update };
@@ -60,7 +66,7 @@ export function createSwap<T extends string>(
 ): ControlHandle<HTMLDivElement, SwapProps<T>> {
   const element = el('div', { className: 'pool-swap' });
   const slots = new Map<T, HTMLDivElement>();
-  const prevValues = new Map<T, Child>();
+  const prevValues = new Map<T, DomChild>();
 
   const update = (next: SwapProps<T>): void => {
     const keys = Object.keys(next.options) as T[];
@@ -103,7 +109,7 @@ export function Swap<T extends string>(props: SwapProps<T>, scope?: Scope): HTML
 }
 
 /** Takes the remaining space in a Row. */
-export function Grow({ children }: { readonly children?: Child } = {}): HTMLDivElement {
+export function Grow({ children }: { readonly children?: DomChild } = {}): HTMLDivElement {
   return el('div', { className: 'pool-grow' }, children);
 }
 
@@ -121,9 +127,9 @@ export function SidebarLayout({
   navLabel,
   children,
 }: {
-  readonly nav: Child;
+  readonly nav: DomChild;
   readonly navLabel: string;
-  readonly children?: Child;
+  readonly children?: DomChild;
 }): HTMLDivElement {
   return el(
     'div',
@@ -141,7 +147,7 @@ export function Frame({
 }: {
   readonly width?: 'wide' | 'narrow';
   readonly label: string;
-  readonly children?: Child;
+  readonly children?: DomChild;
 }): HTMLElement {
   return el(
     'figure',
@@ -164,12 +170,18 @@ export function createLog(
     attrs: { 'aria-live': 'polite' },
   });
   let prevData: DataAttributes | undefined;
+  let hasMounted = false;
+  let prevChildren: DomChild;
 
   const update = (next: LogProps): void => {
     setAttr(element, 'aria-label', next.label);
     syncDataAttrs(element, prevData, next.data);
     prevData = next.data;
-    setChildren(element, next.children);
+    if (!hasMounted || !Object.is(next.children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, next.children);
+    }
   };
 
   update(props);

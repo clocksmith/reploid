@@ -9,7 +9,9 @@ import {
 import { INPUT_GROUP_CLASS, shouldSubmitComposer } from './poolday-control-contract.js';
 import { SettingHelp } from './rows.js';
 import {
+  createValueChangeHandlers,
   cx,
+  focusNextMicrotask,
   syncDataAttrs,
   syncFocusSignal,
   type ControlHandle,
@@ -134,11 +136,22 @@ function createFieldFrame(id: string, control: HTMLElement) {
   return { element, update };
 }
 
-function scheduleAutoFocus(control: HTMLElement, autoFocus: boolean | undefined): void {
-  if (!autoFocus) return;
-  queueMicrotask(() => {
-    if (control.isConnected) control.focus({ preventScroll: true });
-  });
+function syncCommonControlAttrs(
+  control: HTMLInputElement | HTMLTextAreaElement,
+  next: CommonFieldProps,
+  described: string | undefined,
+  prevData: DataAttributes | undefined,
+): void {
+  setInputValue(control, next.value);
+  setAttr(control, 'placeholder', next.placeholder);
+  control.disabled = next.disabled ?? false;
+  control.readOnly = next.readOnly ?? false;
+  control.required = next.required ?? false;
+  if (next.maxLength !== undefined) control.maxLength = next.maxLength;
+  else control.removeAttribute('maxlength');
+  setAttr(control, 'aria-invalid', next.error ? true : undefined);
+  setAttr(control, 'aria-describedby', described);
+  syncDataAttrs(control, prevData, next.data);
 }
 
 /** Creates an updatable Field handle preserving `<label>`, `<input>`, and caret/selection. */
@@ -146,55 +159,32 @@ export function createField(initialProps: FieldProps): FieldHandle {
   const id = nextId('field');
   let current = initialProps;
   let prevFocusSignal: number | undefined;
-  let lastInputValue: string | undefined;
+  const changes = createValueChangeHandlers(() => current.value, (value) => current.onChange(value));
 
   const input = el('input', {
     id,
     className: 'pool-input',
     on: {
-      input: (event) => {
-        const target = event.currentTarget as HTMLInputElement;
-        lastInputValue = target.value;
-        current.onChange(target.value);
-      },
-      change: (event) => {
-        const target = event.currentTarget as HTMLInputElement;
-        if (target.value === lastInputValue || target.value === current.value) {
-          lastInputValue = undefined;
-          return;
-        }
-        current.onChange(target.value);
-      },
+      input: (event) => changes.onInput((event.currentTarget as HTMLInputElement).value),
+      change: (event) => changes.onChange((event.currentTarget as HTMLInputElement).value),
     },
   });
   const frame = createFieldFrame(id, input);
 
   const apply = (next: FieldProps, prevData: DataAttributes | undefined) => {
     input.type = next.type ?? 'text';
-    setInputValue(input, next.value);
-    setAttr(input, 'placeholder', next.placeholder);
-    input.disabled = next.disabled ?? false;
-    input.readOnly = next.readOnly ?? false;
-    input.required = next.required ?? false;
-    if (next.maxLength !== undefined) input.maxLength = next.maxLength;
-    else input.removeAttribute('maxlength');
+    syncCommonControlAttrs(input, next, describedBy(id, next.hint, next.error, next.help), prevData);
     setAttr(input, 'autocomplete', next.autoComplete);
     setAttr(input, 'min', next.min);
     setAttr(input, 'max', next.max);
-    if (next.spellCheck !== undefined) {
-      setAttr(input, 'spellcheck', next.spellCheck ? 'true' : 'false');
-    } else {
-      input.removeAttribute('spellcheck');
-    }
-    setAttr(input, 'aria-invalid', next.error ? true : undefined);
-    setAttr(input, 'aria-describedby', describedBy(id, next.hint, next.error, next.help));
-    syncDataAttrs(input, prevData, next.data);
+    if (next.spellCheck !== undefined) setAttr(input, 'spellcheck', next.spellCheck ? 'true' : 'false');
+    else input.removeAttribute('spellcheck');
     frame.update(next);
     prevFocusSignal = syncFocusSignal(input, prevFocusSignal, next.focusSignal);
   };
 
   apply(initialProps, undefined);
-  scheduleAutoFocus(input, initialProps.autoFocus);
+  if (initialProps.autoFocus) focusNextMicrotask(input);
 
   return {
     element: frame.element,
@@ -202,7 +192,7 @@ export function createField(initialProps: FieldProps): FieldHandle {
     update(next) {
       const prevData = current.data;
       current = next;
-      if (next.value !== lastInputValue) lastInputValue = undefined;
+      changes.syncPropValue(next.value);
       apply(next, prevData);
     },
   };
@@ -218,7 +208,7 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
   const id = nextId('textarea');
   let current = initialProps;
   let prevFocusSignal: number | undefined;
-  let lastInputValue: string | undefined;
+  const changes = createValueChangeHandlers(() => current.value, (value) => current.onChange(value));
 
   const textarea = el('textarea', {
     id,
@@ -229,19 +219,8 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
           current.onSubmit();
         }
       },
-      input: (event) => {
-        const target = event.currentTarget as HTMLTextAreaElement;
-        lastInputValue = target.value;
-        current.onChange(target.value);
-      },
-      change: (event) => {
-        const target = event.currentTarget as HTMLTextAreaElement;
-        if (target.value === lastInputValue || target.value === current.value) {
-          lastInputValue = undefined;
-          return;
-        }
-        current.onChange(target.value);
-      },
+      input: (event) => changes.onInput((event.currentTarget as HTMLTextAreaElement).value),
+      change: (event) => changes.onChange((event.currentTarget as HTMLTextAreaElement).value),
     },
   });
   const frame = createFieldFrame(id, textarea);
@@ -249,25 +228,15 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
   const apply = (next: TextAreaProps, prevData: DataAttributes | undefined) => {
     textarea.className = cx((next.bare ?? false) ? 'pool-bare pool-body' : 'pool-input');
     textarea.rows = next.rows ?? 3;
-    setInputValue(textarea, next.value);
-    setAttr(textarea, 'placeholder', next.placeholder);
-    textarea.disabled = next.disabled ?? false;
-    textarea.readOnly = next.readOnly ?? false;
-    textarea.required = next.required ?? false;
-    if (next.maxLength !== undefined) textarea.maxLength = next.maxLength;
-    else textarea.removeAttribute('maxlength');
-    const described = [next.describedBy, describedBy(id, next.hint, next.error, next.help)]
-      .filter(Boolean)
-      .join(' ') || undefined;
-    setAttr(textarea, 'aria-invalid', next.error ? true : undefined);
-    setAttr(textarea, 'aria-describedby', described);
-    syncDataAttrs(textarea, prevData, next.data);
+    const described =
+      [next.describedBy, describedBy(id, next.hint, next.error, next.help)].filter(Boolean).join(' ') || undefined;
+    syncCommonControlAttrs(textarea, next, described, prevData);
     frame.update(next);
     prevFocusSignal = syncFocusSignal(textarea, prevFocusSignal, next.focusSignal);
   };
 
   apply(initialProps, undefined);
-  scheduleAutoFocus(textarea, initialProps.autoFocus);
+  if (initialProps.autoFocus) focusNextMicrotask(textarea);
 
   return {
     element: frame.element,
@@ -275,7 +244,7 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
     update(next) {
       const prevData = current.data;
       current = next;
-      if (next.value !== lastInputValue) lastInputValue = undefined;
+      changes.syncPropValue(next.value);
       apply(next, prevData);
     },
   };

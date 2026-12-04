@@ -15,8 +15,6 @@
   padding: var(--pool-param-workspace-gutter);
   overflow: hidden;
 }
-.pool-home .pool-workspace *, .pool-home .pool-workspace *::before, .pool-home .pool-workspace *::after { box-sizing: border-box; }
-.pool-home .pool-workspace [hidden] { display: none; }
 .pool-home .pool-workspace-main { display: flex; grid-area: 2 / 2; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
 .pool-home .pool-workspace-bar {
   display: flex;

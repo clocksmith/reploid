@@ -1,9 +1,9 @@
 import { el, setAttr, type Scope } from '@reploid/poolday-dom';
-import { type ControlHandle } from './internal.js';
+import { listen, type ControlHandle } from './internal.js';
 
-// Bounded Markdown presentation, ported from apps/poolday/ui/components/message-markdown.js: the
-// same grammar and limits, rendered as DOM elements. No HTML is evaluated; links open only
-// http(s) URLs without credentials; numbered citations link only to sources the caller names.
+// Bounded Markdown presentation: fixed grammar and element limits rendered directly as DOM nodes.
+// No HTML is evaluated; links open only http(s) URLs without credentials; numbered citations link
+// only to sources the caller names.
 type MdNode =
   | { readonly text: string }
   | { readonly tag: string; readonly children: MdNode[]; readonly attrs: Record<string, string> };
@@ -359,7 +359,7 @@ export function createProse(
 ): ControlHandle<HTMLDivElement, ProseProps> {
   const element = el('div', { className: 'pool-prose pool-prose-blocks pool-body' });
   // A citation opens and focuses the passage it names, inside its folded document, without leaving the page.
-  element.addEventListener('click', handleCitationClick);
+  listen(scope, element, 'click', handleCitationClick);
   let hasRendered = false;
   let prevMarkdown: string | undefined;
   let prevSources: ReadonlyMap<string, string> | undefined;

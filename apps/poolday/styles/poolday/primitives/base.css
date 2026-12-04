@@ -18,14 +18,12 @@
 :root.pool-page body { margin: 0; }
 :root.pool-page #app { display: block; }
 :where(.pool-home).pool-boot-failure { justify-content: center; align-items: center; text-align: center; }
+/* The Poolday root is a column at least one viewport tall inside the page gutters. Narrow screens
+   keep the safe-area insets and leave room under the content for the docked app bar. */
 .pool-home {
   background: var(--pool-surface-page);
   color: var(--pool-color-ink);
   font-family: var(--pool-font-ui);
-}
-/* The Poolday root is a column at least one viewport tall inside the page gutters. Narrow screens
-   keep the safe-area insets and leave room under the content for the docked app bar. */
-.pool-home {
   min-height: min(100vh, 100dvh);
   position: relative;
   padding: var(--pool-space-page-gap) var(--pool-space-page-gutter) 0;
@@ -159,15 +157,8 @@
   }
 }
 
-/* Field and code defaults every screen shares. */
+/* Field defaults every screen shares. */
 .pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
-.pool-home :is(pre, code) { font-family: var(--pool-font-mono); }
-.pool-home :where(input, select, textarea) {
-  border-color: transparent;
-  border-radius: var(--pool-radius-xs);
-  background: var(--pool-color-inset);
-  box-shadow: var(--pool-shadow-inset);
-}
 
 .pool-home :where(input:not([type='checkbox']):not([type='radio']), select) {
   min-height: var(--pool-size-48);

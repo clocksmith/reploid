@@ -49,6 +49,7 @@
 .pool-home .pool-nav-item { display: flex; inline-size: 100%; }
 .pool-home .pool-nav-list-nested .pool-nav-item { min-block-size: var(--pool-size-32); padding-block: var(--pool-size-4); }
 .pool-home .pool-frame {
+  contain: layout paint;
   min-inline-size: 0;
   margin: 0;
   padding: var(--pool-size-16);
@@ -59,7 +60,6 @@
 .pool-home .pool-frame-narrow { inline-size: 100%; max-inline-size: var(--pool-size-360); }
 /* A frame contains its specimen: fixed bars and drawers place themselves in it, and a whole workspace takes a
    specimen's height rather than the window's. */
-.pool-home .pool-frame { contain: layout paint; }
 .pool-home .pool-frame .pool-workspace { block-size: var(--pool-size-640); }
 @media (max-width: 760px) {
   .pool-home .pool-sidebar-layout { grid-template-columns: minmax(0, 1fr); padding-block-start: 0; }

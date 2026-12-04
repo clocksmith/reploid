@@ -43,5 +43,3 @@
   .pool-home .pool-glass-focus:focus { border-color: ButtonText; }
   .pool-activity-edge::after { display: none; }
 }
-
-[data-context-peers] { fill: none; stroke: currentColor; stroke-width: var(--pool-border-thin); }

@@ -99,8 +99,10 @@ export function SettingHelp({ label, text, id }: SettingHelpProps): DocumentFrag
   );
 }
 
-function createRowText(initialProps: RowTextProps): ControlHandle<HTMLLabelElement | HTMLSpanElement, RowTextProps> {
+export function createRowText(initialProps: RowTextProps): ControlHandle<HTMLLabelElement | HTMLSpanElement, RowTextProps> {
   let prevStatusData = initialProps.statusData;
+  let hasStatusRendered = false;
+  let prevStatus: DomChild;
   const titleSpan = el('span', { className: 'pool-row-title', id: initialProps.titleId }, initialProps.title);
   const statusSpan = el('span', {
     className: 'pool-row-status',
@@ -125,11 +127,15 @@ function createRowText(initialProps: RowTextProps): ControlHandle<HTMLLabelEleme
       prevStatusData = next.statusData;
       if (typeof next.status === 'string') {
         if (statusSpan.textContent !== next.status) statusSpan.textContent = next.status;
-      } else {
+      } else if (!hasStatusRendered || !Object.is(next.status, prevStatus)) {
         setChildren(statusSpan, next.status);
       }
+      hasStatusRendered = true;
+      prevStatus = next.status;
       setChildren(element, titleSpan, statusSpan);
     } else {
+      hasStatusRendered = false;
+      prevStatus = undefined;
       setChildren(element, titleSpan);
     }
   };
@@ -165,16 +171,32 @@ export function Section({ title, note, help, children, data }: SectionProps): HT
   );
 }
 
-/** Rows that belong together, separated by hairlines; `gap` spaces rows that hold controls. */
-export function List({ children, gap, data }: ListProps): HTMLDivElement {
-  return el(
-    'div',
-    {
-      className: cx('pool-group', gap && `pool-gap-${gap}`),
-      attrs: dataProps(data),
+/** Creates an updatable List handle whose `.pool-group` children update in place without wrapper slots. */
+export function createList(initialProps: ListProps): ControlHandle<HTMLDivElement, ListProps> {
+  let current = initialProps;
+  const element = el('div');
+
+  const apply = (next: ListProps, prevData: DataAttributes | undefined) => {
+    element.className = cx('pool-group', next.gap && `pool-gap-${next.gap}`);
+    syncDataAttrs(element, prevData, next.data);
+    setChildren(element, next.children);
+  };
+
+  apply(initialProps, undefined);
+
+  return {
+    element,
+    update(next) {
+      const prevData = current.data;
+      current = next;
+      apply(next, prevData);
     },
-    children,
-  );
+  };
+}
+
+/** Rows that belong together, separated by hairlines; `gap` spaces rows that hold controls. */
+export function List(props: ListProps): HTMLDivElement {
+  return createList(props).element;
 }
 
 function createListItemElement(initialProps: ListItemProps, onPress: () => void): HTMLElement {
@@ -190,8 +212,8 @@ function syncListItemNode(
   next: ListItemProps,
   leadingEl: HTMLSpanElement | null,
   rowTextEl: HTMLElement,
-  trailingEl: HTMLSpanElement,
-  linkChevronEl: HTMLSpanElement,
+  trailingEl: HTMLSpanElement | null,
+  linkChevronEl: HTMLSpanElement | null,
 ): void {
   const compact = next.compact ?? false;
   const currentItem = next.current ?? false;
@@ -202,7 +224,6 @@ function syncListItemNode(
     setChildren(element, leadingEl, rowTextEl, next.trailing ?? linkChevronEl);
     return;
   }
-  setChildren(trailingEl, next.trailing);
   if (element instanceof HTMLButtonElement) {
     element.className = cx('pool-action-row', compact && 'pool-action-row-compact');
     element.disabled = next.disabled ?? false;
@@ -224,17 +245,19 @@ export function createListItem(
 ): ControlHandle<HTMLElement, ListItemProps> {
   let current = initialProps;
   let prevIcon = initialProps.icon;
+  let hasTrailing = false;
+  let prevTrailing: DomChild;
   let leadingEl: HTMLSpanElement | null = prevIcon ? Icon({ name: prevIcon }) : null;
+  const isLink = initialProps.href !== undefined;
   const rowText = createRowText({ title: initialProps.title, status: initialProps.status });
-  const trailingEl = el('span', { className: 'pool-row-trailing' });
-  const linkChevronEl = Icon({ name: 'next', size: 'sm' });
+  const trailingEl = isLink ? null : el('span', { className: 'pool-row-trailing' });
+  const linkChevronEl = isLink ? Icon({ name: 'next', size: 'sm' }) : null;
   const element = createListItemElement(initialProps, () => {
     current.onPress?.();
   });
 
   const apply = (next: ListItemProps, prevData: DataAttributes | undefined) => {
-    if (next.id !== undefined) element.id = next.id;
-    else element.removeAttribute('id');
+    setAttr(element, 'id', next.id);
     setAttr(element, 'aria-label', next.label);
     syncDataAttrs(element, prevData, next.data);
     if (next.icon !== prevIcon) {
@@ -242,6 +265,11 @@ export function createListItem(
       leadingEl = prevIcon ? Icon({ name: prevIcon }) : null;
     }
     rowText.update({ title: next.title, status: next.status });
+    if (trailingEl && (!hasTrailing || !Object.is(next.trailing, prevTrailing))) {
+      hasTrailing = true;
+      prevTrailing = next.trailing;
+      setChildren(trailingEl, next.trailing);
+    }
     syncListItemNode(element, next, leadingEl, rowText.element, trailingEl, linkChevronEl);
   };
 
@@ -271,8 +299,7 @@ function createSummarySync(initialProps: DisclosureProps) {
     status: initialProps.status,
     statusData: initialProps.statusData,
   });
-  const doc = typeof document !== 'undefined' ? document : null;
-  const plainSummaryText = doc ? doc.createTextNode(initialProps.summary) : el('span', null, initialProps.summary);
+  const plainSummaryText = document.createTextNode(initialProps.summary);
   const plainStatusEl = el('span', { attrs: dataProps(initialProps.statusData) });
   let prevPlainStatusData = initialProps.statusData;
 
@@ -282,11 +309,7 @@ function createSummarySync(initialProps: DisclosureProps) {
       setChildren(summaryEl, quietRowText.element);
       return;
     }
-    if (plainSummaryText instanceof Text) {
-      if (plainSummaryText.data !== next.summary) plainSummaryText.data = next.summary;
-    } else if (plainSummaryText.textContent !== next.summary) {
-      plainSummaryText.textContent = next.summary;
-    }
+    if (plainSummaryText.data !== next.summary) plainSummaryText.data = next.summary;
     if (next.status !== undefined) {
       syncDataAttrs(plainStatusEl, prevPlainStatusData, next.statusData);
       prevPlainStatusData = next.statusData;

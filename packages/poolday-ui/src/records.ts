@@ -18,8 +18,12 @@ export type FilePickerProps = {
   readonly accept?: string;
   readonly multiple?: boolean;
   readonly onFiles: (files: File[]) => void;
-  readonly children: (open: () => void) => DomChild;
+  readonly children: DomChild | ((open: () => void) => DomChild);
   readonly data?: DataAttributes;
+};
+
+export type FilePickerHandle = ControlHandle<HTMLDivElement, FilePickerProps> & {
+  open(): void;
 };
 
 /** Creates an updatable CodeBlock handle preserving the underlying pre element. */
@@ -52,23 +56,27 @@ export function CodeBlock(props: CodeBlockProps): HTMLPreElement {
   return createCodeBlock(props).element;
 }
 
-function buildShareSpans(shares: ReadonlyArray<number>): HTMLSpanElement[] {
-  return shares.map((share) =>
-    el('span', { style: { '--pool-param-share': String(share) } }),
-  );
-}
-
-/** Creates an updatable ShareBar handle preserving the underlying bar element. */
+/** Creates an updatable ShareBar handle preserving the underlying bar and segment elements. */
 export function createShareBar(
   initialProps: ShareBarProps,
 ): ControlHandle<HTMLDivElement, ShareBarProps> {
   let current = initialProps;
   const element = el('div', { className: 'pool-bar', role: 'img' });
+  const spans: HTMLSpanElement[] = [];
 
   const apply = (next: ShareBarProps, prevData: DataAttributes | undefined) => {
     setAttr(element, 'aria-label', next.label);
     syncDataAttrs(element, prevData, next.data);
-    setChildren(element, ...buildShareSpans(next.shares));
+    while (spans.length > next.shares.length) spans.pop();
+    for (let i = 0; i < next.shares.length; i += 1) {
+      let span = spans[i];
+      if (!span) {
+        span = el('span');
+        spans[i] = span;
+      }
+      span.style.setProperty('--pool-param-share', String(next.shares[i]));
+    }
+    setChildren(element, spans);
   };
 
   apply(initialProps, undefined);
@@ -94,8 +102,10 @@ export function ShareBar(props: ShareBarProps): HTMLDivElement {
 /** Creates an updatable FilePicker handle preserving the hidden file input across updates. */
 export function createFilePicker(
   initialProps: FilePickerProps,
-): ControlHandle<HTMLDivElement, FilePickerProps> {
+): FilePickerHandle {
   let current = initialProps;
+  let hasMounted = false;
+  let prevChild: DomChild;
   const slot = createSlot();
   const input = el('input', {
     type: 'file',
@@ -116,13 +126,21 @@ export function createFilePicker(
     input.multiple = Boolean(next.multiple);
     setAttr(input, 'aria-label', next.label);
     syncDataAttrs(input, prevData, next.data);
-    setChildren(slot, next.children(open), input);
+    if (typeof next.children === 'function') {
+      hasMounted = false;
+      setChildren(slot, next.children(open), input);
+    } else if (!hasMounted || !Object.is(next.children, prevChild)) {
+      hasMounted = true;
+      prevChild = next.children;
+      setChildren(slot, next.children, input);
+    }
   };
 
   apply(initialProps, undefined);
 
   return {
     element: slot,
+    open,
     update(next) {
       const prevData = current.data;
       current = next;

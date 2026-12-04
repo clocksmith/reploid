@@ -1,5 +1,13 @@
-import { el, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
-import { cx, dataProps, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
+import { el, setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
+import {
+  cx,
+  dataProps,
+  syncDataAttrs,
+  syncDefinitionList,
+  type ControlHandle,
+  type DataAttributes,
+  type DefinitionRow,
+} from './internal.js';
 
 export type TextVariant = 'title' | 'heading' | 'subheading' | 'body' | 'small' | 'caption' | 'label';
 export type TextElement = 'p' | 'span' | 'h1' | 'h2' | 'h3' | 'strong' | 'code';
@@ -14,12 +22,12 @@ export type TextProps = {
   /** Long values without spaces (links, identifiers) wrap anywhere instead of widening the container. */
   readonly wrapAnywhere?: boolean;
   readonly id?: string;
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly data?: DataAttributes;
 };
 
 export type FactsProps = {
-  readonly items: ReadonlyArray<readonly [term: string, value: Child]>;
+  readonly items: ReadonlyArray<readonly [term: string, value: DomChild]>;
 };
 
 const VARIANT_CLASS: Record<TextVariant, string> = {
@@ -39,11 +47,12 @@ export function createText(
 ): ControlHandle<HTMLElement, TextProps> {
   const element = el(props.as ?? 'p');
   let prevData: DataAttributes | undefined;
+  let hasMounted = false;
+  let prevChildren: DomChild;
 
   const update = (next: TextProps): void => {
     const variant = next.variant ?? 'body';
-    if (next.id !== undefined) element.id = next.id;
-    else element.removeAttribute('id');
+    setAttr(element, 'id', next.id);
     element.hidden = Boolean(next.hidden);
     // Mono text is identifiers and values, which have no spaces to wrap at.
     element.className = cx(
@@ -54,7 +63,11 @@ export function createText(
     );
     syncDataAttrs(element, prevData, next.data);
     prevData = next.data;
-    setChildren(element, next.children);
+    if (!hasMounted || !Object.is(next.children, prevChildren)) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, next.children);
+    }
   };
 
   update(props);
@@ -82,7 +95,7 @@ export function VisuallyHidden({
   id,
   data,
 }: {
-  readonly children?: Child;
+  readonly children?: DomChild;
   readonly id?: string;
   readonly data?: DataAttributes;
 }): HTMLSpanElement {
@@ -103,12 +116,10 @@ export function createFacts(
   props: FactsProps,
 ): ControlHandle<HTMLDListElement, FactsProps> {
   const element = el('dl', { className: 'pool-facts pool-stack pool-gap-xs pool-small' });
+  const rows: DefinitionRow[] = [];
 
   const update = (next: FactsProps): void => {
-    setChildren(
-      element,
-      next.items.map(([term, value]) => el('div', null, el('dt', null, term), el('dd', null, value))),
-    );
+    syncDefinitionList(element, rows, next.items);
   };
 
   update(props);

@@ -13,7 +13,7 @@ import {
   type ControlHandle,
   type DataAttributes,
 } from './internal.js';
-import { RowText, SettingHelp } from './rows.js';
+import { createRowText, SettingHelp } from './rows.js';
 
 /**
  * Choice controls. Pick by the kind of decision, never by the look:
@@ -138,8 +138,9 @@ type KeyedNode<P> = {
 type OptionRowRefs<T extends string> = {
   readonly optionBox: HTMLDivElement;
   readonly input: HTMLInputElement;
-  readonly titleEl: HTMLElement;
-  readonly statusEl: HTMLElement;
+  readonly rowText: ControlHandle<HTMLLabelElement | HTMLSpanElement, Parameters<typeof createRowText>[0]>;
+  readonly titleId: string;
+  readonly statusId: string;
   readonly actionBtn: HTMLButtonElement | null;
   readonly getOption: () => ChoiceOption<T>;
   iconBox: HTMLElement | null;
@@ -147,7 +148,6 @@ type OptionRowRefs<T extends string> = {
   prevIcon: IconName | undefined;
   prevOptionData: DataAttributes | undefined;
   prevInputData: DataAttributes | undefined;
-  prevStatusData: DataAttributes | undefined;
   prevActionData: DataAttributes | undefined;
   prevActionIcon: IconName | undefined;
 };
@@ -223,12 +223,16 @@ function syncOptionRow<T extends string>(
   setAttr(refs.input, 'data-autofocus', next.autoFocus && next.checked ? '' : undefined);
   syncDataAttrs(refs.optionBox, refs.prevOptionData, opt.data);
   syncDataAttrs(refs.input, refs.prevInputData, opt.inputData);
-  syncDataAttrs(refs.statusEl, refs.prevStatusData, opt.statusData);
   refs.prevOptionData = opt.data;
   refs.prevInputData = opt.inputData;
-  refs.prevStatusData = opt.statusData;
-  refs.titleEl.textContent = opt.title;
-  setChildren(refs.statusEl, opt.status);
+  refs.rowText.update({
+    title: opt.title,
+    titleId: refs.titleId,
+    status: opt.status,
+    statusId: refs.statusId,
+    statusData: opt.statusData,
+    alwaysStatus: true,
+  });
   syncOptionFix(refs, opt);
   if (refs.actionBtn && opt.action) {
     setAttr(refs.actionBtn, 'aria-label', opt.action.label);
@@ -280,12 +284,13 @@ function createOptionInput<T extends string>(
 function createOptionRow<T extends string>(initial: OptionRowParams<T>): KeyedNode<OptionRowParams<T>> {
   let current = initial;
   const id = `${initial.baseId}-${initial.option.value}`;
+  const titleId = `${id}-title`;
   const statusId = `${id}-status`;
   const input = createOptionInput(initial, id, statusId, () => current);
-  const rowText = RowText({
+  const rowText = createRowText({
     htmlFor: id,
     title: initial.option.title,
-    titleId: `${id}-title`,
+    titleId,
     status: initial.option.status,
     statusId,
     statusData: initial.option.statusData,
@@ -296,7 +301,7 @@ function createOptionRow<T extends string>(initial: OptionRowParams<T>): KeyedNo
     { className: 'pool-option-mark', attrs: { 'aria-hidden': 'true' } },
     IconGlyph({ name: 'check' }),
   );
-  const optionBox = el('div', { className: 'pool-option' }, input, rowText, markEl);
+  const optionBox = el('div', { className: 'pool-option' }, input, rowText.element, markEl);
   const actionBtn = initial.option.action
     ? el('button', {
         type: 'button',
@@ -311,8 +316,9 @@ function createOptionRow<T extends string>(initial: OptionRowParams<T>): KeyedNo
   const refs: OptionRowRefs<T> = {
     optionBox,
     input,
-    titleEl: rowText.querySelector('.pool-row-title') as HTMLElement,
-    statusEl: rowText.querySelector('.pool-row-status') as HTMLElement,
+    rowText,
+    titleId,
+    statusId,
     actionBtn,
     getOption: () => current.option,
     iconBox: null,
@@ -320,7 +326,6 @@ function createOptionRow<T extends string>(initial: OptionRowParams<T>): KeyedNo
     prevIcon: undefined,
     prevOptionData: undefined,
     prevInputData: undefined,
-    prevStatusData: undefined,
     prevActionData: undefined,
     prevActionIcon: undefined,
   };
@@ -378,11 +383,20 @@ type GroupRowParams<T extends string> = {
   readonly makeOptionParams: (option: ChoiceOption<T>) => OptionRowParams<T>;
 };
 
-function renderGroupHeading<T extends string>(group: ChoiceGroup<T>): DomChild[] {
-  return [
-    group.label,
-    group.note ? el('span', { className: 'pool-small pool-muted' }, ` · ${group.note}`) : null,
-  ];
+function syncGroupHeading<T extends string>(
+  target: HTMLElement,
+  labelText: Text,
+  noteEl: HTMLSpanElement,
+  group: ChoiceGroup<T>,
+): void {
+  if (labelText.data !== group.label) labelText.data = group.label;
+  if (group.note) {
+    const nextNote = ` · ${group.note}`;
+    if (noteEl.textContent !== nextNote) noteEl.textContent = nextNote;
+    setChildren(target, labelText, noteEl);
+  } else {
+    setChildren(target, labelText);
+  }
 }
 
 function optionKey<T extends string>(p: OptionRowParams<T>): string {
@@ -396,6 +410,8 @@ function createChoiceGroupRows<T extends string>(
   const rows = new Map<string, KeyedNode<OptionRowParams<T>>>();
   const isFolded = Boolean(initial.group.folded);
 
+  const labelText = document.createTextNode('');
+  const noteEl = el('span', { className: 'pool-small pool-muted' });
   const summarySpan = el('span');
   let chevron: SVGSVGElement | null = null;
   const summaryEl = el(
@@ -422,12 +438,11 @@ function createChoiceGroupRows<T extends string>(
     const { group } = next;
     setAttr(root, 'aria-label', group.label);
     setAttr(root, 'data-choice-group', group.id);
-    const heading = renderGroupHeading(group);
     const optionParams = group.options.map(next.makeOptionParams);
 
     if (root instanceof HTMLDetailsElement) {
       root.open = next.open;
-      setChildren(summarySpan, ...heading);
+      syncGroupHeading(summarySpan, labelText, noteEl, group);
       if (next.compact && !chevron) {
         chevron = IconGlyph({ name: 'next' });
         summaryEl.appendChild(chevron);
@@ -439,7 +454,7 @@ function createChoiceGroupRows<T extends string>(
       return;
     }
 
-    setChildren(headingP, ...heading);
+    syncGroupHeading(headingP, labelText, noteEl, group);
     let anchor: Element = headingP;
     if (group.options.length === 0 && group.empty) {
       if (!emptyP) emptyP = el('p', { className: 'pool-small pool-muted pool-option-empty' });
@@ -688,50 +703,56 @@ type ToggleRefs = {
   readonly element: HTMLDivElement;
   readonly button: HTMLButtonElement;
   iconEl: HTMLElement | null;
-  rowTextEl: HTMLElement | null;
+  rowText: ControlHandle<HTMLLabelElement | HTMLSpanElement, Parameters<typeof createRowText>[0]> | null;
   helpWrap: HTMLDivElement | null;
   prevIcon: IconName | undefined;
-  prevHelpKey: string | undefined;
+  prevHelp: string | undefined;
 };
 
 function syncToggleLabelArea(refs: ToggleRefs, next: ToggleProps): void {
+  const rowTextProps = {
+    title: next.title,
+    titleId: `${refs.id}-title`,
+    status: next.status,
+    statusId: `${refs.id}-status`,
+    alwaysStatus: !next.help,
+  };
+  if (!refs.rowText) {
+    refs.rowText = createRowText(rowTextProps);
+  } else {
+    refs.rowText.update(rowTextProps);
+  }
   const hasHelp = Boolean(next.help);
-  const helpKey = `${next.title}\0${next.help ?? ''}`;
-  if (!refs.rowTextEl || hasHelp !== Boolean(refs.helpWrap) || (hasHelp && helpKey !== refs.prevHelpKey)) {
-    refs.rowTextEl?.remove();
-    refs.helpWrap?.remove();
-    refs.rowTextEl = RowText({
-      title: next.title,
-      titleId: `${refs.id}-title`,
-      status: next.status,
-      statusId: `${refs.id}-status`,
-      alwaysStatus: !next.help,
-    });
-    if (next.help) {
-      refs.helpWrap = el(
-        'div',
-        { className: 'pool-setting-label' },
-        refs.rowTextEl,
-        SettingHelp({ label: next.title, text: next.help, id: `${refs.id}-help` }),
-      );
-      refs.prevHelpKey = helpKey;
-      refs.element.insertBefore(refs.helpWrap, refs.button);
+  if (hasHelp && !refs.helpWrap) {
+    refs.helpWrap = el(
+      'div',
+      { className: 'pool-setting-label' },
+      refs.rowText.element,
+      SettingHelp({ label: next.title, text: next.help!, id: `${refs.id}-help` }),
+    );
+    refs.prevHelp = next.help;
+    refs.element.insertBefore(refs.helpWrap, refs.button);
+    return;
+  }
+  if (!hasHelp && refs.helpWrap) {
+    refs.helpWrap.remove();
+    refs.helpWrap = null;
+    refs.prevHelp = undefined;
+    refs.element.insertBefore(refs.rowText.element, refs.button);
+    return;
+  }
+  if (hasHelp && refs.helpWrap) {
+    if (next.help !== refs.prevHelp) {
+      setChildren(refs.helpWrap, refs.rowText.element, SettingHelp({ label: next.title, text: next.help!, id: `${refs.id}-help` }));
+      refs.prevHelp = next.help;
     } else {
-      refs.helpWrap = null;
-      refs.prevHelpKey = undefined;
-      refs.element.insertBefore(refs.rowTextEl, refs.button);
+      const trigger = refs.helpWrap.querySelector('.pool-help-trigger');
+      if (trigger) setAttr(trigger, 'aria-label', `About ${next.title}`);
     }
     return;
   }
-  const titleEl = refs.rowTextEl.querySelector('.pool-row-title') as HTMLElement;
-  const statusEl = refs.rowTextEl.querySelector('.pool-row-status') as HTMLElement | null;
-  titleEl.textContent = next.title;
-  const emptyStatus = next.status === undefined || next.status === null || next.status === false;
-  if (statusEl) {
-    if (hasHelp && emptyStatus) statusEl.remove();
-    else setChildren(statusEl, next.status);
-  } else if (!emptyStatus) {
-    refs.rowTextEl.appendChild(el('span', { className: 'pool-row-status', id: `${refs.id}-status` }, next.status));
+  if (refs.rowText.element.parentNode !== refs.element) {
+    refs.element.insertBefore(refs.rowText.element, refs.button);
   }
 }
 
@@ -764,10 +785,10 @@ export function createToggle(
     element,
     button,
     iconEl: null,
-    rowTextEl: null,
+    rowText: null,
     helpWrap: null,
     prevIcon: undefined,
-    prevHelpKey: undefined,
+    prevHelp: undefined,
   };
 
   const apply = (

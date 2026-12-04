@@ -135,7 +135,6 @@
   box-shadow: var(--pool-shadow-raised);
 }
 
-.pool-home .pool-segment:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-segment:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 
 /* Chips and badges: small inline labels. A chip is an inset choice; a badge is raised status. */
@@ -198,13 +197,12 @@
 .pool-home .pool-disclosure > :not(summary) { box-sizing: border-box; max-width: calc(100% - (var(--pool-size-16) * 2)); margin: var(--pool-size-16); }
 .pool-home .pool-disclosure > summary span { font-weight: var(--pool-weight-regular); color: var(--pool-color-muted); }
 
-/* Quiet switches: one track and thumb shared by button[role="switch"] and input.pool-switch[type="checkbox"]. */
+/* Quiet switches: one track and thumb on button[role="switch"]. */
 .pool-home .pool-switch {
   position: relative; flex: none; width: calc(var(--pool-size-48) + var(--pool-size-4)); height: var(--pool-size-48);
   padding: 0; border: 0; border-radius: var(--pool-radius-control);
   background: transparent; box-shadow: none; cursor: pointer;
 }
-.pool-home input.pool-switch[type='checkbox'] { appearance: none; margin: 0; }
 .pool-home .pool-switch::before {
   content: ''; position: absolute; inset-inline: 0; top: 50%; box-sizing: border-box;
   height: calc(var(--pool-size-24) + var(--pool-size-4)); transform: translateY(-50%);
@@ -213,21 +211,17 @@
   box-shadow: none; pointer-events: none;
   transition: background var(--pool-duration-fast);
 }
-.pool-home .pool-switch > span,
-.pool-home input.pool-switch::after {
+.pool-home .pool-switch > span {
   content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
   width: var(--pool-size-20); height: var(--pool-size-20); transform: translate(0, -50%);
   border: 0; border-radius: 50%; background: var(--pool-color-muted);
   box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
   transition: transform var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
 }
-.pool-home .pool-switch[aria-checked='true']::before,
-.pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
-.pool-home .pool-switch[aria-checked='true'] > span,
-.pool-home input.pool-switch:checked::after {
+.pool-home .pool-switch[aria-checked='true']::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
+.pool-home .pool-switch[aria-checked='true'] > span {
   transform: translate(var(--pool-size-16), -50%); background: var(--pool-color-page);
 }
-.pool-home .pool-switch:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 @media (forced-colors: active) {
   .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }

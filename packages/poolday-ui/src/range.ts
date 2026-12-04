@@ -1,5 +1,10 @@
 import { el, nextId, setAttr } from '@reploid/poolday-dom';
-import { syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
+import {
+  createValueChangeHandlers,
+  syncDataAttrs,
+  type ControlHandle,
+  type DataAttributes,
+} from './internal.js';
 
 export type RangeFieldProps = {
   readonly label: string;
@@ -19,11 +24,10 @@ export function createRangeField(
 ): ControlHandle<HTMLDivElement, RangeFieldProps> {
   const id = nextId('range');
   let current = initialProps;
-  let lastInputValue: string | undefined;
-
-  const emit = (raw: string) => {
-    current.onChange(Number(raw));
-  };
+  const changes = createValueChangeHandlers(
+    () => String(current.value),
+    (raw) => current.onChange(Number(raw)),
+  );
 
   const labelEl = el('label', { className: 'pool-small', htmlFor: id });
   const input = el('input', {
@@ -35,19 +39,8 @@ export function createRangeField(
     step: initialProps.step ?? 1,
     value: initialProps.value,
     on: {
-      input: (event) => {
-        const target = event.currentTarget as HTMLInputElement;
-        lastInputValue = target.value;
-        emit(target.value);
-      },
-      change: (event) => {
-        const target = event.currentTarget as HTMLInputElement;
-        if (target.value === lastInputValue) {
-          lastInputValue = undefined;
-          return;
-        }
-        emit(target.value);
-      },
+      input: (event) => changes.onInput((event.currentTarget as HTMLInputElement).value),
+      change: (event) => changes.onChange((event.currentTarget as HTMLInputElement).value),
     },
   });
   const output = el('output', { className: 'pool-small pool-mono', htmlFor: id });
@@ -80,7 +73,7 @@ export function createRangeField(
     update(next) {
       const prevData = current.data;
       current = next;
-      lastInputValue = undefined;
+      changes.syncPropValue(String(next.value));
       apply(next, prevData);
     },
   };

@@ -102,12 +102,13 @@ export function createDetailSheet(
     current.onOpenChange?.(next);
   };
 
+  const trailingIcon = Icon({ name: 'next', size: 'sm' });
   const trigger = createListItem({
     title: initialProps.title,
     status: initialProps.status,
     icon: initialProps.icon,
     onPress: () => setOpen(true),
-    trailing: Icon({ name: 'next', size: 'sm' }),
+    trailing: trailingIcon,
     data: initialProps.data,
   });
 
@@ -127,7 +128,7 @@ export function createDetailSheet(
         status: next.status,
         icon: next.icon,
         onPress: () => setOpen(true),
-        trailing: Icon({ name: 'next', size: 'sm' }),
+        trailing: trailingIcon,
         data: next.data,
       });
       sheet.update(toSheetProps(next, next.open ?? internalOpen, () => setOpen(false)));

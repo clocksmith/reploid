@@ -9,7 +9,15 @@ import {
 } from '@reploid/poolday-dom';
 import { createIconButton } from './buttons.js';
 import { Icon, type IconName } from './icon.js';
-import { cx, dataProps, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
+import {
+  cx,
+  dataProps,
+  listen,
+  restoreOpenerFocus,
+  syncDataAttrs,
+  type ControlHandle,
+  type DataAttributes,
+} from './internal.js';
 
 // Below this visual-viewport height (a phone with its keyboard open) the frame is compact.
 const COMPACT_HEIGHT = 600;
@@ -234,13 +242,11 @@ function buildCompactBarPopover(
     links.hidePopover?.();
     trigger.focus({ preventScroll: true });
   };
+  listen(popoverScope ?? undefined, links, 'click', onCaptureClick as EventListener, { capture: true });
   if (popoverScope) {
-    popoverScope.listen(links, 'click', onCaptureClick, { capture: true });
     const closePopover = () => links.hidePopover?.();
     popoverScope.listen(window, 'popstate', closePopover);
     popoverScope.listen(window, 'pagehide', closePopover);
-  } else {
-    links.addEventListener('click', onCaptureClick, { capture: true });
   }
   return [trigger, links] as const;
 }
@@ -268,8 +274,8 @@ export function createWorkspaceBar(
     nav.className = cx('pool-workspace-bar', isCompact ? 'pool-workspace-menu' : 'pool-surface');
     setAttr(nav, 'aria-label', next.label);
     syncDataAttrs(nav, prev?.data, next.data);
-    setChildren(leadEl, next.lead);
-    setChildren(endEl, next.children);
+    if (!prev || !Object.is(next.lead, prev.lead)) setChildren(leadEl, next.lead);
+    if (!prev || !Object.is(next.children, prev.children)) setChildren(endEl, next.children);
     if (!isCompact) {
       if (builtCompact !== false) {
         disposePopover();
@@ -376,15 +382,6 @@ function findDrawerOpener(section: HTMLElement, id: string | undefined): Element
   );
 }
 
-function restoreDrawerOpener(section: HTMLElement, opener: Element | null): void {
-  const doc = section.ownerDocument;
-  const active = doc.activeElement;
-  const lost = !active || active === doc.body || section.contains(active);
-  if (lost && opener instanceof HTMLElement && opener.isConnected) {
-    opener.focus({ preventScroll: true });
-  }
-}
-
 function shouldHandleDrawerEscape(
   section: HTMLElement,
   event: KeyboardEvent,
@@ -413,8 +410,7 @@ function syncDrawerAttributes(
   next: DrawerProps,
   prevData: DataAttributes | undefined,
 ): void {
-  if (next.id !== undefined) section.id = next.id;
-  else section.removeAttribute('id');
+  setAttr(section, 'id', next.id);
   section.className = cx(
     'pool-drawer',
     next.side === 'start' ? 'pool-drawer-start' : 'pool-drawer-end',
@@ -463,21 +459,20 @@ export function createDrawer(
   const footerEl = el('div', { className: 'pool-drawer-footer' });
   const section = el('section', { attrs: { 'aria-labelledby': titleId } }, header, body);
 
-  if (scope) {
-    scope.listen(section.ownerDocument, 'keydown', (event: KeyboardEvent) => {
-      if (current.open && shouldHandleDrawerEscape(section, event)) {
-        event.preventDefault();
-        current.onClose();
-      }
-    });
-  }
+  listen(scope, section.ownerDocument, 'keydown', (event: Event) => {
+    const kb = event as KeyboardEvent;
+    if (current.open && shouldHandleDrawerEscape(section, kb)) {
+      kb.preventDefault();
+      current.onClose();
+    }
+  });
 
   const syncOpenTransition = (next: DrawerProps) => {
     if (next.open && !wasOpen) {
       opener = findDrawerOpener(section, next.id);
       heading.focus({ preventScroll: true });
     } else if (!next.open && wasOpen) {
-      restoreDrawerOpener(section, opener);
+      restoreOpenerFocus(section, opener);
       opener = null;
     }
     wasOpen = next.open;

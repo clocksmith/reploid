@@ -7,7 +7,15 @@ import {
   type Scope,
 } from '@reploid/poolday-dom';
 import { Icon, IconGlyph, type IconName } from './icon.js';
-import { cx, dataProps, syncDataAttrs, syncFocusSignal, type ControlHandle, type DataAttributes } from './internal.js';
+import {
+  cx,
+  dataProps,
+  listen,
+  syncDataAttrs,
+  syncFocusSignal,
+  type ControlHandle,
+  type DataAttributes,
+} from './internal.js';
 import { createDisclosure } from './rows.js';
 
 // Within this distance of the end, a reader is following the answer.
@@ -135,22 +143,19 @@ function attachTranscriptObservers(
   onScroll: () => void,
   follow: () => void,
 ): void {
-  if (scope) {
-    scope.listen(scroller, 'scroll', onScroll, { passive: true });
-    if (typeof ResizeObserver === 'function') {
-      const resize = new ResizeObserver(follow);
-      resize.observe(logEl);
-      resize.observe(footerEl);
-      resize.observe(scroller);
-      scope.onCleanup(() => resize.disconnect());
-    } else if (typeof MutationObserver === 'function') {
-      const mutation = new MutationObserver(follow);
-      mutation.observe(logEl, { childList: true, subtree: true, characterData: true });
-      mutation.observe(footerEl, { childList: true, subtree: true, characterData: true });
-      scope.onCleanup(() => mutation.disconnect());
-    }
-  } else {
-    scroller.addEventListener('scroll', onScroll, { passive: true });
+  listen(scope, scroller, 'scroll', onScroll, { passive: true });
+  if (!scope) return;
+  if (typeof ResizeObserver === 'function') {
+    const resize = new ResizeObserver(follow);
+    resize.observe(logEl);
+    resize.observe(footerEl);
+    resize.observe(scroller);
+    scope.onCleanup(() => resize.disconnect());
+  } else if (typeof MutationObserver === 'function') {
+    const mutation = new MutationObserver(follow);
+    mutation.observe(logEl, { childList: true, subtree: true, characterData: true });
+    mutation.observe(footerEl, { childList: true, subtree: true, characterData: true });
+    scope.onCleanup(() => mutation.disconnect());
   }
 }
 
@@ -286,6 +291,10 @@ export function createMessageRow(
   initialProps: MessageRowProps,
 ): ControlHandle<HTMLElement, MessageRowProps> {
   let current = initialProps;
+  let hasMounted = false;
+  let prevAuthor: string | undefined;
+  let prevFooter: DomChild | undefined;
+  let prevChildren: DomChild;
   const authorEl = el('span', { className: 'pool-small pool-muted' });
   const footerEl = el('div', {
     className: 'pool-message-footer pool-row pool-gap-sm pool-small pool-muted',
@@ -293,20 +302,32 @@ export function createMessageRow(
   const element = el('article', null);
 
   const apply = (next: MessageRowProps, prev: MessageRowProps | undefined) => {
-    element.className = cx(
-      'pool-message',
-      next.role === 'user' ? 'pool-message-user pool-reveal-host' : 'pool-message-assistant',
-    );
+    if (!hasMounted || next.role !== prev?.role) {
+      element.className = cx(
+        'pool-message',
+        next.role === 'user' ? 'pool-message-user pool-reveal-host' : 'pool-message-assistant',
+      );
+    }
     syncDataAttrs(element, prev?.data, next.data);
-    if (next.author) setChildren(authorEl, next.author);
+    if (next.author && (!hasMounted || next.author !== prevAuthor)) {
+      authorEl.textContent = next.author;
+    }
+    const hadAuthor = Boolean(hasMounted && prevAuthor);
+    const hasAuthor = Boolean(next.author);
+    prevAuthor = next.author;
+
+    const hadFooter = hasMounted && hasRenderableChild(prevFooter);
     const hasFooter = hasRenderableChild(next.footer);
-    if (hasFooter) setChildren(footerEl, next.footer);
-    setChildren(
-      element,
-      next.author ? authorEl : null,
-      next.children,
-      hasFooter ? footerEl : null,
-    );
+    if (hasFooter && (!hasMounted || !Object.is(next.footer, prevFooter))) {
+      setChildren(footerEl, next.footer);
+    }
+    prevFooter = next.footer;
+
+    if (!hasMounted || !Object.is(next.children, prevChildren) || hasAuthor !== hadAuthor || hasFooter !== hadFooter) {
+      hasMounted = true;
+      prevChildren = next.children;
+      setChildren(element, hasAuthor ? authorEl : null, next.children, hasFooter ? footerEl : null);
+    }
   };
 
   apply(initialProps, undefined);
@@ -405,10 +426,11 @@ export function createThinkingDisclosure(
   };
   scope?.onCleanup(stopTimer);
 
+  const initialStatus = elapsedThinkingStatus(initialProps);
   const disclosure = createDisclosure({
     quiet: true,
     summary: initialProps.summary,
-    status: elapsedThinkingStatus(initialProps),
+    status: initialStatus,
     open,
     onToggle: (nextOpen) => {
       open = nextOpen;
@@ -417,8 +439,13 @@ export function createThinkingDisclosure(
     children: region,
   });
 
-  let prevText: string | undefined;
-  let prevStreaming: boolean | undefined;
+  let prevText = initialProps.text;
+  let prevStreaming = initialProps.streaming;
+  let prevSummary = initialProps.summary;
+  let prevStatus = initialStatus;
+  let prevData = initialProps.data;
+  region.className = cx('pool-thinking', initialProps.streaming && 'pool-thinking-live');
+  region.textContent = initialProps.text;
 
   const renderDisclosure = () => {
     const textChanged = current.text !== prevText;
@@ -430,17 +457,23 @@ export function createThinkingDisclosure(
       region.textContent = current.text;
       prevText = current.text;
     }
-    disclosure.update({
-      quiet: true,
-      summary: current.summary,
-      status: elapsedThinkingStatus(current),
-      open,
-      onToggle: (nextOpen) => {
-        open = nextOpen;
-      },
-      data: current.data,
-      children: region,
-    });
+    const nextStatus = elapsedThinkingStatus(current);
+    if (current.summary !== prevSummary || nextStatus !== prevStatus || current.data !== prevData) {
+      prevSummary = current.summary;
+      prevStatus = nextStatus;
+      prevData = current.data;
+      disclosure.update({
+        quiet: true,
+        summary: current.summary,
+        status: nextStatus,
+        open,
+        onToggle: (nextOpen) => {
+          open = nextOpen;
+        },
+        data: current.data,
+        children: region,
+      });
+    }
     if (textChanged && current.streaming && open) region.scrollTop = region.scrollHeight;
   };
 
@@ -460,7 +493,6 @@ export function createThinkingDisclosure(
   };
 
   syncTimer(initialProps);
-  renderDisclosure();
 
   return {
     element: disclosure.element,
@@ -520,20 +552,33 @@ export function StatusDot(props: StatusDotProps): HTMLSpanElement {
   return createStatusDot(props).element;
 }
 
+const SELECTOR_STATUS_DATA: DataAttributes = { 'data-composer-availability': true };
+
+function selectorPartsEqual(
+  a: SelectorButtonProps['parts'] | undefined,
+  b: SelectorButtonProps['parts'],
+): boolean {
+  if (!a || a.length !== b.length) return false;
+  for (let i = 0; i < b.length; i += 1) {
+    if (a[i]?.text !== b[i]?.text || a[i]?.data !== b[i]?.data) return false;
+  }
+  return true;
+}
+
 /** Creates an updatable SelectorButton handle preserving the button and inner label/parts nodes. */
 export function createSelectorButton(
   initialProps: SelectorButtonProps,
 ): ControlHandle<HTMLButtonElement, SelectorButtonProps> {
   let current = initialProps;
   let prevFocusSignal: number | undefined;
-  let prevPartsKey: string | undefined;
+  let prevParts: SelectorButtonProps['parts'] | undefined;
   let partNodes: HTMLSpanElement[] = [];
 
   const compactEl = el('span', { className: 'pool-selector-compact-label pool-small' });
   const placeholderEl = el('span', { className: 'pool-small' });
   const statusDot = createStatusDot({
     state: initialProps.status ?? 'ready',
-    data: { 'data-composer-availability': true },
+    data: SELECTOR_STATUS_DATA,
   });
   const partsEl = el('span', { className: 'pool-selector-parts pool-small' });
   const chevronEl = el('span', { className: 'pool-selector-chevron' }, IconGlyph({ name: 'chevron' }));
@@ -560,12 +605,11 @@ export function createSelectorButton(
     if (next.placeholder !== undefined && placeholderEl.textContent !== next.placeholder) {
       placeholderEl.textContent = next.placeholder;
     }
-    if (next.status) {
-      statusDot.update({ state: next.status, data: { 'data-composer-availability': true } });
+    if (next.status && next.status !== prev?.status) {
+      statusDot.update({ state: next.status, data: SELECTOR_STATUS_DATA });
     }
-    const nextPartsKey = JSON.stringify(next.parts);
-    if (nextPartsKey !== prevPartsKey) {
-      prevPartsKey = nextPartsKey;
+    if (!selectorPartsEqual(prevParts, next.parts)) {
+      prevParts = next.parts;
       partNodes = next.parts.map((part, index) =>
         el(
           'span',
@@ -710,13 +754,8 @@ function bindMenuListeners(
       details.open = false;
     }
   };
-  if (scope) {
-    scope.listen(details, 'keydown', onKeyDown);
-    scope.listen(details, 'focusout', onFocusOut);
-  } else {
-    details.addEventListener('keydown', onKeyDown);
-    details.addEventListener('focusout', onFocusOut);
-  }
+  listen(scope, details, 'keydown', onKeyDown as EventListener);
+  listen(scope, details, 'focusout', onFocusOut as EventListener);
 }
 
 function createMenuEntry(item: MenuProps['items'][number], close: () => void): MenuEntry {
@@ -810,15 +849,11 @@ export function Menu(props: MenuProps, scope?: Scope): HTMLDetailsElement {
 
 function syncThreadMonogram(
   monogramEl: HTMLSpanElement,
-  monogramText: Text | HTMLSpanElement,
+  monogramText: Text,
   markEl: HTMLSpanElement,
   next: ThreadItemProps,
 ): void {
-  if (monogramText instanceof Text) {
-    if (monogramText.data !== next.monogram) monogramText.data = next.monogram;
-  } else if (monogramText.textContent !== next.monogram) {
-    monogramText.textContent = next.monogram;
-  }
+  if (monogramText.data !== next.monogram) monogramText.data = next.monogram;
   if (!next.mark) {
     setChildren(monogramEl, monogramText);
     return;
@@ -846,10 +881,9 @@ export function createThreadItem(
   initialProps: ThreadItemProps,
 ): ControlHandle<HTMLDivElement, ThreadItemProps> {
   let current = initialProps;
-  const doc = typeof document !== 'undefined' ? document : null;
   const titleEl = el('span', { className: 'pool-thread-title pool-small' });
   const digestEl = el('small', { className: 'pool-thread-digest pool-caption pool-muted' });
-  const monogramText = doc ? doc.createTextNode('') : el('span');
+  const monogramText = document.createTextNode('');
   const markEl = el('span');
   const monogramEl = el(
     'span',

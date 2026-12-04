@@ -7,7 +7,14 @@ import {
   type Scope,
 } from '@reploid/poolday-dom';
 import { createIconButton } from './buttons.js';
-import { cx, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
+import {
+  cx,
+  listen,
+  restoreOpenerFocus,
+  syncDataAttrs,
+  type ControlHandle,
+  type DataAttributes,
+} from './internal.js';
 
 export type DialogProps = {
   readonly title: string;
@@ -172,15 +179,6 @@ function focusDialogOnOpen(dialog: HTMLDialogElement): void {
   }
 }
 
-function restoreOpenerFocus(dialog: HTMLDialogElement, opener: Element | null): void {
-  const doc = dialog.ownerDocument;
-  const active = doc.activeElement;
-  const lost = !active || active === doc.body || dialog.contains(active);
-  if (lost && opener instanceof HTMLElement && opener.isConnected) {
-    opener.focus({ preventScroll: true });
-  }
-}
-
 function createInlineShell(
   initialProps: DialogProps,
   fixed: boolean,
@@ -238,17 +236,10 @@ function bindDialogElementListeners(
     pointerDownOnBackdrop = false;
     onNativeClose();
   };
-  if (scope) {
-    scope.listen(dialog, 'pointerdown', handlePointerDown);
-    scope.listen(dialog, 'cancel', handleCancel);
-    scope.listen(dialog, 'click', handleClick);
-    scope.listen(dialog, 'close', handleClose);
-  } else {
-    dialog.addEventListener('pointerdown', handlePointerDown);
-    dialog.addEventListener('cancel', handleCancel);
-    dialog.addEventListener('click', handleClick);
-    dialog.addEventListener('close', handleClose);
-  }
+  listen(scope, dialog, 'pointerdown', handlePointerDown as EventListener);
+  listen(scope, dialog, 'cancel', handleCancel);
+  listen(scope, dialog, 'click', handleClick as EventListener);
+  listen(scope, dialog, 'close', handleClose);
 }
 
 function hasModalFooter(props: DialogProps | undefined): boolean {

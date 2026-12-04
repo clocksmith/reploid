@@ -1,7 +1,15 @@
 // The Poolday design system. Components emit the primitive classes in
 // apps/poolday/styles/poolday/primitives/*.css over the tokens in tokens.css; those stylesheets are
 // the implementation and the only source of every value. Apps compose these components only.
-export type { ControlHandle, DataAttributes, Gap } from './internal.js';
+export {
+  createScopedSlot,
+  createStoreBinding,
+  errorMessage,
+  type ControlHandle,
+  type DataAttributes,
+  type Gap,
+  type ScopedSlotHandle,
+} from './internal.js';
 export { PooldayRoot, createPooldayRoot, type Theme } from './theme.js';
 export {
   Text,
@@ -79,6 +87,7 @@ export {
 export {
   Section,
   List,
+  createList,
   ListItem,
   createListItem,
   Disclosure,
@@ -99,7 +108,15 @@ export {
   Drawer,
   createDrawer,
 } from './workspace.js';
-export { CodeBlock, createCodeBlock, ShareBar, createShareBar, FilePicker, createFilePicker } from './records.js';
+export {
+  CodeBlock,
+  createCodeBlock,
+  ShareBar,
+  createShareBar,
+  FilePicker,
+  createFilePicker,
+  type FilePickerHandle,
+} from './records.js';
 export {
   Transcript,
   createTranscript,

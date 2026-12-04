@@ -2,6 +2,7 @@ import {
   createScope,
   createSignal,
   el,
+  setAttr,
   setChildren,
   type Scope,
   type Signal,
@@ -26,59 +27,69 @@ function containsCurrent(item: NavigatorItem, current: string | null): boolean {
   );
 }
 
-function buildNavItems(
+type NavEntry = {
+  readonly li: HTMLLIElement;
+  readonly link: HTMLAnchorElement;
+  readonly subList: HTMLUListElement;
+  readonly subMap: Map<string, NavEntry>;
+};
+
+function syncNavItems(
+  container: HTMLUListElement,
+  entryMap: Map<string, NavEntry>,
   list: ReadonlyArray<NavigatorItem>,
   nested: boolean,
+  current: string | null,
   getProps: () => NavigatorProps,
-): HTMLLIElement[] {
-  const { current } = getProps();
-  return list.map((item) => {
-    const link = el(
-      'a',
-      {
-        className: cx(
-          'pool-button',
-          'btn-ghost',
-          'pool-plain',
-          'pool-nav-item',
-          nested && 'pool-caption',
-        ),
+): void {
+  const seen = new Set<string>();
+  const nodes: HTMLLIElement[] = [];
+  for (const item of list) {
+    seen.add(item.id);
+    let entry = entryMap.get(item.id);
+    if (!entry) {
+      const link = el('a', {
+        className: cx('pool-button', 'btn-ghost', 'pool-plain', 'pool-nav-item', nested && 'pool-caption'),
         href: `#${item.id}`,
-        attrs: {
-          'aria-current': item.id === current ? 'true' : undefined,
-          // Where nested items are folded away (the narrow bar), the parent stands in for the current child.
-          'data-contains-current': containsCurrent(item, current) ? '' : undefined,
-        },
         on: {
           click: (event) => {
             event.preventDefault();
             getProps().onSelect(item.id);
           },
         },
-      },
-      item.label,
-    );
-    const subList =
-      item.children && item.children.length > 0
-        ? el(
-            'ul',
-            { className: 'pool-nav-list pool-nav-list-nested' },
-            ...buildNavItems(item.children, true, getProps),
-          )
-        : null;
-    return el('li', null, link, subList);
-  });
+      });
+      const subList = el('ul', { className: 'pool-nav-list pool-nav-list-nested' });
+      entry = { li: el('li', null, link), link, subList, subMap: new Map() };
+      entryMap.set(item.id, entry);
+    }
+    if (entry.link.textContent !== item.label) entry.link.textContent = item.label;
+    setAttr(entry.link, 'aria-current', item.id === current ? 'true' : undefined);
+    // Where nested items are folded away (the narrow bar), the parent stands in for the current child.
+    setAttr(entry.link, 'data-contains-current', containsCurrent(item, current) ? '' : undefined);
+    const children = item.children ?? [];
+    if (children.length > 0) {
+      syncNavItems(entry.subList, entry.subMap, children, true, current, getProps);
+      setChildren(entry.li, entry.link, entry.subList);
+    } else {
+      entry.subMap.clear();
+      setChildren(entry.li, entry.link);
+    }
+    nodes.push(entry.li);
+  }
+  for (const id of entryMap.keys()) if (!seen.has(id)) entryMap.delete(id);
+  setChildren(container, nodes);
 }
 
-/** Creates an updatable Navigator handle preserving the root list element. */
+/** Creates an updatable Navigator handle preserving the root list and keyed item elements. */
 export function createNavigator(
   initialProps: NavigatorProps,
 ): ControlHandle<HTMLUListElement, NavigatorProps> {
   let current = initialProps;
   const element = el('ul', { className: 'pool-nav-list' });
+  const entries = new Map<string, NavEntry>();
 
   const apply = (next: NavigatorProps) => {
-    setChildren(element, ...buildNavItems(next.items, false, () => current));
+    syncNavItems(element, entries, next.items, false, next.current, () => current);
   };
 
   apply(initialProps);
