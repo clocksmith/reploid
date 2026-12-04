@@ -1,0 +1,106 @@
+{
+  "schema": "reploid/playwright-cuj-map/v1",
+  "cujSpecs": [
+    {
+      "id": "CUJ-01",
+      "spec": "tests/e2e/cuj-01-first-visit-and-mesh.spec.js",
+      "title": "First visit, boot recovery, and mesh discovery",
+      "ui": true,
+      "covers": [
+        "FIRST-01",
+        "FIRST-04",
+        "MESH-03",
+        "MESH-06"
+      ]
+    },
+    {
+      "id": "CUJ-02",
+      "spec": "tests/e2e/cuj-02-ask-and-models.spec.js",
+      "title": "Ask, follow-up, attachments, and model selection",
+      "ui": true,
+      "covers": [
+        "FIRST-02",
+        "CHAT-01",
+        "CHAT-02",
+        "CHAT-03",
+        "CHAT-04",
+        "CHAT-05",
+        "TRUST-01"
+      ]
+    },
+    {
+      "id": "CUJ-03",
+      "spec": "tests/e2e/cuj-03-recovery-and-history.spec.js",
+      "title": "Conversation recovery, settings, and thread history",
+      "ui": true,
+      "covers": [
+        "KEEP-01",
+        "KEEP-02",
+        "KEEP-03",
+        "KEEP-04",
+        "KEEP-05"
+      ]
+    },
+    {
+      "id": "CUJ-04",
+      "spec": "tests/e2e/cuj-04-contribute.spec.js",
+      "title": "Contribute compute and model files",
+      "ui": true,
+      "covers": [
+        "FIRST-03",
+        "CONTRIB-01",
+        "CONTRIB-02",
+        "CONTRIB-03",
+        "CONTRIB-04",
+        "CONTRIB-05"
+      ]
+    },
+    {
+      "id": "CUJ-05",
+      "spec": "tests/e2e/cuj-05-multi-peer-and-split.spec.js",
+      "title": "Multi-peer mesh execution and split failover",
+      "ui": false,
+      "covers": [
+        "MESH-01",
+        "MESH-02",
+        "MESH-04",
+        "MESH-05"
+      ]
+    },
+    {
+      "id": "CUJ-06",
+      "spec": "tests/e2e/cuj-06-tools-and-approvals.spec.js",
+      "title": "Tool calling, change passports, and approvals",
+      "ui": false,
+      "covers": [
+        "JOB-01",
+        "JOB-02",
+        "JOB-03",
+        "JOB-04",
+        "JOB-05"
+      ]
+    },
+    {
+      "id": "CUJ-07",
+      "spec": "tests/e2e/cuj-07-credits-and-settlement.spec.js",
+      "title": "Credits, thread grants, and settlement",
+      "ui": true,
+      "covers": [
+        "TRUST-02",
+        "TRUST-03",
+        "TRUST-06"
+      ]
+    },
+    {
+      "id": "CUJ-08",
+      "spec": "tests/e2e/cuj-08-self-improvement.spec.js",
+      "title": "Self-improvement across Zero and X substrates",
+      "ui": false,
+      "covers": [
+        "JOB-06",
+        "TRUST-04",
+        "TRUST-05"
+      ]
+    }
+  ]
+}

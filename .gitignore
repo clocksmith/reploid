@@ -131,6 +131,7 @@ docs/diagrams/reploid-diagram/test/*-preview.png
 # New run output still requires the CI artifact-policy exception and byte budget.
 !/docs/status/
 /docs/status/*
+!/docs/status/playwright-cuj-map.json
 !/docs/status/esm2-peer-pack-2026-09-05/
 !/docs/status/esm2-peer-pack-2026-09-05/**
 !/docs/status/esm2-pack-operation-2026-09-05/
