@@ -72,9 +72,15 @@ async function signPayload(payload, bundle, cryptoApi = globalThis.crypto) {
   return toBase64Url(signature);
 }
 
+const SUPPORTED_RECEIPT_VERSIONS = new Set([1, 2, 3]);
+
 async function verifyPayload(payload, signature, publicJwk, cryptoApi = globalThis.crypto) {
-  return verifyIdentitySignature(publicJwk, fromBase64Url(signature),
-    encodeBytes(canonicalizeReceiptPayload(payload)), cryptoApi);
+  try {
+    return await verifyIdentitySignature(publicJwk, fromBase64Url(signature),
+      encodeBytes(canonicalizeReceiptPayload(payload)), cryptoApi);
+  } catch {
+    return false;
+  }
 }
 
 export async function signReceiptDraft(draft, providerBundle, cryptoApi = globalThis.crypto) {
@@ -99,10 +105,22 @@ export async function countersignReceipt(receipt, consumerBundle, cryptoApi = gl
   };
 }
 
+async function receiptKeyBindingsValid(payload, receipt, cryptoApi) {
+  if (![2, 3].includes(payload.version)) return true;
+  try {
+    if (await createPeerIdFromPublicJwk(receipt.providerKey, cryptoApi) !== receipt.provider) return false;
+    if (receipt.consumerSignature && await createPeerIdFromPublicJwk(receipt.consumerKey, cryptoApi) !== receipt.consumer) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function verifyReceipt(receipt, cryptoApi = globalThis.crypto) {
   const payload = getReceiptPayload(receipt);
-  if ([2, 3].includes(payload.version) && (await createPeerIdFromPublicJwk(receipt.providerKey, cryptoApi) !== receipt.provider
-    || receipt.consumerSignature && await createPeerIdFromPublicJwk(receipt.consumerKey, cryptoApi) !== receipt.consumer)) {
+  if (!SUPPORTED_RECEIPT_VERSIONS.has(payload.version) || !await receiptKeyBindingsValid(payload, receipt, cryptoApi)) {
     return { providerValid: false, consumerValid: false, valid: false };
   }
 

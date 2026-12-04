@@ -570,8 +570,8 @@
     },
     {
       "path": "artifacts/receipt.js",
-      "bytes": 4577,
-      "sha256": "c9ae0504199623a90b78791baa35914e34505574bcc60b118cef23b9bedb6156"
+      "bytes": 4998,
+      "sha256": "15fb08734f95f83ba796c5bfff9493e84e8376c6268007d1242a24a6f92b8afb"
     },
     {
       "path": "artifacts/signatures.js",

@@ -232,4 +232,9 @@ it('fails closed on unknown signing algorithms and derives collision-free peer I
   expect(pqcA).toMatch(/^peer:[0-9a-f]{24}$/);
   expect(pqcB).toMatch(/^peer:[0-9a-f]{24}$/);
   expect(pqcA).not.toBe(pqcB);
+
+  const signer = await createSigningIdentity({ algorithm: 'Ed25519' });
+  const receipt = await signReceiptDraft({ timestamp: 1, provider: signer.peerId, model: 'test' }, signer);
+  expect((await verifyReceipt({ ...receipt, version: 4 })).valid).toBe(false);
+  expect((await verifyReceipt({ ...receipt, providerKey: { kty: 'AKP', alg: 'ML-DSA-65', pub: 'AAAA' } })).valid).toBe(false);
 });

@@ -5378,7 +5378,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:9f0f7edeb5568fd27e22a807be5746a1b5846bdbc5690f7021dc518184c6fd34",
+      "sha256": "sha256:f45c27af39cde3d8192d214de95811655c30d8a0273107c3dee4f81c5a43b615",
       "imports": []
     },
     {
@@ -18599,7 +18599,7 @@
     {
       "path": "vendor/reploid/artifacts/receipt.js",
       "owner": "vendor",
-      "sha256": "sha256:c9ae0504199623a90b78791baa35914e34505574bcc60b118cef23b9bedb6156",
+      "sha256": "sha256:15fb08734f95f83ba796c5bfff9493e84e8376c6268007d1242a24a6f92b8afb",
       "imports": [
         "./canonical-json.js",
         "./identity.js",
