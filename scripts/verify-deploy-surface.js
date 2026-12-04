@@ -223,10 +223,12 @@ const checkRouteLayout = async () => {
               const navigation = page.locator(`${frameSelector(route)} > nav`);
               const menu = navigation.locator('[data-workspace-menu]');
               await expect(menu).toHaveAccessibleName('Menu');
-              await expect(navigation.getByRole('link')).toHaveCount(0);
+              const workspace = await page.locator('[data-chat-workspace]').count() > 0;
+              const navLinks = navigation.getByRole('link');
+              await expect(navLinks).toHaveCount(workspace ? 1 : 0);
+              if (workspace) await expect(navLinks.first()).toHaveAttribute('href', '/docs');
               await menu.click();
               // The workspace opens one drawer with threads, Computers and Settings; a specialist page has only a menu.
-              const workspace = await page.locator('[data-chat-workspace]').count() > 0;
               const panel = workspace ? page.locator('[data-threads-dialog]') : navigation.locator('[popover]:popover-open');
               for (const name of workspace ? ['Computers', 'Settings'] : ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
               await expect(panel.locator('[data-new-thread]')).toHaveCount(workspace ? 1 : 0);
