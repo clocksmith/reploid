@@ -2,22 +2,23 @@
   "schema": "reploid.retained-evidence/v1",
   "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd",
   "sourceCommits": [
+    "05fba0d9a9fb123a458b384b8f5e39df112e4ff0",
+    "3220b3af5f08d73980d2e5bb166c571335431f82",
     "3947abacae6be70183dcf87d798b1ef91cb2275b",
     "4c9e9e851ed5174046e887f8cd7901d83f6b2bcc",
+    "55cb897d93f24017c96f48fa154ecfff977bf161",
     "7de41dccb4e3e6db550e5167a8edf4f856f9a012",
     "8ff5a9807f15b66b180d16090db2bf5cc6e224b9",
+    "9f11fcef3eb29d1321bbb38890bb797e477b9b53",
     "a736543d616f646bfb5a23998a4243f744f0fb88",
     "bba5f1cf80204d001c38df69f9a97f88abc20096",
     "e303f6823ecc3623c1279848f6ed3edd1ccc9fd7",
     "e543183bed54dfdf2b6e6139dd4c31c8686f47bd",
-    "fb06278a200e5412efa62210cdae2f0e59763e4a",
-    "05fba0d9a9fb123a458b384b8f5e39df112e4ff0",
-    "3220b3af5f08d73980d2e5bb166c571335431f82",
-    "9f11fcef3eb29d1321bbb38890bb797e477b9b53"
+    "fb06278a200e5412efa62210cdae2f0e59763e4a"
   ],
   "retention": "immutable Git history; no expiry for existing qualification evidence",
-  "fileCount": 7166,
-  "bytes": 1272794871,
+  "fileCount": 7168,
+  "bytes": 1280709599,
   "retainedInputs": [
     "artifacts/cleanup-failure-20261012/signed-preflight.js",
     "artifacts/concurrent-memory-observation-20261012/bounded-result/accounting-control.json",
@@ -113,8 +114,8 @@
     },
     {
       "path": "part-0017.json",
-      "count": 366,
-      "sha256": "cc59c1b0b77222f7cb744ae47bf28afa0e09bb0cc03edf372d8ab10175ff45ce"
+      "count": 368,
+      "sha256": "e8727d25ca5a3eea15d7eaea094262e44b23db805fff6245d363692a921cf98a"
     }
   ]
 }

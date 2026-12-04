@@ -2248,6 +2248,54 @@
     "sha256": "ea41675cc05cb756e10ed5d82be512a5578f213362462cbb2eec87ef1060dba4"
   },
   {
+    "path": "deploy/artifacts/dopplerx-0.2.4.tgz",
+    "gitBlob": "e8f637c83d9c8412856a457562fc43f29e58ce76",
+    "bytes": 3964144,
+    "mode": "100644",
+    "sourceCommit": "fb06278a200e5412efa62210cdae2f0e59763e4a",
+    "sha256": "d67a790a1d61773ecc01aae2fa23270de7661425feb3ba930a82367fe4d3f98d"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.5.tgz",
+    "gitBlob": "ef5e2f0f5eecea90b86a07a6a8ae902a4e7c11b7",
+    "bytes": 3964954,
+    "mode": "100644",
+    "sourceCommit": "9f11fcef3eb29d1321bbb38890bb797e477b9b53",
+    "sha256": "fbd7b5eeafdea69952b04a9764da741c13e676ade7157b95074d7c13b37b96d7"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.6.tgz",
+    "gitBlob": "06f8e25ddc53c27c0644d6335b005b49ef9eb785",
+    "bytes": 3952053,
+    "mode": "100644",
+    "sourceCommit": "05fba0d9a9fb123a458b384b8f5e39df112e4ff0",
+    "sha256": "653409d66deae7889b6f42b6d497a867782f2c21510ba8380d07f21f5e4fa4f6"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.7.tgz",
+    "gitBlob": "07cf1e1598ffee98539bddf0c51711a04c27f8ea",
+    "bytes": 3952411,
+    "mode": "100644",
+    "sourceCommit": "3220b3af5f08d73980d2e5bb166c571335431f82",
+    "sha256": "f424d0ed78a706fceffa6e9fa8f3b649c7eb4d08ee70b150239f260fd695f3f2"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.8.tgz",
+    "gitBlob": "9527721d3de110111deb7a92303d7b4de0b003de",
+    "bytes": 3952621,
+    "mode": "100644",
+    "sourceCommit": "55cb897d93f24017c96f48fa154ecfff977bf161",
+    "sha256": "513e0ddc31f77c909cf55d054ae3f9a97f88040a404c037346f60a34f1ac14a6"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.9.tgz",
+    "gitBlob": "d0b76b4fc819b952570f2b708ced4a29f9aca03f",
+    "bytes": 3962107,
+    "mode": "100644",
+    "sourceCommit": "55cb897d93f24017c96f48fa154ecfff977bf161",
+    "sha256": "7a26909f5fc912495566550474bb8c073d289381084192c895d3c818c195508b"
+  },
+  {
     "path": "reports/local/capacity-failover-20261012/final-state.json",
     "gitBlob": "8b01e2ba75e8c5ff2057764ccd0c26f7ad135b54",
     "bytes": 129277,
@@ -2894,37 +2942,5 @@
     "sha256": "239d0edb2c8cb7b0d4b8f2460201fe5c0ecbe0c8ade75dfed1ca4548b7b45e14",
     "mode": "100644",
     "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
-  },
-  {
-    "path": "deploy/artifacts/dopplerx-0.2.4.tgz",
-    "gitBlob": "e8f637c83d9c8412856a457562fc43f29e58ce76",
-    "bytes": 3964144,
-    "mode": "100644",
-    "sourceCommit": "fb06278a200e5412efa62210cdae2f0e59763e4a",
-    "sha256": "d67a790a1d61773ecc01aae2fa23270de7661425feb3ba930a82367fe4d3f98d"
-  },
-  {
-    "path": "deploy/artifacts/dopplerx-0.2.6.tgz",
-    "gitBlob": "06f8e25ddc53c27c0644d6335b005b49ef9eb785",
-    "bytes": 3952053,
-    "mode": "100644",
-    "sourceCommit": "05fba0d9a9fb123a458b384b8f5e39df112e4ff0",
-    "sha256": "653409d66deae7889b6f42b6d497a867782f2c21510ba8380d07f21f5e4fa4f6"
-  },
-  {
-    "path": "deploy/artifacts/dopplerx-0.2.7.tgz",
-    "gitBlob": "07cf1e1598ffee98539bddf0c51711a04c27f8ea",
-    "bytes": 3952411,
-    "mode": "100644",
-    "sourceCommit": "3220b3af5f08d73980d2e5bb166c571335431f82",
-    "sha256": "f424d0ed78a706fceffa6e9fa8f3b649c7eb4d08ee70b150239f260fd695f3f2"
-  },
-  {
-    "path": "deploy/artifacts/dopplerx-0.2.5.tgz",
-    "gitBlob": "ef5e2f0f5eecea90b86a07a6a8ae902a4e7c11b7",
-    "bytes": 3964954,
-    "mode": "100644",
-    "sourceCommit": "9f11fcef3eb29d1321bbb38890bb797e477b9b53",
-    "sha256": "fbd7b5eeafdea69952b04a9764da741c13e676ade7157b95074d7c13b37b96d7"
   }
 ]
