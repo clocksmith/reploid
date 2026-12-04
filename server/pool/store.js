@@ -36,6 +36,23 @@ import {
   normalizeRelayCursor
 } from './relay.js';
 
+function pruneExpiredRateLimits(rateLimits, now) {
+  if (rateLimits.size <= 1024) return;
+  for (const [candidateKey, candidate] of rateLimits) {
+    if (candidate.resetAt <= now) rateLimits.delete(candidateKey);
+  }
+}
+
+function appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, roomId, saved) {
+  const messages = peerRoomMessages.get(roomId) || [];
+  messages.push(saved);
+  while (messages.length > 500) {
+    const evicted = messages.shift();
+    if (evicted?.relayId) peerRoomMessageById.delete(`${roomId}:${evicted.relayId}`);
+  }
+  peerRoomMessages.set(roomId, messages);
+}
+
 export function createPoolStore() {
   const providers = new Map();
   const providerSessions = new Map();
@@ -108,9 +125,7 @@ export function createPoolStore() {
       const normalizedKey = String(key || 'unknown');
       const bucketStart = Math.floor(Number(now) / bucketMs) * bucketMs;
       const bucketKey = `${normalizedKey}:${bucketStart}`;
-      for (const [candidateKey, candidate] of rateLimits) {
-        if (candidate.resetAt <= now) rateLimits.delete(candidateKey);
-      }
+      pruneExpiredRateLimits(rateLimits, now);
       if (!rateLimits.has(bucketKey) && rateLimits.size >= 10000) {
         return { allowed: false, count: maxRequests + 1, limit: maxRequests,
           resetAt: bucketStart + bucketMs };
@@ -364,9 +379,7 @@ export function createPoolStore() {
       if (prior) return prior;
       const relaySequence = (peerRoomRelaySequences.get(resolvedRoomId) || 0) + 1;
       const saved = createPeerRoomRelayRecord(message, { roomId: resolvedRoomId, relayId, relaySequence, now: Date.now(), receivedAt: nowIso() });
-      const messages = peerRoomMessages.get(resolvedRoomId) || [];
-      messages.push(saved);
-      peerRoomMessages.set(resolvedRoomId, messages);
+      appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, resolvedRoomId, saved);
       peerRoomRelaySequences.set(resolvedRoomId, relaySequence);
       peerRoomMessageById.set(messageKey, saved);
       return saved;

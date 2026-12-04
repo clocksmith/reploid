@@ -136,9 +136,9 @@ const getCapabilities = (path) => {
   for (const [prefix, caps] of Object.entries(CAPABILITY_RULES)) {
     if (path.startsWith(prefix)) return { ...caps, prefix };
   }
-  // Root-level system files (entry/start-app.js, sw-*.js, etc.) get full access
-  // Only VFS user files (starting with /.user/ or unknown paths) should be restricted
-  if (path.match(/^\/[a-z].*\.js$/) || path.startsWith('/.')) {
+  // Single-segment root-level system files (e.g., /boot.js, /sw.js) get full access.
+  // Only VFS user files (starting with /.user/ or unknown/nested paths) should be restricted.
+  if (/^\/[a-z][^/]*\.js$/.test(path)) {
     // Root-level .js files are system files
     return {
       allowed: ['*'],

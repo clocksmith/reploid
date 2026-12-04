@@ -403,7 +403,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         consumer = build(null, peerId);
         const active = consumer;
         await active.connect();
-        if (closed || paused || version !== generation) { await active.close(); throw new Error('Text swarm connection stopped'); }
+        if (closed || paused || version !== generation) { await closeOwner(active); throw new Error('Text swarm connection stopped'); }
         const directory = consumerTransport?.getIntroductions?.();
         if (capabilityPublications.has(consumerTransport) && directory?.lookupCapabilities) {
           discovery = createWorkCapabilityDiscovery({ catalog: LOCAL_DOPPLER_MODELS, directory, blocked,
@@ -459,7 +459,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         });
         // Owner ticks can wait on peers; this keeps an open span observed at the policy's poll interval.
         if (recorder) readinessTimer = setInterval(() => { if (recorder.getState().open) recorder.observe(mesh.getState?.()); }, partitionPolicy.pollMs);
-        if (closed || paused || version !== generation) { await modelFiles.close(); throw new Error('File exchange connection stopped'); }
+        if (closed || paused || version !== generation) { await closeOwner(modelFiles); throw new Error('File exchange connection stopped'); }
       } else await consumer.connect();
       return getState();
     }

@@ -29,6 +29,60 @@ import { PROTOCOL_VERSION, RTC_MESSAGE_TYPES } from './message-types.js';
 
 // Valid message types
 const MESSAGE_TYPES = new Set(RTC_MESSAGE_TYPES);
+const TEXT_ENCODER = new TextEncoder();
+
+function enqueueSerialized(getTail, setTail, fn) {
+  const next = getTail().then(fn);
+  setTail(next);
+  return next;
+}
+
+function validateJoinedMessage(message, peerId, roomId, settled) {
+  if (message.type === 'error') throw new Error(message.error || 'Signaling rejected the request');
+  if (message.type === 'unavailable') throw new Error(message.reason);
+  if (message.type === 'joined') {
+    if (message.peerId !== peerId || message.roomId !== roomId || !Array.isArray(message.peers)
+      || message.peers.some(id => typeof id !== 'string')) throw new Error('Invalid join acknowledgement');
+    return true;
+  }
+  if (!settled && message.type !== 'welcome') throw new Error('Signaling before join acknowledgement');
+  return false;
+}
+
+function sendPreparedRelayFrame(remotePeerId, frame, context) {
+  const startedAt = globalThis.performance?.now?.() ?? Date.now();
+  const sent = context.sendSignaling({
+    type: 'relay-message',
+    peerId: context.peerId,
+    roomId: context.roomId,
+    targetPeer: remotePeerId,
+    envelope: frame.envelope
+  });
+  if (!sent) return false;
+  context.stats.messagesSent++;
+  context.stats.bytesSent += frame.data.length;
+  context.stats.relayMessagesSent++;
+  context.stats.relayBytesSent += frame.data.length;
+  context.stats.relayLastSendAt = Date.now();
+  context.stats.relayLastEnqueueMs = (globalThis.performance?.now?.() ?? Date.now()) - startedAt;
+  return true;
+}
+
+function sendPreparedDataFrame(remotePeerId, peer, type, payload, frame, options, context) {
+  if (peer.transport === 'signaling-relay') return sendPreparedRelayFrame(remotePeerId, frame, context);
+  if (peer.dataChannel?.readyState !== 'open') {
+    context.logger.warn(`[WebRTCSwarm] Cannot send to ${remotePeerId}: not connected`);
+    return false;
+  }
+  const fresh = Number.isSafeInteger(options?.path) && options.path > 0 ? peer.paths?.get(options.path) : null;
+  const channel = fresh?.readyState === 'open' ? fresh : peer.dataChannel;
+  if ((channel.bufferedAmount || 0) + frame.byteLength > context.maxBufferedBytes) return false;
+  channel.send(frame.data);
+  context.recordTraffic(peer, type, payload);
+  context.stats.messagesSent++;
+  context.stats.bytesSent += frame.data.length;
+  return true;
+}
 // These ordinary discovery exchanges finish without establishing application work on the link.
 const NEIGHBOR_CONTROL = new Set(['sync-request', 'sync-response', 'ping', 'pong', 'reploid:identity-challenge',
   'reploid:identity-proof', 'reploid:peer-advertisement', 'reploid:introduction-contact',
@@ -428,19 +482,23 @@ const WebRTCSwarm = {
       setConnectionState('connecting');
       timer = setTimeout(() => failed(new Error('Introduction adapter acknowledgement timed out')), policy.webrtc.connectTimeoutMs);
       try {
-        unsubscribeAdapter = current.subscribe(async message => {
-          if (_manualStop || generation !== _generation || epoch !== adapterEpoch || adapter !== current) return;
-          try {
-            if (message.type === 'unavailable') return failed(new Error(message.reason));
-            if (message.type === 'joined') {
-              if (message.peerId !== _peerId || message.roomId !== _roomId || !Array.isArray(message.peers)
-                || message.peers.some(id => typeof id !== 'string')) throw new Error('Invalid adapter admission');
-              if (settled) return;
-              setConnectionState('connected'); _reconnectAttempt = 0; startHeartbeat(); settle(true);
-            } else if (!settled) throw new Error('Adapter signaling before admission');
-            await handleSignalingMessage(message);
-          } catch (error) { failed(error); }
-        });
+        let adapterQueue = Promise.resolve();
+        unsubscribeAdapter = current.subscribe(message => enqueueSerialized(
+          () => adapterQueue,
+          next => { adapterQueue = next; },
+          async () => {
+            if (_manualStop || generation !== _generation || epoch !== adapterEpoch || adapter !== current) return;
+            try {
+              if (validateJoinedMessage(message, _peerId, _roomId, settled) && !settled) {
+                setConnectionState('connected'); _reconnectAttempt = 0; startHeartbeat(); settle(true);
+              }
+            } catch (error) { failed(error); return; }
+            try { await handleSignalingMessage(message); } catch (error) {
+              if (!settled) failed(error);
+              else logger.warn(`[WebRTCSwarm] Ignoring adapter message error (${message?.type || 'unknown'}):`, error);
+            }
+          }
+        ));
         Promise.resolve(current.publish({ type: 'join', peerId: _peerId, roomId: _roomId })).catch(failed);
       } catch (error) { failed(error); }
     });
@@ -495,43 +553,27 @@ const WebRTCSwarm = {
               settle(false);
               return;
             }
-            if (_manualStop) {
-              signalingWs.close();
-              settle(false);
-              return;
-            }
+            if (_manualStop) { signalingWs.close(); settle(false); return; }
             // An open socket is not proof of namespace admission.
-            sendSignaling({
-              type: 'join',
-              peerId: _peerId,
-              roomId: _roomId,
-              token: _roomToken,
-              metadata: { capabilities: [] }
-            });
-
+            sendSignaling({ type: 'join', peerId: _peerId, roomId: _roomId, token: _roomToken, metadata: { capabilities: [] } });
           };
 
-          signalingWs.onmessage = async (event) => {
+          let signalingQueue = Promise.resolve();
+          signalingWs.onmessage = (event) => enqueueSerialized(() => signalingQueue, next => { signalingQueue = next; }, async () => {
             if (_signalingWs !== signalingWs || _manualStop) return;
+            let message;
             try {
-              const message = JSON.parse(event.data);
-              if (message.type === 'error') throw new Error(message.error || 'Signaling rejected the request');
-              if (message.type === 'joined') {
-                if (message.peerId !== _peerId || message.roomId !== _roomId || !Array.isArray(message.peers)
-                  || message.peers.some(id => typeof id !== 'string')) throw new Error('Invalid join acknowledgement');
-                if (settled) return;
+              message = JSON.parse(event.data);
+              if (validateJoinedMessage(message, _peerId, _roomId, settled) && !settled) {
                 setConnectionState('connected');
                 if (_manualStop || _signalingWs !== signalingWs) return settle(false);
-                _reconnectAttempt = 0;
-                clearTimeout(_reconnectTimer); _reconnectTimer = null;
-                startHeartbeat();
-                settle(true);
-              } else if (!settled && message.type !== 'welcome') throw new Error('Signaling before join acknowledgement');
-              await handleSignalingMessage(message);
-            } catch (e) {
-              fail(e);
+                _reconnectAttempt = 0; clearTimeout(_reconnectTimer); _reconnectTimer = null; startHeartbeat(); settle(true);
+              }
+            } catch (e) { fail(e); return; }
+            try { await handleSignalingMessage(message); } catch (e) {
+              if (!settled) fail(e); else logger.warn(`[WebRTCSwarm] Ignoring signaling error (${message?.type || 'unknown'}):`, e);
             }
-          };
+          });
 
           signalingWs.onerror = (error) => {
             if (_signalingWs !== signalingWs) {
@@ -1386,56 +1428,21 @@ const WebRTCSwarm = {
      * Send message to specific peer
      */
     // `options.path` sends on that fresh path while it is open, and otherwise on the connection's own channel.
-    const sendToPeer = (remotePeerId, type, payload, options = undefined) => {
+    const prepareOutgoingFrame = (type, payload) => {
+      const envelope = wrapMessage(type, payload);
+      const data = JSON.stringify(envelope);
+      return { envelope, data, byteLength: TEXT_ENCODER.encode(data).length };
+    };
+
+    const sendContext = () => ({ peerId: _peerId, roomId: _roomId, sendSignaling, stats: _stats, logger,
+      maxBufferedBytes: policy.webrtc.maxBufferedBytes, recordTraffic });
+
+    const sendToPeer = (remotePeerId, type, payload, options = {}) => {
       const peer = _peers.get(remotePeerId);
-      if (!peer) {
-        logger.warn(`[WebRTCSwarm] Cannot send to ${remotePeerId}: not connected`);
-        return false;
-      }
-
+      if (!peer) { logger.warn(`[WebRTCSwarm] Cannot send to ${remotePeerId}: not connected`); return false; }
       try {
-        const envelope = wrapMessage(type, payload);
-        const data = JSON.stringify(envelope);
-
-        if (peer.transport === 'signaling-relay') {
-          const startedAt = globalThis.performance?.now?.() ?? Date.now();
-          const sent = sendSignaling({
-            type: 'relay-message',
-            peerId: _peerId,
-            roomId: _roomId,
-            targetPeer: remotePeerId,
-            envelope
-          });
-          if (sent) {
-            _stats.messagesSent++;
-            _stats.bytesSent += data.length;
-            _stats.relayMessagesSent++;
-            _stats.relayBytesSent += data.length;
-            _stats.relayLastSendAt = Date.now();
-            _stats.relayLastEnqueueMs = (globalThis.performance?.now?.() ?? Date.now()) - startedAt;
-          }
-          return sent;
-        }
-
-        if (!peer.dataChannel || peer.dataChannel.readyState !== 'open') {
-          logger.warn(`[WebRTCSwarm] Cannot send to ${remotePeerId}: not connected`);
-          return false;
-        }
-        const fresh = Number.isSafeInteger(options?.path) && options.path > 0 ? peer.paths?.get(options.path) : null;
-        const channel = fresh?.readyState === 'open' ? fresh : peer.dataChannel;
-
-        if ((channel.bufferedAmount || 0) + new TextEncoder().encode(data).length > policy.webrtc.maxBufferedBytes) return false;
-        channel.send(data);
-        recordTraffic(peer, type, payload);
-
-        _stats.messagesSent++;
-        _stats.bytesSent += data.length;
-
-        return true;
-      } catch (e) {
-        logger.error(`[WebRTCSwarm] Failed to send to ${remotePeerId}:`, e);
-        return false;
-      }
+        return sendPreparedDataFrame(remotePeerId, peer, type, payload, prepareOutgoingFrame(type, payload), options, sendContext());
+      } catch (e) { logger.error(`[WebRTCSwarm] Failed to send to ${remotePeerId}:`, e); return false; }
     };
 
     /**
@@ -1443,12 +1450,14 @@ const WebRTCSwarm = {
      */
     // Peers still opening are skipped: each one hears what it needs once its own channel opens.
     const broadcast = (type, payload) => {
-      let sent = 0;
+      let sent = 0, frame = null;
+      const context = sendContext();
       for (const [peerId, peer] of _peers) {
         if (peer.transport !== 'signaling-relay' && peer.dataChannel?.readyState !== 'open') continue;
-        if (sendToPeer(peerId, type, payload)) {
-          sent++;
-        }
+        try {
+          frame ||= prepareOutgoingFrame(type, payload);
+          if (sendPreparedDataFrame(peerId, peer, type, payload, frame, undefined, context)) sent++;
+        } catch (e) { logger.error(`[WebRTCSwarm] Failed to send to ${peerId}:`, e); }
       }
       return sent;
     };
@@ -1476,8 +1485,12 @@ const WebRTCSwarm = {
         const key = JSON.stringify(rtcConfig);
         for (const peer of _peers.values()) {
           if (!peer.connection || peer.rtcConfigKey === key) continue;
-          peer.connection.setConfiguration(rtcConfig);
-          peer.rtcConfigKey = key;
+          try {
+            peer.connection.setConfiguration(rtcConfig);
+            peer.rtcConfigKey = key;
+          } catch (error) {
+            logger.warn(`[WebRTCSwarm] Skipping RTC credential refresh for ${peer.id || 'peer'}:`, error);
+          }
         }
       } catch {
         // Retry on the next bounded heartbeat. Keep healthy channels and attempts.

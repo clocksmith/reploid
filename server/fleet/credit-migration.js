@@ -38,7 +38,7 @@ export async function migrateFleetCredits({ file, computers, policy: supplied, n
   const db = new DatabaseSync(file);
   let open = false;
   try {
-    db.exec('BEGIN IMMEDIATE'); open = true;
+    db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE'); open = true;
     const meta = id => db.prepare('SELECT value FROM fleet_metadata WHERE id=?').get(id)?.value ?? null;
     const storedEnrollment = meta('enrollment'), storedPolicyText = meta('policy');
     assert(storedEnrollment && storedPolicyText, 'Existing credit database required');

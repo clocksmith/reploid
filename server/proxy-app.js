@@ -49,50 +49,50 @@ async function loadFeedbackBridge() {
   return import('../../ouroboros/deco/packages/visual-feedback-bridge/dist/node/dev-server.js');
 }
 
-export async function createProxy() {
-// Simple rate limiter for API stability
-const rateLimiter = {
+const createRateLimiter = () => ({
   requests: new Map(),
-  windowMs: 1000,  // 1 second window
-  maxRequests: 5,  // max 5 requests per second per client bucket
+  windowMs: 1000,
+  maxRequests: 5,
   check(key) {
     const now = Date.now();
     const bucketKey = key || 'unknown';
-    const data = this.requests.get(bucketKey) || { count: 0, resetAt: now + this.windowMs };
-
-    if (now > data.resetAt) {
-      data.count = 0;
-      data.resetAt = now + this.windowMs;
+    if (this.requests.size > 2048) {
+      for (const [candidate, entry] of this.requests) {
+        if (now > entry.resetAt) this.requests.delete(candidate);
+      }
     }
-
+    if (!this.requests.has(bucketKey) && this.requests.size >= 4096) return false;
+    const data = this.requests.get(bucketKey) || { count: 0, resetAt: now + this.windowMs };
+    if (now > data.resetAt) { data.count = 0; data.resetAt = now + this.windowMs; }
     data.count++;
     this.requests.set(bucketKey, data);
-
     return data.count <= this.maxRequests;
   }
-};
+});
 
 const getRateLimitKey = (req) => {
-  const clientId = req.headers['x-reploid-client-id'];
-  if (typeof clientId === 'string' && clientId.trim()) {
-    return `client:${clientId.trim()}`;
-  }
-
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return `ip:${forwarded.split(',')[0].trim()}`;
-  }
-
-  if (req.ip) {
-    return `ip:${req.ip}`;
-  }
-
-  if (req.headers.origin) {
-    return `origin:${req.headers.origin}`;
-  }
-
-  return 'unknown';
+  const peerIp = req.ip || req.socket?.remoteAddress;
+  if (typeof peerIp === 'string' && peerIp.trim()) return `ip:${peerIp.trim()}`;
+  return req.headers.origin ? `origin:${req.headers.origin}` : 'unknown';
 };
+
+async function readRecentGpuLogs(logDirectory) {
+  let dirEntries;
+  try { dirEntries = await fs.promises.readdir(logDirectory); } catch (error) {
+    if (error?.code === 'ENOENT') return [];
+    throw error;
+  }
+  const files = dirEntries.filter(f => f.startsWith('gpu-monitor-')).sort().reverse().slice(0, 10);
+  return Promise.all(files.map(async filename => ({
+    filename,
+    content: await fs.promises.readFile(path.join(logDirectory, filename), 'utf8'),
+    timestamp: filename.replace('gpu-monitor-', '').replace('.log', '')
+  })));
+}
+
+export async function createProxy() {
+// Simple rate limiter for API stability
+const rateLimiter = createRateLimiter();
 
 // ESM equivalent of __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -478,7 +478,7 @@ app.get('/api/proxy-status', (req, res) => {
 });
 
 // Endpoint to get available Ollama models
-app.get('/api/ollama/models', async (req, res) => {
+app.get('/api/ollama/models', requireServerAccess, async (req, res) => {
   try {
     const response = await fetch(`${LOCAL_MODEL_ENDPOINT}/api/tags`, {
       method: 'GET',
@@ -511,7 +511,7 @@ app.get('/api/ollama/models', async (req, res) => {
 });
 
 // GPU monitoring endpoint
-app.get('/api/gpu/status', async (req, res) => {
+app.get('/api/gpu/status', requireServerAccess, async (req, res) => {
   try {
     const gpuInfo = await runtimeServices.getGPUInfo();
     gpuInfo.monitoring = runtimeServices.monitoring;
@@ -526,34 +526,12 @@ app.get('/api/gpu/status', async (req, res) => {
 });
 
 // GPU monitoring logs endpoint
-app.get('/api/gpu/logs', (req, res) => {
+app.get('/api/gpu/logs', requireServerAccess, async (req, res) => {
   try {
-    if (!fs.existsSync(runtimeServices.monitoring.logDirectory)) {
-      return res.json({ logs: [] });
-    }
-
-    const logFiles = fs.readdirSync(runtimeServices.monitoring.logDirectory)
-      .filter(f => f.startsWith('gpu-monitor-'))
-      .sort()
-      .reverse()
-      .slice(0, 10); // Last 10 log files
-
-    const logs = logFiles.map(filename => {
-      const content = fs.readFileSync(path.join(runtimeServices.monitoring.logDirectory, filename), 'utf8');
-      return {
-        filename,
-        content,
-        timestamp: filename.replace('gpu-monitor-', '').replace('.log', '')
-      };
-    });
-
-    res.json({ logs });
+    res.json({ logs: await readRecentGpuLogs(runtimeServices.monitoring.logDirectory) });
   } catch (error) {
     console.error('Failed to read GPU logs:', error.message);
-    res.status(500).json({
-      error: 'Failed to read GPU logs',
-      details: error.message
-    });
+    res.status(500).json({ error: 'Failed to read GPU logs', details: error.message });
   }
 });
 
@@ -565,7 +543,7 @@ mountProxyStorageRoutes(app, { rootDirectory: path.join(__dirname, '..'), requir
 let signalingServer = null;
 
 // Get signaling server stats
-app.get('/api/signaling/stats', (req, res) => {
+app.get('/api/signaling/stats', requireServerAccess, (req, res) => {
   if (!signalingServer) {
     return res.status(503).json({ error: 'Signaling server not initialized' });
   }
@@ -578,7 +556,7 @@ app.get('/api/signaling/stats', (req, res) => {
 let agentBridge = null;
 
 // Get Agent Bridge stats
-app.get('/api/agent-bridge/stats', (req, res) => {
+app.get('/api/agent-bridge/stats', requireServerAccess, (req, res) => {
   if (!agentBridge) {
     return res.status(503).json({ error: 'Agent Bridge not initialized' });
   }

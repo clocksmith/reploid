@@ -87,7 +87,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
   try { assert((await handle.stat()).isFile(), 'Self-serve database must be a regular file'); } finally { await handle.close(); }
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
-  db.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
+  db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS self_serve_accounts (id TEXT PRIMARY KEY, subject TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL,
       verified INTEGER NOT NULL, label TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,

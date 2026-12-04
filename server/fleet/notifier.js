@@ -21,9 +21,9 @@ export async function openFleetNotifier({ creditFile, stateFile, now = Date.now 
   const { DatabaseSync } = await import('node:sqlite');
   await fs.mkdir(path.dirname(stateFile), { recursive: true, mode: 0o700 });
   const credit = new DatabaseSync(creditFile, { readOnly: true });
-  credit.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=2000;');
+  credit.exec('PRAGMA query_only=ON; PRAGMA busy_timeout=5000;');
   const state = new DatabaseSync(stateFile);
-  state.exec(`PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
+  state.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS notifier_cursor (id TEXT PRIMARY KEY, value INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS notifier_tracked (request_id TEXT PRIMARY KEY, state TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notifier_outbox (sequence INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL UNIQUE,

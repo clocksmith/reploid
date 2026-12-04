@@ -22,7 +22,7 @@ export async function openOwnerPairing({ file, hostParticipantId, onRequest = ()
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
   try {
-    db.exec(`PRAGMA synchronous=FULL;
+    db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL;
       CREATE TABLE IF NOT EXISTS desktop (id INTEGER PRIMARY KEY CHECK (id = 1), participant TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS owner_device (participant TEXT PRIMARY KEY);`);
     db.prepare('INSERT OR IGNORE INTO desktop (id, participant) VALUES (1, ?)').run(hostParticipantId);

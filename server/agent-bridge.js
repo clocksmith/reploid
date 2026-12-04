@@ -341,7 +341,11 @@ class AgentBridge extends EventEmitter {
       throw new Error('No available agent found for task');
     }
 
-    // Create task
+    // Create task (bound map growth by evicting the oldest entries)
+    if (this.tasks.size >= 1000) {
+      const oldestKey = this.tasks.keys().next().value;
+      if (oldestKey !== undefined) this.tasks.delete(oldestKey);
+    }
     const taskId = `task-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     this.tasks.set(taskId, {
       taskId,
@@ -425,6 +429,10 @@ class AgentBridge extends EventEmitter {
       throw new Error('Agent must be registered to set context');
     }
 
+    if (!this.sharedContext.has(key) && this.sharedContext.size >= 1000) {
+      const oldestKey = this.sharedContext.keys().next().value;
+      if (oldestKey !== undefined) this.sharedContext.delete(oldestKey);
+    }
     this.sharedContext.set(key, {
       value,
       setBy: agentId,

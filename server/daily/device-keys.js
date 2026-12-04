@@ -43,6 +43,11 @@ function signatureValid({key,algorithm}, message, encoded) {
 
 // The device public key is the persistent player identity for this origin. Its private key
 // stays in one browser profile; clearing that site's data starts a new player.
+function configureDeviceKeyDatabase(db, file) {
+  const wal = file !== ':memory:' ? ' PRAGMA journal_mode=WAL;' : '';
+  db.exec(`PRAGMA busy_timeout=5000;${wal} CREATE TABLE IF NOT EXISTS devices (handle TEXT PRIMARY KEY, publicKey BLOB UNIQUE NOT NULL, algorithm TEXT NOT NULL)`);
+}
+
 export function openDailyDeviceKeys({file,origin,clock=Date.now,startsPerMinute=60,admitStart}) {
   const url = new URL(origin);
   if (url.origin !== origin || (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost'))) {
@@ -57,7 +62,7 @@ export function openDailyDeviceKeys({file,origin,clock=Date.now,startsPerMinute=
   }
   if (!Number.isSafeInteger(startsPerMinute) || startsPerMinute < 1 || startsPerMinute > 60) throw Error('Invalid sign-in budget.');
   const db = new DatabaseSync(file);
-  db.exec('CREATE TABLE IF NOT EXISTS devices (handle TEXT PRIMARY KEY, publicKey BLOB UNIQUE NOT NULL, algorithm TEXT NOT NULL)');
+  configureDeviceKeyDatabase(db, file);
   const pending = new Map();
   const windows = new Map();
   const timeout = 120_000;

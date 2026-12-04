@@ -18,7 +18,7 @@ export async function acceptFleetTerminalPolicy({ file, previousVersion, policy:
   const db = new DatabaseSync(file);
   let transactionOpen = false;
   try {
-    db.exec('BEGIN IMMEDIATE'); transactionOpen = true;
+    db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE'); transactionOpen = true;
     const key = `terminal-policy:${policy.version}`;
     const priorAcceptance = db.prepare('SELECT value FROM fleet_metadata WHERE id=?').get(key);
     const acceptance = { schema: 'reploid.fleet-terminal-policy/v1', previousVersion, policy, requestIds };
@@ -57,7 +57,7 @@ export async function acceptFleetOutputLimitPolicy({ file, previousVersion, poli
   const db = new DatabaseSync(file);
   let transactionOpen = false;
   try {
-    db.exec('BEGIN IMMEDIATE'); transactionOpen = true;
+    db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE'); transactionOpen = true;
     const key = `output-limit-policy:${policy.version}`;
     const priorAcceptance = db.prepare('SELECT value FROM fleet_metadata WHERE id=?').get(key);
     const acceptance = { schema: 'reploid.fleet-output-limit-policy/v1', previousVersion, policy };

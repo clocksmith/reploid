@@ -44,8 +44,7 @@ export function createDailyStore({ path, hostId, hostDailyCap = 100, now = Date.
   let circle;
   try {
     db.exec(`
-      PRAGMA foreign_keys=ON;
-      PRAGMA busy_timeout=3000;
+      PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; ${path !== ':memory:' ? 'PRAGMA journal_mode=WAL;' : ''}
       CREATE TABLE IF NOT EXISTS daily_circle (
         slot INTEGER PRIMARY KEY CHECK(slot = 1), host TEXT NOT NULL, salt TEXT NOT NULL
       );

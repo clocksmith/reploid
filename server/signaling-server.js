@@ -723,13 +723,26 @@ class SignalingServer extends EventEmitter {
     const room = recipients || this.rooms.get(roomId);
     if (!room) return 0;
 
+    let payload;
+    try {
+      payload = JSON.stringify(message);
+    } catch (error) {
+      this.log('error', 'Failed to serialize broadcast message', error);
+      return 0;
+    }
+
     let sent = 0;
     room.forEach((peerId) => {
       if (peerId === excludePeerId) return;
       const peer = this.peers.get(peerId);
       if (peer && peer.ws.readyState === WebSocket.OPEN) {
-        this.sendMessage(peer.ws, message);
-        sent += 1;
+        try {
+          peer.ws.send(payload);
+          this.metrics.messagesSent += 1;
+          sent += 1;
+        } catch (error) {
+          this.log('error', 'Failed to send message', error);
+        }
       }
     });
 

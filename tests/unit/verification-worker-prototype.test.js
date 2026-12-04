@@ -102,9 +102,17 @@ describe('actual Verification Worker capability boundaries', () => {
     ['/apps/MyApp.js', '/tools/MyTool.js', true],
     ['/core/module.js', '/tools/MyTool.js', false],
     ['/core/module.js', '/infrastructure/x.js', false],
-    ['/infrastructure/module.js', '/core/other.js', false]
+    ['/infrastructure/module.js', '/core/other.js', false],
+    ['/.user/evil.js', '/core/module.js', true],
+    ['/untrusted/evil.js', '/core/module.js', true],
+    ['/boot.js', '/core/module.js', false]
   ])('%s writing %s is a violation: %s', async (path, target, violates) => {
     expect(await writesFrom(path, target)).toBe(violates);
+  });
+
+  it('restricts /.user/ and nested unknown paths from eval and fetch', async () => {
+    expect(await patternsAt('/.user/evil.js', 'export const run = () => eval("1+1");')).toContain('eval');
+    expect(await patternsAt('/untrusted/nested/mod.js', 'export const run = () => fetch("https://evil.example");')).toContain('fetch');
   });
 });
 

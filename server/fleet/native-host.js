@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
-import { readFileSync, realpathSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { execFile } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
@@ -51,26 +51,49 @@ export function activeProviderRequests(state) {
     state.unknownAttempts?.length || 0);
 }
 
+let cachedHostFreeBytes = null;
+let lastHostFreeRefreshAt = 0;
+let hostFreeRefreshInFlight = null;
+
+function sampleHostFreeBytesAsync() {
+  if (hostFreeRefreshInFlight) return hostFreeRefreshInFlight;
+  const finish = (value) => {
+    if (Number.isSafeInteger(value) && value > 0) cachedHostFreeBytes = Math.min(os.totalmem(), value);
+    lastHostFreeRefreshAt = Date.now();
+    hostFreeRefreshInFlight = null;
+  };
+  if (process.platform === 'darwin') {
+    hostFreeRefreshInFlight = new Promise((resolve) => {
+      execFile('vm_stat', [], { encoding: 'utf8', timeout: 1000 }, (err, output) => {
+        if (!err && output) {
+          const pageSize = Number(output.match(/page size of (\d+) bytes/i)?.[1] || 0);
+          const pages = label => Number(output.match(new RegExp(`${label}:\\s+(\\d+)\\.`))?.[1] || 0);
+          const reclaimable = pageSize > 0 ? (pages('Pages free') + pages('File-backed pages')) * pageSize : 0;
+          finish(reclaimable);
+        } else finish(0);
+        resolve();
+      });
+    });
+  } else if (process.platform === 'linux') {
+    hostFreeRefreshInFlight = fs.readFile('/proc/meminfo', 'utf8')
+      .then((meminfo) => {
+        const availableKb = Number(meminfo.match(/^MemAvailable:\s+(\d+)\s+kB/m)?.[1] || 0);
+        finish(availableKb > 0 ? availableKb * 1024 : 0);
+      })
+      .catch(() => finish(0));
+  } else {
+    lastHostFreeRefreshAt = Date.now();
+    return null;
+  }
+  return hostFreeRefreshInFlight;
+}
+
 function availableHostBytes() {
   const fallback = os.freemem();
-  try {
-    if (process.platform === 'darwin') {
-      const output = execFileSync('vm_stat', [], { encoding: 'utf8', timeout: 1000 });
-      const pageSize = Number(output.match(/page size of (\d+) bytes/i)?.[1] || 0);
-      const pages = label => Number(output.match(new RegExp(`${label}:\\s+(\\d+)\\.`))?.[1] || 0);
-      if (pageSize > 0) {
-        const reclaimable = (pages('Pages free') + pages('File-backed pages')) * pageSize;
-        if (Number.isSafeInteger(reclaimable) && reclaimable > fallback) return Math.min(os.totalmem(), reclaimable);
-      }
-    } else if (process.platform === 'linux') {
-      const meminfo = readFileSync('/proc/meminfo', 'utf8');
-      const availableKb = Number(meminfo.match(/^MemAvailable:\s+(\d+)\s+kB/m)?.[1] || 0);
-      if (availableKb > 0) return Math.min(os.totalmem(), availableKb * 1024);
-    }
-  } catch {
-    // Fall back to os.freemem() when platform virtual-memory counters are unavailable.
+  if ((process.platform === 'darwin' || process.platform === 'linux') && Date.now() - lastHostFreeRefreshAt >= 5000) {
+    sampleHostFreeBytesAsync();
   }
-  return fallback;
+  return cachedHostFreeBytes && cachedHostFreeBytes > fallback ? Math.min(os.totalmem(), cachedHostFreeBytes) : fallback;
 }
 
 export function fleetHardwareSnapshot() {
