@@ -1063,23 +1063,28 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(page.locator('[data-download-local], [data-optional-download]')).toHaveCount(0);
         await expectReadableAnswerOn(page);
         await page.locator('[data-open-model]').click();
-        const info = page.locator('[data-inspect-model-providers]').first();
-        await expect(info).toBeVisible();
-        const infoTarget = await info.boundingBox();
-        expect(infoTarget?.width).toBeGreaterThanOrEqual(44);
-        expect(infoTarget?.height).toBeGreaterThanOrEqual(44);
-        await expect(info.locator('svg')).toHaveAttribute('stroke-width', '1.15');
-        await expect(info.locator('circle')).toHaveAttribute('r', '7.5');
-        await info.tap();
+        const computersAction = page.locator('[data-inspect-model-providers]').first();
+        await expect(computersAction).toBeVisible();
+        const actionTarget = await computersAction.boundingBox();
+        expect(actionTarget?.width).toBeGreaterThanOrEqual(44);
+        expect(actionTarget?.height).toBeGreaterThanOrEqual(44);
+        await expect(computersAction.locator('svg')).toHaveAttribute('stroke-width', '1.5');
+        await expect(computersAction.locator('svg rect')).toHaveCount(3);
+        const svgBox = await computersAction.locator('svg').boundingBox();
+        expect(Math.round(svgBox?.width ?? 0)).toBe(16);
+        expect(Math.round(svgBox?.height ?? 0)).toBe(16);
+        await computersAction.tap();
         await expect(page.locator('[data-computers]:visible')).toContainText('Computers for');
         await page.goBack();
         await expect(page.locator('[data-chat-workspace]')).toBeVisible();
         expect(Math.round((await page.locator('.pool-transcript-log').boundingBox()).x)).toBe(16);
         await expectStartersClear(page);
         await expectComposerUncovered(page);
+        const toolbarBox = await page.locator('[data-composer-toolbar]').boundingBox();
         const sendTarget = await page.locator('[data-composer-send]').boundingBox();
         expect(sendTarget?.width).toBeGreaterThanOrEqual(44);
         expect(sendTarget?.height).toBeGreaterThanOrEqual(44);
+        expect(Math.abs((toolbarBox.x + toolbarBox.width) - (sendTarget.x + sendTarget.width))).toBeLessThanOrEqual(1);
         // With the keyboard open (a shorter visual viewport) the starters stay clear of the composer.
         if (width !== 1280) {
           await page.locator('[data-composer-input]').focus();

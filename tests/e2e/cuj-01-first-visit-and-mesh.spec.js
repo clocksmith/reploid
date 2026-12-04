@@ -390,6 +390,8 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await expect(picker).toBeVisible();
     await picker.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(input).toHaveValue('Keep my draft');
+    await expect(page.locator('[data-wordmark]:visible svg').first()).toBeVisible();
+    await expect(page.locator('[data-open-docs]:visible').first()).toHaveAttribute('href', '/docs');
     await page.screenshot({ path: info.outputPath(`workspace-${width}.png`), animations: 'disabled' });
   });
 }
@@ -699,6 +701,29 @@ test('1280px Settings and Threads panels keep their box and row alignment while 
   await page.waitForTimeout(300);
   expect(await boxChange()).toBe(0);
   expect(await misalignedRows(threads)).toEqual([]);
+});
+
+test('main page displays REPLOID vector branding and links to the Developer Guide (/docs)', async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const wordmarkSvg = page.locator('[data-wordmark]:visible svg.pool-wordmark-svg').first();
+    await expect(wordmarkSvg).toBeVisible();
+    await expect(wordmarkSvg.locator('path')).toHaveCount(8);
+
+    const docsLink = page.locator('[data-open-docs]:visible').first();
+    await expect(docsLink).toHaveAttribute('href', '/docs');
+    await docsLink.click();
+    await expect(page).toHaveURL(/\/docs$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Developer Guide' })).toBeVisible();
+    await expect(page.locator('[data-wordmark] svg.pool-wordmark-svg')).toBeVisible();
+    await expect(page.locator('[data-doc-section]')).toHaveCount(8);
+    await expect(page.locator('[data-doc-section] pre').first()).toBeVisible();
+    await expect(page.locator('[data-docs-open-app]')).toHaveAttribute('href', '/');
+    await expect(page.locator('[data-docs-open-design]')).toHaveAttribute('href', '/design');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+  }
 });
 
   });

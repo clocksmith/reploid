@@ -13,6 +13,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 /** Imperative Poolday entries built from apps/poolday-ui into the served tree. */
 export const REACT_ENTRIES = Object.freeze([
   { source: 'apps/poolday-ui/src/main-design.ts', served: 'ui/react/design.js' },
+  { source: 'apps/poolday-ui/src/main-docs.ts', served: 'ui/react/docs.js' },
   // The product shell for every route.
   { source: 'apps/poolday-ui/src/main-app.ts', served: 'ui/react/app.js' }
 ]);
@@ -63,6 +64,7 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
     absWorkingDir: root,
     entryPoints: {
       design: path.join(root, 'apps/poolday-ui/src/main-design.ts'),
+      docs: path.join(root, 'apps/poolday-ui/src/main-docs.ts'),
       app: path.join(root, 'apps/poolday-ui/src/main-app.ts'),
     },
     outdir: reactDir,

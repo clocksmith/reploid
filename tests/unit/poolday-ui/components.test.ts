@@ -116,6 +116,13 @@ describe('scope, text and layout', () => {
     // Mono text also wraps anywhere: an identifier has no spaces to break at.
     expect(screen.getByText('id').className).toBe('pool-body pool-muted pool-mono pool-break');
     expect(screen.getByText('Hidden name').className).toBe('pool-visually-hidden');
+    const wordmark = root.querySelector('[data-wordmark]') as HTMLElement;
+    expect(wordmark).toBeTruthy();
+    expect(within(wordmark).getByText('REPLOID').className).toBe('pool-visually-hidden');
+    const wordmarkSvg = wordmark.querySelector('svg.pool-wordmark-svg');
+    expect(wordmarkSvg).toBeTruthy();
+    expect(wordmarkSvg?.querySelectorAll('path')).toHaveLength(8);
+    expect(wordmarkSvg?.querySelectorAll('rect')).toHaveLength(1);
   });
 
   it('wraps a long value anywhere on request and spaces a list of controls by a token gap', () => {

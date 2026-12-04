@@ -6,6 +6,7 @@ import {
   type Scope,
 } from '@reploid/poolday-dom';
 import {
+  Button,
   createButton,
   createDrawer,
   createNotice,
@@ -137,7 +138,14 @@ function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRende
     onPress: deps.onPressThreads,
     data: { 'data-toggle-thread-rail': true, 'data-workspace-view': 'threads' },
   });
-  const desktopHeaderRow = Row({ justify: 'between', gap: 'sm', children: threadsButton.element });
+  const docsLink = Button({
+    variant: 'quiet',
+    icon: 'docs',
+    label: t.docs,
+    href: '/docs',
+    data: { 'data-open-docs': true },
+  });
+  const desktopHeaderRow = Row({ justify: 'between', gap: 'sm', children: [threadsButton.element, docsLink] });
   const handoverNotice = HistoryHandoverNotice({ handover: deps.product.handover }, pageScope);
   const chatWorkspace = createChatWorkspace(pageScope, {
     port: deps.port,

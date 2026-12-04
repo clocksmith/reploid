@@ -6,6 +6,7 @@ const RELEASE_FILES = new Set([
   'apps/poolday/index.html',
   'apps/poolday/pool-entry.html',
   'apps/poolday/design.html',
+  'apps/poolday/docs.html',
   'apps/poolday/config/browser-bundle-manifest.json',
   'self/config/module-inventory.json',
   'scripts/deploy.js',

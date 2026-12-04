@@ -618,9 +618,26 @@ test('Chat opens Details for the selected answer and keeps its receipt when a la
   await open(page, baseURL, null);
   await mountRecordedConversation(page);
   const receipts = page.locator('[data-execution-trigger]');
+  const layoutBefore = await page.evaluate(() => ({
+    main: document.querySelector('.pool-workspace-main').getBoundingClientRect().toJSON(),
+    composer: document.querySelector('.pool-conversation-composer').getBoundingClientRect().toJSON(),
+  }));
   await receipts.first().click();
   const pane = page.locator('[data-inspector-pane="conversation"]');
   await expect(pane).toBeVisible();
+  const layoutAfter = await page.evaluate(() => {
+    const paneEl = document.querySelector('[data-inspector-pane="conversation"]');
+    return {
+      main: document.querySelector('.pool-workspace-main').getBoundingClientRect().toJSON(),
+      composer: document.querySelector('.pool-conversation-composer').getBoundingClientRect().toJSON(),
+      backdropFilter: getComputedStyle(paneEl).backdropFilter,
+    };
+  });
+  expect(Math.round(layoutAfter.main.left)).toBe(Math.round(layoutBefore.main.left));
+  expect(Math.round(layoutAfter.main.width)).toBe(Math.round(layoutBefore.main.width));
+  expect(Math.round(layoutAfter.composer.left)).toBe(Math.round(layoutBefore.composer.left));
+  expect(Math.round(layoutAfter.composer.width)).toBe(Math.round(layoutBefore.composer.width));
+  expect(layoutAfter.backdropFilter).toBe('none');
   const detail = pane.locator('[data-inspector-context-detail]');
   await expect(detail).toContainText('Selected answer used 1,024 tokens');
   await expect(pane.locator('[data-inspected-activity]')).toContainText('First token0.25 s');

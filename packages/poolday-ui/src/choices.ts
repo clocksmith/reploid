@@ -241,7 +241,7 @@ function syncOptionRow<T extends string>(
     refs.prevActionData = opt.action.data;
     if (opt.action.icon !== refs.prevActionIcon) {
       refs.prevActionIcon = opt.action.icon;
-      setChildren(refs.actionBtn, IconGlyph({ name: opt.action.icon }));
+      setChildren(refs.actionBtn, Icon({ name: opt.action.icon, size: 'sm' }));
     }
   }
 }

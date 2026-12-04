@@ -4,7 +4,7 @@ export async function workspaceControl(page, destination) {
   if (!await page.evaluate(() => window.matchMedia('(max-width: 760px)').matches)) return page.locator(selector);
   // The workspace has one drawer: threads, then Computers and Settings. A specialist page has only a menu.
   if (!await page.locator('[data-route-page]').count()) {
-    const drawer = page.locator('[data-threads-dialog]');
+    const drawer = page.locator('[data-threads-dialog]:not([hidden])');
     const inDrawer = destination === 'computers' || destination === 'settings';
     if (inDrawer && !await drawer.isVisible()) await page.locator('[data-workspace-menu]').click();
     return inDrawer ? drawer.locator(selector) : page.locator(selector);

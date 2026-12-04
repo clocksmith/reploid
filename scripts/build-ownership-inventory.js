@@ -30,7 +30,7 @@ const posix = path.posix;
 
 /** Poolday entry points: its HTML entries. The Poolday bundles they load are built from apps/poolday-ui. */
 export const PRODUCT_ENTRIES = Object.freeze([
-  'index.html', 'pool-entry.html', 'design.html', 'document-study.html', 'repair-smoke.html'
+  'index.html', 'pool-entry.html', 'design.html', 'docs.html', 'document-study.html', 'repair-smoke.html'
 ]);
 
 /** Substrate entry points beyond the module registry and Genesis file lists. */

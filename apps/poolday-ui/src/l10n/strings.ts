@@ -19,6 +19,7 @@ export const strings = {
     conversation: 'Details',
     computers: 'Computers',
     settings: 'Settings',
+    docs: 'Docs',
   },
   routes: {
     brand: 'REPLOID',

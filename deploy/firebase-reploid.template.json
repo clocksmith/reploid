@@ -65,6 +65,9 @@
           "sharedRewrite": "/design"
         },
         {
+          "sharedRewrite": "/docs"
+        },
+        {
           "source": "/x/design",
           "destination": "/x/design.html"
         },

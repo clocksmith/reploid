@@ -91,6 +91,15 @@
           ]
         },
         {
+          "source": "/docs",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
           "source": "/x/design",
           "headers": [
             {
@@ -236,6 +245,10 @@
         {
           "source": "/design",
           "destination": "/design.html"
+        },
+        {
+          "source": "/docs",
+          "destination": "/docs.html"
         },
         {
           "source": "/x/design",

@@ -192,13 +192,13 @@ function createToolbarHandles(getCurrent: () => ComposerBarProps) {
     icon: 'send',
     data: { 'data-composer-send': true },
   });
-  const actionSlot = createSlot();
+  const actionEl: HTMLButtonElement = sendBtn.element;
   const toolbar = Toolbar({
     compact: true,
     data: { 'data-composer-toolbar': true },
-    children: [modelBtn.element, privacyBtn.element, actionSlot],
+    children: [modelBtn.element, privacyBtn.element, actionEl],
   });
-  return { modelBtn, privacyBtn, stopBtn, sendBtn, actionSlot, toolbar };
+  return { modelBtn, privacyBtn, stopBtn, sendBtn, actionEl, toolbar };
 }
 
 function createComposerHandles(scope: Scope | undefined, getCurrent: () => ComposerBarProps) {
@@ -338,7 +338,10 @@ function updateSendStopAction(
       onPress: () => getCommands().stop(),
       data: { 'data-composer-stop': true },
     });
-    if (h.actionSlot.firstElementChild !== h.stopBtn.element) setChildren(h.actionSlot, h.stopBtn.element);
+    if (h.actionEl !== h.stopBtn.element) {
+      h.actionEl.replaceWith(h.stopBtn.element);
+      h.actionEl = h.stopBtn.element;
+    }
     return;
   }
   const sendMode = composer.send.disabled ? 'none' : composer.send.mode;
@@ -350,7 +353,10 @@ function updateSendStopAction(
     onPress: sendMode === 'none' ? undefined : () => getCommands().send(),
     data: { 'data-composer-send': true, 'data-send-mode': sendMode },
   });
-  if (h.actionSlot.firstElementChild !== h.sendBtn.element) setChildren(h.actionSlot, h.sendBtn.element);
+  if (h.actionEl !== h.sendBtn.element) {
+    h.actionEl.replaceWith(h.sendBtn.element);
+    h.actionEl = h.sendBtn.element;
+  }
 }
 
 function updateComposerToolbar(

@@ -18,6 +18,7 @@ it('serves every browser entry and asset from the selected snapshot without chec
     'change-passport-entry.html': 'snapshot passport',
     'index.html': 'snapshot substrate',
     'design.html': 'snapshot design',
+    'docs.html': 'snapshot docs',
     'audit.html': 'snapshot audit',
     'reset.html': 'snapshot reset',
     'pool/browser-release-identity.js': 'snapshot pool asset',
@@ -48,7 +49,7 @@ it('serves every browser entry and asset from the selected snapshot without chec
       child.stdout.on('data', inspect); child.stderr.on('data', inspect);
     });
     const routes = { '/': 'pool-entry.html', '/work': 'pool-entry.html', '/passports': 'change-passport-entry.html',
-      '/zero': 'index.html', '/x': 'index.html', '/design': 'design.html', '/audit': 'audit.html', '/reset': 'reset.html' };
+      '/zero': 'index.html', '/x': 'index.html', '/design': 'design.html', '/docs': 'docs.html', '/audit': 'audit.html', '/reset': 'reset.html' };
     for (const name of Object.keys(files)) routes['/' + name] = name;
     for (const [route, name] of Object.entries(routes)) {
       const response = await fetch(`http://127.0.0.1:${port}${route}`);

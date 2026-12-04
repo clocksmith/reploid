@@ -40,6 +40,7 @@ export type WorkspaceProps = {
 export type WorkspaceBarProps = {
   readonly label: string;
   readonly compactLabel?: string | undefined;
+  readonly brand?: DomChild;
   readonly lead?: DomChild;
   readonly children: DomChild;
   readonly data?: DataAttributes;
@@ -251,6 +252,16 @@ function buildCompactBarPopover(
   return [trigger, links] as const;
 }
 
+function mountDesktopBar(
+  nav: HTMLElement,
+  brandEl: HTMLDivElement,
+  leadEl: HTMLDivElement,
+  endEl: HTMLDivElement,
+  hasBrand: boolean,
+): void {
+  setChildren(nav, ...(hasBrand ? [brandEl] : []), leadEl, endEl);
+}
+
 /** Creates an updatable WorkspaceBar handle preserving the `<nav>` element across layout switches. */
 export function createWorkspaceBar(
   scope: Scope | undefined,
@@ -260,6 +271,7 @@ export function createWorkspaceBar(
   let popoverScope: Scope | null = null;
   let builtCompact: boolean | null = null;
   const nav = el('nav');
+  const brandEl = el('div', { className: 'pool-workspace-brand' });
   const leadEl = el('div', { className: 'pool-workspace-bar-lead' });
   const endEl = el('div', { className: 'pool-workspace-bar-end' });
 
@@ -269,27 +281,33 @@ export function createWorkspaceBar(
   };
   scope?.onCleanup(disposePopover);
 
-  const apply = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
+  const syncLayout = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
     const isCompact = Boolean(next.compactLabel);
-    nav.className = cx('pool-workspace-bar', isCompact ? 'pool-workspace-menu' : 'pool-surface');
-    setAttr(nav, 'aria-label', next.label);
-    syncDataAttrs(nav, prev?.data, next.data);
-    if (!prev || !Object.is(next.lead, prev.lead)) setChildren(leadEl, next.lead);
-    if (!prev || !Object.is(next.children, prev.children)) setChildren(endEl, next.children);
+    const brandPresenceChanged = Boolean(next.brand) !== Boolean(prev?.brand);
     if (!isCompact) {
-      if (builtCompact !== false) {
+      if (builtCompact !== false || brandPresenceChanged) {
         disposePopover();
         builtCompact = false;
-        setChildren(nav, leadEl, endEl);
+        mountDesktopBar(nav, brandEl, leadEl, endEl, Boolean(next.brand));
       }
       return;
     }
-    if (builtCompact !== true || next.compactLabel !== prev?.compactLabel) {
-      disposePopover();
-      popoverScope = scope && !scope.disposed ? scope.child() : null;
-      builtCompact = true;
-      setChildren(nav, ...buildCompactBarPopover(popoverScope, next.compactLabel!, leadEl, endEl));
-    }
+    if (builtCompact === true && next.compactLabel === prev?.compactLabel && !brandPresenceChanged) return;
+    disposePopover();
+    popoverScope = scope && !scope.disposed ? scope.child() : null;
+    builtCompact = true;
+    const popoverNodes = buildCompactBarPopover(popoverScope, next.compactLabel!, leadEl, endEl);
+    setChildren(nav, ...popoverNodes, ...(next.brand ? [brandEl] : []));
+  };
+
+  const apply = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
+    nav.className = cx('pool-workspace-bar', next.compactLabel ? 'pool-workspace-menu' : 'pool-surface');
+    setAttr(nav, 'aria-label', next.label);
+    syncDataAttrs(nav, prev?.data, next.data);
+    if (!prev || !Object.is(next.brand, prev.brand)) setChildren(brandEl, next.brand);
+    if (!prev || !Object.is(next.lead, prev.lead)) setChildren(leadEl, next.lead);
+    if (!prev || !Object.is(next.children, prev.children)) setChildren(endEl, next.children);
+    syncLayout(next, prev);
   };
 
   apply(initialProps, undefined);

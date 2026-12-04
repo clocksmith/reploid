@@ -6,8 +6,10 @@ import {
 } from '@reploid/poolday-dom';
 import {
   BarButton,
+  Button,
   createIconButton,
   createWorkspaceBar,
+  Wordmark,
   WorkspaceHeader,
   type ControlHandle,
 } from '@reploid/poolday-ui';
@@ -77,10 +79,12 @@ export function createWorkspaceNavigation(
   let settingsLink: HTMLAnchorElement | null = null;
   let builtPhone: boolean | null = null;
 
+  const brand = Wordmark({ size: 'sm' });
   const toBarProps = (props: WorkspaceNavigationProps) => ({
     label: t.destinations,
     compactLabel: props.phone ? t.menu : undefined,
     data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
+    brand,
     lead: [chatLink!, computersLink!],
     children: settingsLink!,
   });
@@ -165,12 +169,23 @@ export function createPhoneHeader(
   });
   const backSlot = createSlot();
   setChildren(backSlot, initialProps.current !== 'chat' ? backButton.element : null);
+  const brand = Wordmark({ size: 'sm' });
+  const docsLink = Button({
+    variant: 'quiet',
+    icon: 'docs',
+    label: t.docs,
+    href: '/docs',
+    data: { 'data-open-docs': true },
+  });
+  const docsSlot = createSlot();
+  setChildren(docsSlot, initialProps.current === 'chat' ? docsLink : null);
 
   const nav = WorkspaceHeader({
     label: t.destinations,
     covered: initialProps.open,
     data: { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true },
-    start: [menuButton.element, backSlot],
+    start: [menuButton.element, backSlot, brand],
+    end: docsSlot,
   });
 
   return {
@@ -187,6 +202,7 @@ export function createPhoneHeader(
         data: { 'data-workspace-menu': true, 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true },
       });
       setChildren(backSlot, next.current !== 'chat' ? backButton.element : null);
+      setChildren(docsSlot, next.current === 'chat' ? docsLink : null);
       nav.inert = next.open;
       setAttr(nav, 'inert', next.open ? '' : undefined);
     },

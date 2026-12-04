@@ -3,6 +3,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serveBrowserTree } from './browser-tree.js';
 
+const PRODUCT_ROUTES = ['/', '/work', '/network', '/improve', '/examples', '/experiments', '/ask', '/compute', '/records', '/room-1', '/history'];
+const CHANGE_PASSPORT_ROUTES = ['/passports'];
+const SUBSTRATE_ROUTES = ['/zero', '/x'];
+const PAGE_ROUTES = [
+  ['/design', 'design.html'],
+  [['/docs', '/docs/'], 'docs.html'],
+  ['/x/design', 'x/design.html'],
+  [['/audit', '/audit/'], 'audit.html'],
+  ['/reset', 'reset.html'],
+];
+
+const setWgslHeaders = (res, filePath) => {
+  if (filePath.endsWith('.wgsl')) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  }
+};
+
 /** Mount the composed browser namespace without depending on the entrypoint's directory. */
 export function mountProxyStaticRoutes(app, { serverDirectory: __dirname, browserFile, decoFeedback, decoFeedbackOptions, dopplerDemoDir, dopplerKernelDir, dopplerRootDir, protoRootDir, staticRootDir }) {
 app.use((req, res, next) => {
@@ -13,15 +30,6 @@ app.use((req, res, next) => {
   next();
 });
 
-const setStaticHeaders = (res, filePath) => {
-  if (filePath.endsWith('.wgsl')) {
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-  }
-};
-
-const PRODUCT_ROUTES = ['/', '/work', '/network', '/improve', '/examples', '/experiments', '/ask', '/compute', '/records', '/room-1', '/history'];
-const CHANGE_PASSPORT_ROUTES = ['/passports'];
-const SUBSTRATE_ROUTES = ['/zero', '/x'];
 const sendUiFile = async (res, filePath) => {
   if (!decoFeedback || !decoFeedbackOptions) {
     res.sendFile(filePath);
@@ -51,48 +59,21 @@ app.get(['/doppler', '/doppler/'], (req, res) => {
   res.sendFile(path.join(dopplerDemoDir, 'index.html'));
 });
 
-// The Poolday design system page, built only from packages/poolday-ui.
-app.get('/design', (req, res) => {
-  res.sendFile(browserFile('design.html'));
-});
 app.get(['/design/poolday', '/design/poolday/'], (req, res) => res.redirect(301, '/design'));
-
-// The Zero / X RD design-system specimen.
-app.get('/x/design', (req, res) => {
-  res.sendFile(browserFile('x/design.html'));
-});
+for (const [route, file] of PAGE_ROUTES) {
+  app.get(route, (req, res) => {
+    res.sendFile(browserFile(file));
+  });
+}
 
 app.get('/SECURITY_AUDIT.md', (req, res) => {
   res.type('text/markdown; charset=utf-8');
   res.sendFile(path.join(__dirname, '..', 'docs', 'SECURITY_AUDIT.md'));
 });
 
-app.get(['/audit', '/audit/'], (req, res) => {
-  res.sendFile(browserFile('audit.html'));
-});
-
-app.get('/reset', (req, res) => {
-  res.sendFile(browserFile('reset.html'));
-});
-
-// Serve DOPPLER assets from the local runtime source of truth.
-app.use('/doppler', express.static(dopplerRootDir, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.wgsl')) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    }
-  }
-}));
-
-app.use('/proto', express.static(protoRootDir, {
-  setHeaders: (res, filePath) => {
-    if (filePath.endsWith('.wgsl')) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    }
-  }
-}));
-
-// Back-compat for kernel fetches that still target /gpu/kernels.
+// Serve DOPPLER and runtime static trees
+app.use('/doppler', express.static(dopplerRootDir, { setHeaders: setWgslHeaders }));
+app.use('/proto', express.static(protoRootDir, { setHeaders: setWgslHeaders }));
 app.use('/gpu/kernels', express.static(dopplerKernelDir, {
   setHeaders: (res) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -100,8 +81,8 @@ app.use('/gpu/kernels', express.static(dopplerKernelDir, {
 }));
 
 app.use(staticRootDir
-  ? express.static(staticRootDir, { setHeaders: (res, filePath) => setStaticHeaders(res, filePath) })
-  : serveBrowserTree({ setHeaders: setStaticHeaders }));
+  ? express.static(staticRootDir, { setHeaders: setWgslHeaders })
+  : serveBrowserTree({ setHeaders: setWgslHeaders }));
 
 // 404 handler
 app.use((req, res) => {

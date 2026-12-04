@@ -108,7 +108,7 @@ const commands = (overrides: Partial<ConversationCommands> = {}) =>
   new Proxy(overrides, { get: (target, key) => (target as Record<string | symbol, unknown>)[key] ?? (() => undefined) }) as ConversationCommands;
 
 describe('compositions', () => {
-  it('uses a separate information button to inspect computers serving a model', async () => {
+  it('uses a separate computers button to inspect computers serving a model', async () => {
     const inspect = vi.fn();
     const pickModel = vi.fn();
     const label = 'View 1 computer serving Inkling 2 Mini';
@@ -124,7 +124,9 @@ describe('compositions', () => {
       },
     }).element);
     const button = screen.getByRole('button', { name: label });
-    expect(button.querySelector('svg[aria-hidden="true"] circle')).toBeTruthy();
+    expect(button.querySelector('.pool-icon-box.pool-icon-box-sm > svg[aria-hidden="true"]')).toBeTruthy();
+    expect(button.querySelectorAll('svg[aria-hidden="true"] rect')).toHaveLength(3);
+    expect(button.querySelector('svg[aria-hidden="true"]')?.getAttribute('stroke-width')).toBe('1.5');
     await userEvent.click(button);
     expect(inspect).toHaveBeenCalledExactlyOnceWith('inkling');
     expect(pickModel).not.toHaveBeenCalled();
@@ -140,9 +142,12 @@ describe('compositions', () => {
     });
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), '{Enter}');
     expect(send).toHaveBeenCalledOnce();
+    const toolbar = document.querySelector('[data-composer-toolbar]');
+    expect(toolbar?.lastElementChild).toBe(screen.getByRole('button', { name: 'Send' }));
     expect(screen.getByRole('button', { name: /^Answer on This device/ }).getAttribute('aria-haspopup')).toBe('dialog');
     handle.update({ composer: fixtures.composerRunning, commands: commands({ send, stop }), focusSignal: 0, answerOnFocus: 0 });
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(toolbar?.lastElementChild).toBe(screen.getByRole('button', { name: 'Stop' }));
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(stop).toHaveBeenCalledOnce();
     handle.update({ composer: fixtures.composerQueued, commands: commands({ cancelQueuedSend }), focusSignal: 0, answerOnFocus: 0 });

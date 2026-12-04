@@ -377,7 +377,8 @@
 .pool-home .pool-choice-row { display: grid; grid-template-columns: minmax(0, 1fr); }
 .pool-home .pool-choice-row > * { grid-area: 1 / 1; }
 .pool-home .pool-choice-row > .pool-option { padding-inline-end: calc(var(--pool-size-44) + var(--pool-size-8)); }
-.pool-home .pool-option-action { position: relative; z-index: 2; justify-self: end; align-self: center; }
+.pool-home .pool-option-action { position: relative; z-index: 2; justify-self: end; align-self: center; color: var(--pool-color-muted); }
+.pool-home .pool-option-action:is(:hover, :focus-visible) { color: var(--pool-color-ink); }
 .pool-home .pool-option-group > .pool-options-label { padding-inline: var(--pool-size-12); }
 .pool-home details.pool-option-group > summary { cursor: pointer; }
 .pool-home .pool-option-empty { display: flex; align-items: center; min-block-size: var(--pool-size-56); margin: 0; padding-inline: var(--pool-size-12); }

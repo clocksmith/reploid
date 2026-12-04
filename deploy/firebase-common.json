@@ -29,6 +29,9 @@
     "/design": {
       "destination": "/design.html"
     },
+    "/docs": {
+      "destination": "/docs.html"
+    },
     "/audit": {
       "destination": "/audit.html"
     },

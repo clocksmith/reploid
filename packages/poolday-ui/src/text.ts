@@ -1,4 +1,4 @@
-import { el, setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
+import { el, setAttr, setChildren, svg, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   cx,
   dataProps,
@@ -79,13 +79,61 @@ export function Text(props: TextProps, scope?: Scope): HTMLElement {
   return createText(scope, props).element;
 }
 
-/** The REPLOID wordmark beside the 7 to the 7 mark. */
-export function Wordmark({ label = 'REPLOID' }: { readonly label?: string } = {}): HTMLSpanElement {
+/** The custom geometric REPLOID wordmark paired with the power-tower ⁷7 mark. */
+export function Wordmark({
+  label = 'REPLOID',
+  size = 'md',
+}: {
+  readonly label?: string;
+  readonly size?: 'md' | 'sm';
+} = {}): HTMLSpanElement {
+  const mark = svg(
+    'svg',
+    {
+      className: 'pool-wordmark-svg',
+      attrs: {
+        viewBox: '0 0 444 70',
+        fill: 'none',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      },
+    },
+    svg(
+      'g',
+      {
+        attrs: {
+          stroke: 'currentColor',
+          'stroke-linecap': 'square',
+          'stroke-linejoin': 'round',
+        },
+      },
+      svg('path', { attrs: { d: 'M6 8H24L14 28', 'stroke-width': '4.2' } }),
+      svg('path', { attrs: { d: 'M28 16H56L37 58', 'stroke-width': '5.4' } }),
+    ),
+    svg(
+      'g',
+      {
+        attrs: {
+          stroke: 'currentColor',
+          'stroke-width': '5.4',
+          'stroke-linecap': 'square',
+          'stroke-linejoin': 'round',
+        },
+      },
+      svg('path', { attrs: { d: 'M78 58V10H102C118 10 118 35 102 35H78M101 35L116 58' } }),
+      svg('path', { attrs: { d: 'M172 10H136V58H172M136 34H164' } }),
+      svg('path', { attrs: { d: 'M192 58V10H214C230 10 230 36 214 36H192' } }),
+      svg('path', { attrs: { d: 'M248 10V58H282' } }),
+      svg('rect', { attrs: { x: 300, y: 10, width: 44, height: 48, rx: 22 } }),
+      svg('path', { attrs: { d: 'M366 10V58' } }),
+      svg('path', { attrs: { d: 'M388 10V58H408C432 58 432 10 408 10H388Z' } }),
+    ),
+  );
   return el(
     'span',
-    { className: 'pool-row pool-gap-sm' },
-    el('span', { className: 'pool-mark', attrs: { 'aria-hidden': 'true' } }, '7', el('sup', null, '7')),
-    el('span', { className: 'pool-wordmark' }, label),
+    { className: cx('pool-wordmark', size === 'sm' && 'pool-wordmark-sm'), attrs: { 'data-wordmark': '' } },
+    el('span', { className: 'pool-visually-hidden' }, label),
+    mark,
   );
 }
 

@@ -2,13 +2,13 @@
    pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
    pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
    pool-bar-button       a destination in the header: icon and 1-word label on one line
-   pool-drawer           contextual side pane in its own column (start: Chat Threads; end: Details); covers the page on mobile
+   pool-drawer           contextual side pane (start: Chat Threads in its own column; end: Details overlaid at the end edge); covers the page on mobile
    pool-workspace-main   the active destination page (Chat, Computers, Settings, or specialist page) */
 .pool-home .pool-workspace {
   --pool-param-workspace-gutter: var(--pool-size-16);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   box-sizing: border-box;
   block-size: var(--pool-param-workspace-height, 100dvh);
   min-block-size: 0;
@@ -25,6 +25,7 @@
   margin-block-end: var(--pool-param-workspace-gutter);
   padding: var(--pool-size-4);
 }
+.pool-home .pool-workspace-brand { display: inline-flex; flex: none; align-items: center; padding-inline: var(--pool-size-8); }
 .pool-home .pool-workspace-bar-lead,
 .pool-home .pool-workspace-bar-end {
   display: flex;
@@ -72,9 +73,12 @@
   margin-inline-end: var(--pool-param-workspace-gutter);
 }
 .pool-home .pool-drawer-end {
-  grid-area: 2 / 3;
+  grid-area: 2 / 2;
+  justify-self: end;
   inline-size: min(var(--pool-size-360), 40vw);
-  margin-inline-start: var(--pool-param-workspace-gutter);
+  background: var(--pool-color-inset);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .pool-home .pool-drawer-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--pool-size-8); }
 .pool-home .pool-drawer-header > h2 { margin: 0; }
@@ -115,7 +119,7 @@
   }
   .pool-home .pool-workspace-main,
   .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
-  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; margin: 0; }
+  .pool-home .pool-workspace > .pool-drawer { inline-size: auto; justify-self: stretch; margin: 0; }
   .pool-home .pool-workspace:has(> [data-full-height-navigation]) { position: relative; }
   .pool-home .pool-workspace > .pool-drawer[data-full-height-navigation] {
     grid-area: auto;
@@ -127,9 +131,9 @@
   }
   .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
   .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
-  /* Phone drawers cover the page. Show the content immediately without sampling the page behind it. */
+  .pool-home .pool-workspace-bar .pool-wordmark-sm > .pool-wordmark-svg { block-size: var(--pool-size-16); }
+  /* Phone drawers cover the page without sampling the page behind them. */
   .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
-    animation: none;
     background: var(--pool-color-inset);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -159,14 +163,22 @@
 .pool-home .pool-workspace-scroll { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .pool-home .pool-workspace-scroll > * { inline-size: min(100%, var(--pool-size-720)); margin-inline: auto; padding-block: var(--pool-size-16); }
 .pool-home .pool-navigation-links .pool-bar-button:has(> .pool-icon-box) { justify-content: flex-start; }
-/* Drawers expand snappily from their own edge; reduced motion turns it off above. */
-.pool-home .pool-drawer-start:not([hidden]) { animation: pool-expand-ltr var(--pool-duration-fast) var(--pool-ease-emphasis); }
-.pool-home .pool-drawer-end:not([hidden]) { animation: pool-expand-rtl var(--pool-duration-fast) var(--pool-ease-emphasis); }
-@keyframes pool-expand-ltr {
-  from { opacity: 0; clip-path: inset(0 100% 0 0); }
-  to { opacity: 1; clip-path: inset(0); }
+/* Drawers slide and fade forwards on open and backwards on close on the compositor. */
+.pool-home .pool-drawer {
+  transition:
+    transform var(--pool-duration-fast) var(--pool-ease-emphasis),
+    opacity var(--pool-duration-fast) var(--pool-ease-emphasis),
+    display var(--pool-duration-fast) allow-discrete;
 }
-@keyframes pool-expand-rtl {
-  from { opacity: 0; clip-path: inset(0 0 0 100%); }
-  to { opacity: 1; clip-path: inset(0); }
+.pool-home .pool-drawer[hidden] {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.pool-home .pool-drawer-start[hidden] { transform: translateX(calc(-1 * var(--pool-size-16))); }
+.pool-home .pool-drawer-end[hidden] { transform: translateX(var(--pool-size-16)); }
+@starting-style {
+  .pool-home .pool-drawer:not([hidden]) { opacity: 0; }
+  .pool-home .pool-drawer-start:not([hidden]) { transform: translateX(calc(-1 * var(--pool-size-16))); }
+  .pool-home .pool-drawer-end:not([hidden]) { transform: translateX(var(--pool-size-16)); }
 }
