@@ -4,7 +4,7 @@ import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
 import { formatByteSize } from './decisions/byte-size.js';
-import policy from '../config/chat-files.json' with { type: 'json' };
+import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
 import { WEB_SETTINGS } from '../config/web-settings.js';
 
 export const loadModelCache = () => import(new URL('./storage/model-cache.js',

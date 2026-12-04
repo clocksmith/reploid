@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { shortcutOrderedParticipation } from '../../server/native-ordered-shortcut.js';
 import { snapshotWorkPartitionStage } from '../../apps/poolday/host/work-partition-plan.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 
 const model27 = catalog.find(model => model.id === 'qwen-3-8-27b-text-q4k-ef16-af32');
 const model08 = catalog.find(model => model.id === 'qwen-3-5-0-8b-q4k-ef16-af32-vf16');

@@ -102,7 +102,7 @@ it('caps the scoped provider session at the request limit and reports the limit 
 
 it('applies 2048 by default and 4096 on request, fitting both to the measured context', async () => {
   const { LOCAL_DOPPLER_MODELS } = await import('../../shared/config/doppler-local-models.js');
-  const { default: answerBudget } = await import('../../apps/poolday/config/chat-execution-policy.json', { with: { type: 'json' } });
+  const { default: answerBudget } = await import('../../shared/config/chat-execution-policy.json', { with: { type: 'json' } });
   // The catalog retains 27B's separately qualified partition policy.
   const model = LOCAL_DOPPLER_MODELS.find(row => row.id === 'qwen-3-8-27b-text-q4k-ef16-af32');
   expect(model.generation.maxTokens).toBe(256);

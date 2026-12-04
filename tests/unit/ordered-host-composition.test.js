@@ -15,7 +15,7 @@ vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ .
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
 import { getOrderedParticipation } from '../../apps/poolday/host/product-context.js';
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { createNativeParticipant } from '../../server/native-participant.js';
 const cleanups = [];
 afterEach(async () => { await Promise.allSettled(cleanups.splice(0).map(fn => fn())); });

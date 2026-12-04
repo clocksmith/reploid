@@ -6,7 +6,7 @@ import path from 'node:path';
 import { assertSignedPreparation } from '../../artifacts/cleanup-failure-20261012/signed-preflight.js';
 const ports = vi.hoisted(() => ({ models: [], createStorage: vi.fn(), computeHash: vi.fn(), exchange: vi.fn() }));
 // A four-file inventory fits the three metadata files and only one of two cached pieces.
-vi.mock('../../apps/poolday/config/chat-files.json', async original => ({ default: { ...(await original()).default, maxInventoryFiles: 4 } }));
+vi.mock('../../shared/config/chat-files.json', async original => ({ default: { ...(await original()).default, maxInventoryFiles: 4 } }));
 vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
   openBrowserSupplyBudget: async ({ maxBytes }) => ({ getState: () => ({ maxBytes, reservedBytes: 0 }), close() {} }),
   openBrowserAcquisitionBudget: vi.fn(() => { throw Error('Cached-only sharing must not open a download allowance'); })

@@ -7,7 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { isWorkOrderedModel, snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
-import orderedPolicy from '../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../shared/config/ordered-participation.json' with { type: 'json' };
 
 /** `stageIndex` is the contributor's stage, or null for a weightless requester. Returns null for other models. */
 export function shortcutOrderedParticipation({ model, models, stageIndex = null, createId = randomUUID }) {

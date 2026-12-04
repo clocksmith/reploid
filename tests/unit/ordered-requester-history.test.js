@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import * as runtime from 'dopplerx/partitions';
 import { canonicalPartitionJson } from '../../packages/reploid/src/mesh/partitions/partition-contract.js';
 import { automaticOrderedMesh, tasks } from '../fixtures/automatic-ordered-mesh.js';
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, peers: [], connections: [] }));

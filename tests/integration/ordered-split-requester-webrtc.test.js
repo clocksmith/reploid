@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 import * as doppler from 'dopplerx/partitions';
 import SignalingServer from '../../server/signaling-server.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { shortcutOrderedParticipation } from '../../server/native-ordered-shortcut.js';
 import { askMesh } from '../../server/native-node-ask.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';

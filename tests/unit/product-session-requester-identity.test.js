@@ -12,7 +12,7 @@ import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.j
 import { createPartitionRuntimeFixture } from '../fixtures/partition-runtime.js';
 import { automaticOrderedMesh, tasks } from '../fixtures/automatic-ordered-mesh.js';
 import { memoryNetworkPort } from '../helpers/memory-peer-network.js';
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [] }));

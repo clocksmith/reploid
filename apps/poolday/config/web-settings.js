@@ -1,7 +1,7 @@
 /** Poolday's choices. Each owner reads its existing format and enforces the choice at use time. */
 import context from './chat-context-policy.json' with { type: 'json' };
 import remote from './chat-remote-permission.json' with { type: 'json' };
-import files from './chat-files.json' with { type: 'json' };
+import files from '../../../shared/config/chat-files.json' with { type: 'json' };
 import computers from './computer-preferences.json' with { type: 'json' };
 import { validateExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
 

@@ -8,7 +8,7 @@ import { findCatalogModel } from './native-model-names.js';
 import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { readNativeModelConfiguration, catalogWholeRuntime } from './native-model-config.js';
 import { openNativeOwnerControls, nativeOwnerStatus, NO_OWNER_POLICY } from './native-owner/controls.js';
-import custodyPolicy from '../apps/poolday/config/chat-files.json' with { type: 'json' };
+import custodyPolicy from '../shared/config/chat-files.json' with { type: 'json' };
 import fs from 'node:fs/promises';
 import { snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
 import { pathToFileURL, fileURLToPath } from 'node:url';

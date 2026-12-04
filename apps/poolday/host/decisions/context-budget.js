@@ -4,7 +4,7 @@
  * this device's loaded session would answer. Everything else is a labelled estimate; the answering computer still
  * makes the final check and nothing here is ever sent anywhere.
  */
-import chatBudget from '../../config/chat-execution-policy.json' with { type: 'json' };
+import chatBudget from '../../../../shared/config/chat-execution-policy.json' with { type: 'json' };
 
 const positive = value => Number.isSafeInteger(value) && value > 0;
 // Rough tokens per character and chat-template tokens per message, used only until this conversation has a measured

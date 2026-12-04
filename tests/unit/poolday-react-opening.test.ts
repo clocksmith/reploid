@@ -3,7 +3,7 @@
 // Ported from the vanilla shell's entry tests (ordered-browser-entry, canonical-shell-opening).
 import { act, cleanup, render } from '@reploid/poolday-dom/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { isWorkOrderedModel } from '../../apps/poolday/host/work-partition-plan.js';
 import { ProductApp } from '../../apps/poolday-ui/src/app/ProductApp';
 import type { AppServices } from '../../apps/poolday-ui/src/app/services';

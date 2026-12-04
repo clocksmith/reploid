@@ -16,7 +16,7 @@ import { createCustodyExchange, createCustodyContracts, createPieceAcquisition }
 import { createSigningKeyPair, exportPublicKey, sha256Digest, signCanonical, verifyCanonicalSignature } from '../shared/vendor/reploid/artifacts/signatures.js';
 import { createPeerPackDataChannel } from '../apps/poolday/pool/peer-pack-data-channel.js';
 import { hashDopplerEvidence, validateExecutablePack, executablePacksMatch } from '../shared/pool/executable-pack.js';
-import policy from '../apps/poolday/config/chat-files.json' with { type: 'json' };
+import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { resolveServedFile } from './browser-roots.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-whole-model-fill.js';
 import { createNativeSourceFileReader } from './native-source-files.js';

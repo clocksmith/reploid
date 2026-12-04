@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { createNativeArtifactCache, createNativeModelFiles } from '../../server/native-model-files.js';
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
-import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
+import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { createBlake3Hasher } from 'dopplerx/tooling/storage';
 import { channels } from '../helpers/memory-peer-network.js';
 const roots = [], hosts = [];

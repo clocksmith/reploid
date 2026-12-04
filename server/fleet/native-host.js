@@ -15,7 +15,7 @@ import { signGenerationTerminal } from '../../shared/vendor/reploid/artifacts/ge
 import { hashJson } from '../../shared/vendor/reploid/artifacts/signatures.js';
 import { createNativeParticipant, createNativeRtcAdapter, createNativeGpuHost, readNativeRoomTokenFile } from '../native-participant.js';
 import { openNativeOwnerControls } from '../native-owner/controls.js';
-import custodyPolicy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
+import custodyPolicy from '../../shared/config/chat-files.json' with { type: 'json' };
 import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { startFleetBrowserBridge } from './browser-bridge.js';
 import { startFleetTextApi } from './text-api.js';

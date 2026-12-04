@@ -19,7 +19,7 @@ import { createDeviceSearch } from './device-search.js';
 import { acquireChatHistoryOwner, createHistoryHold, refusedChatHistory } from './chat-history.js';
 import { createHistoryHandover } from './history-handover.js';
 import { metadataDigest } from '../config/doppler-metadata-contract.js';
-import orderedPolicy from '../config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../../shared/config/ordered-participation.json' with { type: 'json' };
 import { startSwarmAutoconnect } from './swarm-autoconnect.js';
 import swarmPolicy from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { createOperationParticipation } from '../pool/operation-participation.js';

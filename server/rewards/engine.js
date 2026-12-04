@@ -14,7 +14,7 @@ import { WHOLE_MODEL_CONDITIONS } from './whole-model-inference.js';
 import { createKnownKeyValidator } from '../input-validation.js';
 import { randomInt, randomUUID } from 'node:crypto';
 
-import custodyPolicy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
+import custodyPolicy from '../../shared/config/chat-files.json' with { type: 'json' };
 import {
   assertId,
   assertIdempotencyKey,

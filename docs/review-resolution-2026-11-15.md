@@ -173,7 +173,7 @@ contract checks, not new physical inference or security qualification.
 ### Local chat token policy (2026-11-16)
 
 The remaining local-chat fallback (1024 tokens) and ceiling (4096 tokens) now
-come from `apps/poolday/config/chat-execution-policy.json`. The host snapshots
+come from `shared/config/chat-execution-policy.json`. The host snapshots
 and validates this policy before constructing a scheduler. A selected profile's
 `generation.maxTokens` remains its default, not the chat admission ceiling;
 explicit requests can exceed that default up to the chat ceiling. Invalid local

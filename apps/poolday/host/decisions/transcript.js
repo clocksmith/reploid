@@ -7,7 +7,7 @@
  * Each record is kept until its own message or attempt changes, so a streaming answer re-projects only itself and
  * the cost of an update does not grow with the length of the conversation or the number of threads.
  */
-import answerBudget from '../../config/chat-execution-policy.json' with { type: 'json' };
+import answerBudget from '../../../../shared/config/chat-execution-policy.json' with { type: 'json' };
 import { catalogContextLimit } from './context-budget.js';
 import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';

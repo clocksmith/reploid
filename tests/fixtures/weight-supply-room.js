@@ -19,7 +19,7 @@ import { channels } from '../helpers/memory-peer-network.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Exchange policy sized for 4 MiB model pieces (apps/poolday/config/chat-files.json channel limits). */
+/** Exchange policy sized for 4 MiB model pieces (shared/config/chat-files.json channel limits). */
 export const ROOM_POLICY = Object.freeze({ maxTransfers: 4, maxPeers: 16, maxAcquisitionAttempts: 4, maxSupplyBytes: 1 << 30,
   maxArtifactBytes: 64 << 20, maxInventoryFiles: 1024, grantMs: 60_000,
   channel: { maxFrameBytes: 16384, maxControlBytes: 32768, maxChunkBytes: 262144, maxBufferedBytes: 1048576,

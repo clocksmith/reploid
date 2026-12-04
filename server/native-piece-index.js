@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import policy from '../apps/poolday/config/chat-files.json' with { type: 'json' };
+import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { sha256Hex } from './hashing.js';
 import { readPinnedOrigin } from './native-model-origin.js';
 

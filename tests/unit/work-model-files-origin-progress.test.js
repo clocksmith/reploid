@@ -20,7 +20,7 @@ vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
   openBrowserAcquisitionBudget: openAllowance }));
 
 import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
-import policy from '../../apps/poolday/config/chat-files.json' with { type: 'json' };
+import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { browserModelStorage } from '../fixtures/browser-model-storage.js';
 
 const CHUNK = 64 * 1024, SIZE = 8 * CHUNK;

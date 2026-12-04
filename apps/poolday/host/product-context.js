@@ -3,7 +3,7 @@ import { createPeerRoomBusFactory } from '../pool/peer-rendezvous.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
 import { isWorkOrderedModel } from './work-partition-plan.js';
-import orderedPolicy from '../config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../../shared/config/ordered-participation.json' with { type: 'json' };
 
 /** Ordered mode follows the installed catalog with versioned limits. Only this instance's
  * operator storage may assign a stage or choose `{ modelId, assignment: 'auto' }`; links,

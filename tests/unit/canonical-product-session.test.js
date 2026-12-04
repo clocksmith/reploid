@@ -7,7 +7,7 @@ vi.mock('../../shared/infrastructure/doppler-runtime-service.js', async original
 vi.mock('../../apps/poolday/host/work-evolution.js', () => ({ createWorkEvolution: () => ({}) }));
 import { createProductSession } from '../../apps/poolday/host/product-session.js';
 import { LOCAL_HISTORY_IDENTITY } from '../../apps/poolday/host/chat-session.js';
-import orderedPolicy from '../../apps/poolday/config/ordered-participation.json' with { type: 'json' };
+import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 let swarm, chat;
 beforeEach(() => {
   vi.resetAllMocks();

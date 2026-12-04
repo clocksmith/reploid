@@ -15,7 +15,7 @@ import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { openBrowserSupplyBudget, openBrowserAcquisitionBudget } from '../infrastructure/custody-supply-budget.js';
 import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-storage.js';
 import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
-import policy from '../config/chat-files.json' with { type: 'json' };
+import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
 
 const fileAllowance = file => file.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
 const peerTransferable = file => !(file?.sizeBytes > policy.maxArtifactBytes);
