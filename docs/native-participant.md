@@ -210,7 +210,7 @@ weight, cache and configuration paths outside the release directory. Add
 and start a release that supports the socket once to enroll it.
 
 ```sh
-reploid upgrade 0.2.9 --archive /path/to/reploid-native-0.2.9.tgz \
+reploid upgrade 0.2.10 --archive /path/to/reploid-native-0.2.10.tgz \
   --sha256 EXPECTED_SHA256 --root /absolute/managed --unit my-reploid.service
 ```
 

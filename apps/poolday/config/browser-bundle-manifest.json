@@ -30,8 +30,8 @@
     },
     {
       "path": "blueprints/0x000002-application-orchestration.md",
-      "byteLength": 6069,
-      "sha256": "sha256:9c5d4c69e1eca6f8cb6a392bba7ed810534fa1f2028400ad969442b565be7a96"
+      "byteLength": 6129,
+      "sha256": "sha256:19c2689bbf5c6ae6afac4384b52a2e113d70586d944d4fdf96effac390502ed5"
     },
     {
       "path": "blueprints/0x000003-core-utilities-and-error-handling.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.md",
-      "byteLength": 4272,
-      "sha256": "sha256:9e4023f831a7d5590e0316ba13004a6ee013861c1b1b50bb23cb84a3333fdd9d"
+      "byteLength": 4292,
+      "sha256": "sha256:30cef64726ea1fe7f6a826e7d4e3a2bf1a49112cba2bcbf674cca126965c56f4"
     },
     {
       "path": "blueprints/0x000012-structured-self-evaluation.md",
@@ -375,8 +375,8 @@
     },
     {
       "path": "blueprints/0x000047-worker-pool-parallelization.md",
-      "byteLength": 5615,
-      "sha256": "sha256:7be709b113cf2ce1c998b4a64e82efabbd3bf9692dd866b9fd4b961c7cbd662d"
+      "byteLength": 5631,
+      "sha256": "sha256:d9b60169cc669742ad597f064e8d4a067b27c42880a1b4857bfad17273ebef97"
     },
     {
       "path": "blueprints/0x000048-diff-viewer-ui.md",
@@ -530,8 +530,8 @@
     },
     {
       "path": "blueprints/0x000066-arena-harness.md",
-      "byteLength": 5180,
-      "sha256": "sha256:064a8157a41f64b3e5ed851edc7a1b1acf93a9932c6d943956abefbfbcc5b6d7"
+      "byteLength": 5186,
+      "sha256": "sha256:f459ecdd2f69e829031ce07275951c48ac71014b71bf7a8257b4d039bc01d743"
     },
     {
       "path": "blueprints/0x000067-gepa-prompt-evolution.md",
@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 698992,
-      "sha256": "sha256:ce8a0fb913adc568b8fbc0f953eb8fff204533b279695d91f93731e2db567edf"
+      "sha256": "sha256:ab3b54bdd84a585c2294c9dc470aec902575aa6ebdb05d6011b5b1094254c8f3"
     },
     {
       "path": "config/module-registry.json",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:0cc604cf1dbc1c7e79d90255695d3641a5938905e3049711539896ab2d3ec0f9"
+      "sha256": "sha256:4ff20c637df40c466210729fe45402166509ce4c7d22184a46278f9930f29b9f"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:9e10e363c918c7b0035c5d5791a9a027e0bb62aa91b322ec710d76329bc8fb14"
+      "sha256": "sha256:ea78e1650782b76553fca6e6245cd1edb01aedd176a0058f03ea229cf2bfb0ff"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3340,8 +3340,8 @@
     },
     {
       "path": "pool/pool-config.json",
-      "byteLength": 79992,
-      "sha256": "sha256:dcb06a636957961764e444d147824fd394fc19aaca765d6f3eff8c7fa7b4ddca"
+      "byteLength": 79999,
+      "sha256": "sha256:b77bb3c7d2455747f1976b7789006481469d96986b35ff12683c0f8dd112399a"
     },
     {
       "path": "pool/protein-uncertainty-campaign.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3087849,
-      "sha256": "sha256:070095d2d8cbea3594e48b7b10413a529d6452b3b0d0cfb2156096e88772ada5"
+      "byteLength": 3087856,
+      "sha256": "sha256:a411764b41dd5b215d5126b98e9d76beba54246c3447bb6445be1f68d3f516d4"
     },
     {
       "path": "ui/react/design.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:b811e3b722f106c3ca187f9ec4dee7a7adba7daf95249a102725e4be88648047"
+  "bundleHash": "sha256:dda4f88b08a6376415e8796ce1b343f805109e6d06997fcddb78ab301d62d82d"
 }
