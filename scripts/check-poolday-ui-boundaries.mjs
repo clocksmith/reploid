@@ -137,6 +137,9 @@ export function inspectSource(code, file) {
       case 'CallExpression': {
         const isImport = node.callee.type === 'Import';
         const isRequire = node.callee.type === 'Identifier' && node.callee.name === 'require';
+        if (node.callee.type === 'Identifier' && node.callee.name === 'setStyle' && node.arguments[1]) {
+          styleValues.push(unwrap(node.arguments[1]));
+        }
         if (isImport || isRequire) {
           const value = literal(node.arguments[0]);
           if (value === null) unresolvable.push(isImport ? 'dynamic import' : 'require');
@@ -155,6 +158,11 @@ export function inspectSource(code, file) {
         if (node.name.type === 'JSXIdentifier') {
           markupAttributes.push(node.name.name);
           if (node.name.name === 'style') styleValues.push(node.value?.type === 'JSXExpressionContainer' ? unwrap(node.value.expression) : node.value);
+        }
+        break;
+      case 'ObjectProperty':
+        if (!node.computed && (node.key.name === 'style' || node.key.value === 'style')) {
+          if (parent?.type === 'ObjectExpression') styleValues.push(unwrap(node.value));
         }
         break;
       case 'StringLiteral':
@@ -237,7 +245,7 @@ function resolveRelative(root, fromFile, specifier, extensions) {
 }
 
 const packageRootOf = (file, policy) =>
-  Object.values(policy.workspacePackages).find((spec) => file === spec.root || file.startsWith(`${spec.root}/`))?.root ?? 'apps/poolday-react';
+  Object.values(policy.workspacePackages).find((spec) => file === spec.root || file.startsWith(`${spec.root}/`))?.root ?? 'apps/poolday-ui';
 
 const featureOf = (file) => /\/features\/([^/]+)\//.exec(file)?.[1] ?? null;
 
@@ -360,6 +368,12 @@ export function checkArchitecture({ root, policy }) {
   checkManifests(root, policy, report);
   checkBridge(root, policy, report);
 
+  for (const sourceRoot of policy.sourceRoots) {
+    for (const badFile of listFiles(root, sourceRoot, ['.tsx', '.jsx'], [], { reportMissing: false })) {
+      report(badFile, 'jsx', 'TSX/JSX source files are forbidden; use pure imperative .ts modules.');
+    }
+  }
+
   for (const file of files) {
     const layerName = layerOf(file, policy);
     if (layerName === null) {
@@ -434,6 +448,8 @@ export function checkArchitecture({ root, policy }) {
     }
 
     checkDomSymbols(file, layerName, layer, facts, report);
+
+    if (facts.jsx) report(file, 'jsx', 'JSX is forbidden; use imperative DOM builders.');
 
     if (!layer.markup) {
       for (const element of new Set(facts.intrinsicElements)) {

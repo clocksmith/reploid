@@ -1436,7 +1436,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 698992,
-      "sha256": "sha256:315d4268713936f58b13145e44a417ed8993247f85c284e80f17d54d405bce00"
+      "sha256": "sha256:10fd48f42003ed739851ef021008af90cb154cff4a6fb8b931a3e964e37468a1"
     },
     {
       "path": "config/module-registry.json",
@@ -2205,8 +2205,8 @@
     },
     {
       "path": "host/open-product-host.js",
-      "byteLength": 1854,
-      "sha256": "sha256:0e86747e565ea2883fc61970785fc9ed6342c097e6f8eecc94e8692ed78b73ad"
+      "byteLength": 1851,
+      "sha256": "sha256:e5752904bd29b7dbe2f44a2e56f973b20258daa756fe1a1cd4f3101857cf66d9"
     },
     {
       "path": "host/owner-pairing.js",
@@ -2456,7 +2456,7 @@
     {
       "path": "index.html",
       "byteLength": 10580,
-      "sha256": "sha256:50b269c9be62510618d38b9b13a770987fe07dabc395aef3f131b78538725ca3"
+      "sha256": "sha256:a0eb3e97abbe40c7f85a93ef9a392f91de35e3ee3b19a8101ed59b38e036f530"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2706,7 +2706,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5152,
-      "sha256": "sha256:8ee7d6ec171218c6feb10cc95b267f0b5c4a5f3e83005e822c52e477febd41a2"
+      "sha256": "sha256:2e92e988d1ec5ce2b57b20ec8a61b2850a19a3d26fa5dc61a7f0fec9a03fb562"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4270,13 +4270,13 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 3090609,
-      "sha256": "sha256:12581034723a79fc332112ebb1095c4036366bcd2dfdd3c18af8153a2d0891f8"
+      "byteLength": 3191321,
+      "sha256": "sha256:dd3bc58702bfb43c56a94601d5fb0306df7eb688d7812115f98a3afc5005f464"
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 169387,
-      "sha256": "sha256:753553db04bb1b087f21773c2be3d5b52a021ce2258034626c18509171bb14f1"
+      "byteLength": 175120,
+      "sha256": "sha256:64fcdf8d19cc4cb65a119ba13c95e22735c22ff62dd44388c505b9d48e184ce6"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -13084,5 +13084,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:b09248d1a7e61fe6ea1764eed96161ff8512a5d1a44b1913ee80b9a83c3f145e"
+  "bundleHash": "sha256:2e9823224b41a7dd4239323bb337d4cf4e15eebc57b4ff975473e308f968c9c6"
 }

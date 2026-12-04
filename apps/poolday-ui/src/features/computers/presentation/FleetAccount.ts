@@ -1,0 +1,426 @@
+import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import {
+  Button,
+  List,
+  ListItem,
+  Row,
+  Section,
+  Stack,
+  Text,
+  createButton,
+  createDisclosure,
+  createFacts,
+  createListItem,
+  createNotice,
+  createSheet,
+  createStatusLine,
+  createText,
+  type ControlHandle,
+} from '@reploid/poolday-ui';
+import { computers as t } from '../../../l10n/computers';
+import type { ComputersServices, CreditActivity, FleetAccountView } from '../domain/services';
+
+const quiet = (work: () => Promise<unknown>) => () =>
+  void work().catch(() => {
+    /* Host errors are projected into view.error. */
+  });
+
+/** Activity rows: what was earned or spent, each with when. */
+export function ActivityList({
+  rows,
+  empty,
+}: {
+  readonly rows: ReadonlyArray<CreditActivity>;
+  readonly empty: string;
+}): HTMLElement {
+  if (!rows.length) {
+    return Text({ variant: 'small', muted: true, children: empty });
+  }
+  return Stack({
+    gap: 'xs',
+    children: rows.map((row) =>
+      Text({ variant: 'small', children: row.at ? `${row.text} · ${row.at}` : row.text }),
+    ),
+  });
+}
+
+type AvailableFleetAccountView = Extract<FleetAccountView, { available: true }>;
+type FleetComputer = AvailableFleetAccountView['computers'][number];
+
+function createComputerRow(
+  initial: { readonly computer: FleetComputer; readonly busy: boolean },
+  onRevoke: (id: string) => void,
+) {
+  let current = initial;
+  const nameText = createText(undefined, { variant: 'small', children: initial.computer.name });
+  const statusText = createText(undefined, {
+    variant: 'caption',
+    muted: true,
+    mono: true,
+    children: initial.computer.status,
+  });
+  const revokeSlot = createSlot();
+  const revokeButton = createButton({
+    variant: 'quiet',
+    label: t.account.remove,
+    data: { 'data-fleet-revoke': initial.computer.id },
+  });
+  const element = Row({
+    justify: 'between',
+    data: { 'data-fleet-computer': initial.computer.id },
+    children: [Stack({ gap: 'xs', children: [nameText.element, statusText.element] }), revokeSlot],
+  });
+
+  const sync = (next: { readonly computer: FleetComputer; readonly busy: boolean }): void => {
+    current = next;
+    nameText.update({ variant: 'small', children: next.computer.name });
+    statusText.update({ variant: 'caption', muted: true, mono: true, children: next.computer.status });
+    if (next.computer.removable) {
+      revokeButton.update({
+        variant: 'quiet',
+        label: t.account.remove,
+        onPress: next.busy ? undefined : () => onRevoke(current.computer.id),
+        data: { 'data-fleet-revoke': next.computer.id },
+      });
+      setChildren(revokeSlot, revokeButton.element);
+    } else {
+      setChildren(revokeSlot);
+    }
+  };
+
+  sync(initial);
+  return { element, update: sync };
+}
+
+function createPairingBody(scope: Scope) {
+  const commandText = createText(scope, {
+    variant: 'small',
+    mono: true,
+    data: { 'data-fleet-pair-command': true },
+    children: '',
+  });
+  const facts = createFacts(scope, { items: [] });
+  const element = Stack({
+    gap: 'md',
+    children: [
+      Stack({
+        gap: 'xs',
+        children: [
+          Text({ variant: 'small', children: `1. ${t.account.pairRun}` }),
+          commandText.element,
+          Text({ variant: 'small', children: `2. ${t.account.pairFingerprint}` }),
+          Text({ variant: 'small', children: `3. ${t.account.pairStart}` }),
+        ],
+      }),
+      facts.element,
+      Text({ variant: 'caption', muted: true, children: t.account.pairNote }),
+    ],
+  });
+  return { element, commandText, facts };
+}
+
+function syncPairingSheetAction(
+  pairing: AvailableFleetAccountView['pairing'],
+  busy: boolean,
+  services: ComputersServices,
+  onClose: () => void,
+  confirmBtn: ReturnType<typeof createButton>,
+  useBtn: ReturnType<typeof createButton>,
+  actionSlot: HTMLDivElement,
+): void {
+  if (!pairing) { setChildren(actionSlot); return; }
+  if (!pairing.confirmed) {
+    confirmBtn.update({ variant: 'primary', label: t.account.confirm, onPress: pairing.canConfirm ? quiet(() => services.fleet.confirmPairing()) : undefined, data: { 'data-fleet-pair-confirm': true } });
+    setChildren(actionSlot, confirmBtn.element);
+    return;
+  }
+  useBtn.update({ variant: 'primary', label: t.account.use, onPress: busy ? undefined : quiet(async () => { await services.fleet.useThisComputer(); onClose(); }), data: { 'data-fleet-use': true } });
+  setChildren(actionSlot, useBtn.element);
+}
+
+function createPairingSheet(scope: Scope, services: ComputersServices, onClose: () => void) {
+  const body = createPairingBody(scope);
+  const cancelBtn = createButton({ variant: 'quiet', label: t.cancel, onPress: quiet(async () => { await services.fleet.cancelPairing(); onClose(); }), data: { 'data-fleet-pair-cancel': true } });
+  const confirmBtn = createButton({ variant: 'primary', label: t.account.confirm, data: { 'data-fleet-pair-confirm': true } });
+  const useBtn = createButton({ variant: 'primary', label: t.account.use, data: { 'data-fleet-use': true } });
+  const actionSlot = createSlot();
+  const footerNodes: Child[] = [cancelBtn.element, actionSlot];
+  const sheet = createSheet(scope, { title: t.account.pairTitle, open: false, onClose, closeLabel: t.close, data: { 'data-fleet-pair-dialog': true }, footer: footerNodes, children: body.element });
+
+  const update = (view: AvailableFleetAccountView, pairOpen: boolean): void => {
+    const pairing = view.pairing;
+    if (pairing) {
+      body.commandText.update({ variant: 'small', mono: true, data: { 'data-fleet-pair-command': true }, children: pairing.command });
+      body.facts.update({ items: [[t.account.code, pairing.code], [t.account.computer, pairing.computer], [t.account.fingerprint, pairing.fingerprint]] });
+    }
+    syncPairingSheetAction(pairing, view.busy, services, onClose, confirmBtn, useBtn, actionSlot);
+    sheet.update({ title: t.account.pairTitle, open: pairOpen && pairing !== null, onClose, closeLabel: t.close, data: { 'data-fleet-pair-dialog': true }, footerStatus: pairing?.status, footer: footerNodes, children: body.element });
+  };
+  return { element: sheet.element, update };
+}
+
+function createActivitySection(
+  scope: Scope,
+  services: ComputersServices,
+  onToggle: (open: boolean) => void,
+) {
+  const bodySlot = createSlot();
+  const children: Child[] = [
+    bodySlot,
+    Row({
+      children: Button({
+        variant: 'quiet',
+        label: t.account.saveStatement,
+        onPress: quiet(() => services.fleet.saveStatement()),
+        data: { 'data-fleet-statement': true },
+      }),
+    }),
+    Text({
+      variant: 'caption',
+      muted: true,
+      children: [
+        `${t.account.statementHelp} `,
+        Text({ as: 'code', variant: 'caption', mono: true, children: t.account.statementCommand }),
+        '.',
+      ],
+    }),
+  ];
+  const disclosure = createDisclosure({
+    quiet: true,
+    summary: t.account.activity,
+    open: false,
+    onToggle,
+    data: { 'data-fleet-activity-section': true },
+    children,
+  });
+
+  const update = (view: AvailableFleetAccountView, open: boolean): void => {
+    const activity = view.activity?.data ?? null;
+    const activityError = view.activity?.error ?? '';
+    setChildren(
+      bodySlot,
+      activityError
+        ? Text({ variant: 'small', muted: true, children: activityError })
+        : activity
+          ? ActivityList({ rows: activity, empty: t.account.noActivity })
+          : null,
+    );
+    disclosure.update({
+      quiet: true,
+      summary: t.account.activity,
+      open,
+      onToggle,
+      data: { 'data-fleet-activity-section': true },
+      children,
+    });
+  };
+
+  void scope;
+  return { element: disclosure.element, update };
+}
+
+function createFleetDetailsHandles(
+  scope: Scope,
+  initialView: AvailableFleetAccountView,
+  services: ComputersServices,
+  onToggleActivity: (next: boolean) => void,
+  onClosePair: () => void,
+) {
+  const computersContainer = createSlot();
+  const computerList = keyedList(
+    computersContainer,
+    (item: { readonly computer: FleetComputer; readonly busy: boolean }) => item.computer.id,
+    (item) => createComputerRow(item, (id) => quiet(() => services.fleet.revoke(id))()),
+  );
+  scope.onCleanup(() => computerList.dispose());
+  return {
+    starterText: createText(scope, { variant: 'caption', muted: true, children: initialView.starter }),
+    emptyComputerItem: ListItem({ title: t.account.noComputers }),
+    emptyComputerSlot: createSlot(),
+    computersContainer,
+    computerList,
+    pairItem: createListItem({ icon: 'peers', title: t.account.pair, status: t.account.pairStatus, onPress: () => undefined, data: { 'data-fleet-pair': true } }),
+    activitySection: createActivitySection(scope, services, onToggleActivity),
+    pairSheet: createPairingSheet(scope, services, onClosePair),
+  };
+}
+
+/** Account-scoped ledger details, enrolled computers and pairing sheet; remounted per account session. */
+function createFleetAccountDetails(
+  scope: Scope,
+  initialView: AvailableFleetAccountView,
+  services: ComputersServices,
+): ControlHandle<HTMLDivElement, AvailableFleetAccountView> {
+  let currentView = initialView;
+  let activityOpen = false;
+  let pairOpen = false;
+  services.fleet.setActivityOpen(false);
+  scope.onCleanup(() => services.fleet.setActivityOpen(false));
+
+  const h = createFleetDetailsHandles(
+    scope,
+    initialView,
+    services,
+    (next) => { activityOpen = next; services.fleet.setActivityOpen(next); sync(); },
+    () => { pairOpen = false; services.fleet.closePairing(); sync(); },
+  );
+
+  const sync = (): void => {
+    const view = currentView;
+    h.starterText.update({ variant: 'caption', muted: true, children: view.starter });
+    setChildren(h.emptyComputerSlot, view.computers.length === 0 ? h.emptyComputerItem : null);
+    h.computerList.update(view.computers.map((computer) => ({ computer, busy: view.busy })));
+    h.pairItem.update({
+      icon: 'peers', title: t.account.pair, status: t.account.pairStatus, disabled: view.busy,
+      onPress: quiet(async () => { await services.fleet.startPairing(); pairOpen = true; sync(); }),
+      data: { 'data-fleet-pair': true },
+    });
+    h.activitySection.update(view, activityOpen);
+    h.pairSheet.update(view, pairOpen);
+  };
+
+  sync();
+  const root = Stack({
+    gap: 'sm',
+    children: [
+      Stack({
+        gap: 'sm',
+        data: { 'data-fleet-details': true },
+        children: [h.starterText.element, List({ data: { 'data-fleet-computers': true }, children: [h.emptyComputerSlot, h.computersContainer, h.pairItem.element] }), h.activitySection.element],
+      }),
+      h.pairSheet.element,
+    ],
+  });
+  return { element: root, update(next) { currentView = next; sync(); } };
+}
+
+export type FleetAccountProps = {
+  readonly view: FleetAccountView;
+  readonly services: ComputersServices;
+};
+
+function createAccountAuthControls() {
+  const statusLine = createStatusLine({ muted: false, data: { 'data-fleet-account-status': true }, children: '' });
+  const googleBtn = createButton({ variant: 'primary', label: t.account.google, data: { 'data-fleet-sign-in-google': true } });
+  const guestBtn = createButton({ variant: 'quiet', label: t.account.guest, data: { 'data-fleet-sign-in-guest': true } });
+  const signInBlock = Stack({
+    gap: 'sm',
+    data: { 'data-fleet-sign-in': true },
+    children: [Text({ variant: 'caption', muted: true, children: t.account.explain }), Row({ children: [googleBtn.element, guestBtn.element] })],
+  });
+  const signInSlot = createSlot();
+  const createBtn = createButton({ variant: 'primary', label: t.account.create, data: { 'data-fleet-create': true } });
+  const createRow = Row({ children: createBtn.element });
+  const createSlotEl = createSlot();
+  const detailsSlot = createSlot();
+  const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
+  return { statusLine, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, createRow, createSlotEl, detailsSlot, errorNotice };
+}
+
+function syncAuthControls(
+  controls: ReturnType<typeof createAccountAuthControls>,
+  view: AvailableFleetAccountView,
+  services: ComputersServices,
+): void {
+  controls.statusLine.update({ muted: false, data: { 'data-fleet-account-status': true }, children: view.status });
+  if (!view.signedIn) {
+    controls.googleBtn.update({
+      variant: 'primary',
+      label: t.account.google,
+      onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('google')),
+      data: { 'data-fleet-sign-in-google': true },
+    });
+    controls.guestBtn.update({
+      variant: 'quiet',
+      label: t.account.guest,
+      onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('anonymous')),
+      data: { 'data-fleet-sign-in-guest': true },
+    });
+    setChildren(controls.signInSlot, controls.signInBlock);
+  } else {
+    setChildren(controls.signInSlot);
+  }
+  if (view.signedIn && !view.hasAccount) {
+    controls.createBtn.update({
+      variant: 'primary',
+      label: t.account.create,
+      onPress: view.busy ? undefined : quiet(() => services.fleet.createAccount()),
+      data: { 'data-fleet-create': true },
+    });
+    setChildren(controls.createSlotEl, controls.createRow);
+  } else {
+    setChildren(controls.createSlotEl);
+  }
+  controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
+}
+
+/**
+ * Creates an updatable FleetAccount handle preserving account-scoped details across updates
+ * and remounting details cleanly on account switch.
+ */
+export function createFleetAccount(
+  scope: Scope,
+  initialProps: FleetAccountProps,
+): ControlHandle<HTMLDivElement, FleetAccountProps> {
+  const rootSlot = createSlot();
+  let props = initialProps;
+  let detailsScope: Scope | null = null;
+  let detailsHandle: ControlHandle<HTMLDivElement, AvailableFleetAccountView> | null = null;
+  let currentAccountKey: string | null = null;
+  let sectionMounted = false;
+
+  const controls = createAccountAuthControls();
+  const section = Section({
+    title: t.account.title,
+    data: { 'data-fleet-account': true },
+    children: Stack({
+      gap: 'sm',
+      children: [controls.statusLine.element, controls.signInSlot, controls.createSlotEl, controls.detailsSlot, controls.errorNotice.element],
+    }),
+  });
+
+  const disposeDetails = (): void => {
+    detailsScope?.dispose();
+    detailsScope = null;
+    detailsHandle = null;
+    currentAccountKey = null;
+    setChildren(controls.detailsSlot);
+  };
+  scope.onCleanup(disposeDetails);
+
+  const sync = (): void => {
+    const { view, services } = props;
+    if (!view.available) {
+      disposeDetails();
+      if (sectionMounted) { sectionMounted = false; setChildren(rootSlot); }
+      return;
+    }
+    if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
+    syncAuthControls(controls, view, services);
+    if (view.hasAccount) {
+      const accountKey = `${view.signedIn ? 'in' : 'out'}:${view.accountId || 'account'}`;
+      if (accountKey !== currentAccountKey || !detailsHandle) {
+        disposeDetails();
+        currentAccountKey = accountKey;
+        detailsScope = scope.child();
+        detailsHandle = createFleetAccountDetails(detailsScope, view, services);
+        setChildren(controls.detailsSlot, detailsHandle.element);
+      } else {
+        detailsHandle.update(view);
+      }
+    } else {
+      disposeDetails();
+    }
+  };
+
+  sync();
+  return { element: rootSlot, update(next) { props = next; sync(); } };
+}
+
+/**
+ * Computers > Your account: sign in, create the service-credit account, pair a computer by code, see the
+ * balance, starter credit and recent activity, and save the statement. Every number is the server ledger's.
+ */
+export function FleetAccount(props: FleetAccountProps, scope: Scope): HTMLDivElement {
+  return createFleetAccount(scope, props).element;
+}

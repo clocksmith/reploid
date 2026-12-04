@@ -1,7 +1,7 @@
 import * as controllerModule from '../../../apps/poolday/host/decisions/ask.js';
 import * as resultModule from '../../../apps/poolday/host/decisions/run-result.js';
 import * as routesModule from '../../../apps/poolday/host/decisions/run-routes.js';
-import type { AskServices, AskSnapshot, Choice, Fact, RunResultView } from '../../../apps/poolday-react/src/features/ask/domain/ask';
+import type { AskServices, AskSnapshot, Choice, Fact, RunResultView } from '../../../apps/poolday-ui/src/features/ask/domain/ask';
 
 type Controller = Omit<AskServices, 'copyEmbedding'> & { readonly copyEmbedding: () => Promise<void> };
 const { getAskController, roomContext } = controllerModule as unknown as {

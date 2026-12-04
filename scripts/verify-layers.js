@@ -227,7 +227,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
   for (const sourceRoot of ['packages/reploid/src', ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
     const relative = toLayerPath(path.relative(repoRoot, file));
     // Inspect canonical inputs, not minified copies of their loader expressions. The React
-    // entries (ui/react/*.js) are built from apps/poolday-react, whose sources
+    // entries (ui/react/*.js) are built from apps/poolday-ui, whose sources
     // scripts/check-poolday-ui-boundaries.mjs checks, and from host modules inspected here;
     // the CLI separately rebuilds them in memory and checks their bytes.
     if (relative.startsWith('self/ui/react/')) continue;

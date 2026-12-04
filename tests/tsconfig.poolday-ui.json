@@ -8,8 +8,6 @@
       "DOM",
       "DOM.Iterable"
     ],
-    "jsx": "react-jsx",
-    "jsxImportSource": "@reploid/poolday-dom",
     "strict": true,
     "noEmit": true,
     "noUncheckedIndexedAccess": true,
@@ -26,15 +24,6 @@
       "@reploid/poolday-dom": [
         "../packages/poolday-dom/src/index.ts"
       ],
-      "@reploid/poolday-dom/jsx-runtime": [
-        "../packages/poolday-dom/src/jsx-runtime.ts"
-      ],
-      "@reploid/poolday-dom/jsx-dev-runtime": [
-        "../packages/poolday-dom/src/jsx-dev-runtime.ts"
-      ],
-      "@reploid/poolday-dom/client": [
-        "../packages/poolday-dom/src/client.ts"
-      ],
       "@reploid/poolday-ui": [
         "../packages/poolday-ui/src/index.ts"
       ]
@@ -45,6 +34,6 @@
   "include": [
     "../packages/poolday-dom/src",
     "../packages/poolday-ui/src",
-    "../apps/poolday-react/src"
+    "../apps/poolday-ui/src"
   ]
 }

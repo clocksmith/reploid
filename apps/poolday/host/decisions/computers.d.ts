@@ -1,6 +1,6 @@
 /**
  * The Computers decisions' contract: the records they project for the Computers screens. The React workspace keeps
- * its own copy in apps/poolday-react/src/features/computers/domain/services.ts and checks it against this
+ * its own copy in apps/poolday-ui/src/features/computers/domain/services.ts and checks it against this
  * declaration in features/computers/infrastructure/hostComputers.ts.
  */
 import type { Computer, OfferAvailability } from '../computer-records.js';

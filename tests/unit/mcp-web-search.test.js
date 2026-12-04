@@ -7,7 +7,7 @@ import { readSearchJson, parseSearchJson, SEARCH_RESPONSE_BYTES } from '../../sh
 import { WEB_SEARCH_STORAGE_KEY } from '../../apps/poolday/host/web-search.js';
 import { createMcpClient } from '../../apps/poolday/host/mcp-client.js';
 import { createRetrieval } from '../../packages/reploid/src/retrieval/index.js';
-import { createSettingsServices } from '../../apps/poolday-react/src/features/settings/infrastructure/hostSettings';
+import { createSettingsServices } from '../../apps/poolday-ui/src/features/settings/infrastructure/hostSettings';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const SEARCH_TOOL = { name: 'web_search', inputSchema: { type: 'object', properties: { query: { type: 'string' }, numResults: { type: 'number' } }, required: ['query'] } };

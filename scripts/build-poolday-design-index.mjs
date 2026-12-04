@@ -4,7 +4,7 @@
  *   tokens       apps/poolday/styles/poolday/tokens.css (values per theme, use counts)
  *   primitives   the components exported by packages/poolday-ui, the primitive classes each one
  *                renders and the tokens those classes' rules read
- *   compositions the screens exported by apps/poolday-react/src/features/<feature>/presentation,
+ *   compositions the screens exported by apps/poolday-ui/src/features/<feature>/presentation,
  *                and the components each one composes
  * Nothing is copied by hand, so "in use" holds in both directions. Token values are not copied
  * either: the page reads them from tokens.css when it loads.
@@ -19,13 +19,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STYLES = path.join(ROOT, 'apps/poolday/styles/poolday');
 const UI_SRC = path.join(ROOT, 'packages/poolday-ui/src');
-const FEATURES = path.join(ROOT, 'apps/poolday-react/src/features');
-const APP_DIR = path.join(ROOT, 'apps/poolday-react/src/app');
+const FEATURES = path.join(ROOT, 'apps/poolday-ui/src/features');
+const APP_DIR = path.join(ROOT, 'apps/poolday-ui/src/app');
 const SPECIMEN_FILES = new Set([
-  path.join(FEATURES, 'design/presentation/primitiveSpecimens.tsx'),
+  path.join(FEATURES, 'design/presentation/primitiveSpecimens.ts'),
 ]);
 const NON_PRODUCTION_APP = new Set(['designIndex.generated.ts']);
-export const OUTPUT = path.join(ROOT, 'apps/poolday-react/src/app/designIndex.generated.ts');
+export const OUTPUT = path.join(ROOT, 'apps/poolday-ui/src/app/designIndex.generated.ts');
 
 /** Simplest to most complex. Every component the package exports appears exactly once. */
 export const PRIMITIVE_ORDER = [
@@ -125,8 +125,8 @@ function readStyles() {
   return { tokens, uses, primitiveRules };
 }
 
-/** Hand-written Poolday scripts: the vanilla UI, the host, the React app and the design system. Built bundles are skipped. */
-const SCRIPT_ROOTS = ['apps/poolday/ui', 'apps/poolday/host', 'apps/poolday-react/src', 'packages/poolday-ui/src'];
+/** Hand-written Poolday scripts: the vanilla UI, the host, the imperative app and the design system. Built bundles are skipped. */
+const SCRIPT_ROOTS = ['apps/poolday/ui', 'apps/poolday/host', 'apps/poolday-ui/src', 'packages/poolday-ui/src'];
 const BUILT = [/\/ui\/react\//, /\.bundle\.js$/, /\.generated\.ts$/];
 function scriptSources() {
   const found = [];
@@ -148,7 +148,7 @@ const scriptTokenNames = (source) => [...new Set([...source.matchAll(/['"`](--po
 
 /** Top-level declarations and named imports of one module. */
 function readModule(file) {
-  const ast = parse(readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['typescript', 'jsx'] });
+  const ast = parse(readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['typescript'] });
   const declarations = new Map();
   const imports = new Map();
   const exported = [];
@@ -289,7 +289,7 @@ export function buildDesignIndex() {
   for (const match of indexSource.matchAll(/export \{([^}]*)\} from '\.\/([\w-]+)\.js'/g)) {
     for (const raw of match[1].split(',')) {
       const name = raw.trim();
-      if (/^[A-Z]/.test(name) && !name.startsWith('type ')) exportedNames.set(name, path.join(UI_SRC, `${match[2]}.tsx`));
+      if (/^[A-Z]/.test(name) && !name.startsWith('type ')) exportedNames.set(name, path.join(UI_SRC, `${match[2]}.ts`));
     }
   }
   const components = [...exportedNames.entries()].filter(([name, file]) => uiModules.get(file)?.declarations.get(name)?.type === 'FunctionDeclaration');
@@ -326,6 +326,14 @@ export function buildDesignIndex() {
   const compositions = [];
   const featureDirs = existsSync(FEATURES) ? readdirSync(FEATURES).filter((name) => name !== 'design').sort() : [];
   const uiNames = new Set(components.map(([name]) => name));
+  const canonicalUi = (importedName) => {
+    if (uiNames.has(importedName)) return importedName;
+    if (importedName.startsWith('create')) {
+      const base = importedName.slice('create'.length);
+      if (uiNames.has(base)) return base;
+    }
+    return null;
+  };
   const screenModules = new Map();
   for (const feature of featureDirs) {
     const rootDir = path.join(FEATURES, feature, 'presentation');
@@ -342,7 +350,8 @@ export function buildDesignIndex() {
     const declaration = module?.declarations.get(name);
     if (!declaration) {
       const imported = module?.imports.get(name);
-      if (imported?.source === '@reploid/poolday-ui' && uiNames.has(imported.name)) out.add(imported.name);
+      const canonical = imported?.source === '@reploid/poolday-ui' ? canonicalUi(imported.name) : null;
+      if (canonical) out.add(canonical);
       const target = imported && resolveImport(file, imported.source);
       if (target && screenModules.has(target)) for (const value of usedPrimitives(target, imported.name, seen)) out.add(value);
       return out;
@@ -381,7 +390,7 @@ export function buildDesignIndex() {
     }
     for (const module of appModules.values()) {
       for (const imported of module.imports.values()) {
-        if (imported.source === '@reploid/poolday-ui' && imported.name === name) {
+        if (imported.source === '@reploid/poolday-ui' && canonicalUi(imported.name) === name) {
           count += 1;
           break;
         }
@@ -401,7 +410,7 @@ export function buildDesignIndex() {
     let count = 0;
     for (const module of specimenModules) {
       for (const imported of module.imports.values()) {
-        if (imported.source === '@reploid/poolday-ui' && imported.name === name) {
+        if (imported.source === '@reploid/poolday-ui' && canonicalUi(imported.name) === name) {
           count += 1;
           break;
         }

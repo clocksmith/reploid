@@ -1,4 +1,4 @@
-/** Bundle the React product UI and the /design page; Doppler remains a separately pinned, lazily loaded runtime. */
+/** Bundle the imperative Poolday product UI and the /design page; Doppler remains a separately pinned, lazily loaded runtime. */
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -10,17 +10,14 @@ import { buildDesignIndex, OUTPUT as DESIGN_INDEX, renderDesignIndex } from './b
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-/** React entries built from apps/poolday-react into the served tree, and the package they compose. */
+/** Imperative Poolday entries built from apps/poolday-ui into the served tree. */
 export const REACT_ENTRIES = Object.freeze([
-  { source: 'apps/poolday-react/src/main-design.tsx', served: 'ui/react/design.js' },
+  { source: 'apps/poolday-ui/src/main-design.ts', served: 'ui/react/design.js' },
   // The product shell for every route.
-  { source: 'apps/poolday-react/src/main-app.tsx', served: 'ui/react/app.js' }
+  { source: 'apps/poolday-ui/src/main-app.ts', served: 'ui/react/app.js' }
 ]);
 export const REACT_ALIASES = {
   '@reploid/poolday-ui': path.join(root, 'packages/poolday-ui/src/index.ts'),
-  '@reploid/poolday-dom/client': path.join(root, 'packages/poolday-dom/src/client.ts'),
-  '@reploid/poolday-dom/jsx-dev-runtime': path.join(root, 'packages/poolday-dom/src/jsx-dev-runtime.ts'),
-  '@reploid/poolday-dom/jsx-runtime': path.join(root, 'packages/poolday-dom/src/jsx-runtime.ts'),
   '@reploid/poolday-dom': path.join(root, 'packages/poolday-dom/src/index.ts'),
 };
 
@@ -42,7 +39,7 @@ export async function reactEntryInputs() {
   for (const entry of REACT_ENTRIES) {
     const result = await build({
       absWorkingDir: root, entryPoints: [path.join(root, entry.source)], bundle: true, write: false, metafile: true,
-      format: 'esm', platform: 'browser', target: 'es2022', jsx: 'automatic', jsxImportSource: '@reploid/poolday-dom', alias: REACT_ALIASES,
+      format: 'esm', platform: 'browser', target: 'es2022', alias: REACT_ALIASES,
       external: ['https://*', 'http://*'], logLevel: 'silent'
     });
     inputs[entry.served] = Object.keys(result.metafile.inputs);
@@ -68,7 +65,7 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
       outfile: path.join(root, 'apps/poolday', entry.served),
       bundle: true, format: 'esm', platform: 'browser', target: 'es2022',
       minify: true, legalComments: 'eof', write: false,
-      jsx: 'automatic', jsxImportSource: '@reploid/poolday-dom', alias: REACT_ALIASES, external: ['https://*', 'http://*'],
+      alias: REACT_ALIASES, external: ['https://*', 'http://*'],
       define: { 'process.env.NODE_ENV': '"production"' }
     });
     await emit(react.outputFiles[0], checkOnly, `React entry ${entry.served}`);

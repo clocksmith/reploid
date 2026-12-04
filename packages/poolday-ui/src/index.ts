@@ -1,26 +1,129 @@
 // The Poolday design system. Components emit the primitive classes in
 // apps/poolday/styles/poolday/primitives/*.css over the tokens in tokens.css; those stylesheets are
 // the implementation and the only source of every value. Apps compose these components only.
-export type { DataAttributes, Gap } from './internal.js';
-export { PooldayRoot, type Theme } from './theme.js';
-export { Text, Wordmark, VisuallyHidden, Facts, type TextVariant, type TextElement } from './text.js';
+export type { ControlHandle, DataAttributes, Gap } from './internal.js';
+export { PooldayRoot, createPooldayRoot, type Theme } from './theme.js';
+export {
+  Text,
+  createText,
+  Wordmark,
+  VisuallyHidden,
+  Facts,
+  createFacts,
+  type TextVariant,
+  type TextElement,
+} from './text.js';
 export { Icon, ICON_NAMES, type IconName } from './icon.js';
-export { Badge, Notice, StatusLine, Spinner, Progress, type Tone } from './feedback.js';
-export { Surface, Card } from './surfaces.js';
-export { Stack, Row, Columns, Grow, Swap, Divider, SidebarLayout, Frame, Log } from './layout.js';
-export { Button, IconButton, ActionList, Chip, type ActionItem, type ButtonVariant } from './buttons.js';
-export { Field, TextArea, InputGroup } from './fields.js';
-export { SingleChoice, MultiChoice, Toggle, type ChoiceOption, type ChoiceGroup, type ChoiceInput } from './choices.js';
-export { Section, List, ListItem, Disclosure } from './rows.js';
-export { Navigator, useScrollSpy, type NavigatorItem } from './navigator.js';
-export { Dialog, Sheet } from './dialog.js';
-export { Prose } from './prose.js';
+export {
+  Badge,
+  createBadge,
+  Notice,
+  createNotice,
+  StatusLine,
+  createStatusLine,
+  Spinner,
+  Progress,
+  createProgress,
+  type NoticeProps,
+  type Tone,
+} from './feedback.js';
+export { Surface, Card, createCard } from './surfaces.js';
+export {
+  Stack,
+  Row,
+  Columns,
+  Grow,
+  Swap,
+  createSwap,
+  Divider,
+  SidebarLayout,
+  Frame,
+  Log,
+  createLog,
+} from './layout.js';
+export {
+  Button,
+  createButton,
+  IconButton,
+  createIconButton,
+  ActionList,
+  createActionList,
+  Chip,
+  createChip,
+  type ActionItem,
+  type ButtonVariant,
+} from './buttons.js';
+export {
+  Field,
+  createField,
+  TextArea,
+  createTextArea,
+  InputGroup,
+  createInputGroup,
+  type FieldHandle,
+  type TextAreaHandle,
+} from './fields.js';
+export {
+  SingleChoice,
+  createSingleChoice,
+  MultiChoice,
+  createMultiChoice,
+  Toggle,
+  createToggle,
+  type ChoiceOption,
+  type ChoiceGroup,
+  type ChoiceInput,
+  type SingleChoiceProps,
+} from './choices.js';
+export {
+  Section,
+  List,
+  ListItem,
+  createListItem,
+  Disclosure,
+  createDisclosure,
+  type DisclosureHandle,
+} from './rows.js';
+export { Navigator, createNavigator, observeScrollSpy, useScrollSpy, type NavigatorItem } from './navigator.js';
+export { Dialog, createDialog, Sheet, createSheet, type DialogProps } from './dialog.js';
+export { Prose, createProse } from './prose.js';
 export { TokenSwatch, type SwatchKind } from './specimen.js';
-export { Workspace, WorkspaceBar, WorkspaceHeader, BarButton, Drawer } from './workspace.js';
-export { CodeBlock, ShareBar, FilePicker } from './records.js';
-export { Transcript, ConversationLayout, MessageRow, MessageText, StatusDot, ThinkingDisclosure, SelectorButton, Readout, Menu, ThreadItem, Toolbar, type MenuItem } from './conversation.js';
-export { Stats } from './stats.js';
-export { DataTable } from './table.js';
-export { RangeField } from './range.js';
-export { Prism } from './prism.js';
-export { ApprovalDialog, DetailSheet, EmptyState, Page } from './compositions.js';
+export { Workspace, createWorkspace, WorkspaceBar, WorkspaceHeader, BarButton, Drawer, createDrawer } from './workspace.js';
+export { CodeBlock, createCodeBlock, ShareBar, createShareBar, FilePicker, createFilePicker } from './records.js';
+export {
+  Transcript,
+  createTranscript,
+  ConversationLayout,
+  MessageRow,
+  createMessageRow,
+  MessageText,
+  createMessageText,
+  StatusDot,
+  createStatusDot,
+  ThinkingDisclosure,
+  createThinkingDisclosure,
+  type ThinkingDisclosureProps,
+  SelectorButton,
+  createSelectorButton,
+  Readout,
+  createReadout,
+  Menu,
+  createMenu,
+  ThreadItem,
+  createThreadItem,
+  Toolbar,
+  type MenuItem,
+} from './conversation.js';
+export { Stats, createStats } from './stats.js';
+export { DataTable, createDataTable } from './table.js';
+export { RangeField, createRangeField } from './range.js';
+export { Prism, createPrism } from './prism.js';
+export {
+  ApprovalDialog,
+  createApprovalDialog,
+  type ApprovalDialogProps,
+  DetailSheet,
+  createDetailSheet,
+  EmptyState,
+  Page,
+} from './compositions.js';

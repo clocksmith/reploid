@@ -67,14 +67,14 @@ describe('quality-ratchet AST parsing, metrics, and scope', () => {
         return <span>{status}</span>;
       }
     `;
-    const okAnalysis = analyzeSourceFile(tsx, 'apps/poolday-react/src/Badge.tsx');
+    const okAnalysis = analyzeSourceFile(tsx, 'apps/poolday-ui/src/Badge.tsx');
     assert.equal(okAnalysis.ok, true);
     assert.equal(okAnalysis.functions.length, 1);
     assert.equal(okAnalysis.functions[0].name, 'Badge');
     assert.equal(okAnalysis.functions[0].complexity, 3);
 
     const broken = evalPair('export const a = 1;\n', 'export function broken( { return 1; }\n', {
-      filePath: 'apps/poolday-react/src/Broken.tsx',
+      filePath: 'apps/poolday-ui/src/Broken.tsx',
     });
     assert.equal(broken.findings.length, 1);
     assert.equal(broken.findings[0].rule, 'parse-error');
@@ -85,8 +85,8 @@ describe('quality-ratchet AST parsing, metrics, and scope', () => {
     assert.equal(classifyPath('apps/poolday/ui/react/app.js').included, false);
     assert.equal(classifyPath('shared/vendor/foo.js').included, false);
     assert.equal(classifyPath('tests/fixtures/sample.js').included, false);
-    assert.equal(classifyPath('apps/poolday-react/src/App.tsx').included, true);
-    assert.equal(classifyPath('apps/poolday-react/src/App.tsx').isTest, false);
+    assert.equal(classifyPath('apps/poolday-ui/src/App.tsx').included, true);
+    assert.equal(classifyPath('apps/poolday-ui/src/App.tsx').isTest, false);
     assert.equal(classifyPath('tests/unit/example.test.js').isTest, true);
 
     const testFile = `

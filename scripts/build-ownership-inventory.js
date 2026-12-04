@@ -28,7 +28,7 @@ const JSON_OUTPUT = 'docs/ownership-inventory.json';
 const MARKDOWN_OUTPUT = 'docs/ownership-inventory.md';
 const posix = path.posix;
 
-/** Poolday entry points: its HTML entries. The React bundles they load are built from apps/poolday-react. */
+/** Poolday entry points: its HTML entries. The Poolday bundles they load are built from apps/poolday-ui. */
 export const PRODUCT_ENTRIES = Object.freeze([
   'index.html', 'pool-entry.html', 'design.html', 'document-study.html', 'repair-smoke.html'
 ]);

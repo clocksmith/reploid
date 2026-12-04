@@ -1,6 +1,6 @@
 // Reads the conversation controller (apps/poolday/host/decisions/conversation-controller.js) the way a person reads
 // the screen: the composer, the "Answer on" sheet, the reviewed download and the transcript, by the names the vanilla
-// page gave them. The React screens render exactly these records (apps/poolday-react/src/features/chat).
+// page gave them. The React screens render exactly these records (apps/poolday-ui/src/features/chat).
 import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 
 export function openConversation(session, options = {}) {

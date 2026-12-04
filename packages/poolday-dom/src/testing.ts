@@ -1,62 +1,35 @@
-import { flush, mount, type MountHandle } from './reconcile.js';
-import type { Child } from './vnode.js';
+import { mount, type MountHandle, type Scope } from './lifecycle.js';
 
-type RenderedEntry = {
-  readonly handle: MountHandle;
-  readonly container: Element;
-  readonly ownsContainer: boolean;
+export type RenderResult = {
+  readonly container: HTMLElement;
+  readonly unmount: () => void;
 };
 
-const mountedEntries = new Set<RenderedEntry>();
+const activeMounts = new Set<{ container: HTMLElement; handle: MountHandle }>();
 
-/** Unmounts all trees created with `renderRoot()` and removes auto-created containers. */
-export function cleanup(): void {
-  for (const entry of [...mountedEntries]) {
-    entry.handle.unmount();
-    if (entry.ownsContainer && entry.container.parentNode) {
-      entry.container.parentNode.removeChild(entry.container);
-    }
-    mountedEntries.delete(entry);
-  }
-}
-
-async function drainMicrotasksAndFlush(): Promise<void> {
-  flush();
-  for (let i = 0; i < 6; i += 1) {
-    await Promise.resolve();
-    flush();
-  }
-}
-
-/** Runs synchronous or async updates and flushes resulting DOM renders and effects. */
-export function act<T>(callback: () => T): T {
-  const result = callback();
-  if (result && typeof (result as unknown as Promise<unknown>).then === 'function') {
-    return (result as unknown as Promise<unknown>).then(async (resolved) => {
-      await drainMicrotasksAndFlush();
-      return resolved;
-    }) as unknown as T;
-  }
-  flush();
-  return result;
-}
-
-/** Mounts a UI tree into a test container with `rerender` and `unmount` helpers. */
-export function renderRoot(ui: Child, options?: { readonly container?: HTMLElement }) {
-  const ownsContainer = !options?.container;
-  const container = options?.container ?? document.body.appendChild(document.createElement('div'));
-  const handle = mount(container, ui);
-  const entry: RenderedEntry = { handle, container, ownsContainer };
-  mountedEntries.add(entry);
+/** Mounts an imperative view into a detached div attached to `document.body` for DOM tests. */
+export function render(build: (scope: Scope) => Node): RenderResult {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const handle = mount(container, build);
+  const entry = { container, handle };
+  activeMounts.add(entry);
   return {
     container,
-    baseElement: document.body,
-    rerender(nextUi: Child) {
-      handle.update(nextUi);
-    },
     unmount() {
+      if (!activeMounts.has(entry)) return;
+      activeMounts.delete(entry);
       handle.unmount();
-      mountedEntries.delete(entry);
+      container.remove();
     },
   };
+}
+
+/** Unmounts every view rendered during a test. Call in `afterEach`. */
+export function cleanup(): void {
+  for (const entry of [...activeMounts]) {
+    activeMounts.delete(entry);
+    entry.handle.unmount();
+    entry.container.remove();
+  }
 }

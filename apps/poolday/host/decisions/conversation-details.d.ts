@@ -1,6 +1,6 @@
 /**
  * The Conversation details decisions' contract. The React workspace keeps its own copy of DetailsView in
- * apps/poolday-react/src/features/details/domain/services.ts and checks it against this declaration in
+ * apps/poolday-ui/src/features/details/domain/services.ts and checks it against this declaration in
  * features/details/infrastructure/hostDetails.ts.
  */
 type Facts = ReadonlyArray<readonly [string, string]>;

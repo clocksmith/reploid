@@ -12,7 +12,7 @@ const previous = JSON.parse(await readFile('apps/poolday/config/browser-bundle-m
 
 test('only known frontend and release support paths can skip the coordinator', async () => {
   assert.doesNotThrow(() => assertHostingOnlyPaths([
-    'apps/poolday-react/src/app/DesignApp.tsx', 'apps/poolday/styles/rd.css',
+    'apps/poolday-ui/src/app/DesignApp.ts', 'apps/poolday/styles/rd.css',
     'apps/poolday/ui/react/app.js', 'apps/poolday/config/browser-bundle-manifest.json'
   ]));
   for (const file of ['packages/reploid/src/chat/workspace.js', 'apps/poolday/host/chat-session.js',

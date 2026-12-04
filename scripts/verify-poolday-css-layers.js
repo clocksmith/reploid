@@ -235,7 +235,7 @@ const checkInlineStyles = () => {
 /* Composition scripts name no token: the React app outside its design page (which documents the
    tokens) and the vanilla UI outside its shared components. */
 const SCRIPT_SOURCES = [
-  { dir: 'apps/poolday-react/src', skip: /\/features\/design\/|\.generated\./ },
+  { dir: 'apps/poolday-ui/src', skip: /\/features\/design\/|\.generated\./ },
   { dir: 'apps/poolday/ui', skip: /\/react\/|\/components\/|\.bundle\.js$/ },
 ];
 const listScripts = (dir) => readdirSync(path.join(ROOT, dir), { recursive: true })

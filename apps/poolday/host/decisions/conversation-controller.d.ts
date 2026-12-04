@@ -1,7 +1,7 @@
 /**
  * The conversation controller's contract: the snapshot it projects for the conversation screens and the commands
  * they call. The React workspace keeps its own copy of these records in its domain
- * (apps/poolday-react/src/features/chat/domain/conversation.ts) and checks it against this declaration where it
+ * (apps/poolday-ui/src/features/chat/domain/conversation.ts) and checks it against this declaration where it
  * adapts the controller (features/chat/infrastructure/conversation.ts), so the two cannot drift apart unnoticed.
  */
 import type { Protection, RouteKind } from '../../../../shared/vendor/reploid/chat/execution-policy.js';

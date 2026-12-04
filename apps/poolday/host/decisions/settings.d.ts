@@ -1,6 +1,6 @@
 /**
  * The Settings decisions' contract. The React workspace keeps its own copy of these records in
- * apps/poolday-react/src/features/settings/domain/services.ts and checks it against this declaration in
+ * apps/poolday-ui/src/features/settings/domain/services.ts and checks it against this declaration in
  * features/settings/infrastructure/hostSettings.ts.
  */
 type State = Record<string, unknown>;

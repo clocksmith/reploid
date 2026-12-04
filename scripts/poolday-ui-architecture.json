@@ -1,12 +1,12 @@
 {
-  "origin": "Adapted from clocksmith/react-starter tool/architecture.json at cd07713; layers renamed to Reploid's layout.",
-  "sourceRoots": ["packages/poolday-dom/src", "packages/poolday-ui/src", "apps/poolday-react/src"],
-  "extensions": [".ts", ".tsx"],
+  "origin": "Adapted from vanilla-web-starter tool/architecture.json to Reploid's pure imperative TypeScript DOM layout.",
+  "sourceRoots": ["packages/poolday-dom/src", "packages/poolday-ui/src", "apps/poolday-ui/src"],
+  "extensions": [".ts"],
   "workspacePackages": {
     "@reploid/poolday-dom": {
       "root": "packages/poolday-dom",
       "layer": "dom",
-      "entries": [".", "./jsx-runtime", "./jsx-dev-runtime", "./client", "./testing"],
+      "entries": [".", "./testing"],
       "dependencies": [],
       "peerDependencies": []
     },
@@ -35,65 +35,75 @@
       "styleParams": true
     },
     "domain": {
-      "paths": ["^apps/poolday-react/src/features/[^/]+/domain/"],
+      "paths": ["^apps/poolday-ui/src/features/[^/]+/domain/"],
       "dependsOn": ["domain"],
       "packages": []
     },
     "application": {
-      "paths": ["^apps/poolday-react/src/features/[^/]+/application/"],
+      "paths": ["^apps/poolday-ui/src/features/[^/]+/application/"],
       "dependsOn": ["domain", "application"],
       "packages": []
     },
     "infrastructure": {
-      "paths": ["^apps/poolday-react/src/features/[^/]+/infrastructure/"],
+      "paths": ["^apps/poolday-ui/src/features/[^/]+/infrastructure/"],
       "dependsOn": ["domain", "infrastructure"],
       "packages": [],
       "platform": true,
       "bridge": true
     },
     "presentation": {
-      "paths": ["^apps/poolday-react/src/features/[^/]+/presentation/"],
+      "paths": ["^apps/poolday-ui/src/features/[^/]+/presentation/"],
       "dependsOn": ["dom", "ui", "domain", "application", "presentation", "l10n"],
       "packages": [],
       "domSymbols": [
-        "component",
-        "createContext",
-        "memo",
-        "useCallback",
-        "useContext",
-        "useEffect",
-        "useId",
-        "useMemo",
-        "useReducer",
-        "useRef",
-        "useState",
-        "useSyncExternalStore",
+        "Scope",
+        "Signal",
+        "MountHandle",
+        "Disposer",
         "Child",
-        "ReactNode"
+        "DomChild",
+        "KeyedRow",
+        "KeyedListHandle",
+        "createScope",
+        "createSignal",
+        "batch",
+        "createSlot",
+        "setChildren",
+        "appendChildren",
+        "fragment",
+        "keyedList",
+        "nextId"
       ]
     },
     "composition": {
-      "paths": ["^apps/poolday-react/src/app/", "^apps/poolday-react/src/main-[a-z-]+\\.tsx$"],
+      "paths": ["^apps/poolday-ui/src/app/", "^apps/poolday-ui/src/main-[a-z-]+\\.ts$"],
       "dependsOn": ["dom", "ui", "domain", "application", "infrastructure", "presentation", "composition", "l10n"],
       "packages": [],
       "platform": true,
       "domSymbols": [
-        "StrictMode",
-        "component",
-        "createContext",
-        "useCallback",
-        "useContext",
-        "useEffect",
-        "useMemo",
-        "useRef",
-        "useState",
-        "useSyncExternalStore",
+        "Scope",
+        "Signal",
+        "MountHandle",
+        "Disposer",
         "Child",
-        "ReactNode"
+        "DomChild",
+        "KeyedRow",
+        "KeyedListHandle",
+        "createScope",
+        "createSignal",
+        "batch",
+        "createSlot",
+        "setChildren",
+        "appendChildren",
+        "fragment",
+        "keyedList",
+        "nextId",
+        "mount",
+        "setAttr"
       ]
     },
     "l10n": {
-      "paths": ["^apps/poolday-react/src/l10n/"],
+      "paths": ["^apps/poolday-ui/src/l10n/"],
       "dependsOn": ["l10n"],
       "packages": []
     }
@@ -119,12 +129,25 @@
     "fetch",
     "XMLHttpRequest",
     "WebSocket",
-    "EventSource",
-    "crypto",
-    "process",
+    "WebAssembly",
+    "File",
+    "FileReader",
+    "Blob",
+    "URL",
+    "ResizeObserver",
+    "IntersectionObserver",
+    "MutationObserver",
+    "BroadcastChannel",
     "matchMedia",
-    "requestAnimationFrame"
+    "requestAnimationFrame",
+    "getComputedStyle",
+    "customElements",
+    "HTMLElement"
   ],
-  "markupAttributes": ["className", "style", "dangerouslySetInnerHTML"],
-  "literalPattern": "#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\\(|(?<![\\w.])-?\\d*\\.?\\d+(?:px|rem|em|ms|vh|vw|dvh|svh|lvh|pt)\\b"
+  "markupAttributes": [
+    "className",
+    "style",
+    "dangerouslySetInnerHTML"
+  ],
+  "literalPattern": "(#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\\(|(?<![\\w.-])\\d+(?:\\.\\d+)?(?:px|rem|em|ms)\\b)"
 }

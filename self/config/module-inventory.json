@@ -3674,7 +3674,7 @@
     {
       "path": "self/host/open-product-host.js",
       "owner": "self",
-      "sha256": "sha256:0e86747e565ea2883fc61970785fc9ed6342c097e6f8eecc94e8692ed78b73ad",
+      "sha256": "sha256:e5752904bd29b7dbe2f44a2e56f973b20258daa756fe1a1cd4f3101857cf66d9",
       "imports": [
         "../instance.js",
         "../pool/p2p-transport.js",
@@ -5378,13 +5378,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:12581034723a79fc332112ebb1095c4036366bcd2dfdd3c18af8153a2d0891f8",
+      "sha256": "sha256:dd3bc58702bfb43c56a94601d5fb0306df7eb688d7812115f98a3afc5005f464",
       "imports": []
     },
     {
       "path": "ui/react/design.js",
       "owner": "ui",
-      "sha256": "sha256:753553db04bb1b087f21773c2be3d5b52a021ce2258034626c18509171bb14f1",
+      "sha256": "sha256:64fcdf8d19cc4cb65a119ba13c95e22735c22ff62dd44388c505b9d48e184ce6",
       "imports": []
     },
     {

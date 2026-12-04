@@ -9,7 +9,7 @@ import { openConversation } from '../fixtures/conversation-view.js';
 import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { modelVariantLabel } from '../../apps/poolday/ui/components/model-select.js';
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
-import { createDetailsServices } from '../../apps/poolday-react/src/features/details/infrastructure/hostDetails';
+import { createDetailsServices } from '../../apps/poolday-ui/src/features/details/infrastructure/hostDetails';
 
 const openPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 const peerFor = (model, extra = {}) => ({ peerId: model.id, model: model.id, modelIdentity: model.identity, readiness: 'ready', hasInference: true,

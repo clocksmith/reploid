@@ -1,7 +1,7 @@
 import * as controllerModule from '../../../apps/poolday/host/decisions/compute.js';
 import * as resultModule from '../../../apps/poolday/host/decisions/run-result.js';
 import * as routesModule from '../../../apps/poolday/host/decisions/run-routes.js';
-import type { Choice, ComputeServices, ComputeSnapshot, Fact } from '../../../apps/poolday-react/src/features/compute/domain/compute';
+import type { Choice, ComputeServices, ComputeSnapshot, Fact } from '../../../apps/poolday-ui/src/features/compute/domain/compute';
 
 type Controller = Omit<ComputeServices, 'enrollPasskey'> & { readonly enrollPasskey: () => Promise<void> };
 const decisions = controllerModule as unknown as {

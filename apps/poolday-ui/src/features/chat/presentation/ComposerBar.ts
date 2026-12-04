@@ -1,0 +1,427 @@
+import {
+  createSlot,
+  keyedList,
+  nextId,
+  setChildren,
+  type Child,
+  type Scope,
+} from '@reploid/poolday-dom';
+import {
+  createButton,
+  createIconButton,
+  createInputGroup,
+  createNotice,
+  createProgress,
+  createText,
+  createTextArea,
+  Row,
+  Stack,
+  Text,
+  Toolbar,
+  type ControlHandle,
+} from '@reploid/poolday-ui';
+import type { ComposerView, ConversationCommands, NextAction } from '../domain/conversation';
+import { conversation as t } from '../../../l10n/conversation';
+
+type ButtonProps = Parameters<typeof createButton>[0];
+
+export type ComposerBarProps = {
+  /** Send and Stop share one fixed composer slot. */
+  readonly composer: ComposerView;
+  readonly commands: ConversationCommands;
+  readonly focusSignal: number;
+  readonly answerOnFocus: number;
+};
+
+type FileEntry = { readonly name: string; readonly index: number };
+
+function toNextActionProps(
+  action: NextAction,
+  composer: ComposerView,
+  getCommands: () => ConversationCommands,
+): ButtonProps {
+  const labels = composer.nextLabels;
+  switch (action) {
+    case 'join':
+      return { variant: 'primary', label: labels.join, onPress: () => getCommands().joinHost(), data: { 'data-join-host': true } };
+    case 'cancel-download':
+      return { variant: 'quiet', label: t.cancelDownload, onPress: () => getCommands().cancelDownload(), data: { 'data-cancel-download': true } };
+    case 'cancel-queued':
+      return { variant: 'quiet', label: t.cancel, onPress: () => getCommands().cancelQueuedSend(), data: { 'data-cancel-queued-send': true } };
+    case 'review-shared':
+      return { variant: 'quiet', label: labels.reviewShared, onPress: () => getCommands().reviewSharedModel(), data: { 'data-review-shared-model': true } };
+    case 'network-opt-in':
+      return { variant: 'quiet', label: t.chooseWhere, hasPopup: 'dialog', onPress: () => getCommands().reviewNetworkExecution(), data: { 'data-review-network-execution': true } };
+    case 'download-local':
+      return { variant: 'quiet', label: labels.downloadLocal, hasPopup: 'dialog', onPress: () => getCommands().downloadLocal(), data: { 'data-download-local': true } };
+    case 'retry':
+      return { variant: 'quiet', label: labels.retry, onPress: labels.retryPending ? undefined : () => getCommands().retryConnection(), data: { 'data-retry-connection': true } };
+  }
+}
+
+function buildContextAlert(
+  composer: ComposerView,
+  contextId: string,
+  contextDetailId: string,
+  carryBtnElement: HTMLElement,
+): Child {
+  const alert = composer.context && composer.context.state !== 'ok' && composer.context.text !== '' ? composer.context : null;
+  if (!alert) return null;
+  return Stack({
+    gap: 'xs',
+    data: {
+      'data-context-preview': true,
+      'data-context-state': alert.state,
+      'data-context-basis': alert.basis,
+      'data-context-pending': alert.pending,
+    },
+    children: [
+      Row({
+        gap: 'sm',
+        children: [
+          Text({
+            as: 'span',
+            variant: 'small',
+            muted: alert.pending,
+            id: contextId,
+            data: { 'data-context-text': true },
+            children: `${t.context.label}: ${alert.text}${t.context.reply(alert.replyTokens, alert.basis === 'estimate')}`,
+          }),
+          alert.carryForward ? carryBtnElement : null,
+        ],
+      }),
+      Text({ variant: 'small', muted: true, id: contextDetailId, data: { 'data-context-detail': true }, children: alert.detail }),
+    ],
+  });
+}
+
+function createFilesList(scope: Scope | undefined, getCurrent: () => ComposerBarProps) {
+  const filesSlot = createSlot();
+  const filesRow = Row({ gap: 'sm', data: { 'data-attachments-preview': true } });
+  const filesList = keyedList<FileEntry>(
+    filesRow,
+    (entry) => `${entry.name}-${entry.index}`,
+    (entry) => {
+      let latest = entry;
+      const btn = createButton({
+        variant: 'quiet',
+        icon: 'close',
+        label: entry.name,
+        accessibleLabel: t.removeFile(entry.name),
+        onPress: () => getCurrent().commands.removeFile(latest.index),
+        data: { 'data-remove-file': entry.index },
+      });
+      return {
+        element: btn.element,
+        update(nextEntry) {
+          latest = nextEntry;
+          btn.update({
+            variant: 'quiet',
+            icon: 'close',
+            label: nextEntry.name,
+            accessibleLabel: t.removeFile(nextEntry.name),
+            onPress: () => getCurrent().commands.removeFile(latest.index),
+            data: { 'data-remove-file': nextEntry.index },
+          });
+        },
+      };
+    },
+  );
+  scope?.onCleanup(() => filesList.dispose());
+  return { filesSlot, filesRow, filesList };
+}
+
+function createStatusHandles(scope: Scope | undefined, statusId: string) {
+  return {
+    statusSlot: createSlot(),
+    statusRow: Stack({ gap: 'xs', data: { 'data-composer-status-row': true } }),
+    statusNotice: createNotice({ tone: 'neutral' }),
+    statusText: createText(scope, { as: 'span', variant: 'small', id: statusId, children: '' }),
+    nextActionBtn: createButton({ variant: 'quiet', label: '' }),
+    progressBar: createProgress({ label: t.modelDownload }),
+  };
+}
+
+function createToolbarHandles(getCurrent: () => ComposerBarProps) {
+  const modelBtn = createButton({ variant: 'quiet', label: '' });
+  const privacyBtn = createButton({ variant: 'quiet', label: '' });
+  const stopBtn = createIconButton({
+    variant: 'primary',
+    label: t.stop,
+    icon: 'stop',
+    onPress: () => getCurrent().commands.stop(),
+    data: { 'data-composer-stop': true },
+  });
+  const sendBtn = createIconButton({
+    variant: 'quiet',
+    label: t.send,
+    icon: 'send',
+    data: { 'data-composer-send': true },
+  });
+  const actionSlot = createSlot();
+  const toolbar = Toolbar({
+    compact: true,
+    data: { 'data-composer-toolbar': true },
+    children: [modelBtn.element, privacyBtn.element, actionSlot],
+  });
+  return { modelBtn, privacyBtn, stopBtn, sendBtn, actionSlot, toolbar };
+}
+
+function createComposerHandles(scope: Scope | undefined, getCurrent: () => ComposerBarProps) {
+  const statusId = nextId('composer-status');
+  const contextId = nextId('composer-context');
+  const contextDetailId = nextId('composer-context-detail');
+  const status = createStatusHandles(scope, statusId);
+  const contextSlot = createSlot();
+  const carryBtn = createButton({
+    variant: 'quiet',
+    label: t.context.carry,
+    hasPopup: 'dialog',
+    onPress: () => getCurrent().commands.openCarryForward(),
+    data: { 'data-carry-open': true },
+  });
+  const resetSlot = createSlot();
+  const files = createFilesList(scope, getCurrent);
+  const textArea = createTextArea({
+    bare: true,
+    rows: 1,
+    label: t.message,
+    labelHidden: true,
+    value: '',
+    onChange: (value) => getCurrent().commands.setDraft(value),
+    onSubmit: () => getCurrent().commands.send(),
+    data: { 'data-composer-input': true },
+  });
+  const bar = createToolbarHandles(getCurrent);
+  const inputGroupChildren: readonly Child[] = [files.filesSlot, textArea.element, bar.toolbar];
+  const inputGroup = createInputGroup({
+    activity: 'idle',
+    data: { 'data-composer-field': true },
+    children: inputGroupChildren,
+  });
+  const root = Stack({
+    gap: 'sm',
+    children: [status.statusSlot, contextSlot, resetSlot, inputGroup.element],
+  });
+
+  return {
+    statusId,
+    contextId,
+    contextDetailId,
+    ...status,
+    contextSlot,
+    carryBtn,
+    prevContextKey: undefined as string | null | undefined,
+    resetSlot,
+    ...files,
+    textArea,
+    ...bar,
+    inputGroupChildren,
+    inputGroup,
+    root,
+  };
+}
+
+function updateStatusNotice(
+  h: ReturnType<typeof createComposerHandles>,
+  composer: ComposerView,
+  statusTextValue: string,
+  showProgress: boolean,
+  getCommands: () => ConversationCommands,
+): Child | null {
+  if (!statusTextValue && !composer.nextAction) return null;
+  if (composer.nextAction) {
+    h.nextActionBtn.update(toNextActionProps(composer.nextAction, composer, getCommands));
+  }
+  if (statusTextValue) {
+    h.statusText.update({
+      as: 'span',
+      variant: 'small',
+      id: h.statusId,
+      data: composer.status.text ? { 'data-model-status': true } : { 'data-acquisition-status': true },
+      children: statusTextValue,
+    });
+  }
+  h.statusNotice.update({
+    tone: showProgress ? 'pending' : 'neutral',
+    action: composer.nextAction ? h.nextActionBtn.element : undefined,
+    children: statusTextValue ? h.statusText.element : null,
+  });
+  return h.statusNotice.element;
+}
+
+function updateStatusArea(
+  h: ReturnType<typeof createComposerHandles>,
+  composer: ComposerView,
+  getCommands: () => ConversationCommands,
+): { readonly statusTextValue: string } {
+  const { acquisition } = composer;
+  const statusTextValue = composer.status.text || acquisition.text;
+  const showProgress = !composer.status.text && acquisition.progress !== null;
+  const showStatus = Boolean(statusTextValue) || showProgress || composer.nextAction !== null;
+
+  if (!showStatus) {
+    setChildren(h.statusSlot);
+    return { statusTextValue };
+  }
+
+  const rowNodes: Child[] = [];
+  const noticeNode = updateStatusNotice(h, composer, statusTextValue, showProgress, getCommands);
+  if (noticeNode) rowNodes.push(noticeNode);
+  if (showProgress && acquisition.progress) {
+    h.progressBar.update({
+      label: t.modelDownload,
+      value: acquisition.progress.value ?? undefined,
+      max: acquisition.progress.max ?? undefined,
+      data: { 'data-acquisition-progress': true },
+    });
+    rowNodes.push(h.progressBar.element);
+  }
+  setChildren(h.statusRow, ...rowNodes);
+  if (h.statusRow.parentElement !== h.statusSlot) setChildren(h.statusSlot, h.statusRow);
+  return { statusTextValue };
+}
+
+const SEND_LABELS: Record<'dispatch' | 'queue' | 'choose' | 'none', string> = {
+  dispatch: t.send,
+  queue: t.sendWhenFound,
+  choose: t.chooseWhere,
+  none: t.send,
+};
+
+function updateSendStopAction(
+  h: ReturnType<typeof createComposerHandles>,
+  composer: ComposerView,
+  statusTextValue: string,
+  getCommands: () => ConversationCommands,
+): void {
+  if (composer.stop.visible) {
+    h.stopBtn.update({
+      variant: 'primary',
+      label: t.stop,
+      icon: 'stop',
+      onPress: () => getCommands().stop(),
+      data: { 'data-composer-stop': true },
+    });
+    if (h.actionSlot.firstElementChild !== h.stopBtn.element) setChildren(h.actionSlot, h.stopBtn.element);
+    return;
+  }
+  const sendMode = composer.send.disabled ? 'none' : composer.send.mode;
+  h.sendBtn.update({
+    variant: sendMode === 'dispatch' ? 'primary' : 'quiet',
+    label: SEND_LABELS[sendMode],
+    icon: 'send',
+    describedBy: statusTextValue ? h.statusId : undefined,
+    onPress: sendMode === 'none' ? undefined : () => getCommands().send(),
+    data: { 'data-composer-send': true, 'data-send-mode': sendMode },
+  });
+  if (h.actionSlot.firstElementChild !== h.sendBtn.element) setChildren(h.actionSlot, h.sendBtn.element);
+}
+
+function updateComposerToolbar(
+  h: ReturnType<typeof createComposerHandles>,
+  next: ComposerBarProps,
+  statusTextValue: string,
+  getCommands: () => ConversationCommands,
+): void {
+  const { composer } = next;
+  const { chip } = composer;
+
+  h.modelBtn.update({
+    variant: 'quiet',
+    label: chip.name || composer.answerOnLabel,
+    accessibleLabel: chip.label,
+    icon: composer.route.destination === 'contributors' ? 'peers' : 'device',
+    hasPopup: 'dialog',
+    onPress: chip.visible ? () => getCommands().openSheet() : undefined,
+    describedBy: statusTextValue ? h.statusId : undefined,
+    focusSignal: next.answerOnFocus,
+    data: {
+      'data-open-model': true,
+      'data-composer-model-source': chip.source,
+      'data-composer-model-name': chip.name,
+      'data-availability': chip.availability,
+      ...(chip.name ? { 'data-composer-selected-model': true } : {}),
+    },
+  });
+  h.privacyBtn.update({
+    variant: 'quiet',
+    label: composer.privacy.caption,
+    accessibleLabel: `${composer.privacy.label}. ${composer.disclosure}`,
+    icon: 'privacy',
+    hasPopup: 'dialog',
+    onPress: composer.privacy.disabled ? undefined : () => getCommands().openPrivacy(),
+    data: { 'data-open-privacy': true, 'data-composer-audience': true },
+  });
+  updateSendStopAction(h, composer, statusTextValue, getCommands);
+}
+
+/**
+ * Creates an updatable ComposerBar handle keeping TextArea, InputGroup, and toolbar controls alive in place.
+ */
+export function createComposerBar(
+  scope: Scope | undefined,
+  initialProps: ComposerBarProps,
+): ControlHandle<HTMLDivElement, ComposerBarProps> {
+  let current = initialProps;
+  const h = createComposerHandles(scope, () => current);
+
+  const apply = (next: ComposerBarProps) => {
+    const { composer } = next;
+    const { statusTextValue } = updateStatusArea(h, composer, () => current.commands);
+    const alert = composer.context && composer.context.state !== 'ok' && composer.context.text !== '' ? composer.context : null;
+    const contextKey = alert
+      ? JSON.stringify([alert.state, alert.basis, alert.pending, alert.text, alert.replyTokens, alert.detail, alert.carryForward])
+      : null;
+    if (contextKey !== h.prevContextKey) {
+      h.prevContextKey = contextKey;
+      setChildren(h.contextSlot, buildContextAlert(composer, h.contextId, h.contextDetailId, h.carryBtn.element));
+    }
+    const contextIds = alert ? [h.contextId, h.contextDetailId] : [];
+    setChildren(
+      h.resetSlot,
+      composer.executionSettingsReset
+        ? Text({ variant: 'small', muted: true, data: { 'data-execution-settings-reset': true }, children: t.settingsReset })
+        : null,
+    );
+    h.filesList.update(composer.files.map((file, index) => ({ name: file.name, index })));
+    setChildren(h.filesSlot, composer.files.length > 0 ? h.filesRow : null);
+    h.textArea.update({
+      bare: true,
+      rows: 1,
+      label: t.message,
+      labelHidden: true,
+      placeholder: composer.placeholder,
+      value: composer.draft,
+      onChange: (value) => current.commands.setDraft(value),
+      onSubmit: () => current.commands.send(),
+      focusSignal: next.focusSignal,
+      describedBy: [...(statusTextValue ? [h.statusId] : []), ...contextIds].join(' ') || undefined,
+      data: { 'data-composer-input': true },
+    });
+    updateComposerToolbar(h, next, statusTextValue, () => current.commands);
+    h.inputGroup.update({
+      activity: 'idle',
+      data: { 'data-composer-field': true, 'data-execution-source': composer.chip.executionSource },
+      children: h.inputGroupChildren,
+    });
+  };
+
+  apply(initialProps);
+  return {
+    element: h.root,
+    update(next) {
+      current = next;
+      apply(next);
+    },
+  };
+}
+
+/**
+ * The message field with task-specific feedback and its controls below:
+ * "Answer on" (where and with which model, and whether it can answer), "Who can read it", and Send or Stop. Every line of status and every
+ * action comes from the host's decisions; the status line keeps at most one next action.
+ */
+export function ComposerBar(props: ComposerBarProps, scope?: Scope): HTMLDivElement {
+  return createComposerBar(scope, props).element;
+}

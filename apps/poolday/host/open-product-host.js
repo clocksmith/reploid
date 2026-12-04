@@ -1,7 +1,7 @@
 /**
  * Opens the Poolday product host the way every shell does: this instance's storage and room, the
  * earning loop beside the session (off unless this page's server publishes it), then the session.
- * The vanilla shell (ui/pool-home/index.js) and the React shell (apps/poolday-react) both use it.
+ * The vanilla shell (ui/pool-home/index.js) and the React shell (apps/poolday-ui) both use it.
  */
 import { createProductSession } from './product-session.js';
 import { openBrowserEarning, deferredEarning } from './credits/browser.js';

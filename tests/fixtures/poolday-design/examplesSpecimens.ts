@@ -1,5 +1,5 @@
 import * as decisions from '../../../apps/poolday/host/decisions/examples.js';
-import type { DocumentServices, DocumentSnapshot, ExamplesServices, RunServices, RunSnapshot } from '../../../apps/poolday-react/src/features/examples/domain/examples';
+import type { DocumentServices, DocumentSnapshot, ExamplesServices, RunServices, RunSnapshot } from '../../../apps/poolday-ui/src/features/examples/domain/examples';
 
 const { examplesPageCopy } = decisions as unknown as { readonly examplesPageCopy: () => ExamplesServices['copy'] };
 
