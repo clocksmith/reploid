@@ -417,9 +417,19 @@ export function createThinkingDisclosure(
     children: region,
   });
 
+  let prevText: string | undefined;
+  let prevStreaming: boolean | undefined;
+
   const renderDisclosure = () => {
-    region.className = cx('pool-thinking', current.streaming && 'pool-thinking-live');
-    region.textContent = current.text;
+    const textChanged = current.text !== prevText;
+    if (current.streaming !== prevStreaming) {
+      region.className = cx('pool-thinking', current.streaming && 'pool-thinking-live');
+      prevStreaming = current.streaming;
+    }
+    if (textChanged) {
+      region.textContent = current.text;
+      prevText = current.text;
+    }
     disclosure.update({
       quiet: true,
       summary: current.summary,
@@ -431,7 +441,7 @@ export function createThinkingDisclosure(
       data: current.data,
       children: region,
     });
-    if (current.streaming && open) region.scrollTop = region.scrollHeight;
+    if (textChanged && current.streaming && open) region.scrollTop = region.scrollHeight;
   };
 
   const syncTimer = (next: ThinkingDisclosureProps) => {
@@ -596,37 +606,73 @@ export function SelectorButton(props: SelectorButtonProps): HTMLButtonElement {
   return createSelectorButton(props).element;
 }
 
-function buildReadoutNodes(items: ReadonlyArray<ReadoutItem>): HTMLSpanElement[] {
-  const out: HTMLSpanElement[] = [];
-  for (const item of items) {
-    if (!item.title) continue;
-    out.push(
-      el(
-        'span',
-        {
-          className: 'pool-readout pool-row pool-gap-xs',
-          tabIndex: 0,
-          title: item.title,
-          attrs: { 'aria-label': item.title, ...dataProps(item.data) },
-        },
-        Icon({ name: item.icon, size: 'sm' }),
-        el('span', null, item.text),
-      ),
-    );
-  }
-  return out;
+type ReadoutEntry = {
+  element: HTMLSpanElement;
+  icon: IconName;
+  iconNode: SVGSVGElement | HTMLElement;
+  textNode: HTMLSpanElement;
+  data: DataAttributes | undefined;
+};
+
+type MenuEntry = {
+  item: MenuProps['items'][number];
+  button: HTMLButtonElement;
+  data: DataAttributes | undefined;
+};
+
+type TitleReadoutItem = ReadoutItem & { readonly title: string };
+
+function createReadoutEntry(item: TitleReadoutItem): ReadoutEntry {
+  const iconNode = Icon({ name: item.icon, size: 'sm' });
+  const textNode = el('span', null, item.text);
+  const element = el(
+    'span',
+    {
+      className: 'pool-row pool-gap-xs pool-readout',
+      title: item.title,
+      tabIndex: 0,
+      attrs: { 'aria-label': item.title, ...dataProps(item.data) },
+    },
+    iconNode,
+    textNode,
+  );
+  return { element, icon: item.icon, iconNode, textNode, data: item.data };
 }
 
-/** Creates an updatable Readout handle preserving the container element. */
+function updateReadoutEntry(entry: ReadoutEntry, item: TitleReadoutItem): void {
+  if (entry.element.title !== item.title) {
+    entry.element.title = item.title;
+    setAttr(entry.element, 'aria-label', item.title);
+  }
+  syncDataAttrs(entry.element, entry.data, item.data);
+  entry.data = item.data;
+  if (entry.icon !== item.icon) {
+    const nextIcon = Icon({ name: item.icon, size: 'sm' });
+    entry.iconNode.replaceWith(nextIcon);
+    entry.iconNode = nextIcon;
+    entry.icon = item.icon;
+  }
+  if (entry.textNode.textContent !== item.text) entry.textNode.textContent = item.text;
+}
+
+/** Creates an updatable Readout handle preserving the container and item nodes across updates. */
 export function createReadout(
   initialProps: ReadoutProps,
 ): ControlHandle<HTMLDivElement, ReadoutProps> {
   let current = initialProps;
+  const entries: ReadoutEntry[] = [];
   const element = el('div', { className: 'pool-readouts pool-row pool-gap-sm pool-caption' });
 
   const apply = (next: ReadoutProps, prev: ReadoutProps | undefined) => {
     syncDataAttrs(element, prev?.data, next.data);
-    setChildren(element, ...buildReadoutNodes(next.items));
+    const visible = next.items.filter((item): item is TitleReadoutItem => Boolean(item.title));
+    visible.forEach((item, index) => {
+      const existing = entries[index];
+      if (existing) updateReadoutEntry(existing, item);
+      else entries[index] = createReadoutEntry(item);
+    });
+    entries.length = visible.length;
+    setChildren(element, ...entries.map((entry) => entry.element));
   };
 
   apply(initialProps, undefined);
@@ -673,7 +719,30 @@ function bindMenuListeners(
   }
 }
 
-/** Creates an updatable Menu handle preserving `<details>` and `<summary>` across updates. */
+function createMenuEntry(item: MenuProps['items'][number], close: () => void): MenuEntry {
+  const entry: MenuEntry = {
+    item,
+    data: item.data,
+    button: el(
+      'button',
+      {
+        type: 'button',
+        className: 'pool-button btn-ghost',
+        attrs: dataProps(item.data),
+        on: {
+          click: () => {
+            close();
+            entry.item.onPress();
+          },
+        },
+      },
+      item.label,
+    ),
+  };
+  return entry;
+}
+
+/** Creates an updatable Menu handle preserving `<details>`, `<summary>`, and menu buttons across updates. */
 export function createMenu(
   scope: Scope | undefined,
   initialProps: MenuProps,
@@ -690,6 +759,7 @@ export function createMenu(
     id: panelId,
   });
   const details = el('details', { className: 'pool-menu' }, summary, panel);
+  const entryMap = new Map<string, MenuEntry>();
 
   const close = () => {
     details.open = false;
@@ -700,23 +770,23 @@ export function createMenu(
     setAttr(summary, 'aria-label', next.label);
     summary.title = next.label;
     syncDataAttrs(details, prev?.data, next.data);
-    const buttons = next.items.map((item) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'pool-button btn-ghost',
-          attrs: dataProps(item.data),
-          on: {
-            click: () => {
-              close();
-              item.onPress();
-            },
-          },
-        },
-        item.label,
-      ),
-    );
+    const seen = new Set<string>();
+    const buttons = next.items.map((item, idx) => {
+      const key = `${idx}:${item.label}`;
+      seen.add(key);
+      let entry = entryMap.get(key);
+      if (!entry) {
+        entry = createMenuEntry(item, close);
+        entryMap.set(key, entry);
+      } else {
+        entry.item = item;
+        if (entry.button.textContent !== item.label) entry.button.textContent = item.label;
+        syncDataAttrs(entry.button, entry.data, item.data);
+        entry.data = item.data;
+      }
+      return entry.button;
+    });
+    for (const key of entryMap.keys()) if (!seen.has(key)) entryMap.delete(key);
     setChildren(panel, ...buttons);
   };
 

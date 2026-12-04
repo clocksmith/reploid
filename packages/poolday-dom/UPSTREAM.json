@@ -1,8 +1,8 @@
 {
   "upstream": "vanilla-web-starter/packages/dom",
-  "commit": "5aa0ae0ec0d358bd2b6b2ebecd51d3dd6bda9659",
+  "commit": "df0877ce5cf70c0ad4adc3504714c15020e8fa66",
   "files": {
-    "dom.ts": "sha256:5a51a6aaff191df26c78644a882d03bd38d694a2c3d0951d6689ed944a155991",
+    "dom.ts": "sha256:ba8b266f4738d28dba8fbd2a0361cb9030bf2c87a2f0fa51366983b5d42e21dc",
     "index.ts": "sha256:d787b3bebf2c61a7da35d69af1caf1e9e438a3028208af6df5f0b2bbe88f624f",
     "lifecycle.ts": "sha256:b21b4f6db35638833650bc215e2bd6a713f8dea17dfcd357a389c863ac583666",
     "testing.ts": "sha256:de5c3bb1d35eee129efc047bb6acf67be0170e56b1bbbc3aa44ba5243fe88b1b"

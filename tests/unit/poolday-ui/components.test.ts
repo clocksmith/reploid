@@ -69,9 +69,12 @@ import {
   createDrawer,
   createField,
   createListItem,
+  createMenu,
   createMessageRow,
   createNavigator,
   createNotice,
+  createProse,
+  createReadout,
   createSelectorButton,
   createSheet,
   createSingleChoice,
@@ -1564,5 +1567,127 @@ describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, F
 
     confirmBtn.click();
     expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it('memoizes unchanged Prose renders, preserves Menu/Readout/Thinking nodes, and skips main-subtree Workspace reflows', async () => {
+    const scope = createScope();
+    try {
+      const prose = createProse(scope, {
+        markdown: 'Hello **world** [1](#s1)',
+        sources: new Map([['s1', 'Source 1']]),
+        label: 'Model output',
+      });
+      const firstPara = prose.element.querySelector('p')!;
+      prose.update({
+        markdown: 'Hello **world** [1](#s1)',
+        sources: new Map([['s1', 'Source 1']]),
+        label: 'Model output',
+      });
+      expect(prose.element.querySelector('p')).toBe(firstPara);
+
+      const firstPress = vi.fn();
+      const secondPress = vi.fn();
+      const menu = createMenu(scope, {
+        label: 'Thread actions',
+        items: [{ label: 'Rename', onPress: firstPress }],
+      });
+      const menuBtn = menu.element.querySelector('button')!;
+      menu.update({
+        label: 'Thread actions',
+        items: [{ label: 'Rename', onPress: secondPress }],
+      });
+      expect(menu.element.querySelector('button')).toBe(menuBtn);
+      expect(menuBtn.textContent).toBe('Rename');
+      menuBtn.click();
+      expect(firstPress).not.toHaveBeenCalled();
+      expect(secondPress).toHaveBeenCalledOnce();
+
+      const readout = createReadout({
+        items: [{ icon: 'clock', title: 'Elapsed', text: '1.2 s' }],
+      });
+      const readoutItem = readout.element.querySelector('.pool-readout')!;
+      const readoutIcon = readoutItem.querySelector('svg')!;
+      readout.update({
+        items: [{ icon: 'clock', title: 'Elapsed', text: '1.8 s' }],
+      });
+      expect(readout.element.querySelector('.pool-readout')).toBe(readoutItem);
+      expect(readoutItem.querySelector('svg')).toBe(readoutIcon);
+      expect(readoutItem.textContent).toBe('1.8 s');
+
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-12-04T00:00:00Z'));
+        const thinking = createThinkingDisclosure(scope, {
+          summary: 'Thinking',
+          text: 'step one',
+          streaming: true,
+          since: Date.now(),
+          status: (s) => `${s} s`,
+        });
+        const region = thinking.element.querySelector('.pool-thinking')!;
+        const textNode = region.firstChild!;
+        vi.advanceTimersByTime(1100);
+        expect(region.firstChild).toBe(textNode);
+      } finally {
+        vi.useRealTimers();
+      }
+
+      const drawer = document.createElement('aside');
+      drawer.className = 'pool-drawer pool-drawer-start';
+      const content = document.createElement('p');
+      const ws = createWorkspace(scope, {
+        bar: document.createElement('nav'),
+        start: drawer,
+        startOpen: false,
+        children: content,
+      });
+      const main = ws.element.querySelector('main')!;
+      await Promise.resolve();
+      const rectSpy = vi.spyOn(main, 'getBoundingClientRect');
+      content.textContent = 'streamed token';
+      await Promise.resolve();
+      expect(rectSpy).not.toHaveBeenCalled();
+      drawer.toggleAttribute('hidden', true);
+      await Promise.resolve();
+      expect(rectSpy).toHaveBeenCalled();
+
+      // A delayed native `close` event from an internal close must not tear down a reopened Dialog.
+      const onDialogClose = vi.fn();
+      const dialogHandle = createDialog(scope, {
+        title: 'Confirm route',
+        open: true,
+        onClose: onDialogClose,
+        closeLabel: 'Close',
+        children: Text({ children: 'Dialog content' }),
+      });
+      document.body.appendChild(dialogHandle.element);
+      await Promise.resolve();
+      // Simulate Chromium's async `close` task (happy-dom fires `close` synchronously).
+      const nativeDialog = dialogHandle.element as HTMLDialogElement;
+      nativeDialog.close = () => {
+        nativeDialog.removeAttribute('open');
+      };
+      dialogHandle.update({
+        title: 'Confirm route',
+        open: false,
+        onClose: onDialogClose,
+        closeLabel: 'Close',
+        children: Text({ children: 'Dialog content' }),
+      });
+      dialogHandle.update({
+        title: 'Confirm route',
+        open: true,
+        onClose: onDialogClose,
+        closeLabel: 'Close',
+        children: Text({ children: 'Dialog content' }),
+      });
+      nativeDialog.dispatchEvent(new Event('close'));
+      expect(nativeDialog.querySelector('.pool-dialog-body')?.textContent).toBe('Dialog content');
+      expect(onDialogClose).not.toHaveBeenCalled();
+      nativeDialog.dispatchEvent(new Event('close'));
+      expect(onDialogClose).toHaveBeenCalledOnce();
+    } finally {
+      scope.dispose();
+    }
   });
 });

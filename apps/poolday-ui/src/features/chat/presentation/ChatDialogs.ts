@@ -274,8 +274,13 @@ export function createPrivacyDialog(
     toPrivacyApprovalProps(initialProps, controls.body, () => current.commands),
   );
 
+  let wasOpen = initialProps.privacy.open;
+
   const apply = (next: PrivacyDialogProps) => {
-    updatePrivacyControls(controls, next.privacy, () => current.commands);
+    if (next.privacy.open || wasOpen) {
+      updatePrivacyControls(controls, next.privacy, () => current.commands);
+    }
+    wasOpen = next.privacy.open;
     dialog.update(toPrivacyApprovalProps(next, controls.body, () => current.commands));
   };
 

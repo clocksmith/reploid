@@ -299,19 +299,41 @@ function teardownOpenDialog(
   dialog: HTMLDialogElement,
   opener: Element | null,
   closeNative: boolean,
-  setClosing: (closing: boolean) => void,
+  markClosing: () => void,
 ): void {
   if (closeNative && dialog.open) {
-    setClosing(true);
-    try {
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-    } finally {
-      setClosing(false);
-    }
+    // HTMLDialogElement.close() queues the `close` event asynchronously; keep the marker armed
+    // until either the event fires or the dialog is reopened.
+    markClosing();
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
   }
   dialog.replaceChildren();
   restoreOpenerFocus(dialog, opener);
+}
+
+function createNativeCloseGuard() {
+  let closingInternally = false;
+  let suppressedStaleCloses = 0;
+  return {
+    markClosing: () => { closingInternally = true; },
+    onReopen: () => {
+      if (!closingInternally) return;
+      suppressedStaleCloses += 1;
+      closingInternally = false;
+    },
+    consumeExpectedClose: (): boolean => {
+      if (suppressedStaleCloses > 0) {
+        suppressedStaleCloses -= 1;
+        return true;
+      }
+      if (closingInternally) {
+        closingInternally = false;
+        return true;
+      }
+      return false;
+    },
+  };
 }
 
 function createModalShell(
@@ -323,7 +345,7 @@ function createModalShell(
   let opener: Element | null = null;
   let stopViewport: (() => void) | null = null;
   let renderedOpen = false;
-  let closingInternally = false;
+  const closeGuard = createNativeCloseGuard();
   const titleId = nextId('pool-dialog-title');
   const dialog = el('dialog', { attrs: { 'aria-labelledby': titleId } });
   const shell = createShellDom(titleId, () => current);
@@ -338,6 +360,8 @@ function createModalShell(
     if (dialog.open || scope?.disposed) return;
     if (typeof dialog.showModal === 'function' && !dialog.isConnected) return;
     stopTracking();
+    // Any queued native `close` task from a prior programmatic close must be ignored once re-opened.
+    closeGuard.onReopen();
     opener = showDialogElement(dialog, scope, () => {
       stopViewport = trackVisibleViewport(dialog, scope);
     });
@@ -350,7 +374,7 @@ function createModalShell(
 
   const finishClose = (closeNative: boolean) => {
     stopTracking();
-    teardownOpenDialog(dialog, opener, closeNative, (v) => { closingInternally = v; });
+    teardownOpenDialog(dialog, opener, closeNative, closeGuard.markClosing);
     opener = null;
   };
 
@@ -358,6 +382,7 @@ function createModalShell(
     dialog.className = shellClass({ fixed, wide: next.wide ?? false, tall: next.tall ?? false }, false);
     syncDataAttrs(dialog, prev?.data, next.data);
     if (!next.open) {
+      if (!renderedOpen && !dialog.open && opener === null) return;
       renderedOpen = false;
       finishClose(true);
       return;
@@ -374,7 +399,7 @@ function createModalShell(
   };
 
   bindDialogElementListeners(dialog, scope, () => current.onClose(), () => {
-    if (closingInternally) return;
+    if (closeGuard.consumeExpectedClose()) return;
     renderedOpen = false;
     finishClose(false);
     if (current.open) current.onClose();

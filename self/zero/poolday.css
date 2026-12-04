@@ -150,6 +150,7 @@
   --pool-color-muted: #475569;
   --pool-color-focus: #4f46e5;
   --pool-color-group: color-mix(in srgb, #ffffff var(--pool-alpha-48), transparent);
+  --pool-color-button-fill: rgb(15 23 42 / 8%);
   --pool-color-status-ready: #047857;
   --pool-color-status-pending: #b45309;
   --pool-color-status-error: #be123c;
@@ -335,17 +336,14 @@
 /* Field and code defaults every screen shares. */
 .pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
 .pool-home :is(pre, code) { font-family: var(--pool-font-mono); }
-.pool-home input,
-.pool-home select,
-.pool-home textarea {
+.pool-home :where(input, select, textarea) {
   border-color: transparent;
   border-radius: var(--pool-radius-xs);
   background: var(--pool-color-inset);
   box-shadow: var(--pool-shadow-inset);
 }
 
-.pool-home input:not([type='checkbox']):not([type='radio']),
-.pool-home select {
+.pool-home :where(input:not([type='checkbox']):not([type='radio']), select) {
   min-height: var(--pool-size-48);
   padding: var(--pool-size-16);
   border: var(--pool-border-thin) solid transparent;
@@ -355,11 +353,6 @@
   font-size: var(--pool-text-sm);
   font-weight: var(--pool-weight-regular);
   box-shadow: var(--pool-shadow-inset);
-}
-
-.pool-home :is(input, select, textarea):focus:not(:focus-visible) {
-  outline: var(--pool-border-thick) solid color-mix(in srgb, var(--pool-color-muted) var(--pool-alpha-32), transparent);
-  outline-offset: var(--pool-border-thick);
 }
 @media (forced-colors: active) { .pool-home { background-image: none; } }
 /* Checkboxes and radios keep their native look; file pickers get a raised button. */
@@ -543,7 +536,7 @@
 .pool-home :is(dialog, [tabindex='-1']):focus-visible { outline: none; }
 /* Keep keyboard focus inside soft controls, including those in scroll regions. */
 .pool-home .pool-button:focus-visible {
-  outline: var(--pool-border-hairline) solid var(--pool-color-focus);
+  outline: var(--pool-border-thick) solid var(--pool-color-focus);
   outline-offset: calc(-1 * var(--pool-size-4));
   box-shadow: var(--pool-shadow-button-pressed);
 }
@@ -702,25 +695,25 @@
 .pool-home .pool-switch > span,
 .pool-home input.pool-switch::after {
   content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
-  width: var(--pool-size-20); height: var(--pool-size-20); transform: translateY(-50%);
+  width: var(--pool-size-20); height: var(--pool-size-20); transform: translate(0, -50%);
   border: 0; border-radius: 50%; background: var(--pool-color-muted);
   box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
-  transition: left var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
+  transition: transform var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
 }
 .pool-home .pool-switch[aria-checked='true']::before,
 .pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
 .pool-home .pool-switch[aria-checked='true'] > span,
 .pool-home input.pool-switch:checked::after {
-  left: calc(100% - var(--pool-size-4) - var(--pool-size-20)); background: var(--pool-color-page);
+  transform: translate(var(--pool-size-16), -50%); background: var(--pool-color-page);
 }
-.pool-home .pool-switch:focus-visible { outline: var(--pool-size-2) solid var(--pool-color-ink); outline-offset: var(--pool-size-2); }
+.pool-home .pool-switch:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 @media (forced-colors: active) {
   .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }
 }
 
 /* An input group: one field made of several controls (the composer), laid out as a column. */
-.pool-home .pool-input-group { display: grid; gap: var(--pool-size-4); padding: var(--pool-size-8) var(--pool-size-8) var(--pool-size-8) var(--pool-size-12); border-radius: var(--pool-radius-panel); }
+.pool-home .pool-input-group { display: flex; flex-direction: column; gap: var(--pool-size-8); min-inline-size: 0; padding: var(--pool-size-8); border-radius: var(--pool-radius-panel); }
 /* A page's one main action stands at the action height. */
 .pool-home .pool-button.pool-button-action { min-block-size: var(--pool-size-48); }
 
@@ -1012,7 +1005,6 @@
   .pool-home .pool-dialog :is(.pool-dialog-header, .pool-dialog-body, .pool-dialog-footer) {
     padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
   }
-  .pool-home .pool-dialog .pool-dialog-header:has(> .pool-button) { padding-inline-end: max(var(--pool-space-page-gutter), env(safe-area-inset-right)); }
   /* The footer's reason takes its own line above the actions, which stay together. */
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }
@@ -1520,6 +1512,13 @@
   }
   .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
   .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
+  /* Phone drawers cover the page. Show the content immediately without sampling the page behind it. */
+  .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
+    animation: none;
+    background: var(--pool-color-inset);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .pool-home .pool-navigation-links {
   position: fixed;
@@ -1555,16 +1554,6 @@
 @keyframes pool-expand-rtl {
   from { opacity: 0; clip-path: inset(0 0 0 100%); }
   to { opacity: 1; clip-path: inset(0); }
-}
-
-/* Phone drawers cover the page. Show the content immediately without sampling the page behind it. */
-@media (max-width: 760px) {
-  .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
-    animation: none;
-    background: var(--pool-color-inset);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /* Conversation primitives: the transcript, its messages and the composer's controls.
@@ -1703,7 +1692,6 @@
   resize: none;
   overflow-y: auto;
 }
-.pool-home .pool-input-group { display: flex; flex-direction: column; gap: var(--pool-size-8); min-inline-size: 0; padding: var(--pool-size-8); }
 .pool-home .pool-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--pool-size-4); inline-size: 100%; min-inline-size: 0; }
 .pool-home .pool-toolbar > :last-child { margin-inline-start: auto; }
 .pool-home .pool-toolbar :is([data-composer-send], [data-composer-stop]) { flex: none; min-inline-size: var(--pool-size-44); }

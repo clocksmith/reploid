@@ -35,7 +35,7 @@ Outputs:
 
 ## Acceptance
 - Routes boot, render and keep their boundaries.
-- Evidence: [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js), [context preview and recovery journey](../../tests/e2e/cuj-03-recovery-and-history.spec.js), [UI tests](../../tests/unit/production-surface.test.tsx), [CSS verification](../../scripts/verify-poolday-css-layers.js), [boundary check](../../scripts/verify-browser-boundaries.js) and the [design-system check](../../scripts/check-poolday-ui-boundaries.mjs).
+- Evidence: [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js), [context preview and recovery journey](../../tests/e2e/cuj-03-recovery-and-history.spec.js), [UI tests](../../tests/unit/production-surface.test.ts), [CSS verification](../../scripts/verify-poolday-css-layers.js), [boundary check](../../scripts/verify-browser-boundaries.js) and the [design-system check](../../scripts/check-poolday-ui-boundaries.mjs).
 
 ## Non-goals
 - Making substrate capabilities visible in the product.

@@ -43,6 +43,20 @@ function buildThreadMenuProps(
   };
 }
 
+const timestampTitleCache = new Map<number, string>();
+
+function formatTimestampTitle(timestamp: number): string {
+  const cached = timestampTitleCache.get(timestamp);
+  if (cached !== undefined) return cached;
+  const formatted = new Date(timestamp).toLocaleString();
+  if (timestampTitleCache.size >= 256) {
+    const oldest = timestampTitleCache.keys().next().value;
+    if (oldest !== undefined) timestampTitleCache.delete(oldest);
+  }
+  timestampTitleCache.set(timestamp, formatted);
+  return formatted;
+}
+
 function buildThreadItemProps(
   thread: ThreadRowView,
   menuEl: HTMLElement,
@@ -59,7 +73,7 @@ function buildThreadItemProps(
         ? null
         : {
             iso: new Date(thread.timestamp).toISOString(),
-            title: t.threads.lastActivity(new Date(thread.timestamp).toLocaleString()),
+            title: t.threads.lastActivity(formatTimestampTitle(thread.timestamp)),
           },
     mark: thread.working ? ('working' as const) : thread.unread ? ('unread' as const) : thread.attention ? ('attention' as const) : null,
     activity: thread.working ? ('executing' as const) : ('idle' as const),
@@ -207,10 +221,22 @@ export function createThreadsPanel(
     emptyEl: null,
     prevEmptyTitle: null,
   };
-  const render = () =>
+  let lastThreadsRef: ReturnType<ConversationPort['getSnapshot']>['threads'] | null = null;
+  let lastPhoneNav: boolean | undefined;
+  let lastHistoryLast: boolean | undefined;
+
+  const render = () => {
+    const { threads } = current.port.getSnapshot();
+    const phoneNav = Boolean(current.phoneNavigation);
+    const historyLast = Boolean(current.historyLast);
+    if (threads === lastThreadsRef && phoneNav === lastPhoneNav && historyLast === lastHistoryLast) return;
+    lastThreadsRef = threads;
+    lastPhoneNav = phoneNav;
+    lastHistoryLast = historyLast;
     renderThreadsPanel(h, current, newThread, (archived) => {
       archivedFlag = archived;
     });
+  };
   const bindPort = (port: ConversationPort) => {
     unsub?.();
     unsub = scope && !scope.disposed ? scope.subscribe(port.subscribe, render) : null;

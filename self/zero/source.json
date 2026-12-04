@@ -99,8 +99,8 @@
     },
     {
       "path": "core/verification-worker.js",
-      "bytes": 35086,
-      "sha256": "c2d3fabe785865dc2577349f7a5fe99c2ef795d1889b198e2486bacca50cd5ea"
+      "bytes": 35076,
+      "sha256": "327436c929f6fe2680b8bcbd2b1cd60f7a8e6d21c3a9b2e24d24e640b486adc7"
     },
     {
       "path": "core/vfs-module-loader.js",
@@ -514,8 +514,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 78607,
-      "sha256": "65df9da625c0f883169e90840165a1c85a2ab529da40386c1ee474ee7dbd0c7d"
+      "bytes": 79947,
+      "sha256": "1e285e5e14ba70e1050856cc67f2613dc8616fb199036a9c411f8ff90ce265f1"
     },
     {
       "path": "zero/agent.js",
@@ -554,8 +554,8 @@
     },
     {
       "path": "zero/poolday.css",
-      "bytes": 97703,
-      "sha256": "df1af6ac470afc5f7c33c231aacf04781d5ce42c3ef317f8ab64259b27c0357b"
+      "bytes": 97161,
+      "sha256": "4001b29da666ca0844c3a4dc7b2c413d7c825998f7ada2373e0b6412b7b474b1"
     },
     {
       "path": "zero/provider.js",

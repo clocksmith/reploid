@@ -162,17 +162,14 @@
 /* Field and code defaults every screen shares. */
 .pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
 .pool-home :is(pre, code) { font-family: var(--pool-font-mono); }
-.pool-home input,
-.pool-home select,
-.pool-home textarea {
+.pool-home :where(input, select, textarea) {
   border-color: transparent;
   border-radius: var(--pool-radius-xs);
   background: var(--pool-color-inset);
   box-shadow: var(--pool-shadow-inset);
 }
 
-.pool-home input:not([type='checkbox']):not([type='radio']),
-.pool-home select {
+.pool-home :where(input:not([type='checkbox']):not([type='radio']), select) {
   min-height: var(--pool-size-48);
   padding: var(--pool-size-16);
   border: var(--pool-border-thin) solid transparent;
@@ -182,11 +179,6 @@
   font-size: var(--pool-text-sm);
   font-weight: var(--pool-weight-regular);
   box-shadow: var(--pool-shadow-inset);
-}
-
-.pool-home :is(input, select, textarea):focus:not(:focus-visible) {
-  outline: var(--pool-border-thick) solid color-mix(in srgb, var(--pool-color-muted) var(--pool-alpha-32), transparent);
-  outline-offset: var(--pool-border-thick);
 }
 @media (forced-colors: active) { .pool-home { background-image: none; } }
 /* Checkboxes and radios keep their native look; file pickers get a raised button. */

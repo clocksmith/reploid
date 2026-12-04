@@ -278,7 +278,6 @@
   .pool-home .pool-dialog :is(.pool-dialog-header, .pool-dialog-body, .pool-dialog-footer) {
     padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
   }
-  .pool-home .pool-dialog .pool-dialog-header:has(> .pool-button) { padding-inline-end: max(var(--pool-space-page-gutter), env(safe-area-inset-right)); }
   /* The footer's reason takes its own line above the actions, which stay together. */
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }

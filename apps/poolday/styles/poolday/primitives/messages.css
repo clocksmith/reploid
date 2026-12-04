@@ -134,7 +134,6 @@
   resize: none;
   overflow-y: auto;
 }
-.pool-home .pool-input-group { display: flex; flex-direction: column; gap: var(--pool-size-8); min-inline-size: 0; padding: var(--pool-size-8); }
 .pool-home .pool-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--pool-size-4); inline-size: 100%; min-inline-size: 0; }
 .pool-home .pool-toolbar > :last-child { margin-inline-start: auto; }
 .pool-home .pool-toolbar :is([data-composer-send], [data-composer-stop]) { flex: none; min-inline-size: var(--pool-size-44); }

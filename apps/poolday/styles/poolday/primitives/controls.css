@@ -57,7 +57,7 @@
 .pool-home :is(dialog, [tabindex='-1']):focus-visible { outline: none; }
 /* Keep keyboard focus inside soft controls, including those in scroll regions. */
 .pool-home .pool-button:focus-visible {
-  outline: var(--pool-border-hairline) solid var(--pool-color-focus);
+  outline: var(--pool-border-thick) solid var(--pool-color-focus);
   outline-offset: calc(-1 * var(--pool-size-4));
   box-shadow: var(--pool-shadow-button-pressed);
 }
@@ -216,25 +216,25 @@
 .pool-home .pool-switch > span,
 .pool-home input.pool-switch::after {
   content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
-  width: var(--pool-size-20); height: var(--pool-size-20); transform: translateY(-50%);
+  width: var(--pool-size-20); height: var(--pool-size-20); transform: translate(0, -50%);
   border: 0; border-radius: 50%; background: var(--pool-color-muted);
   box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
-  transition: left var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
+  transition: transform var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
 }
 .pool-home .pool-switch[aria-checked='true']::before,
 .pool-home input.pool-switch:checked::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
 .pool-home .pool-switch[aria-checked='true'] > span,
 .pool-home input.pool-switch:checked::after {
-  left: calc(100% - var(--pool-size-4) - var(--pool-size-20)); background: var(--pool-color-page);
+  transform: translate(var(--pool-size-16), -50%); background: var(--pool-color-page);
 }
-.pool-home .pool-switch:focus-visible { outline: var(--pool-size-2) solid var(--pool-color-ink); outline-offset: var(--pool-size-2); }
+.pool-home .pool-switch:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: var(--pool-border-thick); }
 .pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 @media (forced-colors: active) {
   .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }
 }
 
 /* An input group: one field made of several controls (the composer), laid out as a column. */
-.pool-home .pool-input-group { display: grid; gap: var(--pool-size-4); padding: var(--pool-size-8) var(--pool-size-8) var(--pool-size-8) var(--pool-size-12); border-radius: var(--pool-radius-panel); }
+.pool-home .pool-input-group { display: flex; flex-direction: column; gap: var(--pool-size-8); min-inline-size: 0; padding: var(--pool-size-8); border-radius: var(--pool-radius-panel); }
 /* A page's one main action stands at the action height. */
 .pool-home .pool-button.pool-button-action { min-block-size: var(--pool-size-48); }
 

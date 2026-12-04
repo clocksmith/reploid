@@ -150,6 +150,7 @@
   --pool-color-muted: #475569;
   --pool-color-focus: #4f46e5;
   --pool-color-group: color-mix(in srgb, #ffffff var(--pool-alpha-48), transparent);
+  --pool-color-button-fill: rgb(15 23 42 / 8%);
   --pool-color-status-ready: #047857;
   --pool-color-status-pending: #b45309;
   --pool-color-status-error: #be123c;

@@ -16,7 +16,7 @@ This directory; [Poolday](../poolday/CATSCAN.md) owns the HTML entries and serve
 ## Contracts
 Inputs: the opened product host ([adapter](src/features/shell/infrastructure/productHost.ts)) and its conversation controller.
 
-Outputs: the [app entry](src/main-app.tsx) (`initPoolHome`, `mountPoolday`) built to `ui/react/app.js`; the [design entry](src/main-design.tsx) for `/design`.
+Outputs: the [app entry](src/main-app.ts) (`initPoolHome`, `mountPoolday`) built to `ui/react/app.js`; the [design entry](src/main-design.ts) for `/design`.
 
 ## Invariants
 - Layers follow [the architecture rules](../../scripts/poolday-ui-architecture.json); features never import each other.
@@ -27,7 +27,7 @@ Outputs: the [app entry](src/main-app.tsx) (`initPoolHome`, `mountPoolday`) buil
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance
-- Evidence: [shell](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [navigation](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [conversations](../../tests/e2e/cuj-02-ask-and-models.spec.js), [workspace](../../tests/unit/poolday-ui/chat-workspace.test.tsx), [boundaries](../../scripts/check-poolday-ui-boundaries.mjs).
+- Evidence: [shell](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [navigation](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [conversations](../../tests/e2e/cuj-02-ask-and-models.spec.js), [workspace](../../tests/unit/poolday-ui/chat-workspace.test.ts), [boundaries](../../scripts/check-poolday-ui-boundaries.mjs).
 
 ## Non-goals
 Primitives ([@reploid/poolday-ui](../../packages/poolday-ui)), host decisions, [projections](../poolday/ui/pool-home/CATSCAN.md).

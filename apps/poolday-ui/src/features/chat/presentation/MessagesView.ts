@@ -167,10 +167,20 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     else thinkingDisclosure.update(props);
     return thinkingDisclosure.element;
   };
+  let prevRawTargets: MessageView['markdownTargets'] | undefined;
+  let cachedTargetsMap = new Map<string, string>();
+  const targetsMapFor = (raw: MessageView['markdownTargets']): ReadonlyMap<string, string> => {
+    if (raw !== prevRawTargets) {
+      prevRawTargets = raw;
+      cachedTargetsMap = new Map(raw);
+    }
+    return cachedTargetsMap;
+  };
   return {
     userText,
     updateThinking,
     prose,
+    targetsMapFor,
     systemText,
     toolText,
     prevAttempts,
@@ -227,7 +237,7 @@ function updateBodyNodes(
     if (message.content !== '') {
       h.prose.update({
         markdown: message.content,
-        sources: new Map(message.markdownTargets),
+        sources: h.targetsMapFor(message.markdownTargets),
         label: t.modelOutput,
         copyLabels: COPY_CODE,
       });

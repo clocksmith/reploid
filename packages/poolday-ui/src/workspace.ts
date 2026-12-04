@@ -83,6 +83,17 @@ function applyInertState(element: HTMLElement, inert: boolean): void {
   setAttr(element, 'inert', inert ? '' : undefined);
 }
 
+function observeDirectDrawers(frame: HTMLDivElement, observer: MutationObserver, onChildList: () => void): void {
+  observer.disconnect();
+  observer.observe(frame, { childList: true });
+  for (const child of frame.children) {
+    if (child.classList.contains('pool-drawer')) {
+      observer.observe(child, { attributes: true, attributeFilter: ['hidden'] });
+    }
+  }
+  onChildList();
+}
+
 function attachWorkspaceObservers(
   scope: Scope | undefined,
   frame: HTMLDivElement,
@@ -100,13 +111,14 @@ function attachWorkspaceObservers(
     scope.listen(viewport, 'scroll', measureHeight);
   }
   if (typeof MutationObserver === 'function') {
-    const observer = new MutationObserver(measureCovered);
-    observer.observe(frame, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['hidden'],
+    const observer = new MutationObserver((records) => {
+      if (records.some((record) => record.type === 'childList')) {
+        observeDirectDrawers(frame, observer, measureCovered);
+      } else {
+        measureCovered();
+      }
     });
+    observeDirectDrawers(frame, observer, () => {});
     scope.onCleanup(() => observer.disconnect());
   }
 }
@@ -114,6 +126,21 @@ function attachWorkspaceObservers(
 /**
  * Creates an updatable Workspace handle preserving the frame, main column, and viewport/drawer observers.
  */
+function workspaceFrameChanged(
+  next: WorkspaceProps,
+  prev: WorkspaceProps | undefined,
+  main: HTMLElement,
+  frame: HTMLElement,
+): boolean {
+  return (
+    !prev ||
+    next.bar !== prev.bar ||
+    next.start !== prev.start ||
+    next.end !== prev.end ||
+    main.parentElement !== frame
+  );
+}
+
 export function createWorkspace(
   scope: Scope | undefined,
   initialProps: WorkspaceProps,
@@ -145,16 +172,13 @@ export function createWorkspace(
     if (!prev || next.children !== prev.children) {
       setChildren(main, next.children);
     }
-    if (
-      !prev ||
-      next.bar !== prev.bar ||
-      next.start !== prev.start ||
-      next.end !== prev.end ||
-      main.parentElement !== frame
-    ) {
+    const frameChanged = workspaceFrameChanged(next, prev, main, frame);
+    if (frameChanged) {
       setChildren(frame, next.bar, next.start, next.end, main);
     }
-    measureCovered();
+    if (frameChanged || next.startOpen !== prev?.startOpen || next.endOpen !== prev?.endOpen) {
+      measureCovered();
+    }
   };
 
   attachWorkspaceObservers(scope, frame, measureHeight, measureCovered);

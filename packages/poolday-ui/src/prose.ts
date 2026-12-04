@@ -334,6 +334,24 @@ function handleCitationClick(event: Event): void {
   passage.scrollIntoView({ block: 'nearest' });
 }
 
+function sourcesEqual(
+  a: ReadonlyMap<string, string> | undefined,
+  b: ReadonlyMap<string, string> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const [key, value] of a) {
+    if (b.get(key) !== value) return false;
+  }
+  return true;
+}
+
+function copyLabelsEqual(a: CopyLabels | undefined, b: CopyLabels | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.copy === b.copy && a.copied === b.copied;
+}
+
 /** Model output or a message, rendered from bounded Markdown into the prose primitive. */
 export function createProse(
   scope: Scope | undefined,
@@ -342,11 +360,33 @@ export function createProse(
   const element = el('div', { className: 'pool-prose pool-prose-blocks pool-body' });
   // A citation opens and focuses the passage it names, inside its folded document, without leaving the page.
   element.addEventListener('click', handleCitationClick);
+  let hasRendered = false;
+  let prevMarkdown: string | undefined;
+  let prevSources: ReadonlyMap<string, string> | undefined;
+  let prevCopyLabels: CopyLabels | undefined;
+  let prevLabel: string | undefined;
 
   const update = (next: ProseProps): void => {
-    setAttr(element, 'aria-label', next.label);
-    const blocks = parse(next.markdown, next.sources ?? new Map());
-    reconcileChildren(element, blocks, next.copyLabels ?? null, scope, 0);
+    if (!hasRendered || next.label !== prevLabel) {
+      setAttr(element, 'aria-label', next.label);
+      prevLabel = next.label;
+    }
+    const nextSources = next.sources;
+    const nextLabels = next.copyLabels ?? null;
+    if (
+      hasRendered &&
+      next.markdown === prevMarkdown &&
+      sourcesEqual(nextSources, prevSources) &&
+      copyLabelsEqual(nextLabels, prevCopyLabels)
+    ) {
+      return;
+    }
+    prevMarkdown = next.markdown;
+    prevSources = nextSources;
+    prevCopyLabels = nextLabels;
+    hasRendered = true;
+    const blocks = parse(next.markdown, nextSources ?? new Map());
+    reconcileChildren(element, blocks, nextLabels, scope, 0);
   };
 
   update(props);

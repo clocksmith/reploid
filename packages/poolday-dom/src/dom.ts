@@ -162,16 +162,12 @@ export function setAttr(
   name: string,
   value: string | boolean | number | null | undefined,
 ): void {
-  if (value === undefined || value === null) {
-    element.removeAttribute(name);
+  if (value === undefined || value === null || (value === false && !name.startsWith('aria-'))) {
+    if (element.hasAttribute(name)) element.removeAttribute(name);
     return;
   }
-  if (value === false) {
-    if (name.startsWith('aria-')) element.setAttribute(name, 'false');
-    else element.removeAttribute(name);
-    return;
-  }
-  element.setAttribute(name, value === true ? 'true' : String(value));
+  const next = value === false ? 'false' : value === true ? 'true' : String(value);
+  if (element.getAttribute(name) !== next) element.setAttribute(name, next);
 }
 
 /** Applies CSS properties (including custom properties like `--ui-seed`) to an HTML or SVG element. */
