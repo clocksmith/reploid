@@ -18,7 +18,7 @@ export { Prose } from './prose.js';
 export { TokenSwatch, type SwatchKind } from './specimen.js';
 export { Workspace, WorkspaceBar, WorkspaceHeader, BarButton, Drawer } from './workspace.js';
 export { CodeBlock, ShareBar, FilePicker } from './records.js';
-export { Transcript, ConversationLayout, MessageRow, MessageText, StatusDot, SelectorButton, Readout, Menu, ThreadItem, Toolbar, type MenuItem } from './conversation.js';
+export { Transcript, ConversationLayout, MessageRow, MessageText, StatusDot, ThinkingDisclosure, SelectorButton, Readout, Menu, ThreadItem, Toolbar, type MenuItem } from './conversation.js';
 export { Stats } from './stats.js';
 export { DataTable } from './table.js';
 export { RangeField } from './range.js';

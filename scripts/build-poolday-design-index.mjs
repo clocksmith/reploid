@@ -29,7 +29,7 @@ export const OUTPUT = path.join(ROOT, 'apps/poolday-react/src/app/designIndex.ge
 
 /** Simplest to most complex. Every component the package exports appears exactly once. */
 export const PRIMITIVE_ORDER = [
-  'PooldayRoot', 'Text', 'Prose', 'Wordmark', 'Prism', 'VisuallyHidden', 'Facts', 'Stats', 'CodeBlock', 'DataTable', 'ShareBar', 'Icon', 'Badge', 'StatusDot', 'StatusLine', 'Spinner', 'Progress',
+  'PooldayRoot', 'Text', 'Prose', 'Wordmark', 'Prism', 'VisuallyHidden', 'Facts', 'Stats', 'CodeBlock', 'DataTable', 'ShareBar', 'Icon', 'Badge', 'StatusDot', 'ThinkingDisclosure', 'StatusLine', 'Spinner', 'Progress',
   'Readout', 'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Log', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'ActionList', 'Chip', 'SelectorButton', 'Menu',
   'Field', 'RangeField', 'FilePicker', 'TextArea', 'InputGroup', 'Toggle', 'SingleChoice', 'MultiChoice', 'ListItem', 'List', 'Section',
   'Disclosure', 'Notice', 'MessageText', 'MessageRow', 'Transcript', 'ConversationLayout', 'ThreadItem', 'Navigator', 'SidebarLayout',

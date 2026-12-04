@@ -11,6 +11,7 @@ import {
   Readout,
   SelectorButton,
   StatusDot,
+  ThinkingDisclosure,
   ThreadItem,
   Toolbar,
   Transcript,
@@ -262,6 +263,13 @@ const SPECIMENS: Record<string, () => ReactNode> = {
       <Row gap="xs"><StatusDot state="waiting" /><Text as="span" variant="small">Finding computers</Text></Row>
       <Row gap="xs"><StatusDot state="unavailable" /><Text as="span" variant="small">Unavailable</Text></Row>
     </Row>
+  ),
+  ThinkingDisclosure: () => (
+    <Stack gap="sm">
+      <ThinkingDisclosure summary="Thought for 4s" streaming={false}
+        text={'The question asks for three films known for their scores.\nInterstellar and La La Land are strong choices.'} />
+      <ThinkingDisclosure summary="Show thinking" streaming={false} text="No phase timing was observed for this answer." />
+    </Stack>
   ),
   Readout: () => (
     <Readout

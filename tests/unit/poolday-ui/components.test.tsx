@@ -18,6 +18,7 @@ import {
   Readout,
   SelectorButton,
   StatusDot,
+  ThinkingDisclosure,
   ThreadItem,
   Toolbar,
   Transcript,
@@ -742,6 +743,30 @@ describe('conversation', () => {
   it('marks availability with a dot: filled, pulsing or hollow', () => {
     const { container } = render(<><StatusDot state="ready" /><StatusDot state="waiting" /><StatusDot state="unavailable" /></>);
     expect([...container.querySelectorAll('span')].map((dot) => dot.className)).toEqual(['pool-dot', 'pool-dot pool-dot-pulse', 'pool-dot pool-dot-open']);
+  });
+
+  it('shows thinking as one muted disclosure that streams, counts and closes when the answer starts', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const view = (streaming: boolean, text: string, summary: string) => (
+      <ThinkingDisclosure summary={summary} text={text} streaming={streaming} since={7_000} status={(s) => `${s}s`} />
+    );
+    const { container, rerender } = render(view(true, 'First', 'Thinking…'));
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    const region = container.querySelector('.pool-thinking') as HTMLElement;
+    expect(details.className).toContain('pool-disclosure-quiet');
+    expect(region.className).toContain('pool-thinking-live');
+    expect(container.querySelector('summary')?.textContent).toContain('Thinking…');
+    expect(container.querySelector('summary')?.textContent).toContain('3s');
+    rerender(view(true, 'First thought, then more', 'Thinking…'));
+    expect(region.textContent).toBe('First thought, then more');
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    rerender(view(false, 'First thought, then more', 'Thought for 4s'));
+    expect(details.open).toBe(false);
+    expect(container.querySelector('summary')?.textContent).toBe('Thought for 4s');
+    expect(container.querySelector('.pool-thinking')?.className).toBe('pool-thinking');
+    vi.useRealTimers();
   });
 
   it('reads each measurement on focus and drops unrecorded ones', () => {

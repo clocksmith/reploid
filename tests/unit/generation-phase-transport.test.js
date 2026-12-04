@@ -204,3 +204,43 @@ describe('generation phase transport', () => {
     expect(silentResult.content).toBe('Final answer');
   });
 });
+
+describe('chat workspace thinking', () => {
+  it('keeps streamed thinking on the attempt, out of the answer and the next prompt, capped, and across reload', async () => {
+    let saved = null;
+    const requests = [];
+    const store = { load: () => saved, save: value => { saved = structuredClone(value); } };
+    const execute = async (request, controls) => {
+      requests.push(structuredClone(request));
+      const at = { threadId: request.threadId, attemptId: request.attemptId };
+      controls.onState({ ...at, status: 'executing', execution: { provider: 'doppler', placement: 'local-webgpu' } });
+      controls.onPhase({ ...at, phase: 'thinking' });
+      controls.onThinking({ ...at, text: 'Let me ' });
+      controls.onThinking({ ...at, text: 'check.' });
+      controls.onThinking({ ...at, text: 'x'.repeat(10_000_000) });
+      controls.onPhase({ ...at, phase: 'writing' });
+      controls.onDelta({ ...at, sequence: 0, text: 'Paris' });
+      return { ...at, modelId: model.id, modelIdentity: model.identity, adapterIdentities: [], content: 'Paris',
+        execution: { provider: 'doppler', placement: 'local-webgpu' } };
+    };
+    const workspace = createChatWorkspace({ meshId: 'mesh', participantId: 'requester', store, execute });
+    const thread = workspace.createThread({ model, permissions: { sharingScope: 'local' } });
+    const attempt = await workspace.send(thread, 'Capital of France?');
+    const stored = workspace.view().threads[0];
+    const limit = JSON.parse(JSON.stringify(stored)).attempts.at(-1).thinking.length;
+    expect(attempt.status).toBe('completed');
+    expect(stored.attempts.at(-1).thinking.startsWith('Let me check.x')).toBe(true);
+    expect(limit).toBeLessThan(10_000_000);
+    expect(stored.messages.at(-1).content).toBe('Paris');
+    expect(JSON.stringify(stored.messages)).not.toContain('Let me check');
+
+    await workspace.send(thread, 'And Germany?');
+    expect(JSON.stringify(requests.at(-1).messages)).not.toContain('Let me check');
+
+    const reloaded = createChatWorkspace({ meshId: 'mesh', participantId: 'requester', store, execute });
+    expect(reloaded.view().threads[0].attempts[0].thinking.startsWith('Let me check.')).toBe(true);
+    saved.threads[0].attempts[0].thinking = 42;
+    const malformed = createChatWorkspace({ meshId: 'mesh', participantId: 'requester', store, execute });
+    expect(malformed.view().threads[0].attempts[0].thinking).toBeUndefined();
+  });
+});

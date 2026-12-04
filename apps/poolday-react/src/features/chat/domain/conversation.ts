@@ -211,6 +211,8 @@ export type MessageView = {
     readonly durationMs?: number | null;
   } | null;
   readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
+  /** The model's thinking for this answer, when it sent any; never part of `content`. */
+  readonly thinking?: { readonly text: string; readonly streaming: boolean; readonly since: number | null; readonly durationMs: number | null } | null;
   readonly previousAttempts: ReadonlyArray<string>;
   readonly sources: ReadonlyArray<{ readonly number: number; readonly title: string; readonly url: string; readonly anchor: string }>;
   readonly retry: { readonly attemptId: string; readonly disabled: boolean; readonly longAnswer?: true } | null;

@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from '@reploid/poolday-dom';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from '@reploid/poolday-dom';
 import { Icon, IconGlyph, type IconName } from './icon.js';
 import { cx, dataProps, useFocusSignal, type DataAttributes } from './internal.js';
+import { Disclosure } from './rows.js';
 
 /**
  * The scrolling transcript. It keeps a reader at the bottom while new output arrives, leaves one
@@ -147,6 +148,60 @@ export function MessageText({ label, children, data }: { readonly label: string;
     <div className="pool-message-text pool-well pool-body" aria-label={label} {...dataProps(data)}>
       {children}
     </div>
+  );
+}
+
+/** Whether the viewport is at least the wide-layout token (--pool-size-640) wide. */
+function wideViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  const width = getComputedStyle(document.documentElement).getPropertyValue('--pool-size-640').trim();
+  return width !== '' && window.matchMedia(`(min-width: ${width})`).matches;
+}
+
+/**
+ * A model's thinking above its answer: one quiet, muted, collapsible block. While `streaming`,
+ * `status(seconds)` counts from `since` and the newest text scrolls into a short muted region;
+ * it starts open on wide screens and closed on narrow ones. When streaming ends it closes to its
+ * summary line, and opening it then shows the whole text. Render it only when there is text.
+ */
+export function ThinkingDisclosure({
+  summary,
+  text,
+  streaming,
+  since,
+  status,
+  data,
+}: {
+  readonly summary: string;
+  readonly text: string;
+  readonly streaming: boolean;
+  /** Epoch milliseconds the thinking began; the live counter's origin. */
+  readonly since?: number;
+  /** Formats whole elapsed seconds for the summary while streaming. */
+  readonly status?: (seconds: number) => string;
+  readonly data?: DataAttributes;
+}) {
+  const [open, setOpen] = useState(() => streaming && wideViewport());
+  const [now, setNow] = useState(() => Date.now());
+  const wasStreaming = useRef(streaming);
+  const region = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (wasStreaming.current && !streaming) setOpen(false);
+    wasStreaming.current = streaming;
+  }, [streaming]);
+  useEffect(() => {
+    if (!streaming || since === undefined || !status) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [streaming, since, status]);
+  useLayoutEffect(() => {
+    if (streaming && open && region.current) region.current.scrollTop = region.current.scrollHeight;
+  }, [text, streaming, open]);
+  const elapsed = streaming && since !== undefined && status ? status(Math.max(0, Math.floor((now - since) / 1000))) : undefined;
+  return (
+    <Disclosure quiet summary={summary} status={elapsed} open={open} onToggle={setOpen} data={data}>
+      <div ref={region} className={cx('pool-thinking', streaming && 'pool-thinking-live')}>{text}</div>
+    </Disclosure>
   );
 }
 

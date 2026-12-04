@@ -565,6 +565,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         // Reject a missing or invalid answer before countersigning or acknowledging the provider output.
         acceptResult: response => requirePeerAnswerText(response, profile.maxOutcomeCharacters),
         ...(typeof controls.onPhase === 'function' ? { onPhase: controls.onPhase } : {}),
+        ...(typeof controls.onThinking === 'function' ? { onThinking: controls.onThinking } : {}),
         ...(typeof controls.onDelivery === 'function' ? { onDelivery: controls.onDelivery } : {}),
         ...(controls.requiredRecipient ? { requiredRecipient: controls.requiredRecipient } : {}),
         requestContext: { id, contextId: controls.contextId || null }

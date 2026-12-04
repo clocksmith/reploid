@@ -39,6 +39,24 @@ const privateActivityText = (view, phaseLabel) => {
   return `${view.model} · ${prefix}${role}${view.nodes.map(node => node.label).join(' + ')}`;
 };
 
+/**
+ * The attempt's thinking for display: its text, whether it is still arriving, and when it began
+ * and how long it took from the observed phases. Null when the model sent none.
+ */
+function projectThinking(attempt, answered) {
+  if (typeof attempt?.thinking !== 'string' || !attempt.thinking) return null;
+  const history = attempt.activityHistory ?? [];
+  const start = history.findIndex(event => event.kind === 'thinking');
+  const next = start >= 0 ? history.slice(start + 1).find(event => event.kind !== 'thinking') : undefined;
+  const active = !isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed';
+  const streaming = active && !answered && attempt.execution?.generationPhase !== 'writing';
+  return {
+    text: attempt.thinking, streaming,
+    since: start >= 0 && Number.isSafeInteger(attempt.createdAt) ? attempt.createdAt + history[start].elapsedMs : null,
+    durationMs: start >= 0 && next ? next.elapsedMs - history[start].elapsedMs : null
+  };
+}
+
 /** A cheap fingerprint of what a message's record depends on; never the attempt's request or history. */
 function attemptSignature(attempt) {
   if (!attempt) return '';
@@ -48,7 +66,7 @@ function attemptSignature(attempt) {
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
     execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
-    attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, hasRoomForLongRetry(attempt)]);
+    attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, attempt.thinking?.length ?? 0, hasRoomForLongRetry(attempt)]);
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
@@ -193,6 +211,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     authorStatus, systemText, systemOnly: !user && !message.content,
     measurements: user || !message.content ? null : projectMeasurements(thread, attempt, state),
     activity, toolActivity,
+    thinking: user ? null : projectThinking(attempt, message.content !== ''),
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
     retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,

@@ -95,7 +95,8 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
           entry.signal.throwIfAborted();
           entry.onState('executing');
           result = await resident.run(structuredClone(entry.request), { signal: entry.signal, onDelta: entry.onDelta,
-            ...(entry.onPhase ? { onPhase: entry.onPhase } : {}) });
+            ...(entry.onPhase ? { onPhase: entry.onPhase } : {}),
+            ...(entry.onThinking ? { onThinking: entry.onThinking } : {}) });
           entry.signal.throwIfAborted();
         } catch (error) { failure = error; }
         finally {
@@ -144,7 +145,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
     },
     getState: () => ({ queued: queued(), activeAttemptId: active?.request.attemptId || null, residentIdentity, closed,
       cleanup: cleanup ? { ...cleanup } : null }),
-    schedule(request, { signal, onDelta = () => {}, onState = () => {}, onPhase = null }) {
+    schedule(request, { signal, onDelta = () => {}, onState = () => {}, onPhase = null, onThinking = null }) {
       assert(!closed, 'Contribution is closed');
       assert(!cleanup, 'Resident cleanup remains unsettled');
       signal.throwIfAborted();
@@ -169,6 +170,8 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
           signal.throwIfAborted(); onDelta(delta);
         }, onPhase: typeof onPhase === 'function' ? phase => {
           signal.throwIfAborted(); onPhase(phase);
+        } : null, onThinking: typeof onThinking === 'function' ? text => {
+          signal.throwIfAborted(); onThinking(text);
         } : null, onState, resolve, reject, enqueuedAt: timestamp,
         abort() {
           const queue = queues.get(owner);

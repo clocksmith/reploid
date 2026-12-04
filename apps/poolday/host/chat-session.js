@@ -494,7 +494,7 @@ export function createChatSession({
       return !views.length ? thread : Object.freeze({ ...thread, attempts: Object.freeze(thread.attempts.map(attempt => {
         const view = views.find(item => item.attemptId === attempt.id);
         return !view ? attempt : Object.freeze({ ...attempt, persistedStatus: attempt.status, ephemeral: true,
-          status: view.status, approval: view.approval, execution: view.execution, activityHistory: view.activityHistory });
+          status: view.status, approval: view.approval, execution: view.execution, activityHistory: view.activityHistory, ...(view.thinking ? { thinking: view.thinking } : {}) });
       })) });
     }));
     const wsState = { ...workspaceState, threads };

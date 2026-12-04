@@ -7,7 +7,9 @@
    pool-selector            a control that names a choice: dot, parts joined by a separator, chevron
    pool-readouts            measurements: icon and value pairs
    pool-menu                a small actions menu behind one button
-   pool-thread              one conversation in the Threads list: monogram, title over digest, time, menu */
+   pool-thread              one conversation in the Threads list: monogram, title over digest, time, menu
+   pool-thinking            a model's thinking in its disclosure: muted, kept as written; pool-thinking-live
+                            holds four lines while it streams and scrolls to the newest */
 .pool-home .pool-conversation {
   --pool-param-reading: min(100%, var(--pool-size-720));
   display: flex;
@@ -166,3 +168,15 @@
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) { flex: 0 1 auto; min-inline-size: var(--pool-size-44); white-space: nowrap; }
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .pool-home .pool-toolbar > .pool-icon { flex: none; }
+.pool-home .pool-thinking {
+  color: var(--pool-color-muted);
+  font-size: var(--pool-text-sm);
+  line-height: var(--pool-leading-snug);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pool-home .pool-thinking-live {
+  max-height: calc(4 * var(--pool-leading-snug) * var(--pool-text-sm));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

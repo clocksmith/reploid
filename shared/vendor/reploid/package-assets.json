@@ -675,8 +675,8 @@
     },
     {
       "path": "chat/scheduler.js",
-      "bytes": 11345,
-      "sha256": "94eb9ed7f5dc1a89ac330a42d8521dedacf2d02dcc0424fbf143197dc2ca10f1"
+      "bytes": 11567,
+      "sha256": "5575e137aa2594590fb5a59b4a161c81343b976d9c8bb67bbfe063d1f64d1d73"
     },
     {
       "path": "chat/search-answer.js",
@@ -750,8 +750,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 83428,
-      "sha256": "7d2d57ff69e27a5cc1ca5226ee97ba1528cf0d1b983b029aa7a29375850eb1a2"
+      "bytes": 84627,
+      "sha256": "857afa1f33bb0700295752ad6c3e7a217c8c815a0da7d41242d1ebbcbc5141bf"
     },
     {
       "path": "config/defaults.json",

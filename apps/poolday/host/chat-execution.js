@@ -15,6 +15,16 @@ import { publicProviderHardware } from '../../../shared/vendor/reploid/mesh/prov
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
 /** The same chat result envelope for local and whole-request peer execution. */
+// The attempt's phase and thinking observers, bound to its ids. A peer's are accepted only after
+// its disclosure was approved (`approved`); local execution passes none.
+function generationObservers(controls, ids, approved = null) {
+  const accept = () => assert(!approved || approved(), 'Peer execution metadata preceded disclosure approval');
+  return {
+    ...(typeof controls.onPhase === 'function' ? { onPhase: phase => { accept(); controls.onPhase({ ...ids, phase }); } } : {}),
+    ...(typeof controls.onThinking === 'function' ? { onThinking: text => { accept(); controls.onThinking({ ...ids, text }); } } : {})
+  };
+}
+
 function chatResult({ threadId, attemptId }, result, placement) {
   const completion = readWorkGenerationCompletion(result);
   return { threadId, attemptId, modelId: result.model, modelIdentity: result.modelIdentity,
@@ -54,10 +64,10 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       await resident.prepare();
       residentOf = resident;
       return {
-        run: (req, { signal: runSignal, onDelta, onPhase }) => resident.generate(req.messages, onDelta,
+        run: (req, { signal: runSignal, onDelta, onPhase, onThinking }) => resident.generate(req.messages, onDelta,
           { signal: runSignal, adapters: req.model.adapters || [], maxOutputTokens: req.maxOutputTokens,
             contextOwner: req.participantId || 'local', contextId: req.threadId, privacy: req.privacy, privacyBinding: req.privacyBinding,
-            ...(typeof onPhase === 'function' ? { onPhase } : {}) }),
+            ...(typeof onPhase === 'function' ? { onPhase } : {}), ...(typeof onThinking === 'function' ? { onThinking } : {}) }),
         reset: async () => assert(resident.getState().ready, 'Resident session requires replacement'),
         // The resident applies and removes adapters inside the same device lease as generation.
         setAdapters: async () => {},
@@ -140,7 +150,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         signal: controls.signal,
         onDelta: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
         onState: status => state(status, { provider: 'doppler', placement: 'local-webgpu' }),
-        ...(typeof controls.onPhase === 'function' ? { onPhase: phase => controls.onPhase({ threadId, attemptId, phase }) } : {})
+        ...generationObservers(controls, { threadId, attemptId })
       });
       requirePeerAnswerText(result, profile.maxOutcomeCharacters);
       return chatResult(request, result, { provider: 'doppler', placement: 'local-webgpu' });
@@ -172,10 +182,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
           ...(delivery === 'reconnecting' ? { delivery: 'reconnecting' } : {}) });
       },
       onPartial: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
-      ...(typeof controls.onPhase === 'function' ? { onPhase: phase => {
-        assert(approvedProviderId, 'Peer execution metadata preceded disclosure approval');
-        controls.onPhase({ threadId, attemptId, phase });
-      } } : {}),
+      ...generationObservers(controls, { threadId, attemptId }, () => approvedProviderId),
       onProgress: () => state('queued', null)
     });
     const execution = result.peerId

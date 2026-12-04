@@ -49,6 +49,13 @@ const normalizeActivityHistory = attempt => {
     .filter(event => ACTIVITY_KINDS.has(event?.kind) && Number.isSafeInteger(event.elapsedMs) && event.elapsedMs >= 0)
     .map(({ kind, elapsedMs }) => ({ kind, elapsedMs })) : [];
 };
+// Model thinking for one attempt: its own optional field, never message content, a
+// prompt or receipt text; capped like the answer. Dropped when malformed on load.
+const normalizeThinking = (attempt, cap) => {
+  if (attempt.thinking === undefined) return;
+  if (typeof attempt.thinking !== 'string' || !attempt.thinking) delete attempt.thinking;
+  else if (attempt.thinking.length > cap) attempt.thinking = attempt.thinking.slice(0, cap);
+};
 const recordActivity = (attempt, kind, at) => {
   const history = attempt.activityHistory ?? [];
   if (history.at(-1)?.kind === kind) return;
@@ -221,6 +228,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     for (const attempt of thread.attempts) {
       if (attempt?.request?.model) attempt.request.model = modelSelection(attempt.request.model);
       normalizeActivityHistory(attempt);
+      normalizeThinking(attempt, limits.maxResponseCharacters);
     }
     resetUnrecognizedSecurity(thread);
     thread.systemContext = validateSystemContext(thread.systemContext);
@@ -271,7 +279,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
   const ephemeralExecutions = () => [...runs.keys()].flatMap(threadId => {
     const attempt = threads.find(thread => thread.id === threadId)?.attempts.at(-1);
     return attempt && activeStatuses.has(attempt.status) ? [{ threadId, attemptId: attempt.id, status: attempt.status,
-      approval: attempt.approval, execution: attempt.execution, activityHistory: attempt.activityHistory }] : [];
+      approval: attempt.approval, execution: attempt.execution, activityHistory: attempt.activityHistory,
+      ...(attempt.thinking ? { thinking: attempt.thinking } : {}) }] : [];
   });
   const snapshot = () => copy({ schema: 'reploid.chat-workspace/v1', meshId, participantId,
     selectedId, threads: transactional || storageError ? durableView() : threads, runningIds: [...runs.keys()], storageError,
@@ -387,6 +396,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     for (const attempt of thread.attempts) {
       attempt.threadId = thread.id;
       normalizeActivityHistory(attempt);
+      normalizeThinking(attempt, limits.maxResponseCharacters);
       if (attempt.request?.model) attempt.request.model = modelSelection(attempt.request.model);
       if (attempt.provenance === undefined) attempt.provenance = answerProvenance(thread, attempt, { localIds: localIds() });
       if (!activeStatuses.has(attempt.status)) continue;
@@ -561,6 +571,16 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             if (!tool) recordActivity(attempt, envelope.phase, now());
             attempt.execution = { ...(attempt.execution || {}), generationPhase: envelope.phase };
             notify();
+          },
+          onThinking(envelope) {
+            // A tool turn's thinking belongs to the host's call, not the answer shown.
+            if (tool || !live() || !matches(envelope)) return;
+            assert(typeof envelope.text === 'string', 'Invalid thinking text');
+            const previous = attempt.thinking ?? '';
+            const room = limits.maxResponseCharacters - previous.length;
+            if (room <= 0 || !envelope.text) return;
+            attempt.thinking = previous + envelope.text.slice(0, room);
+            notifyStreaming();
           },
           onState(envelope) {
             if (!live() || !matches(envelope)) return;

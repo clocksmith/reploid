@@ -1,5 +1,5 @@
 import { memo, useState } from '@reploid/poolday-dom';
-import { Button, Disclosure, IconButton, List, ListItem, MessageRow, MessageText, Prose, Readout, Row, Stack, Text } from '@reploid/poolday-ui';
+import { Button, Disclosure, IconButton, List, ListItem, MessageRow, MessageText, Prose, Readout, Row, Stack, Text, ThinkingDisclosure } from '@reploid/poolday-ui';
 import type { ConversationCommands, MessageView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 
@@ -23,6 +23,21 @@ function CopyButton({ label, onCopy, data }: { readonly label: string; readonly 
 }
 
 /** A quiet, inline disclosure. A phase update never resets the person's open state. */
+/** An answer: the model's thinking first (it arrives first), then the answer. Thinking is never in the answer or its Copy. */
+function AnswerBody({ message, targets }: { readonly message: MessageView; readonly targets: Parameters<typeof Prose>[0]['sources'] }) {
+  const thinking = message.thinking;
+  const summary = !thinking ? '' : thinking.streaming ? t.thinking : thinking.durationMs == null ? t.showThinking : t.thoughtFor(thinking.durationMs);
+  return (
+    <>
+      {thinking && (
+        <ThinkingDisclosure summary={summary} text={thinking.text} streaming={thinking.streaming}
+          since={thinking.since ?? undefined} status={t.thinkingElapsed} data={{ 'data-answer-thinking': true }} />
+      )}
+      {message.content !== '' && <Prose markdown={message.content} sources={targets} label={t.modelOutput} copyLabels={COPY_CODE} />}
+    </>
+  );
+}
+
 function AnswerActivity({ activity }: { readonly activity: MessageView['activity'] }) {
   const [open, setOpen] = useState(false);
   if (!activity?.history?.length) return null;
@@ -128,7 +143,7 @@ export const Message = memo(function Message({ message, actions }: { readonly me
           <MessageText label={t.yourMessage}>{message.content}</MessageText>
         )
       ) : (
-        message.content !== '' && <Prose markdown={message.content} sources={targets} label={t.modelOutput} copyLabels={COPY_CODE} />
+        <AnswerBody message={message} targets={targets} />
       )}
       {message.systemText !== '' && (
         <Text variant="small" data={{ 'data-system-status': true }}>
