@@ -83,4 +83,26 @@ describe('verify-cuj-map', () => {
       'Non-CUJ spec reference in docs/status/zero-critical-user-journeys.json: tests/e2e/boot.spec.js'
     );
   });
+
+  it('rejects stale testMatch entries in Playwright config files', () => {
+    const root = createFixtureRoot([
+      {
+        id: 'CUJ-01',
+        spec: 'tests/e2e/cuj-01-first-visit.spec.js',
+        title: 'First visit',
+        ui: true,
+        covers: ['FIRST-01'],
+      },
+    ]);
+    writeFileSync(path.join(root, 'tests/e2e/cuj-01-first-visit.spec.js'), '');
+    writeFileSync(
+      path.join(root, 'tests/first-visitor.playwright.config.js'),
+      `export default { testMatch: 'first-visitor.spec.js' };`
+    );
+
+    const errors = validateCujMap(root);
+    expect(errors).toContain(
+      'Non-CUJ spec reference in tests/first-visitor.playwright.config.js: tests/e2e/first-visitor.spec.js'
+    );
+  });
 });

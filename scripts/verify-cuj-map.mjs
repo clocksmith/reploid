@@ -84,6 +84,19 @@ function checkUiConfig(root, cujSpecs, errors) {
   }
 }
 
+function checkPlaywrightConfigs(root, seenSpecs, errors) {
+  const testsDir = path.join(root, 'tests');
+  if (!existsSync(testsDir)) return;
+  const configs = readdirSync(testsDir).filter((name) => /^.*playwright.*\.config\.js$/.test(name)).sort();
+  for (const configFile of configs) {
+    const text = readFileSync(path.join(testsDir, configFile), 'utf8');
+    for (const match of text.matchAll(/['"`](?:tests\/e2e\/)?([a-z0-9-]+\.spec\.js)['"`]/g)) {
+      const spec = `tests/e2e/${match[1]}`;
+      if (!seenSpecs.has(spec)) errors.push(`Non-CUJ spec reference in tests/${configFile}: ${spec}`);
+    }
+  }
+}
+
 function collectRegistrySpecs(root, relPath, fieldName, errors) {
   const doc = readJson(path.join(root, relPath), relPath, errors);
   if (!doc) return [];
@@ -124,6 +137,7 @@ export function validateCujMap(root = DEFAULT_ROOT) {
   }
 
   checkUiConfig(root, mapDoc.cujSpecs, errors);
+  checkPlaywrightConfigs(root, seenSpecs, errors);
 
   const refs = [
     ...collectRegistrySpecs(root, 'docs/status/zero-critical-user-journeys.json', 'testPaths', errors),
@@ -145,6 +159,7 @@ if (isMain) {
     console.error(`[verify:cuj-map] FAILED:\n- ${errors.join('\n- ')}`);
     process.exitCode = 1;
   } else {
-    console.log('[verify:cuj-map] OK (8 CUJ specs 1:1 matched)');
+    const mapDoc = JSON.parse(readFileSync(path.join(targetRoot, 'docs/status/playwright-cuj-map.json'), 'utf8'));
+    console.log(`[verify:cuj-map] OK (${mapDoc.cujSpecs.length} CUJ specs 1:1 matched)`);
   }
 }
