@@ -724,6 +724,14 @@
 /* A page's one main action stands at the action height. */
 .pool-home .pool-button.pool-button-action { min-block-size: var(--pool-size-48); }
 
+/* Touch feedback paints immediately; a lifted finger should never leave a hover sheen behind. */
+@media (hover: none) and (pointer: coarse) {
+  .pool-home :is(.pool-button, :where(.btn)),
+  .pool-home :is(.pool-button, :where(.btn))::before { transition: none; }
+  .pool-home :is(.pool-button, :where(.btn)):hover:not(:disabled):not(:active)::before { opacity: 0; }
+  .pool-home :is(.pool-button, :where(.btn)):active:not(:disabled)::before { opacity: 1; }
+}
+
 /* Choice, row, status and dialog-shell primitives. One row grid serves every list:
    [icon box] [title over one status line] [trailing mark, switch, fix or chevron].
 
@@ -976,6 +984,11 @@
   .pool-home .pool-dialog-tall .pool-dialog-footer {
     grid-template-columns: minmax(0, 1fr);
   }
+  .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
+    block-size: auto;
+    overflow: visible;
+  }
+  .pool-home .pool-dialog-footer > .pool-status-line:empty { display: none; }
   .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
     justify-self: end;
     inline-size: min(100%, var(--pool-size-240));
@@ -983,6 +996,9 @@
   /* Narrow screens show every dialog as a bottom sheet of the same structure. */
   .pool-home .pool-dialog {
     inline-size: 100%;
+    background: var(--pool-color-inset);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     max-block-size: calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap));
     margin-block-end: var(--pool-param-visible-below, 0);
     /* The page draws under the system navigation bar (viewport-fit=cover); the sheet's content stays above it. */
@@ -991,6 +1007,12 @@
     border-end-end-radius: 0;
   }
   .pool-home .pool-dialog.pool-dialog-wide { inline-size: 100%; }
+  .pool-home dialog.pool-dialog[open],
+  .pool-home .pool-dialog.pool-dialog-fixed[open] { animation: none; }
+  .pool-home .pool-dialog :is(.pool-dialog-header, .pool-dialog-body, .pool-dialog-footer) {
+    padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
+  }
+  .pool-home .pool-dialog .pool-dialog-header:has(> .pool-button) { padding-inline-end: max(var(--pool-space-page-gutter), env(safe-area-inset-right)); }
   /* The footer's reason takes its own line above the actions, which stay together. */
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }
@@ -1476,7 +1498,7 @@
     --pool-param-workspace-gutter: var(--pool-size-8);
     grid-template-columns: minmax(0, 1fr);
     padding-block: max(var(--pool-size-8), env(safe-area-inset-top)) max(var(--pool-size-8), env(safe-area-inset-bottom));
-    padding-inline: max(var(--pool-size-8), env(safe-area-inset-left)) max(var(--pool-size-8), env(safe-area-inset-right));
+    padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
   }
   .pool-home .pool-workspace-bar {
     grid-area: 1 / 1;
@@ -1494,7 +1516,7 @@
     inset: 0;
     border-radius: 0;
     padding-block: max(var(--pool-size-16), env(safe-area-inset-top)) max(var(--pool-size-16), env(safe-area-inset-bottom));
-    padding-inline: max(var(--pool-size-16), env(safe-area-inset-left)) max(var(--pool-size-16), env(safe-area-inset-right));
+    padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
   }
   .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
   .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
@@ -1533,6 +1555,16 @@
 @keyframes pool-expand-rtl {
   from { opacity: 0; clip-path: inset(0 0 0 100%); }
   to { opacity: 1; clip-path: inset(0); }
+}
+
+/* Phone drawers cover the page. Show the content immediately without sampling the page behind it. */
+@media (max-width: 760px) {
+  .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
+    animation: none;
+    background: var(--pool-color-inset);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Conversation primitives: the transcript, its messages and the composer's controls.
@@ -1677,10 +1709,22 @@
 .pool-home .pool-toolbar :is([data-composer-send], [data-composer-stop]) { flex: none; min-inline-size: var(--pool-size-44); }
 
 @media (max-width: 760px) {
-  .pool-home .pool-conversation { gap: var(--pool-size-16); }
+  .pool-home .pool-conversation { gap: var(--pool-space-page-gap); }
+  /* The workspace owns the phone gutter; do not inset the transcript twice. */
+  .pool-home .pool-transcript { padding-inline: 0; scrollbar-gutter: auto; }
   .pool-home .pool-message { max-inline-size: 100%; }
   /* On phones an answer's measurements fold into its execution details. */
   .pool-home .pool-message-footer .pool-readouts { display: none; }
+  .pool-home .pool-message-footer > [data-execution-activity] { flex: 1 1 var(--pool-size-160); min-inline-size: 0; }
+  .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
+  .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
+  .pool-home .pool-message-footer > [data-copy-message] { margin-inline-start: auto; }
+  .pool-home [data-composer-status-row] .pool-well {
+    padding: var(--pool-size-8);
+    gap: var(--pool-size-4) var(--pool-size-8);
+  }
+  .pool-home [data-composer-status-row] p { margin: 0; }
+  .pool-home [data-composer-status-row] .pool-button { padding-inline: var(--pool-size-8); }
 }
 /* On a phone, and at any width where enlarged text leaves the same room (the query is in em, so it follows the
    browser's text size), "Answer on" takes its own line above the other controls and its computer and model wrap
