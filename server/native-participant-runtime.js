@@ -311,12 +311,19 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       canonical: epochs ? { runtime: canonicalRuntime, participantEpoch: epochs.participantEpoch, coordinatorEpoch: epochs.coordinatorEpoch } : null,
       peers: () => transport.getConnectedPeers().map(peer => ({ ...peer, localTransportId: transport.getPeerId() })),
       createNetwork(options) {
+        requireValue(!closed, 'Native participant is closed');
         const network = createPartitionNetwork({ ...options, transport,
           verifyPeer: async (peerId, signal) => {
             try { return await mesh.verifyPeerIdentity(peerId, signal); }
             catch (error) { logger.warn('Native participant identity verification failed', peerId, error.message); throw error; }
           } });
-        networks.add(network); return network;
+        let settlement = null;
+        const owned = Object.freeze({ ...network, close() {
+          return settlement ||= Promise.resolve().then(() => network.close())
+            .then(() => { networks.delete(owned); }, error => { settlement = null; throw error; });
+        } });
+        networks.add(owned);
+        return owned;
       },
       loadProgram: async (selected, index, controls) => {
         const program = await openNativePartition({ model: selected, index, modelDirectory, resolveSource: resolvePartitionSource, sourceRuntime,

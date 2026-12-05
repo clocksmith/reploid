@@ -1090,5 +1090,9 @@ export async function openCanonicalChatSession({ canonical, ...options }) {
   try {
     return createChatSession({ ...options, storage, canonicalHistory: history,
       bindPublicationAuthorization: authorize => { authorizeExecution = authorize; } });
-  } catch (error) { await history.close(); throw error; }
+  } catch (error) {
+    try { await history.close(); }
+    catch (cleanup) { throw new AggregateError([error, cleanup], 'Canonical chat session opening and cleanup failed', { cause: error }); }
+    throw error;
+  }
 }

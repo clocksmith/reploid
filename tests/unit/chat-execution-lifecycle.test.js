@@ -9,6 +9,7 @@ vi.mock('../../shared/vendor/reploid/chat/index.js', async importOriginal => ({
 import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
+import { createChatScheduler } from '../../packages/reploid/src/chat/scheduler.js';
 
 const LOCAL_POLICY = createExecutionPolicy();
 const options = () => ({ service: {}, models: [], getModels: () => [], profile: {} });
@@ -50,6 +51,42 @@ it('never closes a borrowed scheduler', async () => {
   await execution.close();
   expect(createScheduler).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();
+});
+
+it.each([['stop', 'source selection'], ['close', 'source selection'], ['stop', 'runtime loading']])(
+  'cancels cold local preparation on %s during %s and waits for cleanup', async (action, phase) => {
+  const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler', adapters: [] };
+  const entered = Promise.withResolvers(), source = Promise.withResolvers(), release = Promise.withResolvers();
+  const controller = new AbortController();
+  const waitForAbort = signal => {
+    entered.resolve(signal);
+    if (signal) signal.addEventListener('abort', () => source.reject(signal.reason), { once: true });
+    return source.promise;
+  };
+  const service = { open: ({ options: { signal } }) => waitForAbort(signal), close: vi.fn(() => release.promise) };
+  createScheduler.mockImplementation(createChatScheduler);
+  const execution = createChatExecution({ ...options(), service, models: [model], getModels: () => [model],
+    resolveLocalSource: (_model, { signal }) => phase === 'runtime loading' ? model.id : waitForAbort(signal) });
+  const answer = execution.execute({ participantId: 'local', threadId: 'thread', attemptId: 'attempt', model,
+    messages: [{ role: 'user', content: 'Hello' }], permissions: { executionLocation: 'local', sharingScope: 'local' }, privacy: LOCAL_POLICY },
+  { signal: controller.signal, onState() {}, onDelta() {} });
+  const deadline = action === 'stop' ? 'Response stopped' : 'Scheduler closed';
+  const settled = vi.fn();
+  answer.then(settled, settled);
+  try {
+    const signal = await Promise.race([entered.promise, answer]);
+    if (action === 'stop') controller.abort(new Error(deadline));
+    else void execution.close();
+    await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+    await vi.waitFor(() => expect(service.close).toHaveBeenCalledOnce());
+    expect(settled).not.toHaveBeenCalled();
+    release.resolve();
+    await expect(answer).rejects.toThrow(deadline);
+  } finally {
+    source.reject(new Error('End preparation fixture'));
+    release.resolve();
+    await Promise.allSettled([answer, execution.close()]);
+  }
 });
 
 // Exercise the local scheduler boundary; no numerical inference is simulated here.

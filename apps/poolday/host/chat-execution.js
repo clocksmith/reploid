@@ -61,9 +61,8 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       const resident = createWorkResidentProvider({ service, model: withLoadOptions(reqModel),
         resolveAdapter, resolveSource: resolveLocalSource, generation: profile.generation, maxOutcomeCharacters: profile.maxOutcomeCharacters,
         onChange(state) { local = state; onChange(); } });
-      await resident.prepare();
-      residentOf = resident;
       return {
+        async prepare({ signal }) { await resident.prepare({ signal }); residentOf = resident; },
         run: (req, { signal: runSignal, onDelta, onPhase, onThinking }) => resident.generate(req.messages, onDelta,
           { signal: runSignal, adapters: req.model.adapters || [], maxOutputTokens: req.maxOutputTokens,
             contextOwner: req.participantId || 'local', contextId: req.threadId, privacy: req.privacy, privacyBinding: req.privacyBinding,

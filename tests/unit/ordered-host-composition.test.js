@@ -174,6 +174,28 @@ it('native ordinary requester forwards approved controls to its existing automat
   expect(ports.automatic.generate).toHaveBeenCalledWith(request,controls);expect(gpu).not.toHaveBeenCalled();
   await participant.close();expect(()=>participant.generate(request,controls)).toThrow('unavailable');
 });
+
+it('native retires settled networks and retries failed retirement during participant close', async () => {
+  await setup();
+  const participant = await createNativeParticipant({ ordered: orderedConfig(null), identity: ports.identity, model,
+    modelDirectory: '/unused', nativeGpu: vi.fn(), rtc: { RTCPeerConnection() {} }, WebSocket() {},
+    signalingUrl: 'ws://localhost:1', roomId: 'mesh', roomToken: 't'.repeat(32) });
+  cleanups.push(() => participant.close());
+  const openNetwork = label => ports.options.createNetwork({ label, maxPeers: 4, timeoutMs: 1000, createEndpoint() {} });
+  const retired = ports.networkOwner;
+  const first = openNetwork('retired');
+  const retiring = first.close();
+  expect(first.close()).toBe(retiring);
+  await retiring;
+  const failed = ports.networkOwner = { close: vi.fn().mockRejectedValueOnce(Error('unsettled'))
+    .mockRejectedValueOnce(Error('still unsettled')).mockResolvedValue() };
+  await expect(openNetwork('failed').close()).rejects.toThrow('unsettled');
+  await expect(participant.close()).rejects.toThrow('did not settle cleanly');
+  expect(() => openNetwork('late')).toThrow('participant is closed');
+  await participant.close();
+  expect(retired.close).toHaveBeenCalledOnce();
+  expect(failed.close).toHaveBeenCalledTimes(3);
+});
 it('native participant binds stage-less ordered limits by default for an ordered model, matching browser context', async () => {
   await setup(); const gpu = vi.fn();
   const participant = await createNativeParticipant({ identity: ports.identity, model, modelDirectory: '/unused', nativeGpu: gpu,

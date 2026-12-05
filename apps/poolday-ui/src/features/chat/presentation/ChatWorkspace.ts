@@ -138,6 +138,7 @@ function createWorkspaceHandles(
   const errorNotice = createNotice({ tone: 'error', data: { 'data-chat-error': true }, children: null });
   const composerBar = createComposerBar(scope, {
     composer: initialSnapshot.composer,
+    draftKey: initialSnapshot.selectedId,
     commands: initialProps.port,
     focusSignal: 0,
     answerOnFocus: 0,
@@ -209,6 +210,7 @@ function updateWorkspaceView(
   h.errorNotice.update({ tone: 'error', data: { 'data-chat-error': true }, children: snapshot.composer.error || null });
   h.composerBar.update({
     composer: snapshot.composer,
+    draftKey: snapshot.selectedId,
     commands: port,
     focusSignal: focus.target === 'composer' ? focus.seq : 0,
     answerOnFocus: focus.target === 'answer-on' ? focus.seq : 0,

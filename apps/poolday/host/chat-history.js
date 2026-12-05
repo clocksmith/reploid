@@ -17,7 +17,11 @@ export async function openChatHistory({ name, maxConversations, maxConversationB
   }
   const store = createIndexedDbStore({ databaseName: name, storeName: 'conversations', version: 1,
     openTimeoutMs, indexedDB });
-  try { await store.init(); } catch (error) { await store.close(); throw error; }
+  try { await store.init(); } catch (error) {
+    try { await store.close(); }
+    catch (cleanup) { throw new AggregateError([error, cleanup], 'Chat history opening and cleanup failed', { cause: error }); }
+    throw error;
+  }
   let closed = false;
   const pending = new Set();
   const run = (key, operation) => {
@@ -52,16 +56,23 @@ export async function openCanonicalChatHistory({ name, maxWorkspaceBytes, maxThr
   meshId, participantId, writerEpoch = newWriterEpoch(), expectedWriterEpoch, legacy, authorizeExecution,
   publication = 'canonical', release = () => {}, openStore = openChatHistory, indexedDB = globalThis.indexedDB }) {
   const ordered = publication === 'ordered';
-  if (!['canonical', 'ordered'].includes(publication) || typeof authorizeExecution !== 'function' || typeof release !== 'function'
-    || typeof runtime?.metadataDigest !== 'function'
-    || !ordered && !CANONICAL_VALIDATORS.every(name => typeof runtime[name] === 'function')) {
-    release();
-    throw Error('Explicit canonical runtime and live publication authorization required.');
-  }
-  // Ordered history receives only the digest port, so the writer refuses any canonical attempt.
-  const doppler = ordered ? Object.freeze({ metadataDigest: runtime.metadataDigest }) : runtime;
   let store, history;
+  const cleanup = async () => {
+    const failures = [];
+    for (const close of [() => history?.close(), () => store?.close(), release]) {
+      if (typeof close !== 'function') continue;
+      try { await close(); } catch (error) { failures.push(error); }
+    }
+    return failures;
+  };
   try {
+    if (!['canonical', 'ordered'].includes(publication) || typeof authorizeExecution !== 'function' || typeof release !== 'function'
+      || typeof runtime?.metadataDigest !== 'function'
+      || !ordered && !CANONICAL_VALIDATORS.every(name => typeof runtime[name] === 'function')) {
+      throw Error('Explicit canonical runtime and live publication authorization required.');
+    }
+    // Ordered history receives only the digest port, so the writer refuses any canonical attempt.
+    const doppler = ordered ? Object.freeze({ metadataDigest: runtime.metadataDigest }) : runtime;
     store = await openStore({ name, maxConversations: 1, maxConversationBytes: maxWorkspaceBytes, openTimeoutMs, indexedDB });
     const expected = expectedWriterEpoch === 'stored' ? (await store.read('workspace'))?.writerEpoch ?? null : expectedWriterEpoch;
     history = await openCanonicalWorkspaceHistory({ allowWholeModel: ordered, store, key: 'workspace', meshId, participantId, writerEpoch,
@@ -73,10 +84,14 @@ export async function openCanonicalChatHistory({ name, maxWorkspaceBytes, maxThr
           verifyPartitionStageCommit({ runtime, acknowledgment, stage, attempt, evidence }) }) });
     let closing;
     return Object.freeze({ ...history, close() {
-      return closing ??= (async () => { try { await history.close(); } finally { try { await store.close(); } finally { release(); } } })();
+      return closing ??= Promise.resolve().then(cleanup).then(failures => {
+        if (failures.length === 1) throw failures[0];
+        if (failures.length > 1) throw new AggregateError(failures, 'Canonical history cleanup failed');
+      });
     } });
   } catch (error) {
-    try { await history?.close(); } finally { try { await store?.close(); } finally { release(); } }
+    const failures = await cleanup();
+    if (failures.length) throw new AggregateError([error, ...failures], 'Canonical history opening and cleanup failed', { cause: error });
     throw error;
   }
 }

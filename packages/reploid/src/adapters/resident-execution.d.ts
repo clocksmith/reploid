@@ -48,7 +48,7 @@ export interface ResidentExecutionOptions {
   acquireStorage(options: { signal: AbortSignal }): Promise<() => void | Promise<void>>;
 }
 export interface ResidentExecution {
-  getState(): ResidentExecutionState; prepare(): Promise<ResidentExecutionState>;
+  getState(): ResidentExecutionState; prepare(controls?: { signal?: AbortSignal }): Promise<ResidentExecutionState>;
   generate(messages: unknown[], onUpdate: (addition: string) => unknown, control: ResidentGenerationControl): Promise<ResidentResult>;
   supportedOperations(): import('../mesh/operation-envelope.js').MeshOperationName[];
   /** One non-generation mesh operation, serialized with generation on the same device. */

@@ -264,6 +264,7 @@ export interface ScheduledChatRequest extends ChatRequest, ChatEnvelope {
   model: ChatModel & { identity: string };
 }
 export interface ResidentChatSession {
+  prepare?(controls: { signal: AbortSignal }): void | Promise<void>;
   reset(): void | Promise<void>;
   setAdapters(adapters: NonNullable<ChatModel['adapters']>, options: { signal?: AbortSignal }): void | Promise<void>;
   run(request: ScheduledChatRequest, controls: { signal: AbortSignal; onDelta(delta: string): void; onPhase?(phase: 'preparing' | 'thinking' | 'writing'): void }): Promise<unknown>;

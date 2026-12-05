@@ -8,12 +8,14 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 
 const roots = [];
 afterEach(async () => { for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true }); });
-async function fixture({ prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined } = {}) {
+async function fixture({ prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined,
+  storage = null, beforeGathered } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'native-whole-')); roots.push(root);
   const bytes = JSON.stringify({ modelId: 'model' }); await fs.writeFile(path.join(root, 'manifest.json'), bytes);
   const model = { id: 'model', identity: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
     loadOptions: { runtimeConfig: { shared: { bufferPool: { budget: { maxTotalBytes: 1000 } } } } } };
   if (omitBudget) delete model.loadOptions;
+  if (storage) model.wholeRuntime = { gather: {} };
   if (adapter) {
     model.adapters = [{ id: 'adapter', identity: 'sha256:' + 'b'.repeat(64), baseModelIdentity: model.identity }];
     model.availableAdapters = structuredClone(model.adapters);
@@ -23,7 +25,11 @@ async function fixture({ prepare, owner, adapter = false, omitBudget = false, fi
     prepare: vi.fn(async () => { await prepare?.(); ready = true; }),
     close: vi.fn(async () => { ready = false; }), generate: vi.fn(async () => ({ content: 'answer' })) };
   const nativeGpu = vi.fn(async () => gpu), createResident = vi.fn(() => resident), configureMemory = vi.fn();
-  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill });
+  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill,
+    ...(storage ? { async openSource() {
+      await beforeGathered?.();
+      return { manifest: { modelId: 'model' }, storage };
+    }, loadGatherRuntime: async () => ({}) } : {}) });
   return { participant, model, nativeGpu, resident, createResident, configureMemory, root };
 }
 it('requires consent, validates identity before GPU work, and advertises only a prepared model', async () => {
@@ -183,6 +189,56 @@ it('keeps the plain file loader for a model with no gather policy', async () => 
   expect(options.source.baseUrl).toMatch(/^file:/);
   expect(options.source.storageContext).toBeUndefined();
   expect(options.loadOptions.isolatedLoader).toBeUndefined();
+});
+
+it('retains gathered storage after a failed stop and admits contribution only after successful retry', async () => {
+  const error = new Error('storage cleanup failed');
+  const storage = { close: vi.fn().mockRejectedValueOnce(error).mockResolvedValue() };
+  const f = await fixture({ storage });
+  await f.participant.contribute(true);
+  const stopping = f.participant.stop();
+  expect(f.participant.stop()).toBe(stopping);
+  await expect(stopping).rejects.toBe(error);
+  expect(f.participant.getState()).toMatchObject({ phase: 'failed', offering: false, ready: false, error: error.message });
+  await expect(f.participant.contribute(true)).rejects.toThrow('again to finish cleanup');
+  expect(storage.close).toHaveBeenCalledOnce();
+  expect(f.createResident).toHaveBeenCalledOnce();
+  await f.participant.stop();
+  expect(storage.close).toHaveBeenCalledTimes(2);
+  expect(f.resident.close).toHaveBeenCalledOnce();
+  expect((await f.participant.contribute(true)).ready).toBe(true);
+  await f.participant.close();
+});
+
+it('keeps stop pending until an in-flight gathered source is released without creating a resident', async () => {
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  const storage = { close: vi.fn().mockResolvedValue() };
+  const f = await fixture({ storage, beforeGathered() { entered.resolve(); return release.promise; } });
+  const contributing = f.participant.contribute(true);
+  await entered.promise;
+  const stopping = f.participant.stop();
+  expect(f.participant.close()).toBe(stopping);
+  expect(storage.close).not.toHaveBeenCalled();
+  release.resolve();
+  await expect(contributing).rejects.toThrow('contribution stopped');
+  await stopping;
+  expect(storage.close).toHaveBeenCalledOnce();
+  expect(f.createResident).not.toHaveBeenCalled();
+});
+
+it.each(['resident', 'storage'])('preserves preparation and %s cleanup failures and retries the owned resource', async failedOwner => {
+  const failure = new Error('load failed'), cleanup = new Error('cleanup failed');
+  const storage = { close: vi.fn().mockResolvedValue() };
+  const f = await fixture({ storage, prepare() { throw failure; } });
+  const close = failedOwner === 'resident' ? f.resident.close : storage.close;
+  close.mockRejectedValueOnce(cleanup);
+  await expect(f.participant.contribute(true)).rejects.toMatchObject({ name: 'AggregateError', errors: [failure, cleanup] });
+  expect(f.participant.getState()).toMatchObject({ phase: 'failed', ready: false, error: cleanup.message });
+  if (failedOwner === 'resident') expect(storage.close).not.toHaveBeenCalled();
+  await expect(f.participant.contribute(true)).rejects.toThrow('again to finish cleanup');
+  await f.participant.stop();
+  expect(close).toHaveBeenCalledTimes(2);
+  expect(f.participant.getState()).toMatchObject({ phase: 'idle', ready: false });
 });
 
 it('fails the load and offers nothing when the GPU refused an allocation while the runtime still reports ready', async () => {

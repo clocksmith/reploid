@@ -322,6 +322,37 @@ describe('conversation controller', () => {
     }
     const draftOf = controller => controller.getSnapshot().composer.draft;
 
+    it('keeps a newer Send pending when the earlier answer finishes', async () => {
+      const { host, api, controller: createController } = open(memoryStorage());
+      const thread = { model: CANONICAL_CHAT_MODELS[0], sharingScope: 'mesh', executionLocation: 'network',
+        privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) };
+      const first = await host.createThread(thread), second = await host.createThread(thread);
+      await host.select(first);
+      const controller = createController();
+      const pending = [];
+      api.send = (threadId, text) => {
+        const completion = Promise.withResolvers(), admission = Promise.withResolvers();
+        completion.promise.admitted = admission.promise;
+        pending.push({ threadId, text, completion, admission });
+        return completion.promise;
+      };
+      try {
+        controller.setDraft('first question'); controller.send();
+        pending[0].admission.resolve(); await tick();
+        controller.selectThread(second); await tick();
+        controller.setDraft('second question'); controller.send();
+        expect(pending).toHaveLength(2);
+        pending[0].completion.resolve(); await tick();
+        controller.send();
+        expect(pending.map(({ threadId, text }) => [threadId, text])).toEqual([
+          [first, 'first question'], [second, 'second question']
+        ]);
+      } finally {
+        for (const { completion, admission } of pending) { admission.resolve(); completion.resolve(); }
+        await tick(); controller.dispose(); await host.close();
+      }
+    });
+
     it('leaves both drafts where they were, also after a reload', async () => {
       const storage = memoryStorage(), thread = { model: CANONICAL_CHAT_MODELS[0], sharingScope: 'mesh', executionLocation: 'network',
         privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) };

@@ -155,5 +155,12 @@
     "style",
     "dangerouslySetInnerHTML"
   ],
+  "markupMembers": [
+    "createElement",
+    "createElementNS",
+    "innerHTML",
+    "outerHTML",
+    "insertAdjacentHTML"
+  ],
   "literalPattern": "(#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\\(|(?<![\\w.-])\\d+(?:\\.\\d+)?(?:px|rem|em|ms)\\b)"
 }

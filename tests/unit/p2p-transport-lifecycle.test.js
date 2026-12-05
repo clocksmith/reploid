@@ -92,6 +92,40 @@ describe('assignment transport cancellation', () => {
     }
   });
 
+  it.each(['connecting', 'connected', 'closing', 'closed'])('keeps ownership intact when the %s observer throws', async phase => {
+    const error = new Error('state observer failed');
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const f = fixture({ onStateChange(state) { if (state === phase) throw error; } });
+      const connected = f.transport.connect();
+      f.channel.readyState = 'open'; f.channel.onopen();
+      await connected;
+      await f.transport.close();
+      expect(f.states).toEqual(['connecting', 'connected', 'closing', 'closed']);
+      expect(f.channel.close).toHaveBeenCalledOnce();
+      expect(f.pc.close).toHaveBeenCalledOnce();
+      expect(f.unsubscribe).toHaveBeenCalledOnce();
+      expect(reported).toHaveBeenCalledWith(expect.any(String), error);
+    } finally { reported.mockRestore(); }
+  });
+
+  it('rejects pending waiters with the transport failure when the failure observer throws', async () => {
+    const error = new Error('state observer failed');
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const f = fixture({ onStateChange(state) { if (state === 'failed') throw error; } });
+      const connected = f.transport.connect();
+      const ready = f.transport.ready();
+      f.pc.connectionState = 'failed'; f.pc.onconnectionstatechange();
+      await expect(connected).rejects.toThrow('peer connection failed');
+      await expect(ready).rejects.toThrow('peer connection failed');
+      expect(f.channel.close).toHaveBeenCalledOnce();
+      expect(f.pc.close).toHaveBeenCalledOnce();
+      expect(f.unsubscribe).toHaveBeenCalledOnce();
+      expect(reported).toHaveBeenCalledWith(expect.any(String), error);
+    } finally { reported.mockRestore(); }
+  });
+
   it('enforces the connection deadline while the browser offer is unresolved', async () => {
     vi.useFakeTimers();
     const f = fixture({ phase: 'offer' });

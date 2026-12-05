@@ -52,6 +52,8 @@ export type TextAreaProps = CommonFieldProps & {
   readonly rows?: number;
   readonly bare?: boolean;
   readonly onSubmit?: () => void;
+  /** Identifies the draft when this control is reused across records. A new key replaces its value. */
+  readonly valueKey?: string | null;
   /** The id of text shown outside the field that describes it, read after the label. */
   readonly describedBy?: string;
 };
@@ -142,7 +144,6 @@ function syncCommonControlAttrs(
   described: string | undefined,
   prevData: DataAttributes | undefined,
 ): void {
-  setInputValue(control, next.value);
   setAttr(control, 'placeholder', next.placeholder);
   control.disabled = next.disabled ?? false;
   control.readOnly = next.readOnly ?? false;
@@ -173,6 +174,7 @@ export function createField(initialProps: FieldProps): FieldHandle {
 
   const apply = (next: FieldProps, prevData: DataAttributes | undefined) => {
     input.type = next.type ?? 'text';
+    setInputValue(input, next.value);
     syncCommonControlAttrs(input, next, describedBy(id, next.hint, next.error, next.help), prevData);
     setAttr(input, 'autocomplete', next.autoComplete);
     setAttr(input, 'min', next.min);
@@ -207,14 +209,18 @@ export function Field(props: FieldProps): HTMLDivElement {
 export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
   const id = nextId('textarea');
   let current = initialProps;
+  let composing = false;
   let prevFocusSignal: number | undefined;
   const changes = createValueChangeHandlers(() => current.value, (value) => current.onChange(value));
 
   const textarea = el('textarea', {
     id,
     on: {
+      compositionstart: () => { composing = true; },
+      compositionend: () => { composing = false; },
+      blur: () => { composing = false; },
       keydown: (event) => {
-        if (current.onSubmit && shouldSubmitComposer(event)) {
+        if (current.onSubmit && !composing && shouldSubmitComposer(event)) {
           event.preventDefault();
           current.onSubmit();
         }
@@ -230,6 +236,7 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
     textarea.rows = next.rows ?? 3;
     const described =
       [next.describedBy, describedBy(id, next.hint, next.error, next.help)].filter(Boolean).join(' ') || undefined;
+    if (!composing) setInputValue(textarea, next.value);
     syncCommonControlAttrs(textarea, next, described, prevData);
     frame.update(next);
     prevFocusSignal = syncFocusSignal(textarea, prevFocusSignal, next.focusSignal);
@@ -243,6 +250,7 @@ export function createTextArea(initialProps: TextAreaProps): TextAreaHandle {
     textarea,
     update(next) {
       const prevData = current.data;
+      if (next.valueKey !== current.valueKey) composing = false;
       current = next;
       changes.syncPropValue(next.value);
       apply(next, prevData);

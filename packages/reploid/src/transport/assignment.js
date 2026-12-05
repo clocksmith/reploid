@@ -1,5 +1,6 @@
 import { SIGNAL_TYPES } from './signaling.js';
 import { requireResolvedConfig } from '../config/index.js';
+import { notifyObservers } from '../observation.js';
 export const P2P_TRANSPORT_STATES = Object.freeze({
   IDLE: 'idle',
   CONNECTING: 'connecting',
@@ -99,7 +100,7 @@ export function createP2PTransport({
     state = nextState;
 
     if (typeof onStateChange === 'function') {
-      onStateChange(state);
+      notifyObservers([onStateChange], () => nextState);
     }
   }
 
@@ -260,13 +261,8 @@ export function createP2PTransport({
       return;
     }
 
+    rejectPendingOpen(error);
     setState(P2P_TRANSPORT_STATES.FAILED);
-
-    if (rejectOpen) {
-      rejectOpen(error);
-      rejectOpen = null;
-    }
-
     closeLocal(error);
   }
 

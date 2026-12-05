@@ -115,6 +115,22 @@ describe('poolday-ui boundaries', () => {
     expect(rulesFor({ [app]: `export const App = () => <a />;\n` }, app)).toEqual(['jsx', 'markup']);
   });
 
+  it('keeps imperative markup and styling in the design system', () => {
+    const cases = [
+      [app, `export const Shell = () => document.createElement('button');`],
+      [app, `export const Shell = () => document['createElementNS']('urn:test', 'svg');`],
+      [presentation, `export const render = (node: HTMLElement) => { node.className = 'aside'; };`],
+      [presentation, `export const render = (node: HTMLElement) => { node['style'].color = 'inherit'; };`],
+      [presentation, `export const render = (node: HTMLElement) => { node.innerHTML = '<p>Text</p>'; };`],
+      [presentation, `export const render = (node: HTMLElement) => node.setAttribute('class', 'aside');`],
+      [app, `import { setAttr as attr } from '@reploid/poolday-dom';\nexport const render = (node: HTMLElement) => attr(node, 'style', 'color: inherit');`],
+    ];
+    for (const [file, fixture] of cases) {
+      expect(rulesFor({ [file]: fixture }, file), fixture).toEqual(['markup']);
+    }
+    expect(rulesFor({ [app]: `export const focus = () => document.querySelector('main')?.focus();` }, app)).toEqual([]);
+  });
+
   it('rejects literal colours, sizes and durations in any layer', () => {
     const literals = ['#38bdf8', 'rgb(0 0 0)', 'color-mix(in srgb, red, blue)', '12px', '1.5rem', '200ms'];
     for (const value of literals) {
@@ -133,6 +149,9 @@ describe('poolday-ui boundaries', () => {
     expect(rulesFor({ [ui]: `import { el } from '@reploid/poolday-dom';\nexport const Box = () => el('div', { style: { color: 'inherit' } });\n` }, ui)).toEqual(['style-param']);
     expect(rulesFor({ [ui]: `import { setStyle } from '@reploid/poolday-dom';\nexport const Box = (n: HTMLElement, s: Record<string, string>) => setStyle(n, s);\n` }, ui)).toEqual(['style-param']);
     expect(rulesFor({ [ui]: `import { el } from '@reploid/poolday-dom';\nexport const Box = () => el('div', { style: { '--pool-param-share': '1' } });\n` }, ui)).toEqual([]);
+    expect(rulesFor({ [ui]: `export const setTone = (node: HTMLElement) => node.style.setProperty('color', 'inherit');` }, ui)).toEqual(['style-param']);
+    expect(rulesFor({ [ui]: `export const setTone = (node: HTMLElement) => { node.style.color = 'inherit'; };` }, ui)).toEqual(['style-param']);
+    expect(rulesFor({ [ui]: `export const setTone = (node: HTMLElement) => node.style.setProperty('--pool-param-tone', 'inherit');` }, ui)).toEqual([]);
   });
 
   it('rejects forbidden imports: layers, packages, internals, features and the bridge', () => {

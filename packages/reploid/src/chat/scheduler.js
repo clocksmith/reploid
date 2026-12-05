@@ -36,13 +36,16 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
     const opened = await open(structuredClone(model), { signal });
     // Ownership begins when open returns, before validation can reject its contract.
     resident = opened;
-    residentIdentity = opened ? model.identity : null;
     try {
       assert(typeof opened?.run === 'function' && typeof opened?.reset === 'function'
         && typeof opened?.setAdapters === 'function' && typeof opened?.close === 'function', 'Resident execution contract is incomplete');
       signal.throwIfAborted();
+      if (opened.prepare) await opened.prepare({ signal });
+      signal.throwIfAborted();
+      residentIdentity = model.identity;
     } catch (error) {
       // An unvalidated session must never receive reset, adapter changes or execution.
+      residentIdentity = opened ? model.identity : null;
       try { await retire(); }
       catch (cleanupError) { throw new AggregateError([error, cleanupError], 'Resident acquisition and cleanup failed'); }
       throw error;
@@ -86,7 +89,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
             await retire();
             entry.signal.throwIfAborted();
             entry.onState('loading');
-            await acquireResident(entry.request.model, entry.signal);
+            await acquireResident(entry.request.model, AbortSignal.any([entry.signal, lifetime.signal]));
           }
           loadedAt = now();
           entry.signal.throwIfAborted();

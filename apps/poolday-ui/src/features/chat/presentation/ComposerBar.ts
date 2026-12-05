@@ -27,6 +27,7 @@ type ButtonProps = Parameters<typeof createButton>[0];
 export type ComposerBarProps = {
   /** Send and Stop share one fixed composer slot. */
   readonly composer: ComposerView;
+  readonly draftKey?: string | null;
   readonly commands: ConversationCommands;
   readonly focusSignal: number;
   readonly answerOnFocus: number;
@@ -430,6 +431,7 @@ export function createComposerBar(
       labelHidden: true,
       placeholder: composer.placeholder,
       value: composer.draft,
+      valueKey: next.draftKey ?? null,
       onChange: (value) => current.commands.setDraft(value),
       onSubmit: () => current.commands.send(),
       focusSignal: next.focusSignal,

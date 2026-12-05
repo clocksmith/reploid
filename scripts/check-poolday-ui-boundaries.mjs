@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic design-system and architecture checks for the React Poolday tree, driven by
+// Deterministic design-system and architecture checks for the Poolday tree, driven by
 // scripts/poolday-ui-architecture.json.
 //
 // Adapted from clocksmith/react-starter tool/check_boundaries.mjs (commit cd07713): the same
@@ -63,6 +63,15 @@ const literal = (node) => {
   return node?.type === 'TemplateLiteral' && node.expressions.length === 0 ? node.quasis[0].value.cooked : null;
 };
 
+const memberName = (node) => {
+  if (node?.type !== 'MemberExpression' && node?.type !== 'OptionalMemberExpression') return null;
+  if (node.computed) return literal(node.property);
+  return node.property.type === 'Identifier' ? node.property.name : null;
+};
+
+const attributeMethods = new Set(['setAttribute', 'removeAttribute', 'toggleAttribute']);
+const namespacedAttributeMethods = new Set(['setAttributeNS', 'removeAttributeNS']);
+
 /** The name a react import specifier brings in: a named export, `default` or the namespace. */
 const importedName = (specifier) => {
   if (specifier.type === 'ImportSpecifier') return specifier.imported.name ?? specifier.imported.value;
@@ -94,6 +103,8 @@ export function inspectSource(code, file) {
   const members = [];
   const strings = [];
   const styleValues = [];
+  const styleKeys = [];
+  const setAttrNames = new Set();
   const objects = new Map();
   const declared = new Set();
   let jsx = false;
@@ -111,7 +122,11 @@ export function inspectSource(code, file) {
         specifiers.push(node.source.value);
         for (const specifier of node.specifiers) declared.add(specifier.local.name);
         if (node.source.value === '@reploid/poolday-dom') {
-          for (const specifier of node.specifiers) reactImports.push(importedName(specifier));
+          for (const specifier of node.specifiers) {
+            const name = importedName(specifier);
+            reactImports.push(name);
+            if (name === 'setAttr') setAttrNames.add(specifier.local.name);
+          }
         }
         break;
       }
@@ -134,9 +149,24 @@ export function inspectSource(code, file) {
         else specifiers.push(value);
         break;
       }
-      case 'CallExpression': {
+      case 'CallExpression':
+      case 'OptionalCallExpression': {
         const isImport = node.callee.type === 'Import';
         const isRequire = node.callee.type === 'Identifier' && node.callee.name === 'require';
+        const method = memberName(node.callee);
+        if ((method === 'setProperty' || method === 'removeProperty') && memberName(node.callee.object) === 'style') {
+          styleKeys.push([literal(node.arguments[0])]);
+        }
+        let attribute = null;
+        if (attributeMethods.has(method)) attribute = literal(node.arguments[0]);
+        if (namespacedAttributeMethods.has(method) || (node.callee.type === 'Identifier' && setAttrNames.has(node.callee.name))) {
+          attribute = literal(node.arguments[1]);
+        }
+        if (attribute === 'class') markupAttributes.push('className');
+        if (attribute === 'style') {
+          markupAttributes.push('style');
+          styleKeys.push(null);
+        }
         if (node.callee.type === 'Identifier' && node.callee.name === 'setStyle' && node.arguments[1]) {
           styleValues.push(unwrap(node.arguments[1]));
         }
@@ -177,9 +207,17 @@ export function inspectSource(code, file) {
         strings.push(node.value);
         break;
       case 'MemberExpression':
-      case 'OptionalMemberExpression':
-        if (!node.computed && node.property.type === 'Identifier') members.push(node.property.name);
+      case 'OptionalMemberExpression': {
+        const name = memberName(node);
+        if (name !== null) members.push(name);
         break;
+      }
+      case 'AssignmentExpression':
+      case 'UpdateExpression': {
+        const target = unwrap(node.left ?? node.argument);
+        if (memberName(target) === 'style' || memberName(target?.object) === 'style') styleKeys.push(null);
+        break;
+      }
       case 'VariableDeclarator':
         declare(node.id);
         if (node.id.type === 'Identifier') objects.set(node.id.name, unwrap(node.init));
@@ -223,13 +261,13 @@ export function inspectSource(code, file) {
   });
   // A style value must be an object literal (directly or through one local constant) whose keys
   // are all component parameters, so the component's stylesheet decides how each one renders.
-  const styleKeys = styleValues.map((value) => {
+  for (const value of styleValues) {
     const object = value?.type === 'Identifier' ? objects.get(value.name) : value;
-    if (object?.type !== 'ObjectExpression') return null;
-    return object.properties.map((property) =>
+    const keys = object?.type === 'ObjectExpression' ? object.properties.map((property) =>
       property.type === 'ObjectProperty' && !property.computed ? (property.key.value ?? property.key.name ?? null) : null,
-    );
-  });
+    ) : null;
+    styleKeys.push(keys);
+  }
   return { specifiers, unresolvable, reactImports, intrinsicElements, markupAttributes, identifiers, members, strings, styleKeys, declared, jsx };
 }
 
@@ -455,9 +493,9 @@ export function checkArchitecture({ root, policy }) {
       for (const element of new Set(facts.intrinsicElements)) {
         report(file, 'markup', `${layerName} may not render <${element}>. Compose @reploid/poolday-ui components instead.`);
       }
-      for (const attribute of new Set(facts.markupAttributes)) {
-        if (policy.markupAttributes.includes(attribute)) {
-          report(file, 'markup', `${layerName} may not set "${attribute}". Layout and styling belong to @reploid/poolday-ui.`);
+      for (const name of new Set([...facts.markupAttributes, ...facts.members])) {
+        if (policy.markupAttributes.includes(name) || policy.markupMembers.includes(name)) {
+          report(file, 'markup', `${layerName} may not use "${name}". Markup and styling belong to @reploid/poolday-ui.`);
         }
       }
     } else if (layer.styleParams) {

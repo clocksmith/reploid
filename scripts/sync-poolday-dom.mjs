@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Syncs @reploid/poolday-dom with its canonical upstream in ../vanilla-web-starter/packages/dom.
-// --write copies upstream sources and records per-file sha256 digests in UPSTREAM.json.
-// --check verifies local digests against UPSTREAM.json and, when present, the sibling checkout.
+// --write copies committed upstream sources and records per-file sha256 digests in UPSTREAM.json.
+// --check verifies local digests against UPSTREAM.json and the pinned commit when available.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,46 +12,70 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const localDir = join(root, 'packages', 'poolday-dom', 'src');
 const manifestPath = join(root, 'packages', 'poolday-dom', 'UPSTREAM.json');
 const upstreamRoot = resolve(root, '..', 'vanilla-web-starter');
-const upstreamDir = join(upstreamRoot, 'packages', 'dom', 'src');
+const upstreamSource = 'packages/dom/src';
+const upstreamDir = join(upstreamRoot, upstreamSource);
+
+const git = (args) => execFileSync('git', ['-C', upstreamRoot, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
 
 function readUpstreamCommit() {
   try {
-    return execFileSync('git', ['-C', upstreamRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const [prefix, commit] = git(['rev-parse', '--show-prefix', 'HEAD']).toString().split('\n');
+    return prefix === '' ? commit : null;
   } catch {
     /* Standalone checkout or uninitialized git repo has no commit SHA to record. */
     return null;
   }
 }
 
-function hashDir(dir) {
-  const files = {};
-  for (const name of readdirSync(dir).filter((f) => f.endsWith('.ts')).sort()) {
-    const buf = readFileSync(join(dir, name));
-    files[name] = 'sha256:' + createHash('sha256').update(buf).digest('hex');
+function hasUpstreamCommit(commit) {
+  try {
+    git(['cat-file', '-e', `${commit}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const sourceNames = (dir) => readdirSync(dir).filter((name) => name.endsWith('.ts')).sort();
+const readDirectory = (dir) => new Map(sourceNames(dir).map((name) => [name, readFileSync(join(dir, name))]));
+const hashFiles = (files) => Object.fromEntries([...files].map(([name, bytes]) => [
+  name, 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
+]));
+
+function readCommitFiles(commit) {
+  const files = new Map();
+  const entries = git(['ls-tree', '-z', `${commit}:${upstreamSource}`]).toString().split('\0');
+  for (const entry of entries.filter(Boolean)) {
+    const separator = entry.indexOf('\t');
+    const name = entry.slice(separator + 1);
+    if (!name.endsWith('.ts')) continue;
+    const [mode, , object] = entry.slice(0, separator).split(' ');
+    if (mode !== '100644' && mode !== '100755') throw new Error(`Upstream source is not a regular file: ${name}`);
+    files.set(name, git(['cat-file', 'blob', object]));
   }
   return files;
 }
 
 function writeSync() {
-  if (!existsSync(upstreamDir)) {
+  const commit = readUpstreamCommit();
+  if (!commit && !existsSync(upstreamDir)) {
     throw new Error(`Missing canonical upstream directory: ${upstreamDir}`);
   }
+  const upstreamFiles = commit ? readCommitFiles(commit) : readDirectory(upstreamDir);
   mkdirSync(localDir, { recursive: true });
-  const upstreamFiles = hashDir(upstreamDir);
-  for (const existing of readdirSync(localDir).filter((f) => f.endsWith('.ts'))) {
-    if (!(existing in upstreamFiles)) rmSync(join(localDir, existing));
+  for (const existing of sourceNames(localDir)) {
+    if (!upstreamFiles.has(existing)) rmSync(join(localDir, existing));
   }
-  for (const name of Object.keys(upstreamFiles)) {
-    writeFileSync(join(localDir, name), readFileSync(join(upstreamDir, name)));
+  for (const [name, bytes] of upstreamFiles) {
+    writeFileSync(join(localDir, name), bytes);
   }
-  const commit = readUpstreamCommit();
   const manifest = {
     upstream: 'vanilla-web-starter/packages/dom',
     ...(commit ? { commit } : {}),
-    files: upstreamFiles,
+    files: hashFiles(upstreamFiles),
   };
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`[sync-poolday-dom] synced ${Object.keys(upstreamFiles).length} files from vanilla-web-starter.`);
+  console.log(`[sync-poolday-dom] synced ${upstreamFiles.size} files from vanilla-web-starter.`);
 }
 
 function diffMaps(label, expected, actual) {
@@ -68,18 +92,21 @@ function checkSync() {
     throw new Error(`Missing ${manifestPath}. Run "npm run sync:poolday-dom" first.`);
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const localFiles = hashDir(localDir);
+  const localFiles = hashFiles(readDirectory(localDir));
   const errors = diffMaps('manifest', manifest.files ?? {}, localFiles);
-  const upstreamHead = existsSync(upstreamDir) ? readUpstreamCommit() : null;
-  const sameUpstream = Boolean(manifest.commit && upstreamHead === manifest.commit);
-  if (sameUpstream) {
-    errors.push(...diffMaps('upstream', hashDir(upstreamDir), localFiles));
+  const upstreamHead = readUpstreamCommit();
+  const pin = manifest.commit;
+  if (pin !== undefined && (typeof pin !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(pin))) {
+    throw new Error(`Invalid upstream commit in ${manifestPath}. Run "npm run sync:poolday-dom".`);
+  }
+  if (upstreamHead && pin && hasUpstreamCommit(pin)) {
+    errors.push(...diffMaps('upstream', hashFiles(readCommitFiles(pin)), localFiles));
   }
   if (errors.length > 0) {
     throw new Error(`poolday-dom out of sync (${errors.join(', ')}). Run "npm run sync:poolday-dom".`);
   }
-  const note = upstreamHead && !sameUpstream
-    ? ` (pinned at ${String(manifest.commit ?? 'unknown').slice(0, 7)}; sibling upstream at ${upstreamHead.slice(0, 7)})`
+  const note = upstreamHead && upstreamHead !== pin
+    ? ` (pinned at ${String(pin ?? 'unknown').slice(0, 7)}; sibling upstream at ${upstreamHead.slice(0, 7)})`
     : '';
   console.log(`[verify:poolday-dom] ${Object.keys(localFiles).length} files match UPSTREAM.json${note}.`);
 }

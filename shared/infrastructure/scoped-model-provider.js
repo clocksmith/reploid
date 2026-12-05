@@ -82,7 +82,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
   const outputCeiling = Math.min(modelCeiling ?? Infinity, answerBudget?.maxOutputTokens ?? Infinity);
   const defaultOutput = Math.min(outputCeiling, answerBudget?.defaultOutputTokens ?? Infinity);
   requireValue(model.provider === 'doppler', 'Scoped model execution requires a Doppler model');
-  const session = await service.open({ scope, source, options: { ...model.loadOptions, ...loadOptions, onProgress } });
+  const session = await service.open({ scope, source, options: { ...model.loadOptions, ...loadOptions, onProgress, signal } });
   signal.throwIfAborted();
   requireValue(typeof session?.stream === 'function', 'Configured Doppler session does not expose text streaming');
   let healthy = true;

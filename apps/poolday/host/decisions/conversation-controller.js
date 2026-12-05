@@ -203,7 +203,7 @@ export function createConversationController(session, {
    * draft and route it was pressed for, `scheduled` that its release is already queued); `submitting` from the press
    * until the session admitted it. A held Send and a submitting one never coexist.
    */
-  const IDLE = Object.freeze({ kind: 'idle' }), SUBMITTING = Object.freeze({ kind: 'submitting' });
+  const IDLE = Object.freeze({ kind: 'idle' });
   let send = IDLE;
   const held = () => send.kind === 'held' && intents.holds(send.intentId) ? send : null;
   const dropHold = () => { if (send.kind === 'held') { intents.cancel(send.intentId); send = IDLE; } };
@@ -214,7 +214,6 @@ export function createConversationController(session, {
     intents.select(pin ? { mode: 'pinned', artifact: pin } : { mode: 'auto' });
   };
   const submitting = () => send.kind === 'submitting';
-  const endSubmit = () => { if (send.kind === 'submitting') send = IDLE; };
   let sendAfterDestination = false, pickerChoice = null, stagedDestination = null;
   let sheet = { open: false, title: WEB_SETTINGS.answerChoice.label };
   let attachmentHelp = false, focus = { target: null, seq: 0 };
@@ -945,7 +944,9 @@ export function createConversationController(session, {
     }
     const location = intent ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
     const searchTarget = files.length ? null : searchDestination();
-    send = SUBMITTING;
+    const submission = { kind: 'submitting' };
+    send = submission;
+    const endSubmit = () => { if (send === submission) send = IDLE; };
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
     // A failed Send restores its draft only where it started, or in the conversation it was creating there.
     const earlier = new Set((state.threads || []).map(item => item.id));

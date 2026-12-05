@@ -337,6 +337,40 @@ describe('fields', () => {
     await userEvent.type(area, '{Enter}');
     expect(onSubmit).toHaveBeenCalledOnce();
   });
+
+  it('preserves composing text through renders and stops preserving it when the draft changes', () => {
+    const props = {
+      label: 'Message',
+      value: 'draft ',
+      valueKey: 'first',
+      onChange: vi.fn(),
+      onSubmit: vi.fn(),
+    };
+    const handle = createTextArea(props);
+    render(handle.element);
+    const { textarea } = handle;
+    textarea.focus();
+    fireEvent.compositionStart(textarea);
+    textarea.value = 'draft に';
+    textarea.setSelectionRange(6, 7);
+    handle.update({ ...props, value: 'updated draft', placeholder: 'Message…' });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(textarea.value).toBe('draft に');
+    expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([6, 7]);
+    expect(document.activeElement).toBe(textarea);
+    expect(props.onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.compositionEnd(textarea);
+    fireEvent.input(textarea);
+    expect(props.onChange).toHaveBeenCalledWith('draft に');
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(props.onSubmit).toHaveBeenCalledOnce();
+
+    fireEvent.compositionStart(textarea);
+    textarea.value = 'draft 日本';
+    handle.update({ ...props, value: 'second draft', valueKey: 'second' });
+    expect(textarea.value).toBe('second draft');
+  });
 });
 
 describe('choices', () => {

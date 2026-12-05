@@ -65,9 +65,9 @@ The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-des
 
 `scripts/check-poolday-ui-boundaries.mjs` parses every file and rejects:
 
-- HTML elements, `el()`, `document.createElement`, `className`, `style`, `.innerHTML`, or `dangerouslySetInnerHTML` outside `packages/poolday-ui` / `packages/poolday-dom` (with infrastructure platform globals separated);
+- HTML elements, `el()`, DOM element creation or HTML insertion, `className`, `style`, class/style attribute writes, or `dangerouslySetInnerHTML` outside `packages/poolday-ui` / `packages/poolday-dom` (with infrastructure platform globals separated);
 - literal colours (`#hex`, `rgb()`, `color-mix()` and the rest), sizes and durations in any layer;
-- a `style` in the ui package that sets anything but `--pool-param-*`;
+- style parameters in the ui package that lack the `--pool-param-*` prefix, including direct calls to `style.setProperty()` and `style.removeProperty()`;
 - any `react`, `react-dom`, `preact`, JSX, or `.tsx` residue in UI, build, or test layers;
 - a layer importing a layer it may not, one feature importing another, a package not
   allowlisted for the layer, reaching past `@reploid/poolday-ui`'s entry, unresolvable or

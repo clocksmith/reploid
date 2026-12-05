@@ -47,8 +47,19 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   let confirmed = false;
   // Owned authenticated storage of a gathered whole model. It outlives preparation and is closed only
   // after the resident that reads from it has closed.
-  let gathered = null;
-  const closeGathered = async () => { const source = gathered; gathered = null; await source?.storage?.close?.(); };
+  let gathered = null, residentClose = null, cleanupError = null;
+  const closeResident = () => {
+    const retiring = resident;
+    if (!retiring) return;
+    return residentClose ||= Promise.resolve().then(() => retiring.close())
+      .then(() => { resident = null; })
+      .finally(() => { residentClose = null; });
+  };
+  const closeGathered = async () => {
+    await gathered?.storage?.close?.();
+    gathered = null;
+  };
+  const recordCleanupError = error => { cleanupError = error?.message || String(error); };
   const ownerAllows = () => {
     const decision = owner?.decide();
     return !decision || decision.action === 'admit'
@@ -57,25 +68,38 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   const getState = () => {
     let state = resident?.getState() || { phase: filling ? 'acquiring-model' : 'idle', ready: false };
     if (resident && !confirmed && (state.ready || state.phase === 'ready')) state = { ...state, phase: 'loading', ready: false };
+    if (cleanupError !== null) state = { ...state, phase: 'failed', error: cleanupError, ready: false };
     return { ...state, mode: 'whole-model', offering: enabled,
       ready: enabled && !closed && ownerAllows() && state.ready,
       modelId: model.id, modelIdentity: state.modelIdentity ?? null,
       supportedOperations: typeof resident?.supportedOperations === 'function' ? resident.supportedOperations() : ['generate'] };
   };
-  const notify = () => onChange(getState());
+  const logObserverError = error => console.error('[Native whole model] state observer failed', error);
+  const notify = () => {
+    try { void Promise.resolve(onChange(getState())).catch(logObserverError); }
+    catch (error) { logObserverError(error); }
+  };
   const advertisedPhase = state => {
     if (state.ready) return 'ready';
     if (['ready', 'executing'].includes(state.phase)) return 'idle';
     return state.phase;
   };
-  const stop = () => stopping ||= (async () => {
-    enabled = false; filling?.abort(new Error('Whole-model contribution stopped')); notify();
-    await resident?.close();
-    await preparing?.catch(() => {});
-    resident = null; confirmed = false;
-    await closeGathered();
+  const stop = () => {
+    if (stopping) return stopping;
+    enabled = false; confirmed = false;
+    const opening = preparing;
+    stopping = Promise.resolve().then(async () => {
+      // Retire the resident promptly, while any source acquired during preparation still belongs to this host.
+      const [retired] = await Promise.allSettled([closeResident(), opening]);
+      if (retired.status === 'rejected') throw retired.reason;
+      await closeGathered();
+      cleanupError = null;
+    }).catch(error => { recordCleanupError(error); throw error; })
+      .finally(() => { notify(); stopping = null; });
+    filling?.abort(new Error('Whole-model contribution stopped'));
     notify();
-  })().finally(() => { stopping = null; });
+    return stopping;
+  };
   return Object.freeze({
     getState,
     getGenerationSettingsCapability: () => settingsCapability,
@@ -92,9 +116,11 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
       if (approved !== true) throw new Error('Approve contribution before loading a whole model');
       if (closed || stopping) throw new Error('Whole-model contributor is stopping');
       if (preparing) return preparing;
+      if (cleanupError !== null) throw new Error('Stop whole-model contribution again to finish cleanup');
       if (resident) return getState();
       enabled = true;
-      preparing = (async () => {
+      preparing = Promise.resolve().then(async () => {
+        if (!enabled || closed) throw new Error('Whole-model contribution stopped');
         if (fill) {
           const controller = new AbortController(); filling = controller; notify();
           try { await fill({ signal: controller.signal }); }
@@ -143,23 +169,30 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           baseUrl: pathToFileURL(root + path.sep).href };
         if (model.wholeRuntime?.gather) {
           // The same authenticated bytes for the manifest and every weight piece; no URL can replace them.
-          gathered = await openSource({ model, modelDirectory: root, runtime: await loadGatherRuntime(),
-            gather: model.wholeRuntime.gather });
+          const runtime = await loadGatherRuntime();
           if (!enabled || closed) throw new Error('Whole-model contribution stopped');
+          gathered = await openSource({ model, modelDirectory: root, runtime,
+            gather: model.wholeRuntime.gather });
           source = { manifest: gathered.manifest, manifestText, manifestHash: model.identity.slice(7), storageContext: gathered.storage };
           loadOptions.isolatedLoader = true;
         }
+        if (!enabled || closed) throw new Error('Whole-model contribution stopped');
         resident = createResident({ service, model, resolveAdapter, generation, providerPolicy,
           maxOutcomeCharacters: providerPolicy.maxOutcomeCharacters, loadOptions, source, onChange: notify });
         // A refused weight allocation leaves the runtime reporting ready; that load is a failure here.
         await withGpuMemoryCheck(gpu, () => resident.prepare());
-        confirmed = true; notify();
+        confirmed = enabled && !closed; notify();
         return getState();
-      })().catch(async error => {
+      }).catch(async error => {
         enabled = false; confirmed = false;
-        await resident?.close(); resident = null;
-        await closeGathered().catch(() => {});
-        notify(); throw error;
+        if (!stopping) {
+          try { await closeResident(); await closeGathered(); }
+          catch (cleanup) {
+            recordCleanupError(cleanup);
+            throw new AggregateError([error, cleanup], 'Whole-model preparation and cleanup failed');
+          } finally { notify(); }
+        }
+        throw error;
       }).finally(() => { preparing = null; });
       return preparing;
     },
@@ -197,6 +230,6 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
       return resident.executeOperation(request);
     },
     stop,
-    async close() { closed = true; await stop(); }
+    close() { closed = true; return stop(); }
   });
 }
