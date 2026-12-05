@@ -121,8 +121,7 @@ function normalizeRow(row, file, now, shortNames, index) {
 }
 
 async function readJournalFile(file, now, shortNames) {
-  const sqliteSpecifier = ['node', 'sqlite'].join(':');
-  const { DatabaseSync } = await import(/* @vite-ignore */ sqliteSpecifier);
+  const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'generation'").get();

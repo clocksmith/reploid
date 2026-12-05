@@ -130,8 +130,7 @@ export async function openNativeGenerationJournal({ file, maxResults, maxResultB
   const handle = await fs.open(file, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
   try { if (!(await handle.stat()).isFile()) throw Error('Generation journal must be a regular file'); }
   finally { await handle.close(); }
-  const sqliteSpecifier = ['node', 'sqlite'].join(':');
-  const { DatabaseSync } = await import(/* @vite-ignore */ sqliteSpecifier);
+  const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
   db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS generation (id TEXT PRIMARY KEY, binding TEXT NOT NULL, outcome TEXT, finished INTEGER NOT NULL DEFAULT 0)');
   ensureColumns(db);
