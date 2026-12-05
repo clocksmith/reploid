@@ -523,33 +523,35 @@ test('long transcript keeps the reading anchor while an answer streams on a phon
   await page.goto('/');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const initial = await metrics();
-  await page.evaluate(async () => {
-    const { createChatSession } = await import('/host/chat-session.js');
-    const { mountPoolday } = await import('/ui/react/app.js');
-    const session = createChatSession({ storage: null, models: [] });
-    const model = { id: 'fixture', name: 'Fixture model', identity: 'sha256:' + 'c'.repeat(64) };
-    const history = Array.from({ length: 240 }, (_, i) => ({ id: 'history-' + i, role: i % 2 ? 'assistant' : 'user',
-      content: i % 2 ? `### Earlier answer ${i}\n\n` + 'A paragraph about ordinary work, with a list and a snippet. '.repeat(9)
-        + '\n\n- A first item\n- A second item\n\n```js\nconst item = 1;\n```'
-        : `Earlier question ${i}: explain the result in more detail.` }));
-    const attempt = { id: 'live', status: 'executing', responseId: 'answer', createdAt: 1000, execution: { placement: 'local-webgpu' } };
-    const answer = { id: 'answer', role: 'assistant', content: 'The live answer begins.', attemptId: attempt.id };
-    const thread = { id: 'long-thread', title: 'Long recorded thread', model, createdAt: 1,
-      permissions: { executionLocation: 'local', sharingScope: 'local' }, messages: [...history, answer], attempts: [attempt], grants: [] };
-    const listeners = new Set();
-    let state = { ...session.getState(), threads: [thread], selectedId: thread.id, activeThread: thread, runningIds: [thread.id], models: [model] };
-    const chat = { ...session, getState: () => state, subscribe(listener) { listeners.add(listener); listener(state); return () => listeners.delete(listener); } };
-    const root = document.createElement('div');
-    document.body.replaceChildren(root);
-    mountPoolday(root, { host: { chat, close: async () => {} } });
-    window.longTranscript = {
-      grow(index) {
-        const next = { ...thread, messages: [...history, { ...answer, content: answer.content + ('\n\nAdditional streamed text with enough words to start another line.').repeat(index) }] };
-        state = { ...state, threads: [next], activeThread: next };
-        for (const listener of listeners) listener(state);
-      }
-    };
+  await page.evaluate(() => {
+    window.__longTranscriptMount = Promise.all([import('/host/chat-session.js'), import('/ui/react/app.js')]).then(([{ createChatSession }, { mountPoolday }]) => {
+      const session = createChatSession({ storage: null, models: [] });
+      const model = { id: 'fixture', name: 'Fixture model', identity: 'sha256:' + 'c'.repeat(64) };
+      const history = Array.from({ length: 240 }, (_, i) => ({ id: 'history-' + i, role: i % 2 ? 'assistant' : 'user',
+        content: i % 2 ? `### Earlier answer ${i}\n\n` + 'A paragraph about ordinary work, with a list and a snippet. '.repeat(9)
+          + '\n\n- A first item\n- A second item\n\n```js\nconst item = 1;\n```'
+          : `Earlier question ${i}: explain the result in more detail.` }));
+      const attempt = { id: 'live', status: 'executing', responseId: 'answer', createdAt: 1000, execution: { placement: 'local-webgpu' } };
+      const answer = { id: 'answer', role: 'assistant', content: 'The live answer begins.', attemptId: attempt.id };
+      const thread = { id: 'long-thread', title: 'Long recorded thread', model, createdAt: 1,
+        permissions: { executionLocation: 'local', sharingScope: 'local' }, messages: [...history, answer], attempts: [attempt], grants: [] };
+      const listeners = new Set();
+      let state = { ...session.getState(), threads: [thread], selectedId: thread.id, activeThread: thread, runningIds: [thread.id], models: [model] };
+      const chat = { ...session, getState: () => state, subscribe(listener) { listeners.add(listener); listener(state); return () => listeners.delete(listener); } };
+      const root = document.createElement('div');
+      document.body.replaceChildren(root);
+      mountPoolday(root, { host: { chat, close: async () => {} } });
+      window.longTranscript = {
+        grow(index) {
+          const next = { ...thread, messages: [...history, { ...answer, content: answer.content + ('\n\nAdditional streamed text with enough words to start another line.').repeat(index) }] };
+          state = { ...state, threads: [next], activeThread: next };
+          for (const listener of listeners) listener(state);
+        }
+      };
+    }).catch(error => { window.__longTranscriptError = String(error?.stack || error); });
   });
+  await page.waitForFunction(() => Boolean(window.longTranscript || window.__longTranscriptError));
+  expect(await page.evaluate(() => window.__longTranscriptError || null)).toBeNull();
   const transcript = page.locator('[data-chat-transcript]');
   await expect(transcript.locator('[data-message-id=history-60]')).toHaveCount(1);
   const mounted = await metrics();
