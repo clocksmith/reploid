@@ -165,13 +165,13 @@
     },
     {
       "path": "adapters/resident-execution.d.ts",
-      "bytes": 4553,
-      "sha256": "67101f644e98076ae14ddcdcac54d1eb6e0689ccc5c30e62ff7b303ada4d73c5"
+      "bytes": 4588,
+      "sha256": "272552590aa130cc34058ea9a3bc8793fbdf670f04bfb2f8865c2e21c3e6c50f"
     },
     {
       "path": "adapters/resident-execution.js",
-      "bytes": 10489,
-      "sha256": "02f113852d4d0887eacbbafaa3dfbb9d88ac97823ececd739a724d6835b0f769"
+      "bytes": 10792,
+      "sha256": "c41066c59f5aef7661a202276aab532cccd86687caaeb039a2d140f73192f2b9"
     },
     {
       "path": "adapters/resident.d.ts",
@@ -635,8 +635,8 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 22349,
-      "sha256": "8b4521e74940248d19c4a071c01ffd0f42ae8684085a8f251b47a34a499ae07e"
+      "bytes": 22418,
+      "sha256": "7180cd443c20e607f9bd59bcfb55b1b35dff8bf9bf7d370de6f405fedda92bb6"
     },
     {
       "path": "chat/index.js",
@@ -675,8 +675,8 @@
     },
     {
       "path": "chat/scheduler.js",
-      "bytes": 11567,
-      "sha256": "5575e137aa2594590fb5a59b4a161c81343b976d9c8bb67bbfe063d1f64d1d73"
+      "bytes": 11737,
+      "sha256": "4baa1634f44cf9a7b7994711fbde4c74041fe6898144054098dda11ce170793e"
     },
     {
       "path": "chat/search-answer.js",
@@ -1975,8 +1975,8 @@
     },
     {
       "path": "transport/assignment.js",
-      "bytes": 17421,
-      "sha256": "2df057da3fdeea5a2a73608a8d37d3830643961e527dff40ed942fcc01afc699"
+      "bytes": 17453,
+      "sha256": "784cf36c4c044f61a8535f565e12d2c363329f0083a598fa14d18ff8e88d3ce2"
     },
     {
       "path": "transport/bounded-channel-writer.d.ts",

@@ -34,32 +34,42 @@ export function createResidentExecution({ service, model, generation, maxOutcome
   };
   const fail = async cause => {
     error = cause?.message || String(cause); phase = 'failed';
+    let failure = cause;
     try { await dispose(); }
-    catch (cleanupError) { error = new AggregateError([cause, cleanupError], 'Execution and cleanup failed').message; }
+    catch (cleanupError) {
+      failure = new AggregateError([cause, cleanupError], 'Execution and cleanup failed', { cause });
+      error = failure.message;
+    }
     notify();
+    return failure;
   };
-  const prepare = () => {
+  const prepare = ({ signal } = {}) => {
     if (closed) return Promise.reject(new Error('Contribution stopped'));
+    if (signal?.aborted) return Promise.reject(signal.reason);
     if (preparing) return preparing;
     if (adapter) return Promise.resolve(getState());
     if (error) return Promise.reject(new Error(error));
+    const combined = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
     phase = 'loading';
     const observeProgress = createPreparationProgressObserver();
     let observingPreparation = true;
-    preparing = Promise.resolve().then(() => withDevice(service, lifetime.signal, async () => {
+    preparing = Promise.resolve().then(() => withDevice(service, combined, async () => {
       const reportProgress = value => { if (observingPreparation) { progress = observeProgress(structuredClone(value)); notify(); } };
-      releaseStorage = await acquireStorage({ signal: lifetime.signal });
-      const resolvedSource = resolveSource ? await resolveSource(model, { signal: lifetime.signal, onProgress: reportProgress }) : source;
-      const loaded = await openProvider({ model, service, scope, signal: lifetime.signal,
+      releaseStorage = await acquireStorage({ signal: combined });
+      combined.throwIfAborted();
+      const resolvedSource = resolveSource ? await resolveSource(model, { signal: combined, onProgress: reportProgress }) : source;
+      combined.throwIfAborted();
+      const loaded = adapter = await openProvider({ model, service, scope, signal: combined,
         generation, maxOutcomeCharacters, resolveAdapter, source: resolvedSource, loadOptions, onProgress: reportProgress });
-      lifetime.signal.throwIfAborted();
+      combined.throwIfAborted();
       await loaded.reset();
+      combined.throwIfAborted();
       if (model.adapters?.length) adapterIdentities = await loaded.prepareAdapters(model.adapters);
-      lifetime.signal.throwIfAborted();
-      identity = loaded.getIdentity(); adapter = loaded; phase = 'ready'; notify();
+      combined.throwIfAborted();
+      identity = loaded.getIdentity(); phase = 'ready'; notify();
       return getState();
     })).catch(async cause => {
-      await fail(cause); throw cause;
+      throw await fail(cause);
     }).finally(() => { observingPreparation = false; preparing = null; });
     notify();
     return preparing;

@@ -1703,7 +1703,7 @@
   .pool-home .pool-transcript { padding-inline: 0; scrollbar-gutter: auto; }
   .pool-home .pool-message { max-inline-size: 100%; }
   /* On phones performance measurements fold into execution details while disclosure stays visible. */
-  .pool-home .pool-message-footer .pool-readouts > .pool-readout:not([data-metric='disclosure']) { display: none; }
+  .pool-home .pool-message-footer .pool-readouts > .pool-readout:not([data-metric='privacy']) { display: none; }
   .pool-home .pool-message-footer > [data-execution-activity] { flex: 1 1 var(--pool-size-160); min-inline-size: 0; }
   .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
   .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
