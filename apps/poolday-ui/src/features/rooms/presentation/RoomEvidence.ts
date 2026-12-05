@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
@@ -31,7 +31,7 @@ function createRoomSection({
   readonly title: string;
   readonly badge?: string;
   readonly badgeData?: Data;
-  readonly children: Child;
+  readonly children: DomChild;
   readonly data: Data;
 }) {
   const header = createSectionHeader({ kicker, title, as: 'h2', badge, badgeData });
@@ -41,7 +41,7 @@ function createRoomSection({
   };
 }
 
-const muted = (text: Child) => Text({ variant: 'small', muted: true, children: text });
+const muted = (text: DomChild) => Text({ variant: 'small', muted: true, children: text });
 
 function createContractSection(initial: RoomSnapshot, getServices: () => RoomServices) {
   const factsSlot = createSlot();

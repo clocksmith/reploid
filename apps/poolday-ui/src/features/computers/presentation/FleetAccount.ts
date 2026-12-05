@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
   ListItem,
@@ -144,7 +144,7 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
   const confirmBtn = createButton({ variant: 'primary', label: t.account.confirm, data: { 'data-fleet-pair-confirm': true } });
   const useBtn = createButton({ variant: 'primary', label: t.account.use, data: { 'data-fleet-use': true } });
   const actionSlot = createSlot();
-  const footerNodes: Child[] = [cancelBtn.element, actionSlot];
+  const footerNodes: DomChild[] = [cancelBtn.element, actionSlot];
   const sheet = createSheet(scope, { title: t.account.pairTitle, open: false, onClose, closeLabel: t.close, data: { 'data-fleet-pair-dialog': true }, footer: footerNodes, children: body.element });
 
   const update = (view: AvailableFleetAccountView, pairOpen: boolean): void => {
@@ -165,7 +165,7 @@ function createActivitySection(
   onToggle: (open: boolean) => void,
 ) {
   const bodySlot = createSlot();
-  const children: Child[] = [
+  const children: DomChild[] = [
     bodySlot,
     Row({
       children: Button({

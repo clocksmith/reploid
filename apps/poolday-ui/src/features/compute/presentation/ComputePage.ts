@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   createButton,
   createCodeBlock,
@@ -264,7 +264,7 @@ function createModelSection(scope: Scope, initial: ComputeSnapshot, getServices:
     }
     modelChoice.update(next.model);
     facts.update({ items: snapshot.facts });
-    const boundaryLines: Child[] = snapshot.boundary.map((line) =>
+    const boundaryLines: DomChild[] = snapshot.boundary.map((line) =>
       Text({ variant: 'small', children: line.strong ? [Text({ as: 'strong', variant: 'small', children: line.strong }), line.text] : line.text }),
     );
     setChildren(boundarySlot, boundaryLines);

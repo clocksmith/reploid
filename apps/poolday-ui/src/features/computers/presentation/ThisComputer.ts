@@ -1,4 +1,4 @@
-import { createSlot, keyedList, nextId, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, nextId, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   EmptyState,
   Icon,
@@ -101,7 +101,7 @@ function createProductionHandles(scope: Scope, initial: ProductionProps, choose:
   );
   scope.onCleanup(() => historyList.dispose());
 
-  const historyBody: Child[] = [Text({ variant: 'caption', muted: true, children: t.production.contributionsHelp }), historyStatus.element, historyRecordsContainer];
+  const historyBody: DomChild[] = [Text({ variant: 'caption', muted: true, children: t.production.contributionsHelp }), historyStatus.element, historyRecordsContainer];
   const setupEmpty = createSlot();
   const setupModels = createModelRows(scope, initial.view.models, choose);
   const sheetModels = createModelRows(scope, initial.view.models, choose);
@@ -283,7 +283,7 @@ function createWeightSupplyHandles(scope: Scope) {
   const pauseRow = Row({ children: [pauseBtn.element, pausedLabelSlot] });
   const pauseSlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-weight-supply-error': true }, children: null });
-  const bodyChildren: Child[] = [headerRow, approvalSlot, offerIdSlot, transfersSlot, noOfferSlot, askingSlot, pauseSlot, errorNotice.element];
+  const bodyChildren: DomChild[] = [headerRow, approvalSlot, offerIdSlot, transfersSlot, noOfferSlot, askingSlot, pauseSlot, errorNotice.element];
 
   return { refreshBtn, approvalFacts, approvalSlot, offerFacts, capChoice, approveBtn, reasonId, approveReason, offerIdSlot, transfersListEl, transfersKeyed, transfersDisclosure, transfersSlot, noOfferSlot, askingLine, askingSlot, pauseBtn, pausedLabel, pausedLabelSlot, pauseRow, pauseSlot, errorNotice, bodyChildren };
 }
@@ -618,7 +618,24 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
       gap: 'md',
       data: { 'data-this-computer': true },
       children: [
-        Stack({ gap: 'sm', children: [h.sharingSummarySlot, h.deviceList.element, h.summaryFacts.element, Stack({ gap: 'xs', children: [h.downloadedText.element, h.disclosureText.element] }), h.progressSlot, h.actionsSlot] }),
+        Stack({
+          gap: 'sm',
+          children: [
+            h.sharingSummarySlot,
+            h.deviceList.element,
+            List({
+              children: Stack({
+                gap: 'sm',
+                children: [
+                  h.summaryFacts.element,
+                  Stack({ gap: 'xs', children: [h.downloadedText.element, h.disclosureText.element] }),
+                  h.progressSlot,
+                  h.actionsSlot,
+                ],
+              }),
+            }),
+          ],
+        }),
         List({ children: h.contributeDisclosure.element }),
       ],
     }),

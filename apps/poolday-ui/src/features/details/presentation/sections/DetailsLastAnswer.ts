@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   CodeBlock,
   createButton,
@@ -28,7 +28,7 @@ export type LastAnswerProps = {
 type ActivityView = NonNullable<DetailsView['activity']>;
 type ExecutionView = NonNullable<DetailsView['execution']>;
 
-function buildAnswerFacts(activity: ActivityView): Child {
+function buildAnswerFacts(activity: ActivityView): DomChild {
   if (!activity.facts.length && !activity.distribution && !activity.attemptSupply && !activity.adapter) return null;
   return Stack({
     gap: 'sm',
@@ -53,7 +53,7 @@ function buildExecutionNodes(
   attemptId: string,
   services: DetailsServices,
   act: (work: () => Promise<unknown>) => void,
-): Child[] {
+): DomChild[] {
   return [
     execution.error
       ? Stack({

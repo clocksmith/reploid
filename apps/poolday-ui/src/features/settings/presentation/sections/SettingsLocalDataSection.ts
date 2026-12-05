@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   List,
   Section,
@@ -23,7 +23,7 @@ export type LocalDataSectionProps = {
 function createImportDialog(scope: Scope, onClose: () => void, onConfirm: () => void) {
   const summaryText = createText(scope, { data: { 'data-data-summary': true }, children: '' });
   const body = Stack({ gap: 'sm', children: [summaryText.element, Text({ variant: 'small', muted: true, children: t.importNote })] });
-  const footer: Child[] = [
+  const footer: DomChild[] = [
     createButton({ variant: 'quiet', label: t.cancel, onPress: onClose, data: { 'data-data-cancel': true } }).element,
     createButton({ variant: 'primary', label: t.importConfirm, onPress: onConfirm, data: { 'data-data-confirm': true } }).element,
   ];

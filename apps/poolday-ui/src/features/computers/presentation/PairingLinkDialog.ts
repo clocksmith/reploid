@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Stack,
   Text,
@@ -154,7 +154,7 @@ function mountPairingDialog(
 
   const body = createPairingBody(dialogScope, initialTarget);
   const footerButton = createButton(footerPropsForStep(step, () => {}, () => {}));
-  const footerChildren: Child[] = [footerButton.element];
+  const footerChildren: DomChild[] = [footerButton.element];
 
   const close = (): void => {
     controller.abort();

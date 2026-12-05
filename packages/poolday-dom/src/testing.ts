@@ -11,7 +11,13 @@ const activeMounts = new Set<{ container: HTMLElement; handle: MountHandle }>();
 export function render(build: (scope: Scope) => Node): RenderResult {
   const container = document.createElement('div');
   document.body.appendChild(container);
-  const handle = mount(container, build);
+  let handle: MountHandle;
+  try {
+    handle = mount(container, build);
+  } catch (error) {
+    container.remove();
+    throw error;
+  }
   const entry = { container, handle };
   activeMounts.add(entry);
   return {

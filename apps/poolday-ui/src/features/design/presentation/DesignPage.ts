@@ -1,4 +1,4 @@
-import { createSignal, createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSignal, createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Badge,
   createNavigator,
@@ -32,7 +32,7 @@ const t = strings.design;
 /** One composition as the page shows it: named states, each rendered by the composition layer. */
 export type CompositionSpecimen = {
   readonly name: string;
-  readonly states: ReadonlyArray<{ readonly id: string; readonly label: string; readonly render: (scope: Scope) => Child }>;
+  readonly states: ReadonlyArray<{ readonly id: string; readonly label: string; readonly render: (scope: Scope) => DomChild }>;
 };
 
 export type TokenValueState =

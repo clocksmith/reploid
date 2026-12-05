@@ -1,4 +1,4 @@
-import { setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   createButton,
   createDisclosure,
@@ -135,7 +135,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     }
     return cachedTargetsMap;
   };
-  const updateThinking = (thinking: MessageView['thinking']): Child => {
+  const updateThinking = (thinking: MessageView['thinking']): DomChild => {
     if (!thinking) return null;
     const summary = thinking.streaming ? t.thinking : thinking.durationMs == null ? t.showThinking : t.thoughtFor(thinking.durationMs);
     const props = { summary, text: thinking.text, streaming: thinking.streaming, since: thinking.since ?? undefined, status: t.thinkingElapsed, data: { 'data-answer-thinking': true } as const };
@@ -160,7 +160,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     activityRow: lazy(() => createRow({ children: null })),
     answerActivity: lazy(createAnswerActivity),
     readout: lazy(() => createReadout({ items: [] })),
-    updateSources(nextSources: MessageView['sources']): Child | null {
+    updateSources(nextSources: MessageView['sources']): DomChild | null {
       if (nextSources.length === 0) return null;
       const box = sources();
       if (nextSources !== prevSources) {
@@ -179,7 +179,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
 function updateUserBody(
   h: ReturnType<typeof createMessageHandles>,
   message: MessageView,
-): Child {
+): DomChild {
   const userText = h.userText();
   if (message.documents) {
     userText.update({
@@ -208,8 +208,8 @@ function updateUserBody(
 function updateBodyNodes(
   h: ReturnType<typeof createMessageHandles>,
   message: MessageView,
-): Child[] {
-  const nodes: Child[] = [];
+): DomChild[] {
+  const nodes: DomChild[] = [];
   if (message.role === 'user') {
     nodes.push(updateUserBody(h, message));
   } else {
@@ -262,13 +262,13 @@ function updateActivityFooter(
   h: ReturnType<typeof createMessageHandles>,
   message: MessageView,
   actions: MessageActions,
-  nodes: Child[],
+  nodes: DomChild[],
 ): void {
   const { activity } = message;
   if (activity) {
     const label = activity.active
       ? activity.activeText
-      : [activity.count ? String(activity.count) : '', activity.readable || t.executionDetails].filter(Boolean).join(' ');
+      : [activity.count && activity.count > 1 ? String(activity.count) : '', activity.readable || t.executionDetails].filter(Boolean).join(' ');
     const activityBtn = h.activityBtn();
     activityBtn.update({
       variant: 'quiet',
@@ -301,8 +301,8 @@ function updateFooterNodes(
   h: ReturnType<typeof createMessageHandles>,
   message: MessageView,
   actions: MessageActions,
-): Child[] {
-  const nodes: Child[] = [];
+): DomChild[] {
+  const nodes: DomChild[] = [];
   updateActivityFooter(h, message, actions, nodes);
   if (message.measurements && !message.systemOnly) {
     const readout = h.readout();

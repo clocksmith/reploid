@@ -1,4 +1,4 @@
-import { createSlot, keyedList, setChildren, type Child, type KeyedRow, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, setChildren, type DomChild, type KeyedRow, type Scope } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
@@ -75,7 +75,7 @@ export function Panel({
   readonly title: string;
   readonly anchor?: string;
   readonly count?: number;
-  readonly children: Child;
+  readonly children: DomChild;
   readonly data?: Data;
 }): HTMLElement {
   const header = createSectionHeader({
@@ -92,7 +92,7 @@ export function Panel({
   });
 }
 
-export const Caption = ({ children }: { readonly children: Child }): HTMLElement =>
+export const Caption = ({ children }: { readonly children: DomChild }): HTMLElement =>
   Text({ variant: 'caption', muted: true, children });
 
 /** One signed record: its label, author and review state, what it states, and its consent-aware technical evidence. */

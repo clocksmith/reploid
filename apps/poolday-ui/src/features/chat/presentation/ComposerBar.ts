@@ -3,7 +3,7 @@ import {
   keyedList,
   nextId,
   setChildren,
-  type Child,
+  type DomChild,
   type Scope,
 } from '@reploid/poolday-dom';
 import {
@@ -227,7 +227,7 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
     data: { 'data-composer-input': true },
   });
   const bar = createToolbarHandles(getCurrent);
-  const inputGroupChildren: readonly Child[] = [files.filesSlot, textArea.element, bar.toolbar];
+  const inputGroupChildren: readonly DomChild[] = [files.filesSlot, textArea.element, bar.toolbar];
   const inputGroup = createInputGroup({
     activity: 'idle',
     data: { 'data-composer-field': true },
@@ -263,7 +263,7 @@ function updateStatusNotice(
   statusTextValue: string,
   showProgress: boolean,
   getCommands: () => ConversationCommands,
-): Child | null {
+): DomChild | null {
   if (!statusTextValue && !composer.nextAction) return null;
   if (composer.nextAction) {
     h.nextActionBtn.update(toNextActionProps(composer.nextAction, composer, getCommands));
@@ -300,7 +300,7 @@ function updateStatusArea(
     return { statusTextValue };
   }
 
-  const rowNodes: Child[] = [];
+  const rowNodes: DomChild[] = [];
   const noticeNode = updateStatusNotice(h, composer, statusTextValue, showProgress, getCommands);
   if (noticeNode) rowNodes.push(noticeNode);
   if (showProgress && acquisition.progress) {

@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
   createApprovalDialog,
@@ -61,7 +61,7 @@ export type CarryForwardDialogProps = {
 
 function toPrivacyApprovalProps(
   next: PrivacyDialogProps,
-  body: Child,
+  body: DomChild,
   getCommands: () => ConversationCommands,
 ): ApprovalDialogProps {
   const { privacy } = next;

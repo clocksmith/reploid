@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
   createButton,
@@ -74,29 +74,36 @@ function answerModelGroups(
   return [...families, ...emptyGroups];
 }
 
+function hasReportedTokenCounts(
+  outputTokens: NonNullable<OpenSheet['computers'][number]['outputTokens']>,
+): boolean {
+  return outputTokens.consumed !== 'Not reported' || outputTokens.provided !== 'Not reported';
+}
+
 function buildComputerOptions(open: OpenSheet) {
   return open.computers.map((computer) => ({
     value: computer.choice,
     title: computer.title,
-    status: computer.outputTokens
-      ? [
-          computer.status,
-          ' · ',
-          Text({
-            as: 'span',
-            variant: 'caption',
-            data: { 'data-computer-token-counts': true },
-            children: t.sheet.tokenCounts(computer.outputTokens.consumed, computer.outputTokens.provided),
-          }),
-        ]
-      : computer.status,
+    status:
+      computer.outputTokens && hasReportedTokenCounts(computer.outputTokens)
+        ? [
+            computer.status,
+            ' · ',
+            Text({
+              as: 'span',
+              variant: 'caption',
+              data: { 'data-computer-token-counts': true },
+              children: t.sheet.tokenCounts(computer.outputTokens.consumed, computer.outputTokens.provided),
+            }),
+          ]
+        : computer.status,
     disabled: computer.disabled,
     data: { 'data-execution-choice': computer.choice },
   }));
 }
 
-function buildDetailsNodes(open: OpenSheet, getCommands: () => ConversationCommands): Child[] {
-  const routesNode: Child =
+function buildDetailsNodes(open: OpenSheet, getCommands: () => ConversationCommands): DomChild[] {
+  const routesNode: DomChild =
     open.routes.length > 1 || (open.routes.length === 1 && open.routes[0]?.selectionId !== open.selectedKey)
       ? SingleChoice<string>({
           label: t.sheet.routes,
@@ -151,7 +158,7 @@ function buildDetailsNodes(open: OpenSheet, getCommands: () => ConversationComma
 function buildRouteAlternatives(
   routeAlternatives: NonNullable<ComposerView['routeAlternatives']>,
   getCommands: () => ConversationCommands,
-): Child {
+): DomChild {
   if (routeAlternatives.length === 0) return null;
   return Section({
     title: t.alternativesHeading,
@@ -172,8 +179,8 @@ function buildRouteAlternatives(
 function toSheetShellProps(
   props: AnswerOnSheetProps,
   open: OpenSheet | null,
-  footer: Child,
-  body: Child,
+  footer: DomChild,
+  body: DomChild,
   getCommands: () => ConversationCommands,
 ): DialogProps {
   return {

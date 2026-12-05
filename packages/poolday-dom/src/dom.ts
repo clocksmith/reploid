@@ -6,7 +6,6 @@
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export type DomChild = Node | string | number | boolean | null | undefined | readonly DomChild[];
-export type Child = DomChild;
 
 export type EventMap = HTMLElementEventMap;
 
@@ -308,7 +307,6 @@ const ORDERED_ELEMENT_PROPS = [
 
 const PROP_DOM_ALIASES: Readonly<Record<string, string>> = {
   autoComplete: 'autocomplete',
-  spellCheck: 'spellcheck',
 };
 
 function applyElementProps<K extends keyof HTMLElementTagNameMap>(
@@ -344,9 +342,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   if (props) {
     applyElementProps(node, props);
     applyCommonProps(node, props);
-    props.ref?.(node);
   }
   appendChildren(node, ...children);
+  // Apply `<select>` value after option children exist so the matching option stays selected.
+  if (props?.value !== undefined && tag === 'select') {
+    (node as unknown as HTMLSelectElement).value = String(props.value);
+  }
+  props?.ref?.(node);
   return node;
 }
 

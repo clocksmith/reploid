@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   List,
   Row,
@@ -161,7 +161,7 @@ export function createSettingsPanel(
 
   const bindSnapshot = createStoreBinding(scope, sync);
   bindSnapshot(props.services.snapshot);
-  const children: Child[] = [appearanceSection.element, routingSection.element, storageSection.element, localDataSlot, creditsSection.element, advancedSection.element];
+  const children: DomChild[] = [appearanceSection.element, routingSection.element, storageSection.element, localDataSlot, creditsSection.element, advancedSection.element];
   return { element: Stack({ gap: 'xl', data: { 'data-settings': true }, children }), update(next) { props = next; bindSnapshot(next.services.snapshot); sync(); } };
 }
 

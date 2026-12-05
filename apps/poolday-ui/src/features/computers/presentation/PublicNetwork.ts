@@ -1,4 +1,4 @@
-import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
   Disclosure,
@@ -150,7 +150,7 @@ function createPeerRow(initial: PeerRowItem) {
   let current = initial;
   const nameText = createText(undefined, { as: 'span', variant: 'small', data: { 'data-computer-name': true }, children: initial.peer.name });
   const statusBadge = createBadge({ tone: initial.peer.tone, data: { 'data-computer-status': true }, children: initial.peer.status.split(':', 1)[0] });
-  const trailing: Child[] = [statusBadge.element, Icon({ name: 'next', size: 'sm' })];
+  const trailing: DomChild[] = [statusBadge.element, Icon({ name: 'next', size: 'sm' })];
   const item = createListItem({ compact: true, opensDialog: true, title: nameText.element, status: '', label: '', trailing, onPress: () => current.onPress() });
 
   const update = (next: PeerRowItem): void => {
@@ -217,7 +217,7 @@ function syncPeerDetailsSlots(
   } else {
     setChildren(handles.progressSlot);
   }
-  const items: Array<readonly [string, Child]> = [
+  const items: Array<readonly [string, DomChild]> = [
     [t.network.offers, peer.offers],
     [model.label, model.value],
     ...(peer.hardware ? [[t.network.gpu, peer.hardware] as const] : []),

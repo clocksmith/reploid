@@ -2,7 +2,7 @@ import {
   createSlot,
   keyedList,
   setChildren,
-  type Child,
+  type DomChild,
   type Scope,
 } from '@reploid/poolday-dom';
 import {
@@ -32,8 +32,8 @@ export type ProvidersFilter = { readonly providerIds: ReadonlyArray<string>; rea
 
 export type ChatWorkspaceProps = {
   readonly port: ConversationPort;
-  readonly header?: Child;
-  readonly handover?: Child;
+  readonly header?: DomChild;
+  readonly handover?: DomChild;
   readonly onOpenComputers?: (filter?: ProvidersFilter) => void;
   readonly onOpenDetails?: (attemptId?: string) => void;
 };
@@ -92,7 +92,7 @@ function createTranscriptWithMessages(
   initialSnapshot: ConversationSnapshot,
   getCurrent: () => ChatWorkspaceProps,
 ) {
-  const emptyChildren: readonly Child[] = [];
+  const emptyChildren: readonly DomChild[] = [];
   const actions: MessageActions = {
     retryAttempt: (attemptId, options) => getCurrent().port.retryAttempt(attemptId, options),
     copyMessage: (messageId) => getCurrent().port.copyMessage(messageId),
@@ -241,8 +241,8 @@ export function createChatWorkspace(
 ): ControlHandle<HTMLElement, ChatWorkspaceProps> {
   let current = initialProps;
   let hasMountedSlots = false;
-  let prevHeader: Child;
-  let prevHandover: Child;
+  let prevHeader: DomChild;
+  let prevHandover: DomChild;
 
   const h = createWorkspaceHandles(scope, initialProps, () => current);
 

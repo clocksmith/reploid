@@ -11,7 +11,6 @@ export {
   setInputValue,
   setStyle,
   svg,
-  type Child,
   type CommonElementProps,
   type DomChild,
   type ElementProps,

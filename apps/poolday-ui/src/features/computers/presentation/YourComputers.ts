@@ -1,4 +1,4 @@
-import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   EmptyState,
   List,
@@ -47,7 +47,7 @@ function createOwnerFormHandles(
   const codeField = createField({ label: t.owner.code, autoComplete: 'off', spellCheck: false, value: state.fields.code, onChange: setField('code') });
   const nameField = createField({ label: t.owner.name, placeholder: t.owner.namePlaceholder, autoComplete: 'off', value: state.fields.hostLabel, onChange: setField('hostLabel') });
   const roomField = createField({ label: t.owner.room, placeholder: 'reploid-swarm-…', autoComplete: 'off', spellCheck: false, value: state.fields.roomId, onChange: setField('roomId') });
-  const manualChildren: Child[] = [hostIdField.element, codeField.element, nameField.element, roomField.element];
+  const manualChildren: DomChild[] = [hostIdField.element, codeField.element, nameField.element, roomField.element];
   const manualDisclosure = createDisclosure({ quiet: true, summary: t.owner.manual, open: state.manualOpen, onToggle: onManualToggle, data: { 'data-pairing-manual': true }, children: manualChildren });
   const unpairedBody = Stack({
     gap: 'md',
@@ -112,7 +112,7 @@ function createOwnerPairing(scope: Scope, initial: OwnerPairingProps): ControlHa
   const diagSlot = createSlot();
   let wasPaired: boolean | null = null;
 
-  const pairedBody: Child[] = [
+  const pairedBody: DomChild[] = [
     diagSlot,
     createButton({ variant: 'quiet', label: t.owner.forget, onPress: () => { props.services.owner.unpair(); state.status = t.owner.forgotten; sync(); }, data: { 'data-owner-pairing-unpair': true } }).element,
   ];
@@ -165,7 +165,7 @@ function createPrivateCreditsDisclosure(scope: Scope, initial: PrivateProps): Co
   props.services.privateComputers.setAccountOpen(false);
   scope.onCleanup(() => props.services.privateComputers.setAccountOpen(false));
   const bodySlot = createSlot();
-  const children: Child[] = [Text({ variant: 'caption', muted: true, children: t.private.creditsExplain }), bodySlot];
+  const children: DomChild[] = [Text({ variant: 'caption', muted: true, children: t.private.creditsExplain }), bodySlot];
   const disclosure = createDisclosure({ quiet: true, summary: t.private.credits, open, onToggle: (next) => { open = next; props.services.privateComputers.setAccountOpen(next); sync(); }, data: { 'data-private-account': true }, children });
 
   let prevOpen = false;
@@ -331,7 +331,7 @@ function createGuestInviteHandles(
   const refreshBtn = createButton({ variant: 'quiet', label: t.invites.refresh, onPress: onRefresh, data: { 'data-circle-invite-refresh': true } });
   const statusLine = createStatusLine({ data: { 'data-circle-invite-status': true }, children: '' });
   const rowsSlot = createSlot();
-  const bodyChildren: Child[] = [
+  const bodyChildren: DomChild[] = [
     Stack({ gap: 'sm', data: { 'data-circle-invite-create': true }, children: [Text({ variant: 'small', muted: true, children: t.invites.explain }), Row({ children: [createBtn.element, refreshBtn.element] }), List({ children: limitsSheet.element }), Text({ variant: 'caption', muted: true, children: t.invites.policy })] }),
     sharedSlot, rowsSlot, statusLine.element,
   ];

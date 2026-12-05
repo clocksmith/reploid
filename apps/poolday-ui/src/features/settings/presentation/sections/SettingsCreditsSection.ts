@@ -1,4 +1,4 @@
-import { createSlot, keyedList, setChildren, type Child, type Scope } from '@reploid/poolday-dom';
+import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   ListItem,
   Row,
@@ -151,7 +151,7 @@ function createCreditAccount(scope: Scope, port: CreditAccountPort, initialSetti
   const statusLine = createStatusLine({ data: { 'data-earning-status': true }, children: '' });
   const readyBlock = createReadyAccountBlock(scope, port, setting, (next) => { status = next; sync(); });
   let readyShown = false;
-  const signInChild: Child = port.local ? createLocalSignIn(scope, port, (text) => { status = text; sync(); }) : createEmailSignIn(scope, port);
+  const signInChild: DomChild = port.local ? createLocalSignIn(scope, port, (text) => { status = text; sync(); }) : createEmailSignIn(scope, port);
   const signInBox = Stack({ gap: 'sm', data: { 'data-earning-sign-in': true }, children: signInChild });
   const mainList = createList({ children: [signInBox] });
 
