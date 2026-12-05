@@ -329,6 +329,8 @@ export type ConversationOptions = {
   readonly storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   readonly webSearch?: object | null;
   readonly search?: object | null;
+  /** The browser-extension search route's state (host/browser-search.js), when this page attaches one. */
+  readonly browserSearch?: object | null;
   readonly historyHandover?: object | null;
   /** Keeps a typed draft for this tab across the reload that gives it the history; `take` returns it once. */
   readonly carry?: { readonly keep: (draft: { readonly text: string }) => void; readonly take: () => { readonly text: string } | null } | null;

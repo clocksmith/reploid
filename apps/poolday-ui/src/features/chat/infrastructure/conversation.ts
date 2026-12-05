@@ -6,7 +6,7 @@ import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-
 import { createConversationController, type ConversationSession } from '../../../../../poolday/host/decisions/conversation-controller.js';
 import type { ConversationPort } from '../domain/conversation';
 
-type Host = { readonly chat: ConversationSession; readonly webSearch?: object | null; readonly search?: object | null; readonly historyHandover?: object | null };
+type Host = { readonly chat: ConversationSession; readonly webSearch?: object | null; readonly search?: object | null; readonly browserSearchSettings?: object | null; readonly historyHandover?: object | null };
 
 // Session storage belongs to this tab alone and survives its reload.
 const CARRY_KEY = 'reploid.history-handover.draft.v1';
@@ -49,6 +49,7 @@ export function createConversation(product: { readonly host: object }, viewState
     viewState,
     webSearch: host.webSearch ?? null,
     search: host.search ?? null,
+    browserSearch: host.browserSearchSettings ?? null,
     historyHandover: host.historyHandover ?? null,
     carry,
     href: () => window.location.href,

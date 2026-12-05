@@ -18,7 +18,8 @@ export function searchPermissionWording(searchProvider) {
 
 const sameWording = (a, b) => !!a && !!b && a.id === b.id && a.version === b.version && a.text === b.text;
 
-/** Search services whose query goes to a server the person chose; their permissions name that server's host. */
+/** Search services whose query goes to a server the person chose, or to the service of an extension they installed;
+ * their permissions name that server's host. */
 const PERSON_CHOSEN_SERVERS = new Set(policy.personChosenServer);
 
 export function validateSearchPermission(input) {

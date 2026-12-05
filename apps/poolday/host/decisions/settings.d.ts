@@ -60,6 +60,16 @@ export type WebSearchView = {
   readonly status: string;
 };
 export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly storageUnavailable?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
+export type BrowserSearchState = { readonly attached: boolean; readonly granted: boolean; readonly serviceMatches: boolean; readonly service: { readonly host: string }; readonly storageUnavailable?: boolean; readonly requested: boolean; readonly enabled: boolean };
+export type BrowserSearchView = {
+  readonly title: string;
+  readonly help: string;
+  readonly disclosure: string;
+  readonly reason: string;
+  readonly requested: boolean;
+  readonly enabled: boolean;
+  readonly disabled: boolean;
+};
 export type SearchStatus = { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
 
 export type CreditAccountView = {
@@ -92,6 +102,7 @@ export function fileSharingStatus(network?: object): string;
 export function projectFileSharing(state: State, selection?: Partial<FileSharingSelection>): FileSharingView;
 export function remoteAnswersText(state: State): string;
 export function changesAwaitingReview(candidates: ReadonlyArray<{ readonly status?: string }> | null | undefined): number;
+export function projectBrowserSearch(state: BrowserSearchState, webSearch?: { readonly url?: string } | null): BrowserSearchView;
 export function projectWebSearch(state: WebSearchState, search: SearchStatus | null | undefined): WebSearchView;
 export function projectCreditAccount(state: State): CreditAccountView;
 export function projectSignIn(state: State): SignInView;

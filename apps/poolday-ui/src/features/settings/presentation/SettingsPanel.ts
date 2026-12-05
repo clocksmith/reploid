@@ -21,7 +21,7 @@ import type {
   SettingsServices,
   SettingsSnapshot,
 } from '../domain/services';
-import { createAppShortcuts, createWebSearchSettings } from './sections/SettingsAdvancedSection';
+import { createAppShortcuts, createBrowserSearchSettings, createWebSearchSettings } from './sections/SettingsAdvancedSection';
 import { createCreditsSection } from './sections/SettingsCreditsSection';
 import { createLocalDataSection } from './sections/SettingsLocalDataSection';
 import { createStorageSection } from './sections/SettingsStorageSection';
@@ -92,8 +92,10 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
   const networkErrorLine = createStatusLine({ children: '' });
   const networkErrorSlot = createSlot();
   const webSearchSlot = createSlot();
+  let browserSearchEntry: { scope: Scope; handle: ReturnType<typeof createBrowserSearchSettings> } | null = null;
+  const browserSearchSlot = createSlot();
   const appShortcuts = createAppShortcuts(scope, { services: props.services });
-  const advancedBody = Stack({ gap: 'md', children: [remoteSlot, networkErrorSlot, webSearchSlot, appShortcuts.element] });
+  const advancedBody = Stack({ gap: 'md', children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, appShortcuts.element] });
   const disclosure = createDisclosure({ quiet: true, open: advanced, onToggle: (next) => { advanced = next; sync(); }, summary: t.advancedSummary, data: { 'data-settings-advanced': true }, children: advancedBody });
   const section = Section({ title: t.advanced, children: List({ children: disclosure.element }) });
 
@@ -117,6 +119,10 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
       if (!webSearchEntry) { const s = scope.child(); webSearchEntry = { scope: s, handle: createWebSearchSettings(s, { port: services.webSearch, choices }) }; setChildren(webSearchSlot, webSearchEntry.handle.element); }
       else webSearchEntry.handle.update({ port: services.webSearch, choices });
     } else if (webSearchEntry) { webSearchEntry.scope.dispose(); webSearchEntry = null; setChildren(webSearchSlot); }
+    if (services.browserSearch) {
+      if (!browserSearchEntry) { const s = scope.child(); browserSearchEntry = { scope: s, handle: createBrowserSearchSettings(s, { port: services.browserSearch }) }; setChildren(browserSearchSlot, browserSearchEntry.handle.element); }
+      else browserSearchEntry.handle.update({ port: services.browserSearch });
+    } else if (browserSearchEntry) { browserSearchEntry.scope.dispose(); browserSearchEntry = null; setChildren(browserSearchSlot); }
     appShortcuts.update({ services });
   };
 

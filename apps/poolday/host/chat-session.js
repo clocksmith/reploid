@@ -73,6 +73,9 @@ export const SEARCH_ROUTE = 'search';
 /** The device-side route (device-search.js): the person's own search tool and on-device page fetches, under the same
  * per-answer permission. Not offered until its search service has approved wording. */
 export const DEVICE_SEARCH_ROUTE = 'device-search';
+/** The search extension in this browser (browser-search.js): it runs the query and reads the pages, under the same
+ * per-answer permission, which names the extension's search service. */
+export const BROWSER_SEARCH_ROUTE = 'browser-search';
 export const CONTRIBUTOR_SEARCH_ROUTE = 'contributor-search';
 
 // A deployment can require that requesters load no model weights: answers then run only on other computers.
@@ -825,7 +828,7 @@ export function createChatSession({
     },
     /** The search-answer route a new search-backed answer uses: the person's own search server when they set one up
      * in Settings and it is on, otherwise the server's Brave route; null when neither is offered. */
-    preferredSearchRoute: () => searchRoute(DEVICE_SEARCH_ROUTE) ? DEVICE_SEARCH_ROUTE : searchRoute(CONTRIBUTOR_SEARCH_ROUTE) ? CONTRIBUTOR_SEARCH_ROUTE : searchRoute(SEARCH_ROUTE) ? SEARCH_ROUTE : null,
+    preferredSearchRoute: () => searchRoute(DEVICE_SEARCH_ROUTE) ? DEVICE_SEARCH_ROUTE : searchRoute(BROWSER_SEARCH_ROUTE) ? BROWSER_SEARCH_ROUTE : searchRoute(CONTRIBUTOR_SEARCH_ROUTE) ? CONTRIBUTOR_SEARCH_ROUTE : searchRoute(SEARCH_ROUTE) ? SEARCH_ROUTE : null,
     /** Whether retrying this attempt needs a fresh per-answer search permission. */
     searchRetryNeedsPermission: attempt => isSearchRoute(attempt?.request?.retrieval?.route),
     cancel(threadId) {

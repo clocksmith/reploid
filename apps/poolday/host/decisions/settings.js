@@ -5,7 +5,7 @@
  * nothing here stores a preference, grants a permission or decides a price.
  */
 import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '../../ui/pool-home/choice-availability.js';
-import { webSearchDisclosure, knownBuiltInSearchProvider } from '../../ui/pool-home/web-search-settings.js';
+import { webSearchDisclosure, knownBuiltInSearchProvider, browserSearchSetting } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
 import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
 import { formatByteSize } from './byte-size.js';
@@ -111,6 +111,9 @@ export function remoteAnswersText(state) {
     ? 'Answering computers can read the messages you send.'
     : 'Ask before sending to a contributor.';
 }
+
+/** Search through the browser extension: the switch, its disclosure and why it cannot be turned on. */
+export const projectBrowserSearch = (state, webSearch = null) => browserSearchSetting(state, { searchServerSet: Boolean(webSearch?.url) });
 
 /** Web search: the switch, why it is off, its fix, who receives the query and the status line. */
 export function projectWebSearch(state, search) {

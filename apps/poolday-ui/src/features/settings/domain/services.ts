@@ -137,6 +137,18 @@ export type WebSearchPort = Store<WebSearchView> & {
   readonly check: (recipient: string) => void;
 };
 
+/** Search through the browser extension: its switch, the disclosure shown with it and why it cannot be turned on. */
+export type BrowserSearchView = {
+  readonly title: string;
+  readonly help: string;
+  readonly disclosure: string;
+  readonly reason: string;
+  readonly requested: boolean;
+  readonly enabled: boolean;
+  readonly disabled: boolean;
+};
+export type BrowserSearchPort = Store<BrowserSearchView> & { readonly setEnabled: (enabled: boolean) => void };
+
 /** A route outside the workspace: Changes, Examples and Experiments. */
 export type AppShortcut = { readonly id: 'improve' | 'examples' | 'experiments'; readonly href: string };
 
@@ -162,6 +174,8 @@ export type SettingsServices = {
   /** Resolves to the credits account, or null when this page's server publishes none. */
   readonly creditAccount: Promise<CreditAccountPort | null>;
   readonly webSearch: WebSearchPort | null;
+  /** Present only when this page attaches a search extension. */
+  readonly browserSearch?: BrowserSearchPort | null;
   readonly apps: ReadonlyArray<AppShortcut>;
   /** Changes awaiting review, counted from the host's change list. */
   readonly changesAwaiting: Store<number>;

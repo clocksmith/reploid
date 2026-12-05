@@ -1,0 +1,9 @@
+{
+  "protocol": "reploid.browser-search/v1",
+  "storageKey": "reploid.browser-search:v1",
+  "extensionId": "",
+  "searchProvider": "device-browser-extension",
+  "service": { "id": "wikipedia-en", "origin": "https://en.wikipedia.org" },
+  "keepAliveMs": 20000,
+  "reconnectMs": [1000, 5000, 30000]
+}

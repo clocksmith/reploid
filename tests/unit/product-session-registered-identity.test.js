@@ -44,25 +44,42 @@ const open = async (participantIdentity, options = {}) => {
   return host;
 };
 
-it('keeps an attached browser without a complete disclosure path out of per-answer search', async () => {
+it('offers an attached browser as its own search route only while it is on, disclosed and no search server is set', async () => {
   ports.connection = await createSigningIdentity({ algorithm: 'Ed25519' });
   const bridge = { id: 'attached-browser', search: vi.fn(async () => []), fetch: vi.fn() };
-  const access = createBrowserWebAccess({ bridge, authorized: () => true });
-  const host = await open(null, { webAccess: { server: 'search.example.org', access } });
-  expect(host.deviceSearch.available()).toBe(false);
-  host.webSearch.configure({ url: 'https://search.example.org/mcp' });
-  host.webSearch.setEnabled(true);
-  expect(host.deviceSearch.available()).toBe(true);
-  expect(host.deviceSearch.qualified()).toBe(false);
-  expect(host.chat.preferredSearchRoute()).not.toBe('device-search');
-  expect(bridge.search).not.toHaveBeenCalled();
-  await host.deviceSearch.provider.search('public question', {});
+  const attachment = { server: 'search.example.org', searchProvider: 'device-browser-extension' };
+  // Without a disclosure path the adapter answers a direct call but never qualifies for per-answer search.
+  const undisclosed = await open(null, { webAccess: { ...attachment, enabled: () => true, access: createBrowserWebAccess({ bridge, authorized: () => true }) } });
+  expect(undisclosed.browserSearch.available()).toBe(true);
+  expect(undisclosed.browserSearch.qualified()).toBe(false);
+  expect(undisclosed.chat.preferredSearchRoute()).toBeNull();
+  await undisclosed.browserSearch.provider.search('public question', {});
   expect(bridge.search).toHaveBeenCalledWith('public question', {}, undefined);
-  host.webSearch.configure({ url: 'https://other.example.org/mcp' });
+  bridge.search.mockClear();
+
+  let on = false;
+  const describeDisclosure = ({ id, version }) => ({ schema: 'reploid.auxiliary-path/v1', id, version,
+    hops: [{ recipient: 'https://search.example.org', placement: 'remote', disclosure: 'plaintext' }] });
+  const host = await open(null, { webAccess: { ...attachment, enabled: () => on, access: createBrowserWebAccess({ bridge, authorized: () => on, describeDisclosure }) } });
+  // Injecting the attachment enables nothing.
+  expect(host.webSearch.state().url).toBe('');
+  expect(host.chat.preferredSearchRoute()).toBeNull();
+  on = true;
+  // No MCP server is set: the chat selects the browser route, and its permission names the attachment's service.
+  expect(host.chat.preferredSearchRoute()).toBe('browser-search');
+  expect(host.browserSearch.provider).toMatchObject({ searchProvider: 'device-browser-extension', searchServer: 'search.example.org' });
+  expect(host.deviceSearch.qualified()).toBe(false);
+  // A search server takes the browser route's place: withdrawn at once, and the server's route needs its own switch.
+  host.webSearch.configure({ url: 'https://mcp.example.net/mcp' });
+  expect(host.chat.preferredSearchRoute()).toBeNull();
+  await expect(host.browserSearch.provider.search('another question', {})).rejects.toThrow('Device search is off');
   host.webSearch.setEnabled(true);
-  expect(host.deviceSearch.available()).toBe(false);
-  await expect(host.deviceSearch.provider.search('another question', {})).rejects.toThrow('binding changed');
-  expect(bridge.search).toHaveBeenCalledTimes(1);
+  expect(host.chat.preferredSearchRoute()).toBe('device-search');
+  host.webSearch.configure({ url: '' });
+  expect(host.chat.preferredSearchRoute()).toBe('browser-search');
+  on = false;
+  expect(host.chat.preferredSearchRoute()).toBeNull();
+  expect(bridge.search).not.toHaveBeenCalled();
 });
 
 it('uses the existing browser identity for protected server-search requests', async () => {

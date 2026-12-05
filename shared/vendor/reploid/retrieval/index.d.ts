@@ -1,6 +1,8 @@
 import { ReploidError } from '../contracts/error.js';
 export type RetrievalFailureCode = 'no-results' | 'timeout' | 'provider-error' | 'invalid-provider-result'
-  | 'extraction-failed' | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
+  | 'extraction-failed' | 'access-lost' | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
+/** The code a host port rejects with when its attached search tool went away mid-call; the retrieval fails whole. */
+export declare const RETRIEVAL_ACCESS_LOST: 'access-lost';
 export declare class RetrievalError extends ReploidError {
   code: RetrievalFailureCode;
   detail: unknown;
@@ -74,7 +76,7 @@ export interface RetrievalRequest { query: string; limits: RetrievalLimits }
 export interface RetrievalRequestInput { query?: string; limits?: Partial<RetrievalLimits> }
 export type RetrievalOutcome = 'pending' | 'retrieved' | 'empty' | 'failed' | 'cancelled' | 'interrupted';
 export type RetrievalErrorCode = 'no-results' | 'timeout' | 'provider-error' | 'invalid-provider-result' | 'extraction-failed'
-  | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
+  | 'access-lost' | 'context-limit' | 'not-authorized' | 'not-run' | 'cancelled' | 'interrupted';
 export interface RetrievedSource {
   /** The citation marker number in the context sent with the question. */
   number: number;

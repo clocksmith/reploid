@@ -16,4 +16,6 @@ export function createBrowserWebAccess(options: {
   bridge: WebAccess;
   /** Synchronous check before dispatch and before returning a result. */
   authorized(request: { id: string; operation: 'search' | 'fetch'; target: string }): boolean;
-}): WebAccess;
+  /** Names every recipient of one search or page read; without it the access is not offered for per-answer search. */
+  describeDisclosure?: ((detail: { operation: 'search' | 'extract'; id?: string; version?: string; resourceOrigin?: string }) => object) | null;
+}): WebAccess & { describeDisclosure?(detail: object): object };

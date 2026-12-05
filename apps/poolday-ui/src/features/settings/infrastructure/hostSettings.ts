@@ -16,6 +16,7 @@ import type {
   StoragePort,
   Store,
   WebSearchPort,
+  BrowserSearchPort,
 } from '../domain/services';
 
 type State = Record<string, unknown> & { readonly network?: unknown };
@@ -42,6 +43,8 @@ type WebSearch = Subscribable<WebSearchState> & {
   readonly check: () => Promise<unknown>;
 };
 type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly recipient?: string; readonly status: { readonly message?: string } };
+type BrowserSearchState = Parameters<typeof settings.projectBrowserSearch>[0];
+type BrowserSearch = Subscribable<BrowserSearchState> & { readonly state: () => BrowserSearchState; readonly setEnabled: (enabled: boolean) => void };
 type SearchStatus = Subscribable<unknown> & { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
 type Earning = {
   readonly flow?: { readonly flow?: string };
@@ -55,6 +58,7 @@ type Host = {
   readonly modelStorage?: ModelStorage | null;
   readonly webSearch?: WebSearch | null;
   readonly search?: SearchStatus | null;
+  readonly browserSearchSettings?: BrowserSearch | null;
   readonly computers?: unknown;
   readonly evolution?: { readonly list: () => Promise<ReadonlyArray<{ readonly status: string }>> } | null;
 };
@@ -164,6 +168,27 @@ function webSearchPort(opened: Opened, webSearch: WebSearch, search: SearchStatu
   };
 }
 
+/** The search-server setting is read with it: a set server takes the place of the extension. */
+function browserSearchPort(opened: Opened, browserSearch: BrowserSearch, webSearch: WebSearch | null | undefined): BrowserSearchPort {
+  const projected = createProjectedStore({
+    attach: (changed) => {
+      const offBrowser = browserSearch.subscribe(changed);
+      const offSearch = webSearch?.subscribe(changed) ?? (() => undefined);
+      return () => {
+        offBrowser();
+        offSearch();
+      };
+    },
+    project: () => settings.projectBrowserSearch(browserSearch.state(), webSearch?.state() ?? null),
+  });
+  opened.add(projected);
+  return {
+    getState: projected.getSnapshot,
+    subscribe: projected.subscribe,
+    setEnabled: (enabled) => browserSearch.setEnabled(enabled),
+  };
+}
+
 function changesStore(opened: Opened, host: Host): Store<number> {
   let count = 0;
   let revision = 0;
@@ -264,6 +289,7 @@ export function createSettingsServices(product: { readonly host: object; readonl
       () => null,
     ),
     webSearch: host.webSearch ? webSearchPort(opened, host.webSearch, host.search) : null,
+    browserSearch: host.browserSearchSettings ? browserSearchPort(opened, host.browserSearchSettings, host.webSearch) : null,
     apps: [
       { id: 'improve', href: roomHref('/improve') },
       { id: 'examples', href: '/examples' },

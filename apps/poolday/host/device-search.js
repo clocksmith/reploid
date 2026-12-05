@@ -11,8 +11,11 @@
  * check where a name resolves, so it refuses IP literals and local names. An ordinary tab reads only pages that allow
  * cross-origin reads; others fail extraction and are omitted from the record. A host with separately authorized
  * broader fetch (an extension or native companion) supplies it as `fetch`. The requester bears this route's costs,
- * which have no configured price: they stay null, never zero. */
-import { PAGE_FETCH_POLICY, extractDocumentText, selectPassage, sha256Text } from '../../../shared/vendor/reploid/retrieval/index.js';
+ * which have no configured price: they stay null, never zero.
+ *
+ * The same module serves the search extension (browser-search.js) as a second route: there `access` is the
+ * extension's search and page reads, and `searchProvider` and `accessServer` name the extension's search service. */
+import { PAGE_FETCH_POLICY, RETRIEVAL_ACCESS_LOST, extractDocumentText, selectPassage, sha256Text } from '../../../shared/vendor/reploid/retrieval/index.js';
 import { createProviderWebAccess } from './web-access.js';
 
 /** The search service a per-answer permission for this route names, with the chosen server's host. */
@@ -68,9 +71,11 @@ async function readBounded(response, maxBytes, signal) {
  * Legacy `source` and `fetch` compose the provider implementation. The host binds the disclosed server;
  * a browser on a different operator's device requires its own matching disclosure, never this device's grant.
  * `enabled()`: whether the configuration consent is in force.
+ * `searchProvider`: the search service the per-answer permission names (its wording is in search-permission.json).
+ * `failure()`: the host's typed reason access is gone (a lost attachment), or null; it fails the retrieval whole.
  */
 export function createDeviceSearch({ access, accessServer, source, enabled = () => true, server, fetch, now = Date.now,
-  policy = PAGE_FETCH_POLICY } = {}) {
+  policy = PAGE_FETCH_POLICY, searchProvider = DEVICE_SEARCH_PROVIDER, failure: accessFailure = () => null } = {}) {
   assert(!access || (!source && !fetch), 'Choose one web access implementation');
   assert(!access || (typeof accessServer === 'string' && accessServer.length > 0), 'Web access needs its disclosed search server');
   const web = access || createProviderWebAccess({ provider: source, fetch });
@@ -81,11 +86,14 @@ export function createDeviceSearch({ access, accessServer, source, enabled = () 
   const allowed = new Set(policy.contentTypes), unsupported = new Set(policy.unsupportedContentTypes);
   const describeSearch = access?.describeDisclosure ?? source?.describeDisclosure;
   const available = () => enabled() && Boolean(server()) && (!access || server() === accessServer);
-  const requireAccess = () => assert(available(), 'Device search is off or its service binding changed');
+  const requireAccess = () => {
+    if (available()) return;
+    throw accessFailure() ?? new Error('Device search is off or its service binding changed');
+  };
 
   const provider = Object.freeze({
     get id() { return `reploid.device-search/${web.id}`; },
-    version: '1', searchProvider: DEVICE_SEARCH_PROVIDER, costBearer: 'requester', supply: 'device',
+    version: '1', searchProvider, costBearer: 'requester', supply: 'device',
     /** The host of the search server the person set up; each per-answer permission names it. */
     get searchServer() { return server() || null; },
     // The answer key stays on this device: the search tool receives only the query.
@@ -102,7 +110,7 @@ export function createDeviceSearch({ access, accessServer, source, enabled = () 
       const found = await web.search(query, limits, signal);
       requireAccess();
       return { results: Array.isArray(found) ? found : found?.results,
-        usage: { provider: DEVICE_SEARCH_PROVIDER, requests: 1, costMicroUsd: null } };
+        usage: { provider: searchProvider, requests: 1, costMicroUsd: null } };
     }
   });
 
@@ -118,6 +126,8 @@ export function createDeviceSearch({ access, accessServer, source, enabled = () 
         response = await web.fetch(url.href, { method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
           cache: 'no-store', headers: { Accept: ACCEPT }, signal: controller.signal });
       } catch (error) {
+        // A lost attachment ends the whole search; it is not one unreadable page.
+        if (error?.code === RETRIEVAL_ACCESS_LOST) throw error;
         // Cross-origin refusals, redirects and network failures look alike to a tab.
         throw controller.signal.aborted ? controller.signal.reason : failure('fetch-failed', String(error?.name || 'network error'));
       }
@@ -166,7 +176,7 @@ export function createDeviceSearch({ access, accessServer, source, enabled = () 
         costMicroUsd: null };
     } });
 
-  return Object.freeze({ provider, extractor, searchProvider: DEVICE_SEARCH_PROVIDER,
+  return Object.freeze({ provider, extractor, searchProvider,
     /** The one-time configuration consent; the per-answer permission is checked separately for every answer. */
     qualified: () => typeof describeSearch === 'function' && available(), available });
 }

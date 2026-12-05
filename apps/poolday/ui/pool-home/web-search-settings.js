@@ -1,3 +1,4 @@
+import { BROWSER_SEARCH_COPY } from '../../config/browser-search-copy.js';
 
 const contributors = Object.freeze({
   'contributor-bing': 'Bing',
@@ -7,8 +8,9 @@ const contributors = Object.freeze({
 /** Only offers with a named query recipient can be enabled. */
 export const knownBuiltInSearchProvider = provider => provider === 'brave' || Object.hasOwn(contributors, provider) ? provider : '';
 
-export function webSearchRecipient({ personalRecipient, route, provider }) {
+export function webSearchRecipient({ personalRecipient, route, provider, browserService = null }) {
   if (personalRecipient) return personalRecipient;
+  if (route === 'browser-search') return browserService ? BROWSER_SEARCH_COPY.composerRecipient(browserService) : null;
   if (route === 'device-search') return 'your configured search server';
   if (route === 'contributor-search' && Object.hasOwn(contributors, provider)) return `the search contributor and ${contributors[provider]}`;
   if (route === 'search' && provider === 'brave') return 'Brave Search';
@@ -28,3 +30,13 @@ export const webSearchDisclosure = (state, search) => {
   }
   return `If the model searches, ${state.recipient} receives the current message.`;
 };
+
+/** The browser-extension search switch: why it is off, or who receives the query and the pages when it is on. */
+export function browserSearchSetting(state, { searchServerSet = false } = {}) {
+  const copy = BROWSER_SEARCH_COPY;
+  const reasons = [[state.storageUnavailable, copy.storageUnavailable], [searchServerSet, copy.searchServerSet],
+    [!state.attached, copy.notConnected], [!state.serviceMatches, copy.serviceChanged], [!state.granted, copy.notAllowed]];
+  const reason = reasons.find(([applies]) => applies)?.[1] ?? '';
+  return { title: copy.title, help: copy.help, disclosure: copy.disclosure(state.service.host), reason,
+    requested: state.requested === true && !reason, enabled: state.enabled === true && !reason, disabled: Boolean(reason) && !state.requested };
+}

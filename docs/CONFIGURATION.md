@@ -16,25 +16,57 @@ Known URLs can be read without issuing a search.
 - `createProviderWebAccess({ provider, fetch })` composes an API or MCP search
   provider with a page reader. The default reader is ordinary browser Fetch,
   subject to the destination's cross-origin policy.
-- `createBrowserWebAccess({ bridge, authorized })` uses an already attached
-  browser bridge for both operations. The bridge implements the same methods;
-  its host owns attachment, destination permissions, public-page isolation,
-  redirects and cancellation. The adapter checks authorization and attachment
-  identity before dispatch and before returning results. Failure never silently
-  switches to a different implementation.
+- `createBrowserWebAccess({ bridge, authorized, describeDisclosure })` uses an
+  already attached browser bridge for both operations. The bridge implements the
+  same methods; its host owns attachment, destination permissions, public-page
+  isolation, redirects and cancellation. The adapter checks authorization and
+  attachment identity before dispatch and before returning results. Without
+  `describeDisclosure`, which names every recipient of a search or page read, the
+  access is never offered for per-answer search. Failure never silently switches
+  to a different implementation.
 
-Embedding hosts can pass `webAccess: { server, access }` to
-`createProductSession`. `server` must match the search server disclosed in
-Settings. A different configured server disables that adapter. Search still
-requires its existing enablement and per-answer permission; injection grants
-nothing. This device route permits public-page reads without sign-ins on the
-requester's device. Contributor-hosted browsing needs a separately disclosed
-route; it cannot reuse that grant.
+Embedding hosts can pass `webAccess: { access, server, enabled, searchProvider,
+failure }` to `createProductSession`. It becomes its own search route
+(`browser-search`), separate from the search server set in Settings: `server` is
+the host of the search service the attachment uses, and each per-answer
+permission names it. The route is offered only while `enabled()` is true, the
+access has a disclosure path, and no search server is set in Settings. Injection
+grants nothing, and each answer still needs its own permission. The route
+permits public-page reads without sign-ins on the requester's device.
+Contributor-hosted browsing needs a separately disclosed route; it cannot reuse
+that grant.
 
 Both implementations use the same bounded page extraction, hashes, passages and
-citation pipeline through `createDeviceSearch`. The adapter tests use injected
-ports. The hosted app does not automatically attach an extension or automation
-browser; an embedding host must supply that connection.
+citation pipeline through `createDeviceSearch`.
+
+### Search through a browser extension
+
+[`extensions/web-search`](../extensions/web-search/manifest.json) is a Manifest
+V3 extension that searches and reads result pages for a Reploid page in the same
+browser, which a normal tab cannot do across origins.
+[`browser-search.js`](../apps/poolday/host/browser-search.js) is the page side.
+
+- **Attachment.** The page attaches only to the extension id its host names:
+  the `REPLOID_SEARCH_EXTENSION_ID` page global, else `extensionId` in
+  [`browser-search.json`](../apps/poolday/config/browser-search.json), which is
+  empty. With no id the page attaches to nothing and Settings shows no switch.
+- **Allowance.** The extension accepts connections only from the origins in its
+  `externally_connectable` list and answers an origin only after the person
+  allows it in the extension's popup. It checks both for every request.
+- **Switch.** Settings then shows the route with the search service it uses;
+  turning it on is stored under `reploid.browser-search:v1` for that extension
+  and that service. The service is fixed in `browser-search.json`; an extension
+  reporting another service cannot be turned on.
+- **Search backend.** One object in
+  [`search-backend.js`](../extensions/web-search/search-backend.js). The current
+  one is Wikipedia's keyless search API, chosen so the route can be exercised
+  without an account. It finds encyclopedia articles only.
+- **Disconnects.** If the extension goes away during a search, the retrieval
+  fails with `access-lost` and keeps no page it had already read. No other
+  search route is tried.
+
+`node tests/fixtures/browser-search-extension-physical.js` loads the unpacked
+extension in Chromium against a running local server, with a scripted model.
 
 ## Boot UI: Advanced Options
 

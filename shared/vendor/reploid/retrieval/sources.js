@@ -17,6 +17,7 @@ const FAILURES = Object.freeze({
   'provider-error': 'the search provider failed',
   'invalid-provider-result': 'the search provider returned an invalid result',
   'extraction-failed': 'no source text could be extracted',
+  'access-lost': 'the connection to the search tool was lost',
   'context-limit': 'no source fits the context limit',
   'not-authorized': 'the search was not authorized',
   'not-run': 'the answer ended before the search ran',
@@ -30,6 +31,11 @@ export class RetrievalError extends ReploidError {
     super(FAILURES[code]); this.code = code; this.detail = detail;
   }
 }
+/** A host port rejects with this code when its attached search tool went away mid-call. The whole retrieval
+ * then fails: pages read before the loss are not kept, and no other provider is tried. */
+export const RETRIEVAL_ACCESS_LOST = 'access-lost';
+const failureOf = error => error instanceof RetrievalError ? error
+  : new RetrievalError(error?.code === RETRIEVAL_ACCESS_LOST ? RETRIEVAL_ACCESS_LOST : 'provider-error', error);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 /** Where a provider's retrieval runs: an operator's server route, or this device. Recorded with the provider. */
 export const RETRIEVAL_SUPPLIES = Object.freeze(['server', 'device', 'contributor']);
@@ -179,7 +185,7 @@ export async function retrieveSources({ record, provider, extractor = null, sign
     try {
       returned = providerResults(await abortable(() => { meter.searched = true; return provider.search(record.query, copy(limits), deadline.signal, copy(context)); },
         deadline.signal));
-    } catch (error) { throw error instanceof RetrievalError ? error : new RetrievalError('provider-error', error); }
+    } catch (error) { throw failureOf(error); }
     if (!returned || !returned.results.every(validResult) || !validUsage(returned.usage)) throw new RetrievalError('invalid-provider-result');
     const results = returned.results;
     // Recorded before anything else can fail: a failed or empty search may still have been billed.
@@ -212,6 +218,7 @@ export async function retrieveSources({ record, provider, extractor = null, sign
       meter.bytes = meter.bytes === null || bytes === undefined ? null : meter.bytes + bytes;
       meter.costs.push(passage.value.costMicroUsd ?? null);
     }
+    if (passages.some(passage => passage.status === 'rejected' && passage.reason?.code === RETRIEVAL_ACCESS_LOST)) throw new RetrievalError(RETRIEVAL_ACCESS_LOST);
     const timedOut = deadline.signal.aborted && deadline.signal.reason?.code === 'timeout';
     if (deadline.signal.aborted && !timedOut) throw deadline.signal.reason;
     const candidates = [];
@@ -249,7 +256,7 @@ export async function retrieveSources({ record, provider, extractor = null, sign
       partial: passages.some(passage => passage.status === 'rejected'),
       context: { schema: policy.context.schema, characters: content.length, digest } });
   } catch (cause) {
-    const error = cause instanceof RetrievalError ? cause : new RetrievalError('provider-error', cause);
+    const error = failureOf(cause);
     return finish({ outcome: error.code === 'cancelled' ? 'cancelled' : 'failed', sources: [], context: null,
       error: { code: error.code, message: FAILURES[error.code], stage } });
   } finally {

@@ -18,6 +18,7 @@ import {
 import { settingsStrings as t } from '../../../../l10n/settings';
 import type {
   AppShortcut,
+  BrowserSearchPort,
   SettingsChoices,
   SettingsServices,
   WebSearchPort,
@@ -124,6 +125,27 @@ export function createWebSearchSettings(scope: Scope, initialProps: WebSearchSet
   const bindPort = createStoreBinding(scope, sync);
   bindPort(props.port);
   return { element: Stack({ gap: 'sm', data: { 'data-web-search-settings': true }, children: [h.toggle.element, h.fixSlot, h.configDisclosure.element, h.statusSlot] }), update(next) { props = next; bindPort(next.port); sync(); } };
+}
+
+export type BrowserSearchSettingsProps = { readonly port: BrowserSearchPort };
+
+/** The disclosure is the switch's status line, so it is on screen before the switch can be turned on. */
+export function createBrowserSearchSettings(scope: Scope, initialProps: BrowserSearchSettingsProps): ControlHandle<HTMLDivElement, BrowserSearchSettingsProps> {
+  let props = initialProps;
+  let issue: string | null = null;
+  const toggle = createToggle({ icon: 'search', title: '', checked: false, onChange: () => undefined, data: { 'data-browser-search-toggle': true } });
+  const statusLine = createStatusLine({ children: '' });
+  const statusSlot = createSlot();
+  const sync = (): void => {
+    const view = props.port.getState();
+    const onChange = (on: boolean): void => { try { issue = null; props.port.setEnabled(on); } catch (cause) { issue = errorMessage(cause); } sync(); };
+    toggle.update({ icon: 'search', title: view.title, help: view.help, status: view.reason || view.disclosure, checked: view.requested, disabled: view.disabled, onChange, data: { 'data-browser-search-toggle': true } });
+    if (issue) { statusLine.update({ children: issue }); setChildren(statusSlot, statusLine.element); }
+    else setChildren(statusSlot);
+  };
+  const bindPort = createStoreBinding(scope, sync);
+  bindPort(props.port);
+  return { element: Stack({ gap: 'sm', data: { 'data-browser-search-settings': true }, children: [toggle.element, statusSlot] }), update(next) { props = next; bindPort(next.port); sync(); } };
 }
 
 export type AppShortcutsProps = { readonly services: SettingsServices };

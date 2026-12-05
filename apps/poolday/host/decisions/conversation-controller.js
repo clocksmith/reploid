@@ -138,7 +138,7 @@ function projectCarryForward(carry, thread, completedTurns, draft) {
 }
 
 export function createConversationController(session, {
-  storage = null, webSearch = null, search = null, historyHandover = null, carry = null, canDownload = typeof session?.downloadLocalModel === 'function',
+  storage = null, webSearch = null, search = null, browserSearch = null, historyHandover = null, carry = null, canDownload = typeof session?.downloadLocalModel === 'function',
   viewState = {}, href = () => globalThis.location?.href || '', forgetInvite = () => {}, now = () => Date.now(),
   random = Math.random, clipboard = text => globalThis.navigator?.clipboard?.writeText(text), onProjectMessage = null
 } = {}) {
@@ -451,6 +451,11 @@ export function createConversationController(session, {
   const searchDestination = () => {
     const route = searchRouteNow(), configured = webSearch?.state(), status = search?.state?.();
     if (!route) return null;
+    if (route === 'browser-search') {
+      // The extension, its search service and the stored choice: a change to any of them needs a fresh review.
+      const browser = browserSearch?.state();
+      return browser?.enabled ? JSON.stringify([route, browser.extensionId, browser.service.origin, browser.consentId]) : null;
+    }
     if (configured?.url) {
       return route === 'device-search' && webSearch.enabled() ? JSON.stringify([route, configured.url, configured.tool, configured.consentId]) : null;
     }
@@ -766,7 +771,8 @@ export function createConversationController(session, {
       && session.canOfferAutomaticSearch?.({ model: selectedModel, content: draftText.trim() || 'Search',
         route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
       const personal = webSearch?.enabled() ? webSearch.state() : null;
-      const recipient = webSearchRecipient({ personalRecipient: personal?.url ? personal.recipient : null, route: searchRouteNow(), provider: search?.state?.().provider });
+      const recipient = webSearchRecipient({ personalRecipient: personal?.url ? personal.recipient : null, route: searchRouteNow(), provider: search?.state?.().provider,
+        browserService: browserSearch?.state().service.host ?? null });
       if (recipient) statusText = [statusText, `If the model searches, ${recipient} receives this message.`].filter(Boolean).join(' ');
     }
     const audienceFacts = { computation: privacy.computation,
@@ -1236,6 +1242,7 @@ export function createConversationController(session, {
   const unsubscribeSearch = search && session.searchPermissionRequest ? search.subscribe(() => notify()) : () => {};
   if (search && search.state().state === 'unknown') void search.refresh();
   const unsubscribeWebSearch = webSearch ? webSearch.subscribe(() => notify()) : () => {};
+  const unsubscribeBrowserSearch = browserSearch ? browserSearch.subscribe(() => notify()) : () => {};
   snapshot = project(advance());
 
   const thread = () => sessionState.activeThread;
@@ -1455,7 +1462,7 @@ export function createConversationController(session, {
       disposed = true;
       clearTimeout(retryDeadline);
       stopModelLookup(); fitRequest?.abort(); clearTimeout(contextTimer); contextAbort?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
-      unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); listeners.clear();
+      unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); unsubscribeBrowserSearch(); listeners.clear();
     }
   };
   return api;

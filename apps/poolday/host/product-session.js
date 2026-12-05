@@ -9,7 +9,7 @@ import { createWorkSession } from './work-session.js';
 import { createWorkEvolution } from './work-evolution.js';
 import { createWorkSwarm } from './work-swarm.js';
 import { createWorkPeerJobs } from './work-peer-jobs.js';
-import { createChatSession, openCanonicalChatSession, LOCAL_HISTORY_IDENTITY, SEARCH_ROUTE, DEVICE_SEARCH_ROUTE, CONTRIBUTOR_SEARCH_ROUTE } from './chat-session.js';
+import { createChatSession, openCanonicalChatSession, LOCAL_HISTORY_IDENTITY, SEARCH_ROUTE, DEVICE_SEARCH_ROUTE, BROWSER_SEARCH_ROUTE, CONTRIBUTOR_SEARCH_ROUTE } from './chat-session.js';
 import { createWebSearch } from './web-search.js';
 import { createContributorSearch } from './contributor-search.js';
 import { createServerSearch } from './server-search.js';
@@ -116,10 +116,17 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   };
   // The person's MCP search server, used only for sends made while web search is on (Settings).
   const webSearch = createWebSearch({ storage, eventTarget });
-  // Hosts may supply an authorized browser adapter for the same disclosed service. No browser is attached
-  // implicitly, and this injection does not enable search or replace its per-answer permission.
-  const deviceSearch = createDeviceSearch({ ...(webAccess ? { access: webAccess.access, accessServer: webAccess.server } : { source: webSearch.provider }), enabled: () => webSearch.enabled(),
+  const deviceSearch = createDeviceSearch({ source: webSearch.provider, enabled: () => webSearch.enabled(),
     server: () => webSearch.state().recipient });
+  // A host may supply an attached browser (`webAccess`: { access, server, enabled, searchProvider?, failure?,
+  // close? }, as browser-search.js builds it). It is its own route with its own disclosed service, offered only
+  // while its host says it is authorized and on and no search server is set. Injecting it enables nothing, never
+  // replaces the per-answer permission, and no other route takes over a search it started.
+  const browserSearch = webAccess ? createDeviceSearch({ access: webAccess.access, accessServer: webAccess.server,
+    ...(webAccess.searchProvider ? { searchProvider: webAccess.searchProvider } : {}),
+    ...(webAccess.failure ? { failure: webAccess.failure } : {}),
+    enabled: () => typeof webAccess.enabled === 'function' && webAccess.enabled() === true && !webSearch.state().url,
+    server: () => webAccess.server }) : null;
   const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.() });
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
@@ -134,6 +141,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     automaticSearchAllowed(route) {
       const setting = webSearch.state();
       if (route === DEVICE_SEARCH_ROUTE) return deviceSearch.qualified();
+      if (route === BROWSER_SEARCH_ROUTE) return browserSearch?.qualified() === true;
       if (!setting.enabled || setting.url) return false;
       return route === CONTRIBUTOR_SEARCH_ROUTE
         ? contributorSearch.qualified() && setting.builtInProvider === contributorSearch.provider.searchProvider
@@ -146,9 +154,11 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     retrieval: { routes: { [CONTRIBUTOR_SEARCH_ROUTE]: { ...contributorSearch, permission: 'search-answer', available: contributorSearch.qualified }, default: { provider: webSearch.provider },
       [SEARCH_ROUTE]: { provider: search.provider, extractor: search.extractor, permission: 'search-answer', available: () => search.available() },
       [DEVICE_SEARCH_ROUTE]: { provider: deviceSearch.provider, extractor: deviceSearch.extractor, permission: 'search-answer',
-        available: deviceSearch.qualified } } }, earning };
+        available: deviceSearch.qualified },
+      ...(browserSearch ? { [BROWSER_SEARCH_ROUTE]: { provider: browserSearch.provider, extractor: browserSearch.extractor,
+        permission: 'search-answer', available: browserSearch.qualified } } : {}) } }, earning };
   const failOpening = async error => {
-    modelCache?.close(); routePreference.close(); webSearch.close();
+    modelCache?.close(); routePreference.close(); webSearch.close(); webAccess?.close?.();
     const settled = await Promise.allSettled([() => computers.close(), () => swarm.close(), () => chat?.close(), () => localFiles.close()].map(close => Promise.resolve().then(close)));
     const failures = settled.filter(result => result.status === 'rejected').map(result => result.reason);
     if (failures.length) throw new AggregateError([error, ...failures], 'Canonical application opening failed');
@@ -204,6 +214,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       modelStorage: createModelStorage({ getState: () => chat.getState(), unload: () => chat.unloadLocalModel(),
         onRemoved: id => { cachedModels = cachedModels.filter(model => model.id !== id); chat.setCachedModels(cachedModels); } }),
       chat, swarm, computers, evolution, webSearch, search: searchStatus, deviceSearch, contributorSearch, historyHandover,
+      // The browser route and, for Settings and the composer, its host's state (state, subscribe, setEnabled).
+      browserSearch, browserSearchSettings: typeof webAccess?.setEnabled === 'function' ? webAccess : null,
       get training() { assertOpen(); return training ??= createBrowserTraining({ swarm }); },
       get runtime() { assertOpen(); return runtime ??= globalThis.REPLOID_DOPPLER_RUNTIME || createDopplerRuntime(); },
       get work() { assertOpen(); return work ??= createWorkSession({ service, storage, swarm, evolution, peers: createWorkPeerJobs({ getNetwork }) }); },
@@ -217,7 +229,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       },
       close() {
         if (closing) return closing;
-        closed = true; routePreference.close(); webSearch.close(); networkRefresh.close(); autoconnect.close(); modelCache.close();
+        closed = true; routePreference.close(); webSearch.close(); webAccess?.close?.(); networkRefresh.close(); autoconnect.close(); modelCache.close();
         // Requester-owned history must report unsettled cleanup; ordinary history never did.
         const requesterOwned = !!canonical || chat.getState?.().history?.mode === 'transactional';
         const owners = [() => computers.close(), () => training?.close(), () => localFiles.close(), () => swarm.close(), () => work?.close(), () => chat.close(), () => documents?.close(),

@@ -64,6 +64,9 @@ export default [
       '**/self/core/**', '**/self/ui/**', '**/self/tools/**', '**/self/capabilities/**'],
       message: 'Hosted services compose contracts and host adapters; presentation and substrate execution stay with their owners.' }] }] } },
   { files: workerFiles, languageOptions: { globals: { ...globals.worker, ...globals.serviceworker } } },
+  // The search extension: a service worker, a popup page and the modules both load.
+  { files: ['extensions/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.serviceworker, chrome: 'readonly' } },
+    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] } },
   { files: ['server/**/*.js', 'scripts/**/*.{js,mjs}', 'packages/reploid/src/**/*.js', 'apps/poolday/**/*.js', 'self/**/*.js', 'shared/**/*.js'],
     ignores: ['apps/poolday/config/doppler-metadata-contract.js'], rules: {
     'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }]

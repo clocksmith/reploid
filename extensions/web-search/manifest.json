@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Reploid Web Search (placeholder name)",
+  "description": "Placeholder description: lets Reploid in this browser search the web and read public result pages after you allow it.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Reploid Web Search (placeholder name)", "default_popup": "popup.html" },
+  "permissions": ["storage"],
+  "host_permissions": ["https://*/*"],
+  "externally_connectable": {
+    "matches": ["https://replo.id/*", "http://localhost/*", "http://127.0.0.1/*"]
+  }
+}
