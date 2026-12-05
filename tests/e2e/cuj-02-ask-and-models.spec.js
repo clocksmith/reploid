@@ -1055,6 +1055,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
 
       test('automatic chat: no private name, one route, readable controls, clear starters, answered by a contributor', async ({ page }) => {
         await mount(page, { contributors: true });
+        await page.clock.fastForward(8_000);
         await expect(page.locator('[data-composer-send]')).toHaveAttribute('data-send-mode', 'dispatch');
         await expectNoPrivateName(page);
         // One route: every indicator names contributors; nothing implies this device or the paired desktop.
@@ -1123,7 +1124,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(page.locator('[data-retry-connection]')).toHaveCount(0);
         await page.locator('[data-composer-send]').click({ force: true });
         await page.locator('[data-composer-input]').press('Enter');
-        await page.waitForTimeout(500);
+        await page.clock.fastForward(500);
         expect(await page.evaluate(() => window.askAndroid.calls.length)).toBe(0);
         expect(await page.evaluate(() => window.askAndroid.session.getState().activeThread.privacy.recipients)).toEqual({ kind: 'named', ids: [DESKTOP] });
         await expect(page.locator('[data-composer-input]')).toHaveValue('Only for my desktop');
@@ -1141,6 +1142,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(page.locator('[data-cancel-queued-send]')).toBeVisible();
         expect(await page.evaluate(() => window.askAndroid.calls.length)).toBe(0);
         await page.evaluate(() => window.askAndroid.arrive());
+        await page.clock.fastForward(8_000);
         await allowRemoteOnce(page);
         await expect(page.locator('[data-message-stream]')).toContainText('Contributor answer: Pick 3 classic films to watch with kids.');
         expect(await page.evaluate(() => window.askAndroid.calls.length)).toBe(1);
@@ -1148,12 +1150,13 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
 
       if (width === 390 && !largeText) {
         test('a queued press that finds nobody in 30 s keeps the text and sends nothing', async ({ page }) => {
-          test.setTimeout(90000);
           await mount(page, { contributors: false });
+          await page.clock.install();
           await page.locator('[data-composer-input]').fill('Recommend 3 holiday movies that aren’t cheesy.');
           await page.locator('[data-composer-send]').click();
           await expect(page.locator('[data-cancel-queued-send]')).toBeVisible();
-          await expect(page.locator('[data-model-status]')).toHaveText('No computer answered in 30 seconds. Nothing was sent.', { timeout: 40000 });
+          await page.clock.fastForward(30_000);
+          await expect(page.locator('[data-model-status]')).toHaveText('No computer answered in 30 seconds. Nothing was sent.');
           await expect(page.locator('[data-composer-input]')).toHaveValue('Recommend 3 holiday movies that aren’t cheesy.');
           await expect(page.locator('[data-composer-send]')).toHaveAttribute('data-send-mode', 'none');
           await expect(page.locator('[data-retry-connection]')).toHaveCount(0);
@@ -1180,6 +1183,7 @@ async function install(page, contributors) {
   await page.goto('/');
   await page.waitForLoadState('load');
   await page.locator('[data-chat-workspace]').waitFor();
+  await page.clock.install();
   await page.evaluate(async ({ contributors }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');

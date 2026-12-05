@@ -1,6 +1,6 @@
 // The headless conversation workspace (apps/poolday/host/decisions/conversation-controller.js) on the host's real
 // chat session, with discovery and capacity supplied by a fixture, as the first-visitor journeys drive it.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
@@ -141,6 +141,76 @@ describe('conversation controller', () => {
     controller.send();
     await tick(); await tick();
     expect(sends).toEqual([]);
+  });
+
+  it('expires a queued Send at 30 s under fake timers, retains the draft, and refuses late arrival', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = fixtureSession({ discoveryPhase: 'searching' });
+      const sends = [];
+      let threadsCreated = 0;
+      fixture.api.createThread = async (...args) => { threadsCreated++; return fixture.api.createThread.call?.(...args); };
+      fixture.api.send = (...args) => { sends.push(args); return Promise.resolve(); };
+      const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+      const draft = 'Recommend 3 holiday movies that are not cheesy.';
+      controller.setDraft(draft);
+      controller.send();
+      expect(controller.getSnapshot().composer.nextAction).toBe('cancel-queued');
+      expect(controller.getSnapshot().composer.status.text).toBe('Finding computers…');
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(controller.getSnapshot().composer.nextAction).toBe('cancel-queued');
+      expect(sends).toEqual([]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await Promise.resolve();
+      const expired = controller.getSnapshot();
+      expect(expired.composer.status.text).toBe('No computer answered in 30 seconds. Nothing was sent.');
+      expect(expired.composer.draft).toBe(draft);
+      expect(expired.composer.route.send).toBe('queue');
+      expect(expired.composer.nextAction).toBeNull();
+      expect(sends).toEqual([]);
+      expect(threadsCreated).toBe(0);
+
+      // Transitioning discovery to observed without contributors drops send mode to 'none'.
+      fixture.set({ discoveryPhase: 'observed', peerDiscoveryTimedOut: true });
+      await Promise.resolve();
+      expect(controller.getSnapshot().composer.route.send).toBe('none');
+
+      // Late contributor arrival after the 30s expiry must never auto-dispatch the expired draft.
+      fixture.peer();
+      await Promise.resolve();
+      expect(sends).toEqual([]);
+      expect(threadsCreated).toBe(0);
+      controller.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the 30 s queued-send timer cleanly when cancelled or disposed before expiry', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = fixtureSession({ discoveryPhase: 'searching' });
+      const c1 = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+      c1.setDraft('Draft one');
+      c1.send();
+      c1.cancelQueuedSend();
+      await vi.advanceTimersByTimeAsync(35_000);
+      await Promise.resolve();
+      expect(c1.getSnapshot().composer.status.text).not.toContain('30 seconds');
+      c1.dispose();
+
+      const c2 = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+      c2.setDraft('Draft two');
+      c2.send();
+      c2.dispose();
+      await vi.advanceTimersByTimeAsync(35_000);
+      await Promise.resolve();
+      expect(c2.getSnapshot().composer.draft).toBe('Draft two');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stages protection and route in "Who can read it?" and applies them only with Apply', async () => {

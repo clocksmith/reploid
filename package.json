@@ -75,6 +75,7 @@
     "deploy:simulatte-hosting": "firebase deploy --config firebase.simulatte-hosting.json --project simulatte-world --only hosting:simulatte-world",
     "verify:journeys": "node scripts/verify-critical-user-journeys.js",
     "verify:cuj-map": "node scripts/verify-cuj-map.mjs",
+    "verify:select": "node scripts/select-verification.mjs",
     "build:journeys": "node scripts/verify-critical-user-journeys.js --write",
     "verify:pool": "node scripts/verify-pool-production.js",
     "verify:public-answer": "node scripts/verify-public-answer.js",
