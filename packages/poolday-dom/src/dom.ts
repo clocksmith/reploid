@@ -408,6 +408,7 @@ function computeLis(seq: readonly number[]): number[] {
 /**
  * Reconciles a keyed list directly inside `container` without a virtual DOM.
  * Uses LIS ordering so surviving elements (and focus inside them) stay anchored when possible.
+ * `createRow(item)` must show its first item itself; `row.update` runs only for later items.
  */
 export function keyedList<T, R extends KeyedRow<T> = KeyedRow<T>>(
   container: Element,
