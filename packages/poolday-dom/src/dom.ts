@@ -373,8 +373,10 @@ export type KeyedRow<T> = {
   dispose?(): void;
 };
 
-export type KeyedListHandle<T> = {
+export type KeyedListHandle<T, R extends KeyedRow<T> = KeyedRow<T>> = {
   update(items: readonly T[]): void;
+  /** The live row for `key`, for a targeted update that should not touch the rest of the list. */
+  get(key: string): R | undefined;
   dispose(): void;
 };
 
@@ -407,13 +409,14 @@ function computeLis(seq: readonly number[]): number[] {
  * Reconciles a keyed list directly inside `container` without a virtual DOM.
  * Uses LIS ordering so surviving elements (and focus inside them) stay anchored when possible.
  */
-export function keyedList<T>(
+export function keyedList<T, R extends KeyedRow<T> = KeyedRow<T>>(
   container: Element,
   keyOf: (item: T) => string,
-  createRow: (item: T) => KeyedRow<T>,
-): KeyedListHandle<T> {
-  const rows = new Map<string, KeyedRow<T>>();
+  createRow: (item: T) => R,
+): KeyedListHandle<T, R> {
+  const rows = new Map<string, R>();
   return {
+    get: (key) => rows.get(key),
     update(items) {
       const nextKeys = items.map(keyOf);
       const nextKeySet = new Set(nextKeys);
@@ -428,7 +431,7 @@ export function keyedList<T>(
       for (let i = 0; i < container.children.length; i += 1) {
         oldIndexByEl.set(container.children[i]!, i);
       }
-      const nextRows: KeyedRow<T>[] = new Array(items.length);
+      const nextRows: R[] = new Array(items.length);
       const oldIndices: number[] = new Array(items.length);
       for (let i = 0; i < items.length; i += 1) {
         const item = items[i]!;

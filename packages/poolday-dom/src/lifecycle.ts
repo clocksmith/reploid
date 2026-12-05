@@ -7,6 +7,28 @@
 
 export type Disposer = () => void;
 
+/** Anything with a current value and change notifications: a `Signal`, or an app's own store. */
+export type Readable<S> = {
+  get(): S;
+  subscribe(listener: () => void): Disposer;
+};
+
+/** True when two arrays, or two plain objects, hold the same entries (`Object.is` per entry). */
+export function shallowEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keysA = Object.keys(a);
+  if (keysA.length !== Object.keys(b).length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    if (!Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export type Scope = {
   readonly disposed: boolean;
   /** Lazily created AbortSignal aborted immediately when this scope begins disposing. */
@@ -26,8 +48,27 @@ export type Scope = {
     listener: EventListener,
     options?: boolean | AddEventListenerOptions,
   ): Disposer;
-  /** Subscribes to an external store (`(listener) => unsubscribe`) and unsubscribes on dispose. */
-  subscribe(register: (listener: () => void) => Disposer, listener: () => void): Disposer;
+  /**
+   * Subscribes to an external source (`(listener) => unsubscribe`) and unsubscribes on dispose.
+   * The listener receives whatever the source passes: nothing, a value, or a typed change event.
+   */
+  subscribe<A extends unknown[]>(
+    register: (listener: (...args: A) => void) => Disposer,
+    listener: (...args: A) => void,
+  ): Disposer;
+  /**
+   * Keeps existing DOM in step with one slice of a store. Calls `apply` once now with the selected
+   * value, then again only when the selection changes, and stops when the scope disposes. Several
+   * views can each bind the slice they show, so no central function has to remember them all.
+   * `previous` is `undefined` on the first call. Pass `shallowEqual` when `select` builds a new
+   * array or object each time.
+   */
+  bind<S, V>(
+    source: Readable<S>,
+    select: (state: S) => V,
+    apply: (value: V, previous: V | undefined) => void,
+    equals?: (a: V, b: V) => boolean,
+  ): Disposer;
   /** Schedules a one-shot timeout cancelled on dispose and detached once it fires. */
   timeout(fn: () => void, ms: number): Disposer;
   /** Schedules a repeating interval cancelled automatically on dispose. */
@@ -83,11 +124,14 @@ export function createScope(): Scope {
       cleanups.add(off);
       return off;
     },
-    subscribe(register, listener) {
+    subscribe<A extends unknown[]>(
+      register: (listener: (...args: A) => void) => Disposer,
+      listener: (...args: A) => void,
+    ): Disposer {
       if (isDisposed) return () => {};
       let active = true;
-      const unsub = register(() => {
-        if (!isDisposed && active) listener();
+      const unsub = register((...args: A) => {
+        if (!isDisposed && active) listener(...args);
       });
       if (isDisposed) {
         active = false;
@@ -101,6 +145,31 @@ export function createScope(): Scope {
         unsub();
       };
       cleanups.add(off);
+      return off;
+    },
+    bind<S, V>(
+      source: Readable<S>,
+      select: (state: S) => V,
+      apply: (value: V, previous: V | undefined) => void,
+      equals: (a: V, b: V) => boolean = Object.is,
+    ): Disposer {
+      if (isDisposed) return () => {};
+      let current = select(source.get());
+      let applied = false;
+      const off = scope.subscribe(
+        (listener: () => void) => source.subscribe(listener),
+        () => {
+          const next = select(source.get());
+          if (equals(current, next)) return;
+          const previous = current;
+          current = next;
+          // A source may notify while it is being subscribed to (for example to start loading).
+          // The first apply below then already sees the newest value.
+          if (applied) apply(next, previous);
+        },
+      );
+      applied = true;
+      apply(current, undefined);
       return off;
     },
     timeout(fn, ms) {
@@ -279,6 +348,40 @@ export function createSignal<T>(initial: T): Signal<T> {
       value = resolved;
       pendingFlushers.add(flushSignal);
       if (batchDepth === 0 && !isDraining) drainFlushers();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export type Emitter<T> = {
+  emit(event: T): void;
+  subscribe(listener: (event: T) => void): Disposer;
+};
+
+/**
+ * Typed event channel for changes that are not a single value: "row 7 changed", "message ended".
+ * Every listener registered when `emit` starts is called, even if an earlier one throws; the first
+ * error is rethrown afterwards.
+ */
+export function createEmitter<T = void>(): Emitter<T> {
+  const listeners = new Set<(event: T) => void>();
+  return {
+    emit(event) {
+      let firstError: unknown = undefined;
+      for (const listener of [...listeners]) {
+        if (!listeners.has(listener)) continue;
+        try {
+          listener(event);
+        } catch (error) {
+          if (firstError === undefined) firstError = error;
+        }
+      }
+      if (firstError !== undefined) throw firstError;
     },
     subscribe(listener) {
       listeners.add(listener);

@@ -20,11 +20,15 @@ export {
 } from './dom.js';
 export {
   batch,
+  createEmitter,
   createScope,
   createSignal,
   mount,
+  shallowEqual,
   type Disposer,
+  type Emitter,
   type MountHandle,
+  type Readable,
   type Scope,
   type Signal,
 } from './lifecycle.js';

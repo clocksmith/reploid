@@ -1,10 +1,10 @@
 {
   "upstream": "vanilla-web-starter/packages/dom",
-  "commit": "e703a3e5dcd0fb440c2be9fbd9808c80de967bcc",
+  "commit": "472e2755006839c229052e171b99502a306d1053",
   "files": {
-    "dom.ts": "sha256:b994f48136e83fe7deb305445972dad8a9e299b60e9136a80233f9e3d6cd6577",
-    "index.ts": "sha256:b74fc1728f96ad8b6858c40a7acfab170ba2cc0addf9d9cc4503f8234daac0c7",
-    "lifecycle.ts": "sha256:9e55cb2b55eecfb6415a2fe6e90dc621c8fc82b771f52b176e1f5f836500a96c",
+    "dom.ts": "sha256:113f88389e3a16b3a8a89d8780be4f46311d2a70c8c4a463844b60bbc1280d5a",
+    "index.ts": "sha256:841bbcf138fde3cff3a3b3f68e0e17dedbc49b516cf261cff9edd254d6ceddc6",
+    "lifecycle.ts": "sha256:a9c9bf424037cdf86c42de9c1b62ecd42f754d17b1b2a1ef48cf6eb10556e122",
     "testing.ts": "sha256:abaa3bc5383c01798730775786da09145d75995038055f791aae35ed1b3dcb25"
   }
 }
