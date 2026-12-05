@@ -43,7 +43,19 @@
       window.REPLOID_VFS_VERSION = window.REPLOID_BUILD_VERSION;
     </script>
     <script>
-      if (!['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/improve', '/examples', '/experiments', '/zero', '/x'].includes(location.pathname.replace(/\/+$/, '') || '/')) {
+      window.__applyReploidTheme = () => {
+        document.documentElement.classList.add('pool-page');
+        try {
+          const stored = localStorage.getItem('reploid.appearance.v1') || localStorage.getItem('REPLOID_THEME');
+          if (stored === 'light' || ((!stored || stored === 'system') && (!window.matchMedia || window.matchMedia('(prefers-color-scheme: light)').matches))) {
+            document.documentElement.dataset.reploidTheme = 'light';
+          }
+        } catch { /* storage may be restricted */ }
+      };
+      const path = location.pathname.replace(/\/+$/, '') || '/';
+      if (['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/improve', '/examples', '/experiments'].includes(path)) {
+        window.__applyReploidTheme();
+      } else if (!['/zero', '/x'].includes(path)) {
         for (const href of ['/styles/rd.css', '/styles/boot.css']) {
           const link = document.createElement('link');
           link.rel = 'stylesheet'; link.href = href; document.head.appendChild(link);
@@ -77,12 +89,7 @@
       // Keep this synchronous boot list aligned with styles/poolday/layers.json.
       const pooldayStylesheets = ["tokens.css", "primitives/base.css", "primitives/surfaces.css", "primitives/controls.css", "primitives/choices.css", "primitives/layout.css", "primitives/text.css", "primitives/optical.css", "primitives/workspace.css", "primitives/messages.css", "primitives/range.css", "primitives/prism.css"];
       const ensurePooldayStylesheet = () => {
-        document.documentElement.classList.add('pool-page');
-        try {
-          if (localStorage.getItem('REPLOID_THEME') === 'light') {
-            document.documentElement.dataset.reploidTheme = 'light';
-          }
-        } catch { /* storage may be restricted */ }
+        window.__applyReploidTheme?.();
         const version = encodeURIComponent(window.REPLOID_BUILD_VERSION || '');
         // Layer order is load order: tokens -> primitives -> components.
         for (const file of pooldayStylesheets) {
@@ -136,7 +143,7 @@
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is served by the Poolday UI bundle (apps/poolday-ui).
-      const productBundle = '/ui/react/app.js?v=dac91572cfa02344e4d2506adb83fa6f5a57f493c7e4e51ac17332d44da99b9d';
+      const productBundle = '/ui/react/app.js?v=4a31533c461558614bcd961c47b4da0888cdd251122b358410d730b05b233b26';
       const loadProductRoute = async (appRoot) => {
         let timeoutId;
         const controller = new AbortController();

@@ -177,15 +177,13 @@ export function createPhoneHeader(
     href: '/docs',
     data: { 'data-open-docs': true },
   });
-  const docsSlot = createSlot();
-  setChildren(docsSlot, initialProps.current === 'chat' ? docsLink : null);
 
   const nav = WorkspaceHeader({
     label: t.destinations,
     covered: initialProps.open,
     data: { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true },
     start: [menuButton.element, backSlot, brand],
-    end: docsSlot,
+    end: docsLink,
   });
 
   return {
@@ -202,7 +200,6 @@ export function createPhoneHeader(
         data: { 'data-workspace-menu': true, 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true },
       });
       setChildren(backSlot, next.current !== 'chat' ? backButton.element : null);
-      setChildren(docsSlot, next.current === 'chat' ? docsLink : null);
       nav.inert = next.open;
       setAttr(nav, 'inert', next.open ? '' : undefined);
     },

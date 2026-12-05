@@ -779,7 +779,22 @@ export function createToggle(
     },
     el('span', { attrs: { 'aria-hidden': 'true' } }),
   );
-  const element = el('div', { className: 'pool-toggle-row' }, button);
+  const element = el(
+    'div',
+    {
+      className: 'pool-toggle-row',
+      on: {
+        click: (event) => {
+          if (button.disabled) return;
+          const target = event.target;
+          if (target instanceof Element && target.closest('button, a, input, [popover], .pool-help-trigger')) return;
+          if (typeof window !== 'undefined' && window.getSelection?.()?.toString()) return;
+          button.click();
+        },
+      },
+    },
+    button,
+  );
   const refs: ToggleRefs = {
     id,
     element,

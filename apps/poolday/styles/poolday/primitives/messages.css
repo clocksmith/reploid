@@ -51,6 +51,11 @@
 .pool-home .pool-message-user .pool-message-footer { justify-content: flex-end; }
 .pool-home .pool-message-text { padding: var(--pool-size-16) var(--pool-size-24); white-space: pre-wrap; }
 .pool-home .pool-message-footer { flex-wrap: wrap; min-block-size: var(--pool-size-44); }
+.pool-home .pool-message-footer [data-execution-trigger] {
+  color: var(--pool-color-muted);
+  font-size: var(--pool-text-xs);
+  font-weight: var(--pool-weight-regular);
+}
 
 .pool-home .pool-selector {
   display: flex;
@@ -141,12 +146,13 @@
   /* The workspace owns the phone gutter; do not inset the transcript twice. */
   .pool-home .pool-transcript { padding-inline: 0; scrollbar-gutter: auto; }
   .pool-home .pool-message { max-inline-size: 100%; }
-  /* On phones an answer's measurements fold into its execution details. */
-  .pool-home .pool-message-footer .pool-readouts { display: none; }
+  /* On phones performance measurements fold into execution details while disclosure stays visible. */
+  .pool-home .pool-message-footer .pool-readouts > .pool-readout:not([data-metric='privacy']) { display: none; }
   .pool-home .pool-message-footer > [data-execution-activity] { flex: 1 1 var(--pool-size-160); min-inline-size: 0; }
   .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
   .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
   .pool-home .pool-message-footer > [data-copy-message] { margin-inline-start: auto; }
+  .pool-home .pool-toolbar > .pool-button:not(.pool-icon) { padding-inline: var(--pool-size-8); gap: var(--pool-size-4); }
   .pool-home [data-composer-status-row] .pool-well {
     padding: var(--pool-size-8);
     gap: var(--pool-size-4) var(--pool-size-8);

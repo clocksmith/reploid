@@ -1003,14 +1003,12 @@ export function createConversationController(session, {
         completion.catch(() => {});
         if (completion.admitted) await completion.admitted;
         if (composerRevision === revision && selectedId === threadId) {
-          if (origin == null) await session.saveDraft?.(null, null);
-          await session.saveDraft?.(threadId, null);
-          if (composerRevision === revision && selectedId === threadId) {
-            draftCleared = true;
-            draftText = ''; files = [];
-            if (origin == null) { drafts.delete(null); viewState.draftModel = null; }
-            drafts.delete(threadId);
-          }
+          draftCleared = true; draftText = ''; files = [];
+          if (origin == null) { drafts.delete(null); viewState.draftModel = null; }
+          drafts.delete(threadId);
+          const clears = [origin == null ? session.saveDraft?.(null, null) : null, session.saveDraft?.(threadId, null)];
+          endSubmit(); notify();
+          await Promise.allSettled(clears);
         } else if (selectedId !== origin) {
           if (origin == null && (!drafts.has(null) || sameDraft(drafts.get(null)))) {
             drafts.delete(null); viewState.draftModel = null;

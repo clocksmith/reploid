@@ -155,6 +155,7 @@
 
 /* Toggle rows: the switch shares the row's centre line with the title (switch track/thumb live in controls.css). */
 .pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
+.pool-home .pool-toggle-row:not(:has(> .pool-switch:disabled)) { cursor: pointer; }
 .pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
 
 /* Action rows: a whole-row button or link; destinations end in a chevron. */
@@ -228,7 +229,7 @@
 /* Live picker results change the reason and action independently; neither can resize its slots. */
 .pool-home .pool-dialog-tall .pool-dialog-footer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, var(--pool-size-160));
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
   block-size: calc(3 * var(--pool-text-sm) * var(--pool-leading-snug));
@@ -237,10 +238,12 @@
   overflow-y: auto;
 }
 .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
-  block-size: var(--pool-size-48);
-  white-space: normal;
+  min-block-size: var(--pool-size-48);
+  justify-content: center;
+  white-space: nowrap;
 }
 @media (max-width: 760px) {
+  .pool-home .pool-segment { padding-inline: var(--pool-size-8); }
   .pool-home .pool-dialog-tall .pool-dialog-footer {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -251,7 +254,8 @@
   .pool-home .pool-dialog-footer > .pool-status-line:empty { display: none; }
   .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
     justify-self: end;
-    inline-size: min(100%, var(--pool-size-240));
+    inline-size: auto;
+    max-inline-size: 100%;
   }
   /* Narrow screens show every dialog as a bottom sheet of the same structure. */
   .pool-home .pool-dialog {
@@ -275,6 +279,9 @@
   /* The footer's reason takes its own line above the actions, which stay together. */
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }
+}
+@media (min-width: 360px) and (max-width: 760px) {
+  .pool-home label.pool-segment { white-space: nowrap; }
 }
 @media (forced-colors: active) {
   .pool-home .pool-option:has(> input:checked), .pool-home label.pool-segment:has(> input:checked) { outline: var(--pool-border-thick) solid Highlight; }
