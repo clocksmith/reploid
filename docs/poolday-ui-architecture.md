@@ -16,6 +16,8 @@
 
 ## Layers and rules
 
+New views keep existing DOM current with `scope.bind(store, select, apply)`, one binding per slice shown, instead of a shared sync function that has to list every view; `createEmitter` carries typed change events. Existing `scope.subscribe(store.subscribe, sync)` call sites stay valid.
+
 This section is the canonical contract; `scripts/poolday-ui-architecture.json` is the checked
 policy. Paths in `features/`, `app/` and `l10n/` are under `apps/poolday-ui/src/`.
 
@@ -26,7 +28,7 @@ policy. Paths in `features/`, `app/` and `l10n/` are under `apps/poolday-ui/src/
 | domain | `features/<f>/domain/` | domain |
 | application | `features/<f>/application/` (when a feature needs one) | domain, application |
 | infrastructure | `features/<f>/infrastructure/` | domain, infrastructure, platform globals, the API bridge's public entries, `apps/poolday/host/` and `apps/poolday/pool/` |
-| presentation | `features/<f>/presentation/` | `@reploid/poolday-dom` (slots, scopes, signals, `keyedList`, `fragment`), ui, domain, application, presentation, l10n |
+| presentation | `features/<f>/presentation/` | `@reploid/poolday-dom` (slots, scopes, signals, `scope.bind`, emitters, `keyedList`, `fragment`), ui, domain, application, presentation, l10n |
 | composition | `app/`, `main-*.ts` | every layer, platform globals |
 | l10n | `l10n/` | l10n |
 
