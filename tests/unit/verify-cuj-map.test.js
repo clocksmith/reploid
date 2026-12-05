@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { validateCujMap } from '../../scripts/verify-cuj-map.mjs';
+import { selectCujSpecsForPaths, validateCujMap } from '../../scripts/verify-cuj-map.mjs';
 
 const tempRoots = [];
 
@@ -104,5 +104,63 @@ describe('verify-cuj-map', () => {
     expect(errors).toContain(
       'Non-CUJ spec reference in tests/first-visitor.playwright.config.js: tests/e2e/first-visitor.spec.js'
     );
+  });
+
+  it('selects targeted UI CUJs for bounded files, skips docs/unit-only, and fails open on shared/unknown files', () => {
+    expect(selectCujSpecsForPaths(['tests/e2e/cuj-02-ask-and-models.spec.js'])).toMatchObject({
+      scope: 'targeted',
+      specs: ['cuj-02-ask-and-models.spec.js'],
+      env: 'REPLOID_UI_E2E_SPECS=cuj-02-ask-and-models.spec.js',
+    });
+
+    expect(
+      selectCujSpecsForPaths([
+        'apps/poolday/host/send-intents.js',
+        'apps/poolday-ui/src/features/contribute/ContributeView.ts',
+        'apps/poolday/host/fleet-account.js',
+      ])
+    ).toMatchObject({
+      scope: 'targeted',
+      specs: [
+        'cuj-02-ask-and-models.spec.js',
+        'cuj-04-contribute.spec.js',
+        'cuj-07-credits-and-settlement.spec.js',
+      ],
+    });
+
+    expect(
+      selectCujSpecsForPaths([
+        'README.md',
+        'docs/status/zero-critical-user-journeys.json',
+        'tests/unit/verify-cuj-map.test.js',
+        'experiments/edgar-reconcile-screen/index.html',
+      ])
+    ).toMatchObject({
+      scope: 'none',
+      specs: [],
+      env: '',
+    });
+
+    expect(selectCujSpecsForPaths(['apps/poolday/host/chat-session.js'])).toMatchObject({
+      scope: 'full',
+      specs: [
+        'cuj-01-first-visit-and-mesh.spec.js',
+        'cuj-02-ask-and-models.spec.js',
+        'cuj-03-recovery-and-history.spec.js',
+        'cuj-04-contribute.spec.js',
+        'cuj-07-credits-and-settlement.spec.js',
+      ],
+    });
+
+    expect(selectCujSpecsForPaths(['some/unclassified/runtime-file.js'])).toMatchObject({
+      scope: 'full',
+      specs: [
+        'cuj-01-first-visit-and-mesh.spec.js',
+        'cuj-02-ask-and-models.spec.js',
+        'cuj-03-recovery-and-history.spec.js',
+        'cuj-04-contribute.spec.js',
+        'cuj-07-credits-and-settlement.spec.js',
+      ],
+    });
   });
 });

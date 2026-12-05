@@ -7,6 +7,7 @@
  *   node scripts/verify-cuj-map.mjs [ROOT]
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -151,15 +152,180 @@ export function validateCujMap(root = DEFAULT_ROOT) {
   return errors;
 }
 
+const NON_UI_PATH_PREFIXES = ['tests/unit/', 'tests/scripts/', 'experiments/'];
+const SHARED_UI_PATH_PREFIXES = [
+  'apps/poolday/styles/',
+  'packages/poolday-ui/',
+  'apps/poolday-ui/src/app/',
+  'shared/vendor/reploid/chat/',
+  'server/',
+];
+const SHARED_UI_EXACT_PATHS = new Set([
+  'package.json',
+  'package-lock.json',
+  'tests/playwright.ui.config.js',
+  'docs/status/playwright-cuj-map.json',
+  'apps/poolday/index.html',
+  'apps/poolday/pool-entry.html',
+  'apps/poolday/host/chat-session.js',
+  'apps/poolday/host/decisions/conversation-controller.js',
+]);
+const CUJ_PATH_RULES = [
+  {
+    spec: 'cuj-01-first-visit-and-mesh.spec.js',
+    prefixes: [
+      'apps/poolday/host/circle-invites',
+      'apps/poolday/host/guest-join',
+      'apps/poolday/host/owner-pairing',
+    ],
+  },
+  {
+    spec: 'cuj-02-ask-and-models.spec.js',
+    prefixes: [
+      'apps/poolday/host/send-intents',
+      'apps/poolday/host/decisions/model-',
+      'apps/poolday/host/decisions/privacy-',
+      'apps/poolday/host/decisions/prompt-disclosure',
+      'apps/poolday-ui/src/features/chat/',
+    ],
+  },
+  {
+    spec: 'cuj-03-recovery-and-history.spec.js',
+    prefixes: [
+      'apps/poolday/host/chat-history',
+      'apps/poolday/host/decisions/threads',
+      'apps/poolday/host/decisions/context-budget',
+      'apps/poolday-ui/src/features/settings/',
+    ],
+  },
+  {
+    spec: 'cuj-04-contribute.spec.js',
+    prefixes: [
+      'apps/poolday/host/decisions/computers',
+      'apps/poolday/host/provider-contribution',
+      'apps/poolday-ui/src/features/contribute/',
+      'apps/poolday-ui/src/features/computers/',
+    ],
+  },
+  {
+    spec: 'cuj-07-credits-and-settlement.spec.js',
+    prefixes: [
+      'apps/poolday/host/fleet-account',
+      'apps/poolday/pool/settlement',
+      'apps/poolday-ui/src/features/credits/',
+    ],
+  },
+];
+
+function normalizeChangedPath(rawPath) {
+  return String(rawPath || '').trim().replaceAll('\\', '/').replace(/^\.\//, '');
+}
+
+function classifyUiPath(filePath, bySpecPath) {
+  const mapped = bySpecPath.get(filePath);
+  if (mapped) {
+    return mapped.ui
+      ? { specs: [path.basename(mapped.spec)], reason: `direct-spec:${path.basename(mapped.spec)}`, full: false }
+      : { specs: [], reason: 'non-ui-spec', full: false };
+  }
+  if (SHARED_UI_EXACT_PATHS.has(filePath) || SHARED_UI_PATH_PREFIXES.some((prefix) => filePath.startsWith(prefix))) {
+    return { specs: [], reason: `shared-surface:${filePath}`, full: true };
+  }
+  if (filePath.endsWith('.md') || filePath.startsWith('docs/') || NON_UI_PATH_PREFIXES.some((prefix) => filePath.startsWith(prefix))) {
+    return { specs: [], reason: 'non-ui', full: false };
+  }
+  const cujMatch = CUJ_PATH_RULES.filter((rule) => rule.prefixes.some((prefix) => filePath.startsWith(prefix)));
+  if (cujMatch.length > 0) {
+    return { specs: cujMatch.map((rule) => rule.spec), reason: `cuj-owner:${cujMatch[0].spec}`, full: false };
+  }
+  return { specs: [], reason: `unclassified:${filePath}`, full: true };
+}
+
+/**
+ * Shadow diff selector for `REPLOID_UI_E2E_SPECS`: fails open to all UI CUJ
+ * specs for shared surfaces or unclassified paths, narrows only for bounded
+ * single-CUJ ownership, and skips UI E2E for docs/unit-only changes.
+ */
+export function selectCujSpecsForPaths(changedPaths, root = DEFAULT_ROOT) {
+  const errors = [];
+  const mapDoc = readJson(path.join(root, 'docs/status/playwright-cuj-map.json'), 'docs/status/playwright-cuj-map.json', errors);
+  if (!mapDoc || !Array.isArray(mapDoc.cujSpecs)) {
+    throw new Error(errors[0] || 'Unable to load docs/status/playwright-cuj-map.json');
+  }
+  const allUiSpecs = mapDoc.cujSpecs.filter((entry) => entry.ui).map((entry) => path.basename(entry.spec));
+  const bySpecPath = new Map(mapDoc.cujSpecs.map((entry) => [entry.spec, entry]));
+  const normalized = [...new Set((changedPaths || []).map(normalizeChangedPath).filter(Boolean))];
+  const selected = new Set();
+  const reasons = [];
+  let full = false;
+
+  for (const filePath of normalized) {
+    const match = classifyUiPath(filePath, bySpecPath);
+    for (const spec of match.specs) selected.add(spec);
+    if (match.full) full = true;
+    reasons.push({ path: filePath, reason: match.reason });
+  }
+
+  const specs = full ? allUiSpecs : allUiSpecs.filter((spec) => selected.has(spec));
+  const scope = full ? 'full' : specs.length > 0 ? 'targeted' : 'none';
+  return {
+    scope,
+    specs,
+    env: specs.length > 0 ? `REPLOID_UI_E2E_SPECS=${specs.join(',')}` : '',
+    reasons,
+  };
+}
+
+function parseSelectArgs(argv) {
+  let root = DEFAULT_ROOT;
+  let files = null;
+  let base = null;
+  let json = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--select') continue;
+    if (arg === '--json') json = true;
+    else if (arg === '--files') {
+      const value = argv[++index];
+      if (value === undefined) throw new Error('--files requires a comma-separated list');
+      files = value.split(',');
+    } else if (arg === '--base') {
+      const value = argv[++index];
+      if (value === undefined) throw new Error('--base requires a git ref');
+      base = value;
+    } else if (arg === '--root') {
+      const value = argv[++index];
+      if (value === undefined) throw new Error('--root requires a path');
+      root = path.resolve(value);
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  if (files === null) {
+    const ref = base || 'HEAD';
+    const diffOut = execFileSync('git', ['-C', root, 'diff', '--name-only', ref], { encoding: 'utf8' });
+    const untrackedOut = base ? '' : execFileSync('git', ['-C', root, 'ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' });
+    files = `${diffOut}\n${untrackedOut}`.split(/\r?\n/);
+  }
+  return { root, files, json };
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const targetRoot = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_ROOT;
-  const errors = validateCujMap(targetRoot);
-  if (errors.length > 0) {
-    console.error(`[verify:cuj-map] FAILED:\n- ${errors.join('\n- ')}`);
-    process.exitCode = 1;
+  if (process.argv.includes('--select')) {
+    const { root, files, json } = parseSelectArgs(process.argv.slice(2));
+    const selection = selectCujSpecsForPaths(files, root);
+    if (json) console.log(JSON.stringify(selection, null, 2));
+    else console.log(`[verify:cuj-map:select] scope=${selection.scope} ${selection.env || '(no UI E2E needed)'}`);
   } else {
-    const mapDoc = JSON.parse(readFileSync(path.join(targetRoot, 'docs/status/playwright-cuj-map.json'), 'utf8'));
-    console.log(`[verify:cuj-map] OK (${mapDoc.cujSpecs.length} CUJ specs 1:1 matched)`);
+    const targetRoot = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_ROOT;
+    const errors = validateCujMap(targetRoot);
+    if (errors.length > 0) {
+      console.error(`[verify:cuj-map] FAILED:\n- ${errors.join('\n- ')}`);
+      process.exitCode = 1;
+    } else {
+      const mapDoc = JSON.parse(readFileSync(path.join(targetRoot, 'docs/status/playwright-cuj-map.json'), 'utf8'));
+      console.log(`[verify:cuj-map] OK (${mapDoc.cujSpecs.length} CUJ specs 1:1 matched)`);
+    }
   }
 }
