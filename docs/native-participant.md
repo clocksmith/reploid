@@ -25,6 +25,7 @@ npx reploid doctor                   # check local prerequisites and signaling
 npx reploid serve                    # contribute this GPU to the public room with the 0.8B
 npx reploid connect                  # discover peers
 npx reploid peers                    # list who is in the room now and who is ready to serve
+npx reploid history --served          # inspect served generation metadata and timings from local SQLite
 npx reploid share 2b --weights ./weights
 npx reploid help split               # see stage and private-room options
 npx reploid help options             # full participant reference
@@ -80,6 +81,15 @@ the requester has received no inventory from that peer. `--json` prints one
 room, the `summary` (`computers`, `visible`, `ready`, `pending` for connections
 that had not advertised yet, and per-model `models`) and the `rows` with the
 state names above.
+
+`history --served [--limit N] [--days N] [--model NAME] [--json] [--journal PATH | --state DIR | --identity-file PATH]`
+opens local provider SQLite journals (`generation-journal.sqlite` or
+`generation.sqlite` under `~/.reploid` by default) read-only and prints recent
+served request metadata and timings (`prefillMs`, `decodeMs`, `firstTokenMs`)
+without opening or printing prompts or answer bodies. Recovery answer bodies
+stored for connection-drop replay expire after 15 minutes (even on an idle host)
+or when evicted by the retained count cap, while text-free request metadata is
+kept for 30 days and duplicate-execution admission fences remain in SQLite.
 
 The original positional form still works:
 

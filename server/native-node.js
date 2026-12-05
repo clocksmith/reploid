@@ -97,6 +97,46 @@ function createStderrThinkingWriter(enabled) {
   };
 }
 
+async function runUtilityCommand(command) {
+  if (command.text !== undefined) { console.log(command.text); return true; }
+  if (command.join) {
+    const { runJoin } = await import('./fleet/join.js');
+    try { await runJoin(command.join); }
+    catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
+    return true;
+  }
+  if (command.upgrade) {
+    const { runUpgrade } = await import('./native-upgrade.js');
+    console.log(JSON.stringify(await runUpgrade(command.upgrade)));
+    return true;
+  }
+  if (command.doctor) {
+    // The adapter check compares against the model `reploid serve` runs without a model id.
+    const result = await runDoctor({ model: DEFAULT_MODEL, ...command.doctor });
+    console.log(result.text);
+    if (!result.ok) process.exitCode = 1;
+    return true;
+  }
+  if (!command.history) return false;
+  const { historyText, readServedHistory, resolveServedJournalPaths } = await import('./native-node-history.js');
+  const resolved = resolveServedJournalPaths({
+    home: os.homedir(),
+    journal: command.history.journal,
+    state: command.history.state,
+    identityFile: command.history.identityFile,
+  });
+  const report = await readServedHistory({
+    journals: resolved.journals,
+    searchDir: resolved.searchDir,
+    model: command.history.model,
+    limit: command.history.limit,
+    days: command.history.days,
+    shortNames,
+  });
+  console.log(command.history.json ? JSON.stringify(report) : historyText(report));
+  return true;
+}
+
 async function main() {
   let command;
   try { command = nativeCommand(process.argv.slice(2)); }
@@ -105,25 +145,7 @@ async function main() {
     process.exitCode = 2;
     return;
   }
-  if (command.text !== undefined) { console.log(command.text); return; }
-  if (command.join) {
-    const { runJoin } = await import('./fleet/join.js');
-    try { await runJoin(command.join); }
-    catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
-    return;
-  }
-  if (command.upgrade) {
-    const { runUpgrade } = await import('./native-upgrade.js');
-    console.log(JSON.stringify(await runUpgrade(command.upgrade)));
-    return;
-  }
-  if (command.doctor) {
-    // The adapter check compares against the model `reploid serve` runs without a model id.
-    const result = await runDoctor({ model: DEFAULT_MODEL, ...command.doctor });
-    console.log(result.text);
-    if (!result.ok) process.exitCode = 1;
-    return;
-  }
+  if (await runUtilityCommand(command)) return;
   const node = nodeArguments(command.args, { home: os.homedir() });
   if (command.prompt === undefined && !command.peers) console.log(JSON.stringify({ event: 'reploid-node', model: node.model, chosen: node.chosen }));
   const { mkdir } = await import('node:fs/promises');

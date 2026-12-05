@@ -11,6 +11,7 @@ import { participantHelp, participantOptions } from './native-participant-option
 import { shellCompletion } from './native-node-completion.js';
 import { askExecution, parseAskSendIntent } from './native-node-ask.js';
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
+import { HISTORY_DEFAULT_DAYS, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_DAYS, HISTORY_MAX_LIMIT } from './native-node-history.js';
 import { upgradeHelp } from './native-upgrade.js';
 
 const commands = {
@@ -19,6 +20,7 @@ const commands = {
   split: 'Serve one stage of a model with another computer',
   connect: 'Join discovery without offering compute or files',
   peers: 'List the computers in the room and which can answer now',
+  history: 'Inspect served generation metadata and timings',
   share: 'Supply verified model files without running inference',
   models: 'List models included in this installation',
   doctor: 'Check this computer and signaling',
@@ -44,6 +46,16 @@ const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
 const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 const peersOwnOptions = { json: { type: 'boolean' }, 'wait-ms': { type: 'string' } };
+const historyOwnOptions = {
+  served: { type: 'boolean' },
+  limit: { type: 'string' },
+  days: { type: 'string' },
+  model: { type: 'string' },
+  json: { type: 'boolean' },
+  journal: { type: 'string' },
+  state: { type: 'string' },
+  'identity-file': { type: 'string' },
+};
 // The names ask accepts: a catalog id, its shortcut, or an id the catalog lists as replaced.
 const resolveModel = name => catalog.find(m => m.id === name || shortNames[m.id] === name) ?? findCatalogModel(catalog, name);
 const subset = names => Object.fromEntries(names.map(name => [name, participantOptions[name]]));
@@ -83,6 +95,10 @@ ready to serve, loading, or only connected, its free slots, its hardware and whe
 Joins discovery as connect does and offers nothing. Waits up to ${PEERS_WAIT_MS / 1000} s for the room to settle (--wait-ms, ${PEERS_MIN_WAIT_MS} to ${PEERS_MAX_WAIT_MS}), prints and exits.
 A model name keeps only that model's rows. --json prints one reploid.peers/v1 object instead of the table.
 Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL.`,
+  history: `npx reploid history --served [--limit N] [--days N] [--model NAME] [--json] [--journal PATH | --state DIR | --identity-file PATH]
+Inspect recent served generation metadata and timings read-only from the local provider journal (~/.reploid by default).
+Shows request outcome, model, peer, token counts, and prefill/decode/first-token timings without reading prompts or answer bodies.
+Provider answer bodies kept for connection-drop recovery expire after 15 minutes (even on an idle host) or count eviction; metadata is retained for 30 days.`,
   share: 'npx reploid share [model] [--weights DIRECTORY] [--supply-limit-gib GiB] [--supply-to COMPUTER_ID]\nOffer verified files to room peers. Repeat --supply-to to restrict uploads to named computers.',
   models: 'npx reploid models\nList the bundled model IDs, shortcuts, supported modes and whole-model weight sources.',
   join: `npx reploid join ABCD-EFGH [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]
@@ -135,6 +151,55 @@ function modelList() {
 
 }
 
+function parseBoundedInt(raw, fallback, min, max, label) {
+  if (raw === undefined) return fallback;
+  if (!/^[1-9][0-9]*$/.test(String(raw))) throw Error(`${label} takes an integer from ${min} to ${max}.`);
+  const parsed = Number(raw);
+  if (parsed < min || parsed > max) throw Error(`${label} takes an integer from ${min} to ${max}.`);
+  return parsed;
+}
+
+function parseHistoryCommand(rest) {
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: historyOwnOptions });
+  if (positionals.length) throw Error(details.history);
+  if (values.served !== true) {
+    throw Error('Use --served to inspect jobs this computer served (requester history is not recorded yet). Run reploid help history.');
+  }
+  const pathCount = [values.journal, values.state, values['identity-file']].filter(v => v !== undefined).length;
+  if (pathCount > 1) throw Error('Choose only one of --journal, --state, or --identity-file.');
+  const limit = parseBoundedInt(values.limit, HISTORY_DEFAULT_LIMIT, 1, HISTORY_MAX_LIMIT, '--limit');
+  const days = parseBoundedInt(values.days, HISTORY_DEFAULT_DAYS, 1, HISTORY_MAX_DAYS, '--days');
+  const model = values.model !== undefined ? (resolveModel(values.model)?.id ?? values.model) : null;
+  return {
+    history: {
+      served: true,
+      limit,
+      days,
+      model,
+      json: values.json === true,
+      journal: values.journal ?? null,
+      state: values.state ?? null,
+      identityFile: values['identity-file'] ?? null,
+    },
+  };
+}
+
+function completionText(rest) {
+  if (rest.length !== 1 || !['bash', 'zsh', 'fish'].includes(rest[0])) throw Error(details.completion);
+  return {
+    text: shellCompletion(rest[0], {
+      askFlags: [...askOptions, ...Object.keys(askExecutionOptions)].map(k => '--' + k).concat('--help'),
+      doctorFlags: [...doctorOptions.map(k => '--' + k), '--help'],
+      peersFlags: [...peersOptions, ...Object.keys(peersOwnOptions)].map(k => '--' + k).concat('--help'),
+      historyFlags: [...Object.keys(historyOwnOptions).map(k => '--' + k), '--help'],
+      commands: commandNames,
+      models: modelNames(catalog),
+      splitModels: modelNames(catalog.filter(canSplit)),
+      flags: Object.keys(participantOptions).map(k => '--' + k),
+    }),
+  };
+}
+
 export function nativeCommand(argv) {
   const [first, ...rest] = argv;
   const command = Object.hasOwn(commands, first) ? first : null;
@@ -150,15 +215,10 @@ export function nativeCommand(argv) {
     if (rest.length) throw Error(details.models);
     return { text: modelList() };
   }
-  if (command === 'completion') {
-    if (rest.length !== 1 || !['bash', 'zsh', 'fish'].includes(rest[0])) throw Error(details.completion);
-    return { text: shellCompletion(rest[0], { askFlags: [...askOptions, ...Object.keys(askExecutionOptions)].map(k => '--' + k).concat('--help'),
-      doctorFlags: [...doctorOptions.map(k => '--' + k), '--help'],
-      peersFlags: [...peersOptions, ...Object.keys(peersOwnOptions)].map(k => '--' + k).concat('--help'), commands: commandNames, models: modelNames(catalog),
-      splitModels: modelNames(catalog.filter(canSplit)), flags: Object.keys(participantOptions).map(k => '--' + k) }) };
-  }
+  if (command === 'completion') return completionText(rest);
   if (command === 'join') return { join: rest };
   if (command === 'upgrade') return { upgrade: rest };
+  if (command === 'history') return parseHistoryCommand(rest);
   if (command === 'doctor') {
     const { values } = parseArgs({ args: rest, options: subset(doctorOptions) });
     return { doctor: { signalingUrl: values['signaling-url'], origin: values.origin } };
