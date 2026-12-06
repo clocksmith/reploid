@@ -220,6 +220,13 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps):
     current: initialProps.current === 'computers',
     data: { 'data-workspace-view': 'computers', 'data-inspector-section': 'participants' },
   });
+  const modelsLink = BarButton({
+    icon: 'model',
+    label: t.models,
+    href: '/models',
+    onPress: () => window.location.assign('/models'),
+    data: { 'data-open-models': true },
+  });
   const settingsLink = BarButton({
     icon: 'settings',
     label: t.settings,
@@ -230,7 +237,7 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps):
   });
 
   return {
-    elements: [computersLink, settingsLink],
+    elements: [computersLink, modelsLink, settingsLink],
     update(next) {
       current = next;
       updateDestinationAnchor(computersLink, 'computers', next.current, next.hrefOf);

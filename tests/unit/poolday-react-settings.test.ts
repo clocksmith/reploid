@@ -271,7 +271,7 @@ describe('Settings drawer', () => {
     expect(svc.storage).toBeNull();
     expect(svc.webSearch).toBeNull();
     expect(svc.snapshot.getState().storageSummary).toBe('No downloaded models');
-    expect(svc.apps.map((app) => app.id)).toEqual(['improve', 'examples', 'experiments']);
+    expect(svc.apps.map((app) => app.id)).toEqual(['models', 'improve', 'examples', 'experiments']);
   });
 });
 

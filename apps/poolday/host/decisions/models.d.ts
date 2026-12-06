@@ -1,3 +1,6 @@
+export declare const MODEL_REQUESTS_DRAFT_KEY: string;
+export declare const MODEL_VOTES_DRAFT_KEY: string;
+
 export type ModelAvailabilityStatus = 'Ready' | 'Preparing' | 'Queued' | 'Unavailable';
 export type ModelTone = 'neutral' | 'ready' | 'pending' | 'unavailable' | 'error';
 
@@ -24,6 +27,7 @@ export type ModelPageEntry = {
   readonly tone: ModelTone;
   readonly providerCount: number;
   readonly providers: ReadonlyArray<string>;
+  readonly providerLabel: string;
   readonly localCached: boolean;
   readonly expectedLatency: string;
   readonly qualityEvidence: string;
@@ -67,7 +71,7 @@ export type ModelsController = {
   readonly dispose: () => void;
   readonly syncSlug: (slug: string | null) => void;
   readonly selectModel: (slug: string | null) => void;
-  readonly askModel: (modelId: string) => void;
+  readonly askModel: (modelId: string, adapterId?: string | null) => void;
   readonly shareModel: (modelId: string) => void;
   readonly toggleVote: (voteKey: string) => void;
   readonly submitRequest: (draft: ModelRequestDraftInput) => { readonly ok: boolean; readonly error?: string };

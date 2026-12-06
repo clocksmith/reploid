@@ -13,3 +13,12 @@ export const BROWSER_SEARCH_COPY = Object.freeze({
   composerRecipient: host => `${host} (through the search extension in this browser)`
 });
 /* PLACEHOLDER COPY: END. */
+
+export const BROWSER_TAB_SEARCH_COPY = Object.freeze({
+  title: 'Search from this browser tab',
+  help: 'Let the model search Wikipedia directly from this browser tab without an MCP server or extension.',
+  disclosure: host => `If the model searches, this browser tab sends the current message to ${host} and reads public result pages without your sign-ins.`,
+  searchServerSet: 'Off while a search server is set. The search server is used instead.',
+  storageUnavailable: 'Browser storage is unavailable.',
+  composerRecipient: host => `${host} (from this browser tab)`
+});

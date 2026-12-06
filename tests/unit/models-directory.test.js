@@ -96,6 +96,8 @@ describe('projectModelDirectory and createModelsController', () => {
       id: 'inkling-2-mini-text-bf16-af32',
       availability: 'Ready',
       tone: 'ready',
+      providerCount: 1,
+      providerLabel: '1 computer ready',
       providers: ['Suby M3'],
       expectedLatency: 'Unknown (not measured on this route)',
       qualityEvidence: 'Unqualified (no frozen held-out quality receipt linked)',
@@ -104,6 +106,22 @@ describe('projectModelDirectory and createModelsController', () => {
     expect(directory.selected.disclosure).toContain('answering computer can read your prompt');
     expect(directory.selected.adapters).toHaveLength(1);
     expect(directory.selected.adapters[0].evaluationLabel).toBe('No evaluation evidence');
+  });
+
+  it('deduplicates providerIds across live peers and hides raw UUID peer identifiers', () => {
+    const uuid = '2a77f0db-f03d-4eb0-8e97-98ce30f41a76';
+    const directory = projectModelDirectory({
+      models: [{ ...SAMPLE_MODELS[0], providerIds: [uuid, 'peer:orin', uuid] }],
+      peers: [
+        { peerId: uuid, name: uuid, model: 'inkling-2-mini-text-bf16-af32', modelIdentity: 'sha256:' + 'a'.repeat(64) },
+        { peerId: 'peer:bee', name: 'Bee Host', model: 'inkling-2-mini-text-bf16-af32', modelIdentity: 'sha256:' + 'a'.repeat(64) },
+      ],
+    });
+    expect(directory.models[0]).toMatchObject({
+      providerCount: 3,
+      providerLabel: '3 computers ready',
+      providers: ['Bee Host'],
+    });
   });
 
   it('reports Preparing, Queued, Unavailable, and notFoundId explicitly', () => {
@@ -173,6 +191,16 @@ describe('projectModelDirectory and createModelsController', () => {
     const savedChoice = JSON.parse(storage.getItem(ANSWER_CHOICE_STORAGE_KEY));
     expect(savedChoice).toMatchObject({
       selectionId: 'inkling-2-mini-text-bf16-af32',
+      picked: true,
+      route: 'contributors',
+    });
+
+    controller.askModel('inkling-2-mini-text-bf16-af32', 'grounded-writer');
+    expect(onOpenChat).toHaveBeenCalledTimes(2);
+    const savedAdapterChoice = JSON.parse(storage.getItem(ANSWER_CHOICE_STORAGE_KEY));
+    expect(savedAdapterChoice).toMatchObject({
+      selectionId: 'inkling-2-mini-text-bf16-af32/grounded-writer',
+      adapterIdentities: ['sha256:' + 'b'.repeat(64)],
       picked: true,
       route: 'contributors',
     });

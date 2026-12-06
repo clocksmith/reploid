@@ -74,10 +74,14 @@ function answerModelGroups(
   return [...families, ...emptyGroups];
 }
 
+function isReportedCount(value: string): boolean {
+  return value !== 'Not reported' && value !== '0';
+}
+
 function hasReportedTokenCounts(
   outputTokens: NonNullable<OpenSheet['computers'][number]['outputTokens']>,
 ): boolean {
-  return outputTokens.consumed !== 'Not reported' || outputTokens.provided !== 'Not reported';
+  return isReportedCount(outputTokens.consumed) || isReportedCount(outputTokens.provided);
 }
 
 function buildComputerOptions(open: OpenSheet) {
@@ -265,11 +269,22 @@ function createSheetControls(scope: Scope | undefined, state: SheetState) {
     data: { 'data-model-details': true },
     children: detailsContent,
   });
+  const browseCatalogLink = Button({
+    variant: 'quiet',
+    icon: 'model',
+    label: t.sheet.browseCatalog,
+    href: '/models',
+    data: { 'data-open-models-catalog': true },
+  });
   const bodyStack = Stack({
     gap: 'md',
     children: [
       Section({ title: t.sheet.computer, note: computerNote.element, children: computerChoice.element }),
-      Section({ title: t.sheet.model, note: model.modelNoteSlot, children: [model.modelChoice.element, model.optionalDownloadSlot] }),
+      Section({
+        title: t.sheet.model,
+        note: model.modelNoteSlot,
+        children: [model.modelChoice.element, model.optionalDownloadSlot, browseCatalogLink],
+      }),
       model.adapterChoices.element,
       routeAltSlot,
       detailsDisclosure.element,

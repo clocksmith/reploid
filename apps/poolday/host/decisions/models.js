@@ -5,9 +5,12 @@
  */
 import { compatibleAdapters, storedHere } from '../chat-view.js';
 import { writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
+import { computerCountLabel, modelServingComputers } from '../../ui/components/model-select.js';
 
 export const MODEL_REQUESTS_DRAFT_KEY = 'reploid.model-requests.draft.v1';
 export const MODEL_VOTES_DRAFT_KEY = 'reploid.model-votes.draft.v1';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EXECUTION_MODE_LABELS = {
   'whole-model': 'Whole model',
@@ -85,14 +88,52 @@ function formatDeclaredContext(contextLength) {
   return `${contextLength.toLocaleString()} tokens (declared catalog value; not a qualified envelope)`;
 }
 
-function matchingProviders(model, peers = []) {
-  const advertised = peers.filter(
+function matchingPeers(model, peers = []) {
+  return peers.filter(
     (peer) => peer?.model === model.id && (!model.identity || peer.modelIdentity === model.identity),
   );
-  if (advertised.length > 0) {
-    return advertised.map((peer, index) => peer.name || peer.label || peer.peerId || `Computer ${index + 1}`);
+}
+
+function collectFriendlyPeerNames(peers) {
+  const names = [];
+  const seen = new Set();
+  for (const peer of peers) {
+    const label = String(peer.name || peer.label || '').trim();
+    if (!label || label === peer.peerId || UUID_PATTERN.test(label) || seen.has(label)) continue;
+    seen.add(label);
+    names.push(label);
   }
-  return Array.isArray(model.providerIds) ? model.providerIds.filter((id) => typeof id === 'string' && id) : [];
+  return names;
+}
+
+function collectProviders(model, peers = []) {
+  const matched = matchingPeers(model, peers);
+  const rawIds = Array.isArray(model.providerIds) ? model.providerIds.filter((id) => typeof id === 'string' && id) : [];
+  const peerIds = matched.map((peer) => peer.peerId).filter((id) => typeof id === 'string' && id);
+  const providerCount = Math.max(modelServingComputers(model), new Set([...rawIds, ...peerIds]).size);
+  return {
+    providerCount,
+    providers: collectFriendlyPeerNames(matched),
+    providerLabel: providerCount > 0 ? `${computerCountLabel(providerCount)} ready` : 'None ready right now',
+  };
+}
+
+function resolveAskTarget(chatModels, modelId, adapterId) {
+  const rawModel = baseCatalogModels(chatModels).find((m) => m.id === modelId);
+  if (!rawModel) return null;
+  if (!adapterId) return rawModel;
+  const variant = chatModels.find(
+    (m) => m.id === modelId && !m.partition && m.adapters?.some((a) => a.id === adapterId),
+  );
+  if (variant) return variant;
+  const adapter = compatibleAdapters(rawModel).find((a) => a.id === adapterId);
+  if (!adapter) return rawModel;
+  return {
+    ...rawModel,
+    selectionId: `${rawModel.id}/${adapter.id}`,
+    name: adapter.name || rawModel.name,
+    adapters: [adapter],
+  };
 }
 
 function projectAdapterRow(adapter) {
@@ -121,7 +162,7 @@ function baseCatalogModels(models = []) {
 
 function projectModelEntry(model, peers, votesSet) {
   const availability = modelAvailability(model);
-  const providers = matchingProviders(model, peers);
+  const { providerCount, providers, providerLabel } = collectProviders(model, peers);
   const localCached = storedHere(model);
   return {
     id: model.id,
@@ -135,8 +176,9 @@ function projectModelEntry(model, peers, votesSet) {
     declaredContext: formatDeclaredContext(model.contextLength),
     availability,
     tone: AVAILABILITY_TONES[availability] || 'neutral',
-    providerCount: providers.length,
+    providerCount,
     providers,
+    providerLabel,
     localCached,
     expectedLatency: 'Unknown (not measured on this route)',
     qualityEvidence: 'Unqualified (no frozen held-out quality receipt linked)',
@@ -238,12 +280,12 @@ export function createModelsController(host, {
       }
       onNavigateModel(next);
     },
-    askModel(modelId) {
+    askModel(modelId, adapterId = null) {
       const chatState = host?.chat?.getState?.() || {};
-      const rawModel = baseCatalogModels(chatState.models || []).find((m) => m.id === modelId);
-      if (!rawModel) return;
-      const route = rawModel.networkAvailability === 'ready' || !storedHere(rawModel) ? 'contributors' : 'device';
-      writeAnswerChoice(storage, rawModel, route, true);
+      const targetModel = resolveAskTarget(chatState.models || [], modelId, adapterId);
+      if (!targetModel) return;
+      const route = targetModel.networkAvailability === 'ready' || !storedHere(targetModel) ? 'contributors' : 'device';
+      writeAnswerChoice(storage, targetModel, route, true);
       onOpenChat();
     },
     shareModel() {

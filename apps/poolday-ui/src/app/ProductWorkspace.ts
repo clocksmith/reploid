@@ -129,6 +129,28 @@ type PageManagerDeps = {
   readonly onClearFilter: () => void;
 };
 
+function createChatHeaderRow(threadsButton: ReturnType<typeof createButton>) {
+  const modelsLink = Button({
+    variant: 'quiet',
+    icon: 'model',
+    label: t.models,
+    href: '/models',
+    data: { 'data-open-models': true },
+  });
+  const docsLink = Button({
+    variant: 'quiet',
+    icon: 'docs',
+    label: t.docs,
+    href: '/docs',
+    data: { 'data-open-docs': true },
+  });
+  return Row({
+    justify: 'between',
+    gap: 'sm',
+    children: [threadsButton.element, Row({ gap: 'xs', children: [modelsLink, docsLink] })],
+  });
+}
+
 function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRenderState) {
   const threadsButton = createButton({
     variant: 'quiet',
@@ -138,14 +160,7 @@ function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRende
     onPress: deps.onPressThreads,
     data: { 'data-toggle-thread-rail': true, 'data-workspace-view': 'threads' },
   });
-  const docsLink = Button({
-    variant: 'quiet',
-    icon: 'docs',
-    label: t.docs,
-    href: '/docs',
-    data: { 'data-open-docs': true },
-  });
-  const desktopHeaderRow = Row({ justify: 'between', gap: 'sm', children: [threadsButton.element, docsLink] });
+  const desktopHeaderRow = createChatHeaderRow(threadsButton);
   const handoverNotice = HistoryHandoverNotice({ handover: deps.product.handover }, pageScope);
   const chatWorkspace = createChatWorkspace(pageScope, {
     port: deps.port,

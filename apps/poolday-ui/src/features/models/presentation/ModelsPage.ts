@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
@@ -15,11 +15,11 @@ import { ModelDetailSection } from './ModelDetailSection';
 import { createModelRequestSection } from './ModelRequestSection';
 
 function catalogRow(model: ModelPageEntry, services: ModelsServices): HTMLElement {
-  const providerInfo = model.providerCount > 0 ? `${model.providerCount} ready` : t.noProviders;
+  const adapterSuffix = model.adapters.length > 0 ? ` · ${t.adapterCount(model.adapters.length)}` : '';
   return ListItem({
     icon: 'model',
     title: model.name,
-    status: `${model.size} · ${model.executionModes} · ${providerInfo} · ${model.qualityEvidence}`,
+    status: `${model.size} · ${model.executionModes} · ${model.providerLabel}${adapterSuffix}`,
     href: services.hrefForModel(model.id),
     onPress: () => services.selectModel(model.id),
     trailing: Badge({ tone: model.tone, children: model.availability }),
@@ -27,15 +27,40 @@ function catalogRow(model: ModelPageEntry, services: ModelsServices): HTMLElemen
   });
 }
 
-function directorySection(models: ReadonlyArray<ModelPageEntry>, services: ModelsServices): HTMLElement {
-  const listContent = models.length > 0
-    ? models.map((model) => catalogRow(model, services))
-    : ListItem({ title: t.noModels });
+function directorySection(models: ReadonlyArray<ModelPageEntry>, services: ModelsServices): DomChild {
+  if (models.length === 0) {
+    return Section({
+      title: t.catalogSection,
+      note: t.catalogNote,
+      data: { 'data-models-catalog-section': true },
+      children: List({ children: ListItem({ title: t.noModels }) }),
+    });
+  }
+  const ready = models.filter((model) => model.availability !== 'Unavailable');
+  const unavailable = models.filter((model) => model.availability === 'Unavailable');
+  if (ready.length > 0 && unavailable.length > 0) {
+    return Stack({
+      gap: 'md',
+      children: [
+        Section({
+          title: t.readySection,
+          note: t.catalogNote,
+          data: { 'data-models-catalog-section': true },
+          children: List({ children: ready.map((model) => catalogRow(model, services)) }),
+        }),
+        Section({
+          title: t.unavailableSection,
+          data: { 'data-models-unavailable-section': true },
+          children: List({ children: unavailable.map((model) => catalogRow(model, services)) }),
+        }),
+      ],
+    });
+  }
   return Section({
     title: t.catalogSection,
     note: t.catalogNote,
     data: { 'data-models-catalog-section': true },
-    children: List({ children: listContent }),
+    children: List({ children: models.map((model) => catalogRow(model, services)) }),
   });
 }
 

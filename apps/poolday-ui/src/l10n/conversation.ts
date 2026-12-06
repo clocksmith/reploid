@@ -68,6 +68,7 @@ export const conversation = {
       large: { label: 'Large models', note: 'Coding and long tasks' },
     },
     details: 'Model details',
+    browseCatalog: 'Browse model catalog',
     routes: 'Route',
     noRoutes: 'No routes available.',
     adapterGuide: 'Prepare or serve an adapter',

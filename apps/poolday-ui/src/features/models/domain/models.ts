@@ -24,6 +24,7 @@ export type ModelPageEntry = {
   readonly tone: ModelTone;
   readonly providerCount: number;
   readonly providers: ReadonlyArray<string>;
+  readonly providerLabel: string;
   readonly localCached: boolean;
   readonly expectedLatency: string;
   readonly qualityEvidence: string;
@@ -66,8 +67,9 @@ export type ModelsServices = {
   readonly subscribe: (listener: () => void) => () => void;
   readonly dispose: () => void;
   readonly selectModel: (slug: string | null) => void;
-  readonly askModel: (modelId: string) => void;
+  readonly askModel: (modelId: string, adapterId?: string | null) => void;
   readonly shareModel: (modelId: string) => void;
+  readonly copyLink: (modelId: string) => Promise<boolean>;
   readonly toggleVote: (voteKey: string) => void;
   readonly submitRequest: (draft: ModelRequestDraftInput) => { readonly ok: boolean; readonly error?: string };
   readonly removeRequest: (repoKey: string) => void;

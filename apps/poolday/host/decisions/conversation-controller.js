@@ -33,6 +33,18 @@ import { promptDisclosure } from './prompt-disclosure.js';
 import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
+
+const composerSearchRecipient = ({ webSearch, search, browserSearch, route }) => {
+  const personal = webSearch?.enabled() ? webSearch.state() : null;
+  const browser = browserSearch?.state();
+  return webSearchRecipient({
+    personalRecipient: personal?.url ? personal.recipient : null,
+    route,
+    provider: search?.state?.().provider,
+    browserService: browser?.service?.host ?? null,
+    browserMode: browser?.mode ?? null,
+  });
+};
 import { createThreadList } from './threads.js';
 import { createPrivacyDialog } from './privacy-dialog.js';
 import { createRemoteApproval, remotePermissionView } from './remote-approval.js';
@@ -770,9 +782,7 @@ export function createConversationController(session, {
     if (!busy && !files.length && searchDestination() && !thread?.closed && !state.storageError
       && session.canOfferAutomaticSearch?.({ model: selectedModel, content: draftText.trim() || 'Search',
         route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
-      const personal = webSearch?.enabled() ? webSearch.state() : null;
-      const recipient = webSearchRecipient({ personalRecipient: personal?.url ? personal.recipient : null, route: searchRouteNow(), provider: search?.state?.().provider,
-        browserService: browserSearch?.state().service.host ?? null });
+      const recipient = composerSearchRecipient({ webSearch, search, browserSearch, route: searchRouteNow() });
       if (recipient) statusText = [statusText, `If the model searches, ${recipient} receives this message.`].filter(Boolean).join(' ');
     }
     const audienceFacts = { computation: privacy.computation,

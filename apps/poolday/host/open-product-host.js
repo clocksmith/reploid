@@ -9,6 +9,7 @@ import { getPeerRoomId, getPeerRoomBusFactory, getOrderedParticipation } from '.
 import { getCurrentReploidStorage } from '../../../shared/instance.js';
 import { resolveRtcConfig } from '../../../shared/pool/p2p-transport.js';
 import { configuredSearchExtension, createBrowserSearch } from './browser-search.js';
+import { createBrowserTabSearch } from './browser-tab-search.js';
 
 /** This instance's ordered participation; a malformed stage throws here, before any binding. */
 export const resolveOrderedParticipation = () => getOrderedParticipation(getCurrentReploidStorage());
@@ -19,10 +20,12 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
     console.warn('[Reploid] Credits are unavailable', error);
     return null;
   });
-  // The search extension, when this page names one. Attaching sends nothing; the person allows this site in the
-  // extension and turns the route on in Settings before any search. The session closes it.
+  // Use the configured browser extension when present; otherwise fall back to direct browser-tab search
+  // (explicit opt-in in Settings -> Advanced and per-answer disclosure before Send).
   const extensionId = configuredSearchExtension();
-  const webAccess = extensionId ? createBrowserSearch({ extensionId, storage, eventTarget: globalThis.window }) : null;
+  const webAccess = extensionId
+    ? createBrowserSearch({ extensionId, storage, eventTarget: globalThis.window })
+    : createBrowserTabSearch({ storage, eventTarget: globalThis.window });
   let host;
   try {
     host = createProductSession({ webAccess, webContribution: globalThis.REPLOID_WEB_CONTRIBUTION ?? null, storage, operationNetwork, canonical,

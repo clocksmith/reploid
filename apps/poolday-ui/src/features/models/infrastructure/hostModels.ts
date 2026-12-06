@@ -52,8 +52,17 @@ export function createModelsServices(product: Product, { readSlug = () => null }
       controller.dispose();
     },
     selectModel: (slug) => controller.selectModel(slug),
-    askModel: (modelId) => controller.askModel(modelId),
+    askModel: (modelId, adapterId) => controller.askModel(modelId, adapterId),
     shareModel: (modelId) => controller.shareModel(modelId),
+    copyLink: async (modelId) => {
+      if (typeof navigator?.clipboard?.writeText !== 'function') return false;
+      try {
+        await navigator.clipboard.writeText(new URL(modelHref(modelId), window.location.origin).href);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     toggleVote: (voteKey) => controller.toggleVote(voteKey),
     submitRequest: (draft) => controller.submitRequest(draft),
     removeRequest: (repoKey) => controller.removeRequest(repoKey),

@@ -2,6 +2,7 @@ import type { Scope } from '@reploid/poolday-dom';
 import {
   Badge,
   Button,
+  createButton,
   Facts,
   List,
   ListItem,
@@ -14,7 +15,34 @@ import {
 import { modelsStrings as t } from '../../../l10n/models';
 import type { ModelPageEntry, ModelsServices } from '../domain/models';
 
-function buildActionRow(model: ModelPageEntry, services: ModelsServices): HTMLElement {
+function buildCopyButton(scope: Scope, model: ModelPageEntry, services: ModelsServices): HTMLElement {
+  let resetTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearReset = () => {
+    if (resetTimer !== null) {
+      clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+  };
+  scope.onCleanup(clearReset);
+
+  const onCopy = () => {
+    void services.copyLink(model.id).then((copied) => {
+      if (!copied || scope.disposed) return;
+      clearReset();
+      btn.update({ variant: 'quiet', icon: 'check', label: t.linkCopied, onPress: onCopy, data: { 'data-model-copy-link': model.id } });
+      resetTimer = setTimeout(() => {
+        resetTimer = null;
+        if (!scope.disposed) {
+          btn.update({ variant: 'quiet', icon: 'link', label: t.copyLink, onPress: onCopy, data: { 'data-model-copy-link': model.id } });
+        }
+      }, 2000);
+    });
+  };
+  const btn = createButton({ variant: 'quiet', icon: 'link', label: t.copyLink, onPress: onCopy, data: { 'data-model-copy-link': model.id } });
+  return btn.element;
+}
+
+function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsServices): HTMLElement {
   return Row({
     gap: 'sm',
     children: [
@@ -31,6 +59,7 @@ function buildActionRow(model: ModelPageEntry, services: ModelsServices): HTMLEl
         onPress: () => services.shareModel(model.id),
         data: { 'data-model-share': model.id },
       }),
+      buildCopyButton(scope, model, services),
       Button({
         variant: 'quiet',
         label: model.voted ? t.votedModel : t.voteModel,
@@ -43,8 +72,8 @@ function buildActionRow(model: ModelPageEntry, services: ModelsServices): HTMLEl
 
 function buildCheckpointFacts(model: ModelPageEntry): HTMLElement {
   const providerSummary = model.providers.length > 0
-    ? `${model.providerCount} (${model.providers.join(', ')})`
-    : t.noProviders;
+    ? `${model.providerLabel} (${model.providers.join(', ')})`
+    : model.providerLabel;
   return Facts({
     items: [
       [t.facts.id, Text({ as: 'code', variant: 'small', mono: true, children: model.id })],
@@ -62,13 +91,24 @@ function buildCheckpointFacts(model: ModelPageEntry): HTMLElement {
   });
 }
 
-function buildAdaptersSection(model: ModelPageEntry): HTMLElement {
+function buildAdaptersSection(model: ModelPageEntry, services: ModelsServices): HTMLElement {
   const items = model.adapters.length > 0
     ? model.adapters.map((adapter) =>
       ListItem({
         title: adapter.name,
         status: `${adapter.purpose} · ${adapter.identity}`,
-        trailing: Badge({ tone: adapter.hasReceipt ? 'ready' : 'neutral', children: adapter.evaluationLabel }),
+        trailing: Row({
+          gap: 'xs',
+          children: [
+            Badge({ tone: adapter.hasReceipt ? 'ready' : 'neutral', children: adapter.evaluationLabel }),
+            Button({
+              variant: 'quiet',
+              label: t.askWithAdapter,
+              onPress: () => services.askModel(model.id, adapter.id),
+              data: { 'data-model-ask-adapter': adapter.id },
+            }),
+          ],
+        }),
         data: { 'data-model-adapter': adapter.id },
       }),
     )
@@ -81,7 +121,7 @@ function buildAdaptersSection(model: ModelPageEntry): HTMLElement {
 
 /** Permanent per-checkpoint page (/models/<modelId>) showing identity, availability, disclosure, and evidence. */
 export function ModelDetailSection(
-  _scope: Scope,
+  scope: Scope,
   { model, services }: { readonly model: ModelPageEntry; readonly services: ModelsServices },
 ): HTMLElement {
   return Stack({
@@ -93,6 +133,7 @@ export function ModelDetailSection(
         children: [
           Button({
             variant: 'quiet',
+            icon: 'back',
             label: t.backToDirectory,
             href: services.hrefForModel(null),
             onPress: () => services.selectModel(null),
@@ -102,13 +143,13 @@ export function ModelDetailSection(
         ],
       }),
       Text({ variant: 'heading', as: 'h2', children: model.name }),
-      buildActionRow(model, services),
+      buildActionRow(scope, model, services),
       Notice({ tone: 'neutral', children: model.disclosure, data: { 'data-model-disclosure': true } }),
       Section({
         title: t.checkpointSection,
         children: buildCheckpointFacts(model),
       }),
-      buildAdaptersSection(model),
+      buildAdaptersSection(model, services),
     ],
   });
 }
