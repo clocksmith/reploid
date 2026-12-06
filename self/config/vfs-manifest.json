@@ -374,6 +374,7 @@
     "infrastructure/code-sandbox.js",
     "infrastructure/custody-supply-budget.js",
     "infrastructure/di-container.js",
+    "infrastructure/doppler-kv-prefix.js",
     "infrastructure/doppler-runtime-service.js",
     "infrastructure/error-store.js",
     "infrastructure/event-bus.js",

@@ -19,9 +19,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 402 |
-| self | 461 |
+| self | 462 |
 | shared | 2640 |
-| total | 3503 |
+| total | 3504 |
 
 Every file lives in its owner's root.
 
@@ -563,6 +563,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `infrastructure/code-sandbox.js` | `apps/poolday/infrastructure/code-sandbox.js` | apps/poolday | Reached only from product entries. |
 | `infrastructure/custody-supply-budget.js` | `apps/poolday/infrastructure/custody-supply-budget.js` | apps/poolday | Reached only from product entries. |
 | `infrastructure/di-container.js` | `self/infrastructure/di-container.js` | self | Reached only from substrate entries. |
+| `infrastructure/doppler-kv-prefix.js` | `self/infrastructure/doppler-kv-prefix.js` | self | Reached only from substrate entries. |
 | `infrastructure/doppler-runtime-service.d.ts` | `shared/infrastructure/doppler-runtime-service.d.ts` | shared | Describes infrastructure/doppler-runtime-service.js. Reached from native hosts and browser entries. |
 | `infrastructure/doppler-runtime-service.js` | `shared/infrastructure/doppler-runtime-service.js` | shared | Reached from native hosts and browser entries. |
 | `infrastructure/error-store.js` | `self/infrastructure/error-store.js` | self | Reached only from substrate entries. |

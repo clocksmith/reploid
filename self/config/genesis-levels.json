@@ -146,7 +146,8 @@
       "capabilities/communication/consensus.js"
     ],
     "ContextManager": [
-      "core/context-manager.js"
+      "core/context-manager.js",
+      "infrastructure/doppler-kv-prefix.js"
     ],
     "DIContainer": [
       "infrastructure/di-container.js"
@@ -175,7 +176,8 @@
     "FunctionGemmaOrchestrator": [
       "core/functiongemma-orchestrator.js",
       "core/functiongemma-network.js",
-      "core/tool-argument-validation.js"
+      "core/tool-argument-validation.js",
+      "infrastructure/doppler-kv-prefix.js"
     ],
     "GEPAOptimizer": [
       "capabilities/cognition/gepa-optimizer.js"

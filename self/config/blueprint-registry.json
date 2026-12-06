@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T20:49:32.553Z",
+  "generatedAt": "2026-12-06T19:04:57.850Z",
   "features": [
     {
       "id": "0x000002",
@@ -268,7 +268,8 @@
         }
       ],
       "files": [
-        "core/context-manager.js"
+        "core/context-manager.js",
+        "infrastructure/doppler-kv-prefix.js"
       ]
     },
     {

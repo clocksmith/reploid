@@ -310,8 +310,8 @@
     },
     {
       "path": "blueprints/0x00003A-context-management.md",
-      "byteLength": 6202,
-      "sha256": "sha256:82e4b920d26f79a880f57c28629c6d332659c906e4650b914eea94278a929d52"
+      "byteLength": 6241,
+      "sha256": "sha256:34942f1ebf20ecb53edd017e406c6fcc045866886a75a5684ceff11dadb1435b"
     },
     {
       "path": "blueprints/0x00003B-dogs-cats-browser-parser.md",
@@ -891,7 +891,7 @@
     {
       "path": "blueprints/canonical-inventory.md",
       "byteLength": 18524,
-      "sha256": "sha256:0ba476b085d56e53bb51e3fd76f4f114b7feba4d875331e4e501a969424df792"
+      "sha256": "sha256:45afd109f38286f8e09343cc1f9f5b2e1ef2ccab04f874ef1f4795d1d2fd532f"
     },
     {
       "path": "blueprints/deduplication-audit.md",
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "config/blueprint-registry.json",
-      "byteLength": 32313,
-      "sha256": "sha256:c84904f61f237b13a7a4a7b470737541acc6c1c1a7876993aabb918b84599dfa"
+      "byteLength": 32360,
+      "sha256": "sha256:d743aee324646d9828ab8bfc11609dfd65b4791875b58f95de7a5c009293f744"
     },
     {
       "path": "config/boot-modes.js",
@@ -1325,8 +1325,8 @@
     },
     {
       "path": "config/genesis-levels.json",
-      "byteLength": 13940,
-      "sha256": "sha256:442c00e5fb2da951c9c75c15948363a550494b8ee9cd3a648f31993a65e657c8"
+      "byteLength": 14030,
+      "sha256": "sha256:ea2ed53569591c85a538ef896e6e92a02ab7ed60f6343b875e812d025cf52eb9"
     },
     {
       "path": "config/genesis-template.json",
@@ -1445,13 +1445,13 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 707397,
-      "sha256": "sha256:0de2aa627db6c4612cd12bd50a6c296822eaec342207182f0a99196d0fe6c6e0"
+      "byteLength": 707713,
+      "sha256": "sha256:760f0035b23cfe1b9aa1a8e5caa335c3bc2dbc2b1a5957d01cbe615cce1e37db"
     },
     {
       "path": "config/module-registry.json",
-      "byteLength": 42265,
-      "sha256": "sha256:d68be41e3a2c9eea692801cf2fa62b26136bdd11f410cc93da6a6f35f196edfd"
+      "byteLength": 42359,
+      "sha256": "sha256:4beaa28c74b25467c7c834ef423f4bee743b107b883a76459feec21e493991d2"
     },
     {
       "path": "config/module-resolution.js",
@@ -1540,8 +1540,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 156878,
-      "sha256": "sha256:7f90a1d330016d83cd429837bc520763842f9ab1ac6ff54a2efd9239112aa0d5"
+      "byteLength": 156921,
+      "sha256": "sha256:fb88a2ae55f98787742dff78d030e1959ec91e819d758a4da900c4e851f57a5b"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1605,8 +1605,8 @@
     },
     {
       "path": "core/context-manager.js",
-      "byteLength": 28623,
-      "sha256": "sha256:8dd3be5751c97a6783e49756a6bf82ee229ea9cd078fe85e0046546048c8c298"
+      "byteLength": 29575,
+      "sha256": "sha256:715bcd50c7e00e613a251905218b25c96ae738baf74caae226255ed31ea40974"
     },
     {
       "path": "core/create-tool.js",
@@ -1625,13 +1625,13 @@
     },
     {
       "path": "core/functiongemma-network.js",
-      "byteLength": 7911,
-      "sha256": "sha256:7777b26e558366de8ba28ea815c06150cea6a632ced124ba099ce2dfb963d9ce"
+      "byteLength": 8474,
+      "sha256": "sha256:dd1f5f69e4c85ccd8d971323c81a19634de1326f5b1aa2ac3ff4fe69d89bfce7"
     },
     {
       "path": "core/functiongemma-orchestrator.js",
-      "byteLength": 38882,
-      "sha256": "sha256:cfe5b49407a0bcf3af95ee3d50c5566672e56431901cbad0cb64a12fe144527a"
+      "byteLength": 40239,
+      "sha256": "sha256:80e6e8ec988666fb8ba93fc1e477425b02f33c5fd3c82f03cf1e7796334237d2"
     },
     {
       "path": "core/import-rewrite.js",
@@ -2512,6 +2512,11 @@
       "path": "infrastructure/di-container.js",
       "byteLength": 3004,
       "sha256": "sha256:7eaaf7000082bb03b4b1dcd7aaabf57ad05ca665377f0feed630215091c937e4"
+    },
+    {
+      "path": "infrastructure/doppler-kv-prefix.js",
+      "byteLength": 670,
+      "sha256": "sha256:54d636e306b3c7f2aa30d8df183a923af6c0625576aaac776dd95a75735a2293"
     },
     {
       "path": "infrastructure/doppler-runtime-service.js",
@@ -3450,8 +3455,8 @@
     },
     {
       "path": "providers/doppler-reploid.js",
-      "byteLength": 13833,
-      "sha256": "sha256:cdec200c77b243d43c4506539c7697c767b870dffeadf9f1449dcfdb50bfa233"
+      "byteLength": 15020,
+      "sha256": "sha256:e2a249d7b152909b4816764b23230657f3b3fbafbe6843bdb18517a08c0f60be"
     },
     {
       "path": "providers/external-brain.js",
@@ -13299,5 +13304,5 @@
       "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8"
     }
   ],
-  "bundleHash": "sha256:a48ddcc0026a7665b4e05454a05c6b04ee1cafd2e3c1327e0a7388809f94fdbf"
+  "bundleHash": "sha256:ddcdf443df8d1d7cf246eef3fa46b5290c2bbb7142d9cba3f4d90e2d6694b8fb"
 }

@@ -20,7 +20,7 @@
   ],
   "counts": {
     "apps/poolday": 402,
-    "self": 461,
+    "self": 462,
     "shared": 2640
   },
   "pendingMoves": 0,
@@ -3136,6 +3136,12 @@
     {
       "served": "infrastructure/di-container.js",
       "source": "self/infrastructure/di-container.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "infrastructure/doppler-kv-prefix.js",
+      "source": "self/infrastructure/doppler-kv-prefix.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },

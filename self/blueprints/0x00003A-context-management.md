@@ -8,7 +8,7 @@
 
 **Planned Artifacts:** None
 
-**Owned Source Files:** `core/context-manager.js`
+**Owned Source Files:** `core/context-manager.js`, `infrastructure/doppler-kv-prefix.js`
 
 **Former Blueprint Paths:** `self/blueprints/0x00003A-context-management.md`
 

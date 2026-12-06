@@ -1,3 +1,4 @@
+import { retainKVPrefix } from '../infrastructure/doppler-kv-prefix.js';
 import { DopplerRuntimeService } from './doppler-runtime-service.js';
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
 import { cosineSimilarity } from '../capabilities/cognition/vector-math.js';
@@ -13,6 +14,7 @@ export async function createFunctionGemmaNetwork(source, { generation: defaults 
     .filter(key => defaults[key] !== undefined).map(key => [key, defaults[key]])));
   let tail = Promise.resolve(), closing = null, closed = false;
   let activeAdapter = null, prefix = null, combiner = { type: 'weighted' };
+  let releasePrefix = null;
   const advanced = () => session.advanced;
   const serialize = operation => {
     if (closed) return Promise.reject(new Error('FunctionGemma session is closed'));
@@ -39,6 +41,8 @@ export async function createFunctionGemmaNetwork(source, { generation: defaults 
   };
   const executeExpert = (expertId, prompt, options = {}) => {
     const expert = experts.get(expertId);
+    const requestPrefix = prefix;
+    const release = retainKVPrefix(requestPrefix);
     options = { ...options, generation: { ...options.generation } };
     return serialize(async () => {
       options.signal?.throwIfAborted();
@@ -56,9 +60,9 @@ export async function createFunctionGemmaNetwork(source, { generation: defaults 
       const generation = Object.fromEntries(Object.keys(GENERATION_CONTRACT.options)
         .filter(key => configured[key] !== undefined).map(key => [key, configured[key]]));
       if (options.signal) generation.signal = options.signal;
-      if (prefix) return text(await advanced().generateWithPrefixKV(prefix, prompt, generation));
+      if (requestPrefix) return text(await advanced().generateWithPrefixKV(requestPrefix, prompt, generation));
       return text(await session.generate(prompt, generation));
-    });
+    }).finally(release);
   };
   return {
     registerExpert(expert) {
@@ -75,13 +79,18 @@ export async function createFunctionGemmaNetwork(source, { generation: defaults 
       combiner = { ...config };
     },
     requireSharedPrefix() {
+      if (closed) throw new Error('FunctionGemma session is closed');
       if (typeof advanced()?.generateWithPrefixKV !== 'function') throw new Error('Loaded Doppler session does not support shared KV prefix generation');
     },
-    setSharedPrefixSnapshot(snapshot) {
+    setSharedPrefixSnapshot(snapshot, owned = false) {
+      if (closed) throw new Error('FunctionGemma session is closed');
       if (snapshot && typeof advanced()?.generateWithPrefixKV !== 'function') {
         throw new Error('Loaded Doppler session does not support shared KV prefix generation');
       }
+      const release = retainKVPrefix(snapshot, owned);
+      releasePrefix?.();
       prefix = snapshot;
+      releasePrefix = release;
     },
     executeExpert,
     async executeRing(ids, prompt, options) {
@@ -109,6 +118,9 @@ export async function createFunctionGemmaNetwork(source, { generation: defaults 
     close() {
       if (!closing) {
         closed = true;
+        releasePrefix?.();
+        releasePrefix = null;
+        prefix = null;
         closing = tail.then(() => service.close(scope));
         closing.catch(() => { closing = null; });
       }

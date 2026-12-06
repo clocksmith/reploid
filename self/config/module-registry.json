@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T14:43:42.350Z",
+  "generatedAt": "2026-12-06T19:04:57.001Z",
   "modules": {
     "AgentLoop": {
       "id": "AgentLoop",
@@ -298,7 +298,8 @@
       "id": "ContextManager",
       "entry": "core/context-manager.js",
       "files": [
-        "core/context-manager.js"
+        "core/context-manager.js",
+        "infrastructure/doppler-kv-prefix.js"
       ],
       "introduced": "spark",
       "dependencies": [
@@ -507,7 +508,8 @@
       "files": [
         "core/functiongemma-orchestrator.js",
         "core/functiongemma-network.js",
-        "core/tool-argument-validation.js"
+        "core/tool-argument-validation.js",
+        "infrastructure/doppler-kv-prefix.js"
       ],
       "introduced": "full",
       "dependencies": [

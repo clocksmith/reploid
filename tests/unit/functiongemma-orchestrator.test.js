@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
 import { createFunctionGemmaNetwork, evolveFunctionGemmaNetwork } from '../../self/core/functiongemma-network.js';
+import ContextManagerModule from '../../self/core/context-manager.js';
 import Orchestrator from '../../self/core/functiongemma-orchestrator.js';
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
 import { createLabFunctionGemma } from '../../packages/reploid/src/agent/lab-strategy-function-gemma.js';
@@ -83,6 +84,60 @@ describe('FunctionGemma public session integration', () => {
     expect(f.service.close).toHaveBeenCalledTimes(1);
     await expect(network.executeExpert('base', 'after close')).rejects.toThrow('closed');
     await network.close(); expect(f.service.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases detached prefix caches only after their queued and streaming expert calls settle', async () => {
+    const a = { cache: { destroy: vi.fn() } }, b = { cache: { destroy: vi.fn() } };
+    const start = deferred(), finish = deferred(), seen = [];
+    const f = fixture({ advanced: { async *generateWithPrefixKV(prefix) {
+      seen.push(prefix);
+      start.resolve();
+      await finish.promise;
+      expect(prefix.cache.destroy).not.toHaveBeenCalled();
+      yield 'answer';
+    } } });
+    const network = await createFunctionGemmaNetwork('selected', {}, f.service);
+    network.registerExpert({ id: 'base' });
+    network.setSharedPrefixSnapshot(a, true);
+    const first = network.executeExpert('base', 'first');
+    const second = network.executeExpert('base', 'queued');
+    await start.promise;
+    network.setSharedPrefixSnapshot(b); // The external caller owns b.
+    finish.resolve();
+    await Promise.all([first, second]);
+    expect(seen).toEqual([a, a]);
+    expect(a.cache.destroy).toHaveBeenCalledOnce();
+    await network.close();
+    expect(b.cache.destroy).not.toHaveBeenCalled();
+  });
+
+  it('clears stale prefills after replacement, clear and close without destroying borrowed prefixes', async () => {
+    const first = deferred(), second = deferred(), cleared = deferred(), closing = deferred();
+    const snapshots = [first, second, cleared, closing].map(() => ({ cache: { destroy: vi.fn() } }));
+    const LLMClient = { prefillKV: vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(cleared.promise).mockReturnValueOnce(closing.promise) };
+    const Utils = { logger: { info() {}, warn() {}, error() {} }, Errors: { ValidationError: Error, StateError: Error } };
+    const context = ContextManagerModule.factory({ Utils, LLMClient });
+    const f = fixture({ advanced: { generateWithPrefixKV: vi.fn() } });
+    DopplerRuntimeService.open.mockResolvedValue(f.session);
+    const instance = Orchestrator.factory({ Utils, ContextManager: context });
+    await instance.initBase({ modelId: 'selected' });
+    const old = instance.initExpertContext('old', {});
+    const latest = instance.initExpertContext('latest', {});
+    second.resolve(snapshots[1]); await latest;
+    first.resolve(snapshots[0]); expect((await old).snapshot).toBeNull();
+    expect(context.getExpertContext('base').prefix).toBe(snapshots[1]);
+    expect(snapshots[0].cache.destroy).toHaveBeenCalledOnce();
+    const stale = context.initSharedPrefix('cleared', {});
+    context.clearExpertContext();
+    expect(snapshots[1].cache.destroy).not.toHaveBeenCalled(); // The network still owns a lease.
+    cleared.resolve(snapshots[2]); expect((await stale).snapshot).toBeNull();
+    expect(snapshots[2].cache.destroy).toHaveBeenCalledOnce();
+    const late = instance.setSharedPrefixFromContext([], {});
+    await instance.close();
+    expect(snapshots[1].cache.destroy).toHaveBeenCalledOnce();
+    closing.resolve(snapshots[3]); expect(await late).toBeNull();
+    expect(snapshots[3].cache.destroy).toHaveBeenCalledOnce();
   });
 
   it('preserves embedding ranking and weighted/voting text combinations', async () => {

@@ -1,3 +1,4 @@
+import { retainKVPrefix } from '../infrastructure/doppler-kv-prefix.js';
 /**
  * @fileoverview Context Manager
  * Manages token budget and context window compaction.
@@ -9,6 +10,7 @@ const ContextManager = {
     id: 'ContextManager',
     version: '2.0.0',
     genesis: { introduced: 'spark' },
+    files: ['core/context-manager.js', 'infrastructure/doppler-kv-prefix.js'],
     dependencies: ['Utils', 'LLMClient', 'EventBus', 'DopplerToolbox?'],
     type: 'service'
   },
@@ -67,6 +69,8 @@ const ContextManager = {
 
     // FunctionGemma KV prefix cache
     let _kvPrefixCache = null;
+    let releasePrefix = null;
+    let prefixRevision = 0;
     let _expertPrompts = {};
 
     // -------------------------------------------------------------------------
@@ -719,21 +723,25 @@ const ContextManager = {
         .join('\n') + '\nAssistant:';
     };
 
+    // A direct caller owns the returned snapshot.cache. initSharedPrefix retains it
+    // for the context and returns a borrowed view.
     const createSharedPrefix = async (context, modelConfig, options = {}) => {
       const prefill = DopplerToolbox?.prefillKV || LLMClient?.prefillKV;
       if (!prefill) {
         return { snapshot: null, prompt: null };
       }
       const prompt = options.prompt || buildPromptFromContext(context);
-      const snapshot = await prefill(prompt, modelConfig, options);
+      const snapshot = await prefill(prompt, modelConfig, { ...options, freshPrefix: true });
 
-      if (EventBus) {
-        EventBus.emit('context:prefix', {
+      try {
+        EventBus?.emit('context:prefix', {
           tokens: countTokens(context),
           modelId: modelConfig?.id || null
         });
+      } catch (error) {
+        snapshot?.cache?.destroy();
+        throw error;
       }
-
       return { snapshot, prompt };
     };
 
@@ -749,10 +757,18 @@ const ContextManager = {
      * @returns {Promise<Object>} KV cache snapshot
      */
     const initSharedPrefix = async (systemPrompt, modelConfig) => {
+      const revision = ++prefixRevision;
       const { snapshot, prompt } = await createSharedPrefix(
         [{ role: 'system', content: systemPrompt }],
         modelConfig
       );
+      const release = retainKVPrefix(snapshot, true);
+      if (revision !== prefixRevision) {
+        release?.();
+        return { snapshot: null, prompt };
+      }
+      releasePrefix?.();
+      releasePrefix = release;
       _kvPrefixCache = snapshot;
 
       if (EventBus) {
@@ -792,8 +808,16 @@ const ContextManager = {
     /**
      * Clear expert context state.
      */
-    const clearExpertContext = () => {
+    const clearSharedPrefix = (snapshot) => {
+      if (snapshot !== _kvPrefixCache) return;
+      releasePrefix?.();
+      releasePrefix = null;
       _kvPrefixCache = null;
+    };
+
+    const clearExpertContext = () => {
+      ++prefixRevision;
+      clearSharedPrefix(_kvPrefixCache);
       _expertPrompts = {};
     };
 
@@ -833,6 +857,7 @@ const ContextManager = {
       registerExpertPrompt,
       getExpertContext,
       clearExpertContext,
+      clearSharedPrefix,
 
       // Expose defaults for reference
       DEFAULT_LIMITS,

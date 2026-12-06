@@ -570,8 +570,10 @@
     {
       "path": "core/context-manager.js",
       "owner": "core",
-      "sha256": "sha256:8dd3be5751c97a6783e49756a6bf82ee229ea9cd078fe85e0046546048c8c298",
-      "imports": []
+      "sha256": "sha256:715bcd50c7e00e613a251905218b25c96ae738baf74caae226255ed31ea40974",
+      "imports": [
+        "../infrastructure/doppler-kv-prefix.js"
+      ]
     },
     {
       "path": "core/create-tool.js",
@@ -602,17 +604,18 @@
     {
       "path": "core/functiongemma-network.js",
       "owner": "core",
-      "sha256": "sha256:7777b26e558366de8ba28ea815c06150cea6a632ced124ba099ce2dfb963d9ce",
+      "sha256": "sha256:dd1f5f69e4c85ccd8d971323c81a19634de1326f5b1aa2ac3ff4fe69d89bfce7",
       "imports": [
         "../capabilities/cognition/vector-math.js",
         "../config/doppler-generation-contract.js",
+        "../infrastructure/doppler-kv-prefix.js",
         "./doppler-runtime-service.js"
       ]
     },
     {
       "path": "core/functiongemma-orchestrator.js",
       "owner": "core",
-      "sha256": "sha256:cfe5b49407a0bcf3af95ee3d50c5566672e56431901cbad0cb64a12fe144527a",
+      "sha256": "sha256:80e6e8ec988666fb8ba93fc1e477425b02f33c5fd3c82f03cf1e7796334237d2",
       "imports": [
         "./functiongemma-network.js",
         "./tool-argument-validation.js"
@@ -960,6 +963,12 @@
       "path": "infrastructure/di-container.js",
       "owner": "infrastructure",
       "sha256": "sha256:7eaaf7000082bb03b4b1dcd7aaabf57ad05ca665377f0feed630215091c937e4",
+      "imports": []
+    },
+    {
+      "path": "infrastructure/doppler-kv-prefix.js",
+      "owner": "infrastructure",
+      "sha256": "sha256:54d636e306b3c7f2aa30d8df183a923af6c0625576aaac776dd95a75735a2293",
       "imports": []
     },
     {
@@ -2727,7 +2736,7 @@
     {
       "path": "providers/doppler-reploid.js",
       "owner": "providers",
-      "sha256": "sha256:cdec200c77b243d43c4506539c7697c767b870dffeadf9f1449dcfdb50bfa233",
+      "sha256": "sha256:e2a249d7b152909b4816764b23230657f3b3fbafbe6843bdb18517a08c0f60be",
       "imports": [
         "../config/doppler-local-models.js",
         "../core/doppler-runtime-service.js",

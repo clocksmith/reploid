@@ -93,6 +93,18 @@ export function createDopplerPublicProviderAdapter(dopplerModule, { Errors = nul
   let handle = null;
   let loadedModelId = null;
   const sessionScope = `reploid-local-provider:${providerAdapterSequence += 1}`;
+  // Ordinary session operations keep their existing concurrency. A raw KV prefill
+  // owns the sequence until its snapshot has been copied.
+  let pendingPrefill = null;
+  let activeOperations = 0;
+  const enterSession = async () => {
+    while (pendingPrefill) await pendingPrefill;
+    ++activeOperations;
+  };
+  const withSession = async (operation) => {
+    await enterSession();
+    try { return await operation(); } finally { --activeOperations; }
+  };
   const hasWebGPU = () => typeof navigator !== 'undefined' && !!navigator.gpu;
   const requireHandle = () => {
     if (!handle?.loaded) throw configError(Errors, 'Doppler model is not loaded');
@@ -117,36 +129,48 @@ export function createDopplerPublicProviderAdapter(dopplerModule, { Errors = nul
         throw configError(Errors, 'Doppler browser loads require a registry id or model URL');
       }
       const source = modelUrl ? { url: modelUrl } : modelId;
-      handle = await DopplerRuntimeService.open({
-        scope: sessionScope,
-        source,
-        module: dopplerModule,
-        options: {
-          ...resolveGlobalLoadOptions(modelId),
-          ...(onProgress ? { onProgress } : {})
-        }
+      return withSession(async () => {
+        handle = await DopplerRuntimeService.open({
+          scope: sessionScope,
+          source,
+          module: dopplerModule,
+          options: {
+            ...resolveGlobalLoadOptions(modelId),
+            ...(onProgress ? { onProgress } : {})
+          }
+        });
+        loadedModelId = modelId;
+        return handle;
       });
-      loadedModelId = modelId;
-      return handle;
     },
     async chat(messages, options = {}) {
-      return requireHandle().generate(messages, generationOptionsFromModel(options));
+      return withSession(() => requireHandle().generate(messages, generationOptionsFromModel(options)));
     },
     async *stream(messages, options = {}) {
-      yield* streamDopplerText(requireHandle(), messages, generationOptionsFromModel(options));
+      await enterSession();
+      try { yield* streamDopplerText(requireHandle(), messages, generationOptionsFromModel(options)); }
+      finally { --activeOperations; }
     },
     async prefillKV(prompt, options = {}) {
-      const prefill = requireHandle().advanced?.prefillKV;
-      if (typeof prefill !== 'function') {
-        throw configError(Errors, 'Doppler model handle does not expose KV prefill');
-      }
-      return prefill(prompt, generationOptionsFromModel(options));
+      const task = (pendingPrefill || Promise.resolve()).then(() => {
+        if (activeOperations) throw configError(Errors, 'Cannot prefill a KV prefix while the Doppler session is in use');
+        const advanced = requireHandle().advanced;
+        if (typeof advanced?.prefillKV !== 'function') {
+          throw configError(Errors, 'Doppler model handle does not expose KV prefill');
+        }
+        if (options.freshPrefix) advanced.resetToSeqLen(0);
+        return advanced.prefillKV(prompt, generationOptionsFromModel(options));
+      });
+      const settled = task.catch(() => {});
+      pendingPrefill = settled;
+      try { return await task; }
+      finally { if (pendingPrefill === settled) pendingPrefill = null; }
     },
     async loadLoRAAdapter(adapter) {
-      return requireHandle().loadLoRA(adapter);
+      return withSession(() => requireHandle().loadLoRA(adapter));
     },
     async unloadLoRAAdapter() {
-      return requireHandle().unloadLoRA();
+      return withSession(() => requireHandle().unloadLoRA());
     },
     getActiveLoRA() {
       return handle?.activeLoRA || null;
@@ -164,10 +188,12 @@ export function createDopplerPublicProviderAdapter(dopplerModule, { Errors = nul
       return typeof runtime?.listModels === 'function' ? runtime.listModels() : [];
     },
     async destroy() {
-      await DopplerRuntimeService.close(sessionScope);
-      handle = null;
-      loadedModelId = null;
-      initialized = false;
+      return withSession(async () => {
+        await DopplerRuntimeService.close(sessionScope);
+        handle = null;
+        loadedModelId = null;
+        initialized = false;
+      });
     }
   };
 }

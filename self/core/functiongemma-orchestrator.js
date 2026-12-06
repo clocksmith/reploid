@@ -10,7 +10,7 @@ const FunctionGemmaOrchestrator = {
     id: 'FunctionGemmaOrchestrator',
     version: '1.0.0',
     genesis: { introduced: 'full' },
-    files: ['core/functiongemma-orchestrator.js', 'core/functiongemma-network.js', 'core/tool-argument-validation.js'],
+    files: ['core/functiongemma-orchestrator.js', 'core/functiongemma-network.js', 'core/tool-argument-validation.js', 'infrastructure/doppler-kv-prefix.js'],
     dependencies: [
       'Utils',
       'EventBus?',
@@ -32,6 +32,23 @@ const FunctionGemmaOrchestrator = {
 
     let _network = null;
     let _sharedPrefix = null;
+    let contextPrefix = null;
+    let prefixRevision = 0;
+    let lifecycle = Promise.resolve();
+    const changeNetwork = (operation) => {
+      ++prefixRevision;
+      const task = lifecycle.then(operation);
+      lifecycle = task.catch(() => {});
+      return task;
+    };
+    const closeNetwork = async () => {
+      ++prefixRevision;
+      await _network?.close();
+      _network = null;
+      _sharedPrefix = null;
+      if (contextPrefix) ContextManager?.clearSharedPrefix?.(contextPrefix);
+      contextPrefix = null;
+    };
     const _routingStats = { samples: [], lastMs: null, maxSamples: 100 };
     const _errorStats = { failures: 0, lastError: null };
     const _expertPromptIds = new Set();
@@ -110,7 +127,10 @@ const FunctionGemmaOrchestrator = {
     const applyExpertContext = (expertId, prompt, options = {}) => {
       const context = getExpertContext(expertId);
       if (context?.prefix && context.prefix !== _sharedPrefix) {
-        setSharedPrefix(context.prefix);
+        installPrefix(context.prefix);
+      } else if (contextPrefix && _sharedPrefix === contextPrefix && !context?.prefix) {
+        installPrefix(null);
+        contextPrefix = null;
       }
 
       const expertPrompt = context?.expertPrompt || '';
@@ -128,12 +148,12 @@ const FunctionGemmaOrchestrator = {
         ? { manifest: options.manifest, baseUrl: options.baseUrl, storageContext: options.storageContext }
         : options.baseUrl ? { url: options.baseUrl, logicalModelId: options.modelId, storageContext: options.storageContext } : options.modelId);
       if (!source) throw new Errors.ValidationError('FunctionGemmaOrchestrator requires modelId or manifest');
-      await _network?.close();
-      _network = null;
-      _sharedPrefix = null;
-      _network = await createFunctionGemmaNetwork(source, { generation: options.generation || {}, ...options.loadOptions });
-      logger.info('[FunctionGemma] Base model initialized through its public Doppler session');
-      return true;
+      return changeNetwork(async () => {
+        await closeNetwork();
+        _network = await createFunctionGemmaNetwork(source, { generation: options.generation || {}, ...options.loadOptions });
+        logger.info('[FunctionGemma] Base model initialized through its public Doppler session');
+        return true;
+      });
     };
 
     const registerExperts = async (experts = []) => {
@@ -166,29 +186,47 @@ const FunctionGemmaOrchestrator = {
       _network.setCombiner(config);
     };
 
-    const setSharedPrefix = (snapshot) => {
+    const installPrefix = (snapshot, owned = false) => {
       if (!_network) return;
-      _network.setSharedPrefixSnapshot(snapshot);
+      _network.setSharedPrefixSnapshot(snapshot, owned);
       _sharedPrefix = snapshot;
+    };
+    const setSharedPrefix = (snapshot) => {
+      ++prefixRevision;
+      installPrefix(snapshot);
     };
 
     const setSharedPrefixFromContext = async (context, modelConfig, options = {}) => {
       if (!ContextManager?.createSharedPrefix) return null;
-      _network?.requireSharedPrefix();
+      const network = _network;
+      const revision = ++prefixRevision;
+      network?.requireSharedPrefix();
       const { snapshot } = await ContextManager.createSharedPrefix(context, modelConfig, options);
-      setSharedPrefix(snapshot);
+      if (revision !== prefixRevision || network !== _network) {
+        snapshot?.cache?.destroy();
+        return null;
+      }
+      try { installPrefix(snapshot, true); }
+      catch (error) {
+        snapshot?.cache?.destroy();
+        throw error;
+      }
       return snapshot;
     };
 
     const initExpertContext = async (systemPrompt, modelConfig, experts = []) => {
       if (!ContextManager?.initSharedPrefix) return null;
       if (!systemPrompt || !modelConfig) return null;
-      _network?.requireSharedPrefix();
-
+      const network = _network;
+      const revision = ++prefixRevision;
+      network?.requireSharedPrefix();
       const { snapshot, prompt } = await ContextManager.initSharedPrefix(systemPrompt, modelConfig);
-      if (snapshot) {
-        setSharedPrefix(snapshot);
+      if (revision !== prefixRevision || network !== _network) {
+        if (snapshot) ContextManager.clearSharedPrefix?.(snapshot);
+        return { snapshot: null, prompt };
       }
+      contextPrefix = snapshot;
+      installPrefix(snapshot);
 
       if (Array.isArray(experts) && ContextManager?.registerExpertPrompt) {
         for (const expert of experts) {
@@ -1058,7 +1096,7 @@ const FunctionGemmaOrchestrator = {
     };
 
     return {
-      close: async () => { await _network?.close(); _network = null; _sharedPrefix = null; },
+      close: () => changeNetwork(closeNetwork),
       initBase,
       registerExperts,
       selectExperts,

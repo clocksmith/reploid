@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import ContextManager from '../../self/core/context-manager.js';
 import pin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import {
   createDopplerPublicProviderAdapter,
@@ -93,6 +94,51 @@ describe('Reploid Doppler provider adapter', () => {
     await provider.destroy();
     expect(handle.unload).toHaveBeenCalledOnce();
     await expect(base.chat(messages, model)).rejects.toThrow('Doppler model is not loaded');
+  });
+
+  it('starts each full context prefix at zero and keeps overlapping raw prefills separate', async () => {
+    setWebGpu({});
+    const entered = Promise.withResolvers(), resume = Promise.withResolvers();
+    let position = 7;
+    const handle = modelHandle('selected', { advanced: {
+      resetToSeqLen: vi.fn(length => { position = length; }),
+      prefillKV: async (text) => {
+        const start = position++;
+        if (text === 'one') { entered.resolve(); await resume.promise; }
+        return { cache: { destroy() {} }, seqLen: position, tokens: [text], start };
+      }
+    } });
+    const { provider } = providerFor(dopplerModule(() => handle));
+    const model = { id: 'selected' };
+    const context = ContextManager.factory({ Utils: { logger: {} }, LLMClient: provider });
+    const a = context.createSharedPrefix([], model, { prompt: 'one' });
+    await entered.promise;
+    const b = context.createSharedPrefix([], model, { prompt: 'two' });
+    expect(handle.advanced.resetToSeqLen).toHaveBeenCalledTimes(1);
+    resume.resolve();
+    for (const { snapshot } of await Promise.all([a, b])) {
+      expect(snapshot).toMatchObject({ start: 0, seqLen: 1 });
+      snapshot.cache.destroy();
+    }
+    // Direct advanced callers may intentionally append to the current sequence.
+    expect(await provider.prefillKV('append', model)).toMatchObject({ start: 1, seqLen: 2 });
+    await provider.destroy();
+  });
+
+  it('protects a paused stream from a full-prefix reset until the consumer returns it', async () => {
+    setWebGpu({});
+    const handle = modelHandle('selected');
+    handle.advanced.resetToSeqLen = vi.fn();
+    const { base } = providerFor(dopplerModule(() => handle));
+    await base.loadModel('selected');
+    const stream = base.stream('chat');
+    expect((await stream.next()).done).toBe(false);
+    await expect(base.prefillKV('prefix', { freshPrefix: true })).rejects.toThrow('session is in use');
+    expect(handle.advanced.resetToSeqLen).not.toHaveBeenCalled();
+    await stream.return();
+    await base.prefillKV('prefix', { freshPrefix: true });
+    expect(handle.advanced.resetToSeqLen).toHaveBeenCalledExactlyOnceWith(0);
+    await base.destroy();
   });
 
   it('keeps structured load progress out of the text token stream', async () => {
