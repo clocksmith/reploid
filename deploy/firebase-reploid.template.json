@@ -85,6 +85,14 @@
           "destination": "/index.html"
         },
         {
+          "source": "/models",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/models/**",
+          "destination": "/index.html"
+        },
+        {
           "source": "/improve",
           "destination": "/index.html"
         },

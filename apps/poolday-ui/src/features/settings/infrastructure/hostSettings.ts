@@ -291,6 +291,7 @@ export function createSettingsServices(product: { readonly host: object; readonl
     webSearch: host.webSearch ? webSearchPort(opened, host.webSearch, host.search) : null,
     browserSearch: host.browserSearchSettings ? browserSearchPort(opened, host.browserSearchSettings, host.webSearch) : null,
     apps: [
+      { id: 'models', href: roomHref('/models') },
       { id: 'improve', href: roomHref('/improve') },
       { id: 'examples', href: '/examples' },
       { id: 'experiments', href: '/experiments' },

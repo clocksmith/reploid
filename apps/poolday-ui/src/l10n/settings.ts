@@ -53,6 +53,7 @@ export const settingsStrings = {
   checkServer: 'Check server',
   save: 'Save',
   apps: 'Apps',
+  models: 'Models',
   changes: 'Changes',
   changesAwaiting: (count: number) => `Changes: ${count} awaiting review`,
   examples: 'Examples',

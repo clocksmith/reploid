@@ -6,6 +6,7 @@ import { RouteFrame } from './RouteFrame';
 import type { AppServices } from './services';
 
 const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) => Promise<HTMLElement>> = {
+  models: (product, scope) => import('./routes/ModelsRoute').then(({ ModelsRoute }) => ModelsRoute({ product }, scope)),
   improve: (product, scope) => import('./routes/ImproveRoute').then(({ ImproveRoute }) => ImproveRoute({ product }, scope)),
   experiments: (product, scope) =>
     import('./routes/ExperimentsRoute').then(({ ExperimentsRoute }) => ExperimentsRoute({ product }, scope)),

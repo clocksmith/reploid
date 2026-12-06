@@ -24,6 +24,7 @@ export const strings = {
   routes: {
     brand: 'REPLOID',
     titles: {
+      models: 'Models',
       ask: 'Run a model',
       compute: 'Sequence provider',
       improve: 'Improve',

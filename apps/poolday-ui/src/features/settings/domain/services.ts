@@ -149,8 +149,8 @@ export type BrowserSearchView = {
 };
 export type BrowserSearchPort = Store<BrowserSearchView> & { readonly setEnabled: (enabled: boolean) => void };
 
-/** A route outside the workspace: Changes, Examples and Experiments. */
-export type AppShortcut = { readonly id: 'improve' | 'examples' | 'experiments'; readonly href: string };
+/** A route outside the workspace: Models, Changes, Examples and Experiments. */
+export type AppShortcut = { readonly id: 'models' | 'improve' | 'examples' | 'experiments'; readonly href: string };
 
 /** Displayed by the shell, supplied by each setting's product contract through the host. */
 export type SettingCopy = { readonly label: string; readonly help: string };

@@ -149,8 +149,8 @@ export function createBrowserSearchSettings(scope: Scope, initialProps: BrowserS
 }
 
 export type AppShortcutsProps = { readonly services: SettingsServices };
-const TITLES = { improve: t.changes, examples: t.examples, experiments: t.experiments } as const;
-const ICONS = { improve: 'activity', examples: 'copy', experiments: 'model' } as const;
+const TITLES = { models: t.models, improve: t.changes, examples: t.examples, experiments: t.experiments } as const;
+const ICONS = { models: 'model', improve: 'activity', examples: 'copy', experiments: 'model' } as const;
 
 type ShortcutItem = { readonly app: AppShortcut; readonly awaiting: number };
 const shortcutRowProps = ({ app, awaiting }: ShortcutItem) => ({
