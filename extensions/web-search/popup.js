@@ -1,6 +1,6 @@
 /** The allowance page. The disclosure is rendered above the list, so it is on screen before any Allow button. */
 import { COPY } from './copy.js';
-import { HOST_ACCESS, beginAllow, clearAllow, finishAllow, readAllowances, releaseUnusedAccess, removeOrigin } from './grants.js';
+import { HOST_ACCESS, readAllowances } from './grants.js';
 import { originAllowed } from './page-policy.js';
 import { createWikipediaSearch } from './search-backend.js';
 
@@ -8,25 +8,32 @@ const patterns = chrome.runtime.getManifest().externally_connectable?.matches ??
 const service = new URL(createWikipediaSearch().origin).host;
 const element = id => document.getElementById(id);
 
+async function sendWorker(message) {
+  const reply = await chrome.runtime.sendMessage(message);
+  if (reply && reply.ok === false) throw new Error(reply.error || 'Worker request failed');
+  return reply;
+}
+
 async function allow(origin) {
+  let granted = false;
+  // Notify worker before awaiting so Chrome keeps the user-gesture activation for permissions.request.
+  const intent = sendWorker({ type: 'popup:begin-allow', origin })
+    .catch(() => { /* Worker cleanup falls back to ALLOW_INTENT_MS if the message fails. */ });
   try {
-    // Request host permission before awaiting storage so Chrome keeps the user-gesture activation.
-    const intent = beginAllow(origin);
-    const granted = await chrome.permissions.request(HOST_ACCESS);
+    granted = (await chrome.permissions.request(HOST_ACCESS)) === true;
     await intent;
-    if (granted) await finishAllow();
-    else await clearAllow();
   } catch {
-    await clearAllow().catch(() => { /* Best-effort cleanup of expired/failed allow intent. */ });
+    granted = false;
   } finally {
+    await sendWorker({ type: 'popup:complete-allow', origin, granted })
+      .catch(() => { /* Worker expires uncompleted allow intents after ALLOW_INTENT_MS. */ });
     void render();
   }
 }
 
 async function remove(origin) {
   try {
-    await removeOrigin(origin);
-    await releaseUnusedAccess();
+    await sendWorker({ type: 'popup:remove-origin', origin });
   } finally {
     void render();
   }

@@ -1,71 +1,38 @@
 /** Service worker: connects Reploid pages to the search bridge. Listeners are registered synchronously so a
  * connection that wakes the worker is not missed. */
 import { createSearchBridge } from './bridge.js';
-import { HOST_ACCESS, demoteAllGrants, finishAllow, readAllowances, recordRequest } from './grants.js';
+import { createAllowanceAuthority } from './grants.js';
 import { originAllowed } from './page-policy.js';
 import { createWikipediaSearch } from './search-backend.js';
 
 const patterns = chrome.runtime.getManifest().externally_connectable?.matches ?? [];
-let grants = {};
-let hostAccess = false;
-let grantsRevision = 0;
-let hostAccessRevision = 0;
-
-// Until stored allowances and optional host permission are read, every origin is treated as not allowed.
-const loaded = Promise.all([
-  readAllowances(),
-  chrome.permissions?.contains ? chrome.permissions.contains(HOST_ACCESS) : Promise.resolve(false)
-]).then(([stored, granted]) => {
-  if (grantsRevision === 0) grants = stored.grants;
-  if (hostAccessRevision === 0) hostAccess = granted === true;
-}).catch(() => {
-  if (grantsRevision === 0) grants = {};
-  if (hostAccessRevision === 0) hostAccess = false;
-});
+let authority;
 
 const bridge = createSearchBridge({
   backend: createWikipediaSearch(),
   isAllowedOrigin: origin => originAllowed(origin, patterns),
-  isGranted: origin => hostAccess && Object.hasOwn(grants, origin),
+  isGranted: origin => authority.isGranted(origin),
   onRequest: origin => {
-    void loaded.then(() => (Object.hasOwn(grants, origin) ? null : recordRequest(origin)))
+    void authority.requestOrigin(origin)
       .catch(() => { /* A request that could not be stored is made again on the page's next connection. */ });
   }
 });
 
+authority = createAllowanceAuthority({
+  isAllowedOrigin: origin => originAllowed(origin, patterns),
+  onChange: () => bridge.refresh()
+});
+
 chrome.runtime.onConnectExternal.addListener(port => {
-  if (bridge.accept(port)) void loaded.then(() => bridge.refresh()).catch(() => { /* Fail closed until next event; loaded already sets empty grants. */ });
+  if (bridge.accept(port)) void authority.ready().then(() => bridge.refresh()).catch(() => { /* Fail closed until next event; loaded already sets empty grants. */ });
 });
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.grants) return;
-  grantsRevision += 1;
-  grants = changes.grants.newValue && typeof changes.grants.newValue === 'object' ? changes.grants.newValue : {};
-  bridge.refresh();
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender?.id !== chrome.runtime.id || typeof message?.type !== 'string' || !message.type.startsWith('popup:')) return false;
+  void authority.handlePopupMessage(message, sender, chrome.runtime.id)
+    .then(reply => sendResponse(reply))
+    .catch(error => sendResponse({ ok: false, error: error?.message || 'Request failed' }));
+  return true;
 });
-
-let permissionSync = Promise.resolve();
-function hostAccessChanged() {
-  permissionSync = permissionSync.then(async () => {
-    await loaded;
-    const granted = chrome.permissions?.contains ? await chrome.permissions.contains(HOST_ACCESS) : false;
-    hostAccessRevision += 1;
-    hostAccess = granted === true;
-    if (hostAccess) {
-      await finishAllow();
-      const stored = await readAllowances();
-      grantsRevision += 1;
-      grants = stored.grants;
-    } else {
-      await demoteAllGrants();
-      grantsRevision += 1;
-      grants = {};
-    }
-    bridge.refresh();
-  }).catch(() => {
-    bridge.refresh();
-  });
-  return permissionSync;
-}
-
-chrome.permissions?.onAdded?.addListener(() => { void hostAccessChanged(); });
-chrome.permissions?.onRemoved?.addListener(() => { void hostAccessChanged(); });
+chrome.storage.onChanged.addListener((changes, area) => { authority.handleStorageChange(changes, area); });
+chrome.permissions?.onAdded?.addListener(() => { void authority.syncHostAccess(); });
+chrome.permissions?.onRemoved?.addListener(() => { void authority.syncHostAccess(); });

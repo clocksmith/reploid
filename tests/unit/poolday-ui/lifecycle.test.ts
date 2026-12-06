@@ -2,6 +2,7 @@
 // the host on their first subscriber and detach on their last; closing a host or disposing a Scope removes what the
 // page lifecycle added.
 import { createScope } from '@reploid/poolday-dom';
+import { createScopedSlot } from '@reploid/poolday-ui';
 import { cleanup, waitFor } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -258,4 +259,66 @@ it('disposes child scopes, DOM listeners, and openConversation ports when the pa
 
   target.dispatchEvent(new Event('ping'));
   expect(onEvent).toHaveBeenCalledTimes(1);
+});
+
+it('preserves the inner view when a scoped slot factory re-entrantly shows another key or clears', () => {
+  const rootScope = createScope();
+  const slot = createScopedSlot(rootScope);
+  const host = document.body.appendChild(document.createElement('div'));
+  host.appendChild(slot.element);
+
+  const elA = document.createElement('span');
+  elA.textContent = 'view-A';
+  const elB = document.createElement('span');
+  elB.textContent = 'view-B';
+  let scopeA: ReturnType<typeof createScope> | null = null;
+  let scopeB: ReturnType<typeof createScope> | null = null;
+  const handleA = { element: elA, id: 'A' };
+  const handleB = { element: elB, id: 'B' };
+
+  slot.show('A', (child) => {
+    scopeA = child;
+    slot.show('B', (inner) => {
+      scopeB = inner;
+      return handleB;
+    });
+    return handleA;
+  });
+
+  expect(host.textContent).toBe('view-B');
+  expect(scopeA?.disposed).toBe(true);
+  expect(scopeB?.disposed).toBe(false);
+
+  const seenHandles: string[] = [];
+  slot.show('B', () => handleB, (h) => seenHandles.push(h.id));
+  expect(seenHandles).toEqual(['B']);
+
+  // Outer throw after re-entrant B mount preserves B while propagating the error.
+  expect(() => slot.show('A2', () => {
+    slot.show('B2', () => ({ element: Object.assign(document.createElement('span'), { textContent: 'view-B2' }), id: 'B2' }));
+    throw new Error('outer failed');
+  })).toThrow('outer failed');
+  expect(host.textContent).toBe('view-B2');
+
+  // Calling clear() during create keeps the slot empty after create returns.
+  let clearedScope: ReturnType<typeof createScope> | null = null;
+  slot.show('C', (child) => {
+    clearedScope = child;
+    slot.clear();
+    return handleA;
+  });
+  expect(host.textContent).toBe('');
+  expect(clearedScope?.disposed).toBe(true);
+
+  // Same-key re-entry defers update until the created handle exists.
+  const sameKeyUpdates: string[] = [];
+  slot.show('D', () => {
+    slot.show('D', () => handleA, (h) => sameKeyUpdates.push(h.id));
+    return handleA;
+  });
+  expect(sameKeyUpdates).toEqual(['A']);
+  expect(host.textContent).toBe('view-A');
+
+  rootScope.dispose();
+  host.remove();
 });

@@ -132,6 +132,7 @@ try {
   const [disclosureBox, allowBox] = [await popup.locator('#disclosure').boundingBox(), await allow.boundingBox()];
   check('the extension shows its disclosure above the Allow button', await popup.locator('#disclosure').isVisible() && disclosureBox.y + disclosureBox.height <= allowBox.y,
     report.extensionDisclosure);
+  // Stub permissions.request to exercise app denial cleanup (Chrome's native denial dialog is not driven here).
   const denied = await popup.evaluate(async () => {
     const orig = chrome.permissions.request;
     chrome.permissions.request = async () => false;
@@ -141,7 +142,7 @@ try {
       return chrome.storage.local.get(['grants', 'allowing']);
     } finally { chrome.permissions.request = orig; }
   });
-  check('denying host access leaves grants empty and clears allowing intent',
+  check('stubbed permission denial leaves grants empty and clears allowing intent',
     Object.keys(denied.grants || {}).length === 0 && !denied.allowing, denied);
   await allow.click();
   await item.locator('button[data-action="remove"]').waitFor();
@@ -186,14 +187,21 @@ try {
     && lost.retrieval.provider === answered.retrieval.provider, { error: lost.error, provider: lost.retrieval.provider });
 
   // External host-permission revocation demotes stored grants back to waiting and returns the popup to Allow.
+  const siteOrigin = new URL(base).origin;
   const reloadedWorker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 15000 });
   await reloadedWorker.evaluate(() => chrome.permissions.remove({ origins: ['https://en.wikipedia.org/*'] }));
   await page.waitForFunction(() => document.querySelector('[data-browser-search-toggle] [role="switch"]').disabled, null, { timeout: 10000 });
   const afterRevoke = await ask(page, QUERY);
-  check('revoking Wikipedia permission disables search and demotes stored grants', afterRevoke.preferred === null && afterRevoke.state.granted === false, afterRevoke.state);
+  check('revoking Wikipedia permission disables search and clears granted state', afterRevoke.preferred === null && afterRevoke.state.granted === false, afterRevoke.state);
+  const storedAfterRevoke = await reloadedWorker.evaluate(() => chrome.storage.local.get(['grants', 'requests', 'allowing']));
+  check('revoking Wikipedia permission demotes stored site grant from grants to requests',
+    !Object.hasOwn(storedAfterRevoke.grants || {}, siteOrigin)
+    && Object.hasOwn(storedAfterRevoke.requests || {}, siteOrigin)
+    && !storedAfterRevoke.allowing,
+    storedAfterRevoke);
   const popupAfterRevoke = await context.newPage();
   await popupAfterRevoke.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popupAfterRevoke.locator(`li[data-origin="${new URL(base).origin}"] button[data-action="allow"]`).waitFor();
+  await popupAfterRevoke.locator(`li[data-origin="${siteOrigin}"] button[data-action="allow"]`).waitFor();
   await popupAfterRevoke.close();
 } catch (error) {
   failed = error;

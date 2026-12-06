@@ -47,17 +47,23 @@ export async function beginAllow(origin, storage = chrome.storage.local, now = D
   });
 }
 
-export async function clearAllow(storage = chrome.storage.local) {
+export async function clearAllow(originOrStorage = null, maybeStorage = null) {
+  const origin = typeof originOrStorage === 'string' ? originOrStorage : null;
+  const storage = (origin !== null || originOrStorage === null ? maybeStorage : originOrStorage) ?? globalThis.chrome?.storage?.local;
   return serialize(storage, async () => {
+    if (origin) {
+      const { allowing } = await readAllowances(storage);
+      if (allowing && allowing.origin !== origin) return;
+    }
     await storage.remove?.('allowing');
   });
 }
 
-export async function finishAllow(storage = chrome.storage.local, now = Date.now) {
+export async function finishAllow(storage = chrome.storage.local, now = Date.now, isAllowedOrigin = () => true) {
   return serialize(storage, async () => {
     const { grants, requests, allowing } = await readAllowances(storage);
     await storage.remove?.('allowing');
-    if (!allowing || now() - allowing.at > ALLOW_INTENT_MS) return null;
+    if (!allowing || now() - allowing.at > ALLOW_INTENT_MS || !isAllowedOrigin(allowing.origin)) return null;
     const { [allowing.origin]: _asked, ...waiting } = requests;
     await storage.set({ grants: { ...grants, [allowing.origin]: now() }, requests: waiting });
     return allowing.origin;
@@ -93,5 +99,84 @@ export async function releaseUnusedAccess(storage = chrome.storage.local, permis
     if (allowing && now() - allowing.at <= ALLOW_INTENT_MS) return false;
     if (typeof permissions?.remove !== 'function') return false;
     return Boolean(await permissions.remove(HOST_ACCESS));
+  });
+}
+
+/** Sole serialized owner for persisted allowance state and permission mutations inside the worker. */
+export function createAllowanceAuthority({ storage = chrome.storage.local, permissions = chrome.permissions,
+  isAllowedOrigin = () => true, onChange = () => {}, now = Date.now } = {}) {
+  let grants = {}, hostAccess = false, grantsRevision = 0, hostAccessRevision = 0;
+  let queue = Promise.resolve();
+  const enqueue = task => {
+    const next = queue.then(task, task);
+    queue = next.catch(() => { /* Keep the worker mutation queue healthy when an earlier step rejects. */ });
+    return next;
+  };
+  const loaded = Promise.all([readAllowances(storage), permissions?.contains ? permissions.contains(HOST_ACCESS) : Promise.resolve(false)])
+    .then(([stored, granted]) => { if (grantsRevision === 0) grants = stored.grants; if (hostAccessRevision === 0) hostAccess = granted === true; })
+    .catch(() => { if (grantsRevision === 0) grants = {}; if (hostAccessRevision === 0) hostAccess = false; });
+
+  const refreshGrants = async () => { grants = (await readAllowances(storage)).grants; grantsRevision += 1; };
+  const readHostAccess = async () => Boolean(permissions?.contains && await permissions.contains(HOST_ACCESS));
+
+  const syncHostAccess = () => enqueue(async () => {
+    await loaded;
+    hostAccess = await readHostAccess();
+    hostAccessRevision += 1;
+    if (hostAccess) { await finishAllow(storage, now, isAllowedOrigin); await refreshGrants(); }
+    else { await demoteAllGrants(storage, now); grants = {}; grantsRevision += 1; }
+    onChange();
+    return { grants, hostAccess };
+  });
+
+  const completeAllow = async (origin, requestedGrant) => {
+    hostAccess = await readHostAccess();
+    hostAccessRevision += 1;
+    const granted = requestedGrant && hostAccess;
+    if (granted) { await allowOrigin(origin, storage); await refreshGrants(); }
+    else {
+      await clearAllow(origin, storage);
+      if (!hostAccess) { await demoteAllGrants(storage, now); grants = {}; grantsRevision += 1; }
+    }
+    onChange();
+    return { ok: true, granted };
+  };
+
+  const removeAndRelease = async origin => {
+    await removeOrigin(origin, storage);
+    await releaseUnusedAccess(storage, permissions, now);
+    hostAccess = await readHostAccess();
+    hostAccessRevision += 1;
+    await refreshGrants();
+    onChange();
+    return { ok: true };
+  };
+
+  return Object.freeze({
+    ready: () => loaded,
+    isGranted: origin => hostAccess && Object.hasOwn(grants, origin),
+    requestOrigin: origin => enqueue(async () => {
+      await loaded;
+      if (isAllowedOrigin(origin) && !Object.hasOwn(grants, origin)) await recordRequest(origin, storage);
+    }),
+    handleStorageChange(changes, area) {
+      if (area !== 'local' || !changes.grants) return;
+      grantsRevision += 1;
+      grants = record(changes.grants.newValue);
+      onChange();
+    },
+    syncHostAccess,
+    handlePopupMessage(message, sender, runtimeId) {
+      if (runtimeId && sender?.id !== runtimeId) return Promise.reject(new Error('Unauthorized extension sender'));
+      const origin = typeof message?.origin === 'string' ? message.origin : '';
+      return enqueue(async () => {
+        await loaded;
+        if (!isAllowedOrigin(origin)) throw new Error('Disallowed site origin');
+        if (message?.type === 'popup:begin-allow') { await beginAllow(origin, storage, now); return { ok: true }; }
+        if (message?.type === 'popup:complete-allow') return completeAllow(origin, message.granted === true);
+        if (message?.type === 'popup:remove-origin') return removeAndRelease(origin);
+        throw new Error('Unknown popup action');
+      });
+    }
   });
 }

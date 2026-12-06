@@ -3,6 +3,8 @@
 // extension searches and reads the pages, and the shared retrieval pipeline returns cited passages to the model.
 // Both shipped sides run here against each other. Injected: the port pair standing in for chrome.runtime.connect,
 // the network the extension would reach, and the model's text. No browser, no network, no model.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBrowserSearch, configuredSearchExtension, BROWSER_SEARCH_PROVIDER, BROWSER_SEARCH_SERVICE, BROWSER_SEARCH_STORAGE_KEY } from '../../apps/poolday/host/browser-search.js';
 import { createDeviceSearch } from '../../apps/poolday/host/device-search.js';
@@ -22,6 +24,7 @@ import {
   HOST_ACCESS,
   beginAllow,
   clearAllow,
+  createAllowanceAuthority,
   demoteAllGrants,
   finishAllow,
   readAllowances,
@@ -523,5 +526,76 @@ describe('one contract on both sides', () => {
     ]);
     expect(cancelSpy).toHaveBeenCalledTimes(2);
     void status101Ext;
+  });
+
+  it('keeps persisted grant mutations solely in the worker authority and serializes allow/remove/revocation races', async () => {
+    const popupSource = readFileSync(path.resolve(process.cwd(), 'extensions/web-search/popup.js'), 'utf8');
+    expect(popupSource).not.toMatch(/\b(recordRequest|allowOrigin|beginAllow|clearAllow|finishAllow|demoteAllGrants|removeOrigin|releaseUnusedAccess)\b/);
+
+    const store = new Map();
+    const storage = {
+      async get(keys) { return Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map(k => [k, store.get(k)])); },
+      async set(entries) { for (const [k, v] of Object.entries(entries)) store.set(k, structuredClone(v)); },
+      async remove(keys) { for (const k of (Array.isArray(keys) ? keys : [keys])) store.delete(k); }
+    };
+    let heldPermission = false;
+    const permissions = {
+      contains: vi.fn(async () => heldPermission),
+      remove: vi.fn(async () => { heldPermission = false; return true; })
+    };
+    let clock = 5000;
+    const authority = createAllowanceAuthority({
+      storage,
+      permissions,
+      isAllowedOrigin: origin => originAllowed(origin, manifest.externally_connectable.matches),
+      onChange: () => {},
+      now: () => clock
+    });
+    const sender = { id: EXTENSION };
+    const OTHER = 'https://replo.id';
+
+    // Rejects wrong sender id and disallowed origins.
+    await expect(authority.handlePopupMessage({ type: 'popup:begin-allow', origin: ORIGIN }, { id: 'other-ext' }, EXTENSION)).rejects.toThrow('Unauthorized');
+    await expect(authority.handlePopupMessage({ type: 'popup:begin-allow', origin: 'https://evil.example' }, sender, EXTENSION)).rejects.toThrow('Disallowed');
+
+    // Race 1: onAdded sync arrives before popup:begin-allow finishes in worker, then popup:complete-allow completes.
+    heldPermission = true;
+    await authority.syncHostAccess();
+    expect(authority.isGranted(ORIGIN)).toBe(false);
+    await authority.handlePopupMessage({ type: 'popup:begin-allow', origin: ORIGIN }, sender, EXTENSION);
+    await authority.handlePopupMessage({ type: 'popup:complete-allow', origin: ORIGIN, granted: true }, sender, EXTENSION);
+    expect(authority.isGranted(ORIGIN)).toBe(true);
+
+    // Denial for a second origin clears allowing cleanly without touching an unrelated origin's grant or revoking permission.
+    await authority.handlePopupMessage({ type: 'popup:begin-allow', origin: OTHER }, sender, EXTENSION);
+    await authority.handlePopupMessage({ type: 'popup:complete-allow', origin: OTHER, granted: false }, sender, EXTENSION);
+    expect(authority.isGranted(ORIGIN)).toBe(true);
+    expect(authority.isGranted(OTHER)).toBe(false);
+    expect((await readAllowances(storage)).allowing).toBeNull();
+
+    // Concurrent begin-allow for OTHER protects HOST_ACCESS while removing ORIGIN.
+    await authority.handlePopupMessage({ type: 'popup:begin-allow', origin: OTHER }, sender, EXTENSION);
+    await authority.handlePopupMessage({ type: 'popup:remove-origin', origin: ORIGIN }, sender, EXTENSION);
+    expect(heldPermission).toBe(true);
+    expect(permissions.remove).not.toHaveBeenCalled();
+
+    // External host-permission revocation demotes all stored grants back to requests and clears allowing.
+    await authority.handlePopupMessage({ type: 'popup:complete-allow', origin: OTHER, granted: true }, sender, EXTENSION);
+    expect(authority.isGranted(OTHER)).toBe(true);
+    heldPermission = false;
+    clock += 10;
+    await authority.syncHostAccess();
+    expect(authority.isGranted(OTHER)).toBe(false);
+    expect(await readAllowances(storage)).toEqual({
+      grants: {},
+      requests: { [ORIGIN]: expect.any(Number), [OTHER]: expect.any(Number) },
+      allowing: null
+    });
+
+    // Later external host grant without pressing Allow grants nothing.
+    heldPermission = true;
+    await authority.syncHostAccess();
+    expect(authority.isGranted(ORIGIN)).toBe(false);
+    expect(authority.isGranted(OTHER)).toBe(false);
   });
 });

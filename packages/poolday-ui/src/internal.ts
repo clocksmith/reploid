@@ -187,28 +187,43 @@ export type ScopedSlotHandle = {
 };
 
 /** Manages an optional child view inside a slot with automatic child-scope disposal on hide/key change. */
+function mountSlotHandle<T>(slot: Parameters<typeof setChildren>[0], handle: T): void {
+  const node = handle instanceof Node ? handle : (handle as { readonly element: DomChild }).element;
+  setChildren(slot, node);
+}
+
 export function createScopedSlot(scope: Scope): ScopedSlotHandle {
   const slot = createSlot();
   let activeKey: string | null = null;
-  let creatingKey: string | null = null;
+  let creatingScope: Scope | null = null;
   let queuedUpdate: ((handle: unknown) => void) | undefined;
   let childScope: Scope | null = null;
   let activeHandle: unknown;
 
+  const isCreatingSameKey = (key: string): boolean =>
+    creatingScope !== null && childScope === creatingScope && !creatingScope.disposed && activeKey === key;
+
+  const releaseStale = (target: Scope): boolean => {
+    const stale = childScope !== target || target.disposed || scope.disposed;
+    if (stale && !target.disposed) target.dispose();
+    return stale;
+  };
+
   const clear = (): void => {
-    childScope?.dispose();
+    const previous = childScope;
     childScope = null;
     activeKey = null;
-    creatingKey = null;
+    creatingScope = null;
     queuedUpdate = undefined;
     activeHandle = undefined;
     setChildren(slot, null);
+    previous?.dispose();
   };
 
   scope.onCleanup(() => {
     childScope = null;
     activeKey = null;
-    creatingKey = null;
+    creatingScope = null;
     queuedUpdate = undefined;
     activeHandle = undefined;
   });
@@ -217,7 +232,7 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
     element: slot,
     show<T>(key: string, create: (childScope: Scope) => T, update?: (handle: T) => void): void {
       if (scope.disposed) return;
-      if (creatingKey === key) {
+      if (isCreatingSameKey(key)) {
         queuedUpdate = update as ((handle: unknown) => void) | undefined;
         return;
       }
@@ -229,23 +244,20 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
       const nextScope = scope.child();
       childScope = nextScope;
       activeKey = key;
-      creatingKey = key;
+      creatingScope = nextScope;
       queuedUpdate = undefined;
       try {
         const handle = create(nextScope);
+        if (releaseStale(nextScope)) return;
         activeHandle = handle;
-        const node = handle instanceof Node ? handle : (handle as { readonly element: DomChild }).element;
-        setChildren(slot, node);
+        mountSlotHandle(slot, handle);
         const pendingUpdate = queuedUpdate as ((handle: unknown) => void) | undefined;
         queuedUpdate = undefined;
-        creatingKey = null;
-        if (pendingUpdate && !nextScope.disposed && activeKey === key) {
-          pendingUpdate(handle);
-        }
+        creatingScope = null;
+        if (pendingUpdate && !releaseStale(nextScope)) pendingUpdate(handle);
       } catch (error) {
-        creatingKey = null;
-        queuedUpdate = undefined;
-        clear();
+        if (childScope === nextScope) clear();
+        else releaseStale(nextScope);
         throw error;
       }
     },
