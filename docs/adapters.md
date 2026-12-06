@@ -75,10 +75,13 @@ until a held-out receipt is available.
    node scripts/prepare-adapter-entry.js --base <catalog model id> \
      --file adapter_model.safetensors --config adapter_config.json \
      --weights-url <immutable https URL> --id <adapter-id> --name "<name>" --version 1.0.0 \
+     [--base-revision <40-hex>] \
      --purpose "<what it is for>" --purpose-source owner|publisher --purpose-url <source>
    ```
 
-   Run against the published NER adapter bytes, it reproduces that catalog
+   Pass `--base-revision <40-hex>` when `adapter_config.json` omits `revision`. The script
+   rejects mismatched or unpinned base revisions and any projection or layer index the
+   base model's runtime architecture never applies. Run against the published NER adapter bytes, it reproduces that catalog
    entry's identity, size and hash.
 4. Add the entry to the base model's `availableAdapters` (a pull request for
    outside contributors). `evaluation` stays `null` until a receipt exists.
