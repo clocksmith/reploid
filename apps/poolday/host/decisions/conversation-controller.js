@@ -1016,7 +1016,7 @@ export function createConversationController(session, {
           const clears = [origin == null ? session.saveDraft?.(null, null) : null, session.saveDraft?.(threadId, null)];
           endSubmit(); notify();
           await Promise.allSettled(clears);
-        } else if (selectedId !== origin) {
+        } else if (![origin, threadId].includes(selectedId)) {
           if (origin == null && (!drafts.has(null) || sameDraft(drafts.get(null)))) {
             drafts.delete(null); viewState.draftModel = null;
             await session.saveDraft?.(null, null);

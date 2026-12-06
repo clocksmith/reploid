@@ -31,12 +31,6 @@ import { PROTOCOL_VERSION, RTC_MESSAGE_TYPES } from './message-types.js';
 const MESSAGE_TYPES = new Set(RTC_MESSAGE_TYPES);
 const TEXT_ENCODER = new TextEncoder();
 
-function enqueueSerialized(getTail, setTail, fn) {
-  const next = getTail().then(fn);
-  setTail(next);
-  return next;
-}
-
 function validateJoinedMessage(message, peerId, roomId, settled) {
   if (message.type === 'error') throw new Error(message.error || 'Signaling rejected the request');
   if (message.type === 'unavailable') throw new Error(message.reason);
@@ -47,6 +41,25 @@ function validateJoinedMessage(message, peerId, roomId, settled) {
   }
   if (!settled && message.type !== 'welcome') throw new Error('Signaling before join acknowledgement');
   return false;
+}
+
+async function dispatchSignalingEnvelope(readMessage, { peerId, roomId, isSettled, onJoined, onMessage, onFatal, onNonFatal }) {
+  let message;
+  try {
+    message = readMessage();
+    if (validateJoinedMessage(message, peerId, roomId, isSettled())) {
+      if (isSettled() || onJoined() === false) return;
+    }
+  } catch (error) {
+    onFatal(error);
+    return;
+  }
+  try {
+    await onMessage(message);
+  } catch (error) {
+    if (!isSettled() || message?.type === 'joined' || message?.type === 'neighbor-sample') onFatal(error);
+    else onNonFatal(message, error);
+  }
 }
 
 function sendPreparedRelayFrame(remotePeerId, frame, context) {
@@ -482,23 +495,15 @@ const WebRTCSwarm = {
       setConnectionState('connecting');
       timer = setTimeout(() => failed(new Error('Introduction adapter acknowledgement timed out')), policy.webrtc.connectTimeoutMs);
       try {
-        let adapterQueue = Promise.resolve();
-        unsubscribeAdapter = current.subscribe(message => enqueueSerialized(
-          () => adapterQueue,
-          next => { adapterQueue = next; },
-          async () => {
-            if (_manualStop || generation !== _generation || epoch !== adapterEpoch || adapter !== current) return;
-            try {
-              if (validateJoinedMessage(message, _peerId, _roomId, settled) && !settled) {
-                setConnectionState('connected'); _reconnectAttempt = 0; startHeartbeat(); settle(true);
-              }
-            } catch (error) { failed(error); return; }
-            try { await handleSignalingMessage(message); } catch (error) {
-              if (!settled) failed(error);
-              else logger.warn(`[WebRTCSwarm] Ignoring adapter message error (${message?.type || 'unknown'}):`, error);
-            }
-          }
-        ));
+        unsubscribeAdapter = current.subscribe(message => {
+          if (_manualStop || generation !== _generation || epoch !== adapterEpoch || adapter !== current) return;
+          return dispatchSignalingEnvelope(() => message, {
+            peerId: _peerId, roomId: _roomId, isSettled: () => settled,
+            onJoined: () => { setConnectionState('connected'); _reconnectAttempt = 0; startHeartbeat(); settle(true); },
+            onMessage: handleSignalingMessage, onFatal: failed,
+            onNonFatal: (msg, error) => logger.warn(`[WebRTCSwarm] Ignoring adapter message error (${msg?.type || 'unknown'}):`, error)
+          });
+        });
         Promise.resolve(current.publish({ type: 'join', peerId: _peerId, roomId: _roomId })).catch(failed);
       } catch (error) { failed(error); }
     });
@@ -558,22 +563,19 @@ const WebRTCSwarm = {
             sendSignaling({ type: 'join', peerId: _peerId, roomId: _roomId, token: _roomToken, metadata: { capabilities: [] } });
           };
 
-          let signalingQueue = Promise.resolve();
-          signalingWs.onmessage = (event) => enqueueSerialized(() => signalingQueue, next => { signalingQueue = next; }, async () => {
+          signalingWs.onmessage = (event) => {
             if (_signalingWs !== signalingWs || _manualStop) return;
-            let message;
-            try {
-              message = JSON.parse(event.data);
-              if (validateJoinedMessage(message, _peerId, _roomId, settled) && !settled) {
+            return dispatchSignalingEnvelope(() => JSON.parse(event.data), {
+              peerId: _peerId, roomId: _roomId, isSettled: () => settled,
+              onJoined: () => {
                 setConnectionState('connected');
-                if (_manualStop || _signalingWs !== signalingWs) return settle(false);
+                if (_manualStop || _signalingWs !== signalingWs) { settle(false); return false; }
                 _reconnectAttempt = 0; clearTimeout(_reconnectTimer); _reconnectTimer = null; startHeartbeat(); settle(true);
-              }
-            } catch (e) { fail(e); return; }
-            try { await handleSignalingMessage(message); } catch (e) {
-              if (!settled) fail(e); else logger.warn(`[WebRTCSwarm] Ignoring signaling error (${message?.type || 'unknown'}):`, e);
-            }
-          });
+              },
+              onMessage: handleSignalingMessage, onFatal: fail,
+              onNonFatal: (msg, e) => logger.warn(`[WebRTCSwarm] Ignoring signaling error (${msg?.type || 'unknown'}):`, e)
+            });
+          };
 
           signalingWs.onerror = (error) => {
             if (_signalingWs !== signalingWs) {

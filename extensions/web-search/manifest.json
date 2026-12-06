@@ -7,7 +7,7 @@
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_title": "Reploid Web Search (placeholder name)", "default_popup": "popup.html" },
   "permissions": ["storage"],
-  "host_permissions": ["https://*/*"],
+  "optional_host_permissions": ["https://en.wikipedia.org/*"],
   "externally_connectable": {
     "matches": ["https://replo.id/*", "http://localhost/*", "http://127.0.0.1/*"]
   }

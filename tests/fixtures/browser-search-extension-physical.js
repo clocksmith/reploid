@@ -96,6 +96,8 @@ try {
     globalThis.fetch = (...args) => { globalThis.requests.push(String(args[0])); return original(...args); };
   });
   const requests = () => worker.evaluate(() => globalThis.requests.slice());
+  const hasHostPermission = () => worker.evaluate(() => chrome.permissions.contains({ origins: ['https://en.wikipedia.org/*'] }));
+  check('no host permissions are held before Allow', (await hasHostPermission()) === false);
   await context.addInitScript(id => { if (location.protocol.startsWith('http')) globalThis.REPLOID_SEARCH_EXTENSION_ID = id; }, extensionId);
 
   // The real page and its own product host: the route is listed in Settings, off, with the reason.
@@ -130,8 +132,20 @@ try {
   const [disclosureBox, allowBox] = [await popup.locator('#disclosure').boundingBox(), await allow.boundingBox()];
   check('the extension shows its disclosure above the Allow button', await popup.locator('#disclosure').isVisible() && disclosureBox.y + disclosureBox.height <= allowBox.y,
     report.extensionDisclosure);
+  const denied = await popup.evaluate(async () => {
+    const orig = chrome.permissions.request;
+    chrome.permissions.request = async () => false;
+    try {
+      document.querySelector('button[data-action="allow"]').click();
+      await new Promise(resolve => setTimeout(resolve, 100));
+      return chrome.storage.local.get(['grants', 'allowing']);
+    } finally { chrome.permissions.request = orig; }
+  });
+  check('denying host access leaves grants empty and clears allowing intent',
+    Object.keys(denied.grants || {}).length === 0 && !denied.allowing, denied);
   await allow.click();
   await item.locator('button[data-action="remove"]').waitFor();
+  check('Wikipedia host permission is granted after Allow', (await hasHostPermission()) === true);
   await popup.close();
 
   // Back in Poolday: the switch now shows who receives the query and the pages, and can be turned on.
@@ -170,6 +184,17 @@ try {
     && lost.retrieval.sources.length === 0 && lost.turns.join() === 'call', { status: lost.status, error: lost.error, retrieval: lost.retrieval, turns: lost.turns });
   check('the failure names the lost connection and the same provider', lost.error === 'Could not retrieve sources: the connection to the search tool was lost.'
     && lost.retrieval.provider === answered.retrieval.provider, { error: lost.error, provider: lost.retrieval.provider });
+
+  // External host-permission revocation demotes stored grants back to waiting and returns the popup to Allow.
+  const reloadedWorker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 15000 });
+  await reloadedWorker.evaluate(() => chrome.permissions.remove({ origins: ['https://en.wikipedia.org/*'] }));
+  await page.waitForFunction(() => document.querySelector('[data-browser-search-toggle] [role="switch"]').disabled, null, { timeout: 10000 });
+  const afterRevoke = await ask(page, QUERY);
+  check('revoking Wikipedia permission disables search and demotes stored grants', afterRevoke.preferred === null && afterRevoke.state.granted === false, afterRevoke.state);
+  const popupAfterRevoke = await context.newPage();
+  await popupAfterRevoke.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popupAfterRevoke.locator(`li[data-origin="${new URL(base).origin}"] button[data-action="allow"]`).waitFor();
+  await popupAfterRevoke.close();
 } catch (error) {
   failed = error;
 } finally {

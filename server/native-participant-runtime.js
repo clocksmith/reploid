@@ -42,6 +42,20 @@ import { offersOfPeer, providesNow } from './computer-records.js';
  * Claim failures are reported to the logger and never stop contribution.
  * `readiness` (createReadinessRecorder from reploid/measurement, off by default) observes every
  * partition state and each prepared resident's admissions; the caller owns and ends it. */
+async function reconcileGenerationJournal(generationJournal, identity, executionAdmission, logger) {
+  for (const priorBinding of await generationJournal.unfinished()) {
+    if (priorBinding?.provider !== identity.peerId) continue;
+    const terminal = await signGenerationTerminal(priorBinding, 'failed', identity);
+    await generationJournal.finish(priorBinding, {
+      type: 'reploid:generation-error',
+      payload: { requestId: priorBinding.requestId, error: 'Provider restarted after unfinished execution', terminal }
+    });
+    if (executionAdmission) {
+      await executionAdmission.terminal(terminal).catch(error => logger.warn('Fleet terminal recovery deferred', error?.code || error?.message));
+    }
+  }
+}
+
 export async function createNativeParticipant({ model, modelDirectory, identity, rtc, WebSocket,
   signalingUrl, roomId, roomToken, nativeGpu, cacheDirectory, maxCacheBytes, maxSupplyBytes, supplyTo = undefined, sourceFilePaths = undefined, canonical = null, ordered = null, onFileChange = () => {}, onChange = () => {}, logger = console,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
@@ -110,7 +124,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const admission = roomId === bootstrap.publicRoomId ? null : createRoomIntroductionAdmission({ roomId, token: roomToken });
   const generationJournal = wholeMode && generationJournalFile ? await openNativeGenerationJournal({ file: generationJournalFile,
     maxResults: resolvedConfig.mesh.maxRetainedJobs, maxResultBytes: resolvedConfig.webrtc.maxMessageBytes }) : null;
-  let transport, partitions, files, webNetwork, meshOperations, wholeRequester, closePromise, closed = false, gpuPromise;
+  let closed = false, cleanupOnInitError = () => generationJournal?.close();
+  try {
+  let transport, partitions, files, webNetwork, meshOperations, wholeRequester, closePromise, gpuPromise;
   const networks = new Set();
   const earningWrites = new Set();
   let wholeEarningReady = !earning;
@@ -240,7 +256,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       results.push(...await Promise.allSettled([Promise.resolve().then(() => closeOwner(owner))]));
     }
     results.push(...await Promise.allSettled([...earningWrites]));
-    if (settledOwners.has(mesh)) results.push(...await Promise.allSettled([Promise.resolve().then(() => generationJournal?.close())]));
+    if (!mesh || settledOwners.has(mesh)) results.push(...await Promise.allSettled([Promise.resolve().then(() => generationJournal?.close())]));
     // Resident cleanup still needs its epoch journal on explicit retry. A failed
     // transport close does not revoke that ownership or clear its durable debt.
     if (!partitions || settledOwners.has(partitions)) {
@@ -249,20 +265,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
     if (failures.length) throw new AggregateError(failures, 'Native contribution did not settle cleanly');
   })().catch(error => { closePromise = null; throw error; });
-  try {
-    if (generationJournal) {
-      for (const priorBinding of await generationJournal.unfinished()) {
-        if (priorBinding?.provider !== identity.peerId) continue;
-        const terminal = await signGenerationTerminal(priorBinding, 'failed', identity);
-        await generationJournal.finish(priorBinding, {
-          type: 'reploid:generation-error',
-          payload: { requestId: priorBinding.requestId, error: 'Provider restarted after unfinished execution', terminal }
-        });
-        if (executionAdmission) {
-          await executionAdmission.terminal(terminal).catch(error => logger.warn('Fleet terminal recovery deferred', error?.code || error?.message));
-        }
-      }
-    }
+  cleanupOnInitError = close;
+  if (generationJournal) await reconcileGenerationJournal(generationJournal, identity, executionAdmission, logger);
     if (canonical) epochs = await openNativeCanonicalEpochs({ directory: canonical.epochDirectory, participantId: identity.peerId, meshId: roomId });
     await mesh.connect();
     ownerPairing?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity });
@@ -417,5 +421,5 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       stopSharing: ownerGate ? () => { endOwnerWait('share', 'Native file contribution stopped'); return files?.stopSupply(); } : () => files?.stopSupply(),
       announceFiles: () => { files?.announce(); if (whole) mesh.refreshAdvertisement(); observeEarning(); }, getOwnerState: () => ownerGate ? ownerGate.summary() : NO_OWNER_POLICY,
       getCustodyCertificate: async () => files ? files.custodyCertificate() : null });
-  } catch (error) { try { await close(); } catch (cleanup) { throw new AggregateError([error, cleanup], 'Native startup and cleanup failed'); } throw error; }
+  } catch (error) { try { await cleanupOnInitError(); } catch (cleanup) { throw new AggregateError([error, cleanup], 'Native startup and cleanup failed'); } throw error; }
 }

@@ -26,8 +26,6 @@ coordinator records below belong to the coordinator lane whose journeys were
 | 2026-08-23 | [change-passport-github-external-installability](status/change-passport-github-external-installability-2026-08-23.json) | Why an outside adopter could not yet install the App | None |
 | 2026-08-23 | [change-passport-live-github-dogfood](status/change-passport-live-github-dogfood-2026-08-23/) | One internal App-bound check through blocked, eligible and reopened states | None |
 | 2026-08-23 | [rsi/visual-policy-rollback-identity](status/rsi/visual-policy-rollback-identity-2026-08-23/) | One internal improvement episode with rollback evidence | None |
-| 2026-09-05 | [registry-audit](status/registry-audit-2026-09-05.json) | A failed module registry audit (99 issues) | [repository-repair](status/repository-repair-2026-09-05.json) the same day (0 unresolved) |
-| 2026-09-05 | [repository-repair](status/repository-repair-2026-09-05.json) | Repository repair, audit, tests and remaining gaps | None |
 | 2026-09-05 | [esm2-peer-pack](status/esm2-peer-pack-2026-09-05/README.md) | ESM-2 Pack rebuilt from complementary peers on one machine | None |
 | 2026-09-05 | [esm2-pack-operation](status/esm2-pack-operation-2026-09-05/README.md) | Peer-owned Pack bytes through the shared operation interface | None |
 | 2026-09-06 | [esm2-durable-peer](status/esm2-durable-peer-2026-09-06/README.md) | Durable parallel peer acquisition of ESM-2 | None |
@@ -36,22 +34,7 @@ coordinator records below belong to the coordinator lane whose journeys were
 | 2026-09-06 | [esm2-durable-job](status/esm2-durable-job-2026-09-06/README.md) | Remote job result recovered after provider replacement (job v1) | Later job versions below |
 | 2026-09-06 | [esm2-attempt-v2](status/esm2-attempt-v2-2026-09-06/README.md) | Numbered durable attempts (job v2) | [esm2-capability-plan](status/esm2-capability-plan-2026-09-06/README.md) (job v3) |
 | 2026-09-06 | [esm2-capability-plan](status/esm2-capability-plan-2026-09-06/README.md) | Capability-planned job (job v3) | Current job schema is newer (v4 in `pool-config.json`) |
-| 2026-09-06 | [remote-adapter](status/remote-adapter-2026-09-06/README.md) | Remote adapter integration and its limits | [qwen-adapter](status/qwen-adapter-2026-09-06/README.md) repaired the bugs it exposed |
-| 2026-09-06 | [qwen-adapter](status/qwen-adapter-2026-09-06/README.md) | Qwen adapter source comparison and signed execution | None |
 | 2026-09-06 | [document-search](status/document-search-2026-09-06/README.md) | Physical document search, 18 searches | Followed by [document-assistant](status/document-assistant-2026-09-06/README.md) |
 | 2026-09-06 | [document-assistant](status/document-assistant-2026-09-06/README.md) | Search plus referenced answers, 24 searches and six answers | None |
-| 2026-09-06 | [ui-review](status/ui-review-2026-09-06/) | UI review: raw model review (`agy-review.md`) and checked result (`vetted-review.md`) | `vetted-review.md` rejects the raw review's contrast and reduced-motion findings |
-| 2026-09-07 | [product-closure](status/product-closure-2026-09-07/README.md) | Document assistant closure checks and startup probe | Publication gates resolved by [doppler-060-release](status/doppler-060-release-2026-09-07/README.md) |
-| 2026-09-07 | [doppler-060-release](status/doppler-060-release-2026-09-07/README.md) | Doppler 0.6.0 published and pinned | Current pin: [`shared/config/doppler-package.json`](../shared/config/doppler-package.json) |
-| 2026-09-07 | [product-closure-handoff](status/product-closure-handoff-2026-09-07.md) | Handoff checkpoint for product closure | Continued by [product-closure-linux](status/product-closure-linux-2026-09-07/README.md) and [closure-handoff-2026-09-08](status/closure-handoff-2026-09-08.md) |
-| 2026-09-07 | [product-closure-linux](status/product-closure-linux-2026-09-07/README.md) | Linux continuation of the closure handoff | None |
-| 2026-09-07 | [document-answer-evidence](status/document-answer-evidence-2026-09-07/README.md) | Original physical answer runs, transferred from a temporary folder | None |
-| 2026-09-07 | [document-answer-linux](status/document-answer-linux-2026-09-07/README.md) | Signed answer Capsule reproduced on Linux; prompt review | None |
-| 2026-09-07 | [document-answer-model-screens](status/document-answer-model-screens-2026-09-07/README.md) | Generation-model selection diagnostics | None |
-| 2026-09-07 | [document-answer-prompt-structure](status/document-answer-prompt-structure-2026-09-07.md) | Rejected prompt-structure candidate (archive alongside) | None |
-| 2026-09-07 | [local-fallback-ui](status/local-fallback-ui-2026-09-07/README.md) | Local execution fallback and centered Run interface | None |
-| 2026-09-07 | [zero-boot-boundaries](status/zero-boot-boundaries-2026-09-07/README.md) | Zero boot boundary repair | None |
-| 2026-09-08 | [closure-handoff](status/closure-handoff-2026-09-08.md) | Closure checkpoint, including other products' deployments | None |
 
-`ui-review-2026-09-06/agy-review.md` is listed with its SHA-256 in that record's
-`index.json`, so it carries no banner. Read it only with `vetted-review.md`.
+Historical `2026-09-05`–`2026-09-08` status bundles removed from the working tree in commit `f592bd2a6` (including `registry-audit`, `repository-repair`, `remote-adapter`, `qwen-adapter`, `ui-review`, `product-closure`, `doppler-060-release`, `document-answer-*`, `local-fallback-ui`, `zero-boot-boundaries`, and `closure-handoff`) remain retrievable at `f592bd2a6^`; the active Doppler pin is [`shared/config/doppler-package.json`](../shared/config/doppler-package.json).

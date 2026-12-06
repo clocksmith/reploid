@@ -61,12 +61,14 @@ function openLink({ extensionId, runtime, startTimer, stopTimer, onChange }) {
     lost = lost || link.attached;
     port = null; link = detached;
     settle(accessLost());
+    if (!closed) {
+      retryTimer = startTimer(connect, config.reconnectMs[Math.min(attempts, config.reconnectMs.length - 1)]);
+      attempts += 1;
+    }
     onChange();
-    if (closed) return;
-    retryTimer = startTimer(connect, config.reconnectMs[Math.min(attempts, config.reconnectMs.length - 1)]);
-    attempts += 1;
   };
-  const onMessage = message => {
+  const handlePortMessage = (message, senderPort) => {
+    if (closed || senderPort !== port) return;
     if (message?.type === 'status' && message.protocol === BROWSER_SEARCH_PROTOCOL) {
       const service = typeof message.service?.id === 'string' && typeof message.service.origin === 'string'
         ? { id: message.service.id, origin: message.service.origin } : null;
@@ -87,15 +89,15 @@ function openLink({ extensionId, runtime, startTimer, stopTimer, onChange }) {
     catch { opened = null; }
     if (!opened) { retryTimer = startTimer(connect, config.reconnectMs.at(-1)); return; }
     port = opened;
-    opened.onMessage.addListener(onMessage);
+    opened.onMessage.addListener(message => handlePortMessage(message, opened));
     opened.onDisconnect.addListener(() => onDisconnect(opened));
     post({ type: 'hello', protocol: BROWSER_SEARCH_PROTOCOL });
     // An extension service worker stops when idle, which would drop the connection between searches.
     const ping = () => { if (port === opened && post({ type: 'ping' })) pingTimer = startTimer(ping, config.keepAliveMs); };
     pingTimer = startTimer(ping, config.keepAliveMs);
   }
-  connect();
   return {
+    start: connect,
     state: () => link,
     lost: () => lost && !link.attached,
     /** One request to the extension. Rejects with RETRIEVAL_ACCESS_LOST when the connection is gone or goes away. */
@@ -146,7 +148,10 @@ function bridgeOver(link, extensionId, now) {
     async fetch(url, options = {}) {
       const reply = await link.call('fetch', { url: String(url), maxBytes: PAGE_FETCH_POLICY.maxBytes }, options.signal);
       const status = Number(reply.status);
-      const response = new Response([101, 204, 205, 304].includes(status) ? null : bytesFromBase64(reply.body), { status,
+      if (!Number.isInteger(status) || status < 200 || status > 599) {
+        throw new Error(`Invalid page response status (${reply.status})`);
+      }
+      const response = new Response([204, 205, 304].includes(status) ? null : bytesFromBase64(reply.body), { status,
         headers: { ...(reply.contentType ? { 'content-type': String(reply.contentType) } : {}) } });
       Object.defineProperty(response, 'url', { value: String(reply.url || url) });
       return response;
@@ -166,9 +171,15 @@ export function createBrowserSearch({ extensionId, runtime = globalThis.chrome?.
       return { saved: saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}, readable: true };
     } catch { return { saved: {}, readable: false }; }
   };
-  const notify = () => { const state = snapshot(); for (const listener of listeners) listener(state); };
+  const notify = () => {
+    const state = snapshot();
+    for (const listener of [...listeners]) {
+      try { listener(state); } catch { /* isolate listener failure */ }
+    }
+  };
   const link = openLink({ extensionId, runtime, startTimer, stopTimer, onChange: () => notify() });
   const serviceMatches = () => link.state().service?.id === BROWSER_SEARCH_SERVICE.id && link.state().service?.origin === BROWSER_SEARCH_SERVICE.origin;
+  link.start();
   function snapshot() {
     const { saved, readable } = record(), { attached, granted } = link.state();
     // The stored choice names the extension and the service it was made for; any other pair reads as off.
@@ -199,7 +210,12 @@ export function createBrowserSearch({ extensionId, runtime = globalThis.chrome?.
     /** What product-session.js needs to offer the route (createProductSession's `webAccess`). */
     access, server: BROWSER_SEARCH_SERVICE.host, searchProvider: BROWSER_SEARCH_PROVIDER, enabled, failure,
     state: snapshot,
-    subscribe(listener) { listeners.add(listener); listener(snapshot()); return () => listeners.delete(listener); },
+    subscribe(listener) {
+      if (closed) return () => {};
+      listeners.add(listener);
+      listener(snapshot());
+      return () => listeners.delete(listener);
+    },
     /** The stored, revocable choice to search through this extension and this service. */
     setEnabled(on) {
       assert(!closed, 'Search session closed');

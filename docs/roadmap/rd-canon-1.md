@@ -9,7 +9,7 @@ passing tests or permission to promote a runtime. MUST means required; MAY means
 an explicitly negotiated option. Implementation status remains in the task register (private roadmap); source components do not close integration or physical qualification gates.
 
 Build ordinary sampling consistency, then one local same-policy fork, then fixed
-two-stage target-replay blocks. The delivery gates below belong to this existing
+two-stage target-replay blocks (note: per [`GOALS.md#current-sequence`](../../GOALS.md#current-sequence), speculative target-replay blocks are currently paused). The delivery gates below belong to this existing
 queue, not a separate campaign. RD-CANON/1 resolves earlier draft conflicts,
 including bootstrap, C/L limits, route-cardinality publication, and the stronger
 performance gate. Earlier drafts remain available through Git history.
@@ -340,7 +340,7 @@ Doppler: `generation-contract.json` and its generator own declarations;
 callers share semantic indices. Extend `partition-attempt`, `resident-partition`,
 `partition-execution`, KV/recurrent/convolution owners, and bundled
 `incremental-decoder`; add narrowly scoped resident-state/block contracts.
-Export Doppler types through `doppler-gpu/partitions`; Reploid imports them.
+Export Doppler types through `dopplerx/partitions`; Reploid imports them.
 
 Reploid: extend `partition-contract`, runner, peer, entry, step-receiver, grants,
 reservations, discovery, placement, and automatic-partitions. Extend

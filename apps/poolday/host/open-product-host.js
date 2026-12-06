@@ -23,11 +23,17 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
   // extension and turns the route on in Settings before any search. The session closes it.
   const extensionId = configuredSearchExtension();
   const webAccess = extensionId ? createBrowserSearch({ extensionId, storage, eventTarget: globalThis.window }) : null;
-  const host = createProductSession({ webAccess, webContribution: globalThis.REPLOID_WEB_CONTRIBUTION ?? null, storage, operationNetwork, canonical,
-    ordered: ordered === undefined ? getOrderedParticipation(storage) : ordered, earning: deferredEarning(earningOpening),
-    participantIdentity: async () => (await earningOpening)?.identity ?? null,
-    networkOptions: () => ({ roomId: getPeerRoomId(), roomBusFactory: getPeerRoomBusFactory(), rtcConfig: resolveRtcConfig() }),
-    onChanges, onDocuments, onSharing
-  });
+  let host;
+  try {
+    host = createProductSession({ webAccess, webContribution: globalThis.REPLOID_WEB_CONTRIBUTION ?? null, storage, operationNetwork, canonical,
+      ordered: ordered === undefined ? getOrderedParticipation(storage) : ordered, earning: deferredEarning(earningOpening),
+      participantIdentity: async () => (await earningOpening)?.identity ?? null,
+      networkOptions: () => ({ roomId: getPeerRoomId(), roomBusFactory: getPeerRoomBusFactory(), rtcConfig: resolveRtcConfig() }),
+      onChanges, onDocuments, onSharing
+    });
+  } catch (error) {
+    try { webAccess?.close?.(); } catch { /* cleanup */ }
+    throw error;
+  }
   return { host, earningOpening, storage };
 }

@@ -294,9 +294,9 @@
         {
           "path": "qwen27b-q4-pieces.json",
           "role": "model-piece-index",
-          "sizeBytes": 979941,
+          "sizeBytes": 671656,
           "hashAlgorithm": "sha256",
-          "hash": "39e5875b09b06f4100468abe43eea11552616d7b3ed7540c1ddf056e571e50fb",
+          "hash": "33c933ad309d597d39f95e15869459b4eef34db66eb23732deded5641c4e3e0e",
           "url": "/config/model-pieces/qwen27b-q4-pieces.json"
         }
       ]
@@ -7110,9 +7110,9 @@
         {
           "path": "qwen35b-q4_0-pieces.json",
           "role": "model-piece-index",
-          "sizeBytes": 967186,
+          "sizeBytes": 662430,
           "hashAlgorithm": "sha256",
-          "hash": "762bae04159d7abbf5c1ed6df3e2acb2d4aed0782dbf6c3f4324a9f6d08c9f61",
+          "hash": "ef2d9bc96f01e494150d52046e2ba3096a7b0ff4c252f10019387edade9a5ec8",
           "url": "/config/model-pieces/qwen35b-q4_0-pieces.json"
         }
       ]

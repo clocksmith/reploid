@@ -40,19 +40,19 @@ const sendUiFile = async (res, filePath) => {
 };
 
 // Main routes
-app.get(PRODUCT_ROUTES, async (req, res) => {
+app.get(PRODUCT_ROUTES, (req, res, next) => {
   res.setHeader('X-Reploid-Experience', 'browser-inference-pool');
-  await sendUiFile(res, browserFile('pool-entry.html'));
+  sendUiFile(res, browserFile('pool-entry.html')).catch(next);
 });
 
-app.get(CHANGE_PASSPORT_ROUTES, async (req, res) => {
+app.get(CHANGE_PASSPORT_ROUTES, (req, res, next) => {
   res.setHeader('X-Reploid-Experience', 'change-passport');
-  await sendUiFile(res, browserFile('change-passport-entry.html'));
+  sendUiFile(res, browserFile('change-passport-entry.html')).catch(next);
 });
 
-app.get(SUBSTRATE_ROUTES, async (req, res) => {
+app.get(SUBSTRATE_ROUTES, (req, res, next) => {
   res.setHeader('X-Reploid-Experience', req.path === '/zero' ? 'zero' : 'x');
-  await sendUiFile(res, browserFile('index.html'));
+  sendUiFile(res, browserFile('index.html')).catch(next);
 });
 
 app.get(['/doppler', '/doppler/'], (req, res) => {

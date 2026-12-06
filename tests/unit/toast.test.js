@@ -252,7 +252,7 @@ describe('Toast', () => {
     it('should escape HTML special characters', () => {
       expect(Toast._escapeHtml('<div>')).toBe('&lt;div&gt;');
       expect(Toast._escapeHtml('a & b')).toBe('a &amp; b');
-      expect(Toast._escapeHtml('"quoted"')).toBe('"quoted"');
+      expect(Toast._escapeHtml('"quoted"')).toBe('&quot;quoted&quot;');
     });
   });
 });

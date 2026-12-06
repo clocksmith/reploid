@@ -7,6 +7,8 @@ service is retired by configuring the first bootstrap deployment.
 
 ## Enrolled relay slice
 
+> **Status:** Enrolled-relay Worker/bootstrap source and unit tests landed in commit `fbfd79bf3` (`server/cloudflare/turn.js`, `shared/pool/enrolled-relay-proof.js`, `shared/pool/enrolled-rtc-config.js`, `apps/poolday/host/{open-product-host,product-session}.js`, `tests/cloudflare/swarm.spec.js`, `tests/unit/{enrolled-rtc-config,swarm-rtc-config}.test.js`); the 5 physical fleet cutover gates below remain open.
+
 On an isolated Worker configure `REPLOID_ENROLLED_BROWSER_ORIGIN` to the exact
 trusted HTTPS origin and `REPLOID_ENROLLED_RELAY_PARTICIPANTS` to a JSON array
 of enrolled signing-key IDs. Use a separate relay credential and bound the

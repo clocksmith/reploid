@@ -104,7 +104,7 @@ function backfillLegacyRows(db, resultTtlMs, currentMs) {
     }
     db.exec('COMMIT');
   } catch (error) {
-    db.exec('ROLLBACK');
+    try { db.exec('ROLLBACK'); } catch { /* already rolled back */ }
     throw error;
   }
 }
@@ -123,6 +123,26 @@ function validateLimits({ file, maxResults, maxResultBytes, resultTtlMs, history
   }
 }
 
+function createJournalSweeper({ db, historyTtlMs, now, isClosed }) {
+  let sweepTimer = null;
+  const clearSweep = () => { if (sweepTimer) { clearTimeout(sweepTimer); sweepTimer = null; } };
+  const rescheduleRetry = () => {
+    if (isClosed() || sweepTimer) return;
+    sweepTimer = setTimeout(() => { sweepTimer = null; if (!isClosed()) runSweep(); }, 5000);
+    sweepTimer.unref();
+  };
+  const scheduleSweep = () => {
+    clearSweep();
+    if (isClosed()) return;
+    const row = db.prepare('SELECT MIN(outcome_expires_at) AS next FROM generation WHERE outcome IS NOT NULL AND outcome_expires_at IS NOT NULL').get();
+    if (!Number.isSafeInteger(row?.next)) return;
+    sweepTimer = setTimeout(() => { sweepTimer = null; if (!isClosed()) runSweep(); }, Math.max(1, Math.min(row.next - now(), 2_147_483_647)));
+    sweepTimer.unref();
+  };
+  const runSweep = () => { try { pruneJournal(db, now(), historyTtlMs); scheduleSweep(); } catch { rescheduleRetry(); } };
+  return { clearSweep, scheduleSweep };
+}
+
 export async function openNativeGenerationJournal({ file, maxResults, maxResultBytes,
   resultTtlMs = DEFAULT_RESULT_TTL_MS, historyTtlMs = DEFAULT_HISTORY_TTL_MS, now = () => Date.now() }) {
   validateLimits({ file, maxResults, maxResultBytes, resultTtlMs, historyTtlMs });
@@ -132,30 +152,20 @@ export async function openNativeGenerationJournal({ file, maxResults, maxResultB
   finally { await handle.close(); }
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS generation (id TEXT PRIMARY KEY, binding TEXT NOT NULL, outcome TEXT, finished INTEGER NOT NULL DEFAULT 0)');
-  ensureColumns(db);
-  backfillLegacyRows(db, resultTtlMs, now());
-  pruneJournal(db, now(), historyTtlMs);
   let closed = false;
-  let sweepTimer = null;
-  const clearSweep = () => {
-    if (sweepTimer) { clearTimeout(sweepTimer); sweepTimer = null; }
-  };
-  const scheduleSweep = () => {
+  const { clearSweep, scheduleSweep } = createJournalSweeper({ db, historyTtlMs, now, isClosed: () => closed });
+  try {
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS generation (id TEXT PRIMARY KEY, binding TEXT NOT NULL, outcome TEXT, finished INTEGER NOT NULL DEFAULT 0)');
+    ensureColumns(db);
+    backfillLegacyRows(db, resultTtlMs, now());
+    pruneJournal(db, now(), historyTtlMs);
+    scheduleSweep();
+  } catch (error) {
+    closed = true;
     clearSweep();
-    if (closed) return;
-    const row = db.prepare('SELECT MIN(outcome_expires_at) AS next FROM generation WHERE outcome IS NOT NULL AND outcome_expires_at IS NOT NULL').get();
-    if (!Number.isSafeInteger(row?.next)) return;
-    const delayMs = Math.max(1, Math.min(row.next - now(), 2_147_483_647));
-    sweepTimer = setTimeout(() => {
-      sweepTimer = null;
-      if (closed) return;
-      pruneJournal(db, now(), historyTtlMs);
-      scheduleSweep();
-    }, delayMs);
-    sweepTimer.unref();
-  };
-  scheduleSweep();
+    try { db.close(); } catch { /* already closed */ }
+    throw error;
+  }
   const key = binding => JSON.stringify([binding.provider, binding.consumer, binding.requestId]);
   return Object.freeze({
     async get(binding) {
@@ -189,7 +199,7 @@ export async function openNativeGenerationJournal({ file, maxResults, maxResultB
           + '(SELECT rowid FROM generation WHERE outcome IS NOT NULL ORDER BY rowid DESC LIMIT ?)').run(maxResults);
         db.prepare('UPDATE generation SET metadata = NULL WHERE metadata IS NOT NULL AND finished_at IS NOT NULL AND finished_at <= ?').run(currentMs - historyTtlMs);
         db.exec('COMMIT');
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
+      } catch (error) { try { db.exec('ROLLBACK'); } catch { /* already rolled back */ } throw error; }
       scheduleSweep();
     },
     close() { clearSweep(); if (!closed) { closed = true; db.close(); } }

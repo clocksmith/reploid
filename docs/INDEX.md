@@ -136,7 +136,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 ### Product (apps/poolday)
 - **[Poolday product code charter](../apps/poolday/CATSCAN.md)** - Routes, UI, host and pool ownership for the replo.id product
-- **[docs/poolday-ui-architecture.md](./poolday-ui-architecture.md)** - React Poolday UI: the `@reploid/poolday-ui` design system, layers, the checks that keep the UI to its components, and the assessment behind it
+- **[docs/poolday-ui-architecture.md](./poolday-ui-architecture.md)** - Imperative DOM Poolday UI: the `@reploid/poolday-ui` and `@reploid/poolday-dom` design system, layers, and the boundary checks that enforce them
 - **[docs/poolday-panel-audit.md](./poolday-panel-audit.md)** - Audit of Poolday panels, dialogs and choice controls, and the choice primitives that replaced them
 
 ### Specialist routes: coordinator and research lane (docs/poolday/)
@@ -228,6 +228,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - **[Testing guide](./TESTING.md)** - Test-value rules, focused checks and physical controllers
 - **[Cloudflare discovery and TURN migration](./cloudflare-migration.md)** - Signaling rendezvous and temporary TURN credentials
+- **[Deco-only Reploid cutover](./deco-only-cutover.md)** - Enrolled-relay Worker setup (`fbfd79bf3`) and physical cutover gates
 - **[Public discovery and pinned runtime repair](./public-swarm-repair.md)** - Discovery alternatives and pinned Doppler runtime recovery
 - **[docs/CONFIGURATION.md](./CONFIGURATION.md)** - Boot UI settings and localStorage keys, URL parameters, web search access and substrate config files
 - **[docs/style-guide.md](./style-guide.md)** - Code and UI conventions

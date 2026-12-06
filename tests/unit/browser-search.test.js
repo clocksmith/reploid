@@ -18,6 +18,16 @@ import { searchPermissionWording } from '../../packages/reploid/src/chat/search-
 import { createSearchBridge, PROTOCOL } from '../../extensions/web-search/bridge.js';
 import { createWikipediaSearch } from '../../extensions/web-search/search-backend.js';
 import { originAllowed, publicPageUrl } from '../../extensions/web-search/page-policy.js';
+import {
+  HOST_ACCESS,
+  beginAllow,
+  clearAllow,
+  demoteAllGrants,
+  finishAllow,
+  readAllowances,
+  releaseUnusedAccess,
+  removeOrigin
+} from '../../extensions/web-search/grants.js';
 import manifest from '../../extensions/web-search/manifest.json' with { type: 'json' };
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
@@ -382,9 +392,136 @@ describe('one contract on both sides', () => {
     expect(PROTOCOL).toBe(config.protocol);
     expect({ id: backend.id, origin: backend.origin }).toEqual(config.service);
     expect(BROWSER_SEARCH_SERVICE).toEqual({ ...config.service, host: 'en.wikipedia.org' });
-    expect(manifest.host_permissions).toEqual(['https://*/*']);
+    expect(manifest.host_permissions).toBeUndefined();
+    expect(manifest.optional_host_permissions).toEqual(['https://en.wikipedia.org/*']);
+    expect(HOST_ACCESS).toEqual({ origins: ['https://en.wikipedia.org/*'] });
     // No extension is named by default, so a page attaches to nothing until its host supplies an id.
     expect(config.extensionId).toBe('');
     expect(configuredSearchExtension()).toBeNull();
+  });
+
+  it('scopes optional host permissions to explicit allow, demotes grants on revocation, and skips release during active allow', async () => {
+    const data = new Map();
+    const storage = {
+      async get(keys) { return Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map(k => [k, data.get(k)])); },
+      async set(entries) { for (const [k, v] of Object.entries(entries)) data.set(k, v); },
+      async remove(keys) { for (const k of (Array.isArray(keys) ? keys : [keys])) data.delete(k); }
+    };
+    let time = 1000;
+    const now = () => time;
+    await beginAllow(ORIGIN, storage, now);
+    expect(await releaseUnusedAccess(storage, { remove: vi.fn(async () => true) }, now)).toBe(false);
+    expect(await finishAllow(storage, now)).toBe(ORIGIN);
+    expect((await readAllowances(storage)).grants[ORIGIN]).toBe(1000);
+
+    // Revoking host permission demotes stored grants back to waiting requests so later host grants never auto-allow.
+    await demoteAllGrants(storage, () => 2000);
+    expect(await readAllowances(storage)).toEqual({ grants: {}, requests: { [ORIGIN]: 2000 }, allowing: null });
+
+    // An expired allow intent must not grant on completion.
+    await beginAllow(ORIGIN, storage, () => 2000);
+    time = 70_000;
+    expect(await finishAllow(storage, now)).toBeNull();
+    expect((await readAllowances(storage)).grants).toEqual({});
+
+    await clearAllow(storage);
+    const removeMock = vi.fn(async () => true);
+    await removeOrigin(ORIGIN, storage);
+    expect(await releaseUnusedAccess(storage, { remove: removeMock }, now)).toBe(true);
+    expect(removeMock).toHaveBeenCalledWith(HOST_ACCESS);
+  });
+
+  it('handles synchronous connect status, ignores stale port messages, validates status codes, and cancels oversized/error bodies', async () => {
+    // Synchronous status inside connect() must not hit TDZ before browser-search initializes.
+    const ports = [];
+    const syncRuntime = {
+      connect() {
+        const msgListeners = [];
+        const discListeners = [];
+        const port = {
+          onMessage: { addListener: fn => msgListeners.push(fn) },
+          onDisconnect: { addListener: fn => discListeners.push(fn) },
+          postMessage(msg) {
+            if (msg.type === 'hello') {
+              msgListeners[0]({ type: 'status', protocol: PROTOCOL, granted: true, service: { id: config.service.id, origin: config.service.origin } });
+            }
+          },
+          disconnect() { for (const fn of discListeners) fn(); },
+          emitMessage(msg) { for (const fn of msgListeners) fn(msg); }
+        };
+        ports.push(port);
+        return port;
+      }
+    };
+    const b = createBrowserSearch({ extensionId: EXTENSION, runtime: syncRuntime, storage: memoryStorage(), setTimeout: () => 0, clearTimeout() {} });
+    expect(b.state()).toMatchObject({ attached: true, granted: true, serviceMatches: true });
+    b.close();
+    // Stale message after close must not re-attach.
+    ports[0].emitMessage({ type: 'status', protocol: PROTOCOL, granted: true, service: { id: config.service.id, origin: config.service.origin } });
+    expect(b.state().attached).toBe(false);
+
+    // Invalid status code (e.g. 101) rejects instead of throwing RangeError from Response.
+    const badStatusExt = extension();
+    const attached = await attach(badStatusExt);
+    const badPort = attached.ext.pairs.at(-1).page;
+    const origConnect = badStatusExt.runtime.connect;
+    badStatusExt.runtime.connect = (...args) => origConnect(...args);
+    badStatusExt.pairs.at(-1).extension.onMessage.addListener(msg => {
+      if (msg.type === 'fetch') badPort.onMessage;
+    });
+    const status101Ext = extension();
+    const pair101 = portPair(ORIGIN, PROTOCOL);
+    const b101 = createBrowserSearch({
+      extensionId: EXTENSION,
+      runtime: {
+        connect() {
+          pair101.extension.onMessage.addListener(msg => {
+            if (msg.type === 'hello') pair101.extension.postMessage({ type: 'status', protocol: PROTOCOL, granted: true, service: config.service });
+            if (msg.type === 'fetch') pair101.extension.postMessage({ type: 'result', id: msg.id, ok: true, status: 101, url: EIFFEL, body: '' });
+          });
+          return pair101.page;
+        }
+      },
+      storage: memoryStorage(),
+      setTimeout: () => 0,
+      clearTimeout() {}
+    });
+    cleanups.push(() => b101.close());
+    await settled();
+    b101.setEnabled(true);
+    await expect(b101.access.fetch(EIFFEL)).rejects.toThrow('Invalid page response status (101)');
+
+    const cancelSpy = vi.fn(async () => {});
+    const largeBridge = createSearchBridge({
+      backend: createWikipediaSearch({
+        fetch: async () => ({
+          ok: false,
+          status: 503,
+          body: { cancel: cancelSpy }
+        })
+      }),
+      isAllowedOrigin: () => true,
+      isGranted: () => true,
+      fetch: async () => ({
+        ok: true,
+        status: 200,
+        url: EIFFEL,
+        headers: new Headers({ 'content-type': 'text/html', 'content-length': String(99_999_999) }),
+        body: { cancel: cancelSpy }
+      })
+    });
+    const p2 = portPair(ORIGIN, PROTOCOL);
+    largeBridge.accept(p2.extension);
+    const msgs = [];
+    p2.page.onMessage.addListener(m => msgs.push(m));
+    p2.page.postMessage({ type: 'search', id: 's1', query: 'eiffel', maxResults: 1 });
+    p2.page.postMessage({ type: 'fetch', id: 'f1', url: EIFFEL });
+    await settled();
+    expect(msgs).toEqual([
+      { type: 'result', id: 's1', ok: false, code: 'search-http-503' },
+      { type: 'result', id: 'f1', ok: false, code: 'too-large' }
+    ]);
+    expect(cancelSpy).toHaveBeenCalledTimes(2);
+    void status101Ext;
   });
 });

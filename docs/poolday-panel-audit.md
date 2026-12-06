@@ -1,6 +1,6 @@
 # Poolday panel audit
 
-> **Dated record (24 November 2026).** The conversation workspace panels have since moved to React components from `@reploid/poolday-ui`; the current contract is [poolday-ui-architecture.md](poolday-ui-architecture.md).
+> **Dated record (24 November 2026).** The conversation workspace panels now use imperative DOM components from `@reploid/poolday-ui` and `@reploid/poolday-dom`; the current contract is [poolday-ui-architecture.md](poolday-ui-architecture.md).
 
 An audit of every Poolday panel, dialog, sheet, menu and settings surface at
 replo.id, made on 24 November 2026 from `main` at `b002443b6`. Each surface was
@@ -28,10 +28,10 @@ its defects for completeness and builds on that fix.
 
 | Surface | Where |
 |---------|-------|
-| Threads drawer | `/?view=threads`, `features/chat/presentation/ThreadsPanel.tsx`, `host/decisions/conversation-controller.js` |
-| Conversation details drawer | `/?view=conversation`, `features/details/presentation/ConversationDetailsPanel.tsx`, `host/decisions/conversation-details.js` |
-| Computers drawer | `/?view=computers`, `features/computers/presentation/ComputersPanel.tsx`, `host/decisions/computers.js`, `network-controls.js`, `contribution-models.js`, `operation-sharing.js` |
-| Settings drawer | `/?view=settings`, `features/settings/presentation/SettingsPanel.tsx`, `host/decisions/settings.js`, `theme.js`, `remote-permission.js`, `web-search-settings.js` |
+| Threads drawer | `/?view=threads`, `features/chat/presentation/ThreadsPanel.ts`, `host/decisions/conversation-controller.js` |
+| Conversation details drawer | `/?view=conversation`, `features/details/presentation/ConversationDetailsPanel.ts`, `host/decisions/conversation-details.js` |
+| Computers drawer | `/?view=computers`, `features/computers/presentation/ComputersPanel.ts`, `host/decisions/computers.js`, `network-controls.js`, `contribution-models.js`, `operation-sharing.js` |
+| Settings drawer | `/?view=settings`, `features/settings/presentation/SettingsPanel.ts`, `host/decisions/settings.js`, `theme.js`, `remote-permission.js`, `web-search-settings.js` |
 | Answer on sheet | composer model button, `features/chat/presentation`, `host/decisions/conversation-controller.js`, `conversation-model-picker.js` |
 | Who can read it dialog | from the composer's privacy button, `privacy-controls.js` |
 | Start sharing / Download model dialog | from a model to share or a local download, `host/decisions/conversation-controller.js` |
@@ -145,8 +145,8 @@ loads and while choices change.
 
 ### Primitives
 
-Added to `primitives/choices.css`, with markup helpers in
-`ui/components/choices.js` and rules in the style guide:
+Added originally to `primitives/choices.css` with historical markup helpers in
+`ui/components/choices.js` (retired in commit `63eec5cbe`; superseded by `@reploid/poolday-ui`) and rules in the style guide:
 
 - single-select list (`pool-options` with radios) and multi-select list
   (`pool-options-multi` with checkboxes): one row shape of icon box, title,
@@ -186,6 +186,7 @@ in both themes; they are review evidence and are not stored in the repository.
 The lasting checks are `tests/e2e/cuj-01-first-visit-and-mesh.spec.js` (0 px box
 change after first paint for the drawers and dialogs, and row icons, text and
 trailing controls centred within 1 px), `tests/unit/choice-availability.test.js`
-(option derivation) and `tests/unit/poolday-choices.test.js` (roles and markup).
+(option derivation), and `npm run test:poolday-ui` / `npm run verify:poolday-ui`
+(which replaced the retired `tests/unit/poolday-choices.test.js` in `63eec5cbe`).
 
 *Last updated: November 2026*

@@ -14,7 +14,7 @@ export const STAGE1_PINS = Object.freeze({
   planIdentity: 'sha256:a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c',
   quantization: 'q4k',
   decoding: Object.freeze({ temperature: 0, topK: 1, topP: 1, repetitionPenalty: 1, repetitionPenaltyWindow: 1 }),
-  inventorySha256: 'fb87f2cd341bb9e3709316d797284cc10606e54305881fe96e2de34e35644b94',
+  inventorySha256: '0f97961f69b7fd446beb767393c2ef1423736b69042b394cadaa1b1143782e6e',
   // Packed weights and input embedding on the GPU, before context. Slightly below the file bytes of all stages.
   minimumSoloLoadBytes: 16941875200,
   stages: Object.freeze([Object.freeze({ rangeCount: 1051, bytes: 2759168448 }), Object.freeze({ rangeCount: 4461, bytes: 14235183680 })])

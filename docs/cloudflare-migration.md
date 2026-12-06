@@ -73,12 +73,10 @@ The previous source overlay and bundle record were retained as
 `artifacts/chat-files-2026-09-25/`, now listed in the
 [evidence catalog](evidence-catalog/README.md) and restorable with
 `node scripts/restore-evidence.js artifacts/chat-files-2026-09-25`. Remote `main` does not
-reconstruct it. Cloud Run and the old TURN service were to stay intact until an operator
-authorized their retirement.
+reconstruct it. Cloud Run deployment configs (`deploy/cloud-run-service.yaml`, `deploy/cloudbuild.yaml`) were later retired in commit `a656bb0af` (2026-11-30).
 
-An explicit rollback restores the previous bootstrap signaling URL
-(`wss://<cloud-run-service>.run.app/swarm`) and removes
-`rtcConfigUrl`, then regenerates the browser bundle and redeploys Hosting. The SDK then uses
+An explicit historical rollback would require restoring a signaling server and updating the bootstrap signaling URL, removing
+`rtcConfigUrl`, then regenerating the browser bundle and redeploying Hosting. The SDK then uses
 the authenticated `/pool/rtc-config` route. Do not add runtime fallback between issuers.
 Worker code rollback does not undo Durable Object data or migration bindings.
 

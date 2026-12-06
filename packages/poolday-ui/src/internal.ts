@@ -190,6 +190,8 @@ export type ScopedSlotHandle = {
 export function createScopedSlot(scope: Scope): ScopedSlotHandle {
   const slot = createSlot();
   let activeKey: string | null = null;
+  let creatingKey: string | null = null;
+  let queuedUpdate: ((handle: unknown) => void) | undefined;
   let childScope: Scope | null = null;
   let activeHandle: unknown;
 
@@ -197,6 +199,8 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
     childScope?.dispose();
     childScope = null;
     activeKey = null;
+    creatingKey = null;
+    queuedUpdate = undefined;
     activeHandle = undefined;
     setChildren(slot, null);
   };
@@ -204,6 +208,8 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
   scope.onCleanup(() => {
     childScope = null;
     activeKey = null;
+    creatingKey = null;
+    queuedUpdate = undefined;
     activeHandle = undefined;
   });
 
@@ -211,6 +217,10 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
     element: slot,
     show<T>(key: string, create: (childScope: Scope) => T, update?: (handle: T) => void): void {
       if (scope.disposed) return;
+      if (creatingKey === key) {
+        queuedUpdate = update as ((handle: unknown) => void) | undefined;
+        return;
+      }
       if (activeKey === key && childScope && !childScope.disposed) {
         update?.(activeHandle as T);
         return;
@@ -219,10 +229,25 @@ export function createScopedSlot(scope: Scope): ScopedSlotHandle {
       const nextScope = scope.child();
       childScope = nextScope;
       activeKey = key;
-      const handle = create(nextScope);
-      activeHandle = handle;
-      const node = handle instanceof Node ? handle : (handle as { readonly element: DomChild }).element;
-      setChildren(slot, node);
+      creatingKey = key;
+      queuedUpdate = undefined;
+      try {
+        const handle = create(nextScope);
+        activeHandle = handle;
+        const node = handle instanceof Node ? handle : (handle as { readonly element: DomChild }).element;
+        setChildren(slot, node);
+        const pendingUpdate = queuedUpdate as ((handle: unknown) => void) | undefined;
+        queuedUpdate = undefined;
+        creatingKey = null;
+        if (pendingUpdate && !nextScope.disposed && activeKey === key) {
+          pendingUpdate(handle);
+        }
+      } catch (error) {
+        creatingKey = null;
+        queuedUpdate = undefined;
+        clear();
+        throw error;
+      }
     },
     clear,
   };

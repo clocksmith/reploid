@@ -1,9 +1,8 @@
 # Public discovery and pinned runtime repair
 
-The [Cloudflare migration](cloudflare-migration.md) adds an alternative discovery
-and TURN backend. Its [release record](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/cloudflare-2026-09-26/README.md)
-distinguishes the deployed Worker from the browser cutover; the historical Cloud
-Run deployment below remains the rollback reference.
+> **Dated record:** Cloud Run deployment files (`deploy/cloud-run-service.yaml` and `deploy/cloudbuild.yaml`) were retired in commit `a656bb0af` (2026-11-30). Active public rendezvous and TURN configuration now live in [`server/cloudflare/CATSCAN.md`](../server/cloudflare/CATSCAN.md), [`shared/config/swarm-bootstrap.json`](../shared/config/swarm-bootstrap.json), and [`deploy/README.md`](../deploy/README.md).
+
+The [Cloudflare migration](cloudflare-migration.md) moved public discovery and TURN to Cloudflare Workers; the Cloud Run deployment notes below are historical only (`a656bb0af`).
 
 Reploid starts public WebRTC discovery after application startup. Its conversation
 workspace remains unchanged. Discovery membership grants no authority to disclose
@@ -41,9 +40,7 @@ is also retained under `deploy/artifacts/` for integrity-checked offline npm cac
 seeding during the backend build. No dependency declarations are changed.
 
 Run `sync:runtime-config`, `sync:library`, registry generators, and
-`build:browser-bundle` from their canonical owners. Deploy the backend and complete
-Hosting tree from the same release snapshot. Use the direct configured Cloud Run
-WSS endpoint, not an assumed WebSocket server on static Hosting. The in-memory
+`build:browser-bundle` from their canonical owners. Deploy the Cloudflare Worker backend (historically Cloud Run before `a656bb0af`) and complete Hosting tree from the same release snapshot. Use the configured rendezvous WSS endpoint in `shared/config/swarm-bootstrap.json`, not an assumed WebSocket server on static Hosting. The in-memory
 directory requires one signaling process, maximum one instance and unsplit traffic;
 it does not establish an unlimited overlay. Shared rendezvous is required to scale.
 

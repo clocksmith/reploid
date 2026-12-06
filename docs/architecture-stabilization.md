@@ -98,7 +98,7 @@ npm run verify:module-system
 npm run verify:registry
 npm run verify:runtime-config
 npm run verify:browser-bundle:local
-npx playwright test --config tests/playwright.config.js tests/e2e/vfs-storage-contract.spec.js tests/e2e/cuj-08-self-improvement.spec.js tests/e2e/peer-pack-jobs.spec.js --project=chromium --workers=2
+npx playwright test --config tests/playwright.config.js tests/e2e/cuj-08-self-improvement.spec.js --project=chromium --workers=1
 node tests/library-package-acceptance.js
 ```
 
@@ -115,11 +115,10 @@ process. Existing integration GPU artifacts retain their original provenance.
 
 Retained stabilization evidence: [report](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/architecture-stabilization-2026-09-19/report.json).
 
-Execution convergence evidence additionally runs
-`tests/integration/agent-surface-contract.test.js` against the Zero and X host
-adapters and the Work library entry, and `tests/unit/execution-engine.test.js`
+Execution convergence evidence runs
+`tests/unit/execution-engine.test.js`
 against retry authorization, borrowed-work settlement, bounded follow-ups and
-checkpoint readiness. Surface strategies deliberately retain different terminal
+checkpoint readiness (historical `agent-surface-contract.test.js` was removed in `12277fde1`). Surface strategies deliberately retain different terminal
 semantics: lab DONE completes its goal; Work IDLE parks for review. Dynamic tool
 growth and provider fixtures are deterministic contract evidence; browser boot,
 Verification Worker, IndexedDB and installed Work journeys are separate checks.
@@ -137,7 +136,7 @@ The conversation journey now has the following dependency path. These are source
 ownership boundaries, not a claim of qualified physical inference.
 
 ```text
-conversation-controller.js (UI actions; the React screens render it)
+conversation-controller.js (UI actions; the @reploid/poolday-ui screens render it)
   -> chat-session.js (host composition, storage, lifecycle)
      -> reploid/chat public entry -> workspace.js (attempts, grants, recovery)
      -> chat-view.js (pure catalog and accepted-history projections)
@@ -170,9 +169,8 @@ Regressions live in `tests/unit/chat-session.test.js`. The layer verifier reject
 provider imports in chat composition, runtime imports in pure projections,
 private chat implementation imports in hosts, and chat dependencies in transport.
 Existing cycle and canonical-delivery checks still apply. Browser Verification
-Worker coverage includes the extracted modules. The three-tab test exercises
-verified test-file transfer, independent concurrent conversations, cancellation
-settlement, reload and executor loss using injected generation.
+Worker coverage includes the extracted modules (historical `chat-three-tab.spec.js`
+was removed in `12277fde1`).
 
 The remaining architectural investigation belongs to the existing transport,
 custody, discovery and placement owners. Do not combine piece-transfer recovery

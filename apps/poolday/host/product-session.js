@@ -72,6 +72,23 @@ async function openOrderedRequesterChat({ chatOptions, requesterIdentity, ports,
       ...(openStore ? { openStore } : {}) } });
 }
 
+function createSettledCloser() {
+  const settled = new Set();
+  return entries => Promise.allSettled(entries.map(([key, close]) => {
+    if (settled.has(key)) return undefined;
+    return Promise.resolve().then(close).then(value => { settled.add(key); return value; });
+  }));
+}
+
+const ownerCloseEntries = (...owners) => owners.filter(Boolean).map(owner => [owner, () => owner.close?.()]);
+
+async function failProductOpening(closeOwners, getEntries, error) {
+  const settled = await closeOwners(getEntries());
+  const failures = settled.filter(result => result.status === 'rejected').map(result => result.reason);
+  if (failures.length) throw new AggregateError([error, ...failures], 'Canonical application opening failed');
+  throw error;
+}
+
 export function createProductSession({ storage, networkOptions, swarmNetworkOptions, operationNetwork = null,
   canonical = null, ordered = null, eventTarget = window, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {},
   historyPorts = {}, earning = null, participantIdentity = null, webAccess = null, webContribution = null, getCircleOwnerRequest,
@@ -157,13 +174,9 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
         available: deviceSearch.qualified },
       ...(browserSearch ? { [BROWSER_SEARCH_ROUTE]: { provider: browserSearch.provider, extractor: browserSearch.extractor,
         permission: 'search-answer', available: browserSearch.qualified } } : {}) } }, earning };
-  const failOpening = async error => {
-    modelCache?.close(); routePreference.close(); webSearch.close(); webAccess?.close?.();
-    const settled = await Promise.allSettled([() => computers.close(), () => swarm.close(), () => chat?.close(), () => localFiles.close()].map(close => Promise.resolve().then(close)));
-    const failures = settled.filter(result => result.status === 'rejected').map(result => result.reason);
-    if (failures.length) throw new AggregateError([error, ...failures], 'Canonical application opening failed');
-    throw error;
-  };
+  const closeOwners = createSettledCloser();
+  const failOpening = error => failProductOpening(closeOwners, () => ownerCloseEntries(
+    modelCache, routePreference, webSearch, webAccess, networkRefresh, computers, swarm, chat, localFiles), error);
   if (canonical) return openCanonicalChatSession({ ...chatOptions, canonical,
     meshId: canonical.meshId, participantId: canonical.participantId }).then(finish).catch(failOpening);
   // Canonical participants are the authenticated swarm peer (work-swarm.js refuses another). Local
@@ -229,12 +242,13 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       },
       close() {
         if (closing) return closing;
-        closed = true; routePreference.close(); webSearch.close(); webAccess?.close?.(); networkRefresh.close(); autoconnect.close(); modelCache.close();
+        closed = true;
         // Requester-owned history must report unsettled cleanup; ordinary history never did.
         const requesterOwned = !!canonical || chat.getState?.().history?.mode === 'transactional';
-        const owners = [() => computers.close(), () => training?.close(), () => localFiles.close(), () => swarm.close(), () => work?.close(), () => chat.close(), () => documents?.close(),
-          () => operationSharing?.stop(), () => ownsNetwork ? operationNetwork?.close?.() : undefined];
-        closing = Promise.allSettled(owners.map(close => Promise.resolve().then(close))).then(results => {
+        const owners = [...ownerCloseEntries(routePreference, webSearch, webAccess, networkRefresh, autoconnect, modelCache,
+          computers, training, localFiles, swarm, work, chat, documents, ownsNetwork ? operationNetwork : null),
+          ...(operationSharing ? [[operationSharing, () => operationSharing.stop()]] : [])];
+        closing = closeOwners(owners).then(results => {
           const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
           if (requesterOwned && failures.length) throw new AggregateError(failures, 'Canonical application cleanup failed');
           return results;

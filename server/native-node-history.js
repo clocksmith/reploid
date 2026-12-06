@@ -124,6 +124,7 @@ async function readJournalFile(file, now, shortNames) {
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file, { readOnly: true });
   try {
+    db.exec('PRAGMA busy_timeout=5000;');
     const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'generation'").get();
     if (!table) return [];
     const columns = new Set(db.prepare('PRAGMA table_info(generation)').all().map(col => col.name));

@@ -29,23 +29,42 @@ function base64(bytes) {
   return btoa(binary);
 }
 
-async function readBounded(response, limit) {
-  const declared = Number(response.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > limit) throw failure('too-large');
-  const reader = response.body?.getReader();
-  if (!reader) return new Uint8Array(0);
+async function readStreamChunks(reader, limit, signal) {
+  const abort = () => { void reader.cancel().catch(() => { /* Aborted body read. */ }); };
+  signal?.addEventListener('abort', abort, { once: true });
   const chunks = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel().catch(() => { /* The body is being discarded; a failed cancel changes nothing. */ });
-      throw failure('too-large');
+  try {
+    if (signal?.aborted) {
+      await reader.cancel().catch(() => { /* Aborted before reading stream. */ });
+      throw signal.reason ?? failure('timeout');
     }
-    chunks.push(value);
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => { /* The body is being discarded; a failed cancel changes nothing. */ });
+        throw failure('too-large');
+      }
+      chunks.push(value);
+    }
+    return { chunks, total };
+  } finally {
+    signal?.removeEventListener('abort', abort);
+    try { reader.releaseLock(); } catch { /* Already released or errored. */ }
   }
+}
+
+async function readBounded(response, limit, signal) {
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > limit) {
+    await response.body?.cancel?.().catch(() => { /* The body is being discarded; a failed cancel changes nothing. */ });
+    throw failure('too-large');
+  }
+  const reader = response.body?.getReader();
+  if (!reader) return new Uint8Array(0);
+  const { chunks, total } = await readStreamChunks(reader, limit, signal);
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
@@ -83,7 +102,7 @@ export function createSearchBridge({ backend, isAllowedOrigin, isGranted, onRequ
     if (!publicPageUrl(response.url || url.href)) { discard(); throw failure('blocked-address'); }
     const contentType = String(response.headers.get('content-type') || '');
     if (!PAGE_CONTENT_TYPES.includes(contentType.split(';')[0].trim().toLowerCase())) { discard(); throw failure('unsupported-content-type'); }
-    const bytes = response.ok ? await readBounded(response, limit) : (discard(), new Uint8Array(0));
+    const bytes = response.ok ? await readBounded(response, limit, signal) : (discard(), new Uint8Array(0));
     return { status: response.status, url: response.url || url.href, contentType: contentType.slice(0, 200), body: base64(bytes) };
   }
 

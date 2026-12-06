@@ -47,7 +47,7 @@ Protected execution, external evaluator attestation, approval/activation adapter
 and Genesis recovery integration still require migration. Existing guards remain
 with their current owners. Package extraction does not prove recursive improvement.
 
-Work / Network / Improve interface changes are paused during this extraction.
+Initial extraction boundary; subsequent library verification lives in [`packages/reploid/README.md`](../packages/reploid/README.md) and [`CATSCAN.md`](../CATSCAN.md).
 Existing routes and public model admission are not intentionally changed.
 Simulatte is untouched.
 
@@ -65,7 +65,4 @@ because a worker or blob URL is involved.
 
 ## Acceptance status
 
-No tests, browser checks, type checks, packed-package installation or deployment
-are recorded for this extraction. The package README defines the acceptance
-matrix. examples/library-consumer is an authored separate consumer, not a passing
-result. Source generation is not validation or publication permission.
+At the initial extraction snapshot, tests and packaging checks had not yet run; CI now runs `npm run verify:library`, `npm run verify:library-types`, and `npm run test:library` / `node tests/library-package-acceptance.js` against [`packages/reploid/README.md`](../packages/reploid/README.md). Source generation alone is not deployment permission.

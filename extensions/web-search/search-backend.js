@@ -17,9 +17,12 @@ export function createWikipediaSearch({ fetch = (...args) => globalThis.fetch(..
       const url = new URL('/w/rest.php/v1/search/page', origin);
       url.searchParams.set('q', query);
       url.searchParams.set('limit', String(maxResults));
-      const response = await fetch(url.href, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+      const response = await fetch(url.href, { method: 'GET', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
         headers: { Accept: 'application/json' }, signal });
-      if (!response.ok) throw failure(`search-http-${response.status}`);
+      if (!response.ok) {
+        await response.body?.cancel?.().catch(() => { /* Unread error body discarded. */ });
+        throw failure(`search-http-${response.status}`);
+      }
       const body = await response.json();
       const pages = Array.isArray(body?.pages) ? body.pages : [];
       return pages.filter(page => typeof page?.key === 'string' && page.key).slice(0, maxResults).map(page => {

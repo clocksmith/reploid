@@ -50,9 +50,13 @@ browser, which a normal tab cannot do across origins.
   the `REPLOID_SEARCH_EXTENSION_ID` page global, else `extensionId` in
   [`browser-search.json`](../apps/poolday/config/browser-search.json), which is
   empty. With no id the page attaches to nothing and Settings shows no switch.
-- **Allowance.** The extension accepts connections only from the origins in its
-  `externally_connectable` list and answers an origin only after the person
-  allows it in the extension's popup. It checks both for every request.
+- **Allowance.** The extension declares no install-time host permissions; it
+  requests `optional_host_permissions` for `https://en.wikipedia.org/*` only when
+  you press Allow in the popup, and releases it when the last allowed origin is
+  removed. It accepts connections only from the origins in its
+  `externally_connectable` list and answers an origin only while both the host
+  permission and the origin's allowance are held. Both are checked for every
+  request; revoking site access in Chrome demotes stored grants back to waiting.
 - **Switch.** Settings then shows the route with the search service it uses;
   turning it on is stored under `reploid.browser-search:v1` for that extension
   and that service. The service is fixed in `browser-search.json`; an extension

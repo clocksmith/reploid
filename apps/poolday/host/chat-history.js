@@ -57,11 +57,15 @@ export async function openCanonicalChatHistory({ name, maxWorkspaceBytes, maxThr
   publication = 'canonical', release = () => {}, openStore = openChatHistory, indexedDB = globalThis.indexedDB }) {
   const ordered = publication === 'ordered';
   let store, history;
+  const settledCloseOwners = new Set();
   const cleanup = async () => {
     const failures = [];
-    for (const close of [() => history?.close(), () => store?.close(), release]) {
-      if (typeof close !== 'function') continue;
-      try { await close(); } catch (error) { failures.push(error); }
+    for (const [key, close] of [['history', () => history?.close()], ['store', () => store?.close()], ['release', release]]) {
+      if (typeof close !== 'function' || settledCloseOwners.has(key)) continue;
+      try {
+        await close();
+        settledCloseOwners.add(key);
+      } catch (error) { failures.push(error); }
     }
     return failures;
   };
@@ -82,11 +86,14 @@ export async function openCanonicalChatHistory({ name, maxWorkspaceBytes, maxThr
         // Ordinary ordered records carry no stage commitments to authenticate.
         authenticateCommit: ordered ? async () => false : (acknowledgment, stage, attempt, evidence) =>
           verifyPartitionStageCommit({ runtime, acknowledgment, stage, attempt, evidence }) }) });
-    let closing;
+    let closing = null;
     return Object.freeze({ ...history, close() {
       return closing ??= Promise.resolve().then(cleanup).then(failures => {
         if (failures.length === 1) throw failures[0];
         if (failures.length > 1) throw new AggregateError(failures, 'Canonical history cleanup failed');
+      }).catch(error => {
+        closing = null;
+        throw error;
       });
     } });
   } catch (error) {

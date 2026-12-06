@@ -310,5 +310,6 @@ tested subset and exact archives in
 [the integration record](https://github.com/clocksmith/reploid/blob/242764831d21d79d89b4a90c54c9b24f93e3d45e/artifacts/reusable-products-2026-09-14/README.md)
 (pinned to the last revision before it left the current tree).
 The current ownership and reproduction commands are in
-[architecture stabilization](../../docs/architecture-stabilization.md).
+[AGENTS.md](../../AGENTS.md#run-and-verify) and [CATSCAN.md](../../CATSCAN.md)
+(superseding the historical [architecture stabilization](../../docs/architecture-stabilization.md) baseline).
 Package existence does not establish publication or deployment readiness.

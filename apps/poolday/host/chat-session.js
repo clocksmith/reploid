@@ -81,6 +81,15 @@ export const CONTRIBUTOR_SEARCH_ROUTE = 'contributor-search';
 // A deployment can require that requesters load no model weights: answers then run only on other computers.
 const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, so no model is stored or run on this device.';
 
+async function closeRetryableOwners(owners, settled) {
+  const failures = [];
+  for (const owner of owners) {
+    if (!owner || settled.has(owner)) continue;
+    try { await owner.close(); settled.add(owner); } catch (error) { failures.push(error); }
+  }
+  return failures;
+}
+
 export function createChatSession({
   automaticSearchAllowed = () => true,
   zeroRequesterWeights = requesterWeights.zeroRequesterWeights === true,
@@ -142,6 +151,7 @@ export function createChatSession({
   models = copy(models);
   const comparisons = new Map();
   const listeners = new Set();
+  const settledCloseOwners = new Set();
   let closed = false, closing = null;
   const assertOpen = () => assert(!closed, 'Chat session is closed');
 
@@ -1070,13 +1080,10 @@ export function createChatSession({
       for (const operation of comparisons.values()) operation.controller.abort();
       discovering = false;
       closing = Promise.resolve().then(async () => {
-        const failures = [];
-        for (const owner of [acquisition, workspace, execution, drafts, canonicalHistory]) {
-          try { await owner?.close(); } catch (error) { failures.push(error); }
-        }
-        unsubscribeWorkspace(); unsubscribePartitions?.(); listeners.clear();
+        const failures = await closeRetryableOwners([acquisition, workspace, execution, drafts, canonicalHistory], settledCloseOwners);
         if (failures.length) throw new AggregateError(failures, 'Chat session cleanup failed');
-      });
+        unsubscribeWorkspace(); unsubscribePartitions?.(); listeners.clear();
+      }).catch(error => { closing = null; throw error; });
       return closing;
     }
   });
