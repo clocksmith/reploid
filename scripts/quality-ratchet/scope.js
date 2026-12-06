@@ -22,6 +22,8 @@ const EXCLUDED_SEGMENTS = [
   'shared/core/vendor/',
   'apps/poolday/ui/react/',
   'packages/poolday-forecast/source/',
+  // Byte-for-byte copy of vanilla-web-starter, pinned in UPSTREAM.json; it is changed upstream, never here.
+  'packages/poolday-dom/src/',
   'self/lib/',
   'doppler/',
   'apps/mobile/',

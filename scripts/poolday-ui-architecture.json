@@ -1,7 +1,7 @@
 {
-  "origin": "Adapted from vanilla-web-starter tool/architecture.json to Reploid's pure imperative TypeScript DOM layout.",
+  "origin": "Adapted from vanilla-web-starter tool/architecture.json to Reploid's pure imperative DOM layout: TypeScript screens and primitives over the starter's plain JavaScript DOM runtime.",
   "sourceRoots": ["packages/poolday-dom/src", "packages/poolday-ui/src", "apps/poolday-ui/src"],
-  "extensions": [".ts"],
+  "extensions": [".ts", ".mjs"],
   "workspacePackages": {
     "@reploid/poolday-dom": {
       "root": "packages/poolday-dom",

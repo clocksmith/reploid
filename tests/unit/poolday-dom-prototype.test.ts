@@ -13,8 +13,8 @@ import {
   setInputValue,
   svg,
   type KeyedRow,
-} from '../../packages/poolday-dom/src/index';
-import { cleanup as cleanupDirect, render as renderDirect } from '../../packages/poolday-dom/src/testing';
+} from '../../packages/poolday-dom/src/index.mjs';
+import { cleanup as cleanupDirect, render as renderDirect } from '../../packages/poolday-dom/src/testing.mjs';
 import { cleanup as cleanupFixture, render as renderFixture } from '@reploid/poolday-dom/testing';
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';

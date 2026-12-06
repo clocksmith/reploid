@@ -5,83 +5,16 @@
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export type DomChild = Node | string | number | boolean | null | undefined | readonly DomChild[];
-
-export type EventMap = HTMLElementEventMap;
-
-export type CommonElementProps<E extends Element> = {
-  readonly className?: string;
-  readonly id?: string;
-  readonly role?: string;
-  readonly tabIndex?: number;
-  readonly dataset?: Readonly<Record<string, string | boolean | undefined>>;
-  readonly attrs?: Readonly<Record<string, string | boolean | number | null | undefined>>;
-  readonly style?: Readonly<Record<string, string | undefined>>;
-  readonly on?: {
-    readonly [K in keyof EventMap]?: (event: EventMap[K]) => void;
-  };
-  readonly onCapture?: {
-    readonly [K in keyof EventMap]?: (event: EventMap[K]) => void;
-  };
-  readonly ref?: (element: E) => void;
-};
-
-export type ElementProps<K extends keyof HTMLElementTagNameMap> = CommonElementProps<
-  HTMLElementTagNameMap[K]
-> & {
-  readonly type?: string;
-  readonly name?: string;
-  readonly htmlFor?: string;
-  readonly placeholder?: string;
-  readonly value?: string | number;
-  readonly checked?: boolean;
-  readonly rows?: number;
-  readonly cols?: number;
-  readonly size?: number;
-  readonly disabled?: boolean;
-  readonly readOnly?: boolean;
-  readonly required?: boolean;
-  readonly multiple?: boolean;
-  readonly open?: boolean;
-  readonly inert?: boolean;
-  readonly hidden?: boolean;
-  readonly title?: string;
-  readonly accept?: string;
-  readonly autoComplete?: string;
-  readonly enterKeyHint?: string;
-  readonly inputMode?: string;
-  readonly spellCheck?: boolean;
-  readonly min?: string | number;
-  readonly max?: string | number;
-  readonly step?: string | number;
-  readonly maxLength?: number;
-  readonly minLength?: number;
-  readonly href?: string;
-  readonly target?: string;
-  readonly rel?: string;
-  readonly download?: string;
-  readonly src?: string;
-  readonly alt?: string;
-  readonly dateTime?: string;
-  readonly scope?: string;
-  readonly colSpan?: number;
-  readonly rowSpan?: number;
-  readonly width?: string | number;
-  readonly height?: string | number;
-  readonly popover?: '' | 'auto' | 'manual';
-  readonly popoverTarget?: string;
-};
-
 let idCounter = 0;
 
 /** Returns a document-unique id for pairing labels and controls. */
-export function nextId(prefix = 'vws'): string {
+export function nextId(prefix = 'vws') {
   idCounter += 1;
   return `${prefix}-${idCounter}`;
 }
 
 /** Appends flattened DOM children (skipping null, undefined, and booleans) to `parent`. */
-export function appendChildren(parent: Node, ...children: readonly DomChild[]): void {
+export function appendChildren(parent, ...children) {
   for (const child of children) {
     if (child === null || child === undefined || typeof child === 'boolean') continue;
     if (Array.isArray(child)) {
@@ -97,9 +30,9 @@ export function appendChildren(parent: Node, ...children: readonly DomChild[]): 
 }
 
 function collectChildren(
-  children: readonly DomChild[],
-  out: Array<Node | string> = [],
-): Array<Node | string> {
+  children,
+  out                       = [],
+) {
   for (const child of children) {
     if (child === null || child === undefined || typeof child === 'boolean') continue;
     if (Array.isArray(child)) {
@@ -116,9 +49,9 @@ function collectChildren(
 
 /** Replaces children of `parent`, keeping unchanged DOM nodes attached to preserve focus/state. */
 export function setChildren(
-  parent: Element | DocumentFragment,
-  ...children: readonly DomChild[]
-): void {
+  parent,
+  ...children
+) {
   const items = collectChildren(children);
   const existing = Array.from(parent.childNodes);
   if (
@@ -131,7 +64,7 @@ export function setChildren(
   ) {
     return;
   }
-  const retained = new Set<Node>(items.filter((item): item is Node => item instanceof Node));
+  const retained = new Set      (items.filter((item) => item instanceof Node));
   for (const node of existing) {
     if (!retained.has(node)) node.parentNode?.removeChild(node);
   }
@@ -144,58 +77,58 @@ export function setChildren(
 }
 
 /** Creates a DocumentFragment containing the supplied children. */
-export function fragment(...children: readonly DomChild[]): DocumentFragment {
+export function fragment(...children) {
   const frag = document.createDocumentFragment();
   appendChildren(frag, ...children);
   return frag;
 }
 
 /** Creates a transparent container (`display: contents`) for dynamic route or gate switching. */
-export function createSlot(): HTMLDivElement {
+export function createSlot() {
   return el('div', { style: { display: 'contents' } });
 }
 
 /** Sets or removes a DOM attribute based on a typed value (preserving `aria-*="false"`). */
 export function setAttr(
-  element: Element,
-  name: string,
-  value: string | boolean | number | null | undefined,
-): void {
+  element,
+  name,
+  value,
+) {
   if (value === undefined || value === null || (value === false && !name.startsWith('aria-'))) {
     if (element.hasAttribute(name)) element.removeAttribute(name);
     return;
   }
-  const next = value === false ? 'false' : value === true ? 'true' : String(value);
+  const next = String(value);
   if (element.getAttribute(name) !== next) element.setAttribute(name, next);
 }
 
 /** Applies CSS properties (including custom properties like `--ui-seed`) to an HTML or SVG element. */
 export function setStyle(
-  element: HTMLElement | SVGElement,
-  style: Readonly<Record<string, string | undefined>>,
-): void {
+  element,
+  style,
+) {
   for (const [key, value] of Object.entries(style)) {
     if (value === undefined) {
       if (key.startsWith('--')) element.style.removeProperty(key);
-      else (element.style as unknown as Record<string, string>)[key] = '';
+      else (element.style)[key] = '';
     } else if (key.startsWith('--')) {
       element.style.setProperty(key, value);
     } else {
-      (element.style as unknown as Record<string, string>)[key] = value;
+      (element.style)[key] = value;
     }
   }
 }
 
 /** Updates an `<input>` or `<textarea>` value while preserving selection/caret if focused. */
 export function setInputValue(
-  target: HTMLInputElement | HTMLTextAreaElement,
-  nextValue: string,
-): void {
+  target,
+  nextValue,
+) {
   if (target.value === nextValue) return;
   const focused = target.ownerDocument?.activeElement === target;
-  let start: number | null = null;
-  let end: number | null = null;
-  let dir: 'forward' | 'backward' | 'none' | null = null;
+  let start                = null;
+  let end                = null;
+  let dir                                         = null;
   if (focused) {
     try {
       start = target.selectionStart;
@@ -216,7 +149,7 @@ export function setInputValue(
   }
 }
 
-function applyDatasetProps(node: Element, dataset: CommonElementProps<Element>['dataset']): void {
+function applyDatasetProps(node, dataset) {
   if (!dataset || !(node instanceof HTMLElement || node instanceof SVGElement)) return;
   for (const [key, value] of Object.entries(dataset)) {
     if (value === undefined) delete node.dataset[key];
@@ -224,31 +157,31 @@ function applyDatasetProps(node: Element, dataset: CommonElementProps<Element>['
   }
 }
 
-function applyAttributeProps(node: Element, attrs: CommonElementProps<Element>['attrs']): void {
+function applyAttributeProps(node, attrs) {
   if (!attrs) return;
   for (const [key, value] of Object.entries(attrs)) {
     setAttr(node, key, value);
   }
 }
 
-function applyEventMap<E extends Element>(
-  node: E,
-  events: CommonElementProps<E>['on'] | CommonElementProps<E>['onCapture'],
-  capture: boolean,
-): void {
+function applyEventMap                   (
+  node,
+  events,
+  capture,
+) {
   if (!events) return;
   for (const [eventName, handler] of Object.entries(events)) {
     if (typeof handler === 'function') {
       node.addEventListener(
         eventName,
-        handler as EventListener,
+        handler,
         capture ? { capture: true } : undefined,
       );
     }
   }
 }
 
-function applyCommonProps<E extends Element>(node: E, props: CommonElementProps<E>): void {
+function applyCommonProps                   (node, props) {
   if (props.className !== undefined) node.setAttribute('class', props.className);
   if (props.id !== undefined) node.id = props.id;
   if (props.role !== undefined) node.setAttribute('role', props.role);
@@ -303,18 +236,18 @@ const ORDERED_ELEMENT_PROPS = [
   'height',
   'checked',
   'value',
-] as const;
+]         ;
 
-const PROP_DOM_ALIASES: Readonly<Record<string, string>> = {
+const PROP_DOM_ALIASES                                   = {
   autoComplete: 'autocomplete',
 };
 
-function applyElementProps<K extends keyof HTMLElementTagNameMap>(
-  node: HTMLElementTagNameMap[K],
-  props: ElementProps<K>,
-): void {
-  const bag = node as unknown as Record<string, unknown>;
-  const input = props as unknown as Record<string, unknown>;
+function applyElementProps                                       (
+  node,
+  props,
+) {
+  const bag = node;
+  const input = props;
   for (const key of ORDERED_ELEMENT_PROPS) {
     const val = input[key];
     if (val === undefined) continue;
@@ -333,11 +266,11 @@ function applyElementProps<K extends keyof HTMLElementTagNameMap>(
  * Creates a real HTML element, applies its properties and event listeners, and appends children.
  * Returns the concrete DOM element directly.
  */
-export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props?: ElementProps<K> | null,
-  ...children: readonly DomChild[]
-): HTMLElementTagNameMap[K] {
+export function el                                       (
+  tag,
+  props,
+  ...children
+) {
   const node = document.createElement(tag);
   if (props) {
     applyElementProps(node, props);
@@ -346,18 +279,18 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   appendChildren(node, ...children);
   // Apply `<select>` value after option children exist so the matching option stays selected.
   if (props?.value !== undefined && tag === 'select') {
-    (node as unknown as HTMLSelectElement).value = String(props.value);
+    (node).value = String(props.value);
   }
   props?.ref?.(node);
   return node;
 }
 
 /** Creates an SVG element inside `SVG_NS`, applies shared props/listeners, and appends children. */
-export function svg<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  props?: CommonElementProps<SVGElementTagNameMap[K]> | null,
-  ...children: readonly DomChild[]
-): SVGElementTagNameMap[K] {
+export function svg                                      (
+  tag,
+  props,
+  ...children
+) {
   const node = document.createElementNS(SVG_NS, tag);
   if (props) {
     applyCommonProps(node, props);
@@ -367,22 +300,9 @@ export function svg<K extends keyof SVGElementTagNameMap>(
   return node;
 }
 
-export type KeyedRow<T> = {
-  readonly element: Element;
-  update(item: T): void;
-  dispose?(): void;
-};
-
-export type KeyedListHandle<T, R extends KeyedRow<T> = KeyedRow<T>> = {
-  update(items: readonly T[]): void;
-  /** The live row for `key`, for a targeted update that should not touch the rest of the list. */
-  get(key: string): R | undefined;
-  dispose(): void;
-};
-
-function computeLis(seq: readonly number[]): number[] {
-  const tails: number[] = [];
-  const prev = new Array<number>(seq.length).fill(-1);
+function computeLis(seq) {
+  const tails           = [];
+  const prev = new Array        (seq.length).fill(-1);
   for (let i = 0; i < seq.length; i += 1) {
     const val = seq[i] ?? -1;
     if (val < 0) continue;
@@ -396,7 +316,7 @@ function computeLis(seq: readonly number[]): number[] {
     if (lo > 0) prev[i] = tails[lo - 1] ?? -1;
     tails[lo] = i;
   }
-  const out = new Array<number>(tails.length);
+  const out = new Array        (tails.length);
   let k = tails.length ? (tails[tails.length - 1] ?? -1) : -1;
   for (let idx = tails.length - 1; idx >= 0; idx -= 1) {
     out[idx] = k;
@@ -410,12 +330,12 @@ function computeLis(seq: readonly number[]): number[] {
  * Uses LIS ordering so surviving elements (and focus inside them) stay anchored when possible.
  * `createRow(item)` must show its first item itself; `row.update` runs only for later items.
  */
-export function keyedList<T, R extends KeyedRow<T> = KeyedRow<T>>(
-  container: Element,
-  keyOf: (item: T) => string,
-  createRow: (item: T) => R,
-): KeyedListHandle<T, R> {
-  const rows = new Map<string, R>();
+export function keyedList                                        (
+  container,
+  keyOf,
+  createRow,
+) {
+  const rows = new Map           ();
   return {
     get: (key) => rows.get(key),
     update(items) {
@@ -428,15 +348,15 @@ export function keyedList<T, R extends KeyedRow<T> = KeyedRow<T>>(
           rows.delete(key);
         }
       }
-      const oldIndexByEl = new Map<Element, number>();
+      const oldIndexByEl = new Map                 ();
       for (let i = 0; i < container.children.length; i += 1) {
-        oldIndexByEl.set(container.children[i]!, i);
+        oldIndexByEl.set(container.children[i] , i);
       }
-      const nextRows: R[] = new Array(items.length);
-      const oldIndices: number[] = new Array(items.length);
+      const nextRows      = new Array(items.length);
+      const oldIndices           = new Array(items.length);
       for (let i = 0; i < items.length; i += 1) {
-        const item = items[i]!;
-        const key = nextKeys[i]!;
+        const item = items[i] ;
+        const key = nextKeys[i] ;
         let row = rows.get(key);
         if (!row) {
           row = createRow(item);
@@ -449,9 +369,9 @@ export function keyedList<T, R extends KeyedRow<T> = KeyedRow<T>>(
         nextRows[i] = row;
       }
       const lis = new Set(computeLis(oldIndices));
-      let anchor: Element | null = null;
+      let anchor                 = null;
       for (let i = nextRows.length - 1; i >= 0; i -= 1) {
-        const row = nextRows[i]!;
+        const row = nextRows[i] ;
         if ((oldIndices[i] ?? -1) < 0 || !lis.has(i)) {
           container.insertBefore(row.element, anchor);
         }

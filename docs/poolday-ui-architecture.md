@@ -4,7 +4,7 @@
 
 ## Layout
 
-- `packages/poolday-dom` (`@reploid/poolday-dom`): vendored imperative DOM primitives, lifecycle scopes, signals, and `keyedList` / `setChildren` reconciliation from `vanilla-web-starter/packages/dom`.
+- `packages/poolday-dom` (`@reploid/poolday-dom`): vendored imperative DOM primitives, lifecycle scopes, signals, and `keyedList` / `setChildren` reconciliation. The files are plain JavaScript modules (`.mjs`) copied from `vanilla-web-starter/packages/dom/src`, each with its declaration file (`.d.mts`) from `vanilla-web-starter/types/dom`, at the commit pinned in `UPSTREAM.json`. Never edit them here: change the starter, then run `npm run sync:poolday-dom`.
 - `packages/poolday-ui` (`@reploid/poolday-ui`): the design system. Components emit the primitive
   classes of `apps/poolday/styles/poolday/primitives/*.css`; tokens stay in `tokens.css`. No
   value is restated in TypeScript.

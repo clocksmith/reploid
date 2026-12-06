@@ -22,7 +22,7 @@
     "types": [],
     "paths": {
       "@reploid/poolday-dom": [
-        "../packages/poolday-dom/src/index.ts"
+        "../packages/poolday-dom/src/index.d.mts"
       ],
       "@reploid/poolday-ui": [
         "../packages/poolday-ui/src/index.ts"

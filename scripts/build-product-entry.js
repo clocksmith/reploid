@@ -19,7 +19,7 @@ export const REACT_ENTRIES = Object.freeze([
 ]);
 export const REACT_ALIASES = {
   '@reploid/poolday-ui': path.join(root, 'packages/poolday-ui/src/index.ts'),
-  '@reploid/poolday-dom': path.join(root, 'packages/poolday-dom/src/index.ts'),
+  '@reploid/poolday-dom': path.join(root, 'packages/poolday-dom/src/index.mjs'),
 };
 
 async function emit(output, checkOnly, label) {

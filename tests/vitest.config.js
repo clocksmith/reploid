@@ -53,7 +53,7 @@ export default defineConfig({
     alias: {
       '@reploid/poolday-ui': resolve(repositoryRoot, 'packages/poolday-ui/src/index.ts'),
       '@reploid/poolday-dom/testing': resolve(repositoryRoot, 'tests/fixtures/poolday-dom-testing.ts'),
-      '@reploid/poolday-dom': resolve(repositoryRoot, 'packages/poolday-dom/src/index.ts'),
+      '@reploid/poolday-dom': resolve(repositoryRoot, 'packages/poolday-dom/src/index.mjs'),
     },
   },
   test: {

@@ -1,17 +1,12 @@
-import { mount, type MountHandle, type Scope } from './lifecycle.js';
+import { mount } from './lifecycle.mjs';
 
-export type RenderResult = {
-  readonly container: HTMLElement;
-  readonly unmount: () => void;
-};
-
-const activeMounts = new Set<{ container: HTMLElement; handle: MountHandle }>();
+const activeMounts = new Set                                                 ();
 
 /** Mounts an imperative view into a detached div attached to `document.body` for DOM tests. */
-export function render(build: (scope: Scope) => Node): RenderResult {
+export function render(build) {
   const container = document.createElement('div');
   document.body.appendChild(container);
-  let handle: MountHandle;
+  let handle;
   try {
     handle = mount(container, build);
   } catch (error) {
@@ -32,7 +27,7 @@ export function render(build: (scope: Scope) => Node): RenderResult {
 }
 
 /** Unmounts every view rendered during a test. Call in `afterEach`. */
-export function cleanup(): void {
+export function cleanup() {
   for (const entry of [...activeMounts]) {
     activeMounts.delete(entry);
     entry.handle.unmount();

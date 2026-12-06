@@ -1,6 +1,6 @@
 import { fireEvent, getQueriesForElement, screen, waitFor, within } from '@testing-library/dom';
-import { createScope, fragment, setChildren, type Child, type Scope } from '../../packages/poolday-dom/src/index';
-import { cleanup as cleanupDom } from '../../packages/poolday-dom/src/testing';
+import { createScope, fragment, setChildren, type Child, type Scope } from '../../packages/poolday-dom/src/index.mjs';
+import { cleanup as cleanupDom } from '../../packages/poolday-dom/src/testing.mjs';
 
 export { screen, within, fireEvent, waitFor };
 

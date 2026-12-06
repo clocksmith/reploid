@@ -4,8 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing.ts"
+    ".": {
+      "types": "./src/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./testing": {
+      "types": "./src/testing.d.mts",
+      "default": "./src/testing.mjs"
+    }
   },
   "dependencies": {},
   "peerDependencies": {}

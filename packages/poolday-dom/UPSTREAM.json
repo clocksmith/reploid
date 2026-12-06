@@ -1,10 +1,18 @@
 {
-  "upstream": "vanilla-web-starter/packages/dom",
-  "commit": "a59fd6e0a2fafd4cab3301ca2a6bc42c8508d1ad",
+  "upstream": "vanilla-web-starter",
+  "sources": [
+    "packages/dom/src/*.mjs",
+    "types/dom/*.d.mts"
+  ],
+  "commit": "e904175336c70815a3b9edf40e8533e32d88a4ce",
   "files": {
-    "dom.ts": "sha256:92f5f5d0f902c24fa88280b903fe9340184c3b9efa2395518585ef07898ee81b",
-    "index.ts": "sha256:841bbcf138fde3cff3a3b3f68e0e17dedbc49b516cf261cff9edd254d6ceddc6",
-    "lifecycle.ts": "sha256:a9c9bf424037cdf86c42de9c1b62ecd42f754d17b1b2a1ef48cf6eb10556e122",
-    "testing.ts": "sha256:abaa3bc5383c01798730775786da09145d75995038055f791aae35ed1b3dcb25"
+    "dom.mjs": "sha256:bb760098ec910ec1076908be6c83fc9e89dd20be544142b99a9662cbd1c35dd3",
+    "index.mjs": "sha256:c709094f978e9bee23335f54ed272b82ddd7f8dd10ec8fac9d32474e9c6a13d4",
+    "lifecycle.mjs": "sha256:ff3f91c5c465ba017973a10c04c67428c09f4280508f996d276ce513d1462f76",
+    "testing.mjs": "sha256:2575385e444fb4ab9fdb36e8fbf3a6db6a8353e44077ee3bdd4847e3215de76a",
+    "dom.d.mts": "sha256:2e456a9c0467277be6e55e2e6b16cc3993a74c07f7abf042dcc8a0670778af52",
+    "index.d.mts": "sha256:0bb905f0cb3351c1363a38da2bdfd53cb3dd72e667cc2e73d8c2f804e450154f",
+    "lifecycle.d.mts": "sha256:115bfe76cbc3b0072c8a22a7dcf65b0409d857dbfd4d2873b6b7792ded308e81",
+    "testing.d.mts": "sha256:1f6ca2a1210db253394ec74106dab4c2f48fb4681f93f94e0c9efd125dd0817d"
   }
 }

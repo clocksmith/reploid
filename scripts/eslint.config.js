@@ -78,6 +78,8 @@ export default [
     'reports/local/**/native-control.js'], ignores: ['server/daily/site/**'],
     languageOptions: { globals: globals.node } },
   { files: browserHarnesses, languageOptions: { globals: globals.browser } },
+  // The DOM runtime copied from vanilla-web-starter runs in the browser.
+  { files: ['packages/poolday-dom/src/**/*.mjs'], languageOptions: { globals: globals.browser } },
   { files: ['scripts/verify-gpu-startup.js'],
     languageOptions: { globals: { GPUBufferUsage: 'readonly', GPUMapMode: 'readonly' } } },
   // Environment probe supports importing this adapter in Node tests.

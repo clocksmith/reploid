@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// Syncs @reploid/poolday-dom with its canonical upstream in ../vanilla-web-starter/packages/dom.
-// --write copies committed upstream sources and records per-file sha256 digests in UPSTREAM.json.
+// Syncs @reploid/poolday-dom with its canonical upstream in ../vanilla-web-starter.
+// Upstream is plain JavaScript: the modules are packages/dom/src/*.mjs and their optional
+// declarations are types/dom/*.d.mts. Both are copied side by side so TypeScript finds each
+// module's types from an ordinary import.
+// --write copies committed upstream files and records per-file sha256 digests in UPSTREAM.json.
 // --check verifies local digests against UPSTREAM.json and the pinned commit when available.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -12,8 +15,13 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const localDir = join(root, 'packages', 'poolday-dom', 'src');
 const manifestPath = join(root, 'packages', 'poolday-dom', 'UPSTREAM.json');
 const upstreamRoot = resolve(root, '..', 'vanilla-web-starter');
-const upstreamSource = 'packages/dom/src';
-const upstreamDir = join(upstreamRoot, upstreamSource);
+/** Each upstream directory and the one kind of file taken from it. */
+const upstreamSources = [
+  { dir: 'packages/dom/src', suffix: '.mjs' },
+  { dir: 'types/dom', suffix: '.d.mts' },
+];
+const isSyncedName = (name) => upstreamSources.some(({ suffix }) => name.endsWith(suffix)) || name.endsWith('.ts');
+const upstreamDir = join(upstreamRoot, upstreamSources[0].dir);
 
 const git = (args) => execFileSync('git', ['-C', upstreamRoot, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -36,24 +44,53 @@ function hasUpstreamCommit(commit) {
   }
 }
 
-const sourceNames = (dir) => readdirSync(dir).filter((name) => name.endsWith('.ts')).sort();
+// Local names include any leftover .ts so a stale TypeScript copy is removed, and reported by --check.
+const sourceNames = (dir) => readdirSync(dir).filter(isSyncedName).sort();
 const readDirectory = (dir) => new Map(sourceNames(dir).map((name) => [name, readFileSync(join(dir, name))]));
+const readWorktreeFiles = () => new Map(upstreamSources.flatMap(({ dir, suffix }) => {
+  const full = join(upstreamRoot, dir);
+  if (!existsSync(full)) return [];
+  return readdirSync(full).filter((name) => name.endsWith(suffix)).sort().map((name) => [name, readFileSync(join(full, name))]);
+}));
 const hashFiles = (files) => Object.fromEntries([...files].map(([name, bytes]) => [
   name, 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
 ]));
 
 function readCommitFiles(commit) {
   const files = new Map();
-  const entries = git(['ls-tree', '-z', `${commit}:${upstreamSource}`]).toString().split('\0');
-  for (const entry of entries.filter(Boolean)) {
-    const separator = entry.indexOf('\t');
-    const name = entry.slice(separator + 1);
-    if (!name.endsWith('.ts')) continue;
-    const [mode, , object] = entry.slice(0, separator).split(' ');
-    if (mode !== '100644' && mode !== '100755') throw new Error(`Upstream source is not a regular file: ${name}`);
-    files.set(name, git(['cat-file', 'blob', object]));
+  for (const { dir, suffix } of upstreamSources) {
+    let listing;
+    try {
+      listing = git(['ls-tree', '-z', `${commit}:${dir}`]).toString();
+    } catch {
+      /* The directory does not exist at this commit; assertComplete reports what is missing. */
+      continue;
+    }
+    for (const entry of listing.split('\0').filter(Boolean)) {
+      const separator = entry.indexOf('\t');
+      const name = entry.slice(separator + 1);
+      if (!name.endsWith(suffix)) continue;
+      const [mode, , object] = entry.slice(0, separator).split(' ');
+      if (mode !== '100644' && mode !== '100755') throw new Error(`Upstream source is not a regular file: ${dir}/${name}`);
+      files.set(name, git(['cat-file', 'blob', object]));
+    }
   }
   return files;
+}
+
+/** Throws unless the set has modules and exactly one declaration file for each. */
+function assertComplete(files, where) {
+  const names = [...files.keys()];
+  const modules = names.filter((name) => name.endsWith('.mjs'));
+  if (modules.length === 0) {
+    throw new Error(`No JavaScript modules (.mjs) found in ${upstreamSources[0].dir} at ${where}; refusing to clear packages/poolday-dom/src.`);
+  }
+  const declared = new Set(names.filter((name) => name.endsWith('.d.mts')).map((name) => name.replace(/\.d\.mts$/, '.mjs')));
+  const undeclared = modules.filter((name) => !declared.has(name));
+  const orphans = [...declared].filter((name) => !modules.includes(name));
+  if (undeclared.length > 0 || orphans.length > 0) {
+    throw new Error(`Upstream declarations in ${upstreamSources[1].dir} do not match the modules at ${where} (no declaration: ${undeclared.join(', ') || 'none'}; no module: ${orphans.join(', ') || 'none'}); refusing to sync.`);
+  }
 }
 
 function writeSync() {
@@ -61,10 +98,8 @@ function writeSync() {
   if (!commit && !existsSync(upstreamDir)) {
     throw new Error(`Missing canonical upstream directory: ${upstreamDir}`);
   }
-  const upstreamFiles = commit ? readCommitFiles(commit) : readDirectory(upstreamDir);
-  if (upstreamFiles.size === 0) {
-    throw new Error(`No TypeScript sources found in ${upstreamSource} at ${commit || upstreamDir}; refusing to clear packages/poolday-dom/src.`);
-  }
+  const upstreamFiles = commit ? readCommitFiles(commit) : readWorktreeFiles();
+  assertComplete(upstreamFiles, commit || upstreamRoot);
   mkdirSync(localDir, { recursive: true });
   for (const existing of sourceNames(localDir)) {
     if (!upstreamFiles.has(existing)) rmSync(join(localDir, existing));
@@ -73,7 +108,8 @@ function writeSync() {
     writeFileSync(join(localDir, name), bytes);
   }
   const manifest = {
-    upstream: 'vanilla-web-starter/packages/dom',
+    upstream: 'vanilla-web-starter',
+    sources: upstreamSources.map(({ dir, suffix }) => `${dir}/*${suffix}`),
     ...(commit ? { commit } : {}),
     files: hashFiles(upstreamFiles),
   };
@@ -97,9 +133,7 @@ function checkUpstreamPin(pin, localFiles) {
   const upstreamHead = readUpstreamCommit();
   if (!upstreamHead || !pin || !hasUpstreamCommit(pin)) return { upstreamHead, errors: [] };
   const upstreamFiles = readCommitFiles(pin);
-  if (upstreamFiles.size === 0) {
-    throw new Error(`Upstream commit ${pin} contains no TypeScript sources in ${upstreamSource}.`);
-  }
+  assertComplete(upstreamFiles, pin);
   return { upstreamHead, errors: diffMaps('upstream', hashFiles(upstreamFiles), localFiles) };
 }
 
@@ -112,6 +146,10 @@ function checkSync() {
   const localFiles = hashFiles(readDirectory(localDir));
   if (Object.keys(manifestFiles).length === 0 || Object.keys(localFiles).length === 0) {
     throw new Error(`poolday-dom source set cannot be empty in ${manifestPath} or ${localDir}.`);
+  }
+  const stale = Object.keys(localFiles).filter((name) => name.endsWith('.ts'));
+  if (stale.length > 0) {
+    throw new Error(`poolday-dom holds TypeScript source (${stale.join(', ')}); upstream is plain JavaScript. Run "npm run sync:poolday-dom".`);
   }
   const pin = manifest.commit;
   const { upstreamHead, errors: upstreamErrors } = checkUpstreamPin(pin, localFiles);

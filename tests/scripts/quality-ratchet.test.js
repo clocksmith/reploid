@@ -84,6 +84,8 @@ describe('quality-ratchet AST parsing, metrics, and scope', () => {
   it('excludes generated/vendored/fixture paths and exempts tests only from size/complexity', () => {
     assert.equal(classifyPath('apps/poolday/ui/react/app.js').included, false);
     assert.equal(classifyPath('shared/vendor/foo.js').included, false);
+    assert.equal(classifyPath('packages/poolday-dom/src/lifecycle.mjs').included, false);
+    assert.equal(classifyPath('packages/poolday-ui/src/index.ts').included, true);
     assert.equal(classifyPath('tests/fixtures/sample.js').included, false);
     assert.equal(classifyPath('apps/poolday-ui/src/App.tsx').included, true);
     assert.equal(classifyPath('apps/poolday-ui/src/App.tsx').isTest, false);
