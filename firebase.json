@@ -136,6 +136,24 @@
           ]
         },
         {
+          "source": "/models",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/models/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
           "source": "/improve",
           "headers": [
             {
@@ -268,6 +286,14 @@
         },
         {
           "source": "/work",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/models",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/models/**",
           "destination": "/index.html"
         },
         {
