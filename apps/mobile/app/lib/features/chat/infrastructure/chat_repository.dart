@@ -64,6 +64,7 @@ final class SessionChatRepository implements ChatRepository {
     this.preferences,
     this.computerPreferences,
     this.participantId = '',
+    this.previousClose,
     DateTime Function()? now,
     this.sendIntentTtlMs = Contract.sendIntentTtlMs,
     this.diagnostics = const Diagnostics(),
@@ -89,6 +90,11 @@ final class SessionChatRepository implements ChatRepository {
 
   /// This device's identity, written into exported data files.
   final String participantId;
+
+  /// The close of the repository this one replaces in the same session, as
+  /// when the network changes. Its last write must land before this one
+  /// reads the archive, or the latest exchange is read past and lost.
+  final Future<void>? previousClose;
   final DateTime Function() _now;
   final int sendIntentTtlMs;
   final Diagnostics diagnostics;
@@ -156,6 +162,13 @@ final class SessionChatRepository implements ChatRepository {
   /// Brings back this identity's settings and conversations. Ones made while
   /// loading stay, after the restored ones.
   Future<void> _restore() async {
+    if (previousClose case final previous?) {
+      try {
+        await previous;
+      } catch (_) {
+        // A failed close lost its own write; there is nothing more to wait for.
+      }
+    }
     if (computerPreferences != null) {
       try {
         final stored = await computerPreferences!.read();

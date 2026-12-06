@@ -261,6 +261,13 @@ class SessionController extends Notifier<SessionState> {
   }
 }
 
+/// The close of each identity's previous chat repository while it runs. It
+/// outlives the repository so a replacement built in the same session (a
+/// network change rebuilds it) can wait for the old one's last write.
+final chatRepositoryClosingProvider = Provider<Map<String, Future<void>>>(
+  (ref) => {},
+);
+
 /// Called by the composition override; the implementation remains private to it.
 ChatRepository? createChatRepository(Ref ref) {
   final session = ref.watch(sessionStateProvider).session;
@@ -271,8 +278,11 @@ ChatRepository? createChatRepository(Ref ref) {
       identity.peerId != session.key.identity.accountId) {
     return null;
   }
+  final closing = ref.read(chatRepositoryClosingProvider);
+  final participant = identity.peerId;
   final repository = SessionChatRepository(
     session: session,
+    previousClose: closing[participant],
     api: ref.watch(requesterApiFactoryProvider)(
       identity,
       ref.watch(secretStoreProvider),
@@ -286,6 +296,16 @@ ChatRepository? createChatRepository(Ref ref) {
     ),
     participantId: identity.peerId,
   );
-  ref.onDispose(() => unawaited(repository.close()));
+  ref.onDispose(() {
+    final closed = repository.close();
+    closing[participant] = closed;
+    unawaited(
+      closed.catchError((Object _) {}).whenComplete(() {
+        if (identical(closing[participant], closed)) {
+          closing.remove(participant);
+        }
+      }),
+    );
+  });
   return repository;
 }
