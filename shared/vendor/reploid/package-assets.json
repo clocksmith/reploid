@@ -695,8 +695,8 @@
     },
     {
       "path": "chat/search-permission.json",
-      "bytes": 2233,
-      "sha256": "28d6022cad75263019f12cf5f7b6deb8eb8914e2d928af4a1ab9816cc252b9bc"
+      "bytes": 2636,
+      "sha256": "a5956b228d943385d31fac815e648c34e42671929192b1c97781df1a4a94c39f"
     },
     {
       "path": "chat/send-intent.d.ts",
