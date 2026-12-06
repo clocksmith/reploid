@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The one-time remote contributor permission through the shipped host session, workspace, conversation view
 // and settings. Only the ordered route's execution is injected: it builds the real ordered disclosure
 // (partition-grants.js) and records what would leave the device. Presentation and authorization, not inference.

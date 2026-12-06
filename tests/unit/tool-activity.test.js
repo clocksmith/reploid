@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { createExecutionEngine } from '../../packages/reploid/src/agent/engine.js';
 import { createToolActivityProjection } from '../../packages/reploid/src/agent/tool-activity.js';

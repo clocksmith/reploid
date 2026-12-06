@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // "Sequence provider" on the host's contribution controller with the contribution session replaced: what the page
 // states comes from the session's own ports, as the vanilla page's did, and each control calls the session command
 // the vanilla page called. No real network, model load or contribution.

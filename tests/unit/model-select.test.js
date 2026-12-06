@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { unavailableModelChoice, modelSelectionLabel } from '../../apps/poolday/ui/components/model-select.js';
 import { beforeEach, expect, it } from 'vitest';
 import { modelExecutionState } from '../../apps/poolday/ui/components/model-select.js';

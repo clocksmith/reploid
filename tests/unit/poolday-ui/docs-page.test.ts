@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The /docs Developer Guide page built with pure prose, code blocks, and links.
 import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => { vi.resetModules(); vi.doUnmock('../../shared/pool/rtc-config.js'); delete globalThis.REPLOID_POOL_RTC_CONFIG; });

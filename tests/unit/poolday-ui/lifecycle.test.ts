@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // What the product's imperative infrastructure holds on to, and when it lets go: each feature's services attach to
 // the host on their first subscriber and detach on their last; closing a host or disposing a Scope removes what the
 // page lifecycle added.

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { selectAvailableChatModel, servesPublicAnswers } from '../../apps/poolday/host/chat-view.js';
 import { describe, it, expect, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';

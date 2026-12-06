@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, expect, it } from 'vitest';
 import { ADAPTER_GUIDE_URL, adapterAvailability, describeModelChoice } from '../../apps/poolday/ui/pool-home/model-adapters.js';
 import { recordedAdapterText } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';

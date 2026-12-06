@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';

@@ -25,6 +25,7 @@ const ACTIVITY_LABELS = Object.freeze({
   completed: 'Answer complete', failed: 'Could not finish', cancelled: 'Stopped', interrupted: 'Interrupted'
 });
 const AUTHOR_STATUS = { queued: 'Waiting…', loading: 'Preparing…', executing: 'Working…', cancelling: 'Stopping…' };
+const ACTIVE_ATTEMPT_STATUSES = new Set(['queued', 'loading', 'executing', 'cancelling']);
 
 const observedPhaseOf = (active, status, execution, suppressed) => {
   if (!active || status === 'cancelling' || suppressed) return null;
@@ -123,49 +124,119 @@ function projectMeasurements(thread, attempt, state) {
   ];
 }
 
+function collectCollapsedAttempts(thread, attempts) {
+  const retried = new Set(thread.attempts.map(attempt => attempt.retryOf).filter(Boolean));
+  // A completed synthesis recovery replaces its failed/interrupted partial predecessor(s) in the visible
+  // transcript so the person sees one completed answer with citations, while history retains every attempt.
+  const recovered = new Set();
+  for (const attempt of thread.attempts) {
+    if (attempt.status !== 'completed' || attempt.recovery?.kind !== 'synthesis-from-sources') continue;
+    let ancestor = attempt.retryOf;
+    const seen = new Set([attempt.id]);
+    while (ancestor && !seen.has(ancestor)) {
+      seen.add(ancestor);
+      const prior = attempts.get(ancestor);
+      if (!prior || !['failed', 'interrupted'].includes(prior.status)) break;
+      recovered.add(ancestor);
+      ancestor = prior.retryOf;
+    }
+  }
+  return new Set(thread.messages.filter(message => message.role === 'assistant'
+    && (recovered.has(message.attemptId)
+      || retried.has(message.attemptId) && isRetryableAttemptStatus(attempts.get(message.attemptId)?.status) && !message.content))
+    .map(message => message.attemptId));
+}
+
+function buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson) {
+  return [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence,
+    earlierSignature, retryable, usable, message.role, docsJson].join('\u0000');
+}
+
+function hasSameArrayEnds(items, count, first, prevLast) {
+  return items.length === count && (count < 2 || items[0] === first && items[count - 2] === prevLast);
+}
+
+function hasMatchingStreamingPrefix(last, thread, usable, busy, getSources) {
+  if (!last || thread.id !== last.threadId || (thread.closed === true) !== last.closed) return false;
+  if (usable !== last.usable || busy !== last.busy || getSources !== last.getSources) return false;
+  if (last.messageCount < 1 || last.attemptCount < 1) return false;
+  return last.tailRowIndex >= 0 && last.tailRowIndex === last.rows.length - 1
+    && ACTIVE_ATTEMPT_STATUSES.has(last.tailAttemptStatus)
+    && hasSameArrayEnds(thread.messages, last.messageCount, last.firstMessage, last.prevLastMessage)
+    && hasSameArrayEnds(thread.attempts, last.attemptCount, last.firstAttempt, last.prevLastAttempt);
+}
+
+function hasMatchingStreamingTail(last, thread) {
+  const tailMessage = thread.messages[last.messageCount - 1];
+  const tailAttempt = thread.attempts[last.attemptCount - 1];
+  if (!tailMessage || !tailAttempt || tailMessage.role !== 'assistant') return false;
+  const tailId = tailMessage.id || `message-${last.messageCount - 1}`;
+  return tailId === last.tailMessageId
+    && tailMessage.attemptId === last.tailAttemptId
+    && tailAttempt.id === last.tailAttemptId
+    && ACTIVE_ATTEMPT_STATUSES.has(tailAttempt.status)
+    && tailAttempt.retryOf === last.tailRetryOf;
+}
+
+function canUseStreamingTail(last, thread, usable, busy, getSources) {
+  return hasMatchingStreamingPrefix(last, thread, usable, busy, getSources)
+    && hasMatchingStreamingTail(last, thread);
+}
+
+function tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject }) {
+  if (!canUseStreamingTail(last, thread, usable, busy, getSources)) return null;
+  const tailMessage = thread.messages[last.messageCount - 1];
+  const tailAttempt = thread.attempts[last.attemptCount - 1];
+  const tailSignature = buildTailSignature(
+    tailMessage, tailAttempt, last.tailEarlierSignature, false, usable, last.tailDocumentTargetsJson
+  );
+  if (tailSignature === last.tailSignature) {
+    last.tailAttemptStatus = tailAttempt.status;
+    return last.rows;
+  }
+  const row = projectRow({
+    thread, message: tailMessage, id: last.tailMessageId, attempt: tailAttempt,
+    earlier: last.tailEarlier, retryable: false, usable, state, getSources,
+    documentTargets: last.tailDocumentTargets
+  });
+  onProject?.(last.tailMessageId);
+  cache.set(last.tailMessageId, { signature: tailSignature, row });
+  const nextRows = last.rows.slice();
+  nextRows[last.tailRowIndex] = row;
+  last.tailAttemptStatus = tailAttempt.status;
+  last.tailSignature = tailSignature;
+  last.rows = nextRows;
+  return nextRows;
+}
+
 /** `onProject` is told each time a message record is built, for tests that bound the work per update. */
 export function createTranscript({ onProject = null } = {}) {
-  let threadId = null, cache = new Map();
+  let threadId = null, cache = new Map(), last = null;
   return {
     /** Records for `thread`'s messages; `usable` and `busy` decide whether Retry is offered and enabled. */
     update(thread, { usable, busy, state, getSources = null }) {
-      if (thread?.id !== threadId) { threadId = thread?.id ?? null; cache = new Map(); }
+      if (thread?.id !== threadId) { threadId = thread?.id ?? null; cache = new Map(); last = null; }
       if (!thread) return [];
+      const fastRows = tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject });
+      if (fastRows) return fastRows;
       const attempts = new Map(thread.attempts.map(attempt => [attempt.id, attempt]));
-      const retried = new Set(thread.attempts.map(attempt => attempt.retryOf).filter(Boolean));
-      // A completed synthesis recovery replaces its failed/interrupted partial predecessor(s) in the visible
-      // transcript so the person sees one completed answer with citations, while history retains every attempt.
-      const recovered = new Set();
-      for (const attempt of thread.attempts) {
-        if (attempt.status !== 'completed' || attempt.recovery?.kind !== 'synthesis-from-sources') continue;
-        let ancestor = attempt.retryOf;
-        const seen = new Set([attempt.id]);
-        while (ancestor && !seen.has(ancestor)) {
-          seen.add(ancestor);
-          const prior = attempts.get(ancestor);
-          if (!prior || !['failed', 'interrupted'].includes(prior.status)) break;
-          recovered.add(ancestor);
-          ancestor = prior.retryOf;
-        }
-      }
-      const collapsed = new Set(thread.messages.filter(message => message.role === 'assistant'
-        && (recovered.has(message.attemptId)
-          || !message.content && retried.has(message.attemptId) && isRetryableAttemptStatus(attempts.get(message.attemptId)?.status)))
-        .map(message => message.attemptId));
+      const collapsed = collectCollapsedAttempts(thread, attempts);
       const next = new Map(), rows = [];
       // A supplied document's passages stay linkable from the answers that follow the question that supplied it.
-      let documentTargets = [];
+      let documentTargets = [], tailState = null;
+      const messageCount = thread.messages.length, attemptCount = thread.attempts.length;
+      const lastAttempt = attemptCount ? thread.attempts[attemptCount - 1] : null;
       for (const [index, message] of thread.messages.entries()) {
-        if (message.role === 'system') continue;
-        if (message.role === 'assistant' && collapsed.has(message.attemptId)) continue;
+        if (message.role === 'system' || message.role === 'assistant' && collapsed.has(message.attemptId)) continue;
         const id = message.id || `message-${index}`;
         const attempt = attempts.get(message.attemptId);
         const earlier = [], visited = new Set();
         let ancestor = attempt?.retryOf;
         while (collapsed.has(ancestor) && !visited.has(ancestor)) { visited.add(ancestor); earlier.unshift(attempts.get(ancestor)); ancestor = attempts.get(ancestor)?.retryOf; }
         const retryable = message.role === 'assistant' && canRetryAttempt(thread, attempt?.id, { busy });
-        const signature = [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence, earlier.map(attemptSignature).join('|'), retryable, usable, message.role,
-          message.role === 'assistant' ? JSON.stringify(documentTargets) : ''].join('\u0000');
+        const earlierSignature = earlier.map(attemptSignature).join('|');
+        const docsJson = message.role === 'assistant' ? JSON.stringify(documentTargets) : '';
+        const signature = buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson);
         const previous = cache.get(id);
         let row;
         if (previous?.signature === signature) { next.set(id, previous); row = previous.row; }
@@ -175,9 +246,21 @@ export function createTranscript({ onProject = null } = {}) {
           next.set(id, { signature, row });
         }
         rows.push(row);
+        if (index === messageCount - 1 && message.role === 'assistant' && attempt && attempt === lastAttempt && ACTIVE_ATTEMPT_STATUSES.has(attempt.status)) {
+          tailState = {
+            threadId: thread.id, closed: thread.closed === true, usable, busy, getSources, messageCount, attemptCount,
+            firstMessage: thread.messages[0], prevLastMessage: messageCount >= 2 ? thread.messages[messageCount - 2] : null,
+            firstAttempt: thread.attempts[0], prevLastAttempt: attemptCount >= 2 ? thread.attempts[attemptCount - 2] : null,
+            rows, tailRowIndex: rows.length - 1, tailMessageId: id, tailAttemptId: attempt.id,
+            tailAttemptStatus: attempt.status, tailRetryOf: attempt.retryOf, tailEarlier: earlier,
+            tailEarlierSignature: earlierSignature, tailDocumentTargets: documentTargets,
+            tailDocumentTargetsJson: docsJson, tailSignature: signature
+          };
+        }
         if (row.role === 'user' && row.documents) documentTargets = row.markdownTargets;
       }
       cache = next;
+      last = tailState;
       return rows;
     }
   };

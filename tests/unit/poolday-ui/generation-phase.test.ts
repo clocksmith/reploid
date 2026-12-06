@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { cleanup, render, screen } from '@reploid/poolday-dom/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranscript } from '../../../apps/poolday/host/decisions/transcript.js';

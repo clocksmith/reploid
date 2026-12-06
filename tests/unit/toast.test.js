@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * @fileoverview Unit tests for Toast Notification System
  * Tests toast creation, dismissal, and actions

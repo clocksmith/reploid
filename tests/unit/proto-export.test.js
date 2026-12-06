@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, it, vi } from 'vitest';
 import UtilsModule from '../../shared/core/utils.js';
 import EventBusModule from '../../shared/infrastructure/event-bus.js';

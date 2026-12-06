@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Interaction and accessibility of each @reploid/poolday-ui primitive: roles, names, keyboard
 // operation, disabled and selected states, and the primitive classes each one renders.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';

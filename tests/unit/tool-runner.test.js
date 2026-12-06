@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * @fileoverview Unit tests for ToolRunner module
  * Tests dynamic tool loading and execution (no built-in tools in RSI mode)

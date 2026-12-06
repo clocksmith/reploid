@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Requester-owned transactional history ON for ordered sessions in the shipped product composition.
 // The product session, work swarm, chat session, workspace, history writer and automatic partition
 // owners are the shipped modules. Injected: signaling mesh, WebRTC transport, identity storage,

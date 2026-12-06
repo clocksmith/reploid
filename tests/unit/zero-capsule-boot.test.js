@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { bootZero, connectZeroWorker, prepareZero } from '../../self/zero/boot.js';

@@ -13,7 +13,10 @@ function mountProduct(root: HTMLElement, services: AppServices): () => void {
   // The page root carries the Poolday tokens and page material, as the vanilla shell sets it.
   document.documentElement.classList.add('pool-page');
   const handle = mount(root, (scope) => ProductApp({ services }, scope));
+  let disposed = false;
   const unmount = () => {
+    if (disposed) return;
+    disposed = true;
     if (unmountCurrent === unmount) unmountCurrent = null;
     handle.unmount();
     services.appearance.dispose();

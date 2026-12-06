@@ -66,3 +66,28 @@ test('checks the pinned DOM commit after the upstream checkout advances', (t) =>
   writeFileSync(join(mirror, 'src/index.ts'), dirty);
   assert.throws(() => sync('--check'), /out of sync \(upstream: index\.ts\)/);
 });
+
+test('refuses to wipe local files when upstream replaces .ts sources with .mjs, and rejects empty manifests', (t) => {
+  const { source, mirror, sync, commit } = fixture(t);
+  commit();
+  sync('--write');
+
+  // Switch upstream from TypeScript to JavaScript so zero .ts files remain.
+  rmSync(join(source, 'index.ts'));
+  writeFileSync(join(source, 'index.mjs'), 'export const value = 1;\n');
+  const emptyTsPin = execFileSync('git', ['-C', join(source, '../../..'), 'add', '-A'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  void emptyTsPin;
+  execFileSync(
+    'git',
+    ['-C', join(source, '../../..'), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--no-gpg-sign', '-qm', 'Drop ts'],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+
+  assert.throws(() => sync('--write'), /No TypeScript sources found/);
+  assert.deepEqual(readdirSync(join(mirror, 'src')).sort(), ['index.ts']);
+  assert.equal(readFileSync(join(mirror, 'src/index.ts'), 'utf8'), tracked);
+
+  rmSync(join(mirror, 'src/index.ts'));
+  writeFileSync(join(mirror, 'UPSTREAM.json'), JSON.stringify({ upstream: 'vanilla-web-starter/packages/dom', files: {} }));
+  assert.throws(() => sync('--check'), /cannot be empty/);
+});

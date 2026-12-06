@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { RUN_TRACE_SCHEMA, RUN_TRACE_LIMITS, importRunTrace, validateRunTrace } from '../../self/core/run-replay-bundle.js';
 import { createRunTraceRecorder } from '../../self/infrastructure/telemetry-timeline.js';

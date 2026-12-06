@@ -62,6 +62,9 @@ function writeSync() {
     throw new Error(`Missing canonical upstream directory: ${upstreamDir}`);
   }
   const upstreamFiles = commit ? readCommitFiles(commit) : readDirectory(upstreamDir);
+  if (upstreamFiles.size === 0) {
+    throw new Error(`No TypeScript sources found in ${upstreamSource} at ${commit || upstreamDir}; refusing to clear packages/poolday-dom/src.`);
+  }
   mkdirSync(localDir, { recursive: true });
   for (const existing of sourceNames(localDir)) {
     if (!upstreamFiles.has(existing)) rmSync(join(localDir, existing));
@@ -87,21 +90,32 @@ function diffMaps(label, expected, actual) {
   return diffs;
 }
 
+function checkUpstreamPin(pin, localFiles) {
+  if (pin !== undefined && (typeof pin !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(pin))) {
+    throw new Error(`Invalid upstream commit in ${manifestPath}. Run "npm run sync:poolday-dom".`);
+  }
+  const upstreamHead = readUpstreamCommit();
+  if (!upstreamHead || !pin || !hasUpstreamCommit(pin)) return { upstreamHead, errors: [] };
+  const upstreamFiles = readCommitFiles(pin);
+  if (upstreamFiles.size === 0) {
+    throw new Error(`Upstream commit ${pin} contains no TypeScript sources in ${upstreamSource}.`);
+  }
+  return { upstreamHead, errors: diffMaps('upstream', hashFiles(upstreamFiles), localFiles) };
+}
+
 function checkSync() {
   if (!existsSync(manifestPath)) {
     throw new Error(`Missing ${manifestPath}. Run "npm run sync:poolday-dom" first.`);
   }
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const manifestFiles = manifest.files ?? {};
   const localFiles = hashFiles(readDirectory(localDir));
-  const errors = diffMaps('manifest', manifest.files ?? {}, localFiles);
-  const upstreamHead = readUpstreamCommit();
+  if (Object.keys(manifestFiles).length === 0 || Object.keys(localFiles).length === 0) {
+    throw new Error(`poolday-dom source set cannot be empty in ${manifestPath} or ${localDir}.`);
+  }
   const pin = manifest.commit;
-  if (pin !== undefined && (typeof pin !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(pin))) {
-    throw new Error(`Invalid upstream commit in ${manifestPath}. Run "npm run sync:poolday-dom".`);
-  }
-  if (upstreamHead && pin && hasUpstreamCommit(pin)) {
-    errors.push(...diffMaps('upstream', hashFiles(readCommitFiles(pin)), localFiles));
-  }
+  const { upstreamHead, errors: upstreamErrors } = checkUpstreamPin(pin, localFiles);
+  const errors = [...diffMaps('manifest', manifestFiles, localFiles), ...upstreamErrors];
   if (errors.length > 0) {
     throw new Error(`poolday-dom out of sync (${errors.join(', ')}). Run "npm run sync:poolday-dom".`);
   }

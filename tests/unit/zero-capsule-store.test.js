@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openZeroStore } from '../../self/zero/store.js';
 import { getScopedReploidVfsDbName } from '../../shared/instance.js';

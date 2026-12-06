@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // "Activity" and the composer's one model picker, as the React product shows them: the Computers pane
 // (apps/poolday-ui/src/features/computers) over the host's decisions (host/decisions/computers.js,
 // contribution-models.js), and the conversation controller (host/decisions/conversation-controller.js).

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { cleanup, render, screen } from '@reploid/poolday-dom/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { composer as localComposer } from '../../fixtures/poolday-design/designFixtures';

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The shipped conversation screens (ChatWorkspace and the Threads drawer) on the host's conversation controller
 // over an in-memory session with the host session's shape: what a person does, and what the screens then show.
 import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';

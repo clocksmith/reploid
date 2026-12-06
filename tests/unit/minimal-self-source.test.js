@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { collectSelfSource } from '../../scripts/build-self-source.js';
 import { getLabUpgradeLevel, isMinimalLabMode, LAB_UPGRADE_STORAGE_KEY } from '../../self/config/lab-upgrades.js';

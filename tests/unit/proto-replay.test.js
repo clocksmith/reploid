@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReplayEngine from '../../self/infrastructure/replay-engine.js';
 import { RUN_TRACE_SCHEMA } from '../../self/core/run-replay-bundle.js';

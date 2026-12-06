@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * @fileoverview Unit tests for Browser APIs module
  */

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // With an earning account, the browser product session requests as the participant it registered for that
 // account (host/credits/browser.js), so a charged route's requester is the paying account's device. Without
 // one, each connection keeps its own identity. The product session and work swarm are the shipped modules;

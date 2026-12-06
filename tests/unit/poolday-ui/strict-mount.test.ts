@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Imperative product mount, remount, and unmount lifecycle: an adopted host stays open across mount
 // and remount cancellation, closes when the product unmounts, and each product keeps one conversation view state
 // while its Scope disposes its open controller.
@@ -71,9 +72,34 @@ it('unmounts the previous product before remounting and closes each host once on
 
   firstUnmount();
   expect(secondHost.close).not.toHaveBeenCalled();
+  expect(root.querySelector('[data-workspace-open]')).not.toBeNull();
   secondUnmount();
   await waitFor(() => expect(secondHost.close).toHaveBeenCalledTimes(1));
   expect(firstHost.close).toHaveBeenCalledTimes(1);
+  root.remove();
+});
+
+it('does not let an already-unmounted disposer clear a replacement screen', async () => {
+  const firstHost = { close: vi.fn(async () => undefined) };
+  const secondHost = { close: vi.fn(async () => undefined) };
+  const root = document.body.appendChild(document.createElement('div'));
+
+  const firstUnmount = mountPoolday(root, { host: firstHost });
+  await waitFor(() => expect(root.querySelector('[data-workspace-open]')).not.toBeNull());
+  const firstNode = root.querySelector('[data-workspace-open]');
+
+  const secondUnmount = mountPoolday(root, { host: secondHost });
+  await waitFor(() => expect(firstHost.close).toHaveBeenCalledTimes(1));
+  const secondNode = root.querySelector('[data-workspace-open]');
+  expect(secondNode).not.toBeNull();
+  expect(secondNode).not.toBe(firstNode);
+
+  firstUnmount();
+  expect(root.querySelector('[data-workspace-open]')).toBe(secondNode);
+  expect(secondHost.close).not.toHaveBeenCalled();
+
+  secondUnmount();
+  await waitFor(() => expect(secondHost.close).toHaveBeenCalledTimes(1));
   root.remove();
 });
 

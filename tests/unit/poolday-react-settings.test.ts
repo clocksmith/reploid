@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Settings and Conversation details on the React shell: the host's own wording through
 // apps/poolday/host/decisions, and the screens' effects through their ports. No host runs here.
 import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';

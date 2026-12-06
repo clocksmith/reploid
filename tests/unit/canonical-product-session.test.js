@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest';
 const ports = vi.hoisted(() => ({ swarm: vi.fn(), open: vi.fn(), legacy: vi.fn(), autoconnect: vi.fn(), service: vi.fn() }));
 vi.mock('../../apps/poolday/host/work-swarm.js', () => ({ createWorkSwarm: ports.swarm }));

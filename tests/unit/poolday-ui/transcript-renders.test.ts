@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // A streaming answer updates only its own message row: unchanged messages are neither rebuilt nor updated,
 // so the cost of a streaming delta stays constant regardless of how many threads exist.
 import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The conversation workspace on the host's real chat session: the composer, "Answer on", "Who can read it?", the
 // reviewed download, the queued Send and Threads, through the conversation controller
 // (apps/poolday/host/decisions/conversation-controller.js) that the React screens render. Markup and focus are the

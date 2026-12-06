@@ -6,6 +6,7 @@
 import { promises as fs } from 'fs';
 import { buildProductEntry } from './build-product-entry.js';
 import { synchronizeInventory } from './build-module-inventory.js';
+import { synchronizeVfsManifest } from './build-vfs-manifest.js';
 import { buildHostingFileSet, resolveBrowserTree } from './hosting-file-set.js';
 
 import {
@@ -20,8 +21,9 @@ async function main() {
   const initialTree = await resolveBrowserTree();
   await buildProductEntry({ checkOnly, tree: initialTree });
   const tree = checkOnly ? initialTree : await resolveBrowserTree();
-  // Hash the emitted product bytes before the descriptor includes the inventory.
+  // Hash the emitted product bytes before syncing inventories and hashing the bundle descriptor.
   await synchronizeInventory({ tree, checkOnly });
+  await synchronizeVfsManifest({ tree, checkOnly });
   const files = await buildHostingFileSet({ tree });
   const OUTPUT_PATH = tree.writable(BROWSER_BUNDLE_DESCRIPTOR_PATH);
   const entries = await Promise.all(files.filter(file => file !== BROWSER_BUNDLE_DESCRIPTOR_PATH)

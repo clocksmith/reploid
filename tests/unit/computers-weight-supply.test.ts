@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The weight-supply block of "Activity" in the Computers pane, over the session's five
 // weight-supply commands (apps/poolday/host/chat-session.js) and its projection (host/weight-supply-host.js getState).
 import { act, cleanup, render, screen, waitFor } from '@reploid/poolday-dom/testing';

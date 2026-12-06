@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createConnectionTestHandlers } from '../../self/ui/boot-wizard/connection-tests.js';
 import { getState, resetWizard, setNestedState, VERIFY_STATE } from '../../self/ui/boot-wizard/state.js';

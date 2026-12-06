@@ -60,7 +60,7 @@ export default defineConfig({
     reporters: process.env.CI ? ['default', 'github-actions', ['json', { outputFile: 'test-results/vitest-results.json' }]] : ['default'],
     include: ['tests/**/*.test.js', 'tests/**/*.test.ts'],
     exclude: [...configDefaults.exclude, 'tests/scripts/**', ...heavyTests],
-    environment: 'happy-dom',
+    environment: 'node',
     globals: true,
     // Hosted runners run the parallel suite slower; signed multi-peer tests need room there.
     testTimeout: process.env.CI ? 20000 : 5000,

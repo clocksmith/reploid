@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // REP-8 per-answer search permission (approved wording, DR-3): the v3 permission record, what a search-backed
 // answer may disclose (only the current question and retrieved passages, only to the listed contributors), the
 // host session and the conversation view. Search runs over fixed documents and execution is injected; no search

@@ -225,8 +225,8 @@
     },
     {
       "path": "agent/index.js",
-      "bytes": 8648,
-      "sha256": "c3fb60d1fd4d00578e8351f8285782e7f603f9735e11fb37861c4cd15f6fa17e"
+      "bytes": 8935,
+      "sha256": "8ced6e1b27a9bef2f569ec64fbae1c132958995b8843bc12ee37e294543fa4ec"
     },
     {
       "path": "agent/lab-strategy-cycle.js",

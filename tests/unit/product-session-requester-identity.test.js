@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Run-3 A1 regression: ordered Send from the browser product route. The product session, work swarm,
 // chat session, workspace, thread grants and automatic partition owners are the shipped modules. Only
 // the signaling mesh, WebRTC transport, identity storage, model-file IO and the peer-offer tab lock are

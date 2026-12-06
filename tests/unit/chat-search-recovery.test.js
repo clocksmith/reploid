@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Interrupted search-backed answer recovery: search completes, the verified model recipient emits a visible
 // partial answer, then the connection drops. Recovery starts a distinct synthesis attempt on the original
 // digest-checked source record without searching again, pinned to the exact verified recipient, placement,

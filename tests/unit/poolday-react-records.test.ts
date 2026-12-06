@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The React Recent jobs page on the host's records model over in-memory storage: the timeline, its facets and
 // remembered disclosures, the folded technical tools and the receipt lookup state what the vanilla page stated.
 // No relay and no real receipts.

@@ -9,6 +9,14 @@ export { createAgentRuntime } from '../agent/runtime.js';
 export { createToolRunner } from '../agent/tool-runner.js';
 export { default as ResponseParser } from '../agent/response-parser.js';
 
+const snapshotForState = (instanceId, runtime, closed) => {
+  const current = runtime?.getSnapshot();
+  if (!closed) return current || { instanceId, status: 'IDLE', running: false, goal: null, context: [] };
+  return current
+    ? { ...current, status: 'CLOSED', running: false }
+    : { instanceId, status: 'CLOSED', running: false, goal: null, context: [] };
+};
+
 export function createReploid({ config, ports }) {
   const policy = requireResolvedConfig(config);
   if (!ports || typeof ports.instanceId !== 'string' || !/^[a-zA-Z0-9._:-]+$/.test(ports.instanceId)) {
@@ -43,9 +51,7 @@ export function createReploid({ config, ports }) {
     if (!policy.observation.enabled) return;
     notifyObservers(listeners, () => snapshotJson(snapshot), ports.onListenerError);
   };
-  const getSnapshot = () => runtime?.getSnapshot() || {
-    instanceId, status: closed ? 'CLOSED' : 'IDLE', running: false, goal: null, context: []
-  };
+  const getSnapshot = () => snapshotForState(instanceId, runtime, closed);
   const on = (event, listener) => {
     check();
     if (typeof ports.agent?.on !== 'function') return () => {};

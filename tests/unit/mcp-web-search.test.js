@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Web search through a remote MCP server: the Streamable HTTP exchange, tool choice, result parsing and
 // the permission rules, with results run through the library's retrieval. The server here is a fake.
 import { describe, expect, it } from 'vitest';

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // "Connect a desktop" and guest links in the Computers pane, over the host's pairing and invite ports
 // (host/owner-pairing.js, host/circle-invites.js) and the pane's decisions (host/decisions/computers.js).
 import { cleanup, render, waitFor, within } from '@reploid/poolday-dom/testing';

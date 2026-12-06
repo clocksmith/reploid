@@ -94,4 +94,28 @@ describe('shared execution lifecycle', () => {
     expect(restored.getSnapshot().cycle).toBe(1);
     await restored.close();
   });
+
+  it('reports CLOSED in getSnapshot() after close() both before and after execution', async () => {
+    const config = resolveConfig({ overrides: { models: { providerId: 'test' } } });
+    const ports = {
+      instanceId: 'close-snapshot',
+      authorize: () => true,
+      providers: { test: { generate: async () => ({ content: 'REPLOID/0\nIDLE: done' }) } },
+    };
+
+    const unused = createReploid({ config, ports });
+    expect(unused.getSnapshot().status).toBe('IDLE');
+    await unused.close();
+    expect(unused.getSnapshot()).toMatchObject({ status: 'CLOSED', running: false });
+
+    const used = createReploid({ config, ports });
+    const result = await used.execute({ goal: 'Finish cleanly' });
+    expect(result.status).toBe('PARKED');
+    const checkpoint = await used.checkpoint();
+    expect(checkpoint.schema).toBe('reploid.checkpoint/v1');
+
+    await used.close();
+    expect(used.getSnapshot()).toMatchObject({ status: 'CLOSED', running: false });
+    expect(() => used.execute({ goal: 'After close' })).toThrow('Reploid instance is closed');
+  });
 });

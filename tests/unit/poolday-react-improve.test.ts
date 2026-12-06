@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The React Changes page (/improve) on a fixture host: what it shows comes from the host's work session and
 // evolution owner through the improve controller, and each control calls the command the vanilla page called.
 // No task, tool test or training runs.

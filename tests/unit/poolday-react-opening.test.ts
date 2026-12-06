@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // How the React product opens this page's host: the ordered participation it asks the session for, and
 // the opening's lifecycle (a late host after unmount is closed, a failed opening never binds a screen).
 // Ported from the vanilla shell's entry tests (ordered-browser-entry, canonical-shell-opening).

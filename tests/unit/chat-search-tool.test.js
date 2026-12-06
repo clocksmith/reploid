@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // Poolday search as the web_search tool: model calls → Poolday authorizes the query → the existing search route runs it →
 // results return to the same model → the model answers with citations. The workspace runs it on the shared execution
 // engine (packages/reploid/src/agent/tool-exchange.js); the host session carries the tool turn as text over its ordinary

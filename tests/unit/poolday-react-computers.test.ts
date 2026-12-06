@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The Computers pane on a fixture host: what it states comes from the host's decisions, and each
 // control calls the host command the vanilla pane called. No real network, pairing or model execution.
 import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-dom/testing';

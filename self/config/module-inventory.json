@@ -3515,7 +3515,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:8f8bd930bf047b0696817786fbd10fc0df241ade429799a140119b1560daa870",
+      "sha256": "sha256:64f4b9d2a7a6f18aa7be180987f85056887c84bdd01974085b51ab6660371143",
       "imports": [
         "../../config/chat-execution-policy.json",
         "../../ui/pool-home/execution-activity.js",
@@ -5400,7 +5400,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:616a8d69741c3cf156328b17172e940721866b14822a4e4dfdae0513be05a02c",
+      "sha256": "sha256:a08deebd5ba99be0d567114a0ec9c5792cf691098dceea5e5cb4ec05e9ce5c17",
       "imports": []
     },
     {
@@ -5524,12 +5524,6 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-LQTZZMPU.js",
-      "owner": "ui",
-      "sha256": "sha256:ce3b96ae438adf48508c289269aa99b0a1b2274a7d0dfc09faa9a7a233117cb6",
-      "imports": []
-    },
-    {
       "path": "ui/react/chunks/chunk-MIXEPG52.js",
       "owner": "ui",
       "sha256": "sha256:f9632847642adc10758f5a8928c4f7f1fc9c64ae9f40adf47c80f7a0042bb8b5",
@@ -5578,6 +5572,12 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-Y2A3ENOQ.js",
+      "owner": "ui",
+      "sha256": "sha256:52dd08f59126cff224602637e44a90545dcf1d710e5ea6b3efb919fd77fe5d49",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-YHFBHCJ2.js",
       "owner": "ui",
       "sha256": "sha256:fbf7e48e798d6aa6eeb8ccac79291824c44f29ee8b1943c22957c388ca48b8a0",
@@ -5614,9 +5614,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ImproveRoute-7LCNCBFH.js",
+      "path": "ui/react/chunks/ImproveRoute-OFMMZDBI.js",
       "owner": "ui",
-      "sha256": "sha256:4612d61d5a2901311aa203e49c92c071e81b9b0cc556e6453b55b97ddfbc6652",
+      "sha256": "sha256:0f40f115ab096825cdd6a33b130d9ccd1f42c57af322370337ef83d7d56a8d77",
       "imports": []
     },
     {
@@ -18495,7 +18495,7 @@
     {
       "path": "vendor/reploid/agent/index.js",
       "owner": "vendor",
-      "sha256": "sha256:c3fb60d1fd4d00578e8351f8285782e7f603f9735e11fb37861c4cd15f6fa17e",
+      "sha256": "sha256:8ced6e1b27a9bef2f569ec64fbae1c132958995b8843bc12ee37e294543fa4ec",
       "imports": [
         "../agent/cycle-artifacts.js",
         "../agent/protocol.json",

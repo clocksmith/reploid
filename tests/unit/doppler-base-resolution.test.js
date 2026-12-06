@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import pin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
