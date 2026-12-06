@@ -15,8 +15,8 @@
       "text": "Allow Reploid to send this search query through the search extension in this browser to the search service shown here, read the result pages from their own sites without your sign-ins, and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded."
     },
     "device-browser-tab": {
-      "version": "2026-12-06",
-      "text": "Allow Reploid to send this search query directly from this browser tab to the search service shown here, read the result pages without your sign-ins, and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded."
+      "version": "2026-12-06.2",
+      "text": "Allow Reploid to send this search query from this tab to Wikipedia (en.wikipedia.org), read its articles without your sign-ins, and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded."
     },
     "contributor-bing": {
       "version": "2026-10-16",

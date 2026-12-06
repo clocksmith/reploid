@@ -680,8 +680,8 @@
     },
     {
       "path": "chat/search-answer.js",
-      "bytes": 9262,
-      "sha256": "90e3cdcaf5999d81ea45e46938368f9e70d9f5623359e8cdeff3a943314375f7"
+      "bytes": 9487,
+      "sha256": "09d8c7f3fc7ea9e664b4ef40f6c975ebceee977dfb03ea704289ca1ba17b56d0"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -695,8 +695,8 @@
     },
     {
       "path": "chat/search-permission.json",
-      "bytes": 2636,
-      "sha256": "a5956b228d943385d31fac815e648c34e42671929192b1c97781df1a4a94c39f"
+      "bytes": 2616,
+      "sha256": "35e08339ce152ab06e18c78cbdeec4117e23ad8246b053ef919c0c6bf31340a3"
     },
     {
       "path": "chat/send-intent.d.ts",
