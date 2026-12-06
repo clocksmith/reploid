@@ -12,3 +12,22 @@ Status meanings are defined in [`README.md`](README.md#status) and [`blueprint-i
 npm run build:blueprints   # regenerates the inventory, registry and canonical-inventory.md
 npm run verify:registry    # read-only: registry --check, then scripts/validate-registry.js
 ```
+
+Run these commands from the Reploid root. For a read-only audit, use
+`npm run verify:registry`. It exits nonzero if the blueprint registry is stale or
+the validator reports unresolved graph issues. Report the issue categories and
+affected paths from the validator output.
+
+When a canonical registry input changes or regeneration is requested, check the
+worktree for concurrent edits before running the generators in dependency order:
+
+```bash
+npm run build:genesis
+npm run build:blueprints
+npm run build:module-registry
+npm run build:vfs-manifest
+npm run verify:registry
+```
+
+Review the generated JSON and inventory diff. Repeating the generators against
+the same inputs should produce the same files.

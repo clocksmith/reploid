@@ -12,7 +12,7 @@ import {
 } from '../../scripts/record-public-journey-run.mjs';
 
 describe('Reploid public-page CUJ single source of truth', () => {
-  it('defines all 7 public-page CUJs in journeys.json and references them in SKILL.md', () => {
+  it('defines the public-page CUJs and routes the skill to their canonical list', () => {
     const doc = loadJourneys(DEFAULT_JOURNEYS_PATH);
     expect(doc.journeys.map((j) => j.id)).toEqual([
       'PJ-01',
@@ -24,7 +24,6 @@ describe('Reploid public-page CUJ single source of truth', () => {
       'PJ-07',
     ]);
 
-    const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills/public-journeys/SKILL.md'), 'utf8');
     for (const j of doc.journeys) {
       expect(j.name.length).toBeGreaterThan(0);
       expect(j.summary.length).toBeGreaterThan(0);
@@ -33,9 +32,10 @@ describe('Reploid public-page CUJ single source of truth', () => {
       expect(j.scenarios.length).toBeGreaterThanOrEqual(2);
       expect(typeof j.budgets?.maxClicks).toBe('number');
       expect(typeof j.budgets?.maxElapsedMs).toBe('number');
-      expect(skillMd).toContain(j.id);
     }
-    expect(skillMd).toContain('scripts/record-public-journey-run.mjs');
+    const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills/public-journeys/SKILL.md'), 'utf8');
+    expect(skillMd).toContain('[`journeys.json`](journeys.json)');
+    expect(skillMd).toContain('node scripts/record-public-journey-run.mjs --list');
   });
 
   it('rejects unknown journey IDs, missing required metrics, and unattributed passing runs', () => {

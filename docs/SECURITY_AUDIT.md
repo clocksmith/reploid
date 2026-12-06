@@ -2,7 +2,7 @@
 
 Cooperative self-audit for public runners, public servers, and public WebRTC listeners.
 
-This document defines the policy that the `/audit` page orchestrates. It is written for OpenClaw-style runners that can follow Markdown instructions or load a matching workspace skill.
+This document defines the policy that the `/audit` page supplies directly to OpenClaw-style runners.
 
 ## Purpose
 
@@ -22,7 +22,7 @@ The runner or operator must opt in before any audit begins.
 
 Minimum consent requirements:
 
-- Explicit operator action such as checking a consent box or invoking a named audit skill
+- Explicit operator action such as checking a consent box or requesting the local audit
 - Clear statement that the audit is cooperative and local-first
 - Clear statement that secret values must not be read or transmitted
 
@@ -159,5 +159,3 @@ Check:
 The current browser implementation is available at `/audit`.
 
 The current default room discovery path uses Trystero with public Nostr relays. Those relays are used only for peer discovery and signaling metadata. Audit chat and snapshots travel peer-to-peer after room formation.
-
-The matching OpenClaw workspace skill lives at `skills/security-audit/SKILL.md`.

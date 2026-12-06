@@ -1,6 +1,6 @@
 ---
 name: public-journeys
-description: Run and record Reploid's seven public-page critical user journeys (PJ-01 through PJ-07) as natural-language browser integration tests, tracking pass/fail, click counts, elapsed time, and scenario coverage.
+description: Run and record Reploid public-page journeys against a pinned build in a real browser, including click and time budgets, phone or peer requirements, and scenario evidence.
 ---
 
 # Reploid Public-Page Journeys (Browser Integration Skill)
@@ -19,17 +19,8 @@ steps, assertions, and click/time budgets from `journeys.json`, executes them in
 using visible UI labels (never brittle CSS selectors), and records structured results via
 `scripts/record-public-journey-run.mjs`.
 
-### The Seven Journeys
-
-| ID | Journey | Default budget | Scenarios |
-| --- | --- | --- | --- |
-| `PJ-01` | Join the mesh | 0 clicks, <= 60s | `fresh-profile`, `returning-opt-out` |
-| `PJ-02` | Ask and get an answer | 1 click (Send), <= 60s | `default-model`, `explicit-model-pick`, `unavailable-model-pick` |
-| `PJ-03` | Contribute | <= 6 clicks, <= 60s | `fresh-defaults`, `independent-toggles`, `pause-all-then-ask`, `dual-offer-counters` |
-| `PJ-04` | Inspect the mesh | <= 2 clicks, <= 30s | `inspect-roster`, `single-card-dual-offer`, `ask-without-inspect` |
-| `PJ-05` | Download a model and use it here | <= 4 clicks, <= 300s | `download-and-select`, `unsupported-device-retains-files` |
-| `PJ-06` | Keep working through an interruption | <= 3 clicks, <= 60s | `stop-mid-response`, `reload-mid-conversation`, `forced-disconnect-same-vs-different-recipient` |
-| `PJ-07` | Keep this conversation on my device | <= 2 clicks, <= 30s | `device-only-no-local-model`, `device-only-with-local-model` |
+Run `node scripts/record-public-journey-run.mjs --list` to find the current
+journey IDs. Use `journeys.json` for the selected scenario's assertions and budgets.
 
 ### Execution Rules
 
@@ -84,7 +75,6 @@ Run JSON shape:
 ```
 
 Useful commands:
-- List canonical journeys: `node scripts/record-public-journey-run.mjs --list`
 - Print/rebuild scoreboard: `node scripts/record-public-journey-run.mjs --summary`
 
 ## Validation
