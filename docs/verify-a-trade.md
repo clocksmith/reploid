@@ -170,6 +170,71 @@ earner's host over the mesh; a ledger service holds the credits. Three roles,
 three different people. A fourth party runs the ledger and may be one of the
 first two, which the result then has to say.
 
+### Private first trade checklist
+
+Use the ordinary whole-model route and non-cash service credits. Before
+reserving credits, confirm the revision, people and keys in the private run
+record. Keep the public ledger route disabled throughout. Its checked-in
+[Worker configuration](../deploy/cloudflare/wrangler.ledger.jsonc) sets
+`LEDGER_ROUTE` to `disabled`. Use an operator-run private fleet service and
+leave public self-serve enrollment off. Opening either public route requires
+a separate decision.
+
+- [ ] **Revision.** In a clean clone, the spender, contributor, ledger
+  operator and verifier each run the commands below and record the full SHA.
+  The spender also serves the page from this revision with `npm start` and
+  gives both host commands `--page-origin http://localhost:8000` when using
+  the default port. Use Node 22.13 or newer. Install
+  the locked dependencies with `npm ci` for the service, hosts and page.
+  The records-only verifier needs only Node.
+
+  ```sh
+  trade_commit=787124d69ca5a3ca8db4c47fe174d66ce449fa7d
+  git switch --detach "$trade_commit" && test "$(git rev-parse HEAD)" = "$trade_commit"
+  git rev-parse HEAD
+  ```
+
+- [ ] **Spender and contributor.** Two different people confirm their own
+  machines, distinct owner accounts and participant IDs. Each runs the
+  `trade.js key` command below on their own machine and gives only its public
+  enrollment entry to the operator. The contributor confirms access to the
+  pinned weights. The spender confirms that their account can reserve the
+  quoted maximum. Record which account earns and which spends. A claim that
+  the same account spent earlier earnings also needs the earlier verified
+  earning, its account ID and enough earned credit to fund the purchase.
+- [ ] **Operator.** Record who operates the ledger and any overlap with the
+  two traders. Enroll the two public keys under their confirmed accounts.
+  Configure the credited model ID and manifest digest, credit policy and
+  `coordinatorKeyFile` on the [private fleet service](fleet-service.md#running).
+  Give each host its private service and signaling addresses, room token
+  file and exact `model.json`. Pin the private CA with `--ca FILE` when
+  applicable. Before the trade, give the verifier access to the signed
+  coordinator publication via a dated, operator-controlled channel separate
+  from the ledger and the receipt handoff. A private signed tag or controlled
+  read-only archive can carry this public key material.
+- [ ] **Verifier.** A third person, distinct from both traders and the ledger
+  operator, confirms they can obtain the publication independently, fetch
+  the coordinator public key over the private route and match its fingerprint.
+  The verifier needs neither a participant signing key nor ledger database
+  access. Keep participant keys, the coordinator private key, room token and
+  pairing secret with their respective custodians.
+- [ ] **Run and export.** Follow the [earner](#the-earner) and
+  [spender](#the-spender) commands. Confirm the answering computer is ready
+  and read its access disclosure and maximum charge before Send. Record the
+  reservation ID and export the completed answer by that ID. Run Stop during
+  streaming and silent provider loss as separate reservations using the
+  [failure drills](#the-failure-drills). Keep each final records-only export.
+- [ ] **Independent replay.** On their own machine the verifier runs the
+  [outsider check](#the-outsider) for each final export using both coordinator
+  flags. Save the verifier's own `--json` output and the SHA-256 of each input
+  export. Require `ok: true` and `holdReleaseVerified` equal to the number of
+  attempts. For the completed answer, match the positive debit and every
+  account payout against the signed terms. For Stop and silent loss require
+  zero debit and no payout. In each case require a coordinator-signed release
+  with zero remaining. Record the verifier's identity and verdict privately.
+  An incomplete export, an unverified release or a missing independent replay
+  leaves the trade unqualified.
+
 What each person needs: Node 22 or later, a clone of this repository at the
 same commit with `npm ci`, and from whoever runs the ledger: its address, the
 signaling address, the room name, the room token as a file only they can read,

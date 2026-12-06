@@ -58,6 +58,8 @@ change, the contract checks per behavior, and what opens a GPU device. The scrip
 
 ---
 
+The [physical device protocols](device-qualification.md) cover pre-choice phone offers with fresh and cached weights, laptop whole-model load and memory measurements, and the LoRA admission evidence.
+
 ## Runner ownership
 
 | Scope | Entry | Boundary |
