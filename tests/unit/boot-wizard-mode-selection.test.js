@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import genesis from '../../self/config/genesis-levels.json' with { type: 'json' };
 import registry from '../../self/config/module-registry.json' with { type: 'json' };
+import { renderBrowserConfigStep } from '../../self/ui/boot-wizard/steps/browser.js';
 
 vi.mock('../../self/ui/boot-wizard/detection.js', () => ({
   runDetection: async () => {}, generateGoalPrompt: vi.fn()
@@ -19,6 +20,14 @@ afterEach(() => {
   delete window.getReploidRouteMode;
   vi.unstubAllGlobals();
   vi.resetModules();
+});
+
+it('lists Qwen 3.5 2B without a recommendation badge', () => {
+  const container = document.createElement('div');
+  container.innerHTML = renderBrowserConfigStep({ detection: {}, dopplerConfig: { downloadProgress: null } });
+  const option = container.querySelector('[data-model="qwen-3-5-2b-q4k-ef16-af32"]');
+  expect(option?.querySelector('.model-name')?.textContent).toBe('Qwen 3.5 2B');
+  expect(option.querySelector('.model-badge')).toBeNull();
 });
 
 it.each([

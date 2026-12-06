@@ -140,7 +140,6 @@
     "contextLength": 262144,
     "quantization": "q4k",
     "size": "Q4K",
-    "recommended": true,
     "adapters": []
   },
   {

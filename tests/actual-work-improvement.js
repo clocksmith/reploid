@@ -53,10 +53,11 @@ try {
   });
   if (!report.adapter || report.adapter.isFallbackAdapter) throw new Error('Hardware WebGPU adapter unavailable');
   const setup = await page.evaluate(async () => {
-    const { createWorkSession, DEFAULT_WORK_MODELS } = await import('/host/work-session.js');
+    const { createWorkSession } = await import('/host/work-session.js');
+    const { getDefaultLocalDopplerModel } = await import('/config/doppler-local-models.js');
     const { createWorkEvolution } = await import('/host/work-evolution.js');
     const { default: policy } = await import('/config/work-profile.json', { with: { type: 'json' } });
-    const model = DEFAULT_WORK_MODELS.find(item => item.provider === 'doppler' && item.recommended);
+    const model = getDefaultLocalDopplerModel();
     if (!model) throw new Error('No declared local default');
     let app;
     const evolution = createWorkEvolution({ storage: localStorage, isBusy: () => app?.getState().busy === true });
