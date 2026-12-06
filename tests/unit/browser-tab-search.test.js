@@ -84,7 +84,7 @@ function localModel({ turns = [] } = {}) {
   };
 }
 
-describe('direct browser-tab web search (without MCP or extension)', () => {
+describe('Search Wikipedia from this browser tab', () => {
   it('defaults to off, toggles cleanly in Settings, and refuses unreadable storage', () => {
     const storage = memoryStorage();
     const tabSearch = createBrowserTabSearch({ storage, fetch: vi.fn(), now: () => AT });
@@ -93,13 +93,14 @@ describe('direct browser-tab web search (without MCP or extension)', () => {
     expect(tabSearch.enabled()).toBe(false);
     expect(tabSearch.state()).toMatchObject({ mode: 'tab', requested: false, enabled: false, service: { host: 'en.wikipedia.org' } });
     expect(browserSearchSetting(tabSearch.state())).toMatchObject({
-      title: BROWSER_TAB_SEARCH_COPY.title,
+      title: 'Search Wikipedia',
+      disclosure: expect.stringContaining('sends your current message to Wikipedia (en.wikipedia.org)'),
       reason: '',
       requested: false,
       disabled: false,
     });
     expect(webSearchRecipient({ route: 'browser-search', browserService: 'en.wikipedia.org', browserMode: 'tab' }))
-      .toBe(BROWSER_TAB_SEARCH_COPY.composerRecipient('en.wikipedia.org'));
+      .toBe('Wikipedia (en.wikipedia.org)');
 
     tabSearch.setEnabled(true);
     expect(tabSearch.enabled()).toBe(true);
@@ -114,6 +115,36 @@ describe('direct browser-tab web search (without MCP or extension)', () => {
     });
     cleanups.push(() => broken.close());
     expect(() => broken.setEnabled(true)).toThrow(BROWSER_TAB_SEARCH_COPY.storageUnavailable);
+  });
+
+  it('blocks searches and article reads after opting out, including in a new session', async () => {
+    const storage = memoryStorage(), fetch = vi.fn();
+    const original = createBrowserTabSearch({ storage, fetch });
+    original.setEnabled(true);
+    original.setEnabled(false);
+    const checkOff = async route => {
+      expect(route.enabled()).toBe(false);
+      await expect(route.access.search('private query', {})).rejects.toThrow('not authorized');
+      await expect(route.access.fetch(SERVICE + '/wiki/WebGPU')).rejects.toThrow('not authorized');
+      expect(fetch).not.toHaveBeenCalled();
+    };
+    await checkOff(original);
+    original.close();
+    const reopened = createBrowserTabSearch({ storage, fetch });
+    cleanups.push(() => reopened.close());
+    await checkOff(reopened);
+  });
+
+  it('sends no fallback request when Wikipedia search is disabled during the first request', async () => {
+    const fetch = vi.fn(async () => {
+      route.setEnabled(false);
+      return new Response(null, { status: 429 });
+    });
+    const route = createBrowserTabSearch({ storage: memoryStorage(), fetch });
+    cleanups.push(() => route.close());
+    route.setEnabled(true);
+    await expect(route.access.search('private query', {})).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('searches via REST, falls back to Action API on 429, and rejects non-Wikipedia origins', async () => {
@@ -188,6 +219,7 @@ describe('direct browser-tab web search (without MCP or extension)', () => {
 
     expect(requests.some((r) => r.url.includes('/w/rest.php/v1/search/page'))).toBe(true);
     expect(requests.some((r) => r.url === `${SERVICE}/w/rest.php/v1/page/WebGPU/html`)).toBe(true);
+    expect(turns.find((t) => t.kind === 'call')?.messages[0].content).toContain('Search Wikipedia for encyclopedia articles');
     expect(turns.find((t) => t.kind === 'answer')?.messages.some((m) => m.content.includes('WebGPU exposes GPU compute'))).toBe(true);
     const attempt = session.getState().activeThread?.attempts.at(-1);
     expect(attempt?.searchPermission).toMatchObject({

@@ -52,9 +52,12 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     },
     search: reuseSources ? () => { throw new Error('Synthesis recovery cannot execute a second search'); } : search
   });
-  const registry = createToolRegistry([automatic ? { ...searchTool,
-    description: `${searchTool.description} Call only if useful for the latest message. Copy that message exactly into query. Otherwise answer normally.`
-  } : searchTool]);
+  const description = attempt.searchPermission?.searchProvider === 'device-browser-tab'
+    ? 'Search Wikipedia for encyclopedia articles. Returns numbered sources; cite them as [1], [2] in the answer.'
+    : searchTool.description;
+  const registry = createToolRegistry([{ ...searchTool, description: automatic
+    ? `${description} Call only if useful for the latest message. Copy that message exactly into query. Otherwise answer normally.`
+    : description }]);
   const verifyStoredSources = async () => {
     signal.throwIfAborted();
     assert(attempt.retrieval?.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));

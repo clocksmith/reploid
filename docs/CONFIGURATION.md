@@ -39,6 +39,19 @@ that grant.
 Both implementations use the same bounded page extraction, hashes, passages and
 citation pipeline through `createDeviceSearch`.
 
+### Search Wikipedia
+
+When no search extension is configured, Poolday offers **Search Wikipedia** in
+Settings under Advanced. The switch starts off. Before you turn it on, the
+switch shows that Wikipedia (`en.wikipedia.org`) receives the current message if
+the model searches. The tab searches English Wikipedia and reads its articles
+without sign-ins. Each answer still requires its own search permission. A
+configured search server takes precedence.
+
+The [tab route](../apps/poolday/host/browser-tab-search.js) stores the switch
+under `reploid.browser-tab-search:v1`. Turning it off disables searches and article
+reads immediately and after reload.
+
 ### Search through a browser extension
 
 [`extensions/web-search`](../extensions/web-search/manifest.json) is a Manifest
@@ -49,7 +62,7 @@ browser, which a normal tab cannot do across origins.
 - **Attachment.** The page attaches only to the extension id its host names:
   the `REPLOID_SEARCH_EXTENSION_ID` page global, else `extensionId` in
   [`browser-search.json`](../apps/poolday/config/browser-search.json), which is
-  empty. With no id the page attaches to nothing and Settings shows no switch.
+  empty by default. With no id, Settings offers Search Wikipedia from the tab.
 - **Allowance.** The extension declares no install-time host permissions; it
   requests `optional_host_permissions` for `https://en.wikipedia.org/*` only when
   you press Allow in the popup, and releases it when the last allowed origin is

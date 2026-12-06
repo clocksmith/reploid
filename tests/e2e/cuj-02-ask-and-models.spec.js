@@ -182,6 +182,28 @@ test('scripted Send grants no future sharing and Stop preserves the partial answ
   await expect(page.locator('[data-composer-input]')).toBeInViewport();
 });
 
+test('Search Wikipedia discloses the recipient before opt-in and stays off after reload', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await page.routeWebSocket('**/*', socket => socket.close());
+  await page.goto('/?view=settings');
+  const advanced = page.locator('[data-settings-advanced] > summary');
+  const row = page.locator('[data-browser-search-toggle]');
+  const toggle = row.getByRole('switch', { name: 'Search Wikipedia', exact: true });
+  await advanced.click();
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await expect(row.getByText(/sends your current message to Wikipedia \(en\.wikipedia\.org\)/)).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.reload();
+  await advanced.click();
+  await expect(toggle).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+});
+
 test('phone journey: open a thread, visit Settings, return to the same unsent draft and send with the keyboard open', async ({ page }) => {
   await mount(page);
   await send(page, 'First question'); await approve(page); await emit(page, 'First answer.');

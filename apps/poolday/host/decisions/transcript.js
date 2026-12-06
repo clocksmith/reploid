@@ -8,6 +8,7 @@
  * the cost of an update does not grow with the length of the conversation or the number of threads.
  */
 import answerBudget from '../../../../shared/config/chat-execution-policy.json' with { type: 'json' };
+import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js';
 import { catalogContextLimit } from './context-budget.js';
 import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
@@ -75,9 +76,10 @@ function projectActivity(state) {
   const view = projectExecutionActivity(state), supply = projectSupplyLabel(view.attempt);
   const retrieval = view.attempt?.retrieval, progress = retrieval?.progress;
   // While the model is being asked to call search ('call'), its own phase is the activity; nothing is searching yet.
+  const searching = view.attempt?.searchPermission?.searchProvider === BROWSER_TAB_SEARCH_PROVIDER ? 'Searching Wikipedia…' : 'Searching the web…';
   const toolStatus = view.active && retrieval?.outcome === 'pending' && progress?.stage !== 'call'
     ? progress?.stage === 'extraction' ? `Reading search results · ${progress.completed} of ${progress.total} pages`
-      : progress?.stage === 'context' ? 'Preparing search results…' : 'Searching the web…'
+      : progress?.stage === 'context' ? 'Preparing search results…' : searching
     : '';
   const hidden = !view.attempt || !view.active && !toolStatus && !view.nodes.length && !supply.answer && !view.attempt.error && !view.execution?.timing && !view.attempt.activityHistory?.length;
   if (hidden) return null;

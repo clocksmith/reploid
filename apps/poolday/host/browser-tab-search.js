@@ -1,13 +1,13 @@
-/** Direct browser-tab web search and public page fetch without an MCP server or browser extension.
+/** Search Wikipedia and read its articles directly from the browser tab.
  * Sends search queries directly from this browser tab to Wikipedia's CORS-enabled API only after explicit
  * opt-in in Settings -> Advanced (`enabled: true`), and requires each answer's per-answer search permission. */
-import { BROWSER_SEARCH_SERVICE } from './browser-search.js';
 import { createBrowserWebAccess } from './web-access.js';
-import { BROWSER_TAB_SEARCH_COPY } from '../config/browser-search-copy.js';
+import { BROWSER_TAB_SEARCH_COPY, BROWSER_TAB_SEARCH_PROVIDER } from '../config/browser-search-copy.js';
 import { htmlFragmentText, sha256Text } from '../../../shared/vendor/reploid/retrieval/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 
-export const BROWSER_TAB_SEARCH_PROVIDER = 'device-browser-tab';
+export { BROWSER_TAB_SEARCH_PROVIDER };
+const wikipedia = Object.freeze({ id: 'wikipedia-en', origin: 'https://en.wikipedia.org', host: 'en.wikipedia.org' });
 export const BROWSER_TAB_SEARCH_STORAGE_KEY = 'reploid.browser-tab-search:v1';
 const DEFAULT_RESULTS = 5;
 const REQUEST_INIT = {
@@ -205,23 +205,17 @@ function buildTabDisclosure({ operation, id, version, resourceOrigin }, serviceO
   };
 }
 
-/** Direct browser-tab search route: no MCP server, no Chrome extension, explicit opt-in & disclosure. */
+/** The Search Wikipedia route requires the saved opt-in and per-answer disclosure. */
 export function createBrowserTabSearch({
   fetch = (...args) => globalThis.fetch(...args),
   storage = globalThis.localStorage,
   eventTarget,
   now = Date.now,
-  service = BROWSER_SEARCH_SERVICE,
 } = {}) {
-  const normalizedService = Object.freeze({
-    id: service.id,
-    origin: service.origin,
-    host: service.host || new URL(service.origin).host,
-  });
   const listeners = new Set();
   let closed = false;
 
-  const snapshot = () => buildTabSnapshot(storage, typeof fetch === 'function', normalizedService);
+  const snapshot = () => buildTabSnapshot(storage, typeof fetch === 'function', wikipedia);
   const notify = () => {
     const state = snapshot();
     for (const listener of [...listeners]) {
@@ -234,11 +228,16 @@ export function createBrowserTabSearch({
   };
 
   const enabled = () => !closed && snapshot().enabled;
+  // A REST failure can trigger another request. Recheck the switch before either dispatch.
+  const fetchWhileEnabled = (url, options) => {
+    assert(enabled(), 'Search Wikipedia is off');
+    return fetch(url, options);
+  };
   const access = createBrowserWebAccess({
-    bridge: createTabBridge(fetch, normalizedService, now),
+    bridge: createTabBridge(fetchWhileEnabled, wikipedia, now),
     describeDisclosure(detail) {
-      assert(enabled(), 'Browser tab search is off');
-      return buildTabDisclosure(detail, normalizedService.origin);
+      assert(enabled(), 'Search Wikipedia is off');
+      return buildTabDisclosure(detail, wikipedia.origin);
     },
     authorized: () => enabled(),
   });
@@ -250,7 +249,7 @@ export function createBrowserTabSearch({
 
   return Object.freeze({
     access,
-    server: normalizedService.host,
+    server: wikipedia.host,
     searchProvider: BROWSER_TAB_SEARCH_PROVIDER,
     enabled,
     failure: () => null,
@@ -270,7 +269,7 @@ export function createBrowserTabSearch({
         BROWSER_TAB_SEARCH_STORAGE_KEY,
         JSON.stringify(
           on
-            ? { enabled: true, mode: 'tab', service: normalizedService.origin, consentId: crypto.randomUUID(), enabledAt: now() }
+            ? { enabled: true, mode: 'tab', service: wikipedia.origin, consentId: crypto.randomUUID(), enabledAt: now() }
             : { enabled: false },
         ),
       );

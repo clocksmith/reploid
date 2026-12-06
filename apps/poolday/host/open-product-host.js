@@ -20,7 +20,7 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
     console.warn('[Reploid] Credits are unavailable', error);
     return null;
   });
-  // Use the configured browser extension when present; otherwise fall back to direct browser-tab search
+  // Use the configured browser extension when present; otherwise offer Search Wikipedia from this tab
   // (explicit opt-in in Settings -> Advanced and per-answer disclosure before Send).
   const extensionId = configuredSearchExtension();
   const webAccess = extensionId

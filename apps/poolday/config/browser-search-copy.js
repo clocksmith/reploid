@@ -1,4 +1,4 @@
-/** Every Poolday string of the browser-extension search route, in one block for the owner's review. */
+/** Poolday wording for the extension and the built-in Wikipedia route. */
 
 /* PLACEHOLDER COPY: BEGIN. Not owner-approved wording; replace before release. */
 export const BROWSER_SEARCH_COPY = Object.freeze({
@@ -14,11 +14,12 @@ export const BROWSER_SEARCH_COPY = Object.freeze({
 });
 /* PLACEHOLDER COPY: END. */
 
+export const BROWSER_TAB_SEARCH_PROVIDER = 'device-browser-tab';
 export const BROWSER_TAB_SEARCH_COPY = Object.freeze({
-  title: 'Search from this browser tab',
-  help: 'Let the model search Wikipedia directly from this browser tab without an MCP server or extension.',
-  disclosure: host => `If the model searches, this browser tab sends the current message to ${host} and reads public result pages without your sign-ins.`,
+  title: 'Search Wikipedia',
+  help: 'Let the model look up Wikipedia articles when it needs sources.',
+  disclosure: host => `If the model searches, this tab sends your current message to Wikipedia (${host}) and reads its articles without your sign-ins.`,
   searchServerSet: 'Off while a search server is set. The search server is used instead.',
   storageUnavailable: 'Browser storage is unavailable.',
-  composerRecipient: host => `${host} (from this browser tab)`
+  composerRecipient: host => `Wikipedia (${host})`
 });

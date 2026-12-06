@@ -1,3 +1,4 @@
+import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js';
 import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../shared/vendor/reploid/chat/index.js';
 
 const outputLimit = 'Reached the output limit. The answer may be incomplete.';
@@ -37,7 +38,8 @@ export function failureLabel(attempt) {
 function failureReason(attempt) {
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
-    const action = stage === 'search' ? 'Web search' : stage === 'extraction' ? 'Reading search results' : 'Source retrieval';
+    const search = attempt.searchPermission?.searchProvider === BROWSER_TAB_SEARCH_PROVIDER ? 'Wikipedia search' : 'Web search';
+    const action = stage === 'search' ? search : stage === 'extraction' ? 'Reading search results' : 'Source retrieval';
     const limit = attempt.retrieval?.limits?.timeoutMs;
     return `${action} timed out${Number.isFinite(limit) ? ` after ${limit / 1000} seconds` : ''}. No model answer was generated.`;
   }

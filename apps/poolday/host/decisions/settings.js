@@ -112,7 +112,7 @@ export function remoteAnswersText(state) {
     : 'Ask before sending to a contributor.';
 }
 
-/** Search through the browser extension: the switch, its disclosure and why it cannot be turned on. */
+/** The browser search switch names the extension or Wikipedia and discloses the recipient. */
 export const projectBrowserSearch = (state, webSearch = null) => browserSearchSetting(state, { searchServerSet: Boolean(webSearch?.url) });
 
 /** Web search: the switch, why it is off, its fix, who receives the query and the status line. */
