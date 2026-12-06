@@ -405,7 +405,7 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     await page.goto(path);
   };
 
-  test(`phone: one drawer holds threads, Computers and Settings at ${width}px`, async ({ page, baseURL }, info) => {
+  test(`phone: one drawer holds threads, Computers, Models and Settings at ${width}px`, async ({ page, baseURL }, info) => {
     await start(page, baseURL, privateRoom('phone-drawer'));
     const input = page.locator('[data-composer-input]');
     await input.fill('Keep my draft');
@@ -438,7 +438,8 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
       const box = await drawer.boundingBox();
       return box && [box.x, box.y, box.width, box.height].map(Math.round);
     }).toEqual([0, 0, width, height]);
-    await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveText(['Computers', 'Settings']);
+    await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveText(['Computers', 'Models', 'Settings']);
+    await expect(drawer.getByRole('link', { name: 'Models', exact: true })).toHaveAttribute('href', '/models');
     expect(await drawer.evaluate(node => {
       const nodes = ['[data-new-thread]', '[data-thread-list]', '[data-show-archived]', '.pool-drawer-footer'].map(selector => node.querySelector(selector));
       return nodes.every((item, index) => !index || !!(nodes[index - 1].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING));
