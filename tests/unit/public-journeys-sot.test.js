@@ -110,6 +110,28 @@ describe('Reploid public-page CUJ single source of truth', () => {
     }
   });
 
+  it('rejects invalid passes and leaves historical invalid passes out of coverage', () => {
+    const doc = loadJourneys(DEFAULT_JOURNEYS_PATH);
+    const run = {
+      runId: 'invalid-passes',
+      recordedAt: '2026-12-06T00:00:00Z',
+      targetUrl: 'https://example.invalid',
+      releaseSha: '421713111abc',
+      device: 'desktop',
+      results: [
+        { journeyId: 'PJ-01', scenario: 'undefined-scenario', status: 'pass', clicks: 0, elapsedMs: 1000 },
+        { journeyId: 'PJ-01', scenario: 'returning-opt-out', status: 'pass', clicks: 1, elapsedMs: 1000 },
+        { journeyId: 'PJ-01', scenario: 'fresh-profile', status: 'pass', clicks: 0, elapsedMs: 60001, effectiveStatus: 'pass' },
+      ],
+    };
+    expect(validateRun(run, doc)).toEqual([
+      expect.stringContaining('scenario'),
+      expect.stringContaining('clicks'),
+      expect.stringContaining('elapsedMs'),
+    ]);
+    expect(renderScoreboard(doc, [run])).toMatch(/\| PJ-01 \| Join the mesh \| unverified \(desktop, 421713111\) \| 0\/3 .*\| 0\/2 \|/);
+  });
+
   it('records JSONL runs and builds an accurate scoreboard', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reploid-pj-'));
     try {

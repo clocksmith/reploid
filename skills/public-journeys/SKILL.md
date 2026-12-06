@@ -38,6 +38,8 @@ using visible UI labels (never brittle CSS selectors), and records structured re
 2. **Count every click/tap accurately:** record the exact number of user clicks/taps taken inside
    each journey (`clicks`), and measure wall-clock time from journey start to completion
    (`elapsedMs`). For `PJ-02` and `PJ-07`, also record `timeToFirstTokenMs` when available.
+   The recorder uses `scenarioBudgets` where defined. Record a known scenario that misses its
+   click or time budget as `fail`, even if it otherwise reaches the intended outcome.
 3. **Never fake hardware or network conditions:**
    - `PJ-05` (`unsupported-device-retains-files`) and `PJ-06`
      (`forced-disconnect-same-vs-different-recipient`) require a physical phone and/or a separate

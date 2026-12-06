@@ -31,6 +31,27 @@ export function loadJourneys(journeysPath = DEFAULT_JOURNEYS_PATH) {
   return raw;
 }
 
+function scenarioBudget(spec, scenario) {
+  return { ...spec.budgets, ...spec.scenarioBudgets?.[scenario] };
+}
+
+function findJourneyIssues(entry, spec) {
+  if (!spec.scenarios.includes(entry.scenario)) {
+    return ['scenario must be defined for this journey'];
+  }
+  const issues = [];
+  if (entry.status === 'pass') {
+    const budgets = scenarioBudget(spec, entry.scenario);
+    if (!(Number.isInteger(entry.clicks) && entry.clicks >= 0 && entry.clicks <= budgets.maxClicks)) {
+      issues.push(`clicks must be within the scenario budget (0–${budgets.maxClicks})`);
+    }
+    if (!(Number.isFinite(entry.elapsedMs) && entry.elapsedMs >= 0 && entry.elapsedMs <= budgets.maxElapsedMs)) {
+      issues.push(`elapsedMs must be within the scenario budget (0–${budgets.maxElapsedMs})`);
+    }
+  }
+  return issues;
+}
+
 export function validateRun(run, journeysDoc) {
   const errors = [];
   if (!run || typeof run !== 'object') {
@@ -58,6 +79,8 @@ export function validateRun(run, journeysDoc) {
     const spec = byId.get(entry.journeyId);
     if (!spec) {
       errors.push(`${prefix}.journeyId "${entry.journeyId}" is not defined in journeys.json.`);
+    } else {
+      errors.push(...findJourneyIssues(entry, spec).map(issue => `${prefix}.${issue}.`));
     }
     if (!VALID_STATUSES.has(entry.status)) {
       errors.push(`${prefix}.status "${entry.status}" must be one of: ${[...VALID_STATUSES].join(', ')}.`);
@@ -68,12 +91,12 @@ export function validateRun(run, journeysDoc) {
     if (typeof entry.scenario !== 'string' || !entry.scenario.trim()) {
       errors.push(`${prefix}.scenario must be a non-empty string.`);
     }
-    if (entry.status === 'pass' || entry.status === 'fail') {
+    if (entry.status === 'fail') {
       if (typeof entry.clicks !== 'number' || !Number.isInteger(entry.clicks) || entry.clicks < 0) {
-        errors.push(`${prefix}.clicks must be a non-negative integer for pass/fail results.`);
+        errors.push(`${prefix}.clicks must be a non-negative integer for failed results.`);
       }
       if (typeof entry.elapsedMs !== 'number' || !Number.isFinite(entry.elapsedMs) || entry.elapsedMs < 0) {
-        errors.push(`${prefix}.elapsedMs must be a non-negative number for pass/fail results.`);
+        errors.push(`${prefix}.elapsedMs must be a non-negative number for failed results.`);
       }
     }
     if (entry.timeToFirstTokenMs !== undefined) {
@@ -111,29 +134,36 @@ export function loadRuns(runsPath) {
     .map((line) => JSON.parse(line));
 }
 
-export function renderScoreboard(journeysDoc, runs) {
+function collectScoreboardEntries(journeysDoc, runs) {
+  const byId = new Map(journeysDoc.journeys.map(j => [j.id, j]));
   const flat = [];
   for (const run of runs) {
     const releaseSha = typeof run.releaseSha === 'string' && run.releaseSha.trim() ? run.releaseSha.trim() : 'unknown';
     const testedBuild = isTestedBuildSha(releaseSha);
     for (const r of run.results || []) {
+      const spec = byId.get(r.journeyId);
+      const eligible = testedBuild && spec && findJourneyIssues(r, spec).length === 0;
       flat.push({
+        ...r,
         recordedAt: run.recordedAt,
         releaseSha,
         testedBuild,
-        effectiveStatus: r.status === 'pass' && !testedBuild ? 'unverified' : r.status,
+        effectiveStatus: r.status === 'pass' && !eligible ? 'unverified' : r.status,
         device: run.device || 'unknown',
-        ...r,
       });
     }
   }
+  return flat;
+}
 
+export function renderScoreboard(journeysDoc, runs) {
+  const flat = collectScoreboardEntries(journeysDoc, runs);
   const lines = [
     '# Reploid Public-Page Journeys Scoreboard',
     '',
-    `Definitions: [journeys.json](../../skills/public-journeys/journeys.json) · Run evidence: [runs.jsonl](runs.jsonl) · Total recorded runs: **${runs.length}** (only runs tied to a tested build SHA count as passing)`,
+    `Definitions: [journeys.json](../../skills/public-journeys/journeys.json) · Run evidence: [runs.jsonl](runs.jsonl) · Total recorded runs: **${runs.length}** (passes require a tested build SHA, a defined scenario, and measured results within its budgets)`,
     '',
-    '| ID | Journey | Latest | Pass / Total | Median Clicks (Budget) | Median Elapsed (Budget) | Scenarios Covered |',
+    '| ID | Journey | Latest | Pass / Total | Median Clicks (Default Budget) | Median Elapsed (Default Budget) | Scenarios Covered |',
     '| --- | --- | --- | ---: | ---: | ---: | --- |',
   ];
 
@@ -189,6 +219,10 @@ function main() {
   if (args.includes('--list')) {
     for (const j of journeysDoc.journeys) {
       console.log(`${j.id}  ${j.name}  [<= ${j.budgets.maxClicks} clicks, <= ${formatMs(j.budgets.maxElapsedMs)}]  scenarios: ${j.scenarios.join(', ')}`);
+      for (const scenario of Object.keys(j.scenarioBudgets ?? {})) {
+        const budget = scenarioBudget(j, scenario);
+        console.log(`  ${scenario}: <= ${budget.maxClicks} clicks, <= ${formatMs(budget.maxElapsedMs)}`);
+      }
     }
     return;
   }

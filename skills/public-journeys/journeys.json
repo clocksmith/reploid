@@ -38,6 +38,10 @@
         "maxClicks": 1,
         "maxElapsedMs": 60000
       },
+      "scenarioBudgets": {
+        "explicit-model-pick": { "maxClicks": 3 },
+        "unavailable-model-pick": { "maxClicks": 3 }
+      },
       "steps": [
         "With no manual model selection, verify the composer names a ready default model and shows where the prompt goes and who can read it.",
         "Type a short prompt and press Send once.",
