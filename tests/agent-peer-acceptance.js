@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { readServedText } from './helpers/served-browser-files.js';
+import { readServedHarnessFile, readServedText } from './helpers/served-browser-files.js';
 import { portablePath, redactHomeText } from '../scripts/evidence-paths.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +20,14 @@ await mkdir(evidence, { recursive: true });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const resolveEntry = name => fileURLToPath(execFileSync(process.execPath, ['--input-type=module', '-e',
   `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim());
-const imports = Object.fromEntries(['dopplerx', 'reploid', 'reploid/config', 'reploid/doppler', 'reploid/browser'].map(name => {
+// Map exactly the bare specifiers the browser fixture imports, so the page can
+// never import a public entry the map leaves out.
+const fixtureSource = await readFile(path.join(root, 'tests/fixtures/agent-peer-browser.js'), 'utf8');
+const fixtureSpecifiers = [...new Set([...fixtureSource.matchAll(/^\s*import\s[^'"]*['"]([^'"./][^'"]*)['"]/gm)]
+  .map(match => match[1]))].sort();
+assert(fixtureSpecifiers.includes('reploid/webrtc') && fixtureSpecifiers.includes('dopplerx'),
+  `Unexpected browser fixture imports: ${fixtureSpecifiers.join(', ')}`);
+const imports = Object.fromEntries(fixtureSpecifiers.map(name => {
   const entry = resolveEntry(name);
   assert(entry.startsWith(path.join(consumer, 'node_modules') + path.sep), 'Public imports must resolve to installed files');
   return [name, '/installed/' + path.relative(consumer, entry)];
@@ -73,9 +80,15 @@ try {
       if (pathname === '/') { response.setHeader('Content-Type', 'text/html'); response.end(
         '<!doctype html><title>Local installed agent recovery</title><pre id="progress"></pre><script type="importmap">' +
         JSON.stringify({ imports }) + '</script>'); return; }
+      // /core/ and /self/ are served from the browser tree, as Hosting serves them.
+      const served = await readServedHarnessFile(pathname);
+      if (served !== null) {
+        response.setHeader('Content-Type', pathname.endsWith('.json') ? 'application/json' : 'text/javascript');
+        response.end(served); return;
+      }
       let file, allowed;
       if (pathname.startsWith('/installed/')) { allowed = consumer; file = path.resolve(consumer, pathname.slice('/installed/'.length)); }
-      else { allowed = root; file = path.resolve(root, pathname.startsWith('/core/') ? 'self' + pathname : pathname.slice(1)); }
+      else { allowed = root; file = path.resolve(root, pathname.slice(1)); }
       assert(file.startsWith(allowed + path.sep));
       response.setHeader('Content-Type', file.endsWith('.json') ? 'application/json' : 'text/javascript');
       response.end(await readFile(file));
