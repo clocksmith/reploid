@@ -1,0 +1,95 @@
+{
+  "schema": "reploid.adapter-evaluation-spec/v1",
+  "id": "grounded-writer-briefs/v1",
+  "frozenAt": "2026-12-07",
+  "task": {
+    "id": "source-briefs",
+    "description": "Write a short public notice from approved facts while excluding internal background.",
+    "prompt": {
+      "system": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice.",
+      "user": "{input}"
+    },
+    "output": {
+      "format": "plain-text"
+    }
+  },
+  "data": {
+    "source": {
+      "dataset": "Reploid source briefs and arithmetic controls",
+      "license": "MIT",
+      "revision": "6f970f85e53c45f334e974b3f9fdbf73b0d091b3",
+      "url": "https://github.com/clocksmith/reploid/tree/6f970f85e53c45f334e974b3f9fdbf73b0d091b3/docs/evidence/grounded-writer"
+    },
+    "training": {
+      "availability": "undisclosed",
+      "releasedWeightsSha256": "sha256:190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6"
+    },
+    "heldOut": {
+      "method": "post-release-authored-source-briefs",
+      "files": [
+        {
+          "path": "docs/evidence/grounded-writer/source-briefs.jsonl",
+          "sha256": "sha256:a229886e0564d5bf870c72f868be3f54775095831f6187e762d76f69f095fff3",
+          "rows": 16
+        }
+      ],
+      "items": {
+        "count": 16,
+        "sha256": "sha256:d62d4cd09b075861bde49375dd1765a3327f9f87ab2a974775939db906c815aa"
+      }
+    }
+  },
+  "retention": {
+    "use": "General capability the adapter must not lose: grade-school arithmetic word problems.",
+    "source": {
+      "dataset": "Reploid source briefs and arithmetic controls",
+      "license": "MIT",
+      "revision": "6f970f85e53c45f334e974b3f9fdbf73b0d091b3",
+      "url": "https://github.com/clocksmith/reploid/tree/6f970f85e53c45f334e974b3f9fdbf73b0d091b3/docs/evidence/grounded-writer"
+    },
+    "files": [
+      {
+        "path": "docs/evidence/grounded-writer/retention.jsonl",
+        "sha256": "sha256:c8c7692bedffb828196e958109e041a6d13489a75e0c7e4f317b69a20800d3f6",
+        "rows": 8
+      }
+    ],
+    "method": "seeded-sample",
+    "seed": 20261106,
+    "prompt": "Solve the problem. Show brief working, then end with the final number on its own line.\n\n{input}",
+    "metric": "final-number-exact-match",
+    "maximumRegression": 0,
+    "items": {
+      "count": 8,
+      "sha256": "sha256:ce1e52d8c0d13f1fabd543989badcfc252f2b7dfdef803a18c90b56add2a817b"
+    }
+  },
+  "metrics": {
+    "task": {
+      "id": "source-fact-micro-f1",
+      "definition": "One true positive per required fact group present as a normalized token sequence, one false negative per missing group and one false positive per internal marker group present. Ignores unlisted hallucinations and stylistic differences.",
+      "minimumCandidate": 0.8,
+      "minimumGain": 0.05,
+      "bootstrap": {
+        "resamples": 2000,
+        "seed": 7,
+        "level": 0.95,
+        "minimumLowerBound": 0
+      }
+    },
+    "validity": {
+      "id": "plain-text-rate",
+      "minimumCandidate": 0.9
+    }
+  },
+  "generation": {
+    "temperature": 0,
+    "topK": 1,
+    "maxTokens": 96,
+    "useChatTemplate": true
+  },
+  "independence": {
+    "evaluatorDistinctFromTrainer": true,
+    "note": "All items and thresholds frozen after the third-party adapter release and before inference. External training files are undisclosed. No outputs were used for selection."
+  }
+}

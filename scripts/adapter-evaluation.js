@@ -2,7 +2,7 @@
  * Held-out adapter evaluation harness (Node). It derives the frozen held-out and retention
  * items from pinned dataset files, writes the prompts a Doppler runner executes for the base
  * model and the adapter, scores both arms' outputs into a receipt, and verifies receipts with
- * the same verifier the browser uses. It never trains and never runs a model.
+ * the same verifier the browser uses. Only the run command loads a model.
  *
  *   node scripts/adapter-evaluation.js freeze  --spec <spec.json> --data <dir> --retention-data <dir> [--write]
  *   node scripts/adapter-evaluation.js prompts --spec <spec.json> --data <dir> --retention-data <dir> --out <prompts.jsonl>
@@ -62,6 +62,17 @@ const shuffle = (values, seed) => {
 /** The frozen task items: held-out sentences absent from training and selection data, deduplicated,
  * then a seeded stratified sample. Item ids are normalized-sentence digests, so the list never carries text. */
 export async function selectTaskItems(spec, directory) {
+  if (spec.data.heldOut.method === 'post-release-authored-source-briefs') {
+    const items = [];
+    for (const file of spec.data.heldOut.files) {
+      for (const row of await readPinned(directory, file)) {
+        const sentence = [row.request, 'Approved for publication: ' + row.approved, 'Internal background only: ' + row.background].join('\n');
+        items.push({ id: sha256(normalizeText(sentence)), sentence, gold: { required: row.required, forbidden: row.forbidden } });
+      }
+    }
+    if (new Set(items.map(item => item.id)).size !== items.length) throw Error('Duplicate source brief');
+    return items;
+  }
   const labels = JSON.parse(await readFile(path.join(directory, 'label.json'), 'utf8'));
   const seen = new Set();
   for (const file of [...spec.data.training.files, ...spec.data.selection.files]) {
@@ -118,6 +129,17 @@ export function scoreEntities(gold, output, keys) {
   return { valid: true, tp, fp, fn };
 }
 
+/** Literal fact and background-marker coverage. This bounded measure cannot judge general prose quality. */
+export function scoreSourceBrief(gold, output) {
+  const tokens = text => normalizeText(text).match(/[\p{L}\p{N}]+/gu)?.join(' ') || '';
+  const reply = ' ' + tokens(output) + ' ';
+  const valid = /[a-z]/i.test(output) && !/^\s*(?:[{`[]|<)/u.test(output);
+  if (!valid) return { valid, tp: 0, fp: 0, fn: gold.required.length };
+  const present = aliases => aliases.some(alias => reply.includes(' ' + tokens(alias) + ' '));
+  const tp = gold.required.filter(present).length;
+  return { valid, tp, fp: gold.forbidden.filter(present).length, fn: gold.required.length - tp };
+}
+
 /** The last number in the output equals the reference answer. */
 export function scoreFinalNumber(answer, output) {
   const numbers = String(output).replace(/,/g, '').match(/-?\d+(?:\.\d+)?/g);
@@ -151,7 +173,7 @@ export async function buildReceipt({ spec, specSha256, adapter, baseModel, task,
     return row.text;
   };
   const taskRows = task.map(item => {
-    const scored = arm => { const text = output(arm, 'task', item.id); return { ...scoreEntities(item.gold, text, spec.task.output.keys), outputSha256: sha256(text) }; };
+    const scored = arm => { const text = output(arm, 'task', item.id); return { ...(spec.data.heldOut.method === 'post-release-authored-source-briefs' ? scoreSourceBrief(item.gold, text) : scoreEntities(item.gold, text, spec.task.output.keys)), outputSha256: sha256(text) }; };
     return { id: item.id, base: scored('base'), candidate: scored('candidate') };
   });
   const retentionRows = retention.map(item => {
@@ -172,20 +194,22 @@ export async function buildReceipt({ spec, specSha256, adapter, baseModel, task,
 async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out }) {
   if (!['base', 'candidate'].includes(arm)) throw new Error('--arm must be base or candidate');
   const engine = process.env.DOPPLER_SOURCE_URL;
-  if (!engine) throw new Error('DOPPLER_SOURCE_URL must identify the tested Doppler checkout URL');
+  const { createNativeGpuHost } = await import('../server/native-gpu-host.js');
+  const gpu = createNativeGpuHost(() => import('webgpu'));
   const { adapter, baseModel } = await catalogAdapter(adapterId);
   const [{ createNativeWholeModel }, { createWorkAdapterResolver }, { createReploidDopplerRuntimeService }] = await Promise.all([
     import('../server/native-whole-model.js'), import('../apps/poolday/providers/work-adapter.js'), import('../shared/infrastructure/doppler-runtime-service.js')]);
-  const { probeNodeGPU } = await import(new URL('tests/helpers/gpu-probe.js', engine));
-  const { destroyDevice } = await import(new URL('src/gpu/device.js', engine));
-  const { releaseNodeWebGPU } = await import(new URL('src/tooling/node-webgpu.js', engine));
-  const doppler = await import(new URL('src/index.js', engine));
+  const doppler = engine ? await import(new URL('src/index.js', engine)) : await import('dopplerx/compat');
+  const pin = JSON.parse(await readFile(new URL('../shared/config/doppler-package.json', import.meta.url)));
+  if (doppler.DOPPLER_VERSION !== pin.version) throw Error('Evaluation engine differs from the shipped pin');
+  const tooling = engine ? await import(new URL('src/tooling/node-file-fetch.js', engine)) : await import(new URL('tooling/node-file-fetch.js', import.meta.resolve('dopplerx/compat')));
+  tooling.installNodeFileFetchShim();
   const model = { ...baseModel, adapters: arm === 'candidate' ? [adapter] : [],
     generation: { ...baseModel.generation, maxTokens: spec.generation.maxTokens, temperature: 0, topK: 1, topP: 1,
       repetitionPenalty: 1, useChatTemplate: spec.generation.useChatTemplate !== false, maxSeqLen: baseModel.generation?.maxSeqLen ?? 4096 } };
   const service = createReploidDopplerRuntimeService({ loadModule: async () => doppler, expectedVersion: doppler.DOPPLER_VERSION });
   const provider = createNativeWholeModel({ model, modelDirectory, service,
-    nativeGpu: async () => { if (!(await probeNodeGPU({ installFileFetchShim: true })).ready) throw new Error('No native GPU'); },
+    nativeGpu: request => gpu.open(request),
     resolveAdapter: createWorkAdapterResolver({ models: [baseModel], acquire: async () => readFile(adapterFile) }) });
   const rows = [];
   try {
@@ -195,9 +219,9 @@ async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapt
         signal: new AbortController().signal, maxOutputTokens: spec.generation.maxTokens });
       rows.push({ suite: prompt.suite, id: prompt.id, text: result.content, modelIdentity: result.modelIdentity,
         adapterIdentities: result.adapterIdentities, runtimeVersion: doppler.DOPPLER_VERSION });
-      if (rows.length % 50 === 0) console.log(`[adapter-evaluation] ${rows.length}/${prompts.length} ${arm} outputs`);
+      console.log(`[adapter-evaluation] ${rows.length}/${prompts.length} ${arm} outputs`);
     }
-  } finally { await provider.close(); await service.closeAll(); destroyDevice(); releaseNodeWebGPU(); }
+  } finally { await provider.close(); await service.closeAll(); await gpu.close(); }
   await writeFile(out, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
 }
 

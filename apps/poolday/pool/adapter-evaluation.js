@@ -48,32 +48,42 @@ export function validateAdapterEvaluationSpec(spec) {
   object(spec.task, 'spec.task'); text(spec.task.id, 'spec.task.id'); text(spec.task.description, 'spec.task.description');
   object(spec.task.prompt, 'spec.task.prompt'); text(spec.task.prompt.system, 'spec.task.prompt.system');
   need(typeof spec.task.prompt.user === 'string' && spec.task.prompt.user.includes('{input}'), 'spec.task.prompt.user must contain {input}');
-  need(Array.isArray(spec.task.output?.keys) && spec.task.output.keys.length > 0 && spec.task.output.keys.every(key => typeof key === 'string' && key),
-    'spec.task.output.keys must list JSON keys');
-  object(spec.data, 'spec.data'); source(spec.data.source, 'spec.data.source'); object(spec.data.labelMapping, 'spec.data.labelMapping');
-  for (const [label, key] of Object.entries(spec.data.labelMapping)) need(spec.task.output.keys.includes(key), `spec.data.labelMapping.${label} must name an output key`);
-  files(spec.data.training?.files, 'spec.data.training.files'); files(spec.data.selection?.files, 'spec.data.selection.files');
-  files(spec.data.heldOut?.files, 'spec.data.heldOut.files');
+  object(spec.data, 'spec.data'); source(spec.data.source, 'spec.data.source');
   const heldOut = spec.data.heldOut;
-  need(heldOut.method === 'dedupe-normalized-sentences-then-seeded-stratified-sample', 'spec.data.heldOut.method is unsupported');
-  count(heldOut.seed, 'spec.data.heldOut.seed'); count(heldOut.withEntities, 'spec.data.heldOut.withEntities');
-  count(heldOut.withoutEntities, 'spec.data.heldOut.withoutEntities'); items(heldOut.items, 'spec.data.heldOut.items');
-  need(heldOut.items.count === heldOut.withEntities + heldOut.withoutEntities, 'spec.data.heldOut.items.count must equal its strata');
-  const shared = [...spec.data.training.files, ...spec.data.selection.files].map(file => file.sha256);
-  need(spec.data.heldOut.files.every(file => !shared.includes(file.sha256)), 'held-out files must differ from training and selection files');
+  files(heldOut?.files, 'spec.data.heldOut.files');
+  const sourceBriefs = heldOut.method === 'post-release-authored-source-briefs';
+  if (sourceBriefs) {
+    need(spec.task.output?.format === 'plain-text', 'source briefs require plain text');
+    need(spec.data.training?.availability === 'undisclosed', 'third-party training provenance must be explicit');
+    digest(spec.data.training.releasedWeightsSha256, 'released weights');
+    items(heldOut.items, 'spec.data.heldOut.items');
+    need(heldOut.items.count === heldOut.files.reduce((n, file) => n + file.rows, 0), 'score every frozen brief');
+  } else {
+    need(Array.isArray(spec.task.output?.keys) && spec.task.output.keys.length > 0 && spec.task.output.keys.every(key => typeof key === 'string' && key),
+      'spec.task.output.keys must list JSON keys');
+    object(spec.data.labelMapping, 'spec.data.labelMapping');
+    for (const [label, key] of Object.entries(spec.data.labelMapping)) need(spec.task.output.keys.includes(key), `spec.data.labelMapping.${label} must name an output key`);
+    files(spec.data.training?.files, 'spec.data.training.files'); files(spec.data.selection?.files, 'spec.data.selection.files');
+    need(heldOut.method === 'dedupe-normalized-sentences-then-seeded-stratified-sample', 'spec.data.heldOut.method is unsupported');
+    count(heldOut.seed, 'spec.data.heldOut.seed'); count(heldOut.withEntities, 'spec.data.heldOut.withEntities');
+    count(heldOut.withoutEntities, 'spec.data.heldOut.withoutEntities'); items(heldOut.items, 'spec.data.heldOut.items');
+    need(heldOut.items.count === heldOut.withEntities + heldOut.withoutEntities, 'spec.data.heldOut.items.count must equal its strata');
+    const shared = [...spec.data.training.files, ...spec.data.selection.files].map(file => file.sha256);
+    need(spec.data.heldOut.files.every(file => !shared.includes(file.sha256)), 'held-out files must differ from training and selection files');
+  }
   object(spec.retention, 'spec.retention'); source(spec.retention.source, 'spec.retention.source'); files(spec.retention.files, 'spec.retention.files');
   need(spec.retention.method === 'seeded-sample', 'spec.retention.method is unsupported'); count(spec.retention.seed, 'spec.retention.seed');
   items(spec.retention.items, 'spec.retention.items'); text(spec.retention.prompt, 'spec.retention.prompt');
   need(spec.retention.metric === 'final-number-exact-match', 'spec.retention.metric is unsupported');
   fraction(spec.retention.maximumRegression, 'spec.retention.maximumRegression');
   const task = spec.metrics?.task, validity = spec.metrics?.validity;
-  need(task?.id === 'entity-micro-f1', 'spec.metrics.task.id must be entity-micro-f1');
+  need(task?.id === (sourceBriefs ? 'source-fact-micro-f1' : 'entity-micro-f1'), 'unsupported task metric');
   fraction(task.minimumCandidate, 'spec.metrics.task.minimumCandidate'); fraction(task.minimumGain, 'spec.metrics.task.minimumGain');
   object(task.bootstrap, 'spec.metrics.task.bootstrap'); count(task.bootstrap.resamples, 'spec.metrics.task.bootstrap.resamples', 100);
   need(task.bootstrap.resamples <= 20000, 'spec.metrics.task.bootstrap.resamples must be at most 20000');
   count(task.bootstrap.seed, 'spec.metrics.task.bootstrap.seed'); fraction(task.bootstrap.level, 'spec.metrics.task.bootstrap.level');
   need(typeof task.bootstrap.minimumLowerBound === 'number' && Number.isFinite(task.bootstrap.minimumLowerBound), 'spec.metrics.task.bootstrap.minimumLowerBound must be a number');
-  need(validity?.id === 'json-valid-rate', 'spec.metrics.validity.id must be json-valid-rate');
+  need(validity?.id === (sourceBriefs ? 'plain-text-rate' : 'json-valid-rate'), 'unsupported validity metric');
   fraction(validity.minimumCandidate, 'spec.metrics.validity.minimumCandidate');
   object(spec.generation, 'spec.generation');
   need(spec.generation.temperature === 0 && spec.generation.topK === 1, 'spec.generation must be greedy');
@@ -128,7 +138,7 @@ export function computeAdapterEvaluation(spec, task, retention) {
     metrics.task.candidate >= spec.metrics.task.minimumCandidate ? null : 'task-score-below-minimum',
     metrics.task.gain >= spec.metrics.task.minimumGain ? null : 'task-gain-below-minimum',
     metrics.task.gainLowerBound > spec.metrics.task.bootstrap.minimumLowerBound ? null : 'task-gain-not-established',
-    metrics.validity.candidate >= spec.metrics.validity.minimumCandidate ? null : 'json-validity-below-minimum',
+    metrics.validity.candidate >= spec.metrics.validity.minimumCandidate ? null : (spec.metrics.validity.id === 'plain-text-rate' ? 'plain-text-validity-below-minimum' : 'json-validity-below-minimum'),
     metrics.retention.regression <= spec.retention.maximumRegression ? null : 'retention-regression-exceeded'
   ].filter(Boolean);
   return { metrics, failures, outcome: failures.length ? 'fail' : 'pass' };
@@ -173,9 +183,14 @@ export async function verifyAdapterEvaluationReceipt({ receipt, spec, specSha256
   'receipt does not record the executed adapter and base identities');
   text(receipt.trainer?.id, 'receipt.trainer.id'); text(receipt.evaluator?.id, 'receipt.evaluator.id');
   need(receipt.trainer.id !== receipt.evaluator.id, 'the evaluator must be independent of the trainer');
-  const declared = spec.data.training.files.map(file => file.sha256).sort();
-  need(Array.isArray(receipt.trainer.trainingFiles) && JSON.stringify([...receipt.trainer.trainingFiles].sort()) === JSON.stringify(declared),
-    'the trainer must declare exactly the spec training files');
+  if (spec.data.heldOut.method === 'post-release-authored-source-briefs') {
+    need(receipt.trainer.trainingFiles === null && spec.data.training.releasedWeightsSha256 === adapter.artifact.hash,
+      'post-release briefs must identify the released artifact and disclose unknown training data');
+  } else {
+    const declared = spec.data.training.files.map(file => file.sha256).sort();
+    need(Array.isArray(receipt.trainer.trainingFiles) && JSON.stringify([...receipt.trainer.trainingFiles].sort()) === JSON.stringify(declared),
+      'the trainer must declare exactly the spec training files');
+  }
   const task = receipt.heldOut?.items, retention = receipt.retention?.items;
   need(Array.isArray(task) && task.length === spec.data.heldOut.items.count, 'receipt held-out item count differs from the spec');
   need(Array.isArray(retention) && retention.length === spec.retention.items.count, 'receipt retention item count differs from the spec');
