@@ -426,6 +426,30 @@ it('does not let a borrowed contribution port mutate retained model descriptions
   await session.close();
 });
 
+it('reviews each Inkling model file once and refuses conflicting catalog and manifest descriptors', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const model = CANONICAL_CHAT_MODELS.find(candidate => candidate.id === 'inkling-2-mini-text-bf16-af32');
+  const descriptor = model.source.files.find(row => row.role === 'model-manifest');
+  const bytes = await readFile(new URL('../../shared' + descriptor.url, import.meta.url));
+  const previous = globalThis.fetch;
+  const fetcher = vi.fn(async () => new Response(bytes));
+  globalThis.fetch = fetcher;
+  try {
+    const review = async change => {
+      const copy = structuredClone(model);
+      const shard = copy.source.files.find(row => row.role === 'model-shard');
+      Object.assign(shard, change);
+      const session = createChatSession({ storage: null, service: createChatTestService(), models: [copy] });
+      try { return await session.getModelDownload(copy.id); } finally { await session.close(); }
+    };
+    expect(await review({})).toMatchObject({ sizeBytes: 18896877559, downloadLimitBytes: 3 * 1024 ** 3 });
+    for (const change of [{ sizeBytes: 1 }, { hash: 'a'.repeat(64) }, { hashAlgorithm: 'sha256' }]) {
+      await expect(review(change)).rejects.toThrow('Conflicting model file descriptors');
+    }
+    expect(fetcher.mock.calls.some(([input]) => String(input).endsWith('.bin'))).toBe(false);
+  } finally { globalThis.fetch = previous; }
+});
+
 it.each([undefined, '/config/model-manifests/pinned.json'])('verifies download metadata at its pinned URL (%s) without execution', async url => {
   const originalFetch = globalThis.fetch;
   const bytes = new TextEncoder().encode(JSON.stringify({ modelId: CANONICAL_CHAT_MODELS[0].id, shards: [{ size: 200 }, { size: 300 }] }));

@@ -521,6 +521,24 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
   });
 
+  it('explains the storage cap before approval and preserves use of a retained oversized model', async () => {
+    const model = CANONICAL_CHAT_MODELS[1];
+    const getModelDownload = vi.fn(async id => ({ id, sizeBytes: 18 * 1024 ** 3, downloadLimitBytes: 3 * 1024 ** 3 }));
+    const setSharing = vi.fn(), setComputeContribution = vi.fn(), setCachedFileContribution = vi.fn(), downloadLocalModel = vi.fn();
+    open(withoutIssue(session, { getModelDownload, setSharing, setComputeContribution, setCachedFileContribution, downloadLocalModel }));
+    c().startSharing(model.id);
+    await vi.waitFor(() => expect(view.snapshot().download.fit).toContain('Reploid limits browser downloads to 3 GiB'));
+    expect(view.snapshot().download).toMatchObject({ ready: false, retry: false, size: '18 GiB full download' });
+    c().confirmDownload();
+    for (const port of [downloadLocalModel, setSharing, setComputeContribution, setCachedFileContribution]) expect(port).not.toHaveBeenCalled();
+    c().closeDownload();
+    session.setCachedModels([model]);
+    c().startSharing(model.id);
+    await vi.waitFor(() => expect(view.snapshot().download).toMatchObject({ cached: true, ready: true, size: 'Downloaded' }));
+    expect(getModelDownload).toHaveBeenCalledTimes(1);
+    expect(downloadLocalModel).not.toHaveBeenCalled();
+  });
+
   it('reviews an adapter download as an option of the model being shared', async () => {
     const base = CANONICAL_CHAT_MODELS.find(model => model.availableAdapters?.length && model.source?.baseUrl);
     const adapted = base.id + '/' + base.availableAdapters[0].id;

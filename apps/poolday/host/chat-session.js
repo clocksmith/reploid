@@ -16,6 +16,7 @@ import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { createInference } from '../../../shared/vendor/reploid/inference/index.js';
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
+import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from './model-acquisition.js';
 import { announceModelCacheChange } from './work-model-cache.js';
 import { createChatExecution } from './chat-execution.js';
@@ -577,13 +578,9 @@ export function createChatSession({
     assert('sha256:' + hash === model.identity, 'Model manifest identity mismatch');
     const manifest = JSON.parse(new TextDecoder().decode(bytes));
     assert(manifest.modelId === model.id && Array.isArray(manifest.shards), 'Model manifest is incomplete');
-    const sizes = [...manifest.shards.map(shard => shard.size), ...model.source.files.map(file => file.sizeBytes),
-      ...(model.adapters || []).map(adapter => adapter.artifact?.sizeBytes)];
-    assert(sizes.every(size => Number.isSafeInteger(size) && size >= 0), 'Model download size is unavailable');
-    const sizeBytes = sizes.reduce((total, size) => total + size, 0);
-    assert(Number.isSafeInteger(sizeBytes) && sizeBytes > 0, 'Model download size is unavailable');
-    downloadSizes.set(modelDownloadKey(model), sizeBytes);
-    return { id: modelKey(model), name: model.name, sizeBytes, identity: model.identity, downloadKey: modelDownloadKey(model) };
+    const review = reviewModelDownloadSize(model, manifest);
+    downloadSizes.set(modelDownloadKey(model), review.sizeBytes);
+    return { id: modelKey(model), name: model.name, ...review, identity: model.identity, downloadKey: modelDownloadKey(model) };
   }
   return Object.freeze({
     getState: getSessionState,

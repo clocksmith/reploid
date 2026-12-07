@@ -87,7 +87,14 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       const current = getState().models?.find(row => modelKey(row) === download.modelId);
       if (!current || modelDownloadKey(current) !== downloadKey || info.downloadKey && info.downloadKey !== downloadKey
         || info.id && info.id !== download.modelId || info.identity && info.identity !== model.identity) throw new Error('The download changed. Check its size again.');
-      download = { ...download, info: { ...info, downloadKey }, size: formatByteSize(info.sizeBytes) + ' download', ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
+      const size = formatByteSize(info.sizeBytes) + ' download';
+      if (Number.isSafeInteger(info.downloadLimitBytes) && info.sizeBytes > info.downloadLimitBytes) {
+        download = { ...download, size: formatByteSize(info.sizeBytes) + ' full download', ready: false, info: null,
+          fit: 'Reploid limits browser downloads to ' + formatByteSize(info.downloadLimitBytes) + '. Choose a smaller model.' };
+        notify();
+        return;
+      }
+      download = { ...download, info: { ...info, downloadKey }, size, ready: true, fit: localFitText(model, null, { sizeBytes: info.sizeBytes }) };
       notify();
       if (model && session.getLocalModelFit) session.getLocalModelFit(model, { signal: request.signal }).then(fit => {
         if (!request.signal.aborted && !disposed() && download) { download = { ...download, fit: localFitText(model, fit, { sizeBytes: info.sizeBytes }) }; notify(); }
