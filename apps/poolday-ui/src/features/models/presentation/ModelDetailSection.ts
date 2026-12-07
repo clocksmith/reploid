@@ -1,3 +1,5 @@
+import { preferredDisclosure } from '@reploid/poolday-ui';
+import { strings } from '../../../l10n/strings';
 import type { Scope } from '@reploid/poolday-dom';
 import {
   Badge,
@@ -71,18 +73,12 @@ function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsSer
 }
 
 function buildCheckpointFacts(model: ModelPageEntry): HTMLElement {
-  const providerSummary = model.providers.length > 0
-    ? `${model.providerLabel} (${model.providers.join(', ')})`
-    : model.providerLabel;
   return Facts({
     items: [
-      [t.facts.id, Text({ as: 'code', variant: 'small', mono: true, children: model.id })],
-      [t.facts.identity, Text({ as: 'code', variant: 'small', mono: true, children: model.identity })],
       [t.facts.availability, model.availability],
-      [t.facts.providers, providerSummary],
+      [t.facts.providers, model.providerLabel],
       [t.facts.localCache, model.localCached ? t.cachedHere : t.notCachedHere],
-      [t.facts.quantization, `${model.quantization} · ${model.size}`],
-      [t.facts.runtime, model.runtime],
+      [t.facts.size, model.size],
       [t.facts.executionModes, model.executionModes],
       [t.facts.declaredContext, model.declaredContext],
       [t.facts.expectedLatency, model.expectedLatency],
@@ -96,7 +92,7 @@ function buildAdaptersSection(model: ModelPageEntry, services: ModelsServices): 
     ? model.adapters.map((adapter) =>
       ListItem({
         title: adapter.name,
-        status: `${adapter.purpose} · ${adapter.identity}`,
+        status: adapter.purpose,
         trailing: Row({
           gap: 'xs',
           children: [
@@ -123,8 +119,20 @@ function buildAdaptersSection(model: ModelPageEntry, services: ModelsServices): 
 export function ModelDetailSection(
   scope: Scope,
   { model, services }: { readonly model: ModelPageEntry; readonly services: ModelsServices },
-): HTMLElement {
-  return Stack({
+): { element: HTMLElement; technical: HTMLDetailsElement } {
+  const technical = preferredDisclosure(scope, services.technicalDetails, {
+    quiet: true,
+    summary: strings.common.technicalDetails,
+    children: Facts({ items: [
+      [t.facts.id, Text({ as: 'code', variant: 'small', mono: true, children: model.id })],
+      [t.facts.identity, Text({ as: 'code', variant: 'small', mono: true, children: model.identity })],
+      [t.facts.quantization, model.quantization],
+      [t.facts.runtime, model.runtime],
+      ...(model.providers.length ? [[t.facts.providers, model.providers.join(', ')] as const] : []),
+      ...model.adapters.map(adapter => [adapter.name, adapter.identity] as const),
+    ] }),
+  });
+  const element = Stack({
     gap: 'md',
     data: { 'data-model-detail': model.id },
     children: [
@@ -150,6 +158,8 @@ export function ModelDetailSection(
         children: buildCheckpointFacts(model),
       }),
       buildAdaptersSection(model, services),
+      technical,
     ],
   });
+  return { element, technical };
 }

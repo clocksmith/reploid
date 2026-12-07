@@ -17,6 +17,7 @@ type AnswerPreference = 'balanced' | 'faster' | 'more-reliable';
 type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export const WEB_SETTINGS: {
   readonly appearance: Stored<Appearance> & { readonly options: readonly Appearance[] };
+  readonly technicalDetails: Stored<boolean>;
   readonly answerPreference: Stored<AnswerPreference> & { readonly options: readonly { readonly id: AnswerPreference; readonly label: string }[] };
   readonly networkAnswers: Stored<boolean>;
   readonly publicNetwork: Stored<boolean>;

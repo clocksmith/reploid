@@ -14,7 +14,7 @@ const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) =>
   records: (_product, scope) => import('./routes/RecordsRoute').then(({ RecordsRoute }) => RecordsRoute(scope)),
   'room-1': (_product, scope) => import('./routes/RoomRoute').then(({ RoomRoute }) => RoomRoute(scope)),
   ask: (_product, scope) => import('./routes/AskRoute').then(({ AskRoute }) => AskRoute(scope)),
-  compute: (_product, scope) => import('./routes/ComputeRoute').then(({ ComputeRoute }) => ComputeRoute(scope)),
+  compute: (product, scope) => import('./routes/ComputeRoute').then(({ ComputeRoute }) => ComputeRoute(product.host, scope)),
 };
 
 /**

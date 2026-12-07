@@ -22,6 +22,7 @@ export async function normalizeExecutionAdapterSet(input, { model, policy: polic
     const publication = entry.publication;
     const validation = await verifyAdapterPublication(publication);
     assert(validation.ok, validation.reasons.join('; '));
+    assert(publication.answerFee === undefined, 'paid adapter execution requires the private credit service');
     const pack = publication.pack;
     assert(entry.identity === pack.packHash && !identities.has(entry.identity), 'adapter identity mismatch or duplicate');
     identities.add(entry.identity);

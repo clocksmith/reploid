@@ -100,7 +100,7 @@ it('a slow transfer that keeps making progress completes, however long it takes'
   await files.close();
 });
 
-it('accepts a catalog adapter above the peer allowance and reuses its verified local copy', async () => {
+it('accepts a catalog adapter above the ordinary file allowance and reuses its verified local copy', async () => {
   const bytes = new Uint8Array(policy.maxArtifactBytes + 1);
   const item = { ...artifact, sizeBytes: bytes.length, hash: 'sha256:' + createHash('sha256').update(bytes).digest('hex') };
   const fetchImpl = vi.fn(async () => new Response(bytes));
@@ -108,7 +108,7 @@ it('accepts a catalog adapter above the peer allowance and reuses its verified l
   try {
     expect((await files.acquireAdapter(item, {})).byteLength).toBe(bytes.length);
     expect((await files.acquireAdapter(item, {})).byteLength).toBe(bytes.length);
-    await expect(files.acquireAdapter({ ...item, sizeBytes: policy.maxOriginAdapterBytes + 1 }, {}))
+    await expect(files.acquireAdapter({ ...item, sizeBytes: policy.maxAdapterBytes + 1 }, {}))
       .rejects.toThrow('Invalid model file allowance');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   } finally { await files.close(); }

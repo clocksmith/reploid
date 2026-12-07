@@ -232,7 +232,7 @@ function peerRows(state, filter, names, selected) {
     const routable = id => !!choices.get(id).facts.some(([term, value]) => term.startsWith('Ready for') && value === 'Yes');
     // The connection routing considers for the selected model (it serves a model), else the computer's own connection.
     const primary = members.find(peer => routable(peer.id)) || members.find(peer => SERVING.includes(peer.phase))
-      || members.find(peer => peer.modelId) || members.find(peer => keys.get(peer.id)?.participantId === key) || members[0];
+      || members.find(peer => peer.phase === 'model-mismatch') || members.find(peer => peer.modelId) || members.find(peer => keys.get(peer.id)?.participantId === key) || members[0];
     // The computer is named by its own connection: the one holding the key every other connection links to.
     const own = members.find(peer => keys.get(peer.id)?.participantId === key) || primary;
     return { key, members, primary, own, label: computerLabel(state, keys.get(own.id)?.key || own.id), choices, record, offers: record?.offers ?? offers, inference };
@@ -264,7 +264,7 @@ function peerRows(state, filter, names, selected) {
       computer: record,
       // Two facts, kept apart: whether this computer offers compute now, and whether it has capacity for new work.
       inference: offerAvailability({ offers }, 'inference', now),
-      ...rosterOffers({ compute: members.map(member => computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
+      ...rosterOffers({ compute: members.map(member => member.phase === 'model-mismatch' ? member.status : computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
         files: sharingFiles ? 'Sharing' : '' }),
       name: same.length > 1 ? `${label} · connection ${own.id.slice(-suffix)}` : label,
       status: peer.status,
@@ -276,7 +276,7 @@ function peerRows(state, filter, names, selected) {
       hardware: hardwareText(peer.hardware),
       detail: serving && peer.phase === 'ready' ? (peer.partitionIndex === null ? '' : peer.detail) : peer.detail,
       progress: peer.progress ? { value: peer.progress.value, max: peer.progress.max } : null,
-      quiet: !serving && !sharingFiles,
+      quiet: !serving && !sharingFiles && !['model-mismatch', 'unknown-model-version'].includes(peer.phase),
       blocked,
       identity,
       // Every connection of this computer, its own first: a block covers each, a name is saved for the first.
@@ -332,8 +332,8 @@ function localRosterRow(state, network, device) {
   const connected = network.consumer?.peerId || network.supplier?.peerId;
   return {
     id: 'this-computer', name: 'This computer', status: device.summary.replace(/^· /, ''),
-    phase: contribution.phase || 'idle', state: contribution.phase || 'idle',
-    tone: contribution.ready ? 'ready' : contribution.phase === 'loading' ? 'pending' : 'unavailable',
+    phase: needsModelUpdate(network) ? 'model-mismatch' : contribution.phase || 'idle', state: contribution.phase || 'idle',
+    tone: needsModelUpdate(network) ? 'unavailable' : contribution.ready ? 'ready' : contribution.phase === 'loading' ? 'pending' : 'unavailable',
     model: model?.name || modelId || 'None sharing',
     hardware: hardwareText(contribution.hardware || state.localModel?.hardware), detail: '', progress: null,
     quiet: false, blocked: false, reachable: !!connected, eligibility: '', selection: [],
@@ -348,13 +348,15 @@ function localRosterRow(state, network, device) {
 /** Where local models cannot be stored or run: the short form of state.localDownloadIssue, whose sentence the pane shows once. */
 const unavailablePlace = state => state.zeroRequesterWeights ? 'on this device' : 'in this browser';
 
+const needsModelUpdate = network => network.sharing && ['replaced', 'different', 'removed'].includes(network.modelRelease);
+
 /** Why an enabled Answer requests switch serves nothing; '' when a downloaded model could be served. */
 const answeringBlocked = (state, network, downloaded) => network.paused ? 'Public network is off'
-  : state.localDownloadIssue ? 'unavailable ' + unavailablePlace(state) : downloaded.length ? '' : 'no model is downloaded';
+  : state.localDownloadIssue || state.localGraphics?.status === 'unavailable' ? 'unavailable ' + unavailablePlace(state) : downloaded.length ? '' : 'no model is downloaded';
 
 /** The Answer requests switch while it is on and serves nothing. A model that is downloaded is not awaited. */
 const idleComputeLabel = (state, network, downloaded) => network.paused ? 'Waiting for Public network'
-  : state.localDownloadIssue ? 'On · unavailable ' + unavailablePlace(state) : downloaded.length ? 'On · not answering yet' : 'On · waiting for a downloaded model';
+  : state.localDownloadIssue || state.localGraphics?.status === 'unavailable' ? 'On · unavailable ' + unavailablePlace(state) : downloaded.length ? 'On · not answering yet' : 'On · waiting for a downloaded model';
 
 /**
  * What this computer answers with now and, beside it, whose files it shares. A switch that is on without a served
@@ -366,7 +368,7 @@ function servingSummary(network, { computeOn, filesOn, computeLabel, blocked, sh
   const phase = network.contribution?.phase, served = sharedName || 'the selected model';
   const fileModel = network.files?.model?.name || network.files?.model?.id || '';
   const serving = { loading: `${preparationStatus(network.contribution?.progress).status} · ${served}`, executing: `Answering a request with ${served}`, ready: `Ready to answer with ${served}` };
-  const answering = phase === 'loading' || network.sharing ? serving[phase] || `${computeLabel} · ${served}`
+  const answering = needsModelUpdate(network) ? 'Your device needs an update to keep answering with this model' : phase === 'loading' || network.sharing ? serving[phase] || `${computeLabel} · ${served}`
     : computeOn ? 'Not answering' + (blocked ? `: ${blocked}` : ' yet') : '';
   const files = !sharingFiles ? '' : answering && fileModel && fileModel === sharedName ? 'sharing its files' : `sharing ${fileModel || 'model'} files`;
   // "Paused" only once an offer this browser chose stands paused.
@@ -415,7 +417,7 @@ function deviceView(state, network) {
   // Four facts the pane keeps apart: the saved choice (the switches), what is downloaded here, what this computer
   // answers with right now, and file sharing. A switch that is on is not a model that is being served.
   const downloaded = projectProduction(state).local.map(model => model.name || model.id);
-  const computeLabel = network.stopping ? 'Stopping' : cleanupPending ? 'Cleanup not confirmed' : network.sharing
+  const computeLabel = network.stopping ? 'Stopping' : cleanupPending ? 'Cleanup not confirmed' : needsModelUpdate(network) ? 'Needs update' : network.sharing
     ? (network.contribution?.phase === 'loading' ? preparationStatus(network.contribution.progress).status
       : ({ ready: 'Ready', executing: 'Working', failed: 'Failed', waiting: 'Waiting for another contributor' }[network.contribution?.phase] || 'Sharing'))
     : computeOn ? idleComputeLabel(state, network, downloaded) : 'Not sharing';
@@ -425,6 +427,8 @@ function deviceView(state, network) {
   return {
     summary: servingSummary(network, { computeOn, filesOn, computeLabel, blocked: answeringBlocked(state, network, downloaded), sharedName, sharingFiles,
       offerPaused: !!(computeOffer?.paused || filesOffer?.paused), cleanupPending }),
+    graphics: state.localGraphics?.message || '',
+    showChatLink: ['unknown', 'unavailable'].includes(state.localGraphics?.status),
     downloaded: downloaded.length ? `Downloaded here: ${downloaded.join(' · ')}` : 'No model is downloaded here.',
     unavailable: computeOn || filesOn ? state.localDownloadIssue || '' : '',
     disclosure: contributionDisclosure(network, { computeOn, filesOn, introductions }),
@@ -442,10 +446,12 @@ function deviceView(state, network) {
     automaticDownloads: typeof state.automaticDownloads === 'boolean' ? state.automaticDownloads : null,
     ...rosterOffers({ compute: computeOffer && !computeOffer.paused && computeOn ? computeLabel : '', files: filesOffer && !filesOffer.paused && filesOn ? filesLabel : '' }),
     pauseAll: computeOn || filesOn,
-    computeDisabled: !!network.stopping || cleanupPending,
+    computeDisabled: !!network.stopping || cleanupPending || (!computeOn && (state.zeroRequesterWeights === true || !!state.localGraphics && state.localGraphics.status !== 'available')),
     retryStop: cleanupPending,
     retryStopDisabled: !!network.stopping,
-    progress: localBindingLimitMessage(network.contribution?.error) || network.contribution?.error || progressText,
+    progress: localBindingLimitMessage(contribution.error) || contribution.error || (needsModelUpdate(network)
+      ? 'Reload Reploid and choose a model from the current catalog.'
+      : network.modelRelease === 'unknown' ? 'Could not check the current model version. Reploid will retry.' : progressText),
     introductions,
     limits: network.limits ? 'Serving limits: ' + network.limits.maxInboundJobs + (network.limits.maxInboundJobs === 1 ? ' request' : ' requests')
       + ' at a time · ' + network.limits.maxOutputTokens + ' output tokens per request' : ''
@@ -482,6 +488,7 @@ function sharingSelection(state, models) {
 
 /** What an active contribution is doing. Files alone are shared without answering: "Waiting for requests" would claim an answering offer that is off. */
 const activeWork = (last, network) => last.phase === 'executing' ? 'Working on a request'
+  : needsModelUpdate(network) ? 'Needs update to answer with the current model.'
   : network?.sharing ? 'Waiting for requests' : 'Sharing model files only. This computer is not answering requests.';
 
 /** One shareable model's line: how it would be chosen, who serves it, and what this device holds of it. */
@@ -489,7 +496,7 @@ function shareableStatus(model, selection) {
   const whole = !model.adapters?.length, { observed, unavailable } = selection, suggested = modelKey(model) === selection.suggestion;
   return [whole && model.id === selection.automaticId ? 'Automatic choice' : '',
     suggested ? 'Suggested: no visible computer serves this' : modelSupplyText(model, { observed }),
-    whole && model.id === selection.servedId ? 'Answering with this model' : model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : '',
+    whole && model.id === selection.servedId ? (selection.needsUpdate ? 'Needs update' : 'Answering with this model') : model.localReady ? 'Ready' : model.localCached ? 'Downloaded' : '',
     unavailable].filter(Boolean).join(' · ');
 }
 
@@ -499,7 +506,7 @@ function productionView(state) {
   const preparing = ['loading', 'connecting'].includes(last.phase);
   const models = modelFamilies(modelVariants(shareableModels(state))).map(family => family.base.model);
   const issue = state.localDownloadIssue || '';
-  const selection = sharingSelection(state, models);
+  const selection = { ...sharingSelection(state, models), needsUpdate: needsModelUpdate(state.network || {}) };
   const rows = models.map(model => {
     const id = modelKey(model);
     return { id, name: model.name || model.id, disabled: !!issue, status: shareableStatus(model, selection),

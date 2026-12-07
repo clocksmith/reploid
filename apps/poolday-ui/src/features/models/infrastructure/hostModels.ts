@@ -1,4 +1,5 @@
 // Adapts the host's model directory controller (apps/poolday/host/decisions/models.js) to /models and /models/:id.
+import { technicalDetailsPreference } from '../../../../../poolday/host/decisions/display-preferences.js';
 import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { createModelsController, type ModelsController } from '../../../../../poolday/host/decisions/models.js';
 import type { ModelDirectorySnapshot, ModelsServices } from '../domain/models';
@@ -45,6 +46,7 @@ export function createModelsServices(product: Product, { readSlug = () => null }
   window.addEventListener('popstate', onPopState);
 
   return {
+    technicalDetails: technicalDetailsPreference,
     getSnapshot: (): ModelDirectorySnapshot => controller.getSnapshot(),
     subscribe: (listener) => controller.subscribe(listener),
     dispose: () => {

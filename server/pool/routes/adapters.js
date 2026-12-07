@@ -123,6 +123,7 @@ export function registerAdapterRoutes(router, {
       && !['private', 'entitled'].includes(publication.visibility)) {
       return res.status(404).json({ error: 'adapter publication not found' });
     }
+    if (publication.answerFee !== undefined) return res.status(403).json({ error: 'Paid adapter delivery requires the private credit service.' });
     const assignmentId = String(req.body?.assignmentId || '').trim();
     let assignment = null;
     if (!hasCoordinatorClaim(req.poolAuth)

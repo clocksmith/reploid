@@ -1,5 +1,8 @@
+import { preferredDisclosure } from '@reploid/poolday-ui';
+import { strings } from '../../../l10n/strings';
 import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
+  Facts,
   List,
   Row,
   Section,
@@ -23,7 +26,7 @@ import type {
   SettingsServices,
   SettingsSnapshot,
 } from '../domain/services';
-import { createAppShortcuts, createBrowserSearchSettings, createWebSearchSettings } from './sections/SettingsAdvancedSection';
+import { createBrowserSearchSettings, createWebSearchSettings } from './sections/SettingsAdvancedSection';
 import { createCreditsSection } from './sections/SettingsCreditsSection';
 import { createLocalDataSection } from './sections/SettingsLocalDataSection';
 import { createStorageSection } from './sections/SettingsStorageSection';
@@ -33,7 +36,7 @@ export type SettingsPanelProps = {
   readonly appearance: AppearancePort;
 };
 
-function createAppearanceSection(scope: Scope, initialAppearance: AppearancePort, initialSetting: SettingCopy) {
+function createAppearanceSection(scope: Scope, initialAppearance: AppearancePort, initialSetting: SettingCopy, displayControls: DomChild) {
   let appearance = initialAppearance;
   let setting = initialSetting;
   const choice = createSingleChoice<Appearance>({ layout: 'segmented', label: setting.label, value: appearance.getChoice(), onChange: (v) => appearance.setChoice(v), options: [] });
@@ -48,7 +51,7 @@ function createAppearanceSection(scope: Scope, initialAppearance: AppearancePort
   };
   const bindAppearance = createStoreBinding(scope, sync);
   bindAppearance(appearance);
-  const element = Section({ title: setting.label, help: setting.help, data: { 'data-settings-appearance': true }, children: choice.element });
+  const element = Section({ title: setting.label, help: setting.help, data: { 'data-settings-appearance': true }, children: Stack({ gap: 'sm', children: [choice.element, displayControls] }) });
   return { element, update(nextAppearance: AppearancePort, nextSetting: SettingCopy) { appearance = nextAppearance; setting = nextSetting; bindAppearance(nextAppearance); sync(); } };
 }
 
@@ -119,9 +122,12 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
   const webSearchSlot = createSlot();
   let browserSearchEntry: { scope: Scope; handle: ReturnType<typeof createBrowserSearchSettings> } | null = null;
   const browserSearchSlot = createSlot();
-  const appShortcuts = createAppShortcuts(scope, { services: props.services });
+  const engine = props.services.engine;
+  const engineDetails = engine ? preferredDisclosure(scope, props.services.technicalDetails, { quiet: true, summary: strings.common.technicalDetails, children: Facts({
+    items: [['Bundled engine', `Doppler ${engine.version}`], ['Package integrity', engine.integrity]],
+  }) }) : null;
   const buildLine = createBuildLine(scope);
-  const advancedBody = Stack({ gap: 'md', children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, appShortcuts.element, buildLine.element] });
+  const advancedBody = Stack({ gap: 'md', data: { 'data-settings-advanced-body': true }, children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, engineDetails, buildLine.element] });
   const disclosure = createDisclosure({ quiet: true, open: advanced, onToggle: (next) => { advanced = next; sync(); }, summary: t.advancedSummary, data: { 'data-settings-advanced': true }, children: advancedBody });
   const section = Section({ title: t.advanced, children: List({ children: disclosure.element }) });
 
@@ -149,7 +155,6 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
       if (!browserSearchEntry) { const s = scope.child(); browserSearchEntry = { scope: s, handle: createBrowserSearchSettings(s, { port: services.browserSearch }) }; setChildren(browserSearchSlot, browserSearchEntry.handle.element); }
       else browserSearchEntry.handle.update({ port: services.browserSearch });
     } else if (browserSearchEntry) { browserSearchEntry.scope.dispose(); browserSearchEntry = null; setChildren(browserSearchSlot); }
-    appShortcuts.update({ services });
     if (advanced) buildLine.show(services.build);
   };
 
@@ -171,7 +176,18 @@ export function createSettingsPanel(
   let props = initialProps;
   let localDataEntry: { scope: Scope; handle: ReturnType<typeof createLocalDataSection> } | null = null;
 
-  const appearanceSection = createAppearanceSection(scope, props.appearance, props.services.choices.appearance);
+  const detailChoice = props.services.choices.technicalDetails;
+  const saveError = createSlot();
+  const updatePreference = (on: boolean) => {
+    const saved = props.services.technicalDetails?.set(on);
+    setChildren(saveError, saved ? null : Text({ variant: 'small', children: 'This browser could not save that display preference.' }));
+    syncPreference();
+  };
+  const toggleProps = () => ({ title: detailChoice.label, help: detailChoice.help, checked: props.services.technicalDetails?.getState() ?? false, onChange: updatePreference });
+  const preferences = createToggle(toggleProps());
+  const syncPreference = () => preferences.update(toggleProps());
+  if (props.services.technicalDetails) scope.subscribe(props.services.technicalDetails.subscribe, syncPreference);
+  const appearanceSection = createAppearanceSection(scope, props.appearance, props.services.choices.appearance, [preferences.element, saveError]);
   const advancedSection = createAdvancedSection(scope, props);
   const routingSection = createRoutingSection(props.services, () => advancedSection.openNetwork());
   const storageSection = createStorageSection(scope, { services: props.services });
@@ -200,7 +216,7 @@ export function createSettingsPanel(
 
 /**
  * The Settings page: appearance, answer preference, storage and file sharing, this browser's data, credits, and
- * the advanced network answers, web search and app shortcuts. Every effect is the host's; this screen reports it.
+ * the advanced network answers, web search and engine information. Every effect is the host's; this screen reports it.
  */
 export function SettingsPanel(props: SettingsPanelProps, scope: Scope): HTMLDivElement {
   return createSettingsPanel(scope, props).element;

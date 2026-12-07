@@ -483,6 +483,8 @@ it('offers cached models by default without recording a user choice, and preserv
     resetGenerationState() {}, async *stream() {} })), close: vi.fn() };
   const prepareSource = vi.fn(async () => model.id), share = vi.fn(), stop = vi.fn();
   const swarm = fixture(service, {}, { prepareSource, share, stop });
+  const catalog = vi.fn(async () => ({ ok: true, json: async () => [{ id: model.id, identity: 'sha256:' + 'e'.repeat(64) }] }));
+  vi.stubGlobal('fetch', catalog);
   // Cached compute, cached file sharing, and introductions are opt-out by default.
   expect(swarm.getState()).toMatchObject({ introductionAssistance: true, computeEnabled: true, filesEnabled: true });
   await swarm.shareCachedModels([{ id: model.id, identity: model.identity }]);
@@ -491,11 +493,18 @@ it('offers cached models by default without recording a user choice, and preserv
   expect(values.has('REPLOID_PRODUCER_COMPUTE_CHOICE')).toBe(false);
   expect(values.has('REPLOID_PRODUCER_FILES_CHOICE')).toBe(false);
   expect(swarm.getState().sharing).toBe(true);
+  expect(catalog).not.toHaveBeenCalled();
   await swarm.stop();
   await swarm.allowCachedCompute(true);
   expect(swarm.getState().sharing).toBe(true);
+  await vi.waitFor(() => expect(swarm.getState().modelRelease).toBe('different'));
+  expect(catalog).toHaveBeenCalledOnce();
+  const view = projectComputers({ network: swarm.getState() });
+  expect(view.device).toMatchObject({ computeLabel: 'Needs update', progress: expect.stringContaining('Reload Reploid') });
+  expect(view.localPeer.tone).toBe('unavailable');
   expect(prepareSource.mock.calls[1][1].cacheOnly).toBe(true);
   await swarm.stop(); await swarm.stopFiles(); swarm.allowIntroductions(false);
+  expect(swarm.getState().modelRelease).toBeNull();
   const opened = service.open.mock.calls.length, shared = share.mock.calls.length;
   await swarm.shareCachedModels([{ id: model.id, identity: model.identity }]);
   expect(service.open).toHaveBeenCalledTimes(opened); expect(share).toHaveBeenCalledTimes(shared);

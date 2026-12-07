@@ -110,6 +110,8 @@ export type DeviceView = {
   readonly sharingSummary: string;
   readonly computeOn: boolean;
   readonly computeLabel: string;
+  readonly graphics: string;
+  readonly showChatLink: boolean;
   readonly computeDisabled: boolean;
   /** The file-sharing switch: the same state Settings shows. */
   readonly filesOn: boolean;
@@ -251,6 +253,7 @@ export type OperationView = { readonly phase: 'idle' | 'starting' | 'sharing' | 
 
 /** What the composition root supplies to the Computers screens. Every command resolves or rejects with the host's error. */
 export type ComputersServices = {
+  readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; };
   /** Detaches from the host and stops the work these services started; the screens call it when they go away. */
   readonly dispose: () => void;
   readonly subscribe: (listener: () => void) => () => void;
@@ -268,6 +271,7 @@ export type ComputersServices = {
     readonly setIntroductions: (on: boolean) => Promise<unknown>;
   };
   readonly device: {
+    readonly checkGraphics?: () => Promise<unknown> | undefined;
     readonly setCompute: (on: boolean) => Promise<unknown>;
     /** Model files from this device's cache, the same switch as Settings' Share model files. */
     readonly setFiles: (on: boolean) => Promise<unknown>;

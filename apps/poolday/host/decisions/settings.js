@@ -1,3 +1,4 @@
+import enginePackage from '../../../../shared/config/doppler-package.json' with { type: 'json' };
 /**
  * Settings as records, for any shell: answer preference, stored downloads, file sharing, credits, sign-in, network
  * answers and web search. Framework-free and pure. Each line is the vanilla Settings pane's own wording, built from
@@ -11,6 +12,7 @@ import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../c
 import { formatByteSize } from './byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
 
+export const bundledEngine = Object.freeze({ version: enginePackage.version, integrity: enginePackage.integrity });
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
 export const DEFAULT_FILE_SHARING_MODE = WEB_SETTINGS.filesToShare.defaultValue;
 

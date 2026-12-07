@@ -72,6 +72,7 @@ export function ModelsPage({ services }: { readonly services: ModelsServices }, 
   const bodySlot = createSlot();
   const requestSection = createModelRequestSection(scope, services);
   let detailScope: Scope | null = null;
+  let currentDetail: { modelId: string; technical: HTMLDetailsElement } | null = null;
 
   const element = Page({
     title: t.title,
@@ -87,9 +88,13 @@ export function ModelsPage({ services }: { readonly services: ModelsServices }, 
     requestSection.update({ requests: snap.requests, formError: snap.formError, services });
     if (snap.selected) {
       requestSection.element.hidden = true;
-      setChildren(bodySlot, ModelDetailSection(detailScope, { model: snap.selected, services }));
+      const detail = ModelDetailSection(detailScope, { model: snap.selected, services });
+      if (currentDetail?.modelId === snap.selected.id) detail.technical.open = currentDetail.technical.open;
+      currentDetail = { modelId: snap.selected.id, technical: detail.technical };
+      setChildren(bodySlot, detail.element);
       return;
     }
+    currentDetail = null;
     if (snap.notFoundId) {
       requestSection.element.hidden = false;
       setChildren(bodySlot, EmptyState({

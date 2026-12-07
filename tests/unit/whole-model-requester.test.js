@@ -62,6 +62,13 @@ it('asks the mesh for the early input count only for a caller that takes it, and
   expect(undisclosed.controls.onUsage).not.toHaveBeenCalled();
 });
 
+it('passes the owner-approved terms commitment to the mesh request builder', async () => {
+  const f = fixture();
+  f.controls.requestIdPrefix = 'adapterfee1.' + 'a'.repeat(64);
+  await f.requester.generate(request, f.controls);
+  expect(f.mesh.generate.mock.calls[0][2].requestIdPrefix).toBe(f.controls.requestIdPrefix);
+});
+
 it('projects ready exact models and binds disclosure, deltas, counts and provider identity', async () => {
   const f = fixture();
   expect(f.requester.getModels()).toMatchObject([{ id: model.id, identity: model.identity, providerIds: ['peer-1'] }]);

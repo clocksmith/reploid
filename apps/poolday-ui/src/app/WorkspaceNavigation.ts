@@ -1,3 +1,4 @@
+import { navigationAppsMenu } from './NavigationApps';
 import {
   createSlot,
   setAttr,
@@ -72,6 +73,7 @@ function updateDestinationAnchor(
 export function createWorkspaceNavigation(
   scope: Scope | undefined,
   initialProps: WorkspaceNavigationProps,
+  host: object = {},
 ): ControlHandle<HTMLElement, WorkspaceNavigationProps> {
   let current = initialProps;
   let chatLink: HTMLAnchorElement | null = null;
@@ -80,13 +82,14 @@ export function createWorkspaceNavigation(
   let builtPhone: boolean | null = null;
 
   const brand = Wordmark({ size: 'sm' });
+  const apps = navigationAppsMenu(scope, host);
   const toBarProps = (props: WorkspaceNavigationProps) => ({
     label: t.destinations,
     compactLabel: props.phone ? t.menu : undefined,
     data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
     brand,
     lead: [chatLink!, computersLink!],
-    children: settingsLink!,
+    children: [apps, settingsLink!],
   });
 
   const buildLinks = (props: WorkspaceNavigationProps) => {
@@ -207,8 +210,8 @@ export function createPhoneHeader(
 }
 
 /** Creates updatable drawer destination links preserving anchor nodes in the drawer footer. */
-export function createDrawerDestinations(initialProps: DrawerDestinationsProps): {
-  readonly elements: readonly HTMLAnchorElement[];
+export function createDrawerDestinations(initialProps: DrawerDestinationsProps, scope?: Scope, host: object = {}): {
+  readonly elements: readonly HTMLElement[];
   update(next: DrawerDestinationsProps): void;
 } {
   let current = initialProps;
@@ -237,7 +240,7 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps):
   });
 
   return {
-    elements: [computersLink, modelsLink, settingsLink],
+    elements: [computersLink, modelsLink, navigationAppsMenu(scope, host), settingsLink],
     update(next) {
       current = next;
       updateDestinationAnchor(computersLink, 'computers', next.current, next.hrefOf);

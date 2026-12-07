@@ -5,6 +5,10 @@ import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
+import { createWorkspaceNavigation, createDrawerDestinations } from '../../apps/poolday-ui/src/app/WorkspaceNavigation';
+import { technicalDetailsPreference } from '../../apps/poolday/host/decisions/display-preferences.js';
+import { ModelsPage } from '../../apps/poolday-ui/src/features/models/presentation/ModelsPage';
+import { createModelsServices } from '../../apps/poolday-ui/src/features/models/infrastructure/hostModels';
 import { SettingsPanel } from '../../apps/poolday-ui/src/features/settings/presentation/SettingsPanel';
 import type { AppearancePort, SettingsServices, SettingsSnapshot, Store } from '../../apps/poolday-ui/src/features/settings/domain/services';
 import { ConversationDetailsPanel } from '../../apps/poolday-ui/src/features/details/presentation/ConversationDetailsPanel';
@@ -29,6 +33,7 @@ function appearanceStore(): AppearancePort & { choice: string } {
 function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<SettingsSnapshot> = {}): SettingsServices {
   return {
     choices: WEB_SETTINGS,
+    technicalDetails: technicalDetailsPreference,
     snapshot: fixed<SettingsSnapshot>({
       defaultFileMode: 'cached-only',
       routePreference: projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'balanced' }),
@@ -47,8 +52,6 @@ function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<S
     localData: null,
     creditAccount: Promise.resolve(null),
     webSearch: null,
-    apps: [{ id: 'improve', href: '/improve' }, { id: 'examples', href: '/examples' }, { id: 'experiments', href: '/experiments' }],
-    changesAwaiting: fixed(0),
     ...overrides,
   };
 }
@@ -254,15 +257,52 @@ describe('Settings drawer', () => {
     expect(container.querySelector('[data-data-status]')?.textContent).toBe('Imported 2 conversations, 0 computer names and 0 blocked computers.');
   });
 
-  it('links Changes, Examples and Experiments, and says how many changes await review', () => {
-    const { container, unmount } = renderPanel(services({ changesAwaiting: fixed(2) }));
-    const changes = container.querySelector('[data-pool-changes]') as HTMLAnchorElement;
-    expect(changes.getAttribute('aria-label')).toBe('Changes: 2 awaiting review');
-    expect(changes.textContent).toContain('2');
-    expect([...container.querySelectorAll('[data-pool-nav-id]')].map((link) => link.getAttribute('href'))).toEqual(['/improve', '/examples', '/experiments']);
-    unmount();
-    const { container: none } = renderPanel(services({ changesAwaiting: fixed(0) }));
-    expect((none.querySelector('[data-pool-changes]') as HTMLElement).getAttribute('aria-label')).toBeNull();
+  it.each(['desktop', 'phone'])('puts apps in %s navigation and reads the change count only when opened', async layout => {
+    const { container: settings } = renderPanel(services());
+    expect(settings.querySelector('[data-pool-nav-id]')).toBeNull();
+    const list = vi.fn(async () => [{ status: 'awaiting-approval' }, { status: 'awaiting-approval' }]);
+    const props = { hrefOf: (view: string) => '/?view=' + view, press: vi.fn(), current: 'chat' as const };
+    const host = { evolution: { list } };
+    const { container } = render(scope => layout === 'desktop'
+      ? createWorkspaceNavigation(scope, { ...props, phone: false }, host).element
+      : [...createDrawerDestinations(props, scope, host).elements]);
+    expect(list).not.toHaveBeenCalled();
+    await userEvent.click(within(container).getByRole('button', { name: 'Apps' }));
+    await vi.waitFor(() => expect(container.querySelector('[data-pool-changes]')?.getAttribute('aria-label')).toBe('Changes: 2 awaiting review'));
+    expect([...container.querySelectorAll('[data-pool-nav-id]')].map(link => link.getAttribute('href')))
+      .toEqual(['/models', '/improve', '/examples', '/experiments']);
+  });
+
+  it('saves the technical display default without requesting the release record', async () => {
+    const key = WEB_SETTINGS.technicalDetails.storageKey;
+    localStorage.removeItem(key);
+    try {
+      const build = vi.fn(async () => null);
+      const panel = renderPanel(services({ build }));
+      const choice = within(panel.container).getByRole('switch', { name: 'Show technical details' });
+      expect(choice.getAttribute('aria-checked')).toBe('false');
+      await userEvent.click(choice);
+      expect(choice.getAttribute('aria-checked')).toBe('true');
+      panel.unmount();
+      const reopened = renderPanel(services({ build }));
+      const model = { id: 'fixture', name: 'Fixture model', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler' };
+      const models = createModelsServices({ host: { chat: { getState: () => ({ models: [model] }) } } }, { readSlug: () => model.id });
+      const page = render(scope => {
+        scope.onCleanup(models.dispose);
+        return ModelsPage({ services: models }, scope);
+      }).container;
+      const details = within(page).getByText('Technical details').closest('details')!;
+      expect(details.open).toBe(true);
+      expect(within(details).getByText(model.identity)).toBeTruthy();
+      await userEvent.click(within(reopened.container).getByRole('switch', { name: 'Show technical details' }));
+      expect(details.open).toBe(false);
+      await userEvent.click(within(details).getByText('Technical details'));
+      expect(details.open).toBe(true);
+      await userEvent.click(within(page).getByRole('button', { name: 'Vote for supply' }));
+      expect(within(page).getByText('Technical details').closest('details')!.open).toBe(true);
+      expect(localStorage.getItem(key)).toBe('false');
+      expect(build).not.toHaveBeenCalled();
+    } finally { localStorage.removeItem(key); }
   });
 
   it('adapts a host with only a chat session', () => {
@@ -271,7 +311,7 @@ describe('Settings drawer', () => {
     expect(svc.storage).toBeNull();
     expect(svc.webSearch).toBeNull();
     expect(svc.snapshot.getState().storageSummary).toBe('No downloaded models');
-    expect(svc.apps.map((app) => app.id)).toEqual(['models', 'improve', 'examples', 'experiments']);
+    expect(svc.engine?.integrity).toMatch(/^sha512-/);
   });
 });
 
@@ -333,7 +373,7 @@ describe('Settings build line', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const openAdvanced = async (container: HTMLElement) => {
-    await userEvent.click(within(container.querySelector('[data-settings-advanced]') as HTMLElement).getByText(/Network answers, search and apps/));
+    await userEvent.click(within(container.querySelector('[data-settings-advanced]') as HTMLElement).getByText(/Network answers and search/));
     await flush();
   };
 
@@ -349,7 +389,7 @@ describe('Settings build line', () => {
     expect(line).not.toBeNull();
     const advanced = container.querySelector('[data-settings-advanced]') as HTMLElement;
     expect(advanced.contains(line)).toBe(true);
-    const items = [...(advanced.querySelector('[data-settings-apps]')?.parentElement?.children ?? [])];
+    const items = [...(advanced.querySelector('[data-settings-advanced-body]')?.children ?? [])];
     expect(items.at(-1)?.contains(line)).toBe(true);
     const link = within(line).getByRole('link', { name: /1415b6771/ });
     expect(link.getAttribute('href')).toBe(`https://github.com/clocksmith/reploid/commit/${commit}`);

@@ -17,7 +17,7 @@ export interface ResidentGenerationControl {
   onThinking?: (text: string) => unknown;
 }
 export interface ResidentProviderPort {
-  getIdentity(): ResidentIdentity; getHardware(): unknown; getContextCacheStats?(): unknown; isReady(): boolean;
+  getIdentity(): ResidentIdentity; getActiveAdapterIdentity?(): string | null; getHardware(): unknown; getContextCacheStats?(): unknown; isReady(): boolean;
   reset(): Promise<void>; prepareAdapters(adapters: ModelAdapterSelection[]): Promise<string[]>;
   generate(messages: unknown[], onUpdate: (addition: string) => unknown, control: ResidentGenerationControl): Promise<ResidentResult>;
   /** Mesh operations the session runs (mesh/operation-envelope.js); absent means generation only. */
@@ -32,7 +32,7 @@ export interface ResidentOperationRequest {
 export interface ResidentExecutionState {
   phase: string; error: string | null; progress: unknown; completed: number;
   production: { outputTokens: number; missingTokenCounts: number }; modelId: string; modelIdentity: string | null;
-  adapterIdentities: string[]; hardware: unknown; deviceQueue: DeviceQueueState; contextCache: unknown; ready: boolean;
+  adapterIdentities: string[]; activeAdapterIdentity?: string | null; hardware: unknown; deviceQueue: DeviceQueueState; contextCache: unknown; ready: boolean;
 }
 export interface ResidentExecutionOptions {
   service: { close(scope: string): unknown }; model: ResidentModel; generation: Record<string, unknown>; maxOutcomeCharacters: number;

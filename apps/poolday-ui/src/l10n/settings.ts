@@ -45,7 +45,7 @@ export const settingsStrings = {
   recentActivity: 'Recent activity',
   noActivity: 'No activity yet.',
   advanced: 'Advanced',
-  advancedSummary: 'Network answers, search and apps',
+  advancedSummary: 'Network answers and search',
   searchServer: 'Search server (MCP)',
   token: 'Access token (this tab)',
   withoutToken: 'Use without a token',

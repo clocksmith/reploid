@@ -144,7 +144,7 @@ export function creditSettlementDeltas(request, totalUnits, computerOf, forfeite
  * `forfeited` lists the stage indexes that failed, as in creditSettlementDeltas: such a stage is credited 0 and the
  * charge falls by its share, unless it is on the requester's own account (or, before owner accounts, own computer).
  */
-export function accountSettlement(request, totalUnits, placeOf, forfeited = []) {
+export function accountSettlement(request, totalUnits, placeOf, forfeited = [], accepted = false) {
   let credits, ownComputeUnits, charge, entries;
   if (request.accountId === undefined) {
     const split = creditSettlementDeltas(request, totalUnits, peer => placeOf(peer).computerId, forfeited);
@@ -169,6 +169,16 @@ export function accountSettlement(request, totalUnits, placeOf, forfeited = []) 
       if (prior) prior.delta += credit.amount;
       else entries.push({ accountId: credit.accountId, computerId: credit.computerId, delta: credit.amount });
     }
+  }
+  if (accepted && request.adapterPublication) {
+    const { payee, amount } = request.adapterPublication.answerFee;
+    const { computerId, accountId } = placeOf(payee);
+    charge += amount;
+    entries[0].delta -= amount;
+    const prior = entries.find(row => row.accountId === accountId && row.computerId === computerId);
+    if (prior) prior.delta += amount;
+    else entries.push({ accountId, computerId, delta: amount });
+    credits.push({ participantId: payee, computerId, accountId, amount, role: 'adapter-author' });
   }
   const deltas = new Map();
   for (const row of entries) deltas.set(row.accountId, (deltas.get(row.accountId) || 0) + row.delta);

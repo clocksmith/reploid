@@ -1,3 +1,5 @@
+import { preferredDisclosure } from '@reploid/poolday-ui';
+import { strings } from '../../../l10n/strings';
 import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
@@ -245,9 +247,7 @@ function createPeerDetails(
     usageFacts: createFacts(scope, { items: initial.peer.usage }),
     idsFacts: createFacts(scope, { items: initial.peer.ids }),
   };
-  const idsDisclosure = createDisclosure({
-    quiet: true,
-    summary: t.network.technicalIds,
+  const idsDisclosure = preferredDisclosure(scope, initial.services.technicalDetails, { quiet: true, summary: strings.common.technicalDetails,
     data: { 'data-computer-identifiers': true },
     children: handles.idsFacts.element,
   });
@@ -280,7 +280,7 @@ function createPeerDetails(
       handles.connFacts.element,
       Text({ variant: 'small', children: t.network.contribution }),
       handles.usageFacts.element,
-      idsDisclosure.element,
+      idsDisclosure,
       prefsSlot,
     ],
   });

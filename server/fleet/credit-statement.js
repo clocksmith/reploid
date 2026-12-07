@@ -20,7 +20,8 @@ import { parseArgs } from 'node:util';
 import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
 import { verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
-import { assert, creditPolicy, digest, enrollComputers, FLEET_SERVICE_REQUEST_SCHEMA, integer, same, text } from './contract.js';
+import { checkPaidPublication, checkFeeCommitment, publicFee, verifyFeeConsent } from './adapter-fee.js';
+import { assert, fleetCreditQuote, creditPolicy, digest, enrollComputers, FLEET_SERVICE_REQUEST_SCHEMA, integer, same, text } from './contract.js';
 import { forfeitRules, releaseWindowPassed, verifyClaimedFault, verifyCreditEvidence, verifyPartitionComponents } from './credit-evidence.js';
 import { accountSettlement, creditSettlementDeltas, settledCreditUnits, UNFINISHED_ANSWER_TERMS, UNFINISHED_TERMS_OF_RULES } from './credit-shares.js';
 import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
@@ -41,7 +42,7 @@ const requestWorkIds = request => (
     : request.providers.map((provider, index) => `stage:${provider.participantId}:${request.id}:${request.executionId}:${index}`)
 );
 
-function verifyRequestBinding(request, requestId, enrollment, policy) {
+async function verifyRequestBinding(request, requestId, enrollment, policy) {
   assert(request && typeof request === 'object' && !Array.isArray(request)
     && request.id === requestId && text(request.executionId)
     && ['whole-model', 'partition'].includes(request.mode)
@@ -85,10 +86,18 @@ function verifyRequestBinding(request, requestId, enrollment, policy) {
     terminalCharge, terminalPolicyVersion: _terminalPolicyVersion, admissionVersion: _admissionVersion,
     createdAt, deadline, ...reservedValue
   } = request;
+  checkFeeCommitment(request.executionId, request.adapterPublication);
+  if (request.adapterPublication !== undefined) {
+    const pub = request.adapterPublication;
+    await checkPaidPublication(pub);
+    assert(enrollment.byPeer.has(pub.answerFee.payee), 'Missing adapter payout enrollment');
+    const quote = fleetCreditQuote(policy, request.maxOutputTokens, request.mode, publicFee(pub));
+    await verifyFeeConsent(request, pub, enrollment, quote);
+  } else assert(request.adapterConsent === undefined && request.acceptedQuote?.adapterFee === undefined, 'Paid adapter proof is missing');
   const expectedHash = createHash('sha256').update(canonicalize(reservedValue)).digest('hex');
   assert(typeof requestHash === 'string' && requestHash === expectedHash, 'Request binding hash mismatch');
   assert(Number.isSafeInteger(createdAt) && deadline === createdAt + policy.maxRequestMs
-    && maximum === request.maxOutputTokens * policy.creditsPerOutputToken
+    && maximum === request.maxOutputTokens * policy.creditsPerOutputToken + (request.adapterPublication?.answerFee.amount ?? 0)
     // Pinned with the reservation (credits.js): the statement's policy must be the one that priced it.
     && (pinnedPrice === undefined || pinnedPrice === policy.creditsPerOutputToken)
     && (pinnedK === undefined || request.mode === 'partition' && pinnedK === (policy.maxUnacknowledgedOutputs ?? MAX_UNACKNOWLEDGED_OUTPUTS))
@@ -147,7 +156,7 @@ async function verifyInterruptedOwners(request, evidence, enrollment, settledAt,
  * settlement. Entries that lack complete cryptographic proof or disagree with
  * the stated journal delta are reported in `unchecked`.
  */
-export async function verifyCreditStatement(statement, { computers, participantIds, lateClaims } = {}) {
+export async function verifyCreditStatement(statement, { computers, participantIds, lateClaims, expectedPaidReceipts = [] } = {}) {
   assert([FLEET_CREDIT_STATEMENT_SCHEMA, FLEET_CREDIT_STATEMENT_V2_SCHEMA].includes(statement?.schema), 'Explicit fleet credit statement required');
   // v2: the balance belongs to an owner account across all its computers. v1: to one computer.
   const perAccount = statement.schema === FLEET_CREDIT_STATEMENT_V2_SCHEMA;
@@ -184,13 +193,13 @@ export async function verifyCreditStatement(statement, { computers, participantI
   const holdUnit = request => (perAccount ? request.accountId ?? enrollment.byId.get(request.computerId)?.ownerId : request.computerId);
   const placeOf = peer => { const { computerId, ownerId } = enrollment.byPeer.get(peer); return { computerId, accountId: ownerId }; };
   /** This statement's share of one settled request: its delta, and for v2 the computers that delta is attributed to. */
-  const shareOf = (request, totalUnits, forfeited) => {
+  const shareOf = (request, totalUnits, forfeited, accepted) => {
     if (!perAccount) {
       const split = creditSettlementDeltas(request, totalUnits, peer => enrollment.byPeer.get(peer).computerId, forfeited);
       assert(split.deltas.has(holder), 'Journal entry account did not participate in settled request');
       return { split, delta: split.deltas.get(holder), attribution: null };
     }
-    const split = accountSettlement(request, totalUnits, placeOf, forfeited);
+    const split = accountSettlement(request, totalUnits, placeOf, forfeited, accepted);
     assert(split.deltas.has(holder), 'Journal entry account did not participate in settled request');
     return { split, delta: split.deltas.get(holder),
       attribution: split.entries.filter(row => row.accountId === holder).map(row => ({ computerId: row.computerId, delta: row.delta })) };
@@ -198,6 +207,9 @@ export async function verifyCreditStatement(statement, { computers, participantI
 
   const expiredRequests = new Set(), expiredWorkIds = new Set(), expiredById = new Map();
   const seenRequests = new Set(), seenWorkIds = new Set();
+  assert(Array.isArray(expectedPaidReceipts), 'Expected paid receipts must be an array');
+  // When supplied, compare independent copies to the exact receipts checked against this account's settlement.
+  const verifiedPaidReceipts = new Map();
   const expiredVerified = [], verified = [], unchecked = [];
   let previousSequence = 0, recomputedBalance = 0;
 
@@ -205,7 +217,7 @@ export async function verifyCreditStatement(statement, { computers, participantI
     const requestId = typeof item?.requestId === 'string' ? item.requestId : null;
     try {
       assert(text(requestId) && !expiredRequests.has(requestId), 'Duplicate or invalid expired request ID');
-      verifyRequestBinding(item.request, requestId, enrollment, policy);
+      await verifyRequestBinding(item.request, requestId, enrollment, policy);
       const participates = holdUnit(item.request) === holder
         || item.request.providers.some(provider => unitOfPeer(provider.participantId) === holder);
       assert(participates, 'Statement account did not participate in expired request');
@@ -239,7 +251,7 @@ export async function verifyCreditStatement(statement, { computers, participantI
       assert(text(requestId) && !seenRequests.has(requestId), 'Duplicate or invalid request ID');
       assert(!expiredRequests.has(requestId), 'Claim window closed; expired hold cannot reopen settlement');
       assert(statedDelta !== null && Number.isSafeInteger(entry.at), 'Explicit integer journal delta and timestamp required');
-      verifyRequestBinding(entry.request, requestId, enrollment, policy);
+      await verifyRequestBinding(entry.request, requestId, enrollment, policy);
       const window = releaseWindowFor(entry.request, policy);
       assert(entry.at >= entry.request.createdAt - policy.maxClockSkewMs
         && entry.at <= statement.issuedAt + policy.maxClockSkewMs, 'Journal timestamp is outside request or statement bounds');
@@ -262,7 +274,7 @@ export async function verifyCreditStatement(statement, { computers, participantI
       }
       const totalUnits = settledCreditUnits(entry.request, observed, entry.request.creditsPerOutputToken ?? policy.creditsPerOutputToken);
       // Failed-stage rules: the stages the evidence shows as failed are credited 0, and the charge falls by their shares.
-      const { split, delta, attribution } = shareOf(entry.request, totalUnits, (observed.forfeitedStages ?? []).map(row => row.partitionIndex));
+      const { split, delta, attribution } = shareOf(entry.request, totalUnits, (observed.forfeitedStages ?? []).map(row => row.partitionIndex), Boolean(observed.outputIdentity && !observed.terminalStatus));
       recomputedDelta = delta;
       if (attribution) {
         const stated = Array.isArray(entry.attribution) ? entry.attribution.map(row => ({ computerId: row?.computerId, delta: row?.delta })) : null;
@@ -279,6 +291,9 @@ export async function verifyCreditStatement(statement, { computers, participantI
         'Recorded settlement outcome differs from recomputed shares');
       }
       assert(recomputedDelta === statedDelta, 'Stated journal delta differs from recomputed share');
+      if (expectedPaidReceipts.length && entry.request.adapterPublication && observed.outputIdentity && !observed.terminalStatus) {
+        verifiedPaidReceipts.set(entry.evidence.jobHash, entry.evidence);
+      }
       verified.push({
         sequence,
         requestId,
@@ -312,7 +327,7 @@ export async function verifyCreditStatement(statement, { computers, participantI
         assert(!seenRequests.has(requestId), 'Request already settled');
         const request = claim.request ?? expiredById.get(requestId);
         assert(request, 'Late claim request binding required');
-        verifyRequestBinding(request, requestId, enrollment, policy);
+        await verifyRequestBinding(request, requestId, enrollment, policy);
         const window = releaseWindowFor(request, policy);
         if (Number.isSafeInteger(window)) {
           assert(!windowPassed(request, at, window, policy), 'Claim window closed before settlement');
@@ -331,10 +346,19 @@ export async function verifyCreditStatement(statement, { computers, participantI
     }
   }
 
+  const missingExpectedPaidReceipts = [];
+  for (const receipt of expectedPaidReceipts) {
+    const jobHash = receipt?.jobHash;
+    assert(text(jobHash), 'Expected a countersigned paid answer receipt with a job hash');
+    const replayed = verifiedPaidReceipts.get(jobHash);
+    if (!replayed || !same(replayed, receipt)) missingExpectedPaidReceipts.push(jobHash);
+  }
   const balanceMatches = recomputedBalance === statement.balance;
   const lateClaimsBlocked = lateClaimResults ? lateClaimResults.every(row => row.reopenAllowed === false) : true;
   return {
-    ok: unchecked.length === 0 && balanceMatches && lateClaimsBlocked,
+    ok: unchecked.length === 0 && balanceMatches && lateClaimsBlocked && missingExpectedPaidReceipts.length === 0,
+    scope: expectedPaidReceipts.length ? 'submitted-records-and-expected-paid-receipts' : 'submitted-records',
+    ...(expectedPaidReceipts.length ? { expectedPaidReceiptCount: expectedPaidReceipts.length, missingExpectedPaidReceipts } : {}),
     ...(perAccount ? { accountId: holder, computerIds: owned.map(computer => computer.id) } : { computerId: holder }),
     unit: policy.unit,
     statedBalance: statement.balance,
@@ -359,25 +383,27 @@ if (entered) {
   const { values, positionals } = parseArgs({
     args: process.argv.slice(2),
     allowPositionals: true,
-    options: { 'late-claim': { type: 'string', multiple: true } },
+    options: { 'late-claim': { type: 'string', multiple: true }, 'expect-paid-receipt': { type: 'string', multiple: true } },
   });
   const [statementFile, enrollmentFile] = positionals;
   assert(statementFile && path.isAbsolute(statementFile),
-    'Usage: node server/fleet/credit-statement.js /absolute/statement.json [/absolute/enrollment.json] [--late-claim /absolute/late-claim.json]');
+    'Usage: node server/fleet/credit-statement.js /absolute/statement.json [/absolute/enrollment.json] [--late-claim /absolute/late-claim.json] [--expect-paid-receipt /absolute/receipt.json]');
   const statement = JSON.parse(await fs.readFile(statementFile, 'utf8'));
   const computers = enrollmentFile ? JSON.parse(await fs.readFile(path.resolve(enrollmentFile), 'utf8')) : undefined;
-  let lateClaims;
-  if (values['late-claim']?.length) {
-    lateClaims = [];
-    for (const claimFile of values['late-claim']) {
-      assert(path.isAbsolute(claimFile), 'Absolute --late-claim path required');
-      const parsed = JSON.parse(await fs.readFile(claimFile, 'utf8'));
-      lateClaims.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+  async function readRecords(option) {
+    const records = [];
+    for (const filename of values[option] ?? []) {
+      assert(path.isAbsolute(filename), 'Absolute --' + option + ' path required');
+      const parsed = JSON.parse(await fs.readFile(filename, 'utf8'));
+      records.push(...(Array.isArray(parsed) ? parsed : [parsed]));
     }
+    return records;
   }
+  const lateClaims = await readRecords('late-claim');
+  const expectedPaidReceipts = await readRecords('expect-paid-receipt');
   const result = await verifyCreditStatement(statement, {
     ...(computers ? { computers } : {}),
-    ...(lateClaims ? { lateClaims } : {}),
+    ...(lateClaims.length ? { lateClaims } : {}), expectedPaidReceipts,
   });
   console.log(JSON.stringify(result, null, 2));
   if (!result.ok) process.exitCode = 1;

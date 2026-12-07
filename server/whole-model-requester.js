@@ -138,6 +138,7 @@ export function createWholeModelRequester({ mesh, models }) {
           requireValue(item.providerId, 'Whole-model output preceded disclosure');
           controls.onDelta?.({ threadId, attemptId, sequence: sequence++, text });
         }, { signal: controls.signal, modelId: model.id, modelIdentity: model.identity,
+          ...(controls.requestIdPrefix ? { requestIdPrefix: controls.requestIdPrefix } : {}),
           adapterIdentities: partitionAdapterIdentities(model), privacy: request.privacy,
           ...(settings ? { settings: request.settings } : {}),
           // The caller's port for the signed records of a charged request (mesh/operation-envelope.js).

@@ -5,5 +5,5 @@ import answerBudget from '../../../shared/config/chat-execution-policy.json' wit
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
 
 export function createWorkResidentProvider(options) {
-  return createResidentExecution({ ...options, openProvider: input => openWorkProvider({ ...input, answerBudget }), acquireStorage: retainModelStorage });
+  return createResidentExecution({ ...options, openProvider: input => openWorkProvider({ ...input, answerBudget, retainGovernedAdapter: options.retainGovernedAdapter === true }), acquireStorage: retainModelStorage });
 }

@@ -15,6 +15,7 @@ import {
   acquireAdapterForAssignment,
   createAdapterRegistry,
   createPublishedAdapterOriginFetcher,
+  createPublishedAdapterPeerFetcher,
   listFetchableAdapterPublications
 } from '../../apps/poolday/pool/adapter-registry.js';
 import { createDopplerRuntime } from '../../apps/poolday/pool/doppler-runtime.js';
@@ -44,6 +45,11 @@ import {
   makeSyntheticSequenceReceipt,
   makeSequenceExecution
 } from '../helpers/pool-sequence-fixture.js';
+
+import { transferPiece } from '../helpers/custody-transfer.js';
+import { openGovernedChatAdapters } from '../../apps/poolday/host/governed-chat-adapters.js';
+import { acquirePeerAdapterFile } from '../../apps/poolday/host/work-model-files.js';
+import { adapterCost, supportsAdapters } from '../../packages/reploid/src/mesh/whole-model/bindings.js';
 
 const fakeHash = (character) => `sha256:${character.repeat(64)}`;
 
@@ -153,6 +159,94 @@ const assignmentFor = (requirement) => ({
 });
 
 describe('governed Poolday adapter packs', () => {
+  it('routes a promoted public pack through signed file custody, caches it, and stops on revocation', async () => {
+    const { pack, bytes } = await buildPack();
+    const { publication, requirement } = await publishPack(pack);
+    const sdk = { getAdapter: vi.fn().mockResolvedValue({ publication }) };
+    const entry = { id: pack.adapter.id, identity: fakeHash('b'), baseModelIdentity: pack.baseModel.manifestHash,
+      manifest: pack.runtimeManifest, artifact: { sizeBytes: bytes.length, hash: pack.adapter.sha256 }, publication };
+    const model = { identity: entry.baseModelIdentity, id: pack.baseModel.modelId, availableAdapters: [entry] };
+    const fetchImpl = vi.fn(() => { throw new Error('origin disabled for this test'); });
+    const checkEvidence = () => ({ ready: Promise.resolve(), snapshot: () => ({ [entry.identity]: { status: 'passed' } }), close() {} });
+    const signal = new AbortController().signal;
+    const name = 'local-adapter-name.safetensors';
+    const { record } = await transferPiece([null, null], { role: 'adapter', path: name, bytes, maxArtifactBytes: 4,
+      maxAdapterBytes: bytes.length, async receive(exchange, file) {
+        const files = { acquirePeerAdapter: (file, controls) => acquirePeerAdapterFile(exchange, file, controls) };
+        const host = await openGovernedChatAdapters({ model, files, sdk, fetchImpl, checkEvidence });
+        expect(supportsAdapters({ adapterAvailability: host.states() }, [entry.identity])).toBe(true);
+        expect(adapterCost({ adapterAvailability: host.states() }, entry.identity)).toBe(2);
+        expect(await host.authorize(entry.identity)).toEqual(entry);
+        expect(await host.acquire(entry, { signal })).toEqual(bytes);
+        expect(adapterCost({ adapterAvailability: host.states() }, entry.identity)).toBe(1);
+        expect(adapterCost({ activeAdapterIdentity: entry.identity }, entry.identity)).toBe(0);
+        expect(exchange.has({ ...file, role: 'model-weights' })).toBe(false);
+        sdk.getAdapter.mockResolvedValue({ publication: { ...publication, revoked: true } });
+        await expect(host.authorize(entry.identity)).rejects.toThrow();
+        expect(host.states()).toEqual([]);
+      } });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(record).toMatchObject({ role: 'requester', peerId: 'transport-1' });
+    const peerRead = vi.fn();
+    await expect(createPublishedAdapterPeerFetcher({ sdk, acquirePeerAdapter: peerRead })({
+      assignment: assignmentFor(requirement), requirement })).rejects.toThrow();
+    expect(peerRead).not.toHaveBeenCalled();
+  });
+
+  it('reuses durable checked bytes after restart and recovers the offer after a temporary registry outage', async () => {
+    const { pack, bytes } = await buildPack(), { publication } = await publishPack(pack);
+    const entry = { id: pack.adapter.id, identity: fakeHash('b'), baseModelIdentity: pack.baseModel.manifestHash,
+      manifest: pack.runtimeManifest, artifact: { sizeBytes: bytes.length, hash: pack.adapter.sha256 }, publication };
+    const model = { identity: entry.baseModelIdentity, id: pack.baseModel.modelId, availableAdapters: [entry] };
+    const checkEvidence = () => ({ ready: Promise.resolve(), snapshot: () => ({ [entry.identity]: { status: 'passed' } }), close() {} });
+    const sdk = { getAdapter: vi.fn(async () => ({ publication })).mockRejectedValueOnce(new TypeError('offline')) };
+    const readCachedAdapter = vi.fn(async () => bytes), acquirePeerAdapter = vi.fn(), fetchImpl = vi.fn();
+    const host = await openGovernedChatAdapters({ model, files: { readCachedAdapter, acquirePeerAdapter }, sdk,
+      checkEvidence, fetchImpl, onAvailability: vi.fn(), retryMs: 5 });
+    try {
+      expect(host.states()).toEqual([]);
+      await vi.waitFor(() => expect(host.states()).toEqual([{ identity: entry.identity, state: 'cached' }]));
+      sdk.getAdapter.mockRejectedValueOnce(new TypeError('offline again'));
+      await expect(host.authorize(entry.identity)).rejects.toThrow('offline');
+      expect(host.states()).toEqual([]);
+      expect(await host.authorize(entry.identity)).toEqual(entry);
+      const signal = new AbortController().signal;
+      expect(await host.acquire(entry, { signal })).toEqual(bytes);
+      expect(readCachedAdapter).toHaveBeenCalledOnce();
+      expect(acquirePeerAdapter).not.toHaveBeenCalled();
+      expect(fetchImpl).not.toHaveBeenCalled();
+      sdk.getAdapter.mockResolvedValue({ publication: { ...publication, revoked: true } });
+      await expect(host.acquire(entry, { signal })).rejects.toThrow();
+      expect(host.states()).toEqual([]);
+    } finally { host.close(); }
+  });
+
+  it('uses the pinned origin when a peer sends bad bytes and checks the origin bytes too', async () => {
+    const { pack, bytes } = await buildPack(), { publication, requirement } = await publishPack(pack);
+    const sdk = { getAdapter: async () => ({ publication }) };
+    const bad = bytes.slice(); bad[0] ^= 1;
+    const fetchFromPeer = createPublishedAdapterPeerFetcher({ sdk, acquirePeerAdapter: async () => ({ bytes: bad, sourcePeerId: 'wrong' }) });
+    const fetchImpl = vi.fn(async () => new Response(bytes));
+    const fetchFromOrigin = createPublishedAdapterOriginFetcher({ sdk, fetchImpl });
+    const acquire = () => acquireAdapterForAssignment({ assignment: assignmentFor(requirement), registry: createAdapterRegistry(), fetchFromPeer, fetchFromOrigin });
+    expect((await acquire()).acquisition).toMatchObject({ source: 'origin', sourcePeerId: null, adapterSha256: pack.adapter.sha256 });
+    fetchImpl.mockResolvedValueOnce(new Response(bad));
+    await expect(acquire()).rejects.toThrow('bytes do not match publication');
+  });
+
+  it('refuses a paid publication through cached, peer and origin assignment paths', async () => {
+    const { pack, bytes } = await buildPack();
+    const { publication, requirement } = await publishPack(pack);
+    const artifact = { publication: { ...publication, answerFee: {} }, bytes };
+    const assignment = assignmentFor(requirement);
+    await expect(acquireAdapterForAssignment({ assignment, registry: { getArtifact: async () => artifact } }))
+      .rejects.toThrow('funded execution');
+    for (const port of ['fetchFromPeer', 'fetchFromOrigin']) {
+      await expect(acquireAdapterForAssignment({ assignment, registry: createAdapterRegistry(), [port]: async () => artifact }))
+        .rejects.toThrow('funded execution');
+    }
+  });
+
   it('lists exact-model publications and acquires verified origin bytes for browser providers', async () => {
     const { pack, bytes } = await buildPack();
     const { publication, requirement } = await publishPack(pack);
@@ -165,11 +259,7 @@ describe('governed Poolday adapter packs', () => {
 
     const fetchFromOrigin = createPublishedAdapterOriginFetcher({
       sdk,
-      fetchImpl: vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-      })
+      fetchImpl: vi.fn(async () => new Response(bytes))
     });
     const assignment = assignmentFor(requirement);
     const acquired = await acquireAdapterForAssignment({

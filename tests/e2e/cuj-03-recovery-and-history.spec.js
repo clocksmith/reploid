@@ -494,7 +494,7 @@ async function misalignedRows(root) {
   });
 }
 
-for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]]) {
+for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844], ['light', 320, 640]]) {
   test(`${theme} ${width}px Settings: controls fit the page and keyboard navigation preserves the destination`, async ({ page, baseURL }, info) => {
     await page.setViewportSize({ width, height });
     await open(page, baseURL, null);
@@ -529,10 +529,29 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844]])
     await expect(pane.locator('[data-web-search-url]')).toBeVisible();
     expect(await outsidePage(pane)).toEqual([]);
     expect(await misalignedRows(pane)).toEqual([]);
-    // App shortcuts sit under Advanced and lead to their routes.
-    await expect(pane.locator('a[href="/examples"]')).toBeVisible();
-    await expect(pane.locator('a[data-pool-nav-id=improve]')).toHaveAttribute('href', /^\/improve/);
+    await expect(pane.locator('[data-pool-nav-id]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('settings.png') });
+    // Apps belongs to the desktop navigation or the phone drawer. Return focus through each surface.
+    if (width < 761) {
+      await page.locator('[data-workspace-menu]').focus();
+      await page.keyboard.press('Enter');
+    }
+    const apps = page.getByRole('button', { name: 'Apps', exact: true });
+    await apps.focus();
+    await page.keyboard.press('Enter');
+    const routes = page.getByRole('dialog', { name: 'Apps' });
+    await expect(routes).toBeVisible();
+    await expect(routes.getByRole('link', { name: /^Changes/ })).toHaveAttribute('href', /^\/improve(?:\?|$)/);
+    await expect(routes.getByRole('link', { name: 'Examples' })).toHaveAttribute('href', '/examples');
+    await expect(routes.getByRole('link', { name: 'Experiments' })).toHaveAttribute('href', '/experiments');
+    expect(await outsidePage(routes)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(routes).toHaveCount(0);
+    await expect(apps).toBeFocused();
+    if (width < 761) {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('[data-workspace-menu]')).toBeFocused();
+    }
     // Settings is a destination. Enter on Chat navigates away, and Back restores Settings.
     await (await workspaceControl(page, 'chat')).focus();
     await page.keyboard.press('Enter');

@@ -44,6 +44,7 @@ export type ContextSelection = { readonly enabled: boolean; readonly maxWords: n
 export type ContextView = ContextSelection & { readonly wordCount: number; readonly content: string };
 
 export type DetailsServices = {
+  readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; };
   /** Detaches from the host; the screens call it when they go away. */
   readonly dispose: () => void;
   readonly subscribe: (listener: () => void) => () => void;

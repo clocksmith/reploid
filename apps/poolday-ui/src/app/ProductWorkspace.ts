@@ -304,6 +304,7 @@ function createWorkspaceChrome(
   initialLocation: WorkspaceLocation,
   initialPhone: boolean,
   actions: ChromeActions,
+  host: object,
 ) {
   const initialPage = primaryOf(initialLocation.view);
   const initialInChat = initialPage === 'chat';
@@ -314,7 +315,7 @@ function createWorkspaceChrome(
     current: initialPage,
     hrefOf: actions.hrefOf,
     press: actions.press,
-  });
+  }, host);
   const phoneHeader = createPhoneHeader({
     current: initialPage,
     open: initialThreads,
@@ -325,7 +326,7 @@ function createWorkspaceChrome(
     current: initialPage,
     hrefOf: actions.hrefOf,
     press: actions.leaveDrawer,
-  });
+  }, scope, host);
   const threadsPanel = createThreadsPanel(scope, {
     port,
     phoneNavigation: initialPhone,
@@ -518,7 +519,7 @@ export function ProductWorkspace(
   });
 
   const actions: ChromeActions = { hrefOf, press, leaveDrawer, closeDrawer, onThreadsDone };
-  const chrome = createWorkspaceChrome(scope, port, location, isPhone, actions);
+  const chrome = createWorkspaceChrome(scope, port, location, isPhone, actions, product.host);
   const detailsManager = createDetailsManager(scope, details, port);
   const pageManager = createPageManager({
     scope,

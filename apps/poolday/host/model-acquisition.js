@@ -5,6 +5,7 @@ import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.
 import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
 import { formatByteSize } from './decisions/byte-size.js';
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
+import { createLocalGraphicsCheck } from './local-graphics.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 
 export const loadModelCache = () => import(new URL('./storage/model-cache.js',
@@ -29,10 +30,11 @@ export function acquisitionProgress(value) {
       : value?.stage === 'download-complete' ? 'Verifying downloaded model files.' : 'Checking and preparing model files.' };
 }
 
-export function createModelAcquisition({ onChange = () => {}, load = loadModelCache,
+export function createModelAcquisition({ onChange = () => {}, onGraphicsChange = onChange, load = loadModelCache,
   capabilities = () => ({ gpu: !!navigator.gpu, storage: !!navigator.storage?.getDirectory, locks: navigator.locks, checkGpu: () => navigator.gpu.requestAdapter() }),
   idleMs = 90000, deadlineMs = 1800000 } = {}) {
   let state = { phase: 'idle', modelId: null, error: null, progress: null }, active = null, closed = false;
+  const graphics = createLocalGraphicsCheck(capabilities, () => { if (!closed) onGraphicsChange(); });
   const supportError = () => {
     const support = capabilities();
     return !support.gpu ? 'This browser cannot run models locally. Use a browser with WebGPU or reconnect to network capacity.'
@@ -97,7 +99,7 @@ export function createModelAcquisition({ onChange = () => {}, load = loadModelCa
     publish({ phase: 'downloading', modelId: model.id, automatic: !!automatic, error: null, progress: acquisitionProgress(null) });
     return operation.promise;
   };
-  return { getState: snapshot, supportError,
+  return { getState: snapshot, supportError, graphics,
     start: (model, approved, sizeBytes) => approved === true ? transfer(model, sizeBytes) : Promise.reject(Error('Approve the model download first')),
     startAutomatic: (model, controls) => transfer(model, null, controls),
     cancel(automaticOnly = false) {

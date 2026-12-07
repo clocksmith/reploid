@@ -7,6 +7,7 @@ type State = Record<string, unknown>;
 
 import { WEB_SETTINGS } from '../../config/web-settings.js';
 export { WEB_SETTINGS };
+export const bundledEngine: { readonly version: string; readonly integrity: string };
 export const WEB_APPEARANCE: typeof WEB_SETTINGS.appearance;
 export type RoutePreference = 'balanced' | 'faster' | 'more-reliable';
 export const ROUTE_PREFERENCES: ReadonlyArray<{ readonly id: RoutePreference; readonly label: string }>;

@@ -71,3 +71,25 @@ it('projects only explicitly reported nonnegative integer contribution counts', 
   expect(rows[0].contribution).toEqual({ inputTokens: 128, outputTokens: 0, consumedOutputTokens: 96, served: 2, consumed: 3 });
   for (const row of rows.slice(1)) expect(row.contribution).toEqual({ inputTokens: null, outputTokens: null, consumedOutputTokens: null, served: null, consumed: null });
 });
+
+it('keeps a superseded connected offer visible and distinguishes different files, missing evidence and disconnects', () => {
+  const identity = 'sha256:' + 'a'.repeat(64), oldIdentity = 'sha256:' + 'b'.repeat(64);
+  const models = [{ id: 'model', identity, supersedes: [{ id: 'old', identity: oldIdentity }] }];
+  const offer = { peerId: 'one', model: 'old', modelIdentity: oldIdentity, readiness: 'ready', availableSlots: 1 };
+  const network = { discoveryScope: 'public', models, consumer: { peers: [offer] } };
+  const [retired] = projectNetworkPeers({ network });
+  expect(retired).toMatchObject({ phase: 'model-mismatch', connectionPhase: 'connected', status: 'Needs update' });
+  offer.model = 'model';
+  expect(projectNetworkPeers({ network })[0].status).toBe('Different model version');
+  offer.modelIdentity = null;
+  expect(projectNetworkPeers({ network })[0].status).toBe('Model version not reported');
+  offer.modelIdentity = identity;
+  expect(projectNetworkPeers({ network })[0].status).toBe('Ready');
+  offer.model = 'old';
+  offer.modelIdentity = oldIdentity;
+  network.discoveryScope = 'private';
+  expect(projectNetworkPeers({ network })[0].status).toBe('Ready');
+  network.discoveryScope = 'public';
+  network.consumer.connections = [{ id: 'one', phase: 'disconnected' }];
+  expect(projectNetworkPeers({ network })[0].status).toBe('Disconnected');
+});

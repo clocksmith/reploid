@@ -155,23 +155,23 @@
     },
     {
       "path": "adapters/model-adapter.d.ts",
-      "bytes": 1336,
-      "sha256": "2d76263a0bead86146f6ba9453f4795de37271598239280d0225c87af43112e5"
+      "bytes": 1364,
+      "sha256": "c48eaff386d3367180335aedca46a7cf133555c3f0925ae6533799b2101e9eda"
     },
     {
       "path": "adapters/model-adapter.js",
-      "bytes": 3456,
-      "sha256": "93948662c87d78e21590992a7f88ba87f36232b2e8f5238151c1ba65c9197cb8"
+      "bytes": 3463,
+      "sha256": "236e963a71a2d97b7ad3a7e387500669e8ad215596cf3530059840bc80ad2ebf"
     },
     {
       "path": "adapters/resident-execution.d.ts",
-      "bytes": 4588,
-      "sha256": "272552590aa130cc34058ea9a3bc8793fbdf670f04bfb2f8865c2e21c3e6c50f"
+      "bytes": 4671,
+      "sha256": "f6f6fb0442e249ef46847c52d25663bf9f96fa6d5b3e6812406cad194f01f83e"
     },
     {
       "path": "adapters/resident-execution.js",
-      "bytes": 10792,
-      "sha256": "c41066c59f5aef7661a202276aab532cccd86687caaeb039a2d140f73192f2b9"
+      "bytes": 10862,
+      "sha256": "4b0d85380d3a0ea70f40b77929b529cfe84389cd98fa85c154e7da3b9b0da5ad"
     },
     {
       "path": "adapters/resident.d.ts",
@@ -425,13 +425,13 @@
     },
     {
       "path": "artifacts/custody/exchange.d.ts",
-      "bytes": 8504,
-      "sha256": "eb9d0706d70619d6b73ace4b0de3e9b0cdbbe3cfcad72643b6abc8d924398a59"
+      "bytes": 8615,
+      "sha256": "ccea3a4038db6903089b760686c4c8bfe42cef90f77d647be10fd6d3f5bdbb10"
     },
     {
       "path": "artifacts/custody/exchange.js",
-      "bytes": 36454,
-      "sha256": "809ae4ed5ccb2e0e222d35909e1f958d9f9c33e08805e5bc9f69de4a6071d959"
+      "bytes": 37347,
+      "sha256": "8db6064f9fe550564e798a252c24655b229652971d10c62e3d95a757c04d7546"
     },
     {
       "path": "artifacts/custody/piece-acquisition.d.ts",
@@ -1650,13 +1650,13 @@
     },
     {
       "path": "mesh/peer-generation.d.ts",
-      "bytes": 9455,
-      "sha256": "f81f55a37db216c6ed312d2bfdb7beda953c778b2af45386c59c27bbe296e9c1"
+      "bytes": 9597,
+      "sha256": "273ddd2fd757cd904f1885a4c45c0a64ed044faf0a221aea65ab21a15d06af09"
     },
     {
       "path": "mesh/peer-generation.js",
-      "bytes": 105084,
-      "sha256": "28c03b5831ce38d745fbbdf32872fb167eb984f070d41eba983f4dfe8207d383"
+      "bytes": 105751,
+      "sha256": "29409468f2c59660cbc4b8cedf7a4248d36fcce8a854d51917e3d19c3635d0bd"
     },
     {
       "path": "mesh/peer-identity.js",
@@ -1750,13 +1750,13 @@
     },
     {
       "path": "mesh/whole-model/advertisement.js",
-      "bytes": 9781,
-      "sha256": "0c7166907ee81bb24c208436f7ed5a9c94fdeb376cd9d4bdd419a2058325f53d"
+      "bytes": 10467,
+      "sha256": "bde4b2d8aa436b6c9377a56477db7749b61ebae63222d07c2175ffafdda9aaea"
     },
     {
       "path": "mesh/whole-model/bindings.js",
-      "bytes": 1102,
-      "sha256": "6ab26fbe43a248952114213ddc7087639eb27d3ec8248369354c650e0fe052b9"
+      "bytes": 1944,
+      "sha256": "36d49a4e70ea692b29a6488b41d1681296db4065c3437fae6a4a921f5bf1cc47"
     },
     {
       "path": "mesh/whole-model/queue.js",

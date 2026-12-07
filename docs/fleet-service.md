@@ -277,7 +277,7 @@ delta between the account's own computers is detected. A v1 statement, issued
 per computer before owner accounts, still verifies:
 
 ```sh
-node server/fleet/credit-statement.js /absolute/statement.json [/absolute/enrollment.json] [--late-claim /absolute/late-claim.json]
+node server/fleet/credit-statement.js /absolute/statement.json [/absolute/enrollment.json] [--late-claim /absolute/late-claim.json] [--expect-paid-receipt /absolute/receipt.json]
 ```
 
 `verifyCreditStatement` in `server/fleet/credit-statement.js` checks every
@@ -294,7 +294,14 @@ registry, or `lateClaims` (`--late-claim`) to confirm offline that a late
 receipt arriving after hold expiry cannot reopen settlement. Any entry whose
 proof is missing, unsigned (for example a split cancellation relying only on the
 operator's local admission table) or mismatched is listed in `unchecked` and
-causes the CLI check to exit non-zero.
+causes the CLI check to exit non-zero. The default scope, `submitted-records`,
+replays the entries supplied by the operator. Enrollment pins signing identities.
+To detect a missing completed paid answer for this account, keep the requester’s
+`result.execution.receipt` separately from the statement and pass it with
+`--expect-paid-receipt` (repeatable, or a JSON array). Each expected receipt
+must match a fully verified journal entry, including the author payout. The
+verifier lists omissions in `missingExpectedPaidReceipts` and exits non-zero.
+Coverage extends only to the retained receipts you supply.
 
 ## Placement
 
@@ -366,6 +373,27 @@ which refuses to overwrite an existing file; `public FILE` prints its public key
 [settlement-replay.md](settlement-replay.md#the-coordinators-statement)).
 Non-loopback binding requires TLS. Pin a private CA for the service processes rather than disabling
 certificate checks. Requests are authenticated with enrolled signing keys.
+
+### A fixed adapter author fee on the private fleet
+
+A fixed-enrollment operator can authorize a publisher to charge non-cash service credits for each completed, countersigned whole-model answer using its adapter. Configure `paidAdapterPublicationsFile` as a path to a JSON array of publisher-signed publications. Its default is empty. On startup the ledger verifies promotion, the publisher signature, the enrolled payout key, and the model ID, base manifest, adapter identity, byte digest and size against `modelsFile`. Include the selected runtime adapter under the model’s `availableAdapters`. Removing the publication and restarting withdraws new reservations and delivery grants for its adapter identity. Existing reservations retain their signed terms for settlement.
+
+The publication uses `visibility: "entitled"`, a generation-pinned private GCS primary origin, an empty mirror list, and an `answerFee` signed with the publication. That field contains `schema: "reploid.adapter-answer-fee/v1"`, `unit: "noncash-service-credit"`, a positive integer `amount`, the enrolled author payout key’s `payee` participant ID, and the catalog’s `adapterIdentity`. The private bucket’s access policy controls direct object reads.
+
+1. On the requester’s enrolled native host, send the JSON-line command `{"op":"adapterTerms","model":{"id":"MODEL","identity":"BASE_DIGEST","adapterIdentities":["ADAPTER_DIGEST"]}}`. Inspect the returned publisher, pack, publication, payee and fee. Set the ordinary `generate` command’s `request.acceptedAdapterFee` to the complete returned object if you accept it. A changed fee requires fresh consent. Set `request.model` to the same model ID, base identity and adapter identities you quoted. A request without adapter identities selects the configured base. The paired browser exposes base routes only. Paid selection and price acceptance use the enrolled native requester’s JSON-line commands.
+2. The requester signs its acceptance for one execution, input, provider and maximum. The execution ID includes the hash of the accepted publisher-signed publication. The provider and requester sign that ID on completion. An independent verifier can therefore detect an author fee removed from an otherwise included answer or a different publication substituted for the agreed terms. The ledger holds the computation ceiling plus the fixed fee before disclosure. Providers processing private fleet work must enforce credit admission. A provider with prepared weights may serve directly. To obtain the immutable object under a dispatched reservation, explicitly configure `signPrivateAdapterDownloads: true` and the operator’s GCS signing credentials. Only the assigned provider can obtain the URL using `{"op":"adapterDownload","reservationId":"RESERVATION","publicationHash":"PUBLICATION_DIGEST"}`. Its expiry is bounded by the reservation deadline and signer lifetime. Keep issued bearer URLs private. Previously delivered bytes remain on the recipient’s device.
+3. Settlement checks the provider and requester signatures and the exact adapter identities on the completed answer receipt. The journal posts the computation credit and author fee atomically. Cancellation and failed cleanup release the fee. A replay of the accepted answer has one economic effect. Each of the three owners can save its `statement` and independently recompute its balance with `node server/fleet/credit-statement.js /absolute/statement.json /absolute/enrollment.json`. The receipt attests to what the enrolled executor reported running.
+4. Public Pool jobs, anonymous peer delivery, open enrollment and clients without explicit fee consent cannot authorize this price. This path uses private whole-model credit statements for replay. The separate signed-trade record format does not encode an adapter fee. The public ledger stays off.
+
+#### Rehearse Qwen 3.5 0.8B NER JSON accounting locally
+
+```sh
+node_modules/.bin/vitest run --config tests/vitest.config.js tests/unit/fleet-credits.test.js -t 'replays Qwen'
+```
+
+The test reads the checked-in catalog and pins the base manifest (`cdda7ddc…`), runtime adapter identity (`179c0a38…`), and metadata for the 43,346,432-byte weight file (`dfed3509…`). It uses temporary signing keys, an in-process private service and a temporary SQLite ledger. The base-only ceiling is 10 test credits. The adapter quote adds a fixed 3. Missing approval and approval for 2 both leave every balance and hold at zero. Accepting 3 reserves 13. A controlled provider reports two output tokens, and the countersigned answer settles 5 credits: 2 to the provider and 3 to the fixture author. All three statements replay against the independently retained receipt; settling it again posts no additional credits.
+
+The NER output, token count, signed promotion, price, payee and private origin are fixture inputs. This checks accounting for those catalog identities. Actual NER quality, permission to charge, private delivery and live model execution each require separate evidence. The public catalog and ledger configuration are unchanged by the rehearsal.
 
 Host configuration uses schema `reploid.fleet-native/v1`, explicit `computerId`,
 `name`, `identityFile`, private `roomId`, `roomTokenFile`, `signalingUrl`,

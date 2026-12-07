@@ -2,6 +2,7 @@
 export const strings = {
   common: {
     close: 'Close',
+    technicalDetails: 'Technical details',
     cancel: 'Cancel',
     retry: 'Retry',
     copy: 'Copy',

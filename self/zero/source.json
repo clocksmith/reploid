@@ -329,8 +329,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 105084,
-      "sha256": "28c03b5831ce38d745fbbdf32872fb167eb984f070d41eba983f4dfe8207d383"
+      "bytes": 105751,
+      "sha256": "29409468f2c59660cbc4b8cedf7a4248d36fcce8a854d51917e3d19c3635d0bd"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -369,13 +369,13 @@
     },
     {
       "path": "vendor/reploid/mesh/whole-model/advertisement.js",
-      "bytes": 9781,
-      "sha256": "0c7166907ee81bb24c208436f7ed5a9c94fdeb376cd9d4bdd419a2058325f53d"
+      "bytes": 10467,
+      "sha256": "bde4b2d8aa436b6c9377a56477db7749b61ebae63222d07c2175ffafdda9aaea"
     },
     {
       "path": "vendor/reploid/mesh/whole-model/bindings.js",
-      "bytes": 1102,
-      "sha256": "6ab26fbe43a248952114213ddc7087639eb27d3ec8248369354c650e0fe052b9"
+      "bytes": 1944,
+      "sha256": "36d49a4e70ea692b29a6488b41d1681296db4065c3437fae6a4a921f5bf1cc47"
     },
     {
       "path": "vendor/reploid/mesh/whole-model/queue.js",

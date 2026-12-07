@@ -16,13 +16,13 @@ export type RouteFrameProps = {
 /**
  * A specialist page inside the same 3-destination frame (Chat, Computers, Settings).
  */
-export function RouteFrame({ route, children }: RouteFrameProps, scope: Scope): HTMLDivElement {
+export function RouteFrame({ route, product, children }: RouteFrameProps, scope: Scope): HTMLDivElement {
   const hrefOf = (view: 'chat' | 'threads' | 'computers' | 'settings') => hrefFor({ view, threads: false });
   const press = (view: 'chat' | 'threads' | 'computers' | 'settings') => window.location.assign(hrefOf(view));
   const initialPhone = subscribeCompactWorkspace(scope, (nextPhone) => {
     nav.update({ phone: nextPhone, hrefOf, press });
   });
-  const nav = createWorkspaceNavigation(scope, { phone: initialPhone, hrefOf, press });
+  const nav = createWorkspaceNavigation(scope, { phone: initialPhone, hrefOf, press }, product.host);
 
   return Workspace(
     {

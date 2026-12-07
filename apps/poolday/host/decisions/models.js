@@ -170,7 +170,7 @@ function projectModelEntry(model, peers, votesSet) {
     family: model.family || 'Other',
     identity: model.identity || 'Unidentified',
     quantization: model.quantization || 'Unspecified',
-    size: model.size || model.quantization || 'Unspecified',
+    size: model.size || 'Size not reported',
     runtime: model.provider === 'doppler' ? 'Doppler' : (model.provider || 'Doppler'),
     executionModes: formatExecutionModes(model),
     declaredContext: formatDeclaredContext(model.contextLength),

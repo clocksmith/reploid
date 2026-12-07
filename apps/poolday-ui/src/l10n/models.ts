@@ -22,7 +22,8 @@ export const modelsStrings = {
   facts: {
     id: 'Model ID',
     identity: 'Artifact identity',
-    quantization: 'Quantization and size',
+    size: 'Model size',
+    quantization: 'Quantization',
     runtime: 'Runtime',
     executionModes: 'Execution modes',
     declaredContext: 'Declared context',

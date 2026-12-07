@@ -11,6 +11,7 @@ import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 import { createRoleDelegation, getDeviceRootIdentity } from '../../shared/pool/device-identity.js';
 import { createSignedParticipationProfile } from '../../shared/pool/participation-profile.js';
 import { validateLaunchModelRequirement } from '../../server/pool/model-contract.js';
+import { createAdapterPublicationFixture } from '../fixtures/adapter-publication.js';
 import { makePublicProteinJobFields } from '../helpers/pool-sequence-fixture.js';
 
 const fakeHash = (character) => `sha256:${character.repeat(64)}`;
@@ -114,6 +115,26 @@ const createFixture = async () => {
 };
 
 describe('Poolday adapter coordinator routes', () => {
+  it('refuses paid jobs and assignment-based URL delivery on the public coordinator', async () => {
+    const store = createPoolStore();
+    const router = createPoolRouter({ store, allowUnauthenticatedLocal: true, createAdapterDownloadUrl: () => { throw Error('unexpected signed URL'); } });
+    const answerFee = { schema: 'reploid.adapter-answer-fee/v1', unit: 'noncash-service-credit', amount: 7,
+      payee: 'peer:' + 'a'.repeat(24), adapterIdentity: fakeHash('a') };
+    const { publication } = await createAdapterPublicationFixture({ answerFee,
+      origin: { provider: 'gcs', bucket: 'private-artifacts', object: 'one/weights', generation: '123456' } });
+    await store.saveAdapterPublication(publication);
+    expect(await dispatchJson(router, '/adapters/' + publication.packHash + '/download', { method: 'POST',
+      body: { assignmentId: 'claimed-assignment', origin: publication.pack.distribution.primaryOrigin } })).toMatchObject({ status: 403 });
+    const keys = await createSigningKeyPair(), requesterPublicKey = await exportPublicKey(keys.publicKey);
+    const requesterId = 'requester_paid';
+    const claims = await identityClaims({ role: 'requester', roleId: requesterId, rolePublicKey: requesterPublicKey, mode: 'request' });
+    const metadata = await makePublicProteinJobFields();
+    const submitted = await dispatchJson(router, '/jobs', { method: 'POST', body: { requesterId, requesterPublicKey,
+      ...claims, ...metadata, inputKind: 'sequence', inputTransport: 'webrtc_datachannel', inputDisclosure: 'selected_providers_only', policyId: 'fastest_receipt', generationConfig: DETERMINISTIC_GENERATION_CONFIG,
+      modelRequirements: { ...LAUNCH_MODEL, sequenceRequest: metadata.sequenceRequest, adapter: adapterRequirementFromPublication(publication) } } });
+    expect(submitted, JSON.stringify(submitted)).toMatchObject({ status: 403, body: { error: expect.stringContaining('private service-credit reservation') } });
+  });
+
   it('reports generation-pinned private delivery in deployment readiness', async () => {
     const sourceRevision = 'a'.repeat(40);
     const releaseImage = `us-central1-docker.pkg.dev/reploid/reploid/reploid-pool:${sourceRevision}`;

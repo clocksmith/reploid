@@ -37,6 +37,7 @@ export type RecordsSnapshot = {
 };
 
 export type RecordsServices = {
+  readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void };
   readonly dispose: () => void;
   readonly getSnapshot: () => RecordsSnapshot;
   readonly subscribe: (listener: () => void) => () => void;

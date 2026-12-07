@@ -71,7 +71,7 @@ async function generateAdapterSession({ session, messages, cachedGeneration, sig
 }
 
 export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
-  resolveAdapter, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
+  resolveAdapter, retainGovernedAdapter = false, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
   signal.throwIfAborted();
   generation = { ...generation, ...model.generation };
@@ -125,6 +125,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
     try { await session.resetGenerationState(); }
     catch (error) { healthy = false; throw error; }
   };
+  let activeAdapterIdentity = null;
   const setAdapters = async (adapters, attemptSignal = signal) => {
     requireValue(Array.isArray(adapters) && adapters.length <= 1, 'This Doppler session supports one adapter at a time');
     const selected = adapters[0];
@@ -134,6 +135,8 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
       requireValue(typeof resolveAdapter === 'function', 'Verified adapter acquisition is unavailable');
     }
     requireValue(session, 'Adapters require a Doppler session');
+    if (retainGovernedAdapter && selected?.publication && session.activeLoRA && activeAdapterIdentity === selected.identity) return;
+    activeAdapterIdentity = null;
     if (session.activeLoRA) await session.unloadLoRA();
     requireValue(!session.activeLoRA, 'Doppler did not remove the previous adapter');
     if (!selected) return;
@@ -147,6 +150,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
   };
   return Object.freeze({
     getIdentity: executionIdentity,
+    getActiveAdapterIdentity: () => session?.activeLoRA ? activeAdapterIdentity : null,
     getHardware: () => publicProviderHardware(session?.deviceInfo),
     getContextCacheStats: () => contexts?.getStats?.() ?? null,
     isReady: () => healthy && session?.loaded === true,
@@ -181,6 +185,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
     async executeOperation({ operation, payload, signal: attemptSignal }) {
       const combined = AbortSignal.any([signal, attemptSignal]);
       combined.throwIfAborted();
+      if (session.activeLoRA) await setAdapters([], combined);
       const identity = executionIdentity();
       const geometry = session.supports?.('advanced') === false ? null : session.advanced?.getGenerationGeometry?.();
       const maxSeqLen = Number.isSafeInteger(geometry?.maxSeqLen) && geometry.maxSeqLen > 0 ? geometry.maxSeqLen : 4096;
@@ -329,6 +334,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
               'Doppler streamed text differs from generation evidence');
             if (!text || result.outputText.length > text.length) await update(result.outputText.slice(text.length));
             actualIdentity = evidencedIdentity(result, adapters);
+            activeAdapterIdentity = actualIdentity.adapterIdentities[0] || null;
             completion = readWorkGenerationCompletion(result);
             timing = readWorkGenerationTiming(result.evidence?.stats);
             requireValue(text === result.outputText, 'Doppler streamed text differs from generation evidence');
@@ -345,7 +351,11 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
           combined.throwIfAborted();
           complete = true;
         } finally {
-          try { lease?.release({ discard: !complete }); await reset(); await setAdapters([]); }
+          try {
+            lease?.release({ discard: !complete });
+            await reset();
+            if (!retainGovernedAdapter || !complete || !adapters[0]?.publication || !activeAdapterIdentity) await setAdapters([]);
+          }
           catch (error) { healthy = false; throw error; }
         }
         actualModel = actualIdentity.model;

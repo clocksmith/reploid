@@ -1,3 +1,5 @@
+import { preferredDisclosure } from '@reploid/poolday-ui';
+import { strings } from '../../../../l10n/strings';
 import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   CodeBlock,
@@ -42,7 +44,6 @@ function buildAnswerFacts(activity: ActivityView): DomChild {
         : null,
       activity.footnote ? Text({ variant: 'caption', muted: true, children: activity.footnote }) : null,
       activity.attemptSupply ? Text({ variant: 'caption', muted: true, data: { 'data-attempt-supply': true }, children: activity.attemptSupply }) : null,
-      activity.adapter ? Text({ variant: 'caption', muted: true, data: { 'data-recorded-adapter': true }, children: activity.adapter }) : null,
       activity.facts.length > 0 ? Facts({ items: activity.facts }) : null,
     ],
   });
@@ -92,7 +93,7 @@ function buildExecutionNodes(
   ];
 }
 
-function createLastAnswerHandles(scope: Scope | undefined) {
+function createLastAnswerHandles(scope: Scope | undefined, services: DetailsServices) {
   const statusLine = createStatusLine({ muted: false, data: { 'data-inspector-status': true }, children: '' });
   const routeSlot = createSlot();
   const factsSlot = createSlot();
@@ -110,13 +111,11 @@ function createLastAnswerHandles(scope: Scope | undefined) {
   const timelineSlot = createSlot();
   const timelineList = List({ data: { 'data-ribbon-timeline': true }, children: [] });
   const timelineDisclosure = createDisclosure({ quiet: true, summary: t.timeline, children: timelineList });
-  const executionDisclosure = createDisclosure({
-    quiet: true,
-    summary: t.executionDetails,
+  const executionDisclosure = preferredDisclosure(scope, services.technicalDetails, { quiet: true, summary: strings.common.technicalDetails,
     data: { 'data-attempt-details': true },
     children: [ribbonFacts, receiptBtnSlot, receiptStatusSlot, timelineSlot],
   });
-  const executionList = List({ children: executionDisclosure.element });
+  const executionList = List({ children: executionDisclosure });
   const section = Section({
     title: t.lastAnswer,
     data: { 'data-last-answer': true },
@@ -156,7 +155,7 @@ function updateExecutionDetails(
     setChildren(h.executionSlot);
     return;
   }
-  setChildren(h.ribbonFacts, ...buildExecutionNodes(view.execution, activity.attemptId, services, act));
+  setChildren(h.ribbonFacts, activity.adapter ? Text({ variant: 'caption', muted: true, data: { 'data-recorded-adapter': true }, children: activity.adapter }) : null, ...buildExecutionNodes(view.execution, activity.attemptId, services, act));
   const request = view.creditRequest;
   if (view.receiptAvailable && request) {
     h.receiptBtn.update({
@@ -211,7 +210,7 @@ export function createLastAnswer(
   });
 
   const slot = createSlot();
-  const h = createLastAnswerHandles(scope);
+  const h = createLastAnswerHandles(scope, initialProps.services);
 
   const syncLedgerLookup = (next: LastAnswerProps) => {
     const request = next.view.creditRequest;

@@ -1,5 +1,6 @@
+import { signFeeConsent, feeRequestPrefix } from './adapter-fee.js';
 import { hashJson } from '../../shared/vendor/reploid/artifacts/signatures.js';
-import { assert, fleetCreditQuote } from './contract.js';
+import { assert, same, fleetCreditQuote } from './contract.js';
 import { createAttemptEvidenceSigner, openOutputAcknowledgments } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { effectiveRequestDigest, normalizeGenerationSettings } from '../../shared/vendor/reploid/mesh/generation-settings.js';
@@ -124,8 +125,8 @@ export function createFleetRequester({
      */
     async chargeCeiling(request) {
       const mode = request.model.partition ? 'partition' : 'whole-model';
-      const terms = await credits.call('terms', { id: request.model.id, identity: request.model.identity });
-      const { maximum, unit } = fleetCreditQuote(terms.policy, outputLimitOf(request, normalizeGenerationSettings(request.settings)), mode);
+      const terms = await credits.call('terms', { id: request.model.id, identity: request.model.identity, mode, adapterIdentities: partitionAdapterIdentities(request.model) });
+      const { maximum, unit } = fleetCreditQuote(terms.policy, outputLimitOf(request, normalizeGenerationSettings(request.settings)), mode, terms.adapterFee);
       return { kind: 'capped', maximum, unit };
     },
     async generate(request, controls) {
@@ -186,7 +187,7 @@ export function createFleetRequester({
         if (controls.signal.aborted) forwarded.abort(controls.signal.reason);
         else controls.signal.addEventListener('abort', forwardAbort, { once: true });
       }
-      const wrapped = { ...controls, ...(forwarded ? { signal: forwarded.signal } : {}),
+      const wrapped = { ...controls, ...(request.acceptedAdapterFee ? { requestIdPrefix: feeRequestPrefix(request.acceptedAdapterFee.publicationHash) } : {}), ...(forwarded ? { signal: forwarded.signal } : {}),
         ...(controls.onDelta ? {
           onDelta(value) {
             const chunk = typeof value === 'string' ? value : typeof value?.text === 'string' ? value.text : '';
@@ -202,6 +203,7 @@ export function createFleetRequester({
           async open({ requestId, recipientIdentity, planDigest }) {
             assert(reservation && dispatched && reservation.executionId === requestId && disclosedProviderIdentity === recipientIdentity,
               'Settlement terms need the approved reservation of this request');
+            if (reservation.adapterPublication) { unsignedReason = 'adapter-fee-in-private-statement'; return null; }
             try {
               charge = await openMeshOperationCharge({ signer: createAttemptEvidenceSigner({ identity }), requestId, planDigest,
                 recipient: recipientIdentity, reservationId: reservation.id, policy: quotedPolicy, maxCostUnits: outputLimit,
@@ -217,9 +219,13 @@ export function createFleetRequester({
           } } }),
         requestApproval: async disclosure => {
           assert(!reservation, 'One provider per request; replacements need explicit retry');
-          const terms = await credits.call('terms', { id: request.model.id, identity: request.model.identity });
+          const terms = await credits.call('terms', { id: request.model.id, identity: request.model.identity, mode, adapterIdentities: partitionAdapterIdentities(request.model) });
           quotedPolicy = terms.policy;
-          const acceptedQuote = fleetCreditQuote(terms.policy, outputLimit, mode);
+          const acceptedQuote = fleetCreditQuote(terms.policy, outputLimit, mode, terms.adapterFee);
+          if (terms.adapterFee || request.acceptedAdapterFee) {
+            assert(terms.adapterFee && same(request.acceptedAdapterFee ?? null, terms.adapterFee), 'Review and explicitly accept the current adapter author fee before sending');
+            assert(!verifiable, 'Paid adapter answers use private credit statements for replay');
+          }
           if (await controls.requestApproval({ ...structuredClone(disclosure), serviceCreditQuote: structuredClone(acceptedQuote) }) !== true) return false;
           controls.signal.throwIfAborted();
           const executionId = partition ? request.attemptId : disclosure.requestId;
@@ -256,6 +262,7 @@ export function createFleetRequester({
           }
           disclosedProviderId = typeof disclosure.providerId === 'string' ? disclosure.providerId : null;
           disclosedProviderIdentity = binding.providers[0]?.participantId ?? null;
+          if (terms.adapterFee) binding.adapterConsent = await signFeeConsent(identity, binding);
           reservation = await credits.reserve(binding);
           try {
             if (partition) await credits.collect(reservation.id, { identity: routeIdentity, receipts: [], acknowledgment: acknowledgments.charge });

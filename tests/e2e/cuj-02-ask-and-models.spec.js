@@ -124,7 +124,7 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await page.locator('[data-production-device]').getByText('Activity').click();
   const contribution = page.getByRole('switch', { name: 'Answer requests' });
   await expect(contribution).toBeChecked();
-  await expect(page.locator('[data-compute-sharing-row]')).toContainText('waiting for a downloaded model');
+  await expect(page.locator('[data-compute-sharing-row]')).toContainText('This browser cannot run models here. You can still ask the network.');
   await contribution.click();
   await expect(contribution).not.toBeChecked();
 });

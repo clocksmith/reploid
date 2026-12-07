@@ -1,6 +1,7 @@
 // Adapts the host's chat session to Conversation details. The projections are
 // apps/poolday/host/decisions/conversation-details.js, shared with the vanilla inspector's wording; the session
 // records, revokes and exports, and the paired host's ledger issues receipts.
+import { technicalDetailsPreference } from '../../../../../poolday/host/decisions/display-preferences.js';
 import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { projectConversationDetails, ledgerOutcomeText, CONTEXT_WORD_LIMITS } from '../../../../../poolday/host/decisions/conversation-details.js';
 import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
@@ -42,6 +43,7 @@ export function createDetailsServices(product: { readonly host: object }): Detai
     project: () => revision,
   });
   return {
+    technicalDetails: technicalDetailsPreference,
     dispose: store.dispose,
     subscribe: store.subscribe,
     project(attemptId) {

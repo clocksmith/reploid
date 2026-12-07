@@ -21,8 +21,8 @@ From the repository root, regenerate the prompts and score the preserved outputs
 
 ```sh
 d=docs/evidence/grounded-writer
-s=apps/poolday/config/adapter-evaluations/grounded-writer-briefs-v1.json
-r=apps/poolday/config/adapter-evaluations/grounded-writer-receipt-v1.json
+s=shared/config/adapter-evaluations/grounded-writer-briefs-v1.json
+r=shared/config/adapter-evaluations/grounded-writer-receipt-v1.json
 node scripts/adapter-evaluation.js prompts --spec "$s" --data "$d" --retention-data "$d" --out /tmp/grounded-prompts.jsonl
 node scripts/adapter-evaluation.js score --spec "$s" --data "$d" --retention-data "$d" --adapter grounded-writer \
   --base "$d/base.jsonl" --candidate "$d/candidate.jsonl" --run "$d/run.json" --out /tmp/grounded-receipt.json

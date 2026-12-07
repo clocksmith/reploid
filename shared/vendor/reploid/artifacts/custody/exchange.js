@@ -20,6 +20,10 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   for (const name of ['maxTransfers', 'maxPeers', 'maxAcquisitionAttempts', 'maxInventoryFiles', 'maxSupplyBytes', 'maxArtifactBytes', 'grantMs']) {
     if (!Number.isSafeInteger(policy[name]) || policy[name] <= 0) throw new Error('Invalid custody policy: ' + name);
   }
+  const adapterLimit = policy.maxAdapterBytes ?? policy.maxArtifactBytes;
+  if (!Number.isSafeInteger(adapterLimit) || adapterLimit <= 0) throw new Error('Invalid custody policy: maxAdapterBytes');
+  // Legacy peers understand the ordinary grant for small adapters. A larger grant is restricted to an exact adapter offer.
+  const fileLimit = file => file.role === 'adapter' && file.sizeBytes > policy.maxArtifactBytes ? adapterLimit : policy.maxArtifactBytes;
   const { createSupplier, createStore, createChannel, readArtifact, verifyArtifact, hash, hashBytes, checkpoints } = ports;
   const now = ports.now || Date.now;
   const budgetState = (state = ports.supplyBudget?.getState()) => {
@@ -45,7 +49,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     return operation;
   };
   let offered = [], supply = false, supplyEpoch = 0, reserved = 0, preparing = 0, acquiring = 0, closed = false;
-  const key = artifact => JSON.stringify([artifact.path, artifact.hash, artifact.hashAlgorithm, artifact.sizeBytes]);
+  const key = artifact => JSON.stringify([artifact.path, artifact.role, artifact.hash, artifact.hashAlgorithm, artifact.sizeBytes]);
   // Relative paths of plain segments: signed catalogs name program files under artifacts/... (full-model
   // seeding offers them); never absolute, empty, '.' or '..' segments. Storage is keyed by hash, not path.
   const safePath = path => typeof path === 'string' && path.length > 0 && path.length <= 256
@@ -54,7 +58,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     && typeof artifact.role === 'string' && artifact.role.length <= 64
     && typeof artifact.hash === 'string' && /^[a-f0-9]{64}$/.test(artifact.hash)
     && ['sha256', 'blake3'].includes(artifact.hashAlgorithm)
-    && Number.isSafeInteger(artifact.sizeBytes) && artifact.sizeBytes > 0 && artifact.sizeBytes <= policy.maxArtifactBytes;
+    && Number.isSafeInteger(artifact.sizeBytes) && artifact.sizeBytes > 0 && artifact.sizeBytes <= fileLimit(artifact);
   const live = () => { lifetime.signal.throwIfAborted(); };
   const connected = () => {
     const ids = new Set(transport.getConnectedPeers().map(peer => peer.id));
@@ -216,7 +220,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       const descriptor = offered.find(item => key(item) === key(message.artifact));
       if (!descriptor || message.requester?.peerId !== peer || !message.requester.publicKey) throw new Error('Unapproved artifact request');
       const selected = rangeDescriptor(descriptor, message.range);
-      if (!Number.isSafeInteger(descriptor.sizeBytes) || descriptor.sizeBytes > policy.maxArtifactBytes
+      if (!Number.isSafeInteger(descriptor.sizeBytes) || descriptor.sizeBytes > fileLimit(descriptor)
         || reserved + selected.sizeBytes > policy.maxSupplyBytes) throw new Error('File contribution limit reached');
       const epoch = supplyEpoch; preparing++;
       try {
@@ -258,7 +262,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
           transferId: crypto.randomUUID(), attempt: 1,
           expiresAt: Math.min(supplierExpiresAt, message.maxExpiresAt ?? supplierExpiresAt),
           requester: structuredClone(message.requester), suppliers: [{ peerId: identity.peerId, publicKey: identity.publicKey }],
-          indexDigest: await hash(index), limits: { maxArtifactBytes: policy.maxArtifactBytes,
+          indexDigest: await hash(index), limits: { maxArtifactBytes: fileLimit(selected),
             maxChunkBytes: policy.channel.maxChunkBytes, maxTransferBytes: selected.sizeBytes,
             maxConcurrentChunks: policy.channel.maxPendingRequests,
             requestTimeoutMs: policy.channel.timeoutMs } };
@@ -345,10 +349,10 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       const maxExpiresAt = now() + policy.grantMs, requesterCertificate = await ownCertificate();
       const result = await request(peer, source, combined, range, maxExpiresAt, requesterCertificate); combined.throwIfAborted();
       const grant = result.authorization, declared = grant?.artifactSet?.artifacts?.[0];
-      if (grant?.artifactSet?.artifacts?.length !== 1 || declared?.path !== artifact.path || declared?.sizeBytes !== artifact.sizeBytes
+      if (grant?.artifactSet?.artifacts?.length !== 1 || declared?.path !== artifact.path || declared.role !== artifact.role || declared?.sizeBytes !== artifact.sizeBytes
         || grant.requester?.peerId !== identity.peerId || grant.requester?.publicKey !== identity.publicKey
         || grant.suppliers?.length !== 1 || grant.suppliers[0].peerId !== peer
-        || grant.limits.maxArtifactBytes > policy.maxArtifactBytes || grant.limits.maxChunkBytes > policy.channel.maxChunkBytes
+        || grant.limits.maxArtifactBytes > fileLimit(artifact) || grant.limits.maxChunkBytes > policy.channel.maxChunkBytes
         || grant.limits.maxTransferBytes > artifact.sizeBytes || grant.limits.requestTimeoutMs > policy.channel.timeoutMs
         || grant.expiresAt > maxExpiresAt) throw new Error('File grant exceeds requested acquisition');
       let store, reservationFailure;
@@ -445,6 +449,14 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       // The same announcements as weight-supply offer records, one per offering connection.
       offers: [...peers].map(([peer, artifacts]) => { try { return weightSupplyOfferFromInventory(artifacts, { connectionId: peer }); } catch { return null; } }).filter(Boolean) }; },
     has: artifact => candidates(artifact).length > 0,
+    findAdapter({ hash, sizeBytes }) {
+      for (const peer of connected()) {
+        const offer = peers.get(peer)?.find(file => file.role === 'adapter' && file.hashAlgorithm === 'sha256'
+          && file.hash === hash && file.sizeBytes === sizeBytes);
+        if (offer) return { path: offer.path, role: 'adapter', hashAlgorithm: 'sha256', hash, sizeBytes };
+      }
+      return null;
+    },
     offer(artifacts, { revoke = true } = {}) {
       if (!Array.isArray(artifacts) || artifacts.length > policy.maxInventoryFiles || !artifacts.every(valid)) throw new Error('Invalid file inventory');
       live();

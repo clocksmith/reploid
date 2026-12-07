@@ -33,13 +33,25 @@ import { openStageTokenWitness } from './stage-token-witness.js';
 import { createFairLaneScheduler } from './fair-lane-scheduler.js';
 import { computerFromLedgerRow, isComputer } from '../computer-records.js';
 export { createFairLaneScheduler } from './fair-lane-scheduler.js';
-import { assert, fleetCreditQuote, text, same } from './contract.js';
+import { assert, digest, fleetCreditQuote, text, same } from './contract.js';
 import { openComputerIdentity, readOwnFile } from './computer-identity.js';
 import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import { meshOperationOffer } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 
 export { openComputerIdentity, readOwnFile };
+
+// Owner commands may name exact adapter identities or provide their pinned descriptors. Only configured
+// descriptors reach execution. Omitting the adapter selects the base even when a paid variant is listed first.
+function configuredVariant(entries, model) {
+  if (!model) return undefined;
+  const selected = partitionAdapterIdentities(model);
+  const ids = model.adapterIdentities ?? selected;
+  assert(Array.isArray(ids) && ids.length <= 1 && ids.every(digest)
+    && (model.adapters === undefined || same(selected, ids)), 'Conflicting or invalid requested adapter identities');
+  return entries.find(entry => entry.model.id === model.id && entry.model.identity === model.identity
+    && same(partitionAdapterIdentities(entry.model), ids));
+}
 
 export function activeProviderRequests(state) {
   if (!state) return 0;
@@ -578,7 +590,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
         recordedAt: Date.now()
       }));
     },
-    allowsModel: model => config.models.some(entry => entry.model.id === model?.id && entry.model.identity === model?.identity),
+    allowsModel: model => !!configuredVariant(config.models, model),
     async enrolledRecipients() {
       assert(credits, 'Service credits are not configured');
       const network = await credits.call('computers', {});
@@ -658,7 +670,9 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       const poolIdentity = 'sha256:' + createHash('sha256').update(JSON.stringify(network.computers.map(row =>
         [row.id, row.participantIds]))).digest('hex');
       const available = participant?.getState()?.models || [];
-      const configured = [...new Map(config.models.map(entry => [entry.model.id + entry.model.identity, entry.model])).values()];
+      // The paired browser protocol exposes base routes and has no author fee consent control.
+      const configured = [...new Map(config.models.filter(entry => !partitionAdapterIdentities(entry.model).length)
+        .map(entry => [entry.model.id + entry.model.identity, entry.model])).values()];
       // What this requester's own account could hold right now: balance less holds, plus the policy's debt limit.
       // The ledger decides at reservation; this only lets the browser say before Send that an answer will be refused.
       // The account is this computer's owner account, shared by all of that owner's computers.
@@ -728,6 +742,17 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     },
     /** The reservations this host holds signed records for on disk, most recently saved first. */
     async trades() { return tradeStore ? tradeStore.list() : []; },
+    async adapterTerms(model) {
+      assert(credits, 'Private service credits are not configured');
+      const configured = configuredVariant(config.models, model);
+      assert(configured, 'Model is outside owner preferences');
+      return (await credits.call('terms', { id: configured.model.id, identity: configured.model.identity,
+        adapterIdentities: partitionAdapterIdentities(configured.model), mode: 'whole-model' })).adapterFee ?? null;
+    },
+    async adapterDownload(id, publicationHash) {
+      assert(credits, 'Private service credits are not configured');
+      return credits.call('adapterDownload', { id, publicationHash });
+    },
     async balances() { assert(credits, 'Service credits are not configured'); await reconcileCredits(); return credits.call('snapshot', {}); },
     async statement() { assert(credits, 'Service credits are not configured'); await reconcileCredits(); return credits.call('statementMine', {}); },
     /**
@@ -739,7 +764,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       assert(participant && !closed && !preparing && !requests.has(request.attemptId), 'Requester unavailable or attempt already active');
       request = structuredClone(request);
       request.privacy = assertAvailableExecutionPolicy(requestExecutionPolicy(request));
-      const configured = config.models.find(entry => entry.model.id === request.model.id && entry.model.identity === request.model.identity);
+      const configured = configuredVariant(config.models, request.model);
       assert(configured, 'Model is outside owner preferences');
       request.model = { ...structuredClone(configured.model), ...(request.model.partition ? { partition: request.model.partition } : {}) };
       const controller = new AbortController(); requests.set(request.attemptId, { controller, request, since: Date.now() });
@@ -882,7 +907,7 @@ export function createOwnerInference({ host, config }) {
     if (Object.hasOwn(request, 'privacy') || Object.hasOwn(request, 'privacyBinding')) {
       throw executionError('EXECUTION_REQUEST_INVALID', 'generate takes execution requirements, not a peer policy or binding. Nothing was sent.');
     }
-    const configured = config.models.find(entry => entry.model.id === request.model?.id && entry.model.identity === request.model?.identity);
+    const configured = configuredVariant(config.models, request.model);
     assert(configured, 'Model is outside owner preferences');
     const allowed = await permitted();
     const execution = requested ?? (allowed.length ? { protection: 'plaintext', route: 'auto',
@@ -890,7 +915,7 @@ export function createOwnerInference({ host, config }) {
     if (!execution) throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'No enrolled computer may receive this prompt. Nothing was sent.');
     const model = { ...configured.model, ...(request.model.partition ? { partition: request.model.partition } : {}) };
     // The charge is quoted for the configured model (its output ceiling), the same model the host generates with.
-    const context = { request, chargeRequest: { ...request, model }, permitted: allowed, onRoute, controls: { onDelta }, raw: null, failure: null };
+    const context = { request: { ...request, model }, chargeRequest: { ...request, model }, permitted: allowed, onRoute, controls: { onDelta }, raw: null, failure: null };
     const plan = await inference.prepare({ model: { id: model.id, identity: model.identity, adapterIdentities: partitionAdapterIdentities(model) },
       execution }, { context });
     const run = await inference.run({ planId: plan.id, requestId: request.attemptId, input: { messages: request.messages } },
@@ -964,6 +989,8 @@ export async function runFleetNativeCommands({ host, config, input = process.std
           if (command.op === 'select') result = await host.select(command.index, command.contribute === true);
           else if (command.op === 'state') result = host.state();
           else if (command.op === 'reconcile') result = await host.reconcile();
+          else if (command.op === 'adapterTerms') result = await host.adapterTerms(command.model);
+          else if (command.op === 'adapterDownload') result = await host.adapterDownload(command.reservationId, command.publicationHash);
           else if (command.op === 'balances') result = await host.balances();
           else if (command.op === 'statement') result = await host.statement();
           // `events: true` also reports the route as soon as it is approved, for callers that must act mid-answer.

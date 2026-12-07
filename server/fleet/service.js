@@ -23,10 +23,10 @@ export function answerCoordinatorKey(response, coordinator) {
 
 /** Private to enrolled signers, using TLS outside loopback. `coordinator` (coordinatorFor) lets it sign settlement statements. */
 export async function startFleetService({ credits, models, placementPolicy, port = 0, listenHost = '127.0.0.1', tls = null,
-  now = Date.now, maxBodyBytes = 1048576, directory = 'full', coordinator = null }) {
+  now = Date.now, maxBodyBytes = 1048576, directory = 'full', coordinator = null, createAdapterDownloadUrl = null }) {
   assert(['127.0.0.1', '::1', 'localhost'].includes(listenHost) || tls?.key && tls?.cert,
     'Non-loopback fleet service requires TLS');
-  const fleet = createFleetServiceHandler({ credits, models, placementPolicy, now, maxBodyBytes, directory, coordinator });
+  const fleet = createFleetServiceHandler({ credits, models, placementPolicy, now, maxBodyBytes, directory, coordinator, createAdapterDownloadUrl });
   const handle = (request, response) => {
     if (request.method === 'POST' && request.url === '/v1/fleet') return fleet.handle(request, response);
     if (request.method === 'GET' && request.url === '/v1/fleet/coordinator') return answerCoordinatorKey(response, coordinator);
@@ -44,7 +44,7 @@ export async function startFleetService({ credits, models, placementPolicy, port
  * `directory: 'own'` is for a self-serve ledger: `snapshot` returns only the caller's account and `computers`
  * lists accounts by their public labels, so one person cannot read every other account's balance.
  */
-export function createFleetServiceHandler({ credits, models, placementPolicy, now = Date.now, maxBodyBytes = 1048576, directory = 'full', coordinator = null }) {
+export function createFleetServiceHandler({ credits, models, placementPolicy, now = Date.now, maxBodyBytes = 1048576, directory = 'full', coordinator = null, createAdapterDownloadUrl = null }) {
   assert(['full', 'own'].includes(directory), 'Fleet directory must be full or own');
   assert(coordinator === null || typeof coordinator.signer?.sign === 'function' && coordinator.publicKey?.coordinatorId === coordinator.signer.participantId,
     'Coordinator signer and its published key required');
@@ -64,6 +64,19 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
           assert(plan && same(plan.creditWeights, payload.providers.map(row => row.weight)), 'Stage shares differ from the operator’s terms');
         }
         return credits.reserve(payload);
+      }
+      case 'adapterDownload': {
+        const row = credits.request(payload.id), request = row?.binding, publication = request?.adapterPublication;
+        assert(!credits.openEnrollment && typeof createAdapterDownloadUrl === 'function' && publication
+          && row.state === 'dispatched' && now() < request.deadline && publication.publicationHash === payload.publicationHash
+          && credits.adapterFee(request.model, request.mode)?.publicationHash === publication.publicationHash
+          && request.providers.some(provider => provider.participantId === signer),
+        'No live private adapter delivery entitlement for this provider');
+        const origin = publication.pack.distribution.primaryOrigin;
+        const delivery = await createAdapterDownloadUrl({ origin, publication, deadline: request.deadline });
+        assert(credits.request(payload.id)?.state === 'dispatched' && same(origin, delivery?.origin) && Number.isFinite(Date.parse(delivery.expiresAt))
+          && Date.parse(delivery.expiresAt) <= request.deadline && Date.parse(delivery.expiresAt) > now(), 'Invalid private adapter delivery');
+        return delivery;
       }
       case 'dispatch':
         return credits.dispatch(payload.id, signer);
@@ -162,7 +175,8 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
       case 'terms': {
         const model = models.find(row => row.id === payload.id && row.identity === payload.identity);
         assert(model, 'Model is not enabled for this service');
-        return { model: structuredClone(model), policy: credits.policy };
+        const adapterFee = payload.adapterIdentities?.length ? credits.adapterFee?.({ ...model, adapterIdentities: payload.adapterIdentities }, payload.mode) : null;
+        return { model: structuredClone(model), policy: credits.policy, ...(adapterFee ? { adapterFee } : {}) };
       }
       case 'trace': {
         const request = credits.request(payload.id);
@@ -273,13 +287,23 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
   assert(configuration.schema === 'reploid.fleet-service/v1', 'Explicit fleet service configuration required');
   const computers = JSON.parse(await fs.readFile(configuration.enrollmentFile, 'utf8'));
   const models = JSON.parse(await fs.readFile(configuration.modelsFile, 'utf8'));
-  const credits = await openFleetCredits({ file: configuration.databaseFile, computers, policy: configuration.creditPolicy });
+  const paidAdapterPublications = configuration.paidAdapterPublicationsFile
+    ? JSON.parse(await fs.readFile(configuration.paidAdapterPublicationsFile, 'utf8')) : [];
+  const credits = await openFleetCredits({ file: configuration.databaseFile, computers, policy: configuration.creditPolicy, paidAdapterPublications, models });
   let service;
   try {
     const tls = configuration.tls ? { key: await fs.readFile(configuration.tls.keyFile), cert: await fs.readFile(configuration.tls.certFile) } : null;
     // Optional. Named, the key file must already exist (coordinator-key.js create): the service never makes one.
     const coordinator = configuration.coordinatorKeyFile === undefined ? null : await coordinatorFor(await openCoordinatorKey(configuration.coordinatorKeyFile));
-    service = await startFleetService({ credits, models, placementPolicy: configuration.placementPolicy,
+    let createAdapterDownloadUrl = null;
+    if (paidAdapterPublications.length && configuration.signPrivateAdapterDownloads === true) {
+      const { getApps, initializeApp } = await import('firebase-admin/app');
+      const { getStorage } = await import('firebase-admin/storage');
+      const { createGcsAdapterOriginSigner } = await import('../pool/adapter-origin-signer.js');
+      if (!getApps().length) initializeApp();
+      createAdapterDownloadUrl = createGcsAdapterOriginSigner({ storage: getStorage() });
+    }
+    service = await startFleetService({ credits, models, createAdapterDownloadUrl, placementPolicy: configuration.placementPolicy,
       listenHost: configuration.listenHost, port: configuration.port, tls, coordinator,
       // 'own' lists other accounts as the hosted self-serve ledger does: only while they report capacity or presence.
       ...(configuration.directory === undefined ? {} : { directory: configuration.directory }) });

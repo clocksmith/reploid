@@ -83,6 +83,24 @@ function fixture(meshOverrides = {}, execution = {}) {
     update: (request, chunk) => handlers.get('reploid:generation-update')(request.peer, { requestId: request.payload.requestId, chunk }) };
 }
 
+it('retains a host commitment in the generated wire ID and keeps a distinct nonce per answer', async () => {
+  const f = fixture(), prefix = 'adapterfee1.' + 'a'.repeat(64), ids = [];
+  await f.mesh.connect();
+  try {
+    f.advertise('west', 'qwen');
+    for (let i = 0; i < 2; i++) {
+      const offset = f.sent.length;
+      const pending = f.mesh.generate([], null, { modelId: 'qwen', requestIdPrefix: prefix });
+      await vi.waitFor(() => expect(f.sent.length).toBeGreaterThan(offset));
+      const sent = f.sent.at(-1);
+      ids.push(sent.payload.requestId);
+      await f.respond(sent); await pending;
+    }
+    expect(ids.every(id => id.startsWith(prefix + ':'))).toBe(true);
+    expect(new Set(ids).size).toBe(2);
+  } finally { await f.mesh.close(); }
+});
+
 it('prefers the successful conversation provider only while it remains eligible and available', async () => {
   const f = fixture(); await f.mesh.connect();
   try {
@@ -889,4 +907,25 @@ it('ends a request that waited out the generation timeout in the queue, and one 
   await Promise.all(closing.runs);
   expect(closing.started).toEqual(['running']);
   expect(closing.errors()).toEqual([]);
+});
+
+it('chooses a ready warm adapter before cache and transfer, and withdraws the route when all three leave', async () => {
+  const f = fixture(), identity = 'sha256:' + 'b'.repeat(64);
+  await f.mesh.connect();
+  try {
+    f.advertise('cold', 'qwen', { adapterAvailability: [{ identity, state: 'fetchable' }] });
+    f.advertise('cache', 'qwen', { adapterAvailability: [{ identity, state: 'cached' }] });
+    f.advertise('warm', 'qwen', { activeAdapterIdentity: identity });
+    for (const [i, expected] of ['warm', 'cache', 'cold'].entries()) {
+      const request = f.mesh.generate([], null, { modelId: 'qwen', adapterIdentities: [identity] });
+      await vi.waitFor(() => expect(f.sent).toHaveLength(i + 1));
+      const { peer, payload } = f.sent[i];
+      expect(peer).toBe(expected);
+      await f.handlers.get('reploid:generation-result')(peer, { requestId: payload.requestId,
+        response: { model: 'qwen', modelIdentity: payload.modelIdentity, adapterIdentities: [identity], content: 'response' } });
+      expect((await request).content).toBe('response');
+      f.advertise(expected, 'qwen');
+    }
+    expect(f.mesh.hasAvailableProvider('qwen', { adapterIdentities: [identity] })).toBe(false);
+  } finally { await f.mesh.close(); }
 });

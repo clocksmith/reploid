@@ -149,13 +149,10 @@ export type BrowserSearchView = {
 };
 export type BrowserSearchPort = Store<BrowserSearchView> & { readonly setEnabled: (enabled: boolean) => void };
 
-/** A route outside the workspace: Models, Changes, Examples and Experiments. */
-export type AppShortcut = { readonly id: 'models' | 'improve' | 'examples' | 'experiments'; readonly href: string };
-
 /** Displayed by the shell, supplied by each setting's product contract through the host. */
 export type SettingCopy = { readonly label: string; readonly help: string };
 export type SettingsChoices = Readonly<Record<
-  'appearance' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit' |
+  'appearance' | 'technicalDetails' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit' |
   'shareModelFiles' | 'automaticDownloads' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
 >>;
 
@@ -168,6 +165,7 @@ export type BuildRecord = {
 };
 
 export type SettingsServices = {
+  readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; readonly set: (enabled: boolean) => boolean; };
   readonly choices: SettingsChoices;
   /** Detaches every store from the host; the screens call it when they go away. */
   readonly dispose: () => void;
@@ -184,9 +182,7 @@ export type SettingsServices = {
   readonly webSearch: WebSearchPort | null;
   /** Present only when this page attaches a search extension. */
   readonly browserSearch?: BrowserSearchPort | null;
-  readonly apps: ReadonlyArray<AppShortcut>;
-  /** Changes awaiting review, counted from the host's change list. */
-  readonly changesAwaiting: Store<number>;
+  readonly engine?: { readonly version: string; readonly integrity: string };
   /** Loads the deployed build once, or null where none is published (a local server). Settings asks only
    * when Advanced is opened, so an ordinary visit makes no request for it. */
   readonly build?: () => Promise<BuildRecord | null>;

@@ -17,7 +17,7 @@ import { wholeModelOperationPlanDigest } from './operation-envelope.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
 import { deliverCountersigned, dropRequesterRecords, receiptBindsRequest } from './whole-model/acceptance.js';
 import { PEER_ADVERTISEMENT, SETTLEMENT_PROTOCOL, applyAdvertisement, encodeAdvertisement, isNewerAdvertisement, readAdvertisement } from './whole-model/advertisement.js';
-import { adapterSet, matchesRequestedModel, modelBinding, sameModelBinding, supportsAdapters } from './whole-model/bindings.js';
+import { adapterCost, adapterSet, matchesRequestedModel, modelBinding, sameModelBinding, supportsAdapters } from './whole-model/bindings.js';
 import { createInboundQueue } from './whole-model/queue.js';
 import { createGenerationRecovery, createMemoryGenerationJournal } from './generation-recovery.js';
 import { assertSettingsSupported, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings,
@@ -256,6 +256,8 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
     // Affinity names a connection or a verified identity, so a computer that reconnected on a new socket is still preferred.
     const affinity = preferred ? eligible.find(peer => peer.peerId === preferred || peerIdentity?.getVerified(peer.peerId) === preferred) : undefined;
+    // Preserve user-directed recipient and conversation affinity. Among equally eligible new routes, avoid a transfer or swap.
+    if (adapters.length) eligible.sort((left, right) => adapterCost(left, adapters[0]) - adapterCost(right, adapters[0]));
     const chosen = affinity || eligible[0] || null;
     if (chosen) placementChoices.set(chosen, { reason: affinity ? 'conversation-affinity' : ranked ? 'host-ranking' : 'default-order',
       candidates: eligible.map(placementCandidate) });
@@ -1254,13 +1256,16 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
   };
 
-  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, onThinking = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined, requiredRecipient = null } = {}) => {
+  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, requestIdPrefix = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, onThinking = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined, requiredRecipient = null } = {}) => {
     if (closed) throw new Error('Mesh is closed');
     privacy = assertAvailableExecutionPolicy(privacy === null && modelConfig
       ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
     signal?.throwIfAborted();
     messages = snapshotJson(messages);
     settings = normalizeGenerationSettings(settings);
+    if (requestIdPrefix !== null && (typeof requestIdPrefix !== 'string' || !/^[a-z][a-z0-9.-]{0,95}$/.test(requestIdPrefix))) {
+      throw new Error('Invalid request ID prefix');
+    }
     requestContext = snapshotJson(requestContext);
     const contextId = requestContext?.contextId ?? null;
     if (contextId !== null && (typeof contextId !== 'string' || !contextId || contextId.length > 256)) throw Error('Invalid generation context ID');
@@ -1359,7 +1364,9 @@ export function createPeerGenerationMesh({ config, ports }) {
       const privacyBinding = await bindExecutionRoute(privacyRequest, plaintextExecutionRoute(privacyRequest, {
         recipients: [recipientIdentity], route: { schema: 'reploid.mesh-route/v1', providerId: recipientIdentity,
           offerId: selectedOffer.id, backend: selectedOffer.backend } }));
-      const requestId = utils.generateId('swarmreq');
+      // A host can commit immutable terms into the ID signed by both sides, while the mesh still owns uniqueness.
+      const nonce = utils.generateId('swarmreq');
+      const requestId = requestIdPrefix ? requestIdPrefix + ':' + nonce : nonce;
       const salt = admissionSalt();
       const admission = { salt, commitment: await promptCommitment(salt, messages, settings ? snapshotJson(settings) : null), sent: false, send: null };
       const requestPayload = {

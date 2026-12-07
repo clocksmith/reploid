@@ -6,6 +6,7 @@ import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-js
 import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { assert, creditPolicy, creditRefusal, digest, enrollComputer, enrollComputers, enrollmentKey, fleetCreditQuote, integer, same, text,
   withCreditPolicyDefaults } from './contract.js';
+import { checkPaidPublication, checkFeeCommitment, publicFee, feeForModel, verifyFeeConsent } from './adapter-fee.js';
 import { createCreditRecovery } from './credit-recovery.js';
 import { forfeitRules, verifyCreditEvidence } from './credit-evidence.js';
 import { accountSettlement, settledCreditUnits, FORFEIT_REASON, SETTLEMENT_RULES, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V1, SETTLEMENT_RULES_V2,
@@ -37,8 +38,22 @@ export function ensureJournalAttribution(db) {
 /** Non-redeemable mutual service credit. No purchased lots, issuance, or payout path.
  * `openEnrollment` lets the ledger start from an empty operator enrollment and append accounts and keys
  * through its own journal (self-serve.js); every appended record is checked as an enrollment file is. */
-export async function openFleetCredits({ file, computers, policy: supplied, now = Date.now, openEnrollment = false }) {
+export async function openFleetCredits({ file, computers, policy: supplied, now = Date.now, openEnrollment = false, paidAdapterPublications = [], models = [] }) {
   const policy = creditPolicy(withCreditPolicyDefaults(supplied)), enrollment = await enrollComputers(computers, { allowEmpty: openEnrollment === true });
+  const publications = structuredClone(paidAdapterPublications);
+  assert(Array.isArray(publications) && (!publications.length || !openEnrollment), 'Paid adapters require private operator enrollment');
+  for (const pub of publications) {
+    await checkPaidPublication(pub);
+    const pack = pub.pack;
+    const base = models.find(row => row.id === pack.baseModel.modelId && row.identity === pack.baseModel.manifestHash);
+    const adapter = base?.availableAdapters?.find(row => row.identity === pub.answerFee.adapterIdentity);
+    assert(adapter && adapter.id === pack.adapter.id && adapter.baseModelIdentity === base.identity
+      && adapter.artifact?.hash === pack.adapter.sha256 && adapter.artifact.sizeBytes === pack.adapter.bytes,
+    'Paid publication must match the private catalog adapter, file and exact base');
+    assert(enrollment.byPeer.has(pub.answerFee.payee), 'The publisher payout key must be enrolled');
+  }
+  const activeAdapterIds = new Set(publications.map(pub => pub.answerFee.adapterIdentity));
+  assert(activeAdapterIds.size === publications.length, 'Ambiguous private adapter price');
   // K, the acknowledgment bound: the public policy's when it names one, otherwise the stages' receiver policy's.
   const maxUnacknowledgedOutputs = policy.maxUnacknowledgedOutputs ?? MAX_UNACKNOWLEDGED_OUTPUTS;
   // Owner accounts and their computers, read live: an open ledger appends accounts and keys as it runs.
@@ -79,6 +94,8 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
         db.prepare('INSERT OR IGNORE INTO fleet_metadata VALUES (?,?)').run(id, encoded);
       }
       db.prepare("INSERT OR IGNORE INTO fleet_metadata VALUES ('account-unit',?)").run(FLEET_ACCOUNT_UNIT);
+      // An operator can withdraw a publication. Its adapter identity must never silently become free.
+      for (const id of activeAdapterIds) db.prepare("INSERT OR IGNORE INTO fleet_metadata VALUES (?, 'paid')").run('adapter:' + id);
       for (const id of accounts().keys()) db.prepare('INSERT OR IGNORE INTO fleet_accounts (id) VALUES (?)').run(id);
     });
     // Appended enrollment replays in journal order, checked exactly as when it was first written.
@@ -107,6 +124,12 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
     await applyEnrollment(enrollment, kind, computerId, entry);
     return structuredClone(enrollment.byId.get(computerId));
   };
+  const feePublication = (model, mode) => {
+    for (const id of model?.adapterIdentities || []) {
+      assert(activeAdapterIds.has(id) || !db.prepare("SELECT 1 FROM fleet_metadata WHERE id=?").get('adapter:' + id), 'Paid adapter publication withdrawn');
+    }
+    return feeForModel(publications, model, mode);
+  };
   const placeOf = peer => { const { computerId, ownerId } = accountFor(peer); return { computerId, accountId: ownerId }; };
   // The account a reservation's hold sits on: named since owner accounts, otherwise its computer's owner.
   const holdAccount = binding => binding.accountId ?? enrollment.byId.get(binding.computerId).ownerId;
@@ -128,7 +151,7 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
     // Failed-stage rules: a forfeiting stage is credited 0 and the charge falls by exactly its share (credit-shares.js).
     const forfeitedStages = observed.forfeitedStages?.length ? observed.forfeitedStages : null;
     const { credits, ownComputeUnits, charge, entries, deltas } = accountSettlement(request, totalUnits, placeOf,
-      (forfeitedStages ?? []).map(row => row.partitionIndex));
+      (forfeitedStages ?? []).map(row => row.partitionIndex), Boolean(observed.outputIdentity && !observed.terminalStatus));
     for (const work of observed.workIds) db.prepare('INSERT INTO fleet_work VALUES (?,?)').run(work, id);
     for (const [accountId, delta] of deltas) {
       const account = db.prepare('SELECT balance FROM fleet_accounts WHERE id=?').get(accountId);
@@ -175,6 +198,101 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
   // An account's debt limit (its starter allowance): the policy's, lowered by any limit set on one of its computers.
   const debtLimitFor = accountId => Math.min(policy.maxDebt, ...(accounts().get(accountId) ?? [])
     .map(computer => computer.debtLimit ?? policy.maxDebt));
+  function reserve(value, publication) {
+    recovery.expire();
+    if (publication) {
+      activeAccountFor(publication.answerFee.payee);
+      value.adapterPublication = structuredClone(publication);
+    }
+    const consumer = activeAccountFor(value.consumer);
+    assert(text(value.id) && text(value.executionId) && ['whole-model', 'partition'].includes(value.mode)
+      && text(value.model?.id) && digest(value.model.identity) && Array.isArray(value.model.adapterIdentities)
+      && value.model.adapterIdentities.every(digest) && digest(value.inputDigest)
+      && (value.settingsDigest === undefined || digest(value.settingsDigest) && value.mode === 'whole-model')
+      // Optional, whole-model only: the commitment a provider may check before the prompt is disclosed.
+      && (value.admission === undefined || value.mode === 'whole-model' && value.admission?.schema === 'reploid.credit-preadmission/v1'
+        && digest(value.admission.commitment) && Object.keys(value.admission).length === 2)
+      && integer(value.maxOutputTokens) && value.maxOutputTokens > 0 && value.maxOutputTokens <= policy.maxOutputTokens
+      // Optional, whole-model only: a mesh operation other than generation, whose units the hold counts.
+      && (value.operation === undefined || value.mode === 'whole-model' && value.operation !== 'generate'
+        && Object.hasOwn(MESH_OPERATIONS, value.operation) && value.settingsDigest === undefined && value.admission === undefined)
+      && Array.isArray(value.providers) && value.providers.length > 0 && value.providers.length <= 128,
+    'Invalid credit reservation');
+    let weight = 0;
+    for (const provider of value.providers) {
+      const owner = activeAccountFor(provider.participantId);
+      assert(integer(provider.weight) && provider.weight > 0 && (value.mode === 'partition' || owner.computerId !== consumer.computerId)
+        && (policy.allowSameOwner || owner.ownerId !== consumer.ownerId), 'Ineligible credited provider');
+      weight += provider.weight;
+    }
+    assert(Number.isSafeInteger(weight), 'Invalid total stage weight');
+    if (value.mode === 'whole-model') assert(value.providers.length === 1 && value.route === undefined, 'Whole-model credit needs one provider');
+    else {
+      value.route = canonicalRouteAttemptBinding(value.route);
+      assert(value.route.attemptId === value.executionId, 'Partition attempt differs');
+      // Canonical route validation and exact provider ordering happen before disclosure.
+      const recipients = value.route.route.stages.map(stage => stage.participantId);
+      assert(Array.isArray(recipients) && same(recipients, value.providers.map(row => row.participantId)), 'Partition credit recipients differ');
+      assert(value.route.requesterId === value.consumer && value.route.route.modelId === value.model.id && value.route.route.modelIdentity === value.model.identity,
+        'Partition model differs');
+    }
+    assert(value.unfinishedTerms === undefined && value.settlementRules === undefined, 'Unfinished-answer terms are set by the ledger');
+    // A retry of a reservation made before these terms, before the replay's rules, or under an earlier version of
+    // them (SETTLEMENT_RULES_V1, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V2) must still find it; it keeps the rules
+    // it was accepted under.
+    const hashOf = item => createHash('sha256').update(canonicalize(item)).digest('hex');
+    const earlierHashes = [hashOf(value)];
+    if (value.mode === 'partition') {
+      const earlier = { ...value, unfinishedTerms: UNFINISHED_ANSWER_TERMS };
+      earlierHashes.push(hashOf(earlier), hashOf({ ...earlier, settlementRules: SETTLEMENT_RULES_V1 }),
+        hashOf({ ...earlier, settlementRules: SETTLEMENT_RULES_INTERIM }),
+        hashOf({ ...value, unfinishedTerms: UNFINISHED_ANSWER_TERMS_V2, settlementRules: SETTLEMENT_RULES_V2 }));
+      value.unfinishedTerms = UNFINISHED_ANSWER_TERMS_V3;
+      value.settlementRules = SETTLEMENT_RULES;
+    }
+    const requestHash = hashOf(value);
+    return transaction(() => {
+      const prior = read(value.id);
+      if (prior) { assert([requestHash, ...earlierHashes].includes(prior.binding.requestHash), 'Reservation identity reused with different terms'); return prior.binding; }
+      const quote = fleetCreditQuote(policy, value.maxOutputTokens, value.mode, publication && publicFee(publication));
+      if (value.acceptedQuote !== undefined) assert(same(value.acceptedQuote, quote),
+        'Accepted service-credit quote changed; review terms before retrying');
+      const accountId = consumer.ownerId;
+      const account = db.prepare('SELECT * FROM fleet_accounts WHERE id=?').get(accountId);
+      const pending = db.prepare("SELECT COUNT(*) AS count FROM fleet_requests WHERE state IN ('reserved','dispatched','closing') AND json_extract(binding,'$.computerId')=?").get(consumer.computerId).count;
+      const maximum = quote.maximum;
+      // Refused before any hold or disclosure: the requester sends the prompt only after this reservation exists.
+      if (pending >= policy.maxPendingPerComputer) throw creditRefusal('SERVICE_CREDIT_PENDING_LIMIT',
+        `Service-credit admission limit reached: ${pending} unfinished answers on this account. Nothing was sent.`,
+        { quote, pending, maxPending: policy.maxPendingPerComputer });
+      const spendable = account.balance - account.held + debtLimitFor(accountId);
+      if (spendable < maximum) throw creditRefusal('SERVICE_CREDIT_INSUFFICIENT',
+        `Service-credit admission limit reached: not enough service credits. This answer can cost up to ${maximum} and ${Math.max(0, spendable)} can be spent now. Nothing was sent.`,
+        { quote, spendable: Math.max(0, spendable), accountId });
+      if (policy.maxTotalDebt !== undefined) {
+        // Owed now across every account, counting holds as spent, plus what this hold could add.
+        const owed = db.prepare('SELECT COALESCE(SUM(MAX(0, held - balance)), 0) AS owed FROM fleet_accounts').get().owed;
+        const added = Math.max(0, account.held + maximum - account.balance) - Math.max(0, account.held - account.balance);
+        if (owed + added > policy.maxTotalDebt) throw creditRefusal('SERVICE_CREDIT_INSUFFICIENT',
+          'Service-credit admission limit reached: the network has lent all the starter credit it allows right now. Serving answers earns credits you can spend. Nothing was sent.',
+          { quote, spendable: Math.max(0, spendable), accountId, reason: 'network-debt-cap' });
+      }
+      const createdAt = now();
+      // The price and, for a split answer, K are pinned with the reservation: it settles under the terms it was
+      // reserved with, never under a later policy's or today's defaults. A reservation made before they were pinned
+      // has neither and settles under its ledger's policy, as it always did.
+      const binding = { ...value, requestHash, computerId: consumer.computerId, accountId, maximum,
+        creditsPerOutputToken: policy.creditsPerOutputToken, ...(value.mode === 'partition' ? { maxUnacknowledgedOutputs } : {}),
+        policyVersion: policy.version, terminalCharge: value.mode === 'whole-model' ? policy.wholeModelTerminalCharge ?? null : null,
+        // admissionVersion says the ledger journals every admission of this request, which is what lets a
+        // fenced request that nobody admitted settle at zero. A pre-disclosure commitment is versioned by its
+        // own schema in `admission` and does not change that.
+        admissionVersion: 1, createdAt, deadline: createdAt + policy.maxRequestMs };
+      db.prepare("INSERT INTO fleet_requests VALUES (?,?,'reserved',NULL)").run(value.id, JSON.stringify(binding));
+      db.prepare('UPDATE fleet_accounts SET held=held+? WHERE id=?').run(maximum, accountId);
+      return binding;
+    });
+  }
   ledger = Object.freeze({
     enrollment, policy, ...recovery, openEnrollment: openEnrollment === true, debtLimitFor,
     /** Open enrollment only: a new account with its first key. */
@@ -189,96 +307,21 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
       return db.prepare('SELECT * FROM fleet_enrollment_log WHERE computer_id=? ORDER BY sequence').all(computerId)
         .map(row => ({ sequence: row.sequence, kind: row.kind, at: row.at, entry: JSON.parse(row.entry) }));
     },
+    adapterFee(model, mode) {
+      const pub = feePublication(model, mode);
+      return pub && publicFee(pub);
+    },
     reserve(input) {
-      recovery.expire();
-      const value = structuredClone(input), consumer = activeAccountFor(value.consumer);
-      assert(text(value.id) && text(value.executionId) && ['whole-model', 'partition'].includes(value.mode)
-        && text(value.model?.id) && digest(value.model.identity) && Array.isArray(value.model.adapterIdentities)
-        && value.model.adapterIdentities.every(digest) && digest(value.inputDigest)
-        && (value.settingsDigest === undefined || digest(value.settingsDigest) && value.mode === 'whole-model')
-        // Optional, whole-model only: the commitment a provider may check before the prompt is disclosed.
-        && (value.admission === undefined || value.mode === 'whole-model' && value.admission?.schema === 'reploid.credit-preadmission/v1'
-          && digest(value.admission.commitment) && Object.keys(value.admission).length === 2)
-        && integer(value.maxOutputTokens) && value.maxOutputTokens > 0 && value.maxOutputTokens <= policy.maxOutputTokens
-        // Optional, whole-model only: a mesh operation other than generation, whose units the hold counts.
-        && (value.operation === undefined || value.mode === 'whole-model' && value.operation !== 'generate'
-          && Object.hasOwn(MESH_OPERATIONS, value.operation) && value.settingsDigest === undefined && value.admission === undefined)
-        && Array.isArray(value.providers) && value.providers.length > 0 && value.providers.length <= 128,
-      'Invalid credit reservation');
-      let weight = 0;
-      for (const provider of value.providers) {
-        const owner = activeAccountFor(provider.participantId);
-        assert(integer(provider.weight) && provider.weight > 0 && (value.mode === 'partition' || owner.computerId !== consumer.computerId)
-          && (policy.allowSameOwner || owner.ownerId !== consumer.ownerId), 'Ineligible credited provider');
-        weight += provider.weight;
+      const value = structuredClone(input);
+      assert(value.adapterPublication === undefined, 'The private ledger supplies the authorized publication');
+      const pub = feePublication(value.model, value.mode);
+      if (!pub) {
+        checkFeeCommitment(value.executionId, null);
+        assert(value.adapterConsent === undefined && value.acceptedQuote?.adapterFee === undefined, 'No paid adapter matches the requested terms');
+        return reserve(value, null);
       }
-      assert(Number.isSafeInteger(weight), 'Invalid total stage weight');
-      if (value.mode === 'whole-model') assert(value.providers.length === 1 && value.route === undefined, 'Whole-model credit needs one provider');
-      else {
-        value.route = canonicalRouteAttemptBinding(value.route);
-        assert(value.route.attemptId === value.executionId, 'Partition attempt differs');
-        // Canonical route validation and exact provider ordering happen before disclosure.
-        const recipients = value.route.route.stages.map(stage => stage.participantId);
-        assert(Array.isArray(recipients) && same(recipients, value.providers.map(row => row.participantId)), 'Partition credit recipients differ');
-        assert(value.route.requesterId === value.consumer && value.route.route.modelId === value.model.id && value.route.route.modelIdentity === value.model.identity,
-          'Partition model differs');
-      }
-      assert(value.unfinishedTerms === undefined && value.settlementRules === undefined, 'Unfinished-answer terms are set by the ledger');
-      // A retry of a reservation made before these terms, before the replay's rules, or under an earlier version of
-      // them (SETTLEMENT_RULES_V1, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V2) must still find it; it keeps the rules
-      // it was accepted under.
-      const hashOf = item => createHash('sha256').update(canonicalize(item)).digest('hex');
-      const earlierHashes = [hashOf(value)];
-      if (value.mode === 'partition') {
-        const earlier = { ...value, unfinishedTerms: UNFINISHED_ANSWER_TERMS };
-        earlierHashes.push(hashOf(earlier), hashOf({ ...earlier, settlementRules: SETTLEMENT_RULES_V1 }),
-          hashOf({ ...earlier, settlementRules: SETTLEMENT_RULES_INTERIM }),
-          hashOf({ ...value, unfinishedTerms: UNFINISHED_ANSWER_TERMS_V2, settlementRules: SETTLEMENT_RULES_V2 }));
-        value.unfinishedTerms = UNFINISHED_ANSWER_TERMS_V3;
-        value.settlementRules = SETTLEMENT_RULES;
-      }
-      const requestHash = hashOf(value);
-      return transaction(() => {
-        const prior = read(value.id);
-        if (prior) { assert([requestHash, ...earlierHashes].includes(prior.binding.requestHash), 'Reservation identity reused with different terms'); return prior.binding; }
-        const quote = fleetCreditQuote(policy, value.maxOutputTokens, value.mode);
-        if (value.acceptedQuote !== undefined) assert(same(value.acceptedQuote, quote),
-          'Accepted service-credit quote changed; review terms before retrying');
-        const accountId = consumer.ownerId;
-        const account = db.prepare('SELECT * FROM fleet_accounts WHERE id=?').get(accountId);
-        const pending = db.prepare("SELECT COUNT(*) AS count FROM fleet_requests WHERE state IN ('reserved','dispatched','closing') AND json_extract(binding,'$.computerId')=?").get(consumer.computerId).count;
-        const maximum = value.maxOutputTokens * policy.creditsPerOutputToken;
-        // Refused before any hold or disclosure: the requester sends the prompt only after this reservation exists.
-        if (pending >= policy.maxPendingPerComputer) throw creditRefusal('SERVICE_CREDIT_PENDING_LIMIT',
-          `Service-credit admission limit reached: ${pending} unfinished answers on this account. Nothing was sent.`,
-          { quote, pending, maxPending: policy.maxPendingPerComputer });
-        const spendable = account.balance - account.held + debtLimitFor(accountId);
-        if (spendable < maximum) throw creditRefusal('SERVICE_CREDIT_INSUFFICIENT',
-          `Service-credit admission limit reached: not enough service credits. This answer can cost up to ${maximum} and ${Math.max(0, spendable)} can be spent now. Nothing was sent.`,
-          { quote, spendable: Math.max(0, spendable), accountId });
-        if (policy.maxTotalDebt !== undefined) {
-          // Owed now across every account, counting holds as spent, plus what this hold could add.
-          const owed = db.prepare('SELECT COALESCE(SUM(MAX(0, held - balance)), 0) AS owed FROM fleet_accounts').get().owed;
-          const added = Math.max(0, account.held + maximum - account.balance) - Math.max(0, account.held - account.balance);
-          if (owed + added > policy.maxTotalDebt) throw creditRefusal('SERVICE_CREDIT_INSUFFICIENT',
-            'Service-credit admission limit reached: the network has lent all the starter credit it allows right now. Serving answers earns credits you can spend. Nothing was sent.',
-            { quote, spendable: Math.max(0, spendable), accountId, reason: 'network-debt-cap' });
-        }
-        const createdAt = now();
-        // The price and, for a split answer, K are pinned with the reservation: it settles under the terms it was
-        // reserved with, never under a later policy's or today's defaults. A reservation made before they were pinned
-        // has neither and settles under its ledger's policy, as it always did.
-        const binding = { ...value, requestHash, computerId: consumer.computerId, accountId, maximum,
-          creditsPerOutputToken: policy.creditsPerOutputToken, ...(value.mode === 'partition' ? { maxUnacknowledgedOutputs } : {}),
-          policyVersion: policy.version, terminalCharge: value.mode === 'whole-model' ? policy.wholeModelTerminalCharge ?? null : null,
-          // admissionVersion says the ledger journals every admission of this request, which is what lets a
-          // fenced request that nobody admitted settle at zero. A pre-disclosure commitment is versioned by its
-          // own schema in `admission` and does not change that.
-          admissionVersion: 1, createdAt, deadline: createdAt + policy.maxRequestMs };
-        db.prepare("INSERT INTO fleet_requests VALUES (?,?,'reserved',NULL)").run(value.id, JSON.stringify(binding));
-        db.prepare('UPDATE fleet_accounts SET held=held+? WHERE id=?').run(maximum, accountId);
-        return binding;
-      });
+      const quote = fleetCreditQuote(policy, value.maxOutputTokens, value.mode, publicFee(pub));
+      return verifyFeeConsent(value, pub, enrollment, quote).then(() => reserve(value, pub));
     },
     async settle(id, evidence) {
       recovery.expire();
@@ -351,7 +394,7 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
         credits: (row.outcome?.credits ?? []).map(credit => ({ computerId: credit.computerId, amount: credit.amount })),
         journal: entries.map(entry => ({ accountId: entry.computer_id ?? entry.account_id, delta: entry.delta })),
         journalByAccount: entries.map(entry => ({ accountId: entry.account_id ?? null, computerId: entry.computer_id ?? null, delta: entry.delta })),
-        participants: [row.binding.consumer, ...row.binding.providers.map(provider => provider.participantId)]
+        participants: [row.binding.consumer, ...row.binding.providers.map(provider => provider.participantId), ...(row.binding.adapterPublication ? [row.binding.adapterPublication.answerFee.payee] : [])]
           .map(participantId => ({ participantId, ...placeOf(participantId) })),
         policy: structuredClone(policy) };
     },

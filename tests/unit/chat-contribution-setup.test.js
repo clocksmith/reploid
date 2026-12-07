@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 const ports = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock('../../apps/poolday/host/model-acquisition.js', async original => ({ ...await original(),
-  createModelAcquisition: () => ({ start: ports.start, getState: () => ({ phase: 'idle' }), supportError: () => null,
+  createModelAcquisition: () => ({ start: ports.start, graphics: { snapshot: () => null }, getState: () => ({ phase: 'idle' }), supportError: () => null,
     cancel() {}, async close() {} }) }));
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';

@@ -12,7 +12,7 @@ import { publicPreparationProgress } from '../preparation-progress.js';
 import { publicProviderHardware } from '../provider-hardware.js';
 import { DELIVERY_PROTOCOL, DELIVERY_PROTOCOLS, PATH_DELIVERY_PROTOCOL, advertisedDeliveryProtocol } from '../request-delivery.js';
 import { createPeerAdvertisement } from '../swarm-coordination.js';
-import { adapterSet } from './bindings.js';
+import { adapterAvailability, adapterSet } from './bindings.js';
 
 export const PEER_ADVERTISEMENT = 'reploid:peer-advertisement';
 /** Version of the signed settlement records a provider advertises it produces (settlement/charge.js). */
@@ -52,6 +52,8 @@ export function encodeAdvertisement({ identity, swarmEnabled, offers, session, s
   const version = softwareVersion(reploidVersion);
   if (version) advertisement.reploidVersion = version;
   advertisement.adapterIdentities = execution.adapterIdentities || [];
+  if (execution.adapterAvailability?.length) advertisement.adapterAvailability = adapterAvailability(execution.adapterAvailability);
+  if (execution.activeAdapterIdentity) advertisement.activeAdapterIdentity = execution.activeAdapterIdentity;
   advertisement.availableSlots = freeSlots;
   advertisement.queuedJobs = queued;
   advertisement.modelContract = modelContract;
@@ -91,6 +93,8 @@ export function readAdvertisement(value) {
   delete payload.identityVerified;
   try {
     adapterSet(payload.adapterIdentities || []);
+    if (payload.adapterAvailability !== undefined) adapterAvailability(payload.adapterAvailability);
+    if (payload.activeAdapterIdentity !== undefined) adapterSet([payload.activeAdapterIdentity]);
     if (payload.executionOffers !== undefined) payload.executionOffers = validateExecutionOffers(payload.executionOffers);
   } catch { return null; }
   return { payload, link };
@@ -112,6 +116,8 @@ function advertisedMembers(payload) {
     hardware: publicProviderHardware(payload.hardware),
     reploidVersion: softwareVersion(payload.reploidVersion),
     adapterIdentities: payload.adapterIdentities || [],
+    ...(payload.adapterAvailability ? { adapterAvailability: adapterAvailability(payload.adapterAvailability) } : {}),
+    ...(payload.activeAdapterIdentity ? { activeAdapterIdentity: payload.activeAdapterIdentity } : {}),
     // A missing count is unknown, not zero. Placement still sends work only to a computer that reports a free slot.
     availableSlots: Number.isSafeInteger(payload.availableSlots) && payload.availableSlots >= 0 ? payload.availableSlots : null,
     queuedJobs: Number.isSafeInteger(payload.queuedJobs) && payload.queuedJobs > 0 ? payload.queuedJobs : 0,

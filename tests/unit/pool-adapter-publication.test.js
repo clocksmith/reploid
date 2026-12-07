@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { adapterRequirementFromPack, sealAdapterPack } from '../../shared/pool/adapter-pack.js';
 import {
@@ -23,83 +23,7 @@ import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 
 const fakeHash = (character) => `sha256:${character.repeat(64)}`;
 
-const createFixture = async () => {
-  const bytes = new TextEncoder().encode('signed Poolday adapter publication bytes');
-  const pack = await sealAdapterPack({
-    packId: 'publication-pack',
-    version: '1.0.0',
-    adapter: {
-      id: 'publication-adapter',
-      sha256: await sha256Hex(bytes),
-      bytes: bytes.byteLength,
-      format: 'peft_safetensors',
-      rank: 8,
-      alpha: 16,
-      targetModules: ['q_proj']
-    },
-    baseModel: {
-      modelId: LAUNCH_MODEL.modelId,
-      modelHash: LAUNCH_MODEL.modelHash,
-      manifestHash: LAUNCH_MODEL.manifestHash,
-      checkpointSha256: fakeHash('1'),
-      tokenizerHash: LAUNCH_MODEL.tokenizerHash || fakeHash('2'),
-      moduleGraphHash: fakeHash('3'),
-      sourceRepo: LAUNCH_MODEL.artifactIdentity.sourceRepo,
-      sourceRevision: LAUNCH_MODEL.artifactIdentity.sourceRevision,
-      weightPackId: LAUNCH_MODEL.artifactIdentity.weightPackId,
-      weightPackHash: LAUNCH_MODEL.artifactIdentity.weightPackHash,
-      manifestVariantId: LAUNCH_MODEL.artifactIdentity.manifestVariantId,
-      conversionConfigDigest: LAUNCH_MODEL.artifactIdentity.conversionConfigDigest
-    },
-    runtime: {
-      name: 'doppler',
-      minimumVersion: '0.4.10',
-      allowedSurfaces: ['browser-webgpu']
-    },
-    evidence: {
-      dopplerIdentityReceiptHash: fakeHash('4'),
-      dopplerParityReceiptHash: fakeHash('5'),
-      gammaSelectionReceiptHash: fakeHash('6'),
-      humanPromotionReceiptHash: fakeHash('7')
-    },
-    promotion: { state: 'promoted', humanRequired: true },
-    distribution: {
-      visibility: 'public',
-      primaryOrigin: {
-        provider: 'huggingface',
-        repoId: 'clocksmith/lora-publication-test',
-        revision: 'a'.repeat(40),
-        path: 'adapters/publication-adapter/adapter_model.safetensors'
-      },
-      preservationMirrors: [],
-      chunks: [{ index: 0, bytes: bytes.byteLength, sha256: await sha256Hex(bytes) }]
-    },
-    runtimeManifest: {
-      id: 'publication-adapter',
-      name: 'Publication adapter',
-      baseModel: LAUNCH_MODEL.modelId,
-      rank: 8,
-      alpha: 16,
-      targetModules: ['q_proj'],
-      weightsFormat: 'safetensors',
-      weightsPath: 'adapter.safetensors',
-      weightsSize: bytes.byteLength,
-      checksum: (await sha256Hex(bytes)).replace(/^sha256:/, ''),
-      checksumAlgorithm: 'sha256'
-    }
-  });
-  const publisherKeys = await createSigningKeyPair();
-  const publisherPublicKey = await exportPublicKey(publisherKeys.publicKey);
-  const publication = await createSignedAdapterPublication({
-    pack,
-    publisherId: 'publisher-test',
-    publisherPublicKey,
-    privateKey: publisherKeys.privateKey,
-    visibility: 'public',
-    capabilities: ['legal-summary']
-  });
-  return { bytes, pack, publisherKeys, publication };
-};
+import { createAdapterPublicationFixture as createFixture } from '../fixtures/adapter-publication.js';
 
 describe('Poolday adapter publication and use consent', () => {
   it('binds publisher identity and explicit requester consent to one prompt and base model', async () => {
@@ -231,14 +155,7 @@ describe('Poolday adapter publication and use consent', () => {
     };
     const fetchFromOrigin = createPublishedAdapterOriginFetcher({
       sdk,
-      fetchImpl: vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => fixture.bytes.buffer.slice(
-          fixture.bytes.byteOffset,
-          fixture.bytes.byteOffset + fixture.bytes.byteLength
-        )
-      })
+      fetchImpl: vi.fn(async () => new Response(fixture.bytes))
     });
     const assignment = {
       assignmentId: 'assignment-private-' + provider,

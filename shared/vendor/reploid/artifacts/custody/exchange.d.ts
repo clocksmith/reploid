@@ -11,7 +11,7 @@ export interface CustodyChannelLimits {
 }
 export interface CustodyExchangePolicy {
   maxTransfers: number; maxPeers: number; maxAcquisitionAttempts: number;
-  maxInventoryFiles: number; maxSupplyBytes: number; maxArtifactBytes: number;
+  maxInventoryFiles: number; maxSupplyBytes: number; maxArtifactBytes: number; maxAdapterBytes?: number;
   grantMs: number; channel: CustodyChannelLimits;
 }
 type Supplier = Awaited<ReturnType<typeof createPeerPackSupplier>>;
@@ -108,6 +108,7 @@ export function createCustodyExchange(options: {
     /** Connected peers' latest demand announcements. */
     demand: { connectionId: string; files: { hashAlgorithm: 'sha256' | 'blake3'; hash: string; sizeBytes: number }[]; observedAt: number }[] };
   has(file: FileDescriptor): boolean;
+  findAdapter(identity: { hash: string; sizeBytes: number }): FileDescriptor | null;
   /** With `revoke: false` while sharing, grants for files still offered stay open. */
   offer(files: FileDescriptor[], options?: { revoke?: boolean }): void;
   /** Announce the files this participant is fetching; an empty list withdraws the announcement. */

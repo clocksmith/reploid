@@ -92,6 +92,7 @@ export {
   createListItem,
   Disclosure,
   createDisclosure,
+  preferredDisclosure,
   type DisclosureHandle,
 } from './rows.js';
 export { Navigator, createNavigator, observeScrollSpy, bindScrollSpy, type NavigatorItem } from './navigator.js';

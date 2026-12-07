@@ -18,7 +18,7 @@ export function createResidentExecution({ service, model, generation, maxOutcome
   let adapterIdentities = [];
   const getState = () => ({ phase, error, progress: structuredClone(progress), completed, production: { ...production },
     modelId: model.id, modelIdentity: identity?.modelIdentity || null,
-    adapterIdentities: [...adapterIdentities],
+    adapterIdentities: [...adapterIdentities], activeAdapterIdentity: adapter?.getActiveAdapterIdentity?.() ?? null,
     hardware: adapter?.getHardware() || null,
     deviceQueue: getDeviceQueue(service),
     contextCache: adapter?.getContextCacheStats?.() || null,

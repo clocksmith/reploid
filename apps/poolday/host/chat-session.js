@@ -80,6 +80,7 @@ export const CONTRIBUTOR_SEARCH_ROUTE = 'contributor-search';
 
 // A deployment can require that requesters load no model weights: answers then run only on other computers.
 const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, so no model is stored or run on this device.';
+const networkOnlyGraphics = Object.freeze({ status: 'unavailable', message: ZERO_WEIGHT_NOTICE });
 
 async function closeRetryableOwners(owners, settled) {
   const failures = [];
@@ -156,7 +157,6 @@ export function createChatSession({
   const assertOpen = () => assert(!closed, 'Chat session is closed');
 
   let peerModels = [];
-  const adapterEvidence = createAdapterEvidence({ models, fetchImpl: fetchEvidence, onChange: () => notifyAll() });
   let cachedModels = [], failedLocalModel = null, cacheInventoryReady = false, triedAutomaticDownload = false;
   let unsavedDownloadOptOut = false;
   const downloadSizes = new Map();
@@ -200,7 +200,7 @@ export function createChatSession({
     if (!peerDiscoveryTimedOut && !(stage === 'connected' && servedEvidence(catalog))) return 'searching';
     return stage === 'connected' ? 'observed' : 'interrupted';
   };
-  const acquisition = createModelAcquisition({ onChange: () => notifyAll() });
+  const acquisition = createModelAcquisition({ onChange: () => notifyAll(), onGraphicsChange: () => publishState(getSessionState()) });
   const recordAcquired = async (model, cached) => {
     if (closed) return;
     failedLocalModel = null;
@@ -469,6 +469,11 @@ export function createChatSession({
       }).then(cached => recordAcquired(model, cached)).catch(() => {}); // The acquisition owner publishes failure and retry.
     });
   };
+  const publishState = st => {
+    for (const listener of listeners) {
+      try { listener(st); } catch (e) { console.error('[ChatSession] listener error', e); }
+    }
+  };
   const notifyAll = () => {
     if (closed) return;
     const st = getSessionState();
@@ -487,9 +492,7 @@ export function createChatSession({
       Promise.resolve(saved).then(() => { resolvingModels.delete(thread.id); notifyAll(); }, () => { resolvingModels.delete(thread.id); });
       return;
     }
-    for (const listener of listeners) {
-      try { listener(st); } catch (e) { console.error('[ChatSession] listener error', e); }
-    }
+    publishState(st);
   };
 
   const getSessionState = () => {
@@ -530,6 +533,7 @@ export function createChatSession({
       defaultModels,
       defaultModel: defaultModels.auto || preferred(catalog) || null,
       discoveryPhase: discoveryPhase(network, catalog), discovering, peerDiscoveryTimedOut, acquisition: acquisition.getState(), localDownloadIssue: zeroRequesterWeights ? ZERO_WEIGHT_NOTICE : acquisition.supportError(), zeroRequesterWeights,
+      localGraphics: zeroRequesterWeights ? networkOnlyGraphics : acquisition.graphics.snapshot(),
       automaticDownloads: !unsavedDownloadOptOut && automaticDownloadsEnabled(storage), localModel: execution.getLocalState(),
       network,
       computerUsage: projectComputerUsage({ threads: wsState.threads, network,
@@ -540,6 +544,8 @@ export function createChatSession({
       adapterEvidence: adapterEvidence.snapshot()
     }) });
   };
+
+  const adapterEvidence = createAdapterEvidence({ models, fetchImpl: fetchEvidence, onChange: notifyAll });
 
   // Re-emit workspace updates
   // Observing (not subscribing) spares the full copy of the history a subscriber is handed on every change.
@@ -661,6 +667,10 @@ export function createChatSession({
       const freeBytes = Number.isFinite(storage?.quota) && Number.isFinite(storage?.usage)
         ? Math.max(0, storage.quota - storage.usage) : null;
       return { sizeBytes, freeBytes, gpuBytes: model.adapters?.length ? null : entry?.quickstartRequirements?.vramRequiredBytes ?? null };
+    },
+    checkLocalGraphics() {
+      assertOpen();
+      return zeroRequesterWeights ? Promise.resolve(networkOnlyGraphics) : acquisition.graphics.check();
     },
     getModelDownload,
     privateComputers: fleet,

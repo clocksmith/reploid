@@ -1,3 +1,4 @@
+import { createContributorReleaseCheck } from '../../../shared/config/model-release.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 /** Explicit compatibility text swarm, separate from admitted signed Pack operations. */
 import { createContributorIdentity } from './contributor-identity.js';
@@ -22,6 +23,7 @@ import { LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/d
 import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
+import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
@@ -215,7 +217,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     }
     return offers;
   };
-  const getState = () => ({ introductionAssistance, sharing, computeEnabled, filesEnabled, contributionChosen: contributionChosen(), stopping, connecting, paused,
+  const releaseCheck = createContributorReleaseCheck({ url: '/config/chat-models.json', onChange: () => onChange(getState()) });
+  const getState = () => ({ modelRelease: releaseCheck.status, introductionAssistance, sharing, computeEnabled, filesEnabled, contributionChosen: contributionChosen(), stopping, connecting, paused,
     connections: consumerTransport?.getPeerStates?.() || retainedConnections,
     localConnectionIds: [consumerTransport?.getPeerId?.(), supplierTransport?.getPeerId?.()].filter(Boolean),
     // An established peer channel can outlive the service that introduces new peers.
@@ -232,7 +235,16 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     localOffers: localOffers(), connectionAssistance: assistanceRecord({ enabled: introductionAssistance }),
     // Weight supply's projection (weight-supply-host.js getState), null before a connection.
     weightSupply: weightSupply?.getState() ?? null });
-  const notify = () => onChange(getState());
+  const notify = () => {
+    const publicContributor = !closed && !paused && !stopping && sharing && computeEnabled
+      && stored(PRODUCER_COMPUTE_CHOICE) === 'true' && activeOptions.discoveryScope === 'public'
+      && activeOptions.config.value.mesh.roomId === swarmBootstrap.publicRoomId;
+    const id = contribution.modelId || contribution.descriptor?.modelId;
+    const identity = contribution.modelIdentity || contribution.descriptor?.modelIdentity;
+    if (publicContributor && findCatalogModel({ id, identity })) releaseCheck.sync(id, identity);
+    else releaseCheck.stop();
+    onChange(getState());
+  };
   const observeTransportFailure = (bus) => {
     for (const event of ['swarm:bootstrap-error', 'swarm:connection-failed']) bus.on(event, detail => {
       if (!closed && !paused) {
@@ -266,7 +278,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     shareComputeWithFilePeers(detail.peerId);
   };
   eventBus.on('swarm:peer-connected', onPeerConnected);
-  const build = (model, peerId, execution = null) => {
+  const build = (model, peerId, execution = null, governed = null) => {
     const version = generation;
     let signingIdentity = null, registeredBuild = false, contributorClosing = false;
     // A requester keeps one signing identity per browser, so a desktop that approved this phone still recognizes it
@@ -292,11 +304,15 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       getGenerationSettingsCapability: () => model ? { ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true } : null,
       getExecutionState: () => {
         const state = execution?.getState();
+        const adapterAvailability = governed?.states() || [];
+        const current = id => !model?.availableAdapters?.some(entry => entry.identity === id && entry.publication)
+          || adapterAvailability.some(entry => entry.identity === id);
         return { phase: sharing && state?.ready ? 'ready' : state?.phase || 'idle',
           activity: { phase: state?.phase || 'idle', completed: state?.completed || 0, error: state?.error || null },
           progress: state?.progress || null,
           hardware: state?.hardware || null,
-          modelIdentity: state?.modelIdentity || null, adapterIdentities: state?.adapterIdentities || [] };
+          modelIdentity: state?.modelIdentity || null, adapterIdentities: (state?.adapterIdentities || []).filter(current),
+          activeAdapterIdentity: current(state?.activeAdapterIdentity) ? state?.activeAdapterIdentity || null : null, adapterAvailability };
       },
       createTransport: () => {
         if (closed || paused || version !== generation) throw new Error('Text swarm connection stopped');
@@ -373,23 +389,30 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         pending.signal.throwIfAborted();
         return true;
       },
-      generate: (messages, onUpdate, controls) => {
+      generate: async (messages, onUpdate, controls) => {
         if (!sharing || contributor !== execution) throw new Error('Contributor model is not ready');
-        const adapters = (controls.adapterIdentities || []).map(identity => {
-          const selected = model.adapters?.find(adapter => adapter.identity === identity);
+        const adapters = [];
+        for (const identity of controls.adapterIdentities || []) {
+          let selected = model.adapters?.find(adapter => adapter.identity === identity);
+          if (model.availableAdapters?.some(adapter => adapter.identity === identity && adapter.publication)) {
+            // Withdrawal changes this host's offer even if the request fails before Doppler runs.
+            try { selected = await governed?.authorize(identity); }
+            catch (error) { supplier?.refreshAdvertisement(); throw error; }
+          }
           if (!selected) throw new Error('Adapter contribution is not authorized');
-          return selected;
-        });
+          adapters.push(selected);
+        }
         const maxOutputTokens = controls.settings?.maxOutputTokens;
         return execution.generate(messages, onUpdate, { ...controls, adapters,
           ...(maxOutputTokens == null ? {} : { maxOutputTokens }) });
       }
     } });
-    return contributorIdentity ? { ...mesh, async close() {
+    return contributorIdentity || governed ? { ...mesh, async close() {
+      governed?.close();
       // Keep exclusive ownership until admitted work and transport cleanup settle.
       contributorClosing = true;
       await mesh.close();
-      await contributorIdentity.close();
+      await contributorIdentity?.close();
     } } : mesh;
   };
   const connectOnce = async () => {
@@ -695,6 +718,10 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     exportReadiness: () => readinessStore?.export() ?? null,
     /** The network (room) this swarm joins; remote permissions are bound to it. */
     getNetworkId: () => activeOptions.config.value.mesh.roomId,
+    acquirePeerAdapter(file, controls) {
+      if (!modelFiles || paused || closed) throw new Error('File exchange is unavailable');
+      return modelFiles.acquirePeerAdapter(file, controls);
+    },
     getFileState: () => ({ ...(modelFiles?.getState() || { sharing: false, preparing: false, limits: getFileContributionLimits() }), enabled: filesEnabled }),
     async shareFiles(model, approved, controls, { automatic = false } = {}) {
       const epoch = fileEpoch;
@@ -788,16 +815,20 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       contribution = { phase: 'connecting', modelId: model.id, modelIdentity: model.identity, ready: false, completed: 0 };
       notify();
       sharingConnection = Promise.resolve().then(async () => {
-        let execution, active;
+        let execution, active, governed;
         try {
           if (closed || paused || version !== generation || epoch !== contributionEpoch) throw new Error('Contribution stopped');
           await connect({ automatic: true });
           if (closed || paused || version !== generation || epoch !== contributionEpoch) throw new Error('Contribution stopped');
           const files = modelFiles;
-          execution = createWorkResidentProvider({ model, service, generation: profile.generation,
+          governed = (base.availableAdapters || []).some(entry => entry.publication)
+            ? await openGovernedChatAdapters({ model: base, files, cacheOnly, onAvailability: () => active?.refreshAdvertisement() }) : null;
+          for (const entry of model.adapters.filter(entry => entry.publication)) await governed.authorize(entry.identity);
+          execution = createWorkResidentProvider({ model, service, generation: profile.generation, retainGovernedAdapter: !!governed,
             onComplete: completion => contributionHistory.record(completion),
             resolveSource: (selected, controls) => files.prepareSource(selected, { ...controls, cacheOnly }),
-            resolveAdapter: createWorkAdapterResolver({ models: [base], acquire: (artifact, controls) => files.acquireAdapter(artifact, { ...controls, cacheOnly }) }),
+            resolveAdapter: createWorkAdapterResolver({ models: [base], acquire: (artifact, controls, entry) => entry.publication
+              ? governed.acquire(entry, controls) : files.acquireAdapter(artifact, { ...controls, cacheOnly }) }),
             maxOutcomeCharacters: profile.maxOutcomeCharacters, onChange(state) {
               if (contributor !== execution || version !== generation) return;
               contribution = state;
@@ -806,12 +837,13 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
             } });
           contributor = execution; sharing = true; error = '';
           contribution = { ...execution.getState(), phase: 'loading' };
-          active = build(model, undefined, execution); supplier = active; notify();
+          active = build(model, undefined, execution, governed); supplier = active; notify();
           await active.connect();
           if (closed || contributor !== execution || version !== generation) throw new Error('Contribution stopped');
           shareComputeWithFilePeers();
           await execution.prepare();
         } catch (cause) {
+          governed?.close();
           let cleanupFailure;
           try { await closeContributionOwners([active, execution]); } catch (cleanup) { cleanupFailure = cleanup; }
           if (active && supplier === active) {
@@ -888,7 +920,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       })().catch(cause => { error = cause.message; notify(); }).finally(() => { cachedSharing = null; });
       return cachedSharing;
     },
-    async close() { closed = true; eventTarget?.removeEventListener?.('storage', syncSettings); await disconnect({ automatic: true }); await cachedSharing; }
+    async close() { closed = true; releaseCheck.stop(); eventTarget?.removeEventListener?.('storage', syncSettings); await disconnect({ automatic: true }); await cachedSharing; }
   });
   // A second tab may change an opt-out while this device is serving. Read the owner's
   // latest value and settle local work without writing the event back to storage.

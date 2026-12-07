@@ -109,6 +109,7 @@ export function createComputersPanel(
       subscribedServices = next.services;
       subScope = scope.child();
       subScope.subscribe(next.services.subscribe, syncView);
+      void next.services.device.checkGraphics?.();
     }
     syncView();
   };

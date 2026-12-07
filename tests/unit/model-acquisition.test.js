@@ -13,6 +13,38 @@ function setup(ensure, extra = {}) {
 afterEach(async () => { await Promise.all(owners.splice(0).map(owner => owner.close())); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('Local acquisition using the existing Doppler cache API', () => {
+  it('checks the adapter once per session without loading Doppler, requesting a device, or getting models', async () => {
+    let finish;
+    const checkGpu = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+    const requestDevice = vi.fn(), load = vi.fn(), onChange = vi.fn();
+    const { owner } = setup(undefined, { capabilities: () => ({ gpu: true, checkGpu }), load, onChange });
+    expect(owner.graphics.snapshot()).toBeNull();
+    expect(checkGpu).not.toHaveBeenCalled();
+    const first = owner.graphics.check();
+    expect(owner.graphics.snapshot().status).toBe('checking');
+    expect(owner.graphics.check()).toBe(first);
+    await Promise.resolve();
+    finish({ requestDevice });
+    expect(await first).toMatchObject({ status: 'available', message: expect.stringMatching(/needs enough memory/) });
+    expect(await owner.graphics.check()).toEqual(owner.graphics.snapshot());
+    expect(checkGpu).toHaveBeenCalledOnce();
+    expect(requestDevice).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(owner.getState().phase).toBe('idle');
+  });
+  it.each([
+    ['missing WebGPU', false, async () => { throw Error('unexpected probe'); }, 'unavailable'],
+    ['no adapter', true, async () => null, 'unavailable'],
+    ['adapter access failed', true, async () => { throw Error('private adapter name'); }, 'unknown'],
+  ])('explains %s and preserves network access', async (_reason, gpu, probe, status) => {
+    const checkGpu = vi.fn(probe), { owner, acquire } = setup(undefined, { capabilities: () => ({ gpu, checkGpu }) });
+    const result = await owner.graphics.check();
+    expect(result).toMatchObject({ status, message: expect.stringContaining('ask the network') });
+    expect(result.message).not.toContain('private adapter name');
+    expect(checkGpu).toHaveBeenCalledTimes(gpu ? 1 : 0);
+    expect(acquire).not.toHaveBeenCalled();
+  });
   it('requires consent and binds the exact catalog identity without a second downloader', async () => {
     const stored = source(), { owner, acquire } = setup(async () => stored);
     await expect(owner.start(model, false, 100)).rejects.toThrow('Approve'); expect(acquire).not.toHaveBeenCalled();

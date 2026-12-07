@@ -13,10 +13,10 @@ const request = (extra = {}) => ({ threadId: 'thread-1', attemptId: 'attempt-1',
 
 /** Discloses to `recipient` under the policy the host was given, the way the mesh binds a whole-model request. */
 function fixtureHost({ enrolled = [peer, other], recipient = peer, boundModel = null } = {}) {
-  const host = { sent: [], calls: [], charged: [],
+  const host = { sent: [], calls: [], charged: [], quotedModels: [],
     enrolledRecipients: async () => new Set(enrolled),
     // The plan's charge ceiling, as the real host quotes it from its credit terms.
-    async chargeCeiling(req) { host.charged.push(req.model.id); return { kind: 'capped', maximum: 48, unit: 'noncash-service-credit' }; },
+    async chargeCeiling(req) { host.quotedModels.push(structuredClone(req.model)); host.charged.push(req.model.id); return { kind: 'capped', maximum: 48, unit: 'noncash-service-credit' }; },
     async generate(req, onDelta, onRoute, _onAdmission, { signal, approve }) {
       host.calls.push(structuredClone(req));
       const bound = boundModel ? { ...req, model: boundModel } : req;
@@ -27,7 +27,7 @@ function fixtureHost({ enrolled = [peer, other], recipient = peer, boundModel = 
       signal.throwIfAborted();
       host.sent.push(recipient); onRoute?.(disclosure);
       onDelta({ threadId: req.threadId, attemptId: req.attemptId, sequence: 0, text: 'Hi' });
-      return { threadId: req.threadId, attemptId: req.attemptId, modelId: model.id, modelIdentity: model.identity, adapterIdentities: [],
+      return { threadId: req.threadId, attemptId: req.attemptId, modelId: model.id, modelIdentity: req.model.identity, adapterIdentities: (req.model.adapters || []).map(row => row.identity),
         content: 'Hi', usage: { schema: 'raw-model-tokens/v1', inputTokens: 3, outputTokens: 1 },
         execution: { stopReason: 'eos-token', providerIdentity: recipient }, serviceCredit: { status: 'completed', charge: 1 } };
     },
@@ -105,4 +105,19 @@ it('refuses a peer policy in place of requirements, and a model outside the owne
   await expect(createOwnerInference({ host: fixtureHost({ enrolled: [] }), config: config() })(request()))
     .rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
   expect(host.calls).toEqual([]);
+});
+
+it.each([false, true])('quotes and runs the exact requested variant with paid-first configuration %s', async paidFirst => {
+  const adapter = { identity: 'sha256:' + 'e'.repeat(64), baseModelIdentity: model.identity };
+  const paid = { ...model, adapters: [adapter], name: 'paid' }, base = { ...model, name: 'base' };
+  const variants = paidFirst ? [paid, base] : [base, paid];
+  const host = fixtureHost(), generate = createOwnerInference({ host, config: { models: variants.map(model => ({ model })) } });
+  for (const [selected, expected] of [[model, base], [{ ...model, adapterIdentities: [adapter.identity] }, paid], [{ ...model, adapters: [adapter] }, paid]]) {
+    await generate(request({ model: selected, attemptId: 'variant-' + host.calls.length }));
+    expect(host.quotedModels.at(-1)).toEqual(expected);
+    expect(host.calls.at(-1).model).toEqual(expected);
+  }
+  await expect(generate(request({ model: { ...model, adapterIdentities: ['sha256:' + 'f'.repeat(64)] } }))).rejects.toThrow('outside owner preferences');
+  await expect(generate(request({ model: { ...model, adapters: [], adapterIdentities: [adapter.identity] } }))).rejects.toThrow('Conflicting');
+  expect(host.sent).toHaveLength(3);
 });

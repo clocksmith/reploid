@@ -134,6 +134,23 @@ it('applies a verified adapter per request and restores the base model without a
   await f.owner.close();
 });
 
+it('keeps an evidenced adapter warm for consecutive turns and unloads it for a base request', async () => {
+  const selected = { identity: 'sha256:' + 'b'.repeat(64), baseModelIdentity: 'sha256:' + 'a'.repeat(64), publication: {} };
+  let active = null;
+  const loadLoRA = vi.fn(async () => { active = selected.identity; });
+  const f = fixture({ loadLoRA, unloadLoRA: async () => { active = null; } },
+    { retainGovernedAdapter: true, resolveAdapter: async () => ({ manifest: { baseModel: 'fixture' }, options: {} }) });
+  Object.defineProperties(f.session, { activeLoRA: { get: () => active }, adapterDigest: { value: () => active } });
+  await f.owner.prepare();
+  const run = adapters => f.owner.generate([{ content: 'answer' }], () => {}, { adapters, signal: signal() });
+  try {
+    await run([selected]); expect(f.owner.getState().activeAdapterIdentity).toBe(selected.identity);
+    await run([selected]); expect(loadLoRA).toHaveBeenCalledOnce();
+    expect((await run([])).adapterIdentities).toEqual([]);
+    expect(f.owner.getState().activeAdapterIdentity).toBe(null);
+  } finally { await f.owner.close(); }
+});
+
 it('rejects mismatched Doppler execution evidence and retires the session', async () => {
   const selected = { identity: 'sha256:' + 'b'.repeat(64), baseModelIdentity: 'sha256:' + 'a'.repeat(64) };
   let active = null; const streamed = vi.fn();

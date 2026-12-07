@@ -18,7 +18,7 @@ export interface PeerGenerationMesh extends GenerationProvider {
       acceptResult?: (response: GenerationResult) => boolean | void | Promise<boolean | void> }): Promise<{ status: string; response?: GenerationResult; terminal?: Record<string, unknown> }>;
   refreshAdvertisement(): Record<string, unknown>;
   generate(messages: Message[], onUpdate?: ((chunk: string) => void) | null,
-    control?: { offerId?: string | null; privacy?: import('../chat/execution-policy.js').ExecutionPolicy | null; signal?: AbortSignal; modelId?: string; modelIdentity?: string | null; adapterIdentities?: string[]; requestContext?: import('../config/index.js').Json;
+    control?: { requestIdPrefix?: string; offerId?: string | null; privacy?: import('../chat/execution-policy.js').ExecutionPolicy | null; signal?: AbortSignal; modelId?: string; modelIdentity?: string | null; adapterIdentities?: string[]; requestContext?: import('../config/index.js').Json;
       /** Per-request generation settings. Only providers that advertise them are considered; refused before disclosure when none does. */
       settings?: GenerationSettingsInput;
       /** Called at most once, before any chunk, with the remote provider's own prompt token count when it reports one.
@@ -50,7 +50,7 @@ export interface PeerGenerationMeshPorts {
   instanceId: string; modelConfig: Record<string, unknown> | null; utils: SwarmOptions['Utils'];
   reploidVersion?: string;
   acceptingInference?(): boolean;
-  getExecutionState?(): { phase: string; modelIdentity: string | null; adapterIdentities?: string[]; progress?: unknown; hardware?: import('./provider-hardware.js').ProviderHardware | null };
+  getExecutionState?(): { phase: string; modelIdentity: string | null; adapterIdentities?: string[]; activeAdapterIdentity?: string | null; adapterAvailability?: { identity: string; state: 'cached' | 'fetchable' }[]; progress?: unknown; hardware?: import('./provider-hardware.js').ProviderHardware | null };
   authorize: Authorize; createTransport(): SwarmTransport;
   /** True when this host answers the `mesh.admit` authorization: the same decision as `mesh.execute`, asked with
    * the request's details and no messages. The provider then advertises that it can decide before the prompt is

@@ -1,3 +1,4 @@
+import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
 import { retainedModelSource } from './model-acquisition.js';
@@ -17,10 +18,19 @@ import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-sto
 import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
 
-const fileAllowance = file => file.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
-const peerTransferable = file => !(file?.sizeBytes > policy.maxArtifactBytes);
+const fileAllowance = file => file.role === 'adapter' ? policy.maxAdapterBytes : policy.maxArtifactBytes;
+const peerTransferable = file => file && file.sizeBytes <= fileAllowance(file);
 const offeredPeerFile = (exchange, file) => peerTransferable(file) && exchange?.has(file);
-const offerableAdapters = model => (model.adapters || []).filter(adapter => peerTransferable(adapter.artifact));
+const offerableAdapters = model => (model.adapters || []).filter(adapter => peerTransferable(adapter.artifact)
+  && !adapter.publication);
+
+export async function acquirePeerAdapterFile(exchange, file, { signal }) {
+  const offer = file.role === 'adapter' && exchange?.findAdapter(file);
+  if (!offer || !peerTransferable(offer)) throw new Error('No file contributor offers this adapter');
+  let sourcePeerId;
+  const bytes = await exchange.acquire(offer, { signal, onSupplier: peerId => { sourcePeerId = peerId; } });
+  return { bytes, sourcePeerId };
+}
 
 export const getFileContributionLimits = () => ({ storedBytes: policy.maxStoredBytes, supplyBytes: policy.maxSupplyBytes, downloadBytes: policy.defaultAcquisitionBytes, maxDownloadBytes: policy.maxAcquisitionBytes, subsetBytes: policy.maxSubsetBytes });
 
@@ -53,7 +63,9 @@ export const catalogModelForFile = (file, models = LOCAL_DOPPLER_MODELS) => mode
 /** `onServed` receives each transfer a requester confirmed as completed and verified (exchange.js observeServed). */
 export function createWorkModelFiles({ getTransport, getIdentity = () => null, onChange = () => {}, onServed = () => {}, fetchImpl = globalThis.fetch, allowOrigin = true, metadataOrigin = null, authorizeFilePeer = null }) {
   // One inventory for everything this device shares: the cached-model path below and weight supply (weight-supply-host.js).
-  let sharedInventory = null;
+  let sharedInventory = null, governedSupply = null;
+  const governedFiles = new Map();
+  let cachedOffers = [];
   // Pieces weight supply holds: never evicted to make room for another file.
   const weightPinned = new Set();
   // Pieces this device is loading for itself, announced to peers as demand while the load runs.
@@ -421,6 +433,8 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
         createSupplier: createPeerPackSupplier, createStore: createPeerPackArtifactStore, createChannel: createPeerPackDataChannel,
         readArtifact: (file, controls) => ownStorage((async () => {
           assert(sharedInventory?.isServing(file), 'File supply is stopped');
+          const publicEntry = governedFiles.get(fileKey(file));
+          if (publicEntry) await governedSupply.authorize(publicEntry.identity);
           const cachedPath = sharedInventory.holds(file, 'cached-model');
           if (cachedPath && supplyController?.signal.aborted) throw new Error('File supply is stopped');
           try { return await read(file, { ...controls, cacheOnly: true,
@@ -554,6 +568,27 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       });
       return { manifest, manifestText, manifestHash: model.identity, storageContext };
     },
+    allowsAdapterOrigin: allowOrigin,
+    async readCachedAdapter(artifact, signal) {
+      signal?.throwIfAborted();
+      const bytes = await cached(adapterFile({ artifact }));
+      signal?.throwIfAborted();
+      return bytes;
+    },
+    async retainPublicAdapter(artifact, bytes, signal) {
+      const file = adapterFile({ artifact });
+      await check(file, bytes);
+      await persist(file, bytes, signal);
+      const key = fileKey(file);
+      if (governedFiles.has(key) && cachedShared() && !stopping && !supplyController.signal.aborted
+        && !cachedOffers.some(item => fileKey(item) === key) && cachedOffers.length < policy.maxInventoryFiles
+        && cachedOffers.reduce((total, item) => total + item.sizeBytes, file.sizeBytes) <= policy.maxStoredBytes) {
+        pinned.add(key); cachedOffers = [...cachedOffers, file]; sharedInventory.set('cached-model', cachedOffers);
+      }
+    },
+    async acquirePeerAdapter(file, { signal } = {}) {
+      return acquirePeerAdapterFile(exchange, file, { signal: AbortSignal.any([lifetime.signal, signal].filter(Boolean)) });
+    },
     acquireAdapter: (artifact, controls) => read({ ...artifact, hash: artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }, controls),
     /**
      * Part of an approved model download: stores the model's piece index (small metadata pinned by hash, served by this
@@ -601,6 +636,15 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
             inventory.push(file); pinned.add(fileKey(file));
           };
           files.push(...offerableAdapters(model).map(adapterFile));
+          if (model.availableAdapters?.some(entry => entry.publication)) {
+            governedSupply = await openGovernedChatAdapters({ model, files: {}, fetchImpl });
+            for (const { identity } of governedSupply.states()) {
+              const entry = model.availableAdapters.find(item => item.identity === identity), file = adapterFile(entry);
+              governedFiles.set(fileKey(file), entry);
+              // A file-sharing grant covers retained governed adapters. It never initiates their acquisition.
+              if (await cached(file)) files.push(file);
+            }
+          }
           if (mode === 'full-model') {
             assert(files.length <= policy.maxInventoryFiles && files.reduce((n, f) => n + f.sizeBytes, 0) <= policy.maxStoredBytes,
               'Full-model seeding exceeds storage allowance');
@@ -674,13 +718,13 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
             }
             assert(inventory.some(file => file.path.startsWith('piece-')), 'No verified model pieces are available within the approved allowance');
           }
-          signal.throwIfAborted(); sharedInventory.set('cached-model', inventory);
-        } catch (cause) { pinned.clear(); await sharedInventory?.set('cached-model', []); await releaseStorage?.(); releaseStorage = null; error = cause.message; throw cause; }
+          signal.throwIfAborted(); cachedOffers = inventory; sharedInventory.set('cached-model', inventory);
+        } catch (cause) { pinned.clear(); governedFiles.clear(); governedSupply = null; cachedOffers = []; await sharedInventory?.set('cached-model', []); await releaseStorage?.(); releaseStorage = null; error = cause.message; throw cause; }
         finally { preparing = false; progress = null; notify(); }
       })());
     },
     async stop() {
-      stopping = true; sharedModel = null; supplyController?.abort(new Error('File contribution stopped'));
+      stopping = true; sharedModel = null; cachedOffers = []; governedFiles.clear(); governedSupply = null; supplyController?.abort(new Error('File contribution stopped'));
       const supplySettlement = sharedInventory?.set('cached-model', []) ?? Promise.resolve(); notify();
       try {
         const settled = await Promise.allSettled([...storageOperations, supplySettlement]);

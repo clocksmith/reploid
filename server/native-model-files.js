@@ -30,10 +30,10 @@ const key = file => {
   assert(['sha256', 'blake3'].includes(file.hashAlgorithm) && /^[a-f0-9]{64}$/.test(file.hash), 'Pinned file digest required');
   return file.hashAlgorithm + '-' + file.hash;
 };
-const fileAllowance = file => file?.role === 'adapter' ? policy.maxOriginAdapterBytes : policy.maxArtifactBytes;
+const fileAllowance = file => file?.role === 'adapter' ? policy.maxAdapterBytes : policy.maxArtifactBytes;
 const offerableMetadata = file => /^[a-zA-Z0-9_.-]+$/.test(file.path)
   && file.role !== 'model-shard'
-  && (file.role !== 'adapter' || file.sizeBytes <= policy.maxArtifactBytes);
+  && file.sizeBytes <= fileAllowance(file);
 const verify = async (file, bytes) => {
   assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && bytes.byteLength <= fileAllowance(file),
     'Native artifact size mismatch: ' + file.path);
@@ -247,7 +247,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           && artifact.sizeBytes <= fileAllowance(artifact), 'Adapter exceeds the file allowance');
         const file = { ...artifact, hash: artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' };
         let bytes = await readAvailableMetadata(file, combined);
-        if (!bytes) bytes = file.sizeBytes <= policy.maxArtifactBytes && exchange.has(file) ? await exchange.acquire(file, { signal: combined })
+        if (!bytes) bytes = exchange.has(file) ? await exchange.acquire(file, { signal: combined })
           : await fetchAdapterFile(artifact, { signal: combined });
         await verify(file, bytes); combined.throwIfAborted();
         await cache.put(file, bytes, { signal: combined }); retained.set(key(file), file);
@@ -452,7 +452,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const signal = AbortSignal.any([lifetime.signal, controller.signal]);
       try {
         const data = await metadata(model, signal), offered = [], approvedLocalPieces = new Map();
-        for (const file of [...model.source.files, ...(model.adapters || []).map(adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }))]) {
+        for (const file of [...model.source.files, ...(model.adapters || []).filter(adapter => !adapter.publication).map(adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }))]) {
           // Program/evidence metadata ships in the application. Custody offers
           // manifest-local model files and verified pieces, never nested program paths.
           if (!offerableMetadata(file)) continue;

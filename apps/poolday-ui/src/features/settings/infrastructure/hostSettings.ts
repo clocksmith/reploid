@@ -1,12 +1,11 @@
 // Adapts the Poolday host to Settings: the chat session's preferences and file sharing, model storage, local data,
 // the credits account, web search and the change list. The host decides and stores everything; the wording comes
 // from apps/poolday/host/decisions/settings.js, so both shells say the same thing.
+import { technicalDetailsPreference } from '../../../../../poolday/host/decisions/display-preferences.js';
 import { loadBuildRecord, once } from './buildRecord';
 import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import * as settings from '../../../../../poolday/host/decisions/settings.js';
 import * as localDataModule from '../../../../../poolday/host/local-data.js';
-import * as context from '../../../../../poolday/host/product-context.js';
-import * as peerRoom from '../../../../../poolday/pool/peer-room.js';
 import { createProjectedStore, type ProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
 import type {
   CreditAccountPort,
@@ -61,7 +60,6 @@ type Host = {
   readonly search?: SearchStatus | null;
   readonly browserSearchSettings?: BrowserSearch | null;
   readonly computers?: unknown;
-  readonly evolution?: { readonly list: () => Promise<ReadonlyArray<{ readonly status: string }>> } | null;
 };
 
 const { createLocalData, LOCAL_DATA_MAX_BYTES } = localDataModule as unknown as {
@@ -71,9 +69,6 @@ const { createLocalData, LOCAL_DATA_MAX_BYTES } = localDataModule as unknown as 
   };
   readonly LOCAL_DATA_MAX_BYTES: number;
 };
-const { getPeerRoomId } = context as unknown as { readonly getPeerRoomId: () => string };
-const { DEFAULT_PEER_ROOM_ID } = peerRoom as unknown as { readonly DEFAULT_PEER_ROOM_ID: string };
-
 /** The stores these services opened, so disposing the services detaches all of them. */
 type Opened = Set<ProjectedStore<unknown>>;
 
@@ -94,15 +89,6 @@ function store<S, T>(opened: Opened, source: Subscribable<S> | null | undefined,
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** The address of another product route in this room (shell-view.js roomHref). */
-function roomHref(path: string): string {
-  const url = new URL(path, 'https://reploid.invalid');
-  const room = getPeerRoomId();
-  if (room) url.searchParams.set('room', room);
-  const implicit = (window as unknown as { REPLOID_POOL_ROOM_ID?: string }).REPLOID_POOL_ROOM_ID || DEFAULT_PEER_ROOM_ID;
-  if (implicit === DEFAULT_PEER_ROOM_ID && url.searchParams.get('room') === DEFAULT_PEER_ROOM_ID) url.searchParams.delete('room');
-  return url.pathname + url.search;
-}
 
 function snapshotOf(session: Session | undefined, state: State): SettingsSnapshot {
   return {
@@ -190,31 +176,6 @@ function browserSearchPort(opened: Opened, browserSearch: BrowserSearch, webSear
   };
 }
 
-function changesStore(opened: Opened, host: Host): Store<number> {
-  let count = 0;
-  let revision = 0;
-  // Read again each time the count gains its first reader; a read finishing after the last one left is dropped.
-  const projected = createProjectedStore({
-    attach: (changed) => {
-      const current = ++revision;
-      void host.evolution?.list().then(
-        (candidates) => {
-          if (current !== revision) return;
-          count = settings.changesAwaitingReview(candidates);
-          changed();
-        },
-        (error: unknown) => console.warn('[Reploid] Could not read changes awaiting review', error),
-      );
-      return () => {
-        revision += 1;
-      };
-    },
-    project: () => count,
-  });
-  opened.add(projected);
-  return { getState: projected.getSnapshot, subscribe: projected.subscribe };
-}
-
 export function createSettingsServices(product: { readonly host: object; readonly earning?: Promise<unknown> }): SettingsServices {
   const host = product.host as Host;
   const session = host.chat;
@@ -291,13 +252,8 @@ export function createSettingsServices(product: { readonly host: object; readonl
     ),
     webSearch: host.webSearch ? webSearchPort(opened, host.webSearch, host.search) : null,
     browserSearch: host.browserSearchSettings ? browserSearchPort(opened, host.browserSearchSettings, host.webSearch) : null,
-    apps: [
-      { id: 'models', href: roomHref('/models') },
-      { id: 'improve', href: roomHref('/improve') },
-      { id: 'examples', href: '/examples' },
-      { id: 'experiments', href: '/experiments' },
-    ],
-    changesAwaiting: changesStore(opened, host),
+    engine: settings.bundledEngine,
+    technicalDetails: technicalDetailsPreference,
     build: once(loadBuildRecord),
   };
 }

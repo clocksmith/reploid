@@ -56,13 +56,15 @@ export async function enrollmentKey(provider, byPeer, pending = []) {
 }
 
 /** A per-attempt ceiling in the enrolled service's existing non-cash unit. */
-export function fleetCreditQuote(policy, maxOutputTokens, mode) {
+export function fleetCreditQuote(policy, maxOutputTokens, mode, adapterFee = null) {
   assert(integer(maxOutputTokens) && maxOutputTokens > 0 && maxOutputTokens <= policy.maxOutputTokens,
     'Output limit exceeds service-credit policy');
   assert(['whole-model', 'partition'].includes(mode), 'Unknown credit execution mode');
+  const maximum = maxOutputTokens * policy.creditsPerOutputToken + (adapterFee?.amount ?? 0);
+  assert(Number.isSafeInteger(maximum), 'Credit ceiling exceeds integer precision');
   return { schema: 'reploid.service-credit-quote/v1', unit: policy.unit,
     policyVersion: policy.version, creditsPerOutputToken: policy.creditsPerOutputToken,
-    maxOutputTokens, maximum: maxOutputTokens * policy.creditsPerOutputToken,
+    maxOutputTokens, maximum, ...(adapterFee ? { adapterFee } : {}),
     terminalCharge: mode === 'whole-model' ? policy.wholeModelTerminalCharge ?? null : null };
 }
 

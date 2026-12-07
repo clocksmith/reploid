@@ -1,3 +1,5 @@
+import { isDigest } from '../../../../shared/vendor/reploid/contracts/identifiers.js';
+import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
 import { preparationStatus } from './model-preparation.js';
 import { publicPreparationProgress } from '../../../../shared/vendor/reploid/mesh/preparation-progress.js';
 
@@ -85,13 +87,30 @@ export function projectNetworkPeers(state) {
     else if (phase === 'failed') { status = 'Failed'; detail = 'Model preparation or execution failed on this computer.'; }
     else if (phase === 'stopping') { status = 'Stopping'; detail = 'Finishing cleanup before releasing resources.'; }
     else if (modelId) { status = 'Status unknown'; detail = 'Connected, but model readiness has not been reported.'; }
+    const modelIdentity = offered ? offered.identity || offered.modelIdentity : peer.modelIdentity;
+    if (!privateRoom && ['ready', 'busy', 'waiting', 'loading', 'executing'].includes(phase)) {
+      const catalog = network.models || state.models || [];
+      const mismatch = modelReleaseMismatch(catalog, modelId, modelIdentity);
+      if (mismatch) {
+        phase = 'model-mismatch';
+        status = mismatch === 'replaced' ? 'Needs update' : 'Different model version';
+        detail = mismatch === 'replaced' ? 'This computer offers an earlier release. Update Reploid on that computer and select the current model.'
+          : 'This computer offers different files for this model. Use the same model release on both computers.';
+        progress = null;
+      } else if (!partition && !isDigest(modelIdentity) && catalog.some(row => row.id === modelId && isDigest(row.identity))) {
+        phase = 'unknown-model-version';
+        status = 'Model version not reported';
+        detail = 'This computer is connected. It has not reported the model identity needed to check compatibility.';
+        progress = null;
+      }
+    }
     const prep = publicPreparationProgress(partition?.preparation || peer.preparation);
     const observedState = phase === 'loading' ? (['receiving', 'downloading', 'cached'].includes(prep?.kind) ? 'acquiring-files' : 'preparing-model')
       : phase || 'awaiting-advertisement';
     peers.set(peer.peerId, { id: peer.peerId, model, modelId, executionType: partition ? 'partition' : 'whole-model',
       adapterIdentities: peer.adapterIdentities || [], hardware: peer.hardware || null, contribution: reportedContribution(peer),
       phase, state: observedState, attemptId: connection?.attemptId || null,
-      authenticated: peer.identityVerified === true || connection?.authenticated === true || !!capability?.available, modelIdentity: offered?.identity || peer.modelIdentity || null, connectionPhase: 'connected', connectionPath: connectionPath(connection), partitionIndex: index, status, detail, progress });
+      authenticated: peer.identityVerified === true || connection?.authenticated === true || !!capability?.available, modelIdentity: modelIdentity || null, connectionPhase: 'connected', connectionPath: connectionPath(connection), partitionIndex: index, status, detail, progress });
   }
   // Blocked on this device: the requester never chooses it, so it counts as neither ready nor working.
   const blocked = state.blockedComputers, identities = state.computerIdentities;

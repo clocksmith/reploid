@@ -1,6 +1,7 @@
 // Adapts the Poolday host's computers, pairing, accounts, discovery and contribution to the Computers screens.
 // Every line comes from apps/poolday/host/decisions/computers.js, the decisions the vanilla pane used; this
 // file only reads host snapshots, calls host commands and hands files to the browser.
+import { technicalDetailsPreference } from '../../../../../poolday/host/decisions/display-preferences.js';
 import { errorMessage, safeLocalStorage, saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import { formatByteSize } from '../../../../../poolday/host/decisions/byte-size.js';
 import { WEB_SETTINGS } from '../../../../../poolday/host/decisions/settings.js';
@@ -93,6 +94,7 @@ type Session = {
   readonly connect?: () => Promise<unknown>;
   readonly disconnect?: () => Promise<unknown>;
   readonly setIntroductionAssistance?: (on: boolean) => unknown;
+  readonly checkLocalGraphics?: () => Promise<unknown>;
   readonly setComputeContribution?: (on: boolean) => Promise<unknown>;
   readonly setCachedFileContribution?: (on: boolean) => Promise<unknown>;
   readonly setAutomaticDownloads?: (on: boolean) => unknown;
@@ -412,6 +414,7 @@ export function createComputersServices(product: { readonly host: object; readon
   };
 
   return {
+    technicalDetails: technicalDetailsPreference,
     dispose() {
       fleetActivity.dispose();
       privateAccount.dispose();
@@ -448,6 +451,11 @@ export function createComputersServices(product: { readonly host: object; readon
       setIntroductions: (on) => act(() => need(session.setIntroductionAssistance, 'Introduction assistance').call(session, on)),
     },
     device: {
+      checkGraphics: () => {
+        const check = session.checkLocalGraphics?.();
+        if (check) changed();
+        return check;
+      },
       setCompute: (on) => act(() => need(session.setComputeContribution, 'Compute contribution').call(session, on)),
       setFiles: (on) => act(() => need(session.setCachedFileContribution, 'File sharing').call(session, on)),
       setAutomaticDownloads: (on) => act(() => need(session.setAutomaticDownloads, 'Automatic model downloads').call(session, on)),

@@ -17,6 +17,11 @@ const choices = {
     location: 'settings.appearance', owner: 'theme', scope: 'browser', storageKey: 'reploid.appearance.v1',
     type: 'enum', options: ['system', 'light', 'dark'], defaultValue: 'system'
   },
+  technicalDetails: {
+    label: 'Show technical details', help: 'Open technical details by default on this browser.',
+    location: 'settings.appearance', owner: 'display', scope: 'browser', storageKey: 'reploid.technical-details.v1',
+    type: 'boolean', defaultValue: false
+  },
   answerPreference: {
     label: 'Answer priority', help: 'Orders computers that can already answer within this conversation’s privacy settings.',
     location: 'settings.routing', owner: 'route-preference', scope: 'browser', storageKey: 'REPLOID_ROUTE_PREFERENCE',

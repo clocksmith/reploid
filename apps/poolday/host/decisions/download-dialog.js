@@ -58,6 +58,14 @@ function downloadChoices(models) {
  */
 export function createDownloadDialog({ session, getState, notify, requestFocus, act, sheetOpen, disposed }) {
   let download = null, downloadRequest = null, downloadReview = null, initialSharing = [];
+  const reviewingCompute = () => download?.sharingValues.includes('compute') && (download.mode === 'contribute' || !initialSharing.includes('compute'));
+  const view = () => {
+    if (!download) return null;
+    const graphics = reviewingCompute() && getState().localGraphics;
+    if (!graphics) return { ...download };
+    return { ...download, ready: download.ready && graphics.status === 'available',
+      fit: [graphics.message, download.fit].filter(Boolean).join(' ') };
+  };
   const check = async () => {
     if (!download) return;
     downloadRequest?.abort(); const request = downloadRequest = new AbortController();
@@ -90,7 +98,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
   };
   return {
     /** The dialog's record for the snapshot, or null when closed. */
-    view: () => download ? { ...download } : null,
+    view,
     /** Opens the dialog on `modelId`. `review` keeps the "Answer on" sheet's context: `isCurrent(id)` and `onStored()`. */
     open(modelId, review = null, mode = 'local') {
       downloadReview = review;
@@ -106,6 +114,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
         sharing: sharingOptionChoices({ canShareCompute: !!session.setComputeContribution, canShareFiles: !!session.setCachedFileContribution, compute, files: filesShared })
           .map(option => ({ value: option.value, title: option.title, status: option.status, disabled: !!option.disabled })),
         sharingValues };
+      if (reviewingCompute()) void session.checkLocalGraphics?.();
       requestFocus('download');
       void check();
     },
@@ -116,10 +125,11 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       if (!download) return;
       download = { ...download, sharingValues: [...values], confirm: confirmLabel(download.mode, values, download.cached),
         explanation: downloadExplanation(download.mode, values, download.cached) };
+      if (reviewingCompute()) void session.checkLocalGraphics?.();
       notify();
     },
     confirm() {
-      if (!download?.ready || !download.info) return;
+      if (!view()?.ready || !download.info) return;
       const { modelId, info, sharingValues, mode, cached } = download, review = downloadReview;
       const model = getState().models?.find(row => modelKey(row) === modelId);
       if (!reviewable(model, mode) || info.downloadKey !== modelDownloadKey(model) || cached && !model.localCached && (mode === 'local' || !model.localReady)) {

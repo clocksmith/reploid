@@ -98,6 +98,8 @@ export type DeviceView = {
   readonly sharingSummary: string;
   readonly computeOn: boolean;
   readonly computeLabel: string;
+  readonly graphics: string;
+  readonly showChatLink: boolean;
   readonly computeDisabled: boolean;
   readonly filesOn: boolean;
   readonly filesLabel: string;

@@ -15,7 +15,8 @@ import {
   verifyCanonicalSignature
 } from '../../../shared/pool/inference-receipt.js';
 
-export const ADAPTER_PUBLICATION_SCHEMA = 'reploid.pool.adapter-publication/v2';
+import { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, validAnswerFee, verifyAdapterPublication } from '../../../shared/pool/adapter-publication-proof.js';
+export { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, verifyAdapterPublication } from '../../../shared/pool/adapter-publication-proof.js';
 export const ADAPTER_USE_APPROVAL_SCHEMA = 'reploid.pool.adapter-use-approval/v2';
 export const ADAPTER_REVOCATION_SCHEMA = 'reploid.pool.adapter-revocation/v2';
 
@@ -25,18 +26,6 @@ const uniqueStrings = (values) => Array.from(new Set(
 
 const withoutFields = (value = {}, fields = []) => Object.fromEntries(
   Object.entries(value || {}).filter(([field]) => !fields.includes(field))
-);
-
-export const adapterPublicationSigningPayload = (publication = {}) => (
-  // Revocation is a separately signed registry event. Registry timestamps and
-  // current revocation state must not rewrite the immutable publication.
-  withoutFields(publication, [
-    'publicationHash',
-    'publisherSignature',
-    'revoked',
-    'revocation',
-    'updatedAt'
-  ])
 );
 
 export const adapterUseApprovalSigningPayload = (approval = {}) => (
@@ -53,6 +42,7 @@ export async function createSignedAdapterPublication({
   publisherPublicKey,
   privateKey,
   visibility = pack?.distribution?.visibility || 'private',
+  answerFee,
   capabilities = [],
   createdAt = new Date().toISOString()
 } = {}) {
@@ -67,6 +57,7 @@ export async function createSignedAdapterPublication({
       publicKey: String(publisherPublicKey || '').trim()
     },
     visibility: ['public', 'private', 'entitled'].includes(visibility) ? visibility : 'private',
+    ...(answerFee === undefined ? {} : { answerFee: structuredClone(answerFee) }),
     capabilities: uniqueStrings(capabilities),
     createdAt,
     revoked: false
@@ -77,6 +68,7 @@ export async function createSignedAdapterPublication({
   if (publication.visibility !== pack?.distribution?.visibility) {
     throw new Error('publication visibility must match the signed adapter pack');
   }
+  if (answerFee !== undefined && !validAnswerFee(answerFee, pack)) throw new Error('Invalid private adapter answer fee');
   const publicationHash = await hashJson(adapterPublicationSigningPayload(publication));
   return Object.freeze({
     ...publication,
@@ -85,39 +77,6 @@ export async function createSignedAdapterPublication({
       domain: SIGNATURE_DOMAINS.adapterPublication
     })
   });
-}
-
-export async function verifyAdapterPublication(publication = {}) {
-  const reasons = [];
-  if (publication.schema !== ADAPTER_PUBLICATION_SCHEMA) reasons.push('adapter publication schema mismatch');
-  const packValidation = await verifyAdapterPack(publication.pack || {}, { requirePromoted: true });
-  reasons.push(...packValidation.reasons.map((reason) => `pack: ${reason}`));
-  if (publication.packHash !== publication.pack?.packHash) reasons.push('publication pack hash mismatch');
-  if (!publication.publisher?.publisherId) reasons.push('publication publisherId is required');
-  if (!publication.publisher?.publicKey) reasons.push('publication publisher public key is required');
-  if (!['public', 'private', 'entitled'].includes(publication.visibility)) reasons.push('publication visibility is invalid');
-  if (publication.visibility !== publication.pack?.distribution?.visibility) reasons.push('publication visibility does not match adapter pack');
-  if (Array.isArray(publication.originUrls) && publication.originUrls.length > 0) reasons.push('publication originUrls are forbidden; origin identity belongs to the adapter pack');
-  const payload = adapterPublicationSigningPayload(publication);
-  const publicationHash = await hashJson(payload);
-  if (publication.publicationHash !== publicationHash) reasons.push('publicationHash mismatch');
-  if (!publication.publisherSignature) {
-    reasons.push('publisherSignature is required');
-  } else if (publication.publisher?.publicKey) {
-    try {
-      const ok = await verifyCanonicalSignature(
-        payload,
-        publication.publisher.publicKey,
-        publication.publisherSignature,
-        { domain: SIGNATURE_DOMAINS.adapterPublication }
-      );
-      if (!ok) reasons.push('publisherSignature invalid');
-    } catch (error) {
-      reasons.push(`publisherSignature verification failed: ${error.message}`);
-    }
-  }
-  if (publication.revoked === true) reasons.push('adapter publication is revoked');
-  return { ok: reasons.length === 0, reasons, publicationHash, packHash: publication.packHash };
 }
 
 export function adapterRequirementFromPublication(publication = {}, { state = 'fetchable' } = {}) {

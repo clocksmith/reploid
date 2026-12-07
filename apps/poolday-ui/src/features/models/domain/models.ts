@@ -63,6 +63,7 @@ export type ModelDirectorySnapshot = {
 };
 
 export type ModelsServices = {
+  readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; };
   readonly getSnapshot: () => ModelDirectorySnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   readonly dispose: () => void;

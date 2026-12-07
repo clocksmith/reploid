@@ -5,6 +5,6 @@ import { openScopedModelProvider } from '../shared/infrastructure/scoped-model-p
 
 export function createNativeResidentProvider({ providerPolicy, ...options }) {
   return createResidentExecution({ ...options,
-    openProvider: selected => openScopedModelProvider({ ...selected, providerPolicy, answerBudget }),
+    openProvider: selected => openScopedModelProvider({ ...selected, providerPolicy, answerBudget, retainGovernedAdapter: options.retainGovernedAdapter === true }),
     acquireStorage: async () => () => {} });
 }

@@ -1,14 +1,10 @@
-import { createSlot, keyedList, setChildren, type Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
 import {
-  Badge,
-  List,
   Row,
   Stack,
-  Text,
   createButton,
   createDisclosure,
   createField,
-  createListItem,
   createStatusLine,
   createStoreBinding,
   createToggle,
@@ -17,10 +13,8 @@ import {
 } from '@reploid/poolday-ui';
 import { settingsStrings as t } from '../../../../l10n/settings';
 import type {
-  AppShortcut,
   BrowserSearchPort,
   SettingsChoices,
-  SettingsServices,
   WebSearchPort,
   WebSearchView,
 } from '../../domain/services';
@@ -146,37 +140,4 @@ export function createBrowserSearchSettings(scope: Scope, initialProps: BrowserS
   const bindPort = createStoreBinding(scope, sync);
   bindPort(props.port);
   return { element: Stack({ gap: 'sm', data: { 'data-browser-search-settings': true }, children: [toggle.element, statusSlot] }), update(next) { props = next; bindPort(next.port); sync(); } };
-}
-
-export type AppShortcutsProps = { readonly services: SettingsServices };
-const TITLES = { models: t.models, improve: t.changes, examples: t.examples, experiments: t.experiments } as const;
-const ICONS = { models: 'model', improve: 'activity', examples: 'copy', experiments: 'model' } as const;
-
-type ShortcutItem = { readonly app: AppShortcut; readonly awaiting: number };
-const shortcutRowProps = ({ app, awaiting }: ShortcutItem) => ({
-  icon: ICONS[app.id],
-  title: TITLES[app.id],
-  href: app.href,
-  label: app.id === 'improve' && awaiting > 0 ? t.changesAwaiting(awaiting) : undefined,
-  trailing: app.id === 'improve' && awaiting > 0 ? Badge({ tone: 'pending', children: String(awaiting) }) : undefined,
-  data: { 'data-pool-route-link': app.href, 'data-pool-nav-id': app.id, 'data-pool-changes': app.id === 'improve' },
-});
-
-/** Changes, Examples and Experiments: routes outside the workspace. */
-export function createAppShortcuts(scope: Scope, initialProps: AppShortcutsProps): ControlHandle<HTMLDivElement, AppShortcutsProps> {
-  let props = initialProps;
-  const listEl = List({ children: null });
-  const shortcutsList = keyedList(listEl, (item: ShortcutItem) => item.app.id, (initial) => {
-    const item = createListItem(shortcutRowProps(initial));
-    return { element: item.element, update: (next) => item.update(shortcutRowProps(next)) };
-  });
-  scope.onCleanup(() => shortcutsList.dispose());
-
-  const sync = (): void => {
-    const awaiting = props.services.changesAwaiting.getState();
-    shortcutsList.update(props.services.apps.map((app) => ({ app, awaiting })));
-  };
-  const bindChanges = createStoreBinding(scope, sync);
-  bindChanges(props.services.changesAwaiting);
-  return { element: Stack({ gap: 'xs', data: { 'data-settings-apps': true }, children: [Text({ variant: 'label', muted: true, children: t.apps }), listEl] }), update(next) { props = next; bindChanges(next.services.changesAwaiting); sync(); } };
 }

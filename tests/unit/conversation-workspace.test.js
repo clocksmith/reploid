@@ -52,9 +52,13 @@ describe('Conversation workspace', () => {
     if (sheet().open) c().runSheetAction();
     await vi.waitFor(() => expect(sheet().open).toBe(false));
   };
-  const withoutIssue = (target, extra = {}) => ({ ...target,
-    getState: () => ({ ...target.getState(), localDownloadIssue: null }),
-    subscribe: fn => target.subscribe(state => fn({ ...state, localDownloadIssue: null })), ...extra });
+  const withoutIssue = (target, extra = {}) => {
+    const capable = { status: 'available', message: 'Graphics support is available.' };
+    const host = { ...target, ...extra };
+    const ready = state => ({ ...state, localDownloadIssue: null, localGraphics: capable });
+    return { ...host, checkLocalGraphics: async () => capable, getState: () => ready(host.getState()),
+      subscribe: fn => host.subscribe(state => fn(ready(state))) };
+  };
   beforeEach(() => {
     history.replaceState(null, '', '/');
     service = createChatTestService();
@@ -829,6 +833,36 @@ describe('Conversation workspace', () => {
     expect(service.calls).toHaveLength(0);
   });
 
+  it.each([false, true])('checks graphics before confirming sharing (cached: %s) and allows a separate file choice', async cached => {
+    let reportGraphics;
+    const model = { ...CANONICAL_CHAT_MODELS[1], localCached: cached };
+    const setSharing = vi.fn(), setComputeContribution = vi.fn(), setCachedFileContribution = vi.fn(), downloadLocalModel = vi.fn();
+    let graphics = { status: 'checking', message: 'Checking graphics…' };
+    const project = state => ({ ...state, localDownloadIssue: null, localGraphics: graphics, models: [model],
+      network: { ...state.network, computeEnabled: false, filesEnabled: false } });
+    open({ ...session, getState: () => project(session.getState()), subscribe: fn => {
+      reportGraphics = result => { graphics = result; fn(project(session.getState())); };
+      return session.subscribe(state => fn(project(state)));
+    }, checkLocalGraphics: async () => graphics, getModelDownload: async id => ({ id, sizeBytes: 123000000 }),
+    setSharing, setComputeContribution, setCachedFileContribution, downloadLocalModel });
+    c().startSharing(model.id);
+    await vi.waitFor(() => expect(view.snapshot().download.info).toBeTruthy());
+    expect(view.snapshot().download.ready).toBe(false);
+    c().confirmDownload();
+    reportGraphics({ status: 'unavailable', message: 'This browser cannot run models here. You can still ask the network.' });
+    expect(view.snapshot().download.fit).toContain('ask the network');
+    expect(view.snapshot().download.ready).toBe(false);
+    c().confirmDownload();
+    expect(setSharing).not.toHaveBeenCalled();
+    expect(setComputeContribution).not.toHaveBeenCalled();
+    expect(downloadLocalModel).not.toHaveBeenCalled();
+    c().setDownloadSharing(['files']);
+    expect(view.snapshot().download.ready).toBe(true);
+    c().confirmDownload();
+    await vi.waitFor(() => expect(setCachedFileContribution).toHaveBeenCalledWith(true));
+    expect(setComputeContribution).not.toHaveBeenCalled();
+    expect(setSharing).not.toHaveBeenCalled();
+  });
   it('starts contribution only after the download confirmation, preserving the chat draft', async () => {
     const setSharing = vi.fn(), setComputeContribution = vi.fn();
     open(withoutIssue(session, { setSharing, setComputeContribution, getLocalModelFit: async () => null, getModelDownload: async id => ({ id, sizeBytes: 123000000 }) }));

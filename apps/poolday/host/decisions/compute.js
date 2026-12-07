@@ -79,7 +79,7 @@ const LIMIT_SETTLE_MS = 600;
 const HEALTH_DEFAULTS = Object.freeze({ webgpu: 'unknown', model: 'not_loaded', artifact: 'not_checked', storage: 'unknown', queue: 'idle',
   lastReceipt: 'none', trust: 'signed_record', reputation: 'not_loaded' });
 
-export function createComputeController({ href = () => globalThis.location?.href || '', nav = globalThis.navigator, doc = globalThis.document } = {}) {
+export function createComputeController({ acquirePeerAdapter, href = () => globalThis.location?.href || '', nav = globalThis.navigator, doc = globalThis.document } = {}) {
   const listeners = new Set();
   let health = { ...HEALTH_DEFAULTS };
   let status = 'Idle', notice = null, result = null, stopping = false;
@@ -106,6 +106,7 @@ export function createComputeController({ href = () => globalThis.location?.href
   const refreshIdentity = () => readDeviceIdentity().then(value => { identity = value; notify(); });
   const updateProviderHealth = (partial = {}) => { health = { ...health, ...partial }; notify(); };
   const session = createProviderContributionSession({
+    acquirePeerAdapter,
     getProviderIdentityNamespace, formatDeviceLabel, recordContributionReceipt, addReceiptLedgerRow, updateContributionState, displayPoolError, canContributeWith,
     refreshContributionStatusBar: notify,
     updateProviderHealth,
@@ -186,4 +187,4 @@ export function createComputeController({ href = () => globalThis.location?.href
 
 let pageController = null;
 /** The page's one contribution controller; navigating between views of the same page keeps sharing on. */
-export const getComputeController = () => (pageController ??= createComputeController());
+export const getComputeController = options => (pageController ??= createComputeController(options));

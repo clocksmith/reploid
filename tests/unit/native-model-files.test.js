@@ -370,7 +370,7 @@ it('shares verified adapter bytes separately from compute and reuses them after 
   const cancelled = new AbortController(); cancelled.abort(new Error('stopped'));
   await expect(f.owners[0].acquireAdapter(artifact, { signal: cancelled.signal })).rejects.toThrow('stopped');
 });
-it('fetches and caches a pinned adapter above the peer allowance without changing the peer limit', async () => {
+it('fetches and caches a pinned adapter above the ordinary file allowance when no peer offers it', async () => {
   const f = await fixture();
   const bytes = new Uint8Array(policy.maxArtifactBytes + 1);
   const artifact = { artifactId: 'adapter', role: 'adapter', path: 'adapter.safetensors',
@@ -380,7 +380,7 @@ it('fetches and caches a pinned adapter above the peer allowance without changin
   try {
     expect(hash(await f.owners[0].acquireAdapter(artifact, controls))).toBe(hash(bytes));
     expect(hash(await f.owners[0].acquireAdapter(artifact, controls))).toBe(hash(bytes));
-    await expect(f.owners[0].acquireAdapter({ ...artifact, sizeBytes: policy.maxOriginAdapterBytes + 1 }, controls))
+    await expect(f.owners[0].acquireAdapter({ ...artifact, sizeBytes: policy.maxAdapterBytes + 1 }, controls))
       .rejects.toThrow('Adapter exceeds the file allowance');
     expect(fetch).toHaveBeenCalledTimes(1);
   } finally { fetch.mockRestore(); }

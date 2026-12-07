@@ -251,6 +251,30 @@ describe('Computers pane', () => {
     expect(within(details).getByText('Working')).toBeTruthy();
   });
 
+  it('shows graphics readiness before opt-in and keeps chat and file sharing available', async () => {
+    const network = { computeEnabled: false, files: { enabled: false }, consumer: { connectionState: 'connected', peers: [] } };
+    const fixture = fixtureHost({ network });
+    const checkLocalGraphics = vi.fn(async () => {
+      fixture.set({ localGraphics: { status: 'checking', message: 'Checking graphics…' } });
+    });
+    mountPanel({ chat: { ...fixture.chat, checkLocalGraphics } });
+    const toggle = screen.getByRole('switch', { name: 'Answer requests' }) as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    act(() => fixture.set({ localGraphics: { status: 'unavailable', message: 'This browser cannot run models here. You can still ask the network.' } }));
+    expect(toggle.disabled).toBe(true);
+    expect(await screen.findByText(/This browser cannot run models here/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open chat' }).getAttribute('href')).toBe('/');
+    expect((screen.getByRole('switch', { name: 'Share model files' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(checkLocalGraphics).toHaveBeenCalledOnce();
+    expect(fixture.chat.setComputeContribution).not.toHaveBeenCalled();
+    expect(fixture.chat.setCachedFileContribution).not.toHaveBeenCalled();
+    expect(fixture.chat.connect).not.toHaveBeenCalled();
+    act(() => fixture.set({ network: { ...network, computeEnabled: true } }));
+    await waitFor(() => expect(toggle.disabled).toBe(false));
+    await userEvent.click(toggle);
+    expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(false);
+  });
   it('turns compute contribution and peer introductions on through the host', async () => {
     const fixture = fixtureHost();
     mountPanel(fixture.host);

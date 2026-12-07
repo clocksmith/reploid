@@ -8,7 +8,21 @@ export const adapterSet = value => {
   }
   return [...value];
 };
-export const supportsAdapters = (peer, selected) => selected.every(id => (peer.adapterIdentities || []).includes(id));
+/** Only currently loaded, verified cached or governed fetchable adapters qualify a whole-model provider. */
+export const adapterCost = (peer, identity) => {
+  if (!identity || peer.activeAdapterIdentity === identity) return 0;
+  if (peer.adapterIdentities?.includes(identity)) return 1;
+  const entry = peer.adapterAvailability?.find(row => row.identity === identity);
+  return entry?.state === 'cached' ? 1 : entry?.state === 'fetchable' ? 2 : Infinity;
+};
+export const supportsAdapters = (peer, selected) => selected.every(id => Number.isFinite(adapterCost(peer, id)));
+export function adapterAvailability(value) {
+  if (!Array.isArray(value) || value.length > 32 || value.some(row => !isDigest(row?.identity)
+    || !['cached', 'fetchable'].includes(row.state)) || new Set(value.map(row => row.identity)).size !== value.length) {
+    throw new Error('Invalid adapter availability');
+  }
+  return value.map(({ identity, state }) => ({ identity, state }));
+}
 export const modelBinding = (model, modelIdentity = null) => Object.freeze({ model, modelIdentity });
 /** True unless `requested` names a model or an identity that `actual` is not. */
 export const matchesRequestedModel = (actual, requested) => (!requested.model || actual.model === requested.model)

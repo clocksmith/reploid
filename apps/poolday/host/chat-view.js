@@ -72,7 +72,8 @@ function providerExclusion(peer, model, open, known, now) {
   if (known && !reachableOn(open, peer)) return out('incompatible', 'unreachable');
   if (peer.model !== model.id) return out('incompatible', peer.model ? 'other-model' : 'no-model');
   if (peer.modelIdentity !== model.identity) return out('incompatible', 'other-build');
-  if (!(model.adapters || []).every(adapter => peer.adapterIdentities?.includes(adapter.identity))) return out('incompatible', 'adapter');
+  if (!(model.adapters || []).every(adapter => peer.adapterIdentities?.includes(adapter.identity) || peer.activeAdapterIdentity === adapter.identity
+    || peer.adapterAvailability?.some(row => row.identity === adapter.identity && ['cached', 'fetchable'].includes(row.state)))) return out('incompatible', 'adapter');
   if (peer.readiness !== 'ready') return out('not-ready', peer.readiness === 'loading' ? 'loading' : 'not-loaded');
   // Whether it provides inference comes from its current offer, never a flag or role it advertised. A busy or failed
   // offer still stands but has no capacity, so it is never sent new work; a paused or expired one offers nothing.

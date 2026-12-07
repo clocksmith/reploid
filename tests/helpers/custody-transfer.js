@@ -19,9 +19,10 @@ export const PIECE_BYTES = new Uint8Array([1, 2, 3, 4, 5]);
  * custody key; null leaves it uncertified. Returns the requester's delivery record, the
  * supplier's record and the acquirer's custody key.
  */
-export async function transferPiece(identities) {
-  const file = { path: 'piece.bin', role: 'model-weights', sizeBytes: PIECE_BYTES.length, hash: (await sha256Hex(PIECE_BYTES)).slice(7), hashAlgorithm: 'sha256' };
-  const policy = { maxTransfers: 2, maxPeers: 4, maxAcquisitionAttempts: 2, maxSupplyBytes: 100, maxArtifactBytes: 20, maxInventoryFiles: 8, grantMs: 5 * MIN,
+export async function transferPiece(identities, { bytes = PIECE_BYTES, role = 'model-weights', path = 'piece.bin',
+  receive, maxArtifactBytes = 20, maxAdapterBytes = maxArtifactBytes } = {}) {
+  const file = { path, role, sizeBytes: bytes.length, hash: (await sha256Hex(bytes)).slice(7), hashAlgorithm: 'sha256' };
+  const policy = { maxTransfers: 2, maxPeers: 4, maxAcquisitionAttempts: 2, maxSupplyBytes: 100, maxArtifactBytes, maxAdapterBytes, maxInventoryFiles: 8, grantMs: 5 * MIN,
     channel: { maxFrameBytes: 128, maxControlBytes: 4096, maxChunkBytes: 2, maxBufferedBytes: 8192, maxPendingRequests: 2, maxTransferBytes: 1 << 20, timeoutMs: 1000 } };
   const handlers = [new Map(), new Map()], callbacks = [], keys = [], deliveries = [], owners = [];
   for (const i of [0, 1]) {
@@ -42,7 +43,7 @@ export async function transferPiece(identities) {
       now: () => fx.nowMs,
       supplyBudget: { getState: () => ({ reservedBytes: reserved, maxBytes: 100 }), async reserve(bytes) { reserved += bytes; return this.getState(); } },
       createSupplier: contracts.createPeerPackSupplier, createStore: contracts.createPeerPackArtifactStore, createChannel: createPeerPackDataChannel,
-      readArtifact: async () => PIECE_BYTES.slice(),
+      readArtifact: async () => bytes.slice(),
       async verifyArtifact(descriptor, data) { if (await sha256Hex(data) !== 'sha256:' + descriptor.hash) throw new Error('integrity'); },
       hash: hashDopplerEvidence, hashBytes: sha256Hex,
       observeDelivery: (record) => deliveries.push(record),
@@ -52,7 +53,8 @@ export async function transferPiece(identities) {
   try {
     owners[1].offer([file]);
     await vi.waitFor(() => expect(owners[0].has(file)).toBe(true));
-    await owners[0].acquire(file, { signal: new AbortController().signal });
+    if (receive) await receive(owners[0], file);
+    else await owners[0].acquire(file, { signal: new AbortController().signal });
   } finally { await Promise.all(owners.map((owner) => owner.close())); }
   return { record: deliveries.find((row) => row.role === 'requester'), supplierRecord: deliveries.find((row) => row.role === 'supplier'), acquirerKey: keys[0] };
 }

@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import path from 'node:path';
 import models from '../shared/config/chat-models.json' with { type: 'json' };
+import { createContributorReleaseCheck } from '../shared/config/model-release.js';
 import { findCatalogModel } from './native-model-names.js';
 import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { readNativeModelConfiguration, catalogWholeRuntime } from './native-model-config.js';
@@ -264,10 +265,15 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   // Polling also renews the custody certificate before it expires, and observes readiness even while a partition tick waits.
   const timer = setInterval(() => { participant.announceFiles(); logNetwork(); observeReadiness();
     participant.getCustodyCertificate().catch(error => console.error('Custody certificate renewal failed:', error.message)); }, policy.pollMs);
+  const releaseCheck = createContributorReleaseCheck({ url: 'https://replo.id/config/chat-models.json', onChange(status) {
+    if (status === 'current') console.error('The offered model matches the current public catalog.');
+    else if (status === 'unknown') console.error('Could not check the current public model catalog. Reploid will retry.');
+    else console.error('This device needs an update to keep answering with this model. Update Reploid and restart with a currently listed model.');
+  } });
   const shutdown = createNativeShutdown(participant, gpuHost);
   let closeUpgradeControl;
   // Readiness ends when shutdown begins and admission closes; admissions settled by shutdown are still recorded.
-  const stop = () => { clearInterval(timer); logNetwork = () => {}; observeReadiness = () => {}; readiness?.end('shutdown');
+  const stop = () => { releaseCheck.stop(); clearInterval(timer); logNetwork = () => {}; observeReadiness = () => {}; readiness?.end('shutdown');
     pairingTerminal?.close(); ownerPairing?.close(); guestAccess?.close(); guestInvites?.close();
     return shutdown().finally(async () => { await closeUpgradeControl?.(); owner?.close(); await shaderCache?.close(); await closeReadiness('shutdown'); await webWorker?.close?.(); }); };
   if (runOnce) {
@@ -301,6 +307,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       }) });
     }
     await Promise.all([completion, (async () => {
+      if (values.contribute && (!values.room || values.room === bootstrap.publicRoomId)
+        && (!values['signaling-url'] || values['signaling-url'] === bootstrap.signalingUrl)) releaseCheck.sync(model.id, model.identity);
       if (supplyMode === 'explicit') await participant.shareFiles(true);
       if (values.contribute) await participant.contribute(true);
       // Whole-model preparation may have just filled an empty directory from peers.

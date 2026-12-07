@@ -70,6 +70,7 @@ export function registerJobRoutes(router, {
       if (!publication || publication.revoked === true) {
         return res.status(400).json({ error: 'adapter publication is missing or revoked' });
       }
+      if (publication.answerFee !== undefined) return res.status(403).json({ error: 'Paid adapters require a private service-credit reservation.' });
       const publicationValidation = await verifyAdapterPublication(publication);
       if (!publicationValidation.ok) {
         return res.status(400).json({ error: 'registered adapter publication is invalid', reasons: publicationValidation.reasons });

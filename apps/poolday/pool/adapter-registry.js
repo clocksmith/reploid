@@ -2,6 +2,7 @@
  * @fileoverview Private governed adapter registry and verified local byte cache.
  */
 
+import { fetchAdapterFile } from '../../../shared/vendor/reploid/adapters/resident.js';
 import { sha256Hex } from '../../../shared/pool/inference-receipt.js';
 import {
   adapterRequirementFromPublication,
@@ -47,7 +48,8 @@ export async function resolveFetchableAdapterPublication({ sdk, packHash, model 
   const response = await sdk.getAdapter(packHash, { assignmentId });
   const publication = response?.publication || response;
   const verification = await verifyAdapterPublication(publication);
-  if (!verification.ok) throw new Error(`Adapter publication rejected: ${verification.reasons.join('; ')}`);
+  if (!verification.ok) throw Object.assign(new Error(`Adapter publication rejected: ${verification.reasons.join('; ')}`), { code: 'ADAPTER_PUBLICATION_INVALID' });
+  if (publication.packHash !== packHash || publication.revoked === true) throw Object.assign(new Error('Adapter publication is not current'), { code: 'ADAPTER_PUBLICATION_INVALID' });
   if (model && !publicationMatchesModel(publication, model)) {
     throw new Error('Adapter publication does not match the selected base model');
   }
@@ -73,13 +75,30 @@ export async function listFetchableAdapterPublications({ sdk, model } = {}) {
   ));
 }
 
+/** A peer supplies only catalog-approved public bytes. The registry and signed assignment own the pack identity. */
+export function createPublishedAdapterPeerFetcher({ sdk, acquirePeerAdapter }) {
+  return async ({ assignment, requirement, signal } = {}) => {
+    const publication = await resolveFetchableAdapterPublication({ sdk, packHash: requirement.packHash,
+      assignmentId: assignment?.assignmentId });
+    if (publication.visibility !== 'public' || !publishedAdapterRequirementsEqual(requirement,
+      adapterRequirementFromPublication(publication, { state: requirement.state }))) throw new Error('No public adapter matches the assignment');
+    const adapter = publication.pack.adapter;
+    const { bytes, sourcePeerId } = await acquirePeerAdapter({ role: 'adapter', hashAlgorithm: 'sha256',
+      hash: adapter.sha256.slice(7), sizeBytes: adapter.bytes }, { signal });
+    if (!sourcePeerId || bytes?.byteLength !== adapter.bytes || await sha256Hex(bytes) !== adapter.sha256) {
+      throw new Error('Peer adapter delivery failed verification');
+    }
+    return { publication, bytes, sourcePeerId };
+  };
+}
+
 export function createPublishedAdapterOriginFetcher({
   sdk,
   fetchImpl = globalThis.fetch,
   resolvePrivateOrigin = null
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
-  return async ({ assignment, requirement } = {}) => {
+  return async ({ assignment, requirement, signal } = {}) => {
     const publication = await resolveFetchableAdapterPublication({
       sdk,
       packHash: requirement?.packHash,
@@ -89,6 +108,7 @@ export function createPublishedAdapterOriginFetcher({
     if (!publishedAdapterRequirementsEqual(requirement, expected)) {
       throw new Error('Adapter publication does not match the assignment requirement');
     }
+    if (publication.answerFee !== undefined) throw new Error('Paid adapter requires private funded execution');
     const origin = publicationPrimaryOrigin(publication);
     if (!origin) throw new Error('adapter publication has no primary origin');
     const originIdentity = artifactOriginIdentity(origin);
@@ -113,9 +133,10 @@ export function createPublishedAdapterOriginFetcher({
       resolvePrivateOrigin: privateResolver
     });
     try {
-      const response = await fetchImpl(delivery.url, { cache: 'force-cache', credentials: 'omit' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      const bytes = await fetchAdapterFile({ url: delivery.url, sizeBytes: publication.pack.adapter.bytes }, {
+        signal: signal ?? new AbortController().signal,
+        fetchImpl: (url, options) => fetchImpl(url, { ...options, cache: 'force-cache', credentials: 'omit' })
+      });
       return {
         publication,
         bytes,
@@ -258,7 +279,8 @@ export async function acquireAdapterForAssignment({
   assignment,
   registry,
   fetchFromPeer = null,
-  fetchFromOrigin = null
+  fetchFromOrigin = null,
+  signal
 } = {}) {
   assignment = structuredClone(assignment);
   const requirement = assignment?.adapter || assignment?.model?.requirements?.adapter || null;
@@ -266,6 +288,7 @@ export async function acquireAdapterForAssignment({
   if (!registry) throw new Error('adapter registry is required');
   const cached = await registry.getArtifact(requirement.packHash);
   if (cached) {
+    if (cached.publication.answerFee !== undefined) throw new Error('Paid adapter requires private funded execution');
     if (!registry.requirementMatchesPublication(requirement, cached.publication)) {
       throw new Error('cached publication does not match assignment requirement');
     }
@@ -285,10 +308,12 @@ export async function acquireAdapterForAssignment({
   }
   const errors = [];
   for (const [source, fetchArtifact] of [['peer', fetchFromPeer], ['origin', fetchFromOrigin]]) {
+    signal?.throwIfAborted();
     if (typeof fetchArtifact !== 'function') continue;
     try {
       const artifact = await fetchArtifact({ assignment, requirement });
       if (!artifact?.publication || !artifact?.bytes) throw new Error('source returned no publication or bytes');
+      if (artifact.publication.answerFee !== undefined) throw new Error('Paid adapter requires private funded execution');
       if (!registry.requirementMatchesPublication(requirement, artifact.publication)) {
         throw new Error('source publication does not match assignment requirement');
       }
@@ -318,9 +343,12 @@ export async function acquireAdapterForAssignment({
         bytes: toBytes(artifact.bytes).byteLength,
         verifiedAt: suppliedAcquisition.verifiedAt || new Date().toISOString()
       };
+      signal?.throwIfAborted();
       await registry.cache({ publication: artifact.publication, bytes: artifact.bytes, acquisition });
       return registry.getArtifact(requirement.packHash);
     } catch (error) {
+      signal?.throwIfAborted();
+      if (error.code?.startsWith('CUSTODY_BUDGET_') || error.code === 'CUSTODY_LOCAL_COMMIT_FAILED') throw error;
       errors.push(`${source}: ${error.message}`);
     }
   }

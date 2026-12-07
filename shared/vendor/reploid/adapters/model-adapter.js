@@ -20,7 +20,7 @@ export function createModelAdapterResolver({ models, acquire, fetchImpl = global
     if (!entry) throw new Error('Selected adapter is not in the authorized catalog');
     let bytes = cache.get(entry.identity);
     if (!bytes) {
-      if (acquire) bytes = new Uint8Array(await acquire(entry.artifact, { signal })).slice();
+      if (acquire) bytes = new Uint8Array(await acquire(entry.artifact, { signal }, entry)).slice();
       else {
         bytes = await fetchAdapterFile(entry.artifact, { signal, fetchImpl });
       }

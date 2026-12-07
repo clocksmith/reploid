@@ -5,6 +5,7 @@ import {
   setAttr,
   setChildren,
   type DomChild,
+  type Scope,
 } from '@reploid/poolday-dom';
 import { Icon, type IconName } from './icon.js';
 import { cx, dataProps, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
@@ -391,4 +392,15 @@ export function createDisclosure(initialProps: DisclosureProps): DisclosureHandl
 /** Show or hide more detail. `quiet` reads as a row inside a List. */
 export function Disclosure(props: DisclosureProps): HTMLDetailsElement {
   return createDisclosure(props).element;
+}
+
+/** A disclosure starts with the user's display preference. A local toggle changes only this disclosure. */
+export function preferredDisclosure(
+  scope: Scope | undefined,
+  preference: { getState(): boolean; subscribe(listener: () => void): () => void } | undefined,
+  props: DisclosureProps,
+): HTMLDetailsElement {
+  const disclosure = createDisclosure({ ...props, defaultOpen: preference?.getState() });
+  if (scope && preference) scope.subscribe(preference.subscribe, () => { disclosure.element.open = preference.getState(); });
+  return disclosure.element;
 }

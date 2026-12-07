@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, afterEach, describe, it, expect } from 'vitest';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
@@ -8,7 +8,13 @@ import { createReceiptDraft, signReceiptDraft, countersignReceipt } from '../../
 import { acceptFleetTerminalPolicy } from '../../server/fleet/terminal-policy.js';
 import { signGenerationTerminal } from '../../packages/reploid/src/artifacts/generation-terminal.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { DEFAULT_UNCLAIMED_RELEASE_MS } from '../../server/fleet/contract.js';
+import { createAdapterPublicationFixture } from '../fixtures/adapter-publication.js';
+import { publicFee, signFeeConsent, feeRequestPrefix } from '../../server/fleet/adapter-fee.js';
+import { Readable } from 'node:stream';
+import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/whole-model-receipt.js';
+import { createFleetRequester } from '../../server/fleet/requester.js';
+import { createFleetClient, createFleetServiceHandler } from '../../server/fleet/service.js';
+import { fleetCreditQuote, DEFAULT_UNCLAIMED_RELEASE_MS } from '../../server/fleet/contract.js';
 import { migrateFleetCredits } from '../../server/fleet/credit-migration.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { signSettlementStop } from '../../server/fleet/settlement-terms.js';
@@ -31,12 +37,14 @@ describe('enrolled fleet service credits', () => {
     ledger = await openFleetCredits(options);
   });
   afterEach(async () => { ledger?.close(); await rm(directory, { recursive: true, force: true }); });
+  const paidModels = pub => [{ id: 'model', identity: hash, availableAdapters: [{ id: pub.pack.adapter.id,
+    identity: other, baseModelIdentity: hash, artifact: { hash: pub.pack.adapter.sha256, sizeBytes: pub.pack.adapter.bytes } }] }];
   const request = (id = 'one', consumer = 0, provider = 1) => ({ id, executionId: `execution-${id}`, mode: 'whole-model',
     consumer: identities[consumer].peerId, providers: [{ participantId: identities[provider].peerId, weight: 1 }],
     model: { id: 'model', identity: hash, adapterIdentities: [] }, inputDigest: hash, maxOutputTokens: 10 });
   async function evidence(input, outputTokens = 6, provider = 1, consumer = 0) {
     const draft = await createReceiptDraft({ version: 2, provider: identities[provider].peerId, consumer: identities[consumer].peerId,
-      jobHash: `request:${input.executionId}`, model: input.model.id, modelIdentity: input.model.identity, adapterIdentities: [],
+      jobHash: `request:${input.executionId}`, model: input.model.id, modelIdentity: input.model.identity, adapterIdentities: input.model.adapterIdentities,
       inputDigest: input.inputDigest, outputDigest: other, inputTokens: 12, outputTokens, usage: 'raw-model-tokens/v1',
       status: 'completed', cleanup: 'settled', stopReason: 'eos', ownerPolicyDigest: null, timestamp: at });
     return countersignReceipt(await signReceiptDraft(draft, identities[provider]), identities[consumer]);
@@ -58,6 +66,161 @@ describe('enrolled fleet service credits', () => {
       adapterIdentities: input.model.adapterIdentities, inputDigest: input.inputDigest, ...changes }, status, identities[1]);
     return proof;
   }
+  it('reserves a publisher price, restricts delivery to the named worker, and posts an author credit once per countersigned answer', async () => {
+    const origin = { provider: 'gcs', bucket: 'private-adapters', object: 'adapters/one', generation: '123456' };
+    const answerFee = { schema: 'reploid.adapter-answer-fee/v1', unit: policy.unit, amount: 7, payee: identities[2].peerId, adapterIdentity: other };
+    const { publication } = await createAdapterPublicationFixture({ answerFee, base: { modelId: 'model', manifestHash: hash }, origin });
+    ledger.close();
+    const configured = { ...options, paidAdapterPublications: [publication], models: paidModels(publication) };
+    ledger = await openFleetCredits(configured);
+    const input = request('paid');
+    input.executionId = feeRequestPrefix(publication.publicationHash) + ':job-1';
+    input.model.adapterIdentities = [other];
+    const gets = [];
+    const { invoke } = createFleetServiceHandler({ credits: ledger, models: [{ id: 'model', identity: hash }], now: () => at,
+      createAdapterDownloadUrl: async ({ origin, deadline }) => { gets.push(origin); return { origin, url: 'https://example.test/paid', expiresAt: new Date(deadline).toISOString() }; } });
+    const terms = await invoke(input.consumer, 'terms', { ...input.model, mode: input.mode });
+    expect(terms.adapterFee).toEqual(publicFee(publication));
+    await expect(invoke(input.consumer, 'reserve', input)).rejects.toThrow('signed approval');
+    input.acceptedQuote = fleetCreditQuote(policy, input.maxOutputTokens, input.mode, terms.adapterFee);
+    input.adapterConsent = await signFeeConsent(identities[0], input);
+    await expect(invoke(input.consumer, 'reserve', { ...input, inputDigest: other })).rejects.toThrow('signed approval');
+    const reservation = await invoke(input.consumer, 'reserve', input);
+    expect(reservation.maximum).toBe(17);
+    const delivery = { id: input.id, publicationHash: publication.publicationHash };
+    await expect(invoke(identities[1].peerId, 'adapterDownload', delivery)).rejects.toThrow('entitlement');
+    await invoke(input.consumer, 'dispatch', { id: input.id });
+    await expect(invoke(identities[2].peerId, 'adapterDownload', delivery)).rejects.toThrow('entitlement');
+    await expect(invoke(identities[1].peerId, 'adapterDownload', delivery)).resolves.toMatchObject({ origin });
+    expect(gets).toHaveLength(1);
+    const second = { ...input, id: 'paid-second', executionId: feeRequestPrefix(publication.publicationHash) + ':job-2' };
+    second.adapterConsent = await signFeeConsent(identities[0], second);
+    await expect(ledger.reserve(second)).rejects.toThrow('not enough service credits');
+    const wrong = await evidence({ ...input, model: { ...input.model, adapterIdentities: [] } });
+    await expect(ledger.settle(input.id, wrong)).rejects.toThrow('receipt does not match');
+    const receipt = await evidence(input);
+    const outcomes = await Promise.all([ledger.settle(input.id, receipt), ledger.settle(input.id, receipt)]);
+    expect(outcomes[0]).toEqual(outcomes[1]);
+    expect(outcomes[0]).toMatchObject({ charge: 13, credits: [expect.objectContaining({ amount: 6 }), expect.objectContaining({ amount: 7, role: 'adapter-author' })] });
+    await expect(invoke(identities[1].peerId, 'adapterDownload', delivery)).rejects.toThrow('entitlement');
+    ledger.close(); ledger = await openFleetCredits(configured);
+    expect(await ledger.settle(input.id, receipt)).toEqual(outcomes[0]);
+    expect(ledger.snapshot().accounts.map(row => [row.balance, row.held])).toEqual([[-13, 0], [6, 0], [7, 0]]);
+    for (const [index, balance] of [-13, 6, 7].entries()) {
+      expect(await verifyCreditStatement(ledger.statement('computer-' + index))).toMatchObject({ ok: true, recomputedBalance: balance });
+    }
+    const author = ledger.statement('computer-2'), expected = { computers, expectedPaidReceipts: [receipt] };
+    expect(await verifyCreditStatement(author, expected)).toMatchObject({ ok: true, missingExpectedPaidReceipts: [] });
+    author.entries = [];
+    author.balance = 0;
+    expect(await verifyCreditStatement(author, { computers })).toMatchObject({ ok: true, scope: 'submitted-records' });
+    expect(await verifyCreditStatement(author, expected)).toMatchObject({ ok: false, missingExpectedPaidReceipts: [receipt.jobHash] });
+    const tampered = ledger.statement('computer-2');
+    tampered.entries[0].request.adapterPublication.answerFee.amount++;
+    expect((await verifyCreditStatement(tampered)).ok).toBe(false);
+    // Rebuild a plausible token-only statement, including every unsigned total, journal row and binding hash.
+    const stripped = ledger.statement('computer-0');
+    const entry = stripped.entries[0], free = request('paid');
+    free.executionId = input.executionId;
+    free.model.adapterIdentities = [other];
+    free.acceptedQuote = fleetCreditQuote(policy, free.maxOutputTokens, free.mode);
+    const { hashJson } = await import('../../packages/reploid/src/artifacts/signatures.js');
+    delete entry.request.adapterPublication;
+    delete entry.request.adapterConsent;
+    entry.request.acceptedQuote = free.acceptedQuote;
+    entry.request.maximum = free.acceptedQuote.maximum;
+    entry.request.requestHash = (await hashJson(free)).slice(7);
+    entry.outcome.credits.pop();
+    entry.outcome.charge = 6;
+    stripped.balance = entry.delta = entry.attribution[0].delta = -6;
+    expect((await verifyCreditStatement(stripped, { computers })).unchecked[0].reason).toContain('requires its adapter fee');
+    // Removing the marker as well now contradicts the actual countersigned completion.
+    free.executionId = entry.request.executionId = 'job-1';
+    entry.request.requestHash = (await hashJson(free)).slice(7);
+    expect((await verifyCreditStatement(stripped, { computers })).unchecked[0].reason).toContain('receipt does not match');
+    ledger.close(); ledger = await openFleetCredits(options);
+    expect(() => ledger.reserve(second)).toThrow('withdrawn');
+  });
+  it('replays Qwen 3.5 0.8B NER JSON private credits at the exact catalog identities and refuses an unaccepted author price', async () => {
+    const models = JSON.parse(await readFile(new URL('../../shared/config/chat-models.json', import.meta.url), 'utf8'));
+    const base = models.find(row => row.id === 'qwen-3-5-0-8b-q4k-ef16-af32-vf16');
+    const adapter = base.availableAdapters.find(row => row.id === 'qwen35-0-8b-ner-json-lora');
+    expect(base.identity).toBe('sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d');
+    expect(adapter).toMatchObject({ identity: 'sha256:179c0a38e593d1210207932a836b5dfd43b3dcea9a9852341a40b7406f0d453a',
+      baseModelIdentity: base.identity, artifact: { sizeBytes: 43346432, hash: 'sha256:dfed3509fdd54c04e80e362b6b14f98d9c326a8e732f539996a137086dc4f636' } });
+    const answerFee = { schema: 'reploid.adapter-answer-fee/v1', unit: policy.unit, amount: 3, payee: identities[2].peerId, adapterIdentity: adapter.identity };
+    // Temporary publisher, private origin and promotion evidence are test fixtures. No model runs.
+    const { publication } = await createAdapterPublicationFixture({ answerFee, catalogAdapter: adapter,
+      base: { modelId: base.id, manifestHash: base.identity },
+      origin: { provider: 'gcs', bucket: 'test-private-adapters', object: 'qwen-ner/weights', generation: '123456' } });
+    ledger.close(); ledger = await openFleetCredits({ ...options, paidAdapterPublications: [publication], models });
+    const { handle } = createFleetServiceHandler({ credits: ledger, models, now: () => at });
+    const client = createFleetClient({ url: 'http://127.0.0.1/v1/fleet', identity: identities[0], now: () => at,
+      fetchImpl: async (_url, { body }) => {
+        let status, payload;
+        await handle(Object.assign(Readable.from([Buffer.from(body)]), { method: 'POST' }),
+          { writeHead(code) { status = code; }, end(data) { payload = JSON.parse(data); } });
+        return { ok: status === 200, status, json: async () => payload };
+      } });
+    const model = { ...base, adapters: [adapter] };
+    const response = '{"people":["Ada"],"places":["Paris"],"dates":[]}';
+    const participant = { async generate(request, controls) {
+      const job = (controls.requestIdPrefix ? controls.requestIdPrefix + ':' : '') + 'job';
+      expect(await controls.requestApproval({ requestId: job, recipientIdentity: identities[1].peerId })).toBe(true);
+      expect(ledger.snapshot().accounts[0].held).toBe(13);
+      expect(request.model.id).toBe(base.id);
+      expect(request.model.adapters.map(row => row.identity)).toEqual([adapter.identity]);
+      const output = { model: base.id, modelIdentity: base.identity, adapterIdentities: [adapter.identity], content: response,
+        completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 1, generatedTokenCount: 2, stopReason: 'eos' } };
+      const measured = await measureWholeModelReceipt(request.messages, output);
+      const receipt = await countersignReceipt(await signReceiptDraft(await createReceiptDraft({ ...measured, provider: identities[1].peerId,
+        consumer: identities[0].peerId, model: base.id, jobHash: 'request:' + job, timestamp: at }), identities[1]), identities[0]);
+      return { content: output.content, execution: { receipt } };
+    } };
+    const requester = createFleetRequester({ identity: identities[0], participant, credits: client, maxOutputTokens: 10 });
+    const request = { model, messages: [{ role: 'user', content: 'Extract people, places and dates from: Ada visited Paris.' }] };
+    expect(await requester.chargeCeiling({ ...request, model: base })).toMatchObject({ maximum: 10 });
+    expect(await requester.chargeCeiling(request)).toMatchObject({ maximum: 13 });
+    const controls = { signal: new AbortController().signal, requestApproval: async disclosure => {
+      expect(disclosure.serviceCreditQuote).toMatchObject({ maximum: 13, adapterFee: publicFee(publication) }); return true;
+    } };
+    await expect(requester.generate(request, controls)).rejects.toThrow('explicitly accept');
+    const wrongPrice = { ...publicFee(publication), amount: 2 };
+    await expect(requester.generate({ ...request, acceptedAdapterFee: wrongPrice }, controls)).rejects.toThrow('explicitly accept');
+    expect(ledger.snapshot().accounts.map(row => [row.balance, row.held])).toEqual([[0, 0], [0, 0], [0, 0]]);
+    const result = await requester.generate({ ...request, acceptedAdapterFee: publicFee(publication) }, controls);
+    expect(result.serviceCredit).toMatchObject({ charge: 5, outputTokens: 2 });
+    const receipt = result.execution.receipt;
+    expect(receipt).toMatchObject({ model: base.id, modelIdentity: base.identity, adapterIdentities: [adapter.identity] });
+    expect(result.serviceCredit.credits).toEqual([
+      expect.objectContaining({ participantId: identities[1].peerId, amount: 2 }),
+      expect.objectContaining({ participantId: identities[2].peerId, amount: 3, role: 'adapter-author' })
+    ]);
+    const payer = await client.statement();
+    await ledger.settle(payer.entries[0].requestId, receipt);
+    expect(ledger.snapshot().journal).toHaveLength(3);
+    const verifierInputs = { computers, expectedPaidReceipts: [receipt] };
+    for (const [index, balance] of [-5, 2, 3].entries()) {
+      const statement = index === 0 ? payer : ledger.statement(computers[index].id);
+      expect(await verifyCreditStatement(statement, verifierInputs)).toMatchObject({
+        ok: true, verifiedCount: 1, recomputedBalance: balance, missingExpectedPaidReceipts: []
+      });
+    }
+  });
+  it('releases the adapter fee on signed cancellation without paying the author', async () => {
+    const answerFee = { schema: 'reploid.adapter-answer-fee/v1', unit: policy.unit, amount: 2, payee: identities[2].peerId, adapterIdentity: other };
+    const { publication } = await createAdapterPublicationFixture({ answerFee, base: { modelId: 'model', manifestHash: hash },
+      origin: { provider: 'gcs', bucket: 'private-adapters', object: 'adapters/one', generation: '123456' } });
+    ledger.close(); ledger = await openFleetCredits({ ...options, paidAdapterPublications: [publication], models: paidModels(publication) });
+    const input = request('cancel-paid');
+    input.executionId = feeRequestPrefix(publication.publicationHash) + ':cancel';
+    input.model.adapterIdentities = [other];
+    input.acceptedQuote = fleetCreditQuote(policy, input.maxOutputTokens, input.mode, publicFee(publication));
+    input.adapterConsent = await signFeeConsent(identities[0], input);
+    await ledger.reserve(input); ledger.dispatch(input.id, input.consumer);
+    expect(await ledger.settle(input.id, await terminal(input))).toMatchObject({ charge: 0, status: 'cancelled' });
+    expect(ledger.snapshot().accounts.map(row => [row.balance, row.held])).toEqual([[0, 0], [0, 0], [0, 0]]);
+  });
   it('releases an unclaimed whole-model hold only after the opt-in claim window, then refuses a late claim', async () => {
     const window = 30000, input = request('abandoned');
     const open = clock => openFleetCredits({ ...options, file: path.join(directory, 'bounded.sqlite'),

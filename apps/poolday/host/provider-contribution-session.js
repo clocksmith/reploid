@@ -2,7 +2,7 @@ import { observeWithTimeout as withTimeout } from '../pool/observation-timeout.j
 import { createDopplerRuntime } from '../pool/doppler-runtime.js';
 import { createProviderClient } from '../pool/provider-client.js';
 import { createPeerProviderNode } from '../pool/peer-room.js';
-import { createPublishedAdapterOriginFetcher, listFetchableAdapterPublications } from '../pool/adapter-registry.js';
+import { createPublishedAdapterPeerFetcher, createPublishedAdapterOriginFetcher, listFetchableAdapterPublications } from '../pool/adapter-registry.js';
 import { adapterRequirementFromPublication } from '../pool/adapter-publication.js';
 import { listPolicies } from '../pool/policy-router.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
@@ -64,6 +64,7 @@ export const createProviderContributionSession = (ports) => {
         sdk: null,
         runtime: getRuntime(),
         identity: getProviderIdentity(),
+        fetchAdapterFromPeer: ports.acquirePeerAdapter && createPublishedAdapterPeerFetcher({ sdk: adapterSdk, acquirePeerAdapter: ports.acquirePeerAdapter }),
         fetchAdapterFromOrigin
       });
     }

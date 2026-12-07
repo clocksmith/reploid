@@ -1,3 +1,4 @@
+import { strings } from '../../../l10n/strings';
 import { createSlot, keyedList, setChildren, type KeyedRow, type Scope } from '@reploid/poolday-dom';
 import {
   createButton,
@@ -207,12 +208,13 @@ function createRecordTools(initial: RecordsSnapshot, getServices: () => RecordsS
     }),
   );
 
+  const detailsOpen = (view: RecordsSnapshot) => view.open['technical-tools'] ?? getServices().technicalDetails?.getState() ?? false;
   const discProps = (view: RecordsSnapshot) => ({
-    summary: t.advanced,
+    summary: strings.common.technicalDetails,
     quiet: true,
-    open: view.open['technical-tools'] === true,
+    open: detailsOpen(view),
     onToggle: (open: boolean) => {
-      if (open !== (currentView.open['technical-tools'] === true)) getServices().setDisclosure('technical-tools', open);
+      if (open !== detailsOpen(currentView)) getServices().setDisclosure('technical-tools', open);
     },
     data: { 'data-pool-record-disclosure': 'technical-tools' } as const,
     children: bodySlot,
@@ -228,7 +230,7 @@ function createRecordTools(initial: RecordsSnapshot, getServices: () => RecordsS
   let prevLookup = initial.lookup;
   const update = (view: RecordsSnapshot): void => {
     currentView = view;
-    const isOpen = view.open['technical-tools'] === true;
+    const isOpen = detailsOpen(view);
     disc.update(discProps(view));
     activityStack.dataset.poolRoomActivity = view.roomActivity.state;
     if (!initialized || isOpen || view.lookup !== prevLookup) {
@@ -255,6 +257,7 @@ function createRecordsPage(scope: Scope, props: Props): { readonly element: HTML
   const ledger = createRecordLedger(scope, initial, () => currentServices);
   const docSlot = createSlot();
   const tools = createRecordTools(initial, () => currentServices);
+  if (currentServices.technicalDetails) scope.subscribe(currentServices.technicalDetails.subscribe, () => tools.update(currentServices.getSnapshot()));
 
   const element = Page({
     title: initial.title,
