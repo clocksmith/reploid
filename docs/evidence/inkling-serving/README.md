@@ -40,3 +40,16 @@ For an initial two-load check, choose `--order ab`. Pass a known working Chromiu
 Provider readiness includes weight load and warm generation. Each request separately records the product bridge’s real prompt-tokenization check, time through its usage callback, engine prefill and first-token times, first non-whitespace text delivered to the provider caller, and complete response time. These clocks overlap. The first request also records elapsed time starting at provider open, including the readiness observer. A shorter request TTFT alongside a longer open-to-text time means the warm generation moved work earlier. Report both.
 
 Compare corresponding prompts only after the full text, prompt and generated token counts, stopping reason and GPU agree across arms. The report also identifies whether each Chromium answer matches the preserved native reference. One two-load run can identify a candidate for replication. It does not establish a general speedup.
+
+### Full Chromium run on Jupiter
+
+Chromium 146 used Jupiter's physical AMD adapter with Vulkan, the 284 verified model inputs and three frozen requests. Each arm opened a fresh browser. All six answers matched the native reference, including the paired prompt lengths, generated token counts and stopping reasons. The ordinary reader had weights on local storage. The timer for provider readiness starts after file verification and browser launch. [Raw measurements and answers](jupiter-chromium-146.json)
+
+| Measurement | Shipped configuration | Two-token warm-up |
+| --- | ---: | ---: |
+| Provider ready | 152.81 s | 156.36 s |
+| Request 1 to first visible text / complete | 1.93 / 3.75 s | 1.64 / 3.44 s |
+| Request 2 to first visible text / complete | 1.85 / 4.64 s | 1.77 / 4.48 s |
+| Request 3 to first visible text / complete | 1.67 / 3.30 s | 1.65 / 3.25 s |
+
+The shipped configuration spent 151.08 seconds loading weights. The warm-up shortened the first request by 0.28 seconds from an already-ready provider. Measured from provider open, the first visible answer arrived 3.26 seconds later. This single ordered pair supports keeping warm-up disabled for cold starts. It does not measure a change from the historical M3 Chromium run, which used different hardware and a different continuation.
