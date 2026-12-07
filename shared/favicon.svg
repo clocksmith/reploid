@@ -1,15 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Reploid power-tower mark">
-  <style>
-    rect { fill: #f7f9fd; stroke: #0f172a; }
-    g { stroke: #0f172a; }
-    @media (prefers-color-scheme: dark) {
-      rect { fill: #101215; stroke: #38bdf8; }
-      g { stroke: #f8fafc; }
-    }
-  </style>
-  <rect x="2" y="2" width="60" height="60" rx="14" stroke-width="2.5"/>
-  <g stroke-linecap="square" stroke-linejoin="round">
-    <path d="M10 12H26L17 30" stroke-width="4.2"/>
-    <path d="M29 19H53L37 54" stroke-width="5.2"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Reploid power tower of sevens">
+  <circle cx="32" cy="32" r="32" fill="#242743"/>
+  <path fill="#a696e5" d="M13 12h19L21 32h-7l8-14H10z"/>
+  <path fill="#e3d9ff" d="M13 12h19l-6 6H10z"/>
+  <path fill="#c4b4f7" d="m26 18 6-6-11 20h-7z"/>
+  <path fill="#5e75ca" d="M30 22h25L38 53H27l13-22H25z"/>
+  <path fill="#bce5ff" d="M30 22h25l-10 9H25z"/>
+  <path fill="#83aaf7" d="m45 31 10-9-17 31H27z"/>
 </svg>

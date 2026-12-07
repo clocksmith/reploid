@@ -98,18 +98,7 @@ export function Wordmark({
         focusable: 'false',
       },
     },
-    svg(
-      'g',
-      {
-        attrs: {
-          stroke: 'currentColor',
-          'stroke-linecap': 'square',
-          'stroke-linejoin': 'round',
-        },
-      },
-      svg('path', { attrs: { d: 'M6 8H24L14 28', 'stroke-width': '4.2' } }),
-      svg('path', { attrs: { d: 'M28 16H56L37 58', 'stroke-width': '5.4' } }),
-    ),
+    svg('image', { attrs: { href: '/favicon.svg', x: 0, y: 0, width: 66, height: 66 } }),
     svg(
       'g',
       {
