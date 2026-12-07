@@ -191,7 +191,7 @@ export async function buildReceipt({ spec, specSha256, adapter, baseModel, task,
 
 /** Execute the frozen prompts through Reploid's native whole-model composition and Doppler (GPU required).
  * Each output row records the model and adapter identities Doppler's generation evidence reported. */
-export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out, timings, localCatalog }) {
+export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out, timings, localCatalog, studyBinding }) {
   if (!['base', 'candidate'].includes(arm)) throw new Error('--arm must be base or candidate');
   const engine = process.env.DOPPLER_SOURCE_URL;
   const { createNativeGpuHost } = await import('../server/native-gpu-host.js');
@@ -226,11 +226,11 @@ export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory
       if (timings) requests.push({ id: prompt.id, firstVisibleMs, wallMs: performance.now() - start,
         generatedTokens: result.completion?.generatedTokenCount ?? null, stopReason: result.completion?.stopReason ?? null });
       rows.push({ suite: prompt.suite, id: prompt.id, text: result.content, modelIdentity: result.modelIdentity,
-        adapterIdentities: result.adapterIdentities, runtimeVersion: doppler.DOPPLER_VERSION });
+        adapterIdentities: result.adapterIdentities, runtimeVersion: doppler.DOPPLER_VERSION, ...(studyBinding ? { studyBinding } : {}) });
       console.log(`[adapter-evaluation] ${rows.length}/${prompts.length} ${arm} outputs`);
     }
   } finally { await provider.close(); await service.closeAll(); await gpu.close(); }
-  await writeFile(out, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
+  await writeFile(out, rows.map(row => JSON.stringify(row)).join('\n') + '\n', studyBinding ? { flag: 'wx' } : undefined);
   if (timings) await writeFile(timings, JSON.stringify({ loadMs, requests }, null, 2) + '\n');
 }
 

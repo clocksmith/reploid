@@ -50,6 +50,22 @@ Choose `--sensitivity-only` to run the startup gate and exit. With the six-step 
 
 The program saves recoverable validation-selected checkpoints and `training.json`. A successful fit also exports `adapter_model.safetensors` and `adapter_config.json`. An exported checkpoint can have a weaker validation score than the base. Inspect its recorded validation gain, then evaluate both arms on held-out data. A sensitivity pass alone says nothing about performance on the task.
 
+### Evaluate an owned export before publication
+
+Use the finished trainer output directory for `FIT`. Verify the selected checkpoint offline, then run the two arms on an approved host. The checker reads `training.json`, `adapter_config.json` and `adapter_model.safetensors`, reconstructs the selected coefficients and checks the recorded validation identity against Doppler’s identity for the tensor bytes. Each output row carries the study, training record, package and artifact digests. The existing private directory is sufficient for all three steps.
+
+```sh
+node scripts/inkling-adapter-study.js verify-fit "$TASK" --fit-directory "$FIT" --out "$RESULTS/fit.json"
+for arm in base candidate; do
+  node scripts/inkling-adapter-study.js run "$TASK" --arm "$arm" \
+    --fit-directory "$FIT" --model-directory "$MODEL_DIRECTORY" --out "$RESULTS/$arm.jsonl"
+done
+node scripts/inkling-adapter-study.js score "$TASK" --fit-directory "$FIT" \
+  --base "$RESULTS/base.jsonl" --candidate "$RESULTS/candidate.jsonl" --out "$RESULTS/comparison.json"
+```
+
+The catalog, publication and promotion decisions stay with their respective admission checks. A study score can be reproduced from both arm outputs and the archived trainer export.
+
 ### Full gradient training with an external backend
 
 1. Record backend and tokenizer revisions, checkpoint weight digests, seed, training configuration and the study contract. Before optimization, compare the external model and the served base on the same tokenized validation prefix. Record the precision and tolerance used for parity.

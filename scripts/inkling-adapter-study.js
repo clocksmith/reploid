@@ -4,8 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { parseLoRATensorName } from 'dopplerx/training';
+import { loadLocalFit } from './inkling-local-fit.js';
 import { runPrompts } from './adapter-evaluation.js';
 import { supportedLoRAModulesForManifest } from './prepare-adapter-entry.js';
 
@@ -166,9 +167,13 @@ export function studyScore(study, adapter, baseRows, candidateRows, version) {
     passedStudy: wins - losses >= study.contract.gate.minNetTaskWins && retentionLosses <= study.contract.gate.maxRetentionLosses };
 }
 
+export function checkFitBindings(binding, rows) {
+  for (const row of rows) required(isDeepStrictEqual(row.studyBinding, binding), 'Output row belongs to a different local fit');
+}
+
 async function main() {
   const [action, taskId, ...args] = process.argv.slice(2);
-  const { values } = parseArgs({ args, options: Object.fromEntries(['out', 'base', 'candidate', 'arm', 'entry', 'model-directory', 'adapter-file'].map(name => [name, { type: 'string' }])) });
+  const { values } = parseArgs({ args, options: Object.fromEntries(['out', 'base', 'candidate', 'arm', 'entry', 'fit-directory', 'model-directory', 'adapter-file'].map(name => [name, { type: 'string' }])) });
   const study = prepareStudy(taskId);
   required(values.out, '--out is required');
   if (action === 'prepare') {
@@ -179,26 +184,38 @@ async function main() {
     for (const [name, contents] of Object.entries(files)) await writeFile(path.join(values.out, name), contents, { flag: 'wx' });
     return;
   }
-  required(action === 'run' || action === 'score', 'Choose prepare, run or score');
-  const entry = JSON.parse(await readFile(values.entry));
+  required(['verify-fit', 'run', 'score'].includes(action), 'Choose prepare, verify-fit, run or score');
+  required(Boolean(values['fit-directory']) !== Boolean(values.entry), 'Choose exactly one of --fit-directory or --entry');
+  required(!values['fit-directory'] || !values['adapter-file'], 'A local fit supplies its own verified export');
+  const fit = values['fit-directory'] ? await loadLocalFit(study, values['fit-directory']) : null;
+  if (action === 'verify-fit') {
+    required(fit, 'verify-fit requires --fit-directory');
+    return writeFile(values.out, JSON.stringify(fit.binding, null, 2) + '\n', { flag: 'wx' });
+  }
+  const entry = fit?.entry ?? JSON.parse(await readFile(values.entry));
+  const adapterFile = fit?.adapterFile ?? values['adapter-file'];
   required(entry.baseModelIdentity === baseIdentity && JSON.stringify([...(entry.manifest?.targetModules ?? [])].sort()) === JSON.stringify(study.contract.targetModules),
     'Expected Inkling adapter entry with all five targets');
   if (action === 'run') {
     const base = JSON.parse(repoText('shared/config/chat-models.json')).find(row => row.id === modelId && row.identity === baseIdentity);
-    required(base && values['model-directory'] && values['adapter-file'], 'Need pinned model directory and candidate safetensors');
+    required(base && values['model-directory'] && adapterFile, 'Need pinned model directory and candidate safetensors');
     required(!process.env.DOPPLER_SOURCE_URL, 'Unset DOPPLER_SOURCE_URL to evaluate the packaged engine');
     required(entry.weightsLayout === 'peft', 'Expected PEFT layout');
-    const bytes = await readFile(values['adapter-file']);
+    const bytes = await readFile(adapterFile);
     required(digest(bytes) === entry.artifact.hash, 'Adapter bytes differ from staged entry');
     const headerSize = Number(bytes.readBigUInt64LE(0));
     required(Number.isSafeInteger(headerSize) && headerSize > 0 && headerSize <= bytes.length - 8, 'Invalid safetensors header');
     validateProjectionCoverage(JSON.parse(bytes.subarray(8, 8 + headerSize)), entry.manifest.rank);
     return runPrompts({ spec: study.contract, prompts: evaluationPrompts(study), arm: values.arm, modelDirectory: values['model-directory'],
-      adapterFile: values['adapter-file'], out: values.out, localCatalog: { baseModel: { ...base, availableAdapters: [entry] }, adapter: entry } });
+      adapterFile, out: values.out, studyBinding: fit?.binding, localCatalog: { baseModel: { ...base, availableAdapters: [entry] }, adapter: entry } });
   }
   const pin = JSON.parse(repoText('shared/config/doppler-package.json'));
-  const report = studyScore(study, entry, parseLines(await readFile(values.base, 'utf8')), parseLines(await readFile(values.candidate, 'utf8')), pin.version);
-  await writeFile(values.out, JSON.stringify({ contract: study.contract, ...report }, null, 2) + '\n', { flag: 'wx' });
+  const baseRows = parseLines(await readFile(values.base, 'utf8')), candidateRows = parseLines(await readFile(values.candidate, 'utf8'));
+  const recordedRows = [...baseRows, ...candidateRows];
+  if (fit) checkFitBindings(fit.binding, recordedRows);
+  else required(recordedRows.every(row => !Object.hasOwn(row, 'studyBinding')), 'Local-fit outputs require their --fit-directory for scoring');
+  const report = studyScore(study, entry, baseRows, candidateRows, pin.version);
+  await writeFile(values.out, JSON.stringify({ contract: study.contract, ...(fit ? { studyBinding: fit.binding } : {}), ...report }, null, 2) + '\n', { flag: 'wx' });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
