@@ -1,0 +1,1 @@
+{"schema":"reploid.coordinator-key/v1","coordinatorId":"peer:111c919b476ac4f11700eff6","publicJwk":{"key_ops":["verify"],"ext":true,"alg":"Ed25519","crv":"Ed25519","x":"XUh2AAuhSvpGlWkogYGxytjBWWlo6ZxoOcVPHmiLGFA","kty":"OKP"}}

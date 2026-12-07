@@ -11,12 +11,11 @@ Two things to hold on to before reading a result.
   each serving computer can read what it is sent; the requester is shown the
   recipients before anything leaves. A verified charge says nothing about
   confidentiality, and this is not confidential pooling.
-- **An independent trade needs independent people.** A trade shows two parties
-  only when the provider is a second human operator on their own machine with
-  their own signing key. The check is independent only when the person running
-  it is someone else again. Two local accounts under one operator do not count,
-  and neither does an operator verifying their own receipt: signatures show
-  which key signed, never who holds it.
+- **Record who administered each machine.** The owner can qualify the private
+  engineering path on four physical computers. A claim of independent human
+  participation also requires a separately operated contributor and a verifier
+  independent of the traders and ledger operator. The [owned fleet run](#run-the-four-owner-operated-computers)
+  covers the first qualification.
 
 ## Four separate claims
 
@@ -161,6 +160,20 @@ each amount is worked out from for someone doing the arithmetic by hand. Without
 writes the older package described above, which hands over whole receipts and
 the service's own verifier files; use it only with someone who may see the
 answer text and the ledger trace.
+
+## Run the four owner-operated computers
+
+The [completed four-host run](evidence/owned-fleet-ring/README.md) includes the eight signed exports, the verifier’s public key pin, and an offline replay command.
+
+Use a new private directory on each host, a pinned checkout, Node 22.13 or newer, and installed `@roamhq/wrtc`, `ws`, and (for actual inference) `webgpu`. Restrict each state directory to its owner with POSIX mode 0700 or a Windows owner-only ACL. The coordinator uses its own empty directory on Mars. Keep the public ledger disabled. Each command below runs from the Reploid checkout. Uppercase arguments stand for absolute paths or leased port numbers.
+
+1. On **each** host, run `node scripts/settlement/trade.js key --state STATE --name NAME`, using `mars`, `jupiter`, `suby` or `miles`. Copy only its public JSON output into `KEYS/NAME.json` on Mars.
+2. On Mars, run `node scripts/settlement/owned-fleet.js setup --state CONTROL --keys KEYS --model MODEL_JSON --ledger-port P --signal-port S`. Supply a complete catalog model entry with the same manifest as all four providers' local weights. Save the printed fingerprint on the verifier before trading. For a separately labeled transport exercise, replace `--model MODEL_JSON` with `--scripted`. That path uses a dedicated fixture model and 3 test credits per leg; native mode defaults to a one-token ceiling. Set `--max-tokens 8` at setup to allow space for a short answer and its stop token. Later payers cap each request at their available earnings. Settlement charges the raw count the runtime actually reported, including sampled stop tokens.
+3. Start `node server/fleet/service.js CONTROL/service.json` and `node server/reploid-signaling.js --host 127.0.0.1 --port S` on Mars. The service and signaling each listen on loopback. From Mars, forward them to each remote host with `ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:P:127.0.0.1:P -R 127.0.0.1:S:127.0.0.1:S HOST`. WebRTC sends peer data over a separate direct route and requires reachable host candidates. Privately install `run.json`, `publication.json` and `room-token` into each participant's STATE. Retain participant and coordinator private keys on their originating hosts.
+4. Run each leg in order: **Mars pays Jupiter, Jupiter pays Suby, Suby pays Miles, Miles pays Mars**. On the payee run `node scripts/settlement/owned-fleet.js serve --state STATE --name PAYEE --weights WEIGHT_DIR` (omit weights in scripted mode). On the payer run `node scripts/settlement/owned-fleet.js spend --state STATE --name PAYER --out RECEIPTS/PAYER.json`. Create the receipt directory first. The command waits for the expected signed provider identity, asks only that participant, saves the exact reservation's records and its countersigned generation receipt (`PAYER.json.completion.json`), and checks the debit, payout and released hold. Stop the isolated payee before moving on, by signal or by creating the empty file `STATE/stop-RUN_ID-PAYEE`. Keep a failed export and its reservation ID for diagnosis.
+5. On a separate verifier machine place **only** the four exports and their four completion receipts, `run.json`, and the previously pinned `publication.json`. Run `node scripts/settlement/owned-fleet.js verify --state VERIFIER_STATE --receipts RECEIPTS --fingerprint PREPINNED_FP` and save stdout. The verifier fetches the public coordinator key through its private tunnel. Pass `--coordinator-key FILE` to replay offline with that previously fetched public key. Require four distinct settled reservations, the expected signed payer/payee per leg, matching debits and payouts, zero outstanding holds and conservation across all four final balances. A shorter answer can leave a previous earner with unspent credit.
+
+Only Mars can borrow up to the initial ceiling. The other accounts have a zero debt limit and must earn before spending. Record which host ran each process, the checkout or source digest, the chosen runtime, and who controlled the keys. The receipt verifier can check signatures and arithmetic without ledger access. Physical machine placement and human custody require the run record. A scripted provider establishes transport and accounting with test work; a one-token native completion establishes execution, while model quality requires a separate test.
 
 ## Run a trade between two people
 

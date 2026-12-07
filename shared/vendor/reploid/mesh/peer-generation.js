@@ -990,6 +990,8 @@ export function createPeerGenerationMesh({ config, ports }) {
         sendOutput('reploid:generation-update', { requestId, chunk });
       }, { signal: controller.signal, adapterIdentities: adapters, requestId, consumer, contextOwner, contextId, privacyBinding, privacy: assertAvailableExecutionPolicy(requestExecutionPolicy({ privacy: payload.privacy })),
         ...(settings ? { settings } : {}),
+        // The provider has verified the signed price terms before receiving this prompt.
+        ...(charged ? { maxOutputTokens: Math.min(charged.maxCostUnits, settings?.maxOutputTokens ?? Infinity) } : {}),
         // The host's own prompt token count, sent at most once and only before any text. An update
         // without `chunk` is ignored by a requester that predates it, so nothing asks for it.
         onUsage: usage => {

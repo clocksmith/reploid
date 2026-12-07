@@ -4286,7 +4286,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:5bf124de3c771ba9658598cb8efb4ff48a96b7dffe7458f4e693ddaea7c6063e",
+      "sha256": "sha256:adee1680d2076efd6cc45ce02f66f1d0d3f6da52e8aa5834822d58bd6e2aa525",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5496,7 +5496,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:f8ea50e7b59fb2cf9312e8c3c302272718f14e414ddf1eb2b6718917a9c5514b",
+      "sha256": "sha256:955ff0f8f2b111fb40274d7098f46c547149f3d7829eeff27a41205fed8e31fb",
       "imports": []
     },
     {
@@ -19958,7 +19958,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:29409468f2c59660cbc4b8cedf7a4248d36fcce8a854d51917e3d19c3635d0bd",
+      "sha256": "sha256:a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",
@@ -20300,7 +20300,7 @@
     {
       "path": "vendor/reploid/settlement/charge.js",
       "owner": "vendor",
-      "sha256": "sha256:8e24d3be56ee49f5d67ba37856e780719d0955ba77342bef432222e4df30a748",
+      "sha256": "sha256:790eb1c44ff679cb41c17a52f2497987249ce0f7f894aaa6eae23018c4122fd6",
       "imports": [
         "../artifacts/signatures.js",
         "../contracts/identifiers.js",

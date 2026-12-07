@@ -1,0 +1,189 @@
+{
+  "schema": "reploid.settlement-records-export/v1",
+  "id": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+  "label": "signed-records; coordinator statement included",
+  "simulated": null,
+  "source": "one whole-model request: the requester host's signed records and its ledger's trace of the reservation",
+  "policy": {
+    "schema": "reploid.service-credit-policy/v1",
+    "version": "owned-fleet/6c91063e-d055-4acb-bcab-facb43a7393d",
+    "unit": "noncash-service-credit",
+    "creditsPerOutputToken": 1,
+    "maxDebt": 1,
+    "maxTotalDebt": 1,
+    "maxOutputTokens": 1,
+    "maxPendingPerComputer": 1,
+    "maxClockSkewMs": 30000,
+    "maxRequestMs": 180000,
+    "allowSameOwner": false,
+    "wholeModelTerminalCharge": 0,
+    "wholeModelUnclaimedReleaseMs": 120000,
+    "partitionUnclaimedReleaseMs": 120000
+  },
+  "attempts": [
+    {
+      "name": "answer",
+      "what": "A whole-model answer from one computer. For a zero charge the status word is read from the records; the amounts and the hold are the ledger's.",
+      "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+      "requesterId": "peer:53b3e5bf392959ed747aa54e",
+      "enrollment": [
+        {
+          "participantId": "peer:53b3e5bf392959ed747aa54e",
+          "account": "test-miles"
+        },
+        {
+          "participantId": "peer:22ef9c3b897125236f70bdca",
+          "account": "test-mars"
+        }
+      ],
+      "enrollmentSource": "the ledger's enrollment of the two keys",
+      "records": [
+        {
+          "schema": "reploid.settlement-terms/v1",
+          "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "routeHash": "sha256:6a4dc8aef93de6a663a21a7657022c441dbbf1f1a4076f521e47330e99be26c2",
+          "requesterId": "peer:53b3e5bf392959ed747aa54e",
+          "policyDigest": "sha256:af1b4c1d4027e08e2b5ebecca700b5b0a090af5c95bcac70d6c6d07c333816e4",
+          "unit": "noncash-service-credit",
+          "creditsPerOutputToken": 1,
+          "maxOutputTokens": 1,
+          "maximum": 1,
+          "shares": [
+            {
+              "partitionIndex": 0,
+              "participantId": "peer:22ef9c3b897125236f70bdca",
+              "weight": 1
+            }
+          ],
+          "unfinishedTerms": "reploid.unfinished-answer/acknowledged-prefix-failed-stage-forfeits/v1",
+          "maxUnacknowledgedOutputs": 2,
+          "notBefore": "2026-12-07T02:59:45.694Z",
+          "deadline": "2026-12-07T03:02:45.694Z",
+          "releaseWindowMs": 120000,
+          "signedAt": "2026-12-07T02:59:45.695Z",
+          "debitAccount": "test-miles",
+          "mode": "whole-model",
+          "publicJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "uuQX6gpvXYs6lUxJMM0VVFQRFcj7hun_x1O6dsimzvM"
+          },
+          "signature": "BKyhW2_5blH-NCGhaMS2tZ9DakTeWK3h9iUx_-Z9vNw-STYanSYHZuLkbXxHa9i4bm6CjWFabECAPYkfTBBLAA"
+        },
+        {
+          "schema": "reploid.output-acknowledgment/v1",
+          "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "routeHash": "sha256:6a4dc8aef93de6a663a21a7657022c441dbbf1f1a4076f521e47330e99be26c2",
+          "requesterId": "peer:53b3e5bf392959ed747aa54e",
+          "count": 0,
+          "chain": "sha256:ec8b7bce0d17ff8d946f875135edefa6845073652fc216fee6904cab23238151",
+          "signedAt": "2026-12-07T02:59:45.696Z",
+          "publicJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "uuQX6gpvXYs6lUxJMM0VVFQRFcj7hun_x1O6dsimzvM"
+          },
+          "signature": "LN2YEqfC8YFCsu8Q7375dsaK7_lyXLXWIP-GU9jJ2Y8gJicQYI5Gwc-HDePYYMgxMY_0OwT76Lsx7dd6IerTCA"
+        },
+        {
+          "schema": "reploid.settlement-acceptance/v1",
+          "termsDigest": "sha256:53b7b50d9346f6e22fcf5f070f65f50f0c6dc1c8540ae2dd05b41869e9174afe",
+          "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "participantId": "peer:22ef9c3b897125236f70bdca",
+          "partitionIndex": 0,
+          "signedAt": "2026-12-07T02:59:45.806Z",
+          "payoutAccount": "test-mars",
+          "publicJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "28dkWu_uQvNamYXQt1u5nzBy8NviKr4Y_PF4XetFiww"
+          },
+          "signature": "IJib9sSS-6vGeRMWPOTCbQ-z-CSldi-sY1oNzAhnVkFnHJF4wbj7V0cdlyOITliHLwuxJs81FFImz6vuO76DAQ"
+        },
+        {
+          "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "output": {
+            "chain": "sha256:2dc5db36114a610ac088e999a76702965c8aeb4c0d2888707916cb06035475cb",
+            "count": 1,
+            "done": true,
+            "stopReason": "max-tokens"
+          },
+          "participantId": "peer:22ef9c3b897125236f70bdca",
+          "partitionIndex": 0,
+          "publicJwk": {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "28dkWu_uQvNamYXQt1u5nzBy8NviKr4Y_PF4XetFiww"
+          },
+          "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "routeHash": "sha256:6a4dc8aef93de6a663a21a7657022c441dbbf1f1a4076f521e47330e99be26c2",
+          "schema": "reploid.stage-receipt/v1",
+          "sequence": 1,
+          "signature": "7MwlPGZu-qcVdr83uo_EGAvMX9z0k-95kJfuquKRJJUgkFieMjPfeNkl7PuIU-aOOwMnz5vybadJ1h8bqiTmAA",
+          "signedAt": "2026-12-07T02:59:49.019Z",
+          "status": "settled",
+          "steps": 1,
+          "timing": {
+            "closedAt": "2026-12-07T02:59:49.019Z",
+            "firstStepAt": null,
+            "lastStepAt": null,
+            "reservedAt": "2026-12-07T02:59:45.806Z"
+          },
+          "tokens": {
+            "processed": 19,
+            "prompt": 18
+          }
+        },
+        {
+          "schema": "reploid.output-acknowledgment/v1",
+          "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+          "routeHash": "sha256:6a4dc8aef93de6a663a21a7657022c441dbbf1f1a4076f521e47330e99be26c2",
+          "requesterId": "peer:53b3e5bf392959ed747aa54e",
+          "count": 1,
+          "chain": "sha256:2dc5db36114a610ac088e999a76702965c8aeb4c0d2888707916cb06035475cb",
+          "signedAt": "2026-12-07T02:59:51.419Z",
+          "publicJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "uuQX6gpvXYs6lUxJMM0VVFQRFcj7hun_x1O6dsimzvM"
+          },
+          "signature": "vtU595GsR5H_sioii8ZLqU-nj6VCDZXb_7cpA1yz3uUCVaDf9nBtwMLl4DzQ8BcSUsATSYIwBw1fDVbXdwgLDA"
+        }
+      ],
+      "statement": {
+        "schema": "reploid.settlement-statement/v1",
+        "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+        "attemptId": "a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+        "requesterId": "peer:53b3e5bf392959ed747aa54e",
+        "termsDigest": "sha256:53b7b50d9346f6e22fcf5f070f65f50f0c6dc1c8540ae2dd05b41869e9174afe",
+        "coordinatorId": "peer:111c919b476ac4f11700eff6",
+        "settlementRules": "reploid.settlement-replay/v3",
+        "status": "settled",
+        "debit": 1,
+        "payouts": [
+          {
+            "account": "test-mars",
+            "amount": 1
+          }
+        ],
+        "forfeited": [],
+        "hold": {
+          "placed": 1,
+          "released": 1,
+          "remaining": 0
+        },
+        "signedAt": "2026-12-07T02:59:51.659Z",
+        "publicJwk": {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "XUh2AAuhSvpGlWkogYGxytjBWWlo6ZxoOcVPHmiLGFA"
+        },
+        "signature": "hLJ-4dz5BXjcb3Rp8CPH2sALocZelsIsoDqMJDKUvdw4NOhvCJSxbg_T7XMP0Ch4lx0fXOxCUF6dFwOCmukrAg"
+      }
+    }
+  ]
+}

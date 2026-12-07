@@ -1654,13 +1654,13 @@
     },
     {
       "path": "mesh/peer-generation.d.ts",
-      "bytes": 9597,
-      "sha256": "273ddd2fd757cd904f1885a4c45c0a64ed044faf0a221aea65ab21a15d06af09"
+      "bytes": 9720,
+      "sha256": "b328ee4df9c91de4c7fd6e818c044c85f65772f1bfdee3d5a8f9b59bd4238b0a"
     },
     {
       "path": "mesh/peer-generation.js",
-      "bytes": 105751,
-      "sha256": "29409468f2c59660cbc4b8cedf7a4248d36fcce8a854d51917e3d19c3635d0bd"
+      "bytes": 105961,
+      "sha256": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9"
     },
     {
       "path": "mesh/peer-identity.js",
@@ -1919,8 +1919,8 @@
     },
     {
       "path": "settlement/charge.js",
-      "bytes": 20479,
-      "sha256": "8e24d3be56ee49f5d67ba37856e780719d0955ba77342bef432222e4df30a748"
+      "bytes": 20649,
+      "sha256": "790eb1c44ff679cb41c17a52f2497987249ce0f7f894aaa6eae23018c4122fd6"
     },
     {
       "path": "settlement/index.d.ts",

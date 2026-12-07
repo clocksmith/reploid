@@ -1,0 +1,46 @@
+{
+  "mars": {
+    "checkout": "2d9a699a631af68620128b13a3293937197d5ce0",
+    "runtime": "0.2.10",
+    "files": {
+      "scripts/settlement/owned-fleet.js": "c8c8a28a837412af689f1de68a9510dd59e56aa82e143615c9747d5795fa76e7",
+      "server/native-whole-model.js": "5e5c5fc222415db11ff50d1a1532bcb2f2683ed008127247debbfdffad31d873",
+      "apps/poolday/host/work-swarm.js": "a8ef437cabf61217068c379f56324e4b99adadc7f66da360459eb239722a8a37",
+      "shared/vendor/reploid/mesh/peer-generation.js": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9",
+      "shared/vendor/reploid/settlement/charge.js": "790eb1c44ff679cb41c17a52f2497987249ce0f7f894aaa6eae23018c4122fd6"
+    }
+  },
+  "jupiter": {
+    "checkout": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "runtime": "0.2.10",
+    "files": {
+      "scripts/settlement/owned-fleet.js": "c8c8a28a837412af689f1de68a9510dd59e56aa82e143615c9747d5795fa76e7",
+      "server/native-whole-model.js": "5e5c5fc222415db11ff50d1a1532bcb2f2683ed008127247debbfdffad31d873",
+      "apps/poolday/host/work-swarm.js": "a8ef437cabf61217068c379f56324e4b99adadc7f66da360459eb239722a8a37",
+      "shared/vendor/reploid/mesh/peer-generation.js": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9",
+      "shared/vendor/reploid/settlement/charge.js": "8784298ee295c3ae7884ecf41ef487cc05b57fdb16451c0557bfcc2d53c2edbc"
+    }
+  },
+  "suby": {
+    "checkout": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "runtime": "0.2.10",
+    "files": {
+      "scripts/settlement/owned-fleet.js": "c8c8a28a837412af689f1de68a9510dd59e56aa82e143615c9747d5795fa76e7",
+      "server/native-whole-model.js": "5e5c5fc222415db11ff50d1a1532bcb2f2683ed008127247debbfdffad31d873",
+      "apps/poolday/host/work-swarm.js": "a8ef437cabf61217068c379f56324e4b99adadc7f66da360459eb239722a8a37",
+      "shared/vendor/reploid/mesh/peer-generation.js": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9",
+      "shared/vendor/reploid/settlement/charge.js": "8784298ee295c3ae7884ecf41ef487cc05b57fdb16451c0557bfcc2d53c2edbc"
+    }
+  },
+  "miles": {
+    "checkout": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "runtime": "0.2.10",
+    "files": {
+      "scripts/settlement/owned-fleet.js": "c8c8a28a837412af689f1de68a9510dd59e56aa82e143615c9747d5795fa76e7",
+      "server/native-whole-model.js": "5e5c5fc222415db11ff50d1a1532bcb2f2683ed008127247debbfdffad31d873",
+      "apps/poolday/host/work-swarm.js": "a8ef437cabf61217068c379f56324e4b99adadc7f66da360459eb239722a8a37",
+      "shared/vendor/reploid/mesh/peer-generation.js": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9",
+      "shared/vendor/reploid/settlement/charge.js": "8784298ee295c3ae7884ecf41ef487cc05b57fdb16451c0557bfcc2d53c2edbc"
+    }
+  }
+}

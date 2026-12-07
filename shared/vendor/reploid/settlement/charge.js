@@ -245,6 +245,7 @@ export async function acceptMeshOperationCharge({ signer, settlement, consumer, 
       if (held.fault) throw invalid('A stage that signed a fault signs no closing receipt');
       const done = failed !== true;
       if (done && !(units(delivered) && DIGEST_PATTERN.test(outputDigest ?? ''))) throw invalid('A closing receipt needs the delivered units and the output digest');
+      if (done && delivered > body.maxOutputTokens) throw settlementRefusal(`Measured output (${delivered} units) exceeds the signed maximum (${body.maxOutputTokens})`);
       const count = done ? delivered : 0, at = iso(now());
       held.receipt = await signer.sign(STAGE_RECEIPT_SCHEMA, { schema: STAGE_RECEIPT_SCHEMA, reservationId, attemptId: requestId, routeHash,
         partitionIndex: 0, participantId: signer.participantId, sequence: 1, status: done ? 'settled' : 'failed', steps: count,

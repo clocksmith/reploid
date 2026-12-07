@@ -402,9 +402,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           if (!selected) throw new Error('Adapter contribution is not authorized');
           adapters.push(selected);
         }
-        const maxOutputTokens = controls.settings?.maxOutputTokens;
+        const maxOutputTokens = Math.min(controls.maxOutputTokens ?? Infinity, controls.settings?.maxOutputTokens ?? Infinity);
         return execution.generate(messages, onUpdate, { ...controls, adapters,
-          ...(maxOutputTokens == null ? {} : { maxOutputTokens }) });
+          ...(Number.isFinite(maxOutputTokens) ? { maxOutputTokens } : {}) });
       }
     } });
     return contributorIdentity || governed ? { ...mesh, async close() {

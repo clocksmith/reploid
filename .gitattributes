@@ -1,3 +1,7 @@
 # The Stage 1 operator compares a digest of these files' raw bytes with each host's copy
 # (scripts/stage1/host-agent.js, harnessDigest), so a checkout must not rewrite their line endings.
 scripts/stage1/*.js text eol=lf
+
+# The catalog identifies these artifacts by SHA-256 over the original file bytes.
+**/model-manifests/*.json -text
+shared/config/model-pieces/*.json -text

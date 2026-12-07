@@ -1,0 +1,14 @@
+{
+  "schema": "reploid.coordinator-publication/v1",
+  "coordinatorId": "peer:111c919b476ac4f11700eff6",
+  "publicJwk": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "XUh2AAuhSvpGlWkogYGxytjBWWlo6ZxoOcVPHmiLGFA"
+  },
+  "fingerprint": "111c-919b-476a-c4f1-1700-eff6-5633-28d6",
+  "ledger": "http://127.0.0.1:18641/v1/fleet",
+  "publishedAt": "2026-12-07T02:55:23.125Z",
+  "statement": "On 2026-12-07 the operator of http://127.0.0.1:18641/v1/fleet publishes this as its coordinator key: its settlement statements are signed by peer:111c919b476ac4f11700eff6, fingerprint 111c-919b-476a-c4f1-1700-eff6-5633-28d6. A statement signed by any other key is not this ledger's.",
+  "signature": "qBnut8H7ojwf9YgSM0CxqNeJODxreGymHUztBGmxgZxaozvgGeKJnCoh75-kSHIACm5Jkui_xop7eK-l67oWCQ"
+}

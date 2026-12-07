@@ -17,11 +17,20 @@ request can read it and its answer. The recipients are disclosed before anything
 is sent, and that disclosure is the whole of its privacy: it is never
 confidential pooling and must not be described as such.
 
-**An independent trade needs independent people.** It counts only when a second
-human operator serves on their own machine with their own signing key, and an
-outside verifier who is a different person from both replays the records. Two
-local accounts under one operator, or one operator checking their own trade, do
-not count, whatever the signatures say.
+**A private fleet trade can run on the owner's machines.** The four-computer
+engineering milestone uses Mars, Jupiter, Suby and Miles. Each uses its own
+host-local signing key and separately enrolled test account. Each earns by
+serving and spends by requesting. A verifier on another machine replays the
+signed debit, each payout and the released hold against a separately pinned
+coordinator key. Record the shared administration, the actual inference runtime
+and which spending was funded by prior earnings. The [four-host run and
+offline replay](docs/evidence/owned-fleet-ring/README.md) record this milestone.
+
+**Independent participation is a separate qualification.** It requires a
+second human operator serving on their own machine with their own signing
+key and a verifier independent of the traders and ledger operator. Signatures
+identify keys. Document who controlled the machines and keys to support a
+claim about independence.
 
 ## Operating mission
 

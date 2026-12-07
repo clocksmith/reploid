@@ -9,11 +9,12 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 const roots = [];
 afterEach(async () => { for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true }); });
 async function fixture({ prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined,
-  storage = null, beforeGathered } = {}) {
+  storage = null, beforeGathered, generation } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'native-whole-')); roots.push(root);
   const bytes = JSON.stringify({ modelId: 'model' }); await fs.writeFile(path.join(root, 'manifest.json'), bytes);
   const model = { id: 'model', identity: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
     loadOptions: { runtimeConfig: { shared: { bufferPool: { budget: { maxTotalBytes: 1000 } } } } } };
+  if (generation) model.generation = generation;
   if (omitBudget) delete model.loadOptions;
   if (storage) model.wholeRuntime = { gather: {} };
   if (adapter) {
@@ -261,4 +262,16 @@ it('fails the load and offers nothing when the GPU refused an allocation while t
   const later = await fixture({ gpu });
   await later.participant.contribute(true);
   expect(later.participant.getState().ready).toBe(true);
+});
+
+it('uses the smallest owner, signed charge and requester ceiling before calling the native sampler', async () => {
+  const f = await fixture({ generation: { maxTokens: 8 } });
+  await f.participant.contribute(true);
+  for (const [controls, cap] of [[{}, 8], [{ maxOutputTokens: 1 }, 1],
+    [{ maxOutputTokens: 8, settings: { maxOutputTokens: 2 } }, 2],
+    [{ maxOutputTokens: 2, settings: { maxOutputTokens: 8 } }, 2]]) {
+    await f.participant.generate([], () => {}, controls);
+    expect(f.resident.generate.mock.calls.at(-1)[2].maxOutputTokens).toBe(cap);
+  }
+  await f.participant.close();
 });

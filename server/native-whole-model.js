@@ -212,9 +212,10 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
       const settings = normalizeGenerationSettings(controls.settings);
       assertSettingsSupported(settingsCapability, settings);
       if (!settingsCapability.tools && hasToolMessages(messages)) throw new Error('This model declares no tool-call format; tool messages are refused');
-      const limit = settings?.maxOutputTokens ?? null;
+      const limit = Math.min(model.generation?.maxTokens ?? Infinity, settings?.maxOutputTokens ?? Infinity,
+        controls.maxOutputTokens ?? Infinity);
       return Promise.resolve(resident.generate(messages, onUpdate, { ...controls, adapters,
-        ...(settings ? { settings } : {}), ...(limit === null ? {} : { maxOutputTokens: limit }) }))
+        ...(settings ? { settings } : {}), ...(Number.isFinite(limit) ? { maxOutputTokens: limit } : {}) }))
         .then(result => ({ ...result, ownerPolicyDigest }));
     },
     /** The mesh operations this model serves besides generation; adapters never apply to them. */

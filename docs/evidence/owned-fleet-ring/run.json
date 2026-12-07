@@ -1,0 +1,123 @@
+{
+  "schema": "reploid.owned-fleet-run/v1",
+  "runId": "6c91063e-d055-4acb-bcab-facb43a7393d",
+  "model": {
+    "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+    "name": "Qwen 3.5 0.8B",
+    "family": "Qwen",
+    "usageTier": "demo",
+    "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+    "supersedes": [
+      {
+        "id": "qwen-3-5-0-8b-q4k-ehaf16",
+        "identity": "sha256:fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137"
+      }
+    ],
+    "source": {
+      "baseUrl": "https://replo.id/model-files/qwen-3-5-0-8b-q4k-ef16-af32-vf16/",
+      "files": [
+        {
+          "path": "manifest.json",
+          "role": "model-manifest",
+          "sizeBytes": 213030,
+          "hashAlgorithm": "sha256",
+          "hash": "cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+          "url": "/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json"
+        },
+        {
+          "path": "tokenizer.json",
+          "role": "tokenizer",
+          "sizeBytes": 9088480,
+          "hashAlgorithm": "sha256",
+          "hash": "8fc3b6de02de5a8e21d3867aba335e2d9a3c2263201f55daaed1feab3541bea4"
+        },
+        {
+          "path": "qwen-0-8b-pieces.json",
+          "role": "model-piece-index",
+          "sizeBytes": 50016,
+          "hashAlgorithm": "sha256",
+          "hash": "68a0e7b475ca540ac65716fa5108d254a2bf68d249f70f5e57f6b5518c3dc4ce",
+          "url": "/config/model-pieces/qwen-0-8b-pieces.json"
+        }
+      ]
+    },
+    "provider": "doppler",
+    "contextLength": 262144,
+    "quantization": "q4k",
+    "size": "Q4K",
+    "adapters": [],
+    "availableAdapters": [
+      {
+        "id": "qwen35-0-8b-ner-json-lora",
+        "name": "Qwen 3.5 0.8B NER JSON LoRA",
+        "identity": "sha256:179c0a38e593d1210207932a836b5dfd43b3dcea9a9852341a40b7406f0d453a",
+        "baseModelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+        "weightsLayout": "peft",
+        "purpose": {
+          "statement": "Extracts people, places and dates from one sentence as strict JSON.",
+          "source": "publisher",
+          "url": "https://huggingface.co/Mike0021/qwen35-0.8b-ner-json-lora/blob/6d4e4cf3ebe7d8df10897b9f44cbf1e647386bcb/README.md"
+        },
+        "evaluation": null,
+        "artifact": {
+          "artifactId": "qwen35-0-8b-ner-json-lora",
+          "role": "adapter",
+          "path": "adapter_model.safetensors",
+          "sizeBytes": 43346432,
+          "hash": "sha256:dfed3509fdd54c04e80e362b6b14f98d9c326a8e732f539996a137086dc4f636",
+          "url": "https://huggingface.co/Mike0021/qwen35-0.8b-ner-json-lora/resolve/6d4e4cf3ebe7d8df10897b9f44cbf1e647386bcb/adapter_model.safetensors"
+        },
+        "manifest": {
+          "id": "qwen35-0-8b-ner-json-lora",
+          "name": "Qwen 3.5 0.8B NER JSON LoRA",
+          "version": "1.0.0",
+          "baseModel": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+          "rank": 16,
+          "alpha": 32,
+          "targetModules": [
+            "down_proj",
+            "o_proj",
+            "in_proj_a",
+            "up_proj",
+            "in_proj_z",
+            "gate_proj",
+            "q_proj",
+            "out_proj",
+            "v_proj",
+            "k_proj",
+            "in_proj_b",
+            "in_proj_qkv"
+          ],
+          "weightsFormat": "safetensors",
+          "weightsPath": "https://huggingface.co/clocksmith/lora/resolve/a618a2ccab25928a98694930376ebb3c3db241cb/adapters/network-canaries/qwen35-0.8b-ner-json-lora/adapter_model.safetensors",
+          "weightsSize": 43346432,
+          "checksum": "dfed3509fdd54c04e80e362b6b14f98d9c326a8e732f539996a137086dc4f636",
+          "checksumAlgorithm": "sha256"
+        }
+      }
+    ],
+    "generation": {
+      "maxTokens": 1,
+      "maxSeqLen": 8192,
+      "temperature": 0,
+      "topP": 1,
+      "topK": 1,
+      "repetitionPenalty": 1.1,
+      "repetitionPenaltyWindow": 0,
+      "presencePenalty": 0,
+      "useChatTemplate": true,
+      "suppressTokenIds": [],
+      "stopSequences": []
+    }
+  },
+  "scripted": false,
+  "units": 1,
+  "members": {
+    "mars": "peer:22ef9c3b897125236f70bdca",
+    "jupiter": "peer:0e8a087bc2c0af58914148de",
+    "suby": "peer:5be4548d905ffe0d8ab0d06c",
+    "miles": "peer:53b3e5bf392959ed747aa54e"
+  },
+  "service": "http://127.0.0.1:18641/v1/fleet",
+  "signaling": "ws://127.0.0.1:18642/signaling"
+}

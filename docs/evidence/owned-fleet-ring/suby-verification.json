@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "administration": "one-owner",
+  "scripted": false,
+  "verifierHost": "suby",
+  "runId": "6c91063e-d055-4acb-bcab-facb43a7393d",
+  "units": 1,
+  "model": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+  "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+  "legs": [
+    {
+      "payer": "mars",
+      "payee": "jupiter",
+      "reservationId": "service:peer:22ef9c3b897125236f70bdca:ae3da64a-7aa1-4dba-bff3-b23e4859c96a",
+      "debit": 1,
+      "maximum": 1,
+      "payout": 1,
+      "remainingHold": 0,
+      "releaseSignedAt": "2026-12-07T02:55:48.238Z",
+      "sha256": "0478fa689f41bf4a4081398cc84324ad6f67909277296ff76f2613f14387ece3",
+      "completionSha256": "d844c8cd08834b079bd810af4730bdabedd24afe2e3e7d847b41daf288518781"
+    },
+    {
+      "payer": "jupiter",
+      "payee": "suby",
+      "reservationId": "service:peer:0e8a087bc2c0af58914148de:8e80ee79-7657-42d9-9cec-a9591e2b12aa",
+      "debit": 1,
+      "maximum": 1,
+      "payout": 1,
+      "remainingHold": 0,
+      "releaseSignedAt": "2026-12-07T02:56:00.673Z",
+      "sha256": "8412cd9c0795b450956afa5f14fe76d616d4d5228e192a6c413380023146e1e9",
+      "completionSha256": "5d91ea45ff8eb11ad078a651116d646cf6f5f164d2f9c77bb308d2d952b6efa6"
+    },
+    {
+      "payer": "suby",
+      "payee": "miles",
+      "reservationId": "service:peer:5be4548d905ffe0d8ab0d06c:655d0594-0c38-442c-a7bd-0aae813caa55",
+      "debit": 1,
+      "maximum": 1,
+      "payout": 1,
+      "remainingHold": 0,
+      "releaseSignedAt": "2026-12-07T02:56:30.240Z",
+      "sha256": "2db1a3a042726e34cbd375e3f0d6cbe23ea06ead22b06343590a99dce4251011",
+      "completionSha256": "ae35aee9e6fd57fb63db59ffa0d4b72588170ada2e227814632548f3c4d324e1"
+    },
+    {
+      "payer": "miles",
+      "payee": "mars",
+      "reservationId": "service:peer:53b3e5bf392959ed747aa54e:a7a026ee-26a4-49b4-bb83-f1fb08903c5e",
+      "debit": 1,
+      "maximum": 1,
+      "payout": 1,
+      "remainingHold": 0,
+      "releaseSignedAt": "2026-12-07T02:59:51.659Z",
+      "sha256": "c97e2e1a15ea8c41ea74d189aef1960895794ba3fdabc0dceae204bdd064b524",
+      "completionSha256": "a5a2600e19618138a3b0bf127390c995280a3d4e8e340859ba6ae63a363c69db"
+    }
+  ],
+  "balances": {
+    "mars": 0,
+    "jupiter": 0,
+    "suby": 0,
+    "miles": 0
+  }
+}

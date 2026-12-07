@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "receiptId": "receipt:ad8afb979ee5a532df130871",
+  "provider": "peer:5be4548d905ffe0d8ab0d06c",
+  "consumer": "peer:0e8a087bc2c0af58914148de",
+  "jobHash": "request:8e80ee79-7657-42d9-9cec-a9591e2b12aa",
+  "model": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+  "inputTokens": 18,
+  "outputTokens": 1,
+  "status": "completed",
+  "timestamp": 1796612160538,
+  "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+  "adapterIdentities": [],
+  "inputDigest": "sha256:c0d730b089a855eedd03c4d9b35db109c6cd6291ed9ab4b81cbbe97935410d9f",
+  "outputDigest": "sha256:16477688c0e00699c6cfa4497a3612d7e83c532062b64b250fed8908128ed548",
+  "usage": "raw-model-tokens/v1",
+  "stopReason": "max-tokens",
+  "cleanup": "settled",
+  "ownerPolicyDigest": null,
+  "settingsDigest": "sha256:9f99306b718c1f5192c915a8e9499daf4747ec1b37a06b25957874ab45c285fd",
+  "providerSignature": "pDdxhBQU8mI0_o2yOQrQpGMRSBfLzJwRFOK2UsIspNuNHJvBl7rLbeeltGcVKiiRtCfSXSMRkmMqGyzd6QP8Aw",
+  "providerKey": {
+    "alg": "Ed25519",
+    "crv": "Ed25519",
+    "ext": true,
+    "key_ops": [
+      "verify"
+    ],
+    "kty": "OKP",
+    "x": "4mIsJ4Oz5mVuaX6BQhKuL5x2Vmr6RUiIRjfZglzshGs"
+  },
+  "consumerSignature": "gJ8w_ocSujAAby-reOEQVAuh2yQnhvPt-PqAzuEnNwxp58bC3Frms6i9vHTSAYNv_ymZc-hBZzivePPBilvQAg",
+  "consumerKey": {
+    "key_ops": [
+      "verify"
+    ],
+    "ext": true,
+    "alg": "Ed25519",
+    "crv": "Ed25519",
+    "x": "imxix0zeS5ujETaS09P1IAbg4QDW7zMADjPfYnpkII0",
+    "kty": "OKP"
+  }
+}

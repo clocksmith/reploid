@@ -1,11 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { buildHostingFileSet } from '../../scripts/hosting-file-set.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 describe('chat model manifest delivery', () => {
+  it('preserves content-addressed model files in a Windows-style Git checkout', async () => {
+    const checkout = await mkdtemp(join(tmpdir(), 'reploid-crlf-checkout-'));
+    const git = (...args) => execFileSync('git', ['-C', checkout, ...args], { stdio: 'pipe' });
+    try {
+      git('init', '-q');
+      await copyFile('.gitattributes', join(checkout, '.gitattributes'));
+      const control = 'checkout-control.txt';
+      await writeFile(join(checkout, control), 'one\ntwo\n');
+      const files = [];
+      for (const dir of ['shared/config/model-manifests', 'shared/config/model-pieces', 'docs/status/model-manifests']) {
+        await mkdir(join(checkout, dir), { recursive: true });
+        for (const name of await readdir(dir)) {
+          if (!name.endsWith('.json')) continue;
+          const file = join(dir, name);
+          files.push(file);
+          await copyFile(file, join(checkout, file));
+        }
+      }
+      git('-c', 'core.autocrlf=false', 'add', '.');
+      for (const file of [control, ...files]) await rm(join(checkout, file));
+      git('-c', 'core.autocrlf=true', '-c', 'core.eol=crlf', 'checkout-index', '-a');
+      expect(await readFile(join(checkout, control), 'utf8')).toBe('one\r\ntwo\r\n');
+      for (const file of files) {
+        const checked = await readFile(join(checkout, file));
+        const expected = await readFile(file);
+        expect(checked.equals(expected), file).toBe(true);
+        if (dirname(file).endsWith('model-manifests')) {
+          expect(createHash('sha256').update(checked).digest('hex') + '.json', file).toBe(basename(file));
+        }
+      }
+    } finally { await rm(checkout, { recursive: true, force: true }); }
+  });
+
   it('ships every pinned manifest in the ordinary browser bundle with unchanged bytes', async () => {
     const selfDir = resolve('self');
     const models = JSON.parse(await readFile(resolveServedFile('config/chat-models.json')));

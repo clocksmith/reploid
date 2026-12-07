@@ -65,6 +65,8 @@ export interface PeerGenerationMeshPorts {
   generate(messages: Message[], onUpdate: ((chunk: string) => void) | null | undefined,
     controls: { privacyBinding?: import('../chat/execution-policy.js').ExecutionBinding; privacy?: import('../chat/execution-policy.js').ExecutionPolicy; signal?: AbortSignal; adapterIdentities?: string[]; requestId?: string; consumer?: string;
       contextId?: string | null; contextOwner?: string | null;
+      /** Provider ceiling from signed settlement terms, including sampled stop tokens. */
+      maxOutputTokens?: number;
       /** Canonical settings of an admitted request. The host applies them; its result may name the applied
        * output constraint as `constraintIdentity` (`sha256:<hex>`), which is then signed into the receipt. */
       settings?: Readonly<GenerationSettings>;
