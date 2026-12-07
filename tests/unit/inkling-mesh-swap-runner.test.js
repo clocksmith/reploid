@@ -1,6 +1,32 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { confirmedAdapterTransfer, instrumentService } from '../fixtures/inkling-mesh-swaps.mjs';
+import { confirmedAdapterTransfer, instrumentService, scoreSwapAnswer, swapScenario, verifySwapAnswer } from '../fixtures/inkling-mesh-swaps.mjs';
+
+describe('private mesh probes', () => {
+  it('preserves the default and selects the precise qualified bytes and a new synthetic input', async () => {
+    const { prepareStudy } = await import('../../scripts/inkling-adapter-study.js');
+    expect(swapScenario().adapter.id).toBe('grounded-writer');
+    expect(() => swapScenario('other')).toThrow('Unknown');
+    const { model, adapter, selection, messages } = swapScenario('inkling-tensor-byte-range-723d55cd6fd306fc');
+    expect(model.adapters).toEqual([adapter]);
+    expect(selection).toMatchObject({ adapterId: adapter.id, expected: 'bytes=1200-1220',
+      adapterIdentity: 'sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86',
+      artifactHash: 'sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec' });
+    const study = prepareStudy('tensor-byte-range');
+    for (const rows of Object.values(study.splits)) {
+      for (const row of rows) expect(row.messages).not.toEqual(messages);
+    }
+  });
+
+  it('requires the complete JSON string and records truncated or wrong answers as misses', () => {
+    const { selection } = swapScenario('inkling-tensor-byte-range-723d55cd6fd306fc');
+    expect(scoreSwapAnswer(selection, '"bytes=1200-1220"', 'eos-token').correct).toBe(true);
+    for (const answer of ['bytes=1200-1220', '{"range":"bytes=1200-1220"}', '"bytes=1200-1221"', '"bytes=1200-1220" extra']) {
+      expect(scoreSwapAnswer(selection, answer, 'stop-token')).toMatchObject({ complete: true, correct: false });
+    }
+    expect(scoreSwapAnswer(selection, '"bytes=1200-1220"', 'max-tokens')).toEqual({ complete: false, matchesExpected: true, correct: false });
+  });
+});
 
 describe('private swap timing', () => {
   it('times the runtime operations that actually ran and preserves session method receivers', async () => {
@@ -108,6 +134,9 @@ it.each(['jupiter-private-swaps.json', 'suby-jupiter-private-swaps.json'])('repl
     expect(await verifyReceipt(turn.receipt)).toEqual({ providerValid: true, consumerValid: true, valid: true });
     expect(turn.receipt).toMatchObject({ modelIdentity: record.baseIdentity, adapterIdentities: expected[i],
       inputDigest: requestHash, outputDigest: await sha256Hex(turn.content), outputTokens: turn.usage.outputTokens });
+    const signedAnswer = { content: turn.content, usage: turn.usage, execution: { receipt: turn.receipt, completion: turn.completion } };
+    expect(await verifySwapAnswer(signedAnswer, swapScenario().selection, expected[i], record.providerId ?? turn.providerId, record.requesterId ?? record.turns[0].receipt.consumer))
+      .toMatchObject({ correct: true, complete: true });
     expect(turn.provider).toMatchObject({ modelIdentity: record.baseIdentity, adapterIdentities: expected[i] });
   }
 });

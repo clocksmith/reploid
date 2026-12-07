@@ -23,20 +23,66 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { checkCustodyKeyCertificate, CUSTODY_CERTIFICATE_LIFETIME_MS } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { hostRecord, privateSignaling, remoteMain, remoteProvider, sshArguments, writeFailure } from './inkling-mesh-hosts.mjs';
+import { verifyReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
+import { canonicalize } from '../../packages/reploid/src/artifacts/canonical-json.js';
+import { sha256Hex } from '../../packages/reploid/src/artifacts/signatures.js';
 import { verifyDeliveryAttestation } from '../../packages/reploid/src/artifacts/delivery-attestation.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { PublicSwarmServer } from '../../server/public-swarm-server.js';
 
 const base = catalog.find(m => m.id === 'inkling-2-mini-text-bf16-af32');
-const adapter = base.availableAdapters.find(a => a.id === 'grounded-writer');
-const model = { ...base, adapters: [adapter] };
 const digest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 const ms = started => Math.round((performance.now() - started) * 100) / 100;
 const quiet = { info() {}, debug() {}, warn: console.warn, error: console.error };
-const selectedHashes = [[], [adapter.identity], [adapter.identity], []];
-const messages = [{ role: 'user', content: 'Use this note only. The Fern Hall rehearsal moved from Tuesday to Thursday. Tickets are still free. In one sentence tell guests what changed and whether they need to pay.' }];
+const rangeAdapterId = 'inkling-tensor-byte-range-723d55cd6fd306fc';
+const rangeInput = { name: 'synthetic.private_mesh_probe', shard: 0, offset: 1200, storedBytes: 21, dtype: 'U8', shape: [21] };
+
+export function swapScenario(id = 'grounded-writer') {
+  assert(['grounded-writer', rangeAdapterId].includes(id), 'Unknown private mesh probe adapter: ' + id);
+  const adapter = base.availableAdapters.find(entry => entry.id === id);
+  assert(adapter && adapter.baseModelIdentity === base.identity, 'Missing exact catalog adapter');
+  const range = id === rangeAdapterId;
+  const messages = range ? [
+    { role: 'system', content: 'Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive.' },
+    { role: 'user', content: JSON.stringify(rangeInput) }
+  ] : [{ role: 'user', content: 'Use this note only. The Fern Hall rehearsal moved from Tuesday to Thursday. Tickets are still free. In one sentence tell guests what changed and whether they need to pay.' }];
+  const expected = range ? 'bytes=' + rangeInput.offset + '-' + (rangeInput.offset + rangeInput.storedBytes - 1)
+    : 'Rehearsal moved to Thursday and tickets are still free.';
+  const selection = { adapterId: id, adapterIdentity: adapter.identity, artifactHash: adapter.artifact.hash,
+    baseIdentity: base.identity, promptDigest: digest(canonicalize(messages)), expected };
+  return { adapter, model: { ...base, adapters: [adapter] }, selection, messages };
+}
+
+export function scoreSwapAnswer(selection, content, stopReason) {
+  const complete = ['eos-token', 'stop-token', 'stop-sequence'].includes(stopReason) && Boolean(content.trim());
+  let matches;
+  if (selection.adapterId === rangeAdapterId) {
+    try { matches = JSON.parse(content.trim()) === selection.expected; } catch { matches = false; }
+  } else {
+    matches = /\bThursday\b/i.test(content) && /\b(?:free|no (?:charge|cost)|no need to pay)\b/i.test(content)
+      && !/\bnot free\b/i.test(content);
+  }
+  return { complete, matchesExpected: matches, correct: complete && matches };
+}
+export async function verifySwapAnswer(result, selection, identities, providerId, requesterId) {
+  const { receipt, completion } = result.execution;
+  assert.deepEqual(await verifyReceipt(receipt), { providerValid: true, consumerValid: true, valid: true });
+  assert.equal(receipt.status, 'completed');
+  assert.equal(receipt.provider, providerId);
+  assert.equal(receipt.consumer, requesterId);
+  assert.equal(receipt.inputDigest, selection.promptDigest);
+  assert.equal(receipt.outputDigest, await sha256Hex(result.content));
+  assert.equal(receipt.modelIdentity, base.identity);
+  assert.deepEqual(receipt.adapterIdentities, identities);
+  assert.equal(completion.stopReason, receipt.stopReason);
+  assert.equal(completion.generatedTokenCount, receipt.outputTokens);
+  assert.equal(result.usage.outputTokens, receipt.outputTokens);
+  assert(receipt.outputTokens > 0 && receipt.outputTokens <= 64, 'Invalid output token count');
+  return scoreSwapAnswer(selection, result.content, completion.stopReason);
+}
 const has = async (p) => fs.stat(p).then(() => true, e => e.code === 'ENOENT' ? false : Promise.reject(e));
-async function validateProvider(modelDirectory) {
+async function validateProvider(modelDirectory, selection) {
+  const { adapter } = swapScenario(selection.adapterId);
   assert(modelDirectory, '--model-directory is required on the provider');
   assert.equal(digest(await fs.readFile(path.join(modelDirectory, 'manifest.json'))), base.identity, 'Wrong base manifest');
   for (const row of base.source.files.filter(entry => ['model-shard', 'model-weights', 'tokenizer'].includes(entry.role))) {
@@ -47,6 +93,7 @@ async function validateProvider(modelDirectory) {
 }
 async function validateInputs(config) {
   const { modelDirectory, adapterFile, report } = config;
+  const { adapter, selection } = swapScenario(config.adapterId);
   assert(modelDirectory && adapterFile && report, '--model-directory, --adapter-file and --report are required');
   if (config.providerHost) {
     sshArguments(config);
@@ -54,7 +101,7 @@ async function validateInputs(config) {
     await privateSignaling(config.signalingUrl);
   } else {
     assert(!config.providerRoot && !config.signalingUrl && !config.providerNode, '--provider-host required for remote settings');
-    await validateProvider(modelDirectory);
+    await validateProvider(modelDirectory, selection);
   }
   const payload = await fs.readFile(adapterFile);
   assert.equal(payload.length, adapter.artifact.sizeBytes);
@@ -110,6 +157,8 @@ export function instrumentService(events, service = createReploidDopplerRuntimeS
   } };
 }
 async function serve(config, { send, signal, host: machine }) {
+  const { model, adapter, selection } = swapScenario(config.selection.adapterId);
+  assert.deepEqual(config.selection, selection, 'Requester and provider chose different catalog artifacts or prompts');
   let host;
   const events = [], turns = [], gpu = createNativeGpuHost(() => import('webgpu'));
   const identity = await createSigningIdentity({ algorithm: 'Ed25519' });
@@ -156,7 +205,7 @@ async function serve(config, { send, signal, host: machine }) {
         } };
       } });
     signal.throwIfAborted();
-    send({ op: 'connected', identity: identity.peerId, publicKey: identity.publicJwk, machine });
+    send({ op: 'connected', selection, identity: identity.peerId, publicKey: identity.publicJwk, machine });
     const deadline = Date.now() + 120000;
     while (!(host.getFileState({ includeReceipts: false }).offering || []).length) {
       signal.throwIfAborted();
@@ -180,6 +229,8 @@ async function serve(config, { send, signal, host: machine }) {
 }
 
 async function measure(config) {
+  const { model, adapter, selection, messages } = swapScenario(config.adapterId);
+  const selectedHashes = [[], [adapter.identity], [adapter.identity], []];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-inkling-private-'));
   const signal = AbortSignal.timeout(45 * 60 * 1000);
   let server, signaling, requester, child, stopChild, announce;
@@ -207,7 +258,7 @@ async function measure(config) {
     await fs.copyFile(config.adapterFile, path.join(source, adapter.artifact.path));
     const identity = await createSigningIdentity({ algorithm: 'Ed25519' });
     const localHost = await hostRecord();
-    const start = { network, modelDirectory: config.modelDirectory, requesterId: identity.peerId,
+    const start = { network, selection, modelDirectory: config.modelDirectory, requesterId: identity.peerId,
       requesterPublicJwk: identity.publicJwk, requesterHost: localHost };
     const onMessage = message => {
       if (message.op === 'connected') connected.resolve(message);
@@ -231,6 +282,7 @@ async function measure(config) {
     child.on('exit', (code, sig) => ended.reject(new Error('GPU provider exited: ' + (sig || code))));
     startChild();
     const remoteHost = await guarded(connected.promise), providerId = remoteHost.identity;
+    assert.deepEqual(remoteHost.selection, selection, 'Provider did not confirm the exact probe');
     const served = new Map();
     requester = await participant({ ...network, executionMode: 'whole-model-requester', identity, model, modelDirectory: source, requesterModels: [base],
       onFileServed: event => { if (event.artifact.role === 'adapter') served.set(event.transferId, event); },
@@ -263,7 +315,8 @@ async function measure(config) {
       assert.deepEqual(result.adapterIdentities, identities);
       assert.equal(result.execution.providerIdentity, providerId);
       assert(result.content.trim(), 'No visible answer');
-      answers.push({ content: result.content, expectedAdapters: identities, wallMs: ms(start), firstVisibleMs,
+      const answerCheck = await verifySwapAnswer(result, selection, identities, providerId, identity.peerId);
+      answers.push({ content: result.content, answerCheck, expectedAdapters: identities, wallMs: ms(start), firstVisibleMs,
         completion: result.execution.completion, usage: result.usage, receipt: result.execution.receipt,
         hardware: result.execution.hardware, providerId });
     }
@@ -272,7 +325,9 @@ async function measure(config) {
     assert(turns.every(turn => turn.modelIdentity === base.identity), 'Provider base identity changed during the run');
     const report = { engine: { version: engine.version, integrity: engine.integrity }, schema: 'reploid.private-inkling-swap/v1', topology: config.providerHost ? 'two SSH-identified hosts, native WebRTC' : 'two OS processes on one host, native WebRTC',
       hosts: { requester: localHost, provider: remoteHost.machine }, requesterId: identity.peerId, providerId,
-      baseIdentity: base.identity, catalogAdapterIdentity: adapter.identity, fileHash: adapter.artifact.hash,
+      repeatChecks: { baseTextMatchesAfterUnload: answers[0].content === answers[3].content,
+        adapterTextMatchesOnRepeat: answers[1].content === answers[2].content },
+      probe: selection, catalogAdapterId: adapter.id, baseIdentity: base.identity, catalogAdapterIdentity: adapter.identity, fileHash: adapter.artifact.hash,
       preparation: { ...prepared.preparation, supplierConfirmation }, messages, maxOutputTokens: 64,
       turns: answers.map((row, index) => ({ ...row, provider: turns[index] })) };
     await fs.writeFile(config.report, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
@@ -302,12 +357,13 @@ if (process.argv[2] === '--provider' && process.send) {
   try { await remoteMain(serve, validateProvider); } catch (error) { writeFailure(error); }
 } else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: { 'model-directory': { type: 'string' }, 'adapter-file': { type: 'string' },
-    'provider-host': { type: 'string' }, 'provider-root': { type: 'string' }, 'provider-node': { type: 'string' },
+    'adapter-id': { type: 'string' }, 'provider-host': { type: 'string' }, 'provider-root': { type: 'string' }, 'provider-node': { type: 'string' },
     'signaling-url': { type: 'string' }, report: { type: 'string' }, run: { type: 'boolean' } } });
-  const config = { modelDirectory: values['model-directory'], adapterFile: values['adapter-file'], report: values.report,
+  const { adapter, selection } = swapScenario(values['adapter-id']);
+  const config = { adapterId: values['adapter-id'], modelDirectory: values['model-directory'], adapterFile: values['adapter-file'], report: values.report,
     providerHost: values['provider-host'], providerRoot: values['provider-root'], providerNode: values['provider-node'], signalingUrl: values['signaling-url'] };
   await validateInputs(config);
   if (values.run) await measure(config);
   else console.log(JSON.stringify({ mode: 'offline input check', shardSizesChecked: !config.providerHost, gpuVerified: false, transportVerified: false, baseIdentity: base.identity,
-    adapterIdentity: adapter.identity, fileHash: adapter.artifact.hash, bytes: adapter.artifact.sizeBytes }));
+    probe: selection, adapterIdentity: adapter.identity, fileHash: adapter.artifact.hash, bytes: adapter.artifact.sizeBytes }));
 }

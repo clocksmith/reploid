@@ -68,7 +68,7 @@ export async function remoteMain(serve, validateProvider) {
     const { op, config } = JSON.parse(first.value);
     assert.equal(op, 'start', 'Expected private start instruction');
     await privateSignaling(config.network.signalingUrl);
-    await validateProvider(config.modelDirectory);
+    await validateProvider(config.modelDirectory, config.selection);
     const here = await hostRecord();
     assert.equal(here.revision, config.requesterHost.revision, 'Checkouts are at different revisions');
     assert.equal(here.harnessHash, config.requesterHost.harnessHash, 'Measurement harness contents differ');
