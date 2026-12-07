@@ -1,0 +1,466 @@
+{
+  "engine": {
+    "version": "0.2.10",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  },
+  "schema": "reploid.private-inkling-swap/v1",
+  "topology": "two SSH-identified hosts, native WebRTC",
+  "hosts": {
+    "requester": {
+      "host": "suby",
+      "revision": "44753fa83b4dd8b25f2574c65a5178292496c69e",
+      "harnessHash": "sha256:2c60257423c5fd5874bff13fe7ac762453a7e84e78845f6689faaa54ee16518f"
+    },
+    "provider": {
+      "host": "jupiter",
+      "revision": "44753fa83b4dd8b25f2574c65a5178292496c69e",
+      "harnessHash": "sha256:2c60257423c5fd5874bff13fe7ac762453a7e84e78845f6689faaa54ee16518f"
+    }
+  },
+  "requesterId": "peer:0db1a1eaa19bd26157adb516",
+  "providerId": "peer:3d8cf2119884a61fda362a5b",
+  "baseIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "catalogAdapterIdentity": "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac",
+  "fileHash": "sha256:190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6",
+  "preparation": {
+    "wallMs": 93167.79,
+    "swaps": [
+      {
+        "operation": "openBase",
+        "durationMs": 56850.47
+      },
+      {
+        "operation": "loadLoRA",
+        "durationMs": 83.37,
+        "activeAfter": true
+      },
+      {
+        "operation": "unloadLoRA",
+        "durationMs": 1.16,
+        "activeAfter": false
+      }
+    ],
+    "transferId": "c0ce5b2a-eea7-487f-8b5e-fa13be49d2a8",
+    "fullReceiptDigest": "sha256:8ac8936c4dd20cce996314318b817256c8899634e266ae82be39faec3e032339",
+    "adapterBytes": 70030136,
+    "supplierParticipant": "peer:0db1a1eaa19bd26157adb516",
+    "suppliers": [
+      "0ad9c5bc-dd38-4d13-8681-c35d69cbd7e5"
+    ],
+    "observedDigest": "sha256:190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6",
+    "supplierConfirmation": {
+      "deliveredBytes": 70030136,
+      "receipt": {
+        "schema": "reploid.custody-delivery-summary/v1",
+        "transferId": "c0ce5b2a-eea7-487f-8b5e-fa13be49d2a8",
+        "authorizationHash": "sha256:560a8b6f93aca172cd974092d28dfc3a1fee0f660c7bc38ddbde4a87d4e6e3ce",
+        "completed": [
+          {
+            "artifactId": "adapter_model.safetensors",
+            "hash": "sha256:190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6",
+            "sizeBytes": 70030136
+          }
+        ],
+        "receivedBytes": 70030136,
+        "fullReceiptDigest": "sha256:8ac8936c4dd20cce996314318b817256c8899634e266ae82be39faec3e032339"
+      },
+      "confirmation": {
+        "schema": "reploid.custody-delivery-attestation/v1",
+        "authorizationHash": "sha256:560a8b6f93aca172cd974092d28dfc3a1fee0f660c7bc38ddbde4a87d4e6e3ce",
+        "transferId": "c0ce5b2a-eea7-487f-8b5e-fa13be49d2a8",
+        "receiptDigest": "sha256:b343c78b2d3e2d8ae70fe552d4a20b67525259ef6009fc0a44804a456c02d084",
+        "completed": [
+          {
+            "artifactId": "adapter_model.safetensors",
+            "hash": "sha256:190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6",
+            "sizeBytes": 70030136
+          }
+        ],
+        "attestedAt": "2026-12-07T03:17:32.031Z",
+        "signature": "Q7m2FpO6UV7CaZIPzjRLRonIa7gnA4uAH/lbYmpq5p0QwwzU0slSYti8k9R6ashLuhySZb/erenclw0z1OewYw=="
+      },
+      "requesterKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZd9LQawUJXQJuYl//mk1CxHMjJg+8LX+a8YvEz89tWNfh8UaLWllLTInGxryx1Av93WqYDifMEHT/eXf00eceA==",
+      "requesterCertificate": {
+        "schema": "reploid.custody-key-certificate/v1",
+        "certificateId": "cert_f9cf2c8d-e16e-478e-836e-b65bdba9edfe",
+        "participantId": "peer:3d8cf2119884a61fda362a5b",
+        "custodyPeerId": "5a11baf8-7701-4b61-8c08-02ab54d11c0b",
+        "custodyPublicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZd9LQawUJXQJuYl//mk1CxHMjJg+8LX+a8YvEz89tWNfh8UaLWllLTInGxryx1Av93WqYDifMEHT/eXf00eceA==",
+        "issuedAt": "2026-12-07T03:15:58.596Z",
+        "expiresAt": "2026-12-07T04:15:58.596Z",
+        "signature": "yHfZNCek9nPT7EN8FJ2GdgKmexoswO-rCvS4lpKwoXO61QO9INuo3mw5JkSSol4kgw7jshhoVg6Nn_osG6iWBQ"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "user",
+      "content": "Use this note only. The Fern Hall rehearsal moved from Tuesday to Thursday. Tickets are still free. In one sentence tell guests what changed and whether they need to pay."
+    }
+  ],
+  "maxOutputTokens": 64,
+  "turns": [
+    {
+      "content": "The Fern Hall rehearsal has moved from Tuesday to Thursday, but tickets remain free.",
+      "expectedAdapters": [],
+      "wallMs": 4702.27,
+      "firstVisibleMs": 1494.84,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 52,
+        "generatedTokenCount": 20
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 52,
+        "outputTokens": 20
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:32e96b098691d707364a131c",
+        "provider": "peer:3d8cf2119884a61fda362a5b",
+        "consumer": "peer:0db1a1eaa19bd26157adb516",
+        "jobHash": "request:f1b5cf49-a696-4d77-a04e-b58969299d1a",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 52,
+        "outputTokens": 20,
+        "status": "completed",
+        "timestamp": 1796613457982,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "inputDigest": "sha256:a473ac1cef7afd40682311ba24d7c3a8a1f614dae18304dd99f00cfadbf8d04c",
+        "outputDigest": "sha256:36dd282221184ecf2141f1fba4b55e074f43c99ad73402e33f18e004c5bc54fc",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:ba918986351108e22d3a92711b1224c4e8e988105f0f1eede13af9c695467551",
+        "providerSignature": "tDyQfbsgne4B38NkjIVyfFtPX52VJEASX2QSh_hblkILNnxisUKnUXld9uoZPgm-zxoPOO8k7TwjkgOFxUd2Dg",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "dzGKVca53aF5_7MyqMUZWnxcKa5fS9tgZDDXk8BfECA"
+        },
+        "consumerSignature": "vglqJzkJTPq1sViKja2Q5jLXQ9h2jquwRA4KIyW3GLmITkoUtyeCUC6DIXhOov9N-I04_UL_2j-BKAXo0J2jAA",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "1SIGTkG0d4VQ4wlC22dZw3E1KPvS1BbF8CCZHdUz-yc",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:3d8cf2119884a61fda362a5b",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "providerWallMs": 4649.53,
+        "swaps": [],
+        "timing": {
+          "totalMs": 4641.733433999994,
+          "generatedTokenCount": 20,
+          "prefillMs": 1406.6652590000012,
+          "decodeMs": 3206.477344999992,
+          "firstTokenMs": 1433.248246999996,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 52
+        }
+      }
+    },
+    {
+      "content": "The Fern Hall rehearsal moved from Tuesday to Thursday, and tickets are still free.",
+      "expectedAdapters": [
+        "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+      ],
+      "wallMs": 6234.69,
+      "firstVisibleMs": 1609.9,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 52,
+        "generatedTokenCount": 20
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 52,
+        "outputTokens": 20
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:274cbef619c113b038fdd5df",
+        "provider": "peer:3d8cf2119884a61fda362a5b",
+        "consumer": "peer:0db1a1eaa19bd26157adb516",
+        "jobHash": "request:3ab62cbc-7411-4c7b-838a-aee35ad08fe8",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 52,
+        "outputTokens": 20,
+        "status": "completed",
+        "timestamp": 1796613464223,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+        ],
+        "inputDigest": "sha256:a473ac1cef7afd40682311ba24d7c3a8a1f614dae18304dd99f00cfadbf8d04c",
+        "outputDigest": "sha256:cf15370ab25f1491dc4b66431a77eef45377f66db0a2d9337683fd27b8d5d7f7",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:6217a3c05e10529ac25bdf07aded9a4a69cacf6011ff235d28d9ff3f2281b3fd",
+        "providerSignature": "yx5BDLzEbcQJx6er4rGGkBtXIkgC6hrI3FoF8cfPFElLlaV6l6hNusnmSOZTAYWSgUeaBqBEqoUAQvCG-TUNDw",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "dzGKVca53aF5_7MyqMUZWnxcKa5fS9tgZDDXk8BfECA"
+        },
+        "consumerSignature": "IeTWDdPOeCkm8k6zN5BSPQYkhG2CnLTy8LCA3_k7xQ4VgR6J8KzY9amIPSy7FGZt11H3XZR0Ys1avzs9LZ3WDw",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "1SIGTkG0d4VQ4wlC22dZw3E1KPvS1BbF8CCZHdUz-yc",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:3d8cf2119884a61fda362a5b",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+        ],
+        "providerWallMs": 6201.45,
+        "swaps": [
+          {
+            "operation": "loadLoRA",
+            "durationMs": 83.69,
+            "activeAfter": true
+          },
+          {
+            "operation": "unloadLoRA",
+            "durationMs": 0.92,
+            "activeAfter": false
+          }
+        ],
+        "timing": {
+          "totalMs": 6104.971292000002,
+          "generatedTokenCount": 20,
+          "prefillMs": 1474.2106910000002,
+          "decodeMs": 4616.092174000005,
+          "firstTokenMs": 1487.732679000008,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 52
+        }
+      }
+    },
+    {
+      "content": "The Fern Hall rehearsal moved from Tuesday to Thursday, and tickets are still free.",
+      "expectedAdapters": [
+        "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+      ],
+      "wallMs": 6477.72,
+      "firstVisibleMs": 1889.93,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 52,
+        "generatedTokenCount": 20
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 52,
+        "outputTokens": 20
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:59491e44328b35f9a6d00229",
+        "provider": "peer:3d8cf2119884a61fda362a5b",
+        "consumer": "peer:0db1a1eaa19bd26157adb516",
+        "jobHash": "request:8b2ead2a-707c-4ff4-a36c-8255a67f31d8",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 52,
+        "outputTokens": 20,
+        "status": "completed",
+        "timestamp": 1796613470694,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+        ],
+        "inputDigest": "sha256:a473ac1cef7afd40682311ba24d7c3a8a1f614dae18304dd99f00cfadbf8d04c",
+        "outputDigest": "sha256:cf15370ab25f1491dc4b66431a77eef45377f66db0a2d9337683fd27b8d5d7f7",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:6217a3c05e10529ac25bdf07aded9a4a69cacf6011ff235d28d9ff3f2281b3fd",
+        "providerSignature": "FpGpiMHPCvuAXPi1UlvSnqRaRoS6DYZb9vgQMf1h-Y80tJEYOPr3M4umlH0QjA7MYIa3Vk46HHFmEbXdlNSMAQ",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "dzGKVca53aF5_7MyqMUZWnxcKa5fS9tgZDDXk8BfECA"
+        },
+        "consumerSignature": "BW6isI4y34hpJOWt2f4XmMd_CnlulpHPIspwk5nsurqf_16LQS8HKKHDBkN_YHWd4QTO_JCUuZ3BE2m26SDvDg",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "1SIGTkG0d4VQ4wlC22dZw3E1KPvS1BbF8CCZHdUz-yc",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:3d8cf2119884a61fda362a5b",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac"
+        ],
+        "providerWallMs": 6437.87,
+        "swaps": [
+          {
+            "operation": "loadLoRA",
+            "durationMs": 380.27,
+            "activeAfter": true
+          },
+          {
+            "operation": "unloadLoRA",
+            "durationMs": 0.96,
+            "activeAfter": false
+          }
+        ],
+        "timing": {
+          "totalMs": 6051.065077000007,
+          "generatedTokenCount": 20,
+          "prefillMs": 1460.7398609999946,
+          "decodeMs": 4572.995267000006,
+          "firstTokenMs": 1476.8627970000089,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 52
+        }
+      }
+    },
+    {
+      "content": "The Fern Hall rehearsal has moved from Tuesday to Thursday, but tickets remain free.",
+      "expectedAdapters": [],
+      "wallMs": 4404.82,
+      "firstVisibleMs": 1332.82,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 52,
+        "generatedTokenCount": 20
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 52,
+        "outputTokens": 20
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:293d1e257a39a6569c3d4adc",
+        "provider": "peer:3d8cf2119884a61fda362a5b",
+        "consumer": "peer:0db1a1eaa19bd26157adb516",
+        "jobHash": "request:d1798dbb-2af5-415b-ab07-e91ac04f1c65",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 52,
+        "outputTokens": 20,
+        "status": "completed",
+        "timestamp": 1796613475105,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "inputDigest": "sha256:a473ac1cef7afd40682311ba24d7c3a8a1f614dae18304dd99f00cfadbf8d04c",
+        "outputDigest": "sha256:36dd282221184ecf2141f1fba4b55e074f43c99ad73402e33f18e004c5bc54fc",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:ba918986351108e22d3a92711b1224c4e8e988105f0f1eede13af9c695467551",
+        "providerSignature": "ru_UlT8ksU82pLGGSQurJVwheHflCTeSEiknlLPyeyAcduKcSGgIAYijMXbdpyf8Lo2dPW8Eu0qw8izrJCdxBQ",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "dzGKVca53aF5_7MyqMUZWnxcKa5fS9tgZDDXk8BfECA"
+        },
+        "consumerSignature": "wfVtBmuEad5kXqqxblNv-DTV_MpJeKwSJCevQ7-XDokjn4E-KBshipxXy9hyKojxOLszxGJtMKsr1PoTc1hiAw",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "1SIGTkG0d4VQ4wlC22dZw3E1KPvS1BbF8CCZHdUz-yc",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:3d8cf2119884a61fda362a5b",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "providerWallMs": 4363.69,
+        "swaps": [],
+        "timing": {
+          "totalMs": 4358.188764999999,
+          "generatedTokenCount": 20,
+          "prefillMs": 1278.9032250000018,
+          "decodeMs": 3065.221470000004,
+          "firstTokenMs": 1291.4165539999958,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 52
+        }
+      }
+    }
+  ]
+}
