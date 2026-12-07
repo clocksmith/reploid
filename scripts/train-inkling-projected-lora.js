@@ -39,23 +39,66 @@ export async function trainingRows(task, directory) {
   return result;
 }
 
-async function rawSession(model, directory, manifestText, gpu, signal) {
+// The pinned target-scoring contract allows at most 32 target tokens. The final prefill chunk must hold
+// all target rows; earlier chunks consume the complete prompt and settle before the next starts.
+const scorePolicy = Object.freeze({ maxSeqLen: 512, prefillTokenChunkSize: 32, prefillMaxInFlightChunks: 1, prefillChunkSubmitMode: 'sync' });
+
+export function trainingLoadOptions(model) {
+  const options = structuredClone(model.loadOptions);
+  const { inference } = options.runtimeConfig;
+  inference.kvcache.maxSeqLen = scorePolicy.maxSeqLen;
+  Object.assign(inference.session, { prefillTokenChunkSize: scorePolicy.prefillTokenChunkSize,
+    prefillMaxInFlightChunks: scorePolicy.prefillMaxInFlightChunks, prefillChunkSubmitMode: scorePolicy.prefillChunkSubmitMode });
+  inference.session.kvcache.maxSeqLen = scorePolicy.maxSeqLen;
+  return options;
+}
+
+export async function openTrainingSession({ open, access, signal }) {
+  let loaded;
+  try {
+    // Keep ownership even if the device reports an asynchronous allocation refusal after open returns.
+    await withGpuMemoryCheck(access, async () => { loaded = await open(); });
+    signal.throwIfAborted();
+    assert(loaded?.schema === 'doppler.scoped-session/v1' && loaded.loaded && !loaded.closed, 'Scoring session is not ready');
+    assert.equal(loaded.modelId, id);
+    assert.equal(loaded.manifestHash.replace(/^sha256:/, ''), identity.slice(7));
+    assert(loaded.supports('targetScoring') && loaded.supports('lora') && !loaded.activeLoRA, 'Exact base raw session unavailable');
+    assert(['amd', 'apple'].includes(loaded.deviceInfo?.vendor?.toLowerCase()) && !/swiftshader|llvmpipe/i.test(loaded.deviceInfo?.description),
+      'Training requires a physical AMD or Apple GPU');
+    assert.equal(loaded.advanced.getGenerationGeometry().maxSeqLen, scorePolicy.maxSeqLen, 'Resident KV budget differs from training budget');
+    const { session } = loaded.advanced.getResolvedRuntimeSession().runtime;
+    for (const key of ['prefillTokenChunkSize', 'prefillMaxInFlightChunks', 'prefillChunkSubmitMode']) {
+      assert.equal(session[key], scorePolicy[key], 'Resolved scoring session differs for ' + key);
+    }
+    return loaded;
+  } catch (error) {
+    try { await loaded?.close(); }
+    catch (cleanup) { throw new AggregateError([error, cleanup], 'Training session preparation and cleanup failed'); }
+    throw error;
+  }
+}
+
+async function rawSession(model, directory, manifestText, gpu, memory, signal) {
   const doppler = await import('dopplerx/compat');
   const pin = await read(resolve(root, 'shared/config/doppler-package.json'));
   assert.equal(doppler.DOPPLER_VERSION, pin.version);
   const tooling = await import(new URL('tooling/node-file-fetch.js', import.meta.resolve('dopplerx/compat')));
   tooling.installNodeFileFetchShim();
   const access = await gpu.open({ model, mode: 'whole-model', manifestBytes: Buffer.from(manifestText) });
-  const loaded = await withGpuMemoryCheck(access, () => doppler.dr.open({ manifest: JSON.parse(manifestText), manifestText,
-    manifestHash: identity.slice(7), baseUrl: pathToFileURL(resolve(directory) + sep).href }, { ...model.loadOptions, signal }));
-  try {
-    assert.equal(loaded.modelId, id);
-    assert.equal(loaded.manifestHash.replace(/^sha256:/, ''), identity.slice(7));
-    assert(loaded.supports('targetScoring') && loaded.supports('lora') && !loaded.activeLoRA, 'Exact base raw session unavailable');
-    assert(['amd', 'apple'].includes(loaded.deviceInfo?.vendor?.toLowerCase()) && !/swiftshader|llvmpipe/i.test(loaded.deviceInfo?.description),
-      'Training requires a physical AMD or Apple GPU');
-    return loaded;
-  } catch (error) { await loaded.close(); throw error; }
+  const options = trainingLoadOptions(model);
+  await memory.configureDeviceMemoryBudget({ maxBytes: options.runtimeConfig.shared.bufferPool.budget.maxTotalBytes });
+  signal.throwIfAborted();
+  const session = await openTrainingSession({ access, signal, open: () => doppler.dr.open({
+    manifest: JSON.parse(manifestText), manifestText, manifestHash: identity.slice(7), baseUrl: pathToFileURL(resolve(directory) + sep).href
+  }, { ...options, signal }) });
+  return { session, access };
+}
+
+function bufferUsage(memory) {
+  const snapshot = memory.inspectDeviceMemory();
+  if (!snapshot) return null;
+  const { maxBytes, liveBytes, peakBytes, rejected, categories } = snapshot;
+  return { maxBytes, liveBytes, peakBytes, rejected, categories };
 }
 
 async function useWeights(session, factory, coefficients, task, signal) {
@@ -131,7 +174,7 @@ async function main() {
   const scoreBudget = v['sensitivity-only'] ? 12 : 12 + data.validation.length + iterations * (3 * batchSize + data.validation.length);
   assert(scoreBudget <= 800, 'Requested more than 800 target scoring passes');
   const report = { task: v.task, baseModel: id, baseIdentity: identity, source, revision, seed, rank: 1, alpha: 1, dimensions,
-    targets, stepSize, coefficientBound: 0.25, modelPoolBudgetBytes: model.loadOptions.runtimeConfig.shared.bufferPool.budget.maxTotalBytes,
+    scorePolicy, targets, stepSize, coefficientBound: 0.25, modelPoolBudgetBytes: model.loadOptions.runtimeConfig.shared.bufferPool.budget.maxTotalBytes,
     adapterBytes: factory.size, iterations, batchSize, minutes, scoreBudget, scoreCalls: 0, trainRows: data.train.length,
     validationRows: data.validation.length, splitHashes: splitHashes[v.task], events: [], qualified: false };
   if (v.preflight) { console.log(JSON.stringify(report)); return; }
@@ -145,7 +188,8 @@ async function main() {
   };
   const record = async event => { report.events.push(event); await save(); };
   const gpu = createNativeGpuHost(() => import('webgpu'));
-  let session;
+  let session, access;
+  const memory = await import('dopplerx/partitions');
   const ctl = new AbortController();
   const deadline = setTimeout(() => ctl.abort(new Error('Training wall time exhausted')), minutes * 60000);
   const monitor = setInterval(() => { void memoryGuard().catch(error => ctl.abort(error)); }, 2000);
@@ -160,20 +204,34 @@ async function main() {
     report.verifiedInputs = await verifyWeights(v['model-directory'], model);
     signal.throwIfAborted();
     const manifestText = await readFile(resolve(v['model-directory'], 'manifest.json'), 'utf8');
-    session = await rawSession(model, v['model-directory'], manifestText, gpu, signal);
+    report.stage = { phase: 'opening-model' }; await save();
+    ({ session, access } = await rawSession(model, v['model-directory'], manifestText, gpu, memory, signal));
     report.hardware = session.deviceInfo;
+    report.geometry = session.advanced.getGenerationGeometry();
+    await record({ kind: 'model-ready', geometry: report.geometry, buffers: bufferUsage(memory) });
     const evaluate = async (phase, coefficients, rows) => {
       signal.throwIfAborted();
+      report.stage = { phase, operation: 'select-adapter', buffers: bufferUsage(memory) }; await save();
       const adapter = await useWeights(session, factory, coefficients, v.task, signal), losses = [];
       for (const row of rows) {
         signal.throwIfAborted();
         assert(++report.scoreCalls <= scoreBudget && !gpu.outOfMemory().count, 'Scoring or GPU allocation budget exhausted');
         assert.equal(session.activeLoRA || null, adapter?.name ?? null);
-        const result = await session.scoreTargetSequence({ messages: row.messages, target: row.target, maxSeqLen: model.generation.maxSeqLen }, { signal });
+        const promptTokens = session.advanced.tokenizePrompt(row.messages, { useChatTemplate: true }).length;
+        assert(promptTokens < scorePolicy.maxSeqLen, 'Training prompt leaves no room for its complete target');
+        report.stage = { phase, operation: 'score', index: row.index, promptTokens, buffers: bufferUsage(memory) }; await save();
+        const result = await session.scoreTargetSequence({ messages: row.messages, target: row.target, maxSeqLen: scorePolicy.maxSeqLen }, { signal });
+        await access.settle();
+        signal.throwIfAborted();
+        assert.equal(access.outOfMemory().count, 0, 'Scoring GPU allocation was refused');
         assert.equal(result.schema, 'doppler.target-sequence-score/v1');
         assert(Number.isFinite(result.meanLogProb) && result.meanLogProb <= 0 && result.tokenCount > 0);
         assert.equal(session.activeLoRA || null, adapter?.name ?? null);
+        assert.equal(result.promptTokenCount, promptTokens);
+        assert(result.promptTokenCount + result.tokenCount <= scorePolicy.maxSeqLen && result.tokenCount <= scorePolicy.prefillTokenChunkSize);
         losses.push(-result.meanLogProb);
+        await record({ kind: 'score-complete', phase, index: row.index, promptTokens, targetTokens: result.tokenCount,
+          logitReadbackBytes: result.tokenCount * report.geometry.vocabSize * Float32Array.BYTES_PER_ELEMENT, buffers: bufferUsage(memory) });
       }
       await record({ kind: 'objective', phase, indices: rows.map(r => r.index), adapter, coefficients, losses });
       return losses;
