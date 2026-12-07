@@ -1,0 +1,25 @@
+# Reploid
+
+> Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine.
+
+Reploid turns participating computers into shared inference capacity. Serving computers can read the input they execute.
+
+## Pages
+
+- [Reploid](https://replo.id/): Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine.
+- [Poolday design system](https://replo.id/design): Tokens, then primitives, then compositions. Each layer uses only the one before it, and this page is built from the components it documents.
+- [Reploid Developer Guide](https://replo.id/docs): Architecture, browser WebGPU inference contracts, privacy scopes, contributor workflows, and the zero-dependency UI layer powering replo.id.
+- [RD Design System](https://replo.id/x/design): The Zero and X design system: warm neutrals, one teal focus accent, a sprinkle of prism. Separate from Poolday.
+
+## Packages and source
+
+- [reploid on npm](https://www.npmjs.com/package/reploid): The published Reploid CLI (`npx reploid`): inspect available models, ask a ready peer directly without downloading weights, or serve a model from your own GPU.
+- [clocksmith/reploid on GitHub](https://github.com/clocksmith/reploid): Source repository: shared AI inference across participating computers, with browser-native agents and governed improvement.
+
+## Docs
+
+- [Quick Start Guide](https://github.com/clocksmith/reploid/blob/main/docs/QUICK-START.md): local setup, conversations, and contributor workflow.
+- [API & Stream Boundary Reference](https://github.com/clocksmith/reploid/blob/main/docs/API.md): Doppler session stream, `reploid/inference`, modules, and tools.
+- [Confidential Execution Specification](https://github.com/clocksmith/reploid/blob/main/docs/confidential-execution.md): scopes, receipts, and requester guarantees.
+- [Poolday UI Architecture](https://github.com/clocksmith/reploid/blob/main/docs/poolday-ui-architecture.md): layer contracts and design system index.
+- [Specialist Route Documents](https://github.com/clocksmith/reploid/blob/main/docs/poolday/README.md): peer envelopes, custody, and coordinator protocol.

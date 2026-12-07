@@ -1565,8 +1565,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 158371,
-      "sha256": "sha256:4460b8fd325f3594a03048532f0ee8088d270d44a41a34f189c9b423577c7926"
+      "byteLength": 158424,
+      "sha256": "sha256:6a261e1797c116dfa24a792573d2966ed1380207ffe89cd09dac8b586d162edc"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1825,13 +1825,13 @@
     },
     {
       "path": "design.html",
-      "byteLength": 1416,
-      "sha256": "sha256:7040e2fb26a05d9baed492b9c78c6859c3d779101449f2d95112274c16535109"
+      "byteLength": 2792,
+      "sha256": "sha256:43b92b5519e82aee1d629a70ceec21750d9dbf85898750ea6ae8bc7f50754fd0"
     },
     {
       "path": "docs.html",
-      "byteLength": 1723,
-      "sha256": "sha256:52e17f2522893582e18e6662661bf8f9c49b2ee3808ba6c20d0172ac69a98acf"
+      "byteLength": 3201,
+      "sha256": "sha256:00ac329864f758539336a0fb63b62dfa14ebf1ff8745c4557a42c29a67f0e093"
     },
     {
       "path": "document-study.html",
@@ -2545,8 +2545,8 @@
     },
     {
       "path": "index.html",
-      "byteLength": 10882,
-      "sha256": "sha256:beafd3966289e33705627940e4f8884ebd0ee6763c212a59049b897af316248c"
+      "byteLength": 13077,
+      "sha256": "sha256:05fd7a03d491cbd16cfb47873f1ce79855342fdb1fb9c1352f952b225472c264"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2767,6 +2767,11 @@
       "path": "lab/surface.js",
       "byteLength": 2002,
       "sha256": "sha256:6f2fd614ff990cc031a18b2e6ea0a85165e308df8cfeef768bfbe15b4c372851"
+    },
+    {
+      "path": "llms.txt",
+      "byteLength": 2393,
+      "sha256": "sha256:c8806ce4ce91d5b5441ea35d092401354c52992eb5a7d528b3615c276deea176"
     },
     {
       "path": "manifest.js",
@@ -3604,6 +3609,11 @@
       "sha256": "sha256:a06d758487511b6ec28ae132cdfb2c64baec73adc7b4eebfbaa9b65a760df8f2"
     },
     {
+      "path": "robots.txt",
+      "byteLength": 1923,
+      "sha256": "sha256:749e18718e0ffc9175502b5f5b59158030aeddab27b5bb8ef71a3cb763bd15b4"
+    },
+    {
       "path": "runtime.js",
       "byteLength": 2494,
       "sha256": "sha256:28e4a42a11a735b8823a43eeca5634a35b59c4f1bead0d945dc09fee130d2cc2"
@@ -3627,6 +3637,11 @@
       "path": "shared/change-passport/visual-change.js",
       "byteLength": 24932,
       "sha256": "sha256:ec8cdd3aabf464708f7f0b1a9c00590587a125dda7fb505935d5d4768c30dd86"
+    },
+    {
+      "path": "sitemap.xml",
+      "byteLength": 464,
+      "sha256": "sha256:9c8f2af0ef5ea3d2d4bff6c93660f3b6329520bf44417d8eaa71dabffc743968"
     },
     {
       "path": "styles/audit.css",
@@ -13385,8 +13400,8 @@
     },
     {
       "path": "x/design.html",
-      "byteLength": 37786,
-      "sha256": "sha256:db952482e8020993853836fd70989fa5353b65c16558ca2dd365d0b04f11d4e3"
+      "byteLength": 38761,
+      "sha256": "sha256:a8c83efe5630d12684866a3bc6421ad384ccf921f055f7376dc86b91c30f515f"
     },
     {
       "path": "zero/agent.js",
@@ -13464,5 +13479,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:6e657404d8ec6504cf3cfd91fb5ebf5e946a0f27b032cb39167c6d4dbc2b76cd"
+  "bundleHash": "sha256:93dd10e60bcb79f47f9061450b14961a3e1079edfc3590906c8597468b916a33"
 }

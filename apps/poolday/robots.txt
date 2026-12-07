@@ -1,0 +1,113 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+User-agent: meta-externalagent
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /change-control/
+Disallow: /receipts/
+Disallow: /accounts/
+
+Sitemap: https://replo.id/sitemap.xml
