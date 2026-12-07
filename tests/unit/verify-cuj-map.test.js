@@ -51,7 +51,7 @@ describe('verify-cuj-map', () => {
         spec: 'tests/e2e/cuj-02-missing.spec.js',
         title: 'Missing',
         ui: false,
-        covers: ['CHAT-01'],
+        covers: ['REQ-01'],
       },
     ]);
     writeFileSync(path.join(root, 'tests/e2e/cuj-01-first-visit.spec.js'), '');
@@ -175,12 +175,12 @@ describe('catalogue references from the spec map and the public-page runner', as
   });
 
   it('accepts current IDs and criteria, and rejects retired, unknown, checklist and out-of-range references', () => {
-    expect(checkJourneyReference('CHAT-01', catalogue, 'x')).toEqual([]);
-    expect(checkJourneyReference('CHAT-01#7', catalogue, 'x')).toEqual([]);
-    expect(checkJourneyReference('CHAT-02', catalogue, 'x')).toEqual(['x cites retired CHAT-02; cite CHAT-01']);
+    expect(checkJourneyReference('REQ-01', catalogue, 'x')).toEqual([]);
+    expect(checkJourneyReference('REQ-01#7', catalogue, 'x')).toEqual([]);
+    expect(checkJourneyReference('CHAT-02', catalogue, 'x')).toEqual(['x cites retired CHAT-02; cite REQ-01']);
     expect(checkJourneyReference('CHAT-99', catalogue, 'x')).toEqual(['x cites unknown journey CHAT-99']);
     expect(checkJourneyReference('FIRST-02', catalogue, 'x')).toEqual(['x cites the release checklist item FIRST-02; cite the journeys it covers']);
-    expect(checkJourneyReference('CHAT-01#99', catalogue, 'x')[0]).toMatch(/criterion 99, but CHAT-01 has \d+ criteria/);
+    expect(checkJourneyReference('REQ-01#99', catalogue, 'x')[0]).toMatch(/criterion 99, but REQ-01 has \d+ criteria/);
   });
 });
 
@@ -188,18 +188,18 @@ describe('catalogue coverage gate', () => {
   it('requires every journey to be covered by a spec or listed as uncovered with a reason', async () => {
     const { copyFileSync, readFileSync } = await import('node:fs');
     const root = createFixtureRoot([
-      { id: 'CUJ-01', spec: 'tests/e2e/cuj-01-first-visit.spec.js', title: 'First visit', ui: true, covers: ['CHAT-01', 'CHAT-02'] },
+      { id: 'CUJ-01', spec: 'tests/e2e/cuj-01-first-visit.spec.js', title: 'First visit', ui: true, covers: ['REQ-01', 'CHAT-02'] },
     ]);
     writeFileSync(path.join(root, 'tests/e2e/cuj-01-first-visit.spec.js'), '');
     copyFileSync(path.resolve('docs/critical-user-journeys.md'), path.join(root, 'docs/critical-user-journeys.md'));
     const mapPath = path.join(root, 'docs/status/playwright-cuj-map.json');
     const map = JSON.parse(readFileSync(mapPath, 'utf8'));
-    writeFileSync(mapPath, JSON.stringify({ ...map, uncovered: [{ id: 'CHAT-03' }, { id: 'CHAT-01', reason: 'listed twice' }] }));
+    writeFileSync(mapPath, JSON.stringify({ ...map, uncovered: [{ id: 'REQ-02' }, { id: 'REQ-01', reason: 'listed twice' }] }));
     const errors = validateCujMap(root);
-    expect(errors).toContain('CUJ-01 covers cites retired CHAT-02; cite CHAT-01');
+    expect(errors).toContain('CUJ-01 covers cites retired CHAT-02; cite REQ-01');
     expect(errors).toContain('uncovered[0] requires a reason');
-    expect(errors).toContain('uncovered[1] CHAT-01 is covered by a spec; remove it from uncovered');
-    expect(errors).toContain('CHAT-04 is covered by no spec; map it or list it in uncovered with a reason');
+    expect(errors).toContain('uncovered[1] REQ-01 is covered by a spec; remove it from uncovered');
+    expect(errors).toContain('REQ-03 is covered by no spec; map it or list it in uncovered with a reason');
     expect(errors.some(error => error.startsWith('FIRST-'))).toBe(false);
   });
 });

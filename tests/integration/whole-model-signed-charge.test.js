@@ -714,7 +714,7 @@ it('with unequal release windows, whole-model terms sign the whole-model window 
   await killed.agree(reservationId, { status: 'expired', at: ledgerNow(), trace: { ...credits.trace(reservationId), policyDigest: null } });
 });
 
-// TRUST-06, 2026-11-26: the owner's `generate` command names the computers its ledger lists. A contributor the ledger
+// OPS-04, 2026-11-26: the owner's `generate` command names the computers its ledger lists. A contributor the ledger
 // did not list was never chosen, and the request waited silently for the mesh's whole generation timeout. A request
 // whose named recipients exclude every computer serving the model now ends at once, before a hold or a wire byte.
 it('a request whose named recipients exclude every computer serving the model is refused at once, with nothing held or sent', async () => {

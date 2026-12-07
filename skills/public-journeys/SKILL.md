@@ -11,7 +11,7 @@ This skill runs the public-page procedures in [`journeys.json`](journeys.json) a
 What each journey must achieve is defined only in the
 [journey catalogue](../../docs/critical-user-journeys.md): each procedure lists the catalogue
 journeys it exercises (`journeys`), and each step lists the criteria it checks (`checks`, such
-as `CHAT-01#7`, criterion 7 of CHAT-01). The procedure file owns only devices, scenarios, budgets
+as `REQ-01#7`, criterion 7 of REQ-01). The procedure file owns only devices, scenarios, budgets
 and steps; run evidence stays separate in `reports/public-journeys/runs.jsonl`, and
 `reports/public-journeys/scoreboard.md` is generated from it. Before a run, read the procedure and
 the cited criteria in the catalogue; judge each step against those criteria. Ensure you have a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the target Reploid URL and tested build `releaseSha` (7-40 hex characters; a run without a tested build SHA cannot record `status: "pass"`).

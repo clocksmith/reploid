@@ -133,7 +133,7 @@ describe('open-enrollment ledger', () => {
 });
 
 describe('signed directory', () => {
-  // TRUST-06, 2026-11-26: a host started from join's settings (or by trade.js earner) follows no placement, so it never
+  // OPS-04, 2026-11-26: a host started from join's settings (or by trade.js earner) follows no placement, so it never
   // sent an observation; a self-serve directory then never listed it to another account, and that account's requester
   // had nobody it could send a credited request to. A serving host now reports its presence, which lists it while fresh.
   it('lists another account\'s serving computer while it reports its presence, and stops listing it when the report is stale', async () => {

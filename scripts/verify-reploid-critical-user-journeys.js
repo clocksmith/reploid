@@ -6,17 +6,18 @@ import { PROJECT_ROOT } from './critical-user-journey-contract.js';
 export const CATALOGUE_PATH = 'docs/critical-user-journeys.md';
 export const EVIDENCE_STATUSES = ['not shown', 'source integration', 'physical acceptance', 'release qualified'];
 
-// Sections that hold catalogue entries, and the kind of entry each holds. User journeys are
-// grouped by actor; every other entry ID heading outside these sections is an error.
+// Sections that hold catalogue entries, the kind of entry each holds and the one ID prefix its
+// entries use. User journeys are grouped by actor; an entry heading outside these sections is
+// an error. Renaming an entry retires its old ID as an alias.
 export const RELEASE_SECTION = 'The public-page bar';
-const SECTION_KINDS = new Map([
-  [RELEASE_SECTION, 'release'],
-  ['Requester', 'journey'],
-  ['Contributor', 'journey'],
-  ['Operator: delegated work', 'journey'],
-  ['Operator: trust, change and integration', 'journey'],
-  ['Shared checks', 'shared'],
-  ['Network acceptance scenarios', 'scenario']
+export const SECTIONS = new Map([
+  [RELEASE_SECTION, { kind: 'release', prefix: 'FIRST' }],
+  ['Requester', { kind: 'journey', prefix: 'REQ' }],
+  ['Contributor', { kind: 'journey', prefix: 'GIVE' }],
+  ['Operator: delegated work', { kind: 'journey', prefix: 'JOB' }],
+  ['Operator: trust, change and integration', { kind: 'journey', prefix: 'OPS' }],
+  ['Shared checks', { kind: 'shared', prefix: 'CHECK' }],
+  ['Network acceptance scenarios', { kind: 'scenario', prefix: 'NET' }]
 ]);
 export const GROUP_SIZE = { min: 4, max: 8 };
 const ENTRY_FIELDS = ['Actor and trigger', 'Starting conditions', 'Main flow',
@@ -78,8 +79,9 @@ function parseEntries(text, errors) {
     const [, id, title] = parsed;
     if (entries.has(id)) errors.push(`Duplicate journey ID: ${id}`);
     const section = sectionAt(heading.index);
-    const kind = SECTION_KINDS.get(section);
+    const { kind, prefix } = SECTIONS.get(section) ?? {};
     if (!kind) errors.push(`${id}: entry is outside the catalogue sections (found under "${section}")`);
+    else if (!id.startsWith(`${prefix}-`)) errors.push(`${id}: entries under "${section}" use the ${prefix} prefix`);
     const fields = parseFields(text.slice(heading.index + heading[0].length).split(/^#{2,3} /m)[0]);
     const criteria = (fields.get('Acceptance criteria')?.[0] || '').match(/^\s*\d+\. \S/gm)?.length || 0;
     entries.set(id, { id, title, kind, section, fields, criteria });
@@ -164,7 +166,7 @@ function checkFieldReferences(entries, errors) {
 function checkGroups(entries, errors) {
   const releases = [...entries.values()].filter(entry => entry.kind === 'release');
   if (releases.length !== 4) errors.push(`The public-page bar requires the owner's four promises as FIRST entries (found ${releases.length})`);
-  for (const [section, kind] of SECTION_KINDS) {
+  for (const [section, { kind }] of SECTIONS) {
     if (kind !== 'journey') continue;
     const size = [...entries.values()].filter(entry => entry.section === section).length;
     if (size < GROUP_SIZE.min || size > GROUP_SIZE.max) {

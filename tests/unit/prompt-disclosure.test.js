@@ -1,4 +1,4 @@
-// Who can read the prompt, as each place on the page states it today (TRUST-01, CHAT-01 criterion 9): the composer
+// Who can read the prompt, as each place on the page states it today (CHECK-01, REQ-01 criterion 9): the composer
 // line, the "Answer on" sheet line and its outcome sentence, the Standard row and the notes of "Who can read it?", the
 // split note, the route rows and the invite notice. One table per case, so a wording that changes, or that two places
 // state differently for the same case, shows here.

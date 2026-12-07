@@ -45,22 +45,22 @@ anything. They can see what their device contributes and change its settings fro
 ### FIRST-01 — First visit → join the mesh
 
 - **Owner's journey:** 1.
-- **Covers:** CHAT-01, MESH-06, CONTRIB-05
+- **Covers:** REQ-01, GIVE-06, GIVE-05
 
 ### FIRST-02 — Join → ask → get an answer
 
 - **Owner's journey:** 2.
-- **Covers:** CHAT-01, CHAT-04, TRUST-01
+- **Covers:** REQ-01, REQ-03, CHECK-01
 
 ### FIRST-03 — Use the mesh → contribute
 
 - **Owner's journey:** 3.
-- **Covers:** CONTRIB-01, CONTRIB-02, CONTRIB-05, CHAT-04
+- **Covers:** GIVE-01, GIVE-02, GIVE-05, REQ-03
 
 ### FIRST-04 — Inspect the mesh
 
 - **Owner's journey:** 4.
-- **Covers:** MESH-06
+- **Covers:** GIVE-06
 
 ### Rules that follow from them
 
@@ -115,7 +115,7 @@ them is the conversation controller
   host by code, and check the displayed charge against a signed account statement. The answer is scripted;
   the loopback ledger signs the actual settlements. Mobile uses a 390 × 844 viewport.
 - [`tests/unit/first-answer-defaults.test.js`](../tests/unit/first-answer-defaults.test.js) holds
-  the decisions behind the first answer (CHAT-01 criteria 7–11): the automatic computer and model, following
+  the decisions behind the first answer (REQ-01 criteria 7–11): the automatic computer and model, following
   availability, a held Send while computers are being found or while the automatic choice is still provisional
   (inside the session's bounded discovery wait, 8 s from connecting, when no model is named as ready and a Send goes
   to the choice the wait settles on), and kept picks.
@@ -125,24 +125,27 @@ with the computers then online. It is not a statement about capacity or reliabil
 
 ## How journeys are described
 
-The catalogue has three kinds of entry, and every entry keeps one stable ID for good:
+The catalogue has three kinds of entry. Each section uses one ID prefix, so an ID says where
+its entry lives: REQ (requester), GIVE (contributor), JOB (delegated work), OPS (trust, change and
+integration), CHECK (shared checks), NET (network scenarios) and FIRST (the public-page bar).
 
 - **User journeys** are grouped by who is trying to do what: the [requester](#requester), the
   [contributor](#contributor), and the operator, for [delegated work](#operator-delegated-work)
   and for [trust, change and integration](#operator-trust-change-and-integration). Groups stay
   between four and eight journeys, so no actor's work hides in a long list.
-- **Shared checks** ([TRUST-01](#shared-checks)) are privacy and authorization rules that many
+- **Shared checks** ([CHECK-01](#shared-checks)) are privacy and authorization rules that many
   journeys must meet. A journey names the ones that apply in its **Shared checks** field instead
-  of restating them. Revoking a grant (TRUST-02) and verifying a charge (TRUST-06) remain journeys.
-- **Network acceptance scenarios** ([MESH-01 to MESH-05](#network-acceptance-scenarios)) are
+  of restating them. Revoking a grant (OPS-01) and verifying a charge (OPS-04) remain journeys.
+- **Network acceptance scenarios** ([NET-01 to NET-05](#network-acceptance-scenarios)) are
   system behavior with no separate user goal: concurrency, split execution, busy networks, missing
   coverage and queues. Journeys and deployment scenarios exercise them.
 
 Each entry has an actor and trigger, starting conditions, a main flow, observable success,
 interruption and recovery, variants, acceptance evidence, numbered pass/fail acceptance criteria
 and an evidence status. Variants reuse an entry rather than creating another goal for every
-topology; adding a route stage does not add a user goal. An ID is never reused: a merged entry is
-listed under [retired IDs](#retired-ids) with the entry that now holds its criteria.
+topology; adding a route stage does not add a user goal. An ID is never reused: a merged or renamed entry
+is listed under [retired IDs](#retired-ids) with the entry that now holds its criteria, so the
+numbering within a prefix may have gaps.
 
 ## Evidence and acceptance
 
@@ -182,10 +185,10 @@ queues or claims of working recovery:
 
 | Path | Starting point and intended outcome | Existing journeys |
 | --- | --- | --- |
-| Cold acquisition | Required verified pieces are missing. Authorized transfers complete useful stage coverage, followed by GPU preparation and a runnable route. | CONTRIB-01, CONTRIB-02, MESH-04, CHAT-01 |
-| Prepared service | Weights are resident and executable. Requests reuse them and move authorized inputs, activations and outputs without downloading weights again; conversation state remains separately admitted. | CHAT-01, MESH-01 |
-| Warm replacement | A replacement already has the required weights, but lacks this conversation's inference state. Check execution readiness separately, then reconstruct from authorized history for an explicit fresh attempt. | KEEP-04, MESH-03 |
-| Cold replacement | The replacement lacks both weights and inference state. Show acquisition and reconstruction requirements; offer an explicit restart or unavailable capacity rather than promising transparent continuation. | KEEP-04, MESH-04 |
+| Cold acquisition | Required verified pieces are missing. Authorized transfers complete useful stage coverage, followed by GPU preparation and a runnable route. | GIVE-01, GIVE-02, NET-04, REQ-01 |
+| Prepared service | Weights are resident and executable. Requests reuse them and move authorized inputs, activations and outputs without downloading weights again; conversation state remains separately admitted. | REQ-01, NET-01 |
+| Warm replacement | A replacement already has the required weights, but lacks this conversation's inference state. Check execution readiness separately, then reconstruct from authorized history for an explicit fresh attempt. | REQ-07, NET-03 |
+| Cold replacement | The replacement lacks both weights and inference state. Show acquisition and reconstruction requirements; offer an explicit restart or unavailable capacity rather than promising transparent continuation. | REQ-07, NET-04 |
 
 For each applicable run, record missing verified bytes, actual supplier throughput,
 retries and verification cost, GPU preparation, time to complete a runnable route,
@@ -208,25 +211,25 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 
 | Group | Who | Outcomes | Journeys |
 | --- | --- | --- | --- |
-| [Requester](#requester) | A visitor or returning requester | Ask, continue, attach, choose or download a model, inspect and copy, reopen and manage history, stop, reconnect and retry. | CHAT-01, CHAT-03, CHAT-04, CHAT-05, KEEP-01, KEEP-03, KEEP-04 |
-| [Contributor](#contributor) | A device owner | Offer compute or model files, ask while contributing, set limits and see the cost, pause, and see what the mesh offers. | CONTRIB-01, CONTRIB-02, CONTRIB-03, CONTRIB-04, CONTRIB-05, MESH-06 |
+| [Requester](#requester) | A visitor or returning requester | Ask, continue, attach, choose or download a model, inspect and copy, reopen and manage history, stop, reconnect and retry. | REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07 |
+| [Contributor](#contributor) | A device owner | Offer compute or model files, ask while contributing, set limits and see the cost, pause, and see what the mesh offers. | GIVE-01, GIVE-02, GIVE-03, GIVE-04, GIVE-05, GIVE-06 |
 | [Operator: delegated work](#operator-delegated-work) | An operator or application developer | Submit and inspect jobs, coordinate subtasks, approve tool actions, cancel, and build a checked change. | JOB-01, JOB-02, JOB-03, JOB-05, JOB-06 |
-| [Operator: trust, change and integration](#operator-trust-change-and-integration) | An operator or application developer | Revoke a grant, evaluate and adopt a change, settle credits, embed Reploid and connect an existing client. | TRUST-02, TRUST-04, TRUST-05, TRUST-06, DEV-01, DEV-02 |
-| [Shared checks](#shared-checks) | Every journey that discloses input | Disclosure and authorization | TRUST-01 |
-| [Network acceptance scenarios](#network-acceptance-scenarios) | The mesh | Concurrency, split execution, busy networks, missing coverage, queues | MESH-01, MESH-02, MESH-03, MESH-04, MESH-05 |
+| [Operator: trust, change and integration](#operator-trust-change-and-integration) | An operator or application developer | Revoke a grant, evaluate and adopt a change, settle credits, embed Reploid and connect an existing client. | OPS-01, OPS-02, OPS-03, OPS-04, OPS-05, OPS-06 |
+| [Shared checks](#shared-checks) | Every journey that discloses input | Disclosure and authorization | CHECK-01 |
+| [Network acceptance scenarios](#network-acceptance-scenarios) | The mesh | Concurrency, split execution, busy networks, missing coverage, queues | NET-01, NET-02, NET-03, NET-04, NET-05 |
 
 ## Requester
 
-### CHAT-01 — Ask and continue without downloading model weights
+### REQ-01 — Ask and continue without downloading model weights
 
 - **Actor and trigger:** A requester opens Reploid to ask a question. Follow-up (formerly CHAT-02): A returning requester asks a follow-up.
 - **Starting conditions:** A supported model has eligible prepared capacity. No model pick, approval screen, charge or budget step is required. Follow-up (formerly CHAT-02): Saved messages exist; eligible contributors may differ from the previous request.
 - **Main flow:** 1. Open replo.id; the page joins the mesh and names the automatically chosen model, the computer kind and that the answering computer can read the prompt → 2. Type and press Send once; Send authorizes the disclosed attempt → 3. Read the streamed, durably accepted answer. Picking a model is optional; a pick stays pinned and is never replaced ([first-visit rules](#rules-that-follow-from-them)). Follow-up (formerly CHAT-02): 1. Open the conversation and see saved history → 2. Submit a follow-up and authorize additional recipients if needed → 3. Read the durably accepted response.
 - **Successful outcome:** A useful, complete answer addresses the question accurately, or explicitly identifies insufficient knowledge instead of inventing facts. It remains in history; the requester acquires no weights. Prepared contributors reuse resident weights without downloading them again per request. Basic-chat acceptance does not depend on attachment qualification. Follow-up (formerly CHAT-02): The answer uses the authorized context, is saved once, and leaves concurrent conversations isolated. Reused weights avoid reacquisition; retained conversation state and reconstruction from saved history are measured separately.
 - **Interruption and recovery:** Unavailable capacity is explicit. Interrupted published output remains; retry is a new authorized attempt. Follow-up (formerly CHAT-02): Only published output survives. Explicit retry creates a new attempt; history does not restore lost GPU state.
-- **Variants:** Phone/desktop requester; browser/native contributors; 1/2/N stages; prepared service or waiting for cold acquisition through MESH-04; unfamiliar first use without coaching. Record the separate readiness and service phases above. An eligible local model can also be prepared under the browser download policy. The zero-weight check uses a ready remote model. Follow-up (formerly CHAT-02): Phone/browser requester; browser/native hosts; 1/2/N stages; reused/new residents; overlapping routes.
+- **Variants:** Phone/desktop requester; browser/native contributors; 1/2/N stages; prepared service or waiting for cold acquisition through NET-04; unfamiliar first use without coaching. Record the separate readiness and service phases above. An eligible local model can also be prepared under the browser download policy. The zero-weight check uses a ready remote model. Follow-up (formerly CHAT-02): Phone/browser requester; browser/native hosts; 1/2/N stages; reused/new residents; overlapping routes.
 - **Acceptance evidence:** [ordered chat/entry source tests](../tests/unit/ordered-partition-chat-entry.test.js); [retained short physical conversation/recovery](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/live-conversation-20261012/README.md). These cover different scopes/packages; signed N-stage release and transactional publication milestones (DR-5) remain open. Follow-up (formerly CHAT-02): [ordered chat/entry source tests](../tests/unit/ordered-partition-chat-entry.test.js); [conversation isolation/history tests](../tests/unit/chat-workspace.test.js); [retained short physical conversation/recovery](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/live-conversation-20261012/README.md); exact-package durable release: transactional publication milestones (DR-5).
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. A fresh requester on desktop and on phone discovers ready capacity, sees who receives the input, asks and follows up with no operator coaching, invitation, manual placement or model download.
   2. When nothing can answer, the page shows one actionable unavailable or preparing state, keeps the draft, and does not force a local download or send later without the requester acting.
@@ -236,16 +239,16 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   6. Opening the page joins the peer network with no Join button, network choice or other press. A saved choice to stay off the public network is applied before anything else and still holds after a reload.
   7. One press of Send produces the answer; no sheet, permission prompt, Join step, charge, budget or authorization step stands in between.
   8. With nothing picked, the page chooses a ready model from what it can detect about the device and what the mesh offers, and names it before Send; the model shown before Send, the model named on the answer and the model that served it (by its signed receipt, when one is sent) are the same.
-  9. Before Send, the composer names the destination and shows who can read the prompt (TRUST-01); the icon controls expose both choices with accessible names.
+  9. Before Send, the composer names the destination and shows who can read the prompt (CHECK-01); the icon controls expose both choices with accessible names.
   10. No privacy preference or budget is inferred: nothing asks for one and nothing is charged.
   11. The answer stays in the conversation and the composer stays usable for a follow-up.
   12. A follow-up uses the conversation's saved, authorized context and its answer is saved once.
   13. Two conversations running at once stay isolated: neither reads, changes nor cancels the other's history or state.
   14. Answering again reuses resident weights; no weights are acquired again for the follow-up.
   15. After a reload only published output is shown; a lost attempt is retried as a new attempt, never continued from lost GPU state.
-- **Evidence status:** not shown. Criteria 1–5: not shown. Criterion 2 has source tests ([first-answer defaults](../tests/unit/first-answer-defaults.test.js)); no observation of unfamiliar people (criterion 4) and no frozen answer-quality review (criterion 5) is retained. Criterion 6 (first visit, from FIRST-01): not shown. The retained deployed runs demonstrate automatic entry and discovery of compute: the public-answer walk at 9aa668035 and the scored fresh-profile batches on the deployed build at bbc49a7ec (every session found its model listed Ready within 60 s, on the tested network, sequentially). Nothing on the page shows that it found peers supplying model files, so MESH-06 criterion 5 is not shown for storage. The revised opt-out policy requires a fresh and a returning-profile check. Criteria 7–11 (first answer, from FIRST-02): source integration. Current build verification on `main` covers `c58c26d79` and `a182f056e` (`tests/unit/first-answer-defaults.test.js`, `tests/e2e/cuj-02-ask-and-models.spec.js`), and the `2026-12-02` mobile `verify:public-answer` check passed on deployed `5ff455d5e` (`2.7s`, one press, visible disclosure, signed receipt). **Failed live run:** on `2026-12-01`, a desktop run on `replo.id` (release SHA not recorded; [runs.jsonl](../reports/public-journeys/runs.jsonl), ask scenario) lost the first two prompts with `"Workspace history outcome is unknown"`. **Historical passes (older builds):** on deployed `bbc49a7ec` (tested network, sequential sessions only), 20/20 explicit picks in a scored fresh-profile batch were answered by the picked model with a verifying receipt and first visit reached 8/8 usable answers (7/8 with verified provider identity); on deployed `9aa668035`, desktop and mobile public-answer walks passed with one press, visible disclosure above the message field, and an explicit pick; and on an older deployed bundle (`a87fb1b17`, without `c58c26d79` and `a182f056e`), 3/3 fresh-browser first sends passed. **Missing evidence:** a retest of the deployed fix (`c58c26d79` and `a182f056e`) on `replo.id` to re-establish `physical acceptance`, plus remote networks, concurrent visitors, and follow-ups in a scored batch (criteria 12–15). Criteria 12–15 (follow-up, formerly CHAT-02): source integration. Physical acceptance on an older ordered-route package: the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md) pass 13/13 (follow-up, reload, two concurrent requesters, isolated cancellation). Not re-run on the current page's whole-model route in a scored batch.
+- **Evidence status:** not shown. Criteria 1–5: not shown. Criterion 2 has source tests ([first-answer defaults](../tests/unit/first-answer-defaults.test.js)); no observation of unfamiliar people (criterion 4) and no frozen answer-quality review (criterion 5) is retained. Criterion 6 (first visit, from FIRST-01): not shown. The retained deployed runs demonstrate automatic entry and discovery of compute: the public-answer walk at 9aa668035 and the scored fresh-profile batches on the deployed build at bbc49a7ec (every session found its model listed Ready within 60 s, on the tested network, sequentially). Nothing on the page shows that it found peers supplying model files, so GIVE-06 criterion 5 is not shown for storage. The revised opt-out policy requires a fresh and a returning-profile check. Criteria 7–11 (first answer, from FIRST-02): source integration. Current build verification on `main` covers `c58c26d79` and `a182f056e` (`tests/unit/first-answer-defaults.test.js`, `tests/e2e/cuj-02-ask-and-models.spec.js`), and the `2026-12-02` mobile `verify:public-answer` check passed on deployed `5ff455d5e` (`2.7s`, one press, visible disclosure, signed receipt). **Failed live run:** on `2026-12-01`, a desktop run on `replo.id` (release SHA not recorded; [runs.jsonl](../reports/public-journeys/runs.jsonl), ask scenario) lost the first two prompts with `"Workspace history outcome is unknown"`. **Historical passes (older builds):** on deployed `bbc49a7ec` (tested network, sequential sessions only), 20/20 explicit picks in a scored fresh-profile batch were answered by the picked model with a verifying receipt and first visit reached 8/8 usable answers (7/8 with verified provider identity); on deployed `9aa668035`, desktop and mobile public-answer walks passed with one press, visible disclosure above the message field, and an explicit pick; and on an older deployed bundle (`a87fb1b17`, without `c58c26d79` and `a182f056e`), 3/3 fresh-browser first sends passed. **Missing evidence:** a retest of the deployed fix (`c58c26d79` and `a182f056e`) on `replo.id` to re-establish `physical acceptance`, plus remote networks, concurrent visitors, and follow-ups in a scored batch (criteria 12–15). Criteria 12–15 (follow-up, formerly CHAT-02): source integration. Physical acceptance on an older ordered-route package: the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md) pass 13/13 (follow-up, reload, two concurrent requesters, isolated cancellation). Not re-run on the current page's whole-model route in a scored batch.
 
-### CHAT-03 — Ask about a saved attachment
+### REQ-02 — Ask about a saved attachment
 
 - **Actor and trigger:** A requester asks about material in an existing draft or thread.
 - **Starting conditions:** The saved attachment fits the supported format and size, and permission includes its text.
@@ -254,7 +257,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Keep the attachment and draft after failure; never silently drop input to fit a route.
 - **Variants:** One/multiple attachments; follow-up reuse; changed recipients; long context.
 - **Acceptance evidence:** [attachment passages/history/export controls](../tests/unit/document-comparison.test.js); application acceptance (REP-7). Factual/citation qualification remains separate and incomplete; it does not gate basic chat.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Before execution the request binds the attachment's input scope, the operation, the model and the recipients; changed input, wrong operation, expired or revoked permission are refused before anything is sent.
   2. Authorized passages arrive in order and nothing is dropped silently to fit a route.
@@ -262,7 +265,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. After a failure the attachment and draft are kept.
 - **Evidence status:** not shown. Permission and passage handling have source tests; factual and citation qualification is incomplete.
 
-### CHAT-04 — Start with another supported model
+### REQ-03 — Start with another supported model
 
 - **Actor and trigger:** A requester wants a different model for a new conversation.
 - **Starting conditions:** The model and any adapter have an eligible declared configuration.
@@ -271,7 +274,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Keep the draft and original conversation if preparation fails.
 - **Variants:** Ready/busy/preparing models; compatible adapters; local or distributed route.
 - **Acceptance evidence:** [model/adapter substitution tests](../tests/unit/chat-workspace.test.js); application acceptance (REP-7). Model-specific physical/release evidence must be attached before support is claimed.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Only models that are actually available are offered as ready; the selected model is the one that executes, by the answer's record and receipt.
   2. A pick that nothing serves is never replaced: the page says so and sends to no other model.
@@ -281,7 +284,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   6. A device that cannot run the downloaded model says why (a GPU limit is distinct from missing files) and keeps the files without offering to download them again.
 - **Evidence status:** not shown. Criteria 1–4: source integration ([first-answer defaults](../tests/unit/first-answer-defaults.test.js), model substitution tests). Criterion 1 has historical physical evidence on an older deployed build: 20/20 explicit picks answered by the picked model on `bbc49a7ec`, tested network, sequential (deployed retest on current `main` remains open). Criteria 5–6 (download for chat, from FIRST-03 and the public runner): not shown. FIRST-03 recorded the explicit download only in [phone-width download check](../tests/e2e/cuj-01-first-visit-and-mesh.spec.js); the public runner has no passing run.
 
-### CHAT-05 — Inspect and copy an answer
+### REQ-04 — Inspect and copy an answer
 
 - **Actor and trigger:** A requester wants to use or understand a response.
 - **Starting conditions:** An answer or retained published partial answer is visible.
@@ -297,7 +300,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. Copy and details stay available after the contributors leave, on both themes and at phone widths.
 - **Evidence status:** source integration ([presentation tests](../tests/e2e/cuj-02-ask-and-models.spec.js)). No fresh physical-phone run is retained.
 
-### KEEP-01 — Reopen and manage saved history
+### REQ-05 — Reopen and manage saved history
 
 - **Actor and trigger:** A returning requester reloads or upgrades the app. Managing threads (formerly KEEP-05): A requester organizes or exports their work.
 - **Starting conditions:** There are committed conversations and saved drafts. Managing threads (formerly KEEP-05): Saved threads exist, possibly with active attempts.
@@ -317,7 +320,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   8. A failed storage write is reported and leaves the thread unchanged.
 - **Evidence status:** source integration. Criteria 1–4: source integration. Physical acceptance on an older package: transactional history restored after reload in the [signed completion journey](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/signed-completion-journey-20261013/README.md). Upgrade acceptance on a frozen release is not shown. Criteria 5–8 (managing threads, formerly KEEP-05): source integration ([workspace tests](../tests/unit/chat-workspace.test.js)).
 
-### KEEP-03 — Stop one response
+### REQ-06 — Stop one response
 
 - **Actor and trigger:** A requester no longer needs a running answer.
 - **Starting conditions:** One or more conversations are active.
@@ -333,7 +336,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. Unknown or failed cleanup stays visible and charged, with Retry stopping where supported.
 - **Evidence status:** source integration. A one-operator dry run on a real model on the charged whole-model route (Reploid bbc49a7ec with 0f4da29bb and 88c253471) stopped during streaming and settled at zero charge with the hold released; it is one operator on one machine and does not qualify concurrent stops.
 
-### KEEP-04 — Reconnect or retry an interrupted answer
+### REQ-07 — Reconnect or retry an interrupted answer
 
 - **Actor and trigger:** A requester wants another attempt after failure. Reconnecting (formerly KEEP-02): A requester loses signaling or an execution connection.
 - **Starting conditions:** A prior attempt and its published partial output remain visible. Reconnecting (formerly KEEP-02): An authorized attempt is running.
@@ -342,7 +345,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Repeated failure leaves both attempts inspectable; no silent continuation from lost model state. Warm weights do not establish state readiness. Cold replacement can remain unavailable; acquisition or reconstruction failure preserves the original published answer. Reconnecting (formerly KEEP-02): Preserve published output and keep unknown remote allocations charged until settlement.
 - **Variants:** Any failed stage; warm replacement with weights but missing conversation state; cold replacement missing both; native/browser replacement; revoked prior grant. Measure acquisition, preparation and authorized reconstruction separately. Reconnecting (formerly KEEP-02): Bootstrap loss; healthy data channel; contributor departure at any stage; independent networks.
 - **Acceptance evidence:** [ordered chat/entry source tests](../tests/unit/ordered-partition-chat-entry.test.js); [retained short physical conversation/recovery](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/live-conversation-20261012/README.md); signed N-stage replacement and durable publication remain open in transactional publication milestones (DR-5). Reconnecting (formerly KEEP-02): [automatic network source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md); [retained short physical conversation/recovery](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/live-conversation-20261012/README.md); independent-network and signed N-stage acceptance remain open in combined-capacity acceptance (DR-6).
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Retry is a new attempt with its own identity; the earlier response and its partial text stay separate and inspectable.
   2. The retry uses only authorized context; changed recipients need fresh permission.
@@ -358,7 +361,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 
 ## Contributor
 
-### CONTRIB-01 — Offer compute
+### GIVE-01 — Offer compute
 
 - **Actor and trigger:** A device owner chooses to help answer questions.
 - **Starting conditions:** An eligible browser/native executor has explicit limits and a compatible model plan.
@@ -380,7 +383,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   10. This computer shows what it actually offers and the output tokens it used and served, including when it does both.
 - **Evidence status:** not shown. Criteria 1–5: source integration ([host lifecycle tests](../tests/unit/work-swarm-lifecycle.test.js)). Physical acceptance on an older package: bounded contribution 7/7 in the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md). Under the previous explicit-choice policy, the local contribution journey check ([tests/e2e/cuj-04-contribute.spec.js](../tests/e2e/cuj-04-contribute.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport) showed readiness and Stop for a browser whole-model contributor on desktop and mobile, and it served one admitted answer; idling, failed preparation and stopping during work are not exercised. Not shown: the deployed page, a physical phone, and peers on separate machines or networks. Criteria 6–10 (contributing by default, from FIRST-03 and the public runner): not shown end to end for the revised defaults. Desktop download and opt-out checks passed. On one M3 and an isolated public room with no answering peer, pre-release Chrome fetched all 18 shards once, verified 1,155,350,214 persisted model bytes, and fetched zero shards on reload. On the exact release bundle at 06c6d7560, both a saved profile opt-out and private-room discovery produced zero shard requests. The release-bundle positive control reached the first requests with transfers intercepted. [Complete pre-release transfer](../reports/fleet-browser/20261128/automatic-model-download-pre-release.json) · [Release controls](../reports/fleet-browser/20261128/automatic-model-download-release.json). The previous explicit-choice flow passed the local contribution journey check ([tests/e2e/cuj-04-contribute.spec.js](../tests/e2e/cuj-04-contribute.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport): all six combinations of desktop or mobile with storage, compute or both pass (mobile with both on its second attempt; the first stopped on "Insufficient browser storage" in the headless profile). A fresh device reports Not sharing and the download dialog ticks no sharing choice; the device reports ready for exactly the chosen offer and storage alone never starts compute; another peer lists the offer and, for compute, gets an answer from it, and for storage, fetches verified pieces from it with no catalog weight request; Pause all in Computers stops both and the other peer then lists the device offering nothing. Criterion 6 also holds in the public-answer walk on the deployed page. Not shown: the deployed page, a physical phone, and peers on separate machines or networks. The output-token counts come from the public runner and have no passing run.
 
-### CONTRIB-02 — Offer verified model files
+### GIVE-02 — Offer verified model files
 
 - **Actor and trigger:** A device owner permits supplying cached model pieces.
 - **Starting conditions:** Verified pieces exist; a separate bounded file-sharing grant is available.
@@ -397,7 +400,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   5. A restart does not silently renew the allowance, and Stop aborts an in-flight transfer while keeping its charges.
 - **Evidence status:** source integration ([transfer-budget tests](../tests/unit/native-supply-budget.test.js)). Physical acceptance on an older package: bounded contribution 7/7 and full-model seeding 7/7 in the [installed journeys on the faster candidate](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/faster-candidate-20261015/journeys/README.md). On the current page, the local contribution journey check ([tests/e2e/cuj-04-contribute.spec.js](../tests/e2e/cuj-04-contribute.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport) shows cached-only sharing of a model downloaded for answering supplying verified pieces to a fresh peer with no catalog weight request, and Pause withdrawing the offer; the downloaded model stores its piece index with the approved download, so cached-only sharing fetches nothing. Allowance persistence, interrupted transfers, full-model seeding and restarts are not exercised by it. Not shown: the deployed page, a physical phone, and peers on separate machines or networks.
 
-### CONTRIB-03 — Ask while contributing
+### GIVE-03 — Ask while contributing
 
 - **Actor and trigger:** A contributor also starts their own conversation.
 - **Starting conditions:** Their contribution and requester permissions are separate.
@@ -406,14 +409,14 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Stopping the personal answer does not withdraw all contribution; withdrawing compute settles affected work explicitly.
 - **Variants:** Requester on entry/middle/final host; shared resident weights; concurrent remote requests.
 - **Acceptance evidence:** [automatic network source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md); [ordered runner controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-route-runner-20261013/README.md). Injected numerical source controls are not physical combined-capacity acceptance.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. With contribution on, the owner's own conversation is served without exposing unrelated histories or exceeding admitted capacity.
   2. Stopping the personal answer does not withdraw contribution.
   3. Withdrawing compute settles the affected work explicitly and does not cancel the personal conversation.
 - **Evidence status:** source integration. Physical acceptance on an older package: sharing while chatting in the [signed completion journey](https://github.com/clocksmith/reploid/blob/d77f295967c5cf064cf16c9978fed0be7765ae7f/artifacts/signed-completion-journey-20261013/README.md).
 
-### CONTRIB-04 — Set contribution limits and see what contributing costs
+### GIVE-04 — Set contribution limits and see what contributing costs
 
 - **Actor and trigger:** A device owner wants bounded resource use. Seeing the cost (formerly TRUST-03): A requester or contributor checks what the mesh is doing.
 - **Starting conditions:** Contribution has explicit memory, compute and transfer policies. Seeing the cost (formerly TRUST-03): Observed attempt and resource receipts exist.
@@ -433,7 +436,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   8. A contributor can see the actual resource consumption of their contribution, including foreground impact where it can be measured.
 - **Evidence status:** not shown. Criteria 1–5: not shown. Persisted byte and storage budgets have source tests; rate and host-impact controls are missing. Criteria 6–8 (seeing the cost, formerly TRUST-03): not shown. Live requester timing, energy and device-wide accounting have no retained evidence; activity and memory observation have source tests.
 
-### CONTRIB-05 — Pause or withdraw contribution
+### GIVE-05 — Pause or withdraw contribution
 
 - **Actor and trigger:** A contributor needs their device back.
 - **Starting conditions:** Preparation or inference may be outstanding.
@@ -450,7 +453,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   5. Pause stops the device and another peer sees it stop; Pause all persists across a reload, and asking still works after it.
 - **Evidence status:** not shown. Criteria 1–4: source integration ([host lifecycle tests](../tests/unit/work-swarm-lifecycle.test.js)). Physical acceptance on an older package: [scoped physical cleanup/retry](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/cleanup-failure-20261012/README.md). On the current page, the local contribution journey check ([tests/e2e/cuj-04-contribute.spec.js](../tests/e2e/cuj-04-contribute.spec.js), 2026-11-26, on 14bbff6f7 with the piece-index change of 555f3a20f; one Mac, a local server and a private room, headless Chromium profiles, the real Qwen 3.5 0.8B model and WebGPU; mobile is an emulated 390 px viewport) shows Pause all in Computers stopping compute and file sharing together, the Settings file switch reading the same state, and another peer listing the device offering nothing within 90 s; overlapping stops and failed cleanup are not exercised by it. Not shown: the deployed page, a physical phone, and peers on separate machines or networks. Criterion 5 (pause, from FIRST-03 and the public runner): not shown the local contribution journey check showed Pause all and the peer seeing it stop (see criteria 1–4); persistence across reload and asking afterwards have no passing public run.
 
-### MESH-06 — See which computers are ready and what each offers
+### GIVE-06 — See which computers are ready and what each offers
 
 - **Actor and trigger:** A visitor is curious about the mesh or is troubleshooting.
 - **Starting conditions:** The page has joined the network; this view is never required before asking.
@@ -513,7 +516,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** If the tool may have executed before its response was lost, report outcome unknown and reconcile using its operation identity and authoritative outcome record. Retry only under the tool’s declared idempotency contract or after establishing that no effect occurred; otherwise require explicit resolution without blind replay. Fresh approval alone cannot prevent duplicate external effects. Changed arguments or recipients additionally require the applicable fresh authorization.
 - **Variants:** Local/remote tools; disclosure versus mutation; delayed/expired approval; response lost after execution; idempotent versus non-idempotent effects.
 - **Acceptance evidence:** [Zero authority boundaries](zero/critical-user-journeys.md); [X approval journeys](x/critical-user-journeys.md). Tool permission is separate from compute and file supply.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Only the approved action, with the approved arguments and recipients, executes; a model score never substitutes for permission.
   2. Changed arguments or recipients need fresh approval.
@@ -545,7 +548,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Denied writes, changed file versions and unavailable tools stop the affected action. Reconcile unknown external effects under JOB-03 before retry; preserve existing files and accepted results when cancellation occurs.
 - **Variants:** Browser preview; host file ports; native workspace adapters; read-only review; failed checks; concurrent file edits.
 - **Acceptance evidence:** [tool authority journey](zero/critical-user-journeys.md); application implementation and acceptance queue (REP-7). Existing tool components do not qualify this complete coding workflow; its integration follows basic chat.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Reading files, running tools and writing real folders are separately authorized.
   2. A reviewable diff is shown before any change is applied, and the applied files match the approved diff.
@@ -555,7 +558,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 
 ## Operator: trust, change and integration
 
-### TRUST-02 — Revoke a reusable grant
+### OPS-01 — Revoke a reusable grant
 
 - **Actor and trigger:** A requester removes permission for future work.
 - **Starting conditions:** A reusable grant exists and its scope is inspectable.
@@ -570,7 +573,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   3. Outstanding execution ownership still settles; already disclosed bytes are not claimed to be recalled.
 - **Evidence status:** source integration ([thread grant tests](../tests/unit/chat-thread-grants.test.js)).
 
-### TRUST-04 — Evaluate a proposed improvement
+### OPS-02 — Evaluate a proposed improvement
 
 - **Actor and trigger:** An operator reviews a change intended to improve behavior.
 - **Starting conditions:** A proposal, baseline, evaluator and bounded permissions are declared.
@@ -585,7 +588,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   3. No result activates a candidate; an interrupted evaluation is never relabeled as acceptance.
 - **Evidence status:** source integration ([evaluated improvement tests](../tests/unit/improvement-episode.test.js)).
 
-### TRUST-05 — Adopt or restore an accepted version
+### OPS-03 — Adopt or restore an accepted version
 
 - **Actor and trigger:** An authorized operator chooses a qualified change or rollback.
 - **Starting conditions:** Exact candidate and accepted identities, evaluation and rollback data are available.
@@ -601,7 +604,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. A failed rollout keeps the prior accepted configuration, with recovery evidence.
 - **Evidence status:** not shown. Deployment checks served identities on every deploy (9aa668035 most recently); returning-user and rollback acceptance on a frozen release are not shown.
 
-### TRUST-06 — Earn credits by serving, spend them, and have an outsider verify the charge
+### OPS-04 — Earn credits by serving, spend them, and have an outsider verify the charge
 
 - **Actor and trigger:** One person serves another person's request on their own machine to earn credits; another person spends credits on a request; a third person checks the charge.
 - **Starting conditions:** The earner and the spender are different people on their own machines, each with their own key, and both run one pinned Reploid commit. A ledger is running and signs settlement statements with a coordinator key.
@@ -619,7 +622,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   6. Completion, Stop during streaming and silent provider failure each settle correctly, with no hold left.
 - **Evidence status:** not shown. Two rehearsals exist and do not qualify it: a one-operator rehearsal across four processes on one machine with test keys (Reploid 3cdffd76a..4e5995ce5), and a one-operator dry run with a real model on one machine, in which one person held all three keys and ran the outsider check (Reploid bbc49a7ec with 0f4da29bb and 88c253471). Neither has two people, two machines or an independent verifier.
 
-### DEV-01 — Use Reploid inside my application
+### OPS-05 — Use Reploid inside my application
 
 - **Actor and trigger:** An application developer wants distributed execution without adopting Reploid’s UI or credential system.
 - **Starting conditions:** The developer selects a supported package and supplies host, storage and authorization ports under their application’s policies.
@@ -635,7 +638,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
   4. An installed package outside the repository passes the same checks.
 - **Evidence status:** source integration ([public library consumer harness](../tests/library-package-acceptance.js)).
 
-### DEV-02 — Connect an existing model client
+### OPS-06 — Connect an existing model client
 
 - **Actor and trigger:** An application developer wants a supported model client to use authorized Reploid capacity.
 - **Starting conditions:** An explicitly versioned compatibility adapter and its supported parameters, host credentials and model capabilities are available.
@@ -644,7 +647,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Interruption and recovery:** Protocol errors, capacity loss, revoked grants and unknown persistence outcomes remain distinguishable. Tool outcomes require JOB-03 reconciliation; reconnecting does not silently replay external effects.
 - **Variants:** OpenAI Chat Completions/Responses; Anthropic Messages; tool calls/results; structured outputs; seed/top_p; browser/native consumers; streaming and nonstreaming calls.
 - **Acceptance evidence:** [existing library consumer harness](../tests/library-package-acceptance.js); compatibility implementation queue (REP-7). This is a compatibility target, not a claim that all listed protocols or settings are currently supported.
-- **Shared checks:** TRUST-01
+- **Shared checks:** CHECK-01
 - **Acceptance criteria:**
   1. Versioned OpenAI Chat Completions/Responses and Anthropic Messages adapters cover streaming event order, completion reasons, cancellation, tool-call and result boundaries, structured outputs, errors and usage.
   2. A published parameter matrix maps each sampling control faithfully or rejects it before execution; nothing is silently ignored.
@@ -654,10 +657,10 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 
 ## Shared checks
 
-A journey that sends input anywhere names TRUST-01 in its **Shared checks** field and must meet
+A journey that sends input anywhere names CHECK-01 in its **Shared checks** field and must meet
 it on every path, including retries, reconnects and changed placements.
 
-### TRUST-01 — Control disclosure to contributors
+### CHECK-01 — Control disclosure to contributors
 
 - **Actor and trigger:** A requester decides which computers may receive their input and derived data.
 - **Starting conditions:** The selected model, actual recipients and input scope are known.
@@ -679,7 +682,7 @@ it on every path, including retries, reconnects and changed placements.
 System behavior the journeys rely on. They have no separate user goal; journeys and the
 deployment scenarios below exercise them.
 
-### MESH-01 — Receive service while others are active
+### NET-01 — Receive service while others are active
 
 - **Actor and trigger:** A requester asks while other conversations are using the mesh.
 - **Starting conditions:** A compatible route can admit another private conversation state.
@@ -695,7 +698,7 @@ deployment scenarios below exercise them.
   4. Host failure domains, route and replica choices and per-person results are recorded, with no weights downloaded by either requester. Source runs and two tabs on one machine do not pass.
 - **Evidence status:** source integration (injected numerical stages). The physical two-person demonstration is not shown.
 
-### MESH-02 — Access a model my device cannot run
+### NET-02 — Access a model my device cannot run
 
 - **Actor and trigger:** A requester selects a model requiring combined capacity.
 - **Starting conditions:** An eligible complete route exists with the necessary authorized pieces and budgets.
@@ -710,7 +713,7 @@ deployment scenarios below exercise them.
   3. Missing stages are reported, and replacement after lost state is a new authorized attempt.
 - **Evidence status:** not shown. Configured multistage composition has source evidence; no run shows a model that no participant could run alone.
 
-### MESH-03 — Join a busy network
+### NET-03 — Join a busy network
 
 - **Actor and trigger:** A new requester opens the app while prepared capacity is occupied.
 - **Starting conditions:** Discovery is available; connected peers may be busy or incompatible.
@@ -724,9 +727,9 @@ deployment scenarios below exercise them.
   2. The page shows actual compatible availability: busy, preparing and unavailable are distinguishable, and peer count is not presented as available compute.
   3. Stale advertisements never turn into silent dispatch or replacement.
   4. A request is admitted, waits in a bounded queue, or is refused with a stated reason.
-- **Evidence status:** source integration ([discovery controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-discovery-20261013/README.md)). The automatic join in criterion 1 was observed on the deployed page (CHAT-01 criterion 6). Sustained independent-network acceptance is not shown.
+- **Evidence status:** source integration ([discovery controls](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/ordered-discovery-20261013/README.md)). The automatic join in criterion 1 was observed on the deployed page (REQ-01 criterion 6). Sustained independent-network acceptance is not shown.
 
-### MESH-04 — Help make a missing model available
+### NET-04 — Help make a missing model available
 
 - **Actor and trigger:** A contributor offers capacity for incomplete model coverage.
 - **Starting conditions:** The model is authorized but a required stage or verified supply is absent.
@@ -742,7 +745,7 @@ deployment scenarios below exercise them.
   4. Cold complementary stages are assigned automatically, without manual placement.
 - **Evidence status:** not shown. Stage preparation and resumed acquisition have source and older physical evidence; automatic cold complementary assignment and demand-driven replication are open.
 
-### MESH-05 — Wait for capacity without losing my request
+### NET-05 — Wait for capacity without losing my request
 
 - **Actor and trigger:** A requester submits more demand than the network can admit immediately.
 - **Starting conditions:** Queue limits and cancellation behavior are declared.
@@ -760,16 +763,41 @@ deployment scenarios below exercise them.
 
 ## Retired IDs
 
-These IDs were merged into another entry and are never reused. Recorded runs and older notes
+These IDs were merged into another entry or renamed, and are never reused. Recorded runs and older notes
 that cite them refer to the entry named here.
 
 | Retired ID | Now | What moved |
 | --- | --- | --- |
-| CHAT-02 | CHAT-01 | Continue my conversation: its criteria are the follow-up criteria of CHAT-01. |
-| KEEP-02 | KEEP-04 | Reconnect during a request: its criteria are the reconnecting criteria of KEEP-04. |
-| KEEP-05 | KEEP-01 | Manage retained conversations: its criteria are the thread-management criteria of KEEP-01. |
+| CHAT-02 | REQ-01 | Continue my conversation: its criteria are the follow-up criteria of REQ-01. |
+| KEEP-02 | REQ-07 | Reconnect during a request: its criteria are the reconnecting criteria of REQ-07. |
+| KEEP-05 | REQ-05 | Manage retained conversations: its criteria are the thread-management criteria of REQ-05. |
 | JOB-04 | JOB-01 | Inspect a delegated result: its criteria are the result-inspection criteria of JOB-01. |
-| TRUST-03 | CONTRIB-04 | Inspect contribution and execution costs: its criteria are the cost criteria of CONTRIB-04. |
+| TRUST-03 | GIVE-04 | Inspect contribution and execution costs: its criteria are the cost criteria of GIVE-04. |
+| CHAT-01 | REQ-01 | Renamed when each section got one prefix: Ask and continue without downloading model weights. |
+| CHAT-03 | REQ-02 | Renamed when each section got one prefix: Ask about a saved attachment. |
+| CHAT-04 | REQ-03 | Renamed when each section got one prefix: Start with another supported model. |
+| CHAT-05 | REQ-04 | Renamed when each section got one prefix: Inspect and copy an answer. |
+| KEEP-01 | REQ-05 | Renamed when each section got one prefix: Reopen and manage saved history. |
+| KEEP-03 | REQ-06 | Renamed when each section got one prefix: Stop one response. |
+| KEEP-04 | REQ-07 | Renamed when each section got one prefix: Reconnect or retry an interrupted answer. |
+| CONTRIB-01 | GIVE-01 | Renamed when each section got one prefix: Offer compute. |
+| CONTRIB-02 | GIVE-02 | Renamed when each section got one prefix: Offer verified model files. |
+| CONTRIB-03 | GIVE-03 | Renamed when each section got one prefix: Ask while contributing. |
+| CONTRIB-04 | GIVE-04 | Renamed when each section got one prefix: Set contribution limits and see what contributing costs. |
+| CONTRIB-05 | GIVE-05 | Renamed when each section got one prefix: Pause or withdraw contribution. |
+| MESH-06 | GIVE-06 | Renamed when each section got one prefix: See which computers are ready and what each offers. |
+| TRUST-02 | OPS-01 | Renamed when each section got one prefix: Revoke a reusable grant. |
+| TRUST-04 | OPS-02 | Renamed when each section got one prefix: Evaluate a proposed improvement. |
+| TRUST-05 | OPS-03 | Renamed when each section got one prefix: Adopt or restore an accepted version. |
+| TRUST-06 | OPS-04 | Renamed when each section got one prefix: Earn credits by serving, spend them, and have an outsider verify the charge. |
+| DEV-01 | OPS-05 | Renamed when each section got one prefix: Use Reploid inside my application. |
+| DEV-02 | OPS-06 | Renamed when each section got one prefix: Connect an existing model client. |
+| TRUST-01 | CHECK-01 | Renamed when each section got one prefix: Control disclosure to contributors. |
+| MESH-01 | NET-01 | Renamed when each section got one prefix: Receive service while others are active. |
+| MESH-02 | NET-02 | Renamed when each section got one prefix: Access a model my device cannot run. |
+| MESH-03 | NET-03 | Renamed when each section got one prefix: Join a busy network. |
+| MESH-04 | NET-04 | Renamed when each section got one prefix: Help make a missing model available. |
+| MESH-05 | NET-05 | Renamed when each section got one prefix: Wait for capacity without losing my request. |
 
 ## Coverage matrix
 
@@ -788,42 +816,42 @@ IDs, frozen identities, matrix values, injections and observed outcome.
 | Demand | One requester; overlapping conversations; requester also contributes; saturated admission/queue; slow or starved stage |
 | Permission | Fresh/reused/expired/revoked grants; changed model, input or recipients; compute and file supply separately authorized |
 | Durability | Successful commit; failed write; unknown write outcome; duplicate delivery; refresh/upgrade; no publication before commit |
-| Cancellation ordering | Publication wins before cancellation versus cancellation wins before publication; delayed acknowledgments; no later candidate output leaks (KEEP-03, CHAT-01) |
-| Generation endings | Zero-output requests; context exhaustion; natural completion; output limits; stop strings spanning chunks; tool-call boundaries before and after accepted publication (CHAT-01, JOB-03) |
+| Cancellation ordering | Publication wins before cancellation versus cancellation wins before publication; delayed acknowledgments; no later candidate output leaks (REQ-06, REQ-01) |
+| Generation endings | Zero-output requests; context exhaustion; natural completion; output limits; stop strings spanning chunks; tool-call boundaries before and after accepted publication (REQ-01, JOB-03) |
 | Tool outcomes | Known success/failure versus outcome unknown after external execution; reconciliation; idempotency-key reuse; non-idempotent replay blocked (JOB-03) |
 | Failure position | Before admission; acquisition; each stage; in-flight activation/output; storage commit; cleanup; reconnect/retry |
 | Execution mode | Ordinary execution first; optional qualified draft/fork/replay separately; added recipients require applicable consent |
 
 | Scenario | Journeys exercised | Deployment variant | Acceptance boundary |
 | --- | --- | --- | --- |
-| Independent users under churn | CHAT-01, KEEP-03, KEEP-04, MESH-01, CONTRIB-05 | Distinct users and tasks over shared physical contributors; join, withdrawal, cancellation and assigned-owner loss | Useful survivor answers, isolated histories/grants, fresh retry and observed settlement; source simulation remains separate. |
-| Existing client integration | DEV-02, JOB-03, KEEP-03 | Versioned compatibility adapters, streaming, tools and structured outputs | Declared protocol and parameter semantics must pass installed-consumer checks; unsupported settings reject explicitly. |
-| Bounded coding task | JOB-06, JOB-03, TRUST-01 | Authorized files, isolated preview, console feedback and reviewed real-folder writes | Complete task behavior and effect reconciliation require evidence; optional after basic chat. |
-| Application composition | DEV-01, KEEP-03, TRUST-02 | Browser/native consumers with host-owned ports and independently installed packages | Public import, accepted delivery, persistence failures and settled shutdown require exact-package evidence. |
-| Ordinary conversation | CHAT-01, CHAT-05, KEEP-01, KEEP-03, KEEP-04 | Launch route: remote solo, one peer runs the whole model ([route table](product-specification.md#5-contribution-and-execution)); a two-stage browser/native split is a separate route that is not qualified | Existing scoped numerical/physical receipts must not be combined into an unrun signed release claim. |
-| Acquire once, serve repeatedly | CONTRIB-01, CONTRIB-02, MESH-04, CHAT-01 | Cold route acquisition, interrupted supply, contributor restart, then prepared repeated requests | Verify piece retention and resumed transfer; measure acquisition, GPU preparation, route readiness and generation separately. Prepared requests must avoid repeated weight downloads. This acceptance remains open. |
-| Replace with warm or cold capacity | KEEP-04, MESH-03, MESH-04, TRUST-01 | Weights present/state absent versus both absent; long contexts and overlapping conversations | Explicit authorized retry, separate reconstruction cost and honest unavailable capacity; warm weights never imply transferred GPU state. Preserve prior output and unaffected conversations. Physical acceptance remains open. |
-| Ordered network | CHAT-01, CONTRIB-03, MESH-01, KEEP-04 | Two through seven stages; two overlapping requesters; signaling loss | [Actual source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md) uses injected numerical stages. Independent physical hosts and signed delivery remain separate. |
-| Replicated larger model | MESH-01, MESH-02, MESH-03, MESH-05 | Twelve computers, three stages, four prepared replicas per stage | Intended capacity scenario; full-route admission, useful answers and independent failure domains need evidence. |
-| Sustained concurrent demand | MESH-01, MESH-05, CONTRIB-04, CONTRIB-05, KEEP-03, KEEP-04 | Twenty conversations, sixty stage states, five states per computer on twelve computers | Intended scenario, not a supported setting. Prove memory, fair progress and settlement before increasing admission limits. Active states do not mean simultaneous GPU operations. |
-| Mixed large mesh | CHAT-04, CONTRIB-01, CONTRIB-02, MESH-03, MESH-04 | One hundred computers, several models, mixed file supply and compute | Intended scenario. Prove bounded discovery, compatible routing, preparation and replication within grants; do not broadcast every request to everyone. |
+| Independent users under churn | REQ-01, REQ-06, REQ-07, NET-01, GIVE-05 | Distinct users and tasks over shared physical contributors; join, withdrawal, cancellation and assigned-owner loss | Useful survivor answers, isolated histories/grants, fresh retry and observed settlement; source simulation remains separate. |
+| Existing client integration | OPS-06, JOB-03, REQ-06 | Versioned compatibility adapters, streaming, tools and structured outputs | Declared protocol and parameter semantics must pass installed-consumer checks; unsupported settings reject explicitly. |
+| Bounded coding task | JOB-06, JOB-03, CHECK-01 | Authorized files, isolated preview, console feedback and reviewed real-folder writes | Complete task behavior and effect reconciliation require evidence; optional after basic chat. |
+| Application composition | OPS-05, REQ-06, OPS-01 | Browser/native consumers with host-owned ports and independently installed packages | Public import, accepted delivery, persistence failures and settled shutdown require exact-package evidence. |
+| Ordinary conversation | REQ-01, REQ-04, REQ-05, REQ-06, REQ-07 | Launch route: remote solo, one peer runs the whole model ([route table](product-specification.md#5-contribution-and-execution)); a two-stage browser/native split is a separate route that is not qualified | Existing scoped numerical/physical receipts must not be combined into an unrun signed release claim. |
+| Acquire once, serve repeatedly | GIVE-01, GIVE-02, NET-04, REQ-01 | Cold route acquisition, interrupted supply, contributor restart, then prepared repeated requests | Verify piece retention and resumed transfer; measure acquisition, GPU preparation, route readiness and generation separately. Prepared requests must avoid repeated weight downloads. This acceptance remains open. |
+| Replace with warm or cold capacity | REQ-07, NET-03, NET-04, CHECK-01 | Weights present/state absent versus both absent; long contexts and overlapping conversations | Explicit authorized retry, separate reconstruction cost and honest unavailable capacity; warm weights never imply transferred GPU state. Preserve prior output and unaffected conversations. Physical acceptance remains open. |
+| Ordered network | REQ-01, GIVE-03, NET-01, REQ-07 | Two through seven stages; two overlapping requesters; signaling loss | [Actual source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md) uses injected numerical stages. Independent physical hosts and signed delivery remain separate. |
+| Replicated larger model | NET-01, NET-02, NET-03, NET-05 | Twelve computers, three stages, four prepared replicas per stage | Intended capacity scenario; full-route admission, useful answers and independent failure domains need evidence. |
+| Sustained concurrent demand | NET-01, NET-05, GIVE-04, GIVE-05, REQ-06, REQ-07 | Twenty conversations, sixty stage states, five states per computer on twelve computers | Intended scenario, not a supported setting. Prove memory, fair progress and settlement before increasing admission limits. Active states do not mean simultaneous GPU operations. |
+| Mixed large mesh | REQ-03, GIVE-01, GIVE-02, NET-03, NET-04 | One hundred computers, several models, mixed file supply and compute | Intended scenario. Prove bounded discovery, compatible routing, preparation and replication within grants; do not broadcast every request to everyone. |
 
 Numerical agreement qualifies identified computation, not scheduling, durability,
 recovery or additional capacity. Speculative decoding is an execution variant
 behind an answer-speed objective; it does not block ordinary multistage capacity.
-If it changes recipients, TRUST-01 applies before any additional disclosure.
+If it changes recipients, CHECK-01 applies before any additional disclosure.
 
 ## Mapping the earlier seven examples
 
 | Earlier example | Stable outcome IDs | Detail moved to variants |
 | --- | --- | --- |
-| Ask without preparation | CHAT-01 | Requester/host type and resident readiness |
-| Follow-up plus concurrency | CHAT-01 and MESH-01 | Overlapping routes and demand |
-| Larger model across replicas | MESH-02 | Twelve-computer/three-stage/four-replica arrangement |
-| Ask while contributing | CONTRIB-03; withdrawal is CONTRIB-05 | Shared device and independent permissions |
-| Contributor loss | KEEP-04 | Failed stage and replacement placement; only durable output retained |
-| Add capacity | CONTRIB-01 and MESH-04 | Joining versus complementary preparation and placement |
-| Speculative decoding | Execution variant; TRUST-01 if disclosure changes | Qualified draft/fork/replay implementation and performance |
+| Ask without preparation | REQ-01 | Requester/host type and resident readiness |
+| Follow-up plus concurrency | REQ-01 and NET-01 | Overlapping routes and demand |
+| Larger model across replicas | NET-02 | Twelve-computer/three-stage/four-replica arrangement |
+| Ask while contributing | GIVE-03; withdrawal is GIVE-05 | Shared device and independent permissions |
+| Contributor loss | REQ-07 | Failed stage and replacement placement; only durable output retained |
+| Add capacity | GIVE-01 and NET-04 | Joining versus complementary preparation and placement |
+| Speculative decoding | Execution variant; CHECK-01 if disclosure changes | Qualified draft/fork/replay implementation and performance |
 
 ## Other products in this repository
 
@@ -844,15 +872,15 @@ What was still true and user-facing moved here:
 
 | Archived Poolday journey | Where it went |
 | --- | --- |
-| Recover with local inference | CHAT-01 variants: local answering uses a ready model and respects the chosen route |
-| Contribute browser compute | CONTRIB-01 variants: whole-model browser contributor, no uptime promise |
-| Verify receipt agreement | CHAT-05 variants: the signed receipt and what a signature does not show |
-| Inspect records | KEEP-01 variants (history stays in this browser); CONTRIB-04 variants (contribution records are not earnings) |
+| Recover with local inference | REQ-01 variants: local answering uses a ready model and respects the chosen route |
+| Contribute browser compute | GIVE-01 variants: whole-model browser contributor, no uptime promise |
+| Verify receipt agreement | REQ-04 variants: the signed receipt and what a signature does not show |
+| Inspect records | REQ-05 variants (history stays in this browser); GIVE-04 variants (contribution records are not earnings) |
 
 Dropped, because they are not on the current page or were superseded: requesting a
-coordinator text answer (the coordinator's text models are disabled; CHAT-01 replaces it),
+coordinator text answer (the coordinator's text models are disabled; REQ-01 replaces it),
 the coordinator's ring, canary and redundant receipt-agreement policies, public protein
-embeddings, published adapter packs, local protocol reputation points (TRUST-06 replaces
+embeddings, published adapter packs, local protocol reputation points (OPS-04 replaces
 them with credits earned by serving), paid monetary compensation (none exists; credits are
 not money), and the `/records` and `/history` route aliases.
 
@@ -861,7 +889,7 @@ not money), and the `/records` and `/history` route aliases.
 Run `npm run verify:journeys` to check this catalogue alongside the Zero and X registries.
 For this file it checks that every entry has a unique, well-formed ID and its required fields,
 numbered pass/fail acceptance criteria and an evidence status from the allowed set; that every
-group holds four to eight journeys; that **Covers** and **Shared checks** name entries of the
+entry uses its section's prefix and every group holds four to eight journeys; that **Covers** and **Shared checks** name entries of the
 right kind; that a retired ID is never a heading, maps to a current entry and is cited only as
 "formerly"; that no ID present at the base revision disappears without being retired; that the
 owner's four promises are present; and that local links, anchors and scenario references

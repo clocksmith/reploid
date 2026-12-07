@@ -73,7 +73,7 @@ it('never serves a stronger tier through a weaker one: each unmet requirement re
   expect(leaked()).toEqual([]);
   expect(executed).toEqual([]);
   // Once every provider serving the model has proven an identity outside the named recipients, waiting cannot help:
-  // the request ends at once and names who serves it (TRUST-06). Still nothing is sent to it.
+  // the request ends at once and names who serves it (OPS-04). Still nothing is sent to it.
   const proven = await f.requesterMesh.verifyPeerIdentity(f.requesterMesh.getSwarmSnapshot().peers[0].peerId, AbortSignal.timeout(2000));
   expect(proven).toBe(f.identities[1].peerId);
   const provenBefore = f.wire.length;

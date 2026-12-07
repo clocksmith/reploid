@@ -7,9 +7,9 @@
       "title": "First visit, boot recovery, and mesh discovery",
       "ui": true,
       "covers": [
-        "CHAT-01",
-        "MESH-03",
-        "MESH-06"
+        "REQ-01",
+        "NET-03",
+        "GIVE-06"
       ]
     },
     {
@@ -18,11 +18,11 @@
       "title": "Ask, follow-up, attachments, and model selection",
       "ui": true,
       "covers": [
-        "CHAT-01",
-        "CHAT-03",
-        "CHAT-04",
-        "CHAT-05",
-        "TRUST-01"
+        "REQ-01",
+        "REQ-02",
+        "REQ-03",
+        "REQ-04",
+        "CHECK-01"
       ]
     },
     {
@@ -31,9 +31,9 @@
       "title": "Conversation recovery, settings, and thread history",
       "ui": true,
       "covers": [
-        "KEEP-01",
-        "KEEP-03",
-        "KEEP-04"
+        "REQ-05",
+        "REQ-06",
+        "REQ-07"
       ]
     },
     {
@@ -42,11 +42,11 @@
       "title": "Contribute compute and model files",
       "ui": true,
       "covers": [
-        "CONTRIB-01",
-        "CONTRIB-02",
-        "CONTRIB-03",
-        "CONTRIB-04",
-        "CONTRIB-05"
+        "GIVE-01",
+        "GIVE-02",
+        "GIVE-03",
+        "GIVE-04",
+        "GIVE-05"
       ]
     },
     {
@@ -55,10 +55,10 @@
       "title": "Multi-peer mesh execution and split failover",
       "ui": false,
       "covers": [
-        "MESH-01",
-        "MESH-02",
-        "MESH-04",
-        "MESH-05"
+        "NET-01",
+        "NET-02",
+        "NET-04",
+        "NET-05"
       ]
     },
     {
@@ -79,8 +79,8 @@
       "title": "Credits, thread grants, and settlement",
       "ui": true,
       "covers": [
-        "TRUST-02",
-        "TRUST-06"
+        "OPS-01",
+        "OPS-04"
       ]
     },
     {
@@ -90,18 +90,18 @@
       "ui": false,
       "covers": [
         "JOB-06",
-        "TRUST-04",
-        "TRUST-05"
+        "OPS-02",
+        "OPS-03"
       ]
     }
   ],
   "uncovered": [
     {
-      "id": "DEV-01",
+      "id": "OPS-05",
       "reason": "Checked by the public library consumer harness (tests/library-package-acceptance.js), not a Playwright spec."
     },
     {
-      "id": "DEV-02",
+      "id": "OPS-06",
       "reason": "Checked by the library consumer harness and the release qualification receipts, not a Playwright spec."
     }
   ]

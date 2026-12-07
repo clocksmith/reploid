@@ -9,9 +9,9 @@
       "id": "PJ-01",
       "name": "Join the mesh",
       "journeys": [
-        "CHAT-01",
-        "MESH-03",
-        "MESH-06"
+        "REQ-01",
+        "NET-03",
+        "GIVE-06"
       ],
       "devices": [
         "desktop",
@@ -29,26 +29,26 @@
         {
           "do": "Open the target URL in a fresh browser profile with no prior site data.",
           "checks": [
-            "CHAT-01#6"
+            "REQ-01#6"
           ]
         },
         {
           "do": "Do not click any Join button or configure any network setting.",
           "checks": [
-            "CHAT-01#6"
+            "REQ-01#6"
           ]
         },
         {
           "do": "Wait for the page to discover ready computers offering compute and/or model files.",
           "checks": [
-            "MESH-06#5",
-            "MESH-03#2"
+            "GIVE-06#5",
+            "NET-03#2"
           ]
         },
         {
           "do": "In a returning-profile check: turn off public network participation, reload the page, and confirm the saved choice is honored with no automatic rejoin.",
           "checks": [
-            "CHAT-01#6"
+            "REQ-01#6"
           ]
         }
       ]
@@ -57,9 +57,9 @@
       "id": "PJ-02",
       "name": "Ask and get an answer",
       "journeys": [
-        "CHAT-01",
-        "CHAT-04",
-        "TRUST-01"
+        "REQ-01",
+        "REQ-03",
+        "CHECK-01"
       ],
       "devices": [
         "desktop",
@@ -86,30 +86,30 @@
         {
           "do": "With no manual model selection, verify the composer names a ready default model and shows where the prompt goes and who can read it.",
           "checks": [
-            "CHAT-01#8",
-            "CHAT-01#9",
-            "TRUST-01#1"
+            "REQ-01#8",
+            "REQ-01#9",
+            "CHECK-01#1"
           ]
         },
         {
           "do": "Type a short prompt and press Send once.",
           "checks": [
-            "CHAT-01#7",
-            "CHAT-01#10"
+            "REQ-01#7",
+            "REQ-01#10"
           ]
         },
         {
           "do": "Wait for the answer to complete and verify the answering model matches the model shown before Send.",
           "checks": [
-            "CHAT-01#8",
-            "CHAT-01#11"
+            "REQ-01#8",
+            "REQ-01#11"
           ]
         },
         {
           "do": "Pick a specific model explicitly, send a follow-up, and confirm that exact model answers (or the page clearly says it is unavailable without silently substituting another model).",
           "checks": [
-            "CHAT-04#1",
-            "CHAT-04#2"
+            "REQ-03#1",
+            "REQ-03#2"
           ]
         }
       ]
@@ -118,8 +118,8 @@
       "id": "PJ-03",
       "name": "Contribute",
       "journeys": [
-        "CONTRIB-01",
-        "CONTRIB-05"
+        "GIVE-01",
+        "GIVE-05"
       ],
       "devices": [
         "desktop",
@@ -139,25 +139,25 @@
         {
           "do": "In a fresh profile, open the contribution controls and verify serving requests, sharing model files, and automatic downloads start enabled.",
           "checks": [
-            "CONTRIB-01#7"
+            "GIVE-01#7"
           ]
         },
         {
           "do": "Verify the 'This computer' view shows what the device actually offers and displays output tokens used and served (including when doing both).",
           "checks": [
-            "CONTRIB-01#10"
+            "GIVE-01#10"
           ]
         },
         {
           "do": "Turn each activity off independently, reload, and verify each toggle persisted.",
           "checks": [
-            "CONTRIB-01#7"
+            "GIVE-01#7"
           ]
         },
         {
           "do": "Choose Pause all, reload to verify persistence, then return to Chat and confirm you can still ask a question and receive an answer.",
           "checks": [
-            "CONTRIB-05#5"
+            "GIVE-05#5"
           ]
         }
       ]
@@ -166,7 +166,7 @@
       "id": "PJ-04",
       "name": "Inspect the mesh",
       "journeys": [
-        "MESH-06"
+        "GIVE-06"
       ],
       "devices": [
         "desktop",
@@ -185,25 +185,25 @@
         {
           "do": "Verify Ask works without opening Computers first.",
           "checks": [
-            "MESH-06#4"
+            "GIVE-06#4"
           ]
         },
         {
           "do": "Open Computers and inspect the listed devices.",
           "checks": [
-            "MESH-06#1"
+            "GIVE-06#1"
           ]
         },
         {
           "do": "Check that each device shows readiness, models served, and whether it shares model files.",
           "checks": [
-            "MESH-06#2"
+            "GIVE-06#2"
           ]
         },
         {
           "do": "Verify any device offering both compute and file sharing appears as a single card (and toggling compute off leaves file sharing on that same card).",
           "checks": [
-            "MESH-06#6"
+            "GIVE-06#6"
           ]
         }
       ]
@@ -212,7 +212,7 @@
       "id": "PJ-05",
       "name": "Download a model and use it here",
       "journeys": [
-        "CHAT-04"
+        "REQ-03"
       ],
       "devices": [
         "desktop",
@@ -233,25 +233,25 @@
         {
           "do": "Pick a local model that is not yet downloaded and confirm the download.",
           "checks": [
-            "CHAT-04#5"
+            "REQ-03#5"
           ]
         },
         {
           "do": "Observe visible download progress while the draft stays intact.",
           "checks": [
-            "CHAT-04#5"
+            "REQ-03#5"
           ]
         },
         {
           "do": "When ready, verify that exact model is selected, the draft is preserved, and nothing is auto-sent until the user presses Send.",
           "checks": [
-            "CHAT-04#5"
+            "REQ-03#5"
           ]
         },
         {
           "do": "On a device that cannot run the model (e.g., GPU/memory limit on a physical phone), verify the UI explains why it cannot run and retains the downloaded files without prompting to redownload them.",
           "checks": [
-            "CHAT-04#6"
+            "REQ-03#6"
           ]
         }
       ]
@@ -260,10 +260,10 @@
       "id": "PJ-06",
       "name": "Keep working through an interruption",
       "journeys": [
-        "KEEP-01",
-        "KEEP-03",
-        "KEEP-04",
-        "TRUST-01"
+        "REQ-05",
+        "REQ-06",
+        "REQ-07",
+        "CHECK-01"
       ],
       "devices": [
         "desktop",
@@ -283,38 +283,38 @@
         {
           "do": "Send a prompt and press Stop while tokens are streaming; verify partial answer text, conversation history, and any new draft remain intact.",
           "checks": [
-            "KEEP-03#1",
-            "KEEP-03#2",
-            "KEEP-04#9"
+            "REQ-06#1",
+            "REQ-06#2",
+            "REQ-07#9"
           ]
         },
         {
           "do": "Reload the page and verify the saved conversation, partial answer, and draft survive.",
           "checks": [
-            "KEEP-01#1",
-            "KEEP-01#2",
-            "KEEP-04#9"
+            "REQ-05#1",
+            "REQ-05#2",
+            "REQ-07#9"
           ]
         },
         {
           "do": "With a separate serving computer, send a prompt and disconnect/stop the answering computer mid-response.",
           "checks": [
-            "KEEP-04#6"
+            "REQ-07#6"
           ]
         },
         {
           "do": "Verify partial answer text and draft are preserved.",
           "checks": [
-            "KEEP-04#9"
+            "REQ-07#9"
           ]
         },
         {
           "do": "Trigger a retry when the fallback would route to a different recipient computer; verify the UI shows who can read the prompt and asks for confirmation before sending.",
           "checks": [
-            "KEEP-04#1",
-            "KEEP-04#2",
-            "KEEP-04#10",
-            "TRUST-01#3"
+            "REQ-07#1",
+            "REQ-07#2",
+            "REQ-07#10",
+            "CHECK-01#3"
           ]
         }
       ]
@@ -323,7 +323,7 @@
       "id": "PJ-07",
       "name": "Keep this conversation on my device",
       "journeys": [
-        "TRUST-01"
+        "CHECK-01"
       ],
       "devices": [
         "desktop",
@@ -341,7 +341,7 @@
         {
           "do": "Choose Device Only in Chat and verify that choice is clearly visible beside Send.",
           "checks": [
-            "TRUST-01#5"
+            "CHECK-01#5"
           ]
         },
         {
@@ -350,13 +350,13 @@
         {
           "do": "Verify the draft is kept, the next step (e.g., downloading/enabling a local model) is shown, and zero prompt traffic leaves the device to any peer or relay.",
           "checks": [
-            "TRUST-01#5"
+            "CHECK-01#5"
           ]
         },
         {
           "do": "When a local model is ready, send the prompt and verify it is answered locally with zero remote prompt transmission.",
           "checks": [
-            "TRUST-01#5"
+            "CHECK-01#5"
           ]
         }
       ]

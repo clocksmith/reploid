@@ -615,7 +615,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
           } else {
             const descriptor = files.find(file => file.role === 'model-piece-index');
             assert(descriptor, 'File contribution requires an authenticated piece index');
-            // Cached-only never fetches (CONTRIB-02): the index must already be here, stored with an approved download
+            // Cached-only never fetches (GIVE-02): the index must already be here, stored with an approved download
             // (retainPieceIndex) or by an earlier bounded or full-model offer.
             if (mode === 'cached-only' && !await cached(descriptor)) {
               throw new Error('This model was downloaded before file sharing could use it. Download it again, or share with a download allowance.');

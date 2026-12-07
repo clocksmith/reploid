@@ -9,36 +9,36 @@ A pass counts only with a tested build SHA, an evidence level, a defined scenari
 
 | Journey | Title | Procedures | Criteria checked | Latest verified pass (evidence · build · device · date · run) |
 | --- | --- | --- | --- | --- |
-| CHAT-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | unverified |
-| CHAT-03 | Ask about a saved attachment | — | — | unverified |
-| CHAT-04 | Start with another supported model | PJ-02, PJ-05 | #1 #2 #5 #6 | unverified |
-| CHAT-05 | Inspect and copy an answer | — | — | unverified |
-| KEEP-01 | Reopen and manage saved history | PJ-06 | #1 #2 | unverified |
-| KEEP-03 | Stop one response | PJ-06 | #1 #2 | unverified |
-| KEEP-04 | Reconnect or retry an interrupted answer | PJ-06 | #1 #2 #6 #9 #10 | unverified |
-| CONTRIB-01 | Offer compute | PJ-03 | #7 #10 | unverified |
-| CONTRIB-02 | Offer verified model files | — | — | unverified |
-| CONTRIB-03 | Ask while contributing | — | — | unverified |
-| CONTRIB-04 | Set contribution limits and see what contributing costs | — | — | unverified |
-| CONTRIB-05 | Pause or withdraw contribution | PJ-03 | #5 | unverified |
-| MESH-06 | See which computers are ready and what each offers | PJ-01, PJ-04 | #1 #2 #4 #5 #6 | unverified |
+| REQ-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | unverified |
+| REQ-02 | Ask about a saved attachment | — | — | unverified |
+| REQ-03 | Start with another supported model | PJ-02, PJ-05 | #1 #2 #5 #6 | unverified |
+| REQ-04 | Inspect and copy an answer | — | — | unverified |
+| REQ-05 | Reopen and manage saved history | PJ-06 | #1 #2 | unverified |
+| REQ-06 | Stop one response | PJ-06 | #1 #2 | unverified |
+| REQ-07 | Reconnect or retry an interrupted answer | PJ-06 | #1 #2 #6 #9 #10 | unverified |
+| GIVE-01 | Offer compute | PJ-03 | #7 #10 | unverified |
+| GIVE-02 | Offer verified model files | — | — | unverified |
+| GIVE-03 | Ask while contributing | — | — | unverified |
+| GIVE-04 | Set contribution limits and see what contributing costs | — | — | unverified |
+| GIVE-05 | Pause or withdraw contribution | PJ-03 | #5 | unverified |
+| GIVE-06 | See which computers are ready and what each offers | PJ-01, PJ-04 | #1 #2 #4 #5 #6 | unverified |
 | JOB-01 | Submit an independent job and inspect its results | — | — | unverified |
 | JOB-02 | Let an agent coordinate bounded subtasks | — | — | unverified |
 | JOB-03 | Approve a tool action | — | — | unverified |
 | JOB-05 | Cancel unfinished delegated work | — | — | unverified |
 | JOB-06 | Build and check a change with coding tools | — | — | unverified |
-| TRUST-02 | Revoke a reusable grant | — | — | unverified |
-| TRUST-04 | Evaluate a proposed improvement | — | — | unverified |
-| TRUST-05 | Adopt or restore an accepted version | — | — | unverified |
-| TRUST-06 | Earn credits by serving, spend them, and have an outsider verify the charge | — | — | unverified |
-| DEV-01 | Use Reploid inside my application | — | — | unverified |
-| DEV-02 | Connect an existing model client | — | — | unverified |
-| TRUST-01 | Control disclosure to contributors | PJ-02, PJ-06, PJ-07 | #1 #3 #5 | unverified |
-| MESH-01 | Receive service while others are active | — | — | unverified |
-| MESH-02 | Access a model my device cannot run | — | — | unverified |
-| MESH-03 | Join a busy network | PJ-01 | #2 | unverified |
-| MESH-04 | Help make a missing model available | — | — | unverified |
-| MESH-05 | Wait for capacity without losing my request | — | — | unverified |
+| OPS-01 | Revoke a reusable grant | — | — | unverified |
+| OPS-02 | Evaluate a proposed improvement | — | — | unverified |
+| OPS-03 | Adopt or restore an accepted version | — | — | unverified |
+| OPS-04 | Earn credits by serving, spend them, and have an outsider verify the charge | — | — | unverified |
+| OPS-05 | Use Reploid inside my application | — | — | unverified |
+| OPS-06 | Connect an existing model client | — | — | unverified |
+| CHECK-01 | Control disclosure to contributors | PJ-02, PJ-06, PJ-07 | #1 #3 #5 | unverified |
+| NET-01 | Receive service while others are active | — | — | unverified |
+| NET-02 | Access a model my device cannot run | — | — | unverified |
+| NET-03 | Join a busy network | PJ-01 | #2 | unverified |
+| NET-04 | Help make a missing model available | — | — | unverified |
+| NET-05 | Wait for capacity without losing my request | — | — | unverified |
 
 ## By procedure
 

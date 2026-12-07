@@ -66,7 +66,7 @@ function validateEntry(entry, index, root, seenIds, seenSpecs, errors) {
   }
 }
 
-// A reference is a current entry ID, optionally with a criterion number: CHAT-01 or CHAT-01#3.
+// A reference is a current entry ID, optionally with a criterion number: REQ-01 or REQ-01#3.
 export function checkJourneyReference(reference, catalogue, label) {
   const match = typeof reference === 'string' ? reference.match(/^([A-Z]+-\d{2})(?:#(\d+))?$/) : null;
   if (!match) return [`${label} is not a journey reference: ${String(reference)}`];
