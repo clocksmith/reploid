@@ -1,0 +1,2368 @@
+{
+  "task": "cache-repair",
+  "baseModel": "inkling-2-mini-text-bf16-af32",
+  "baseIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "source": "thinkingmachines/Inkling-2-Mini",
+  "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195",
+  "seed": 1789368711,
+  "rank": 1,
+  "alpha": 1,
+  "dimensions": 10,
+  "scorePolicy": {
+    "maxSeqLen": 512,
+    "prefillTokenChunkSize": 32,
+    "prefillMaxInFlightChunks": 1,
+    "prefillChunkSubmitMode": "sync"
+  },
+  "targets": [
+    "k_proj",
+    "o_gate_proj",
+    "o_proj",
+    "q_proj",
+    "v_proj"
+  ],
+  "stepSize": 0.04,
+  "coefficientBound": 0.25,
+  "modelPoolBudgetBytes": 25769803776,
+  "adapterBytes": 2218848,
+  "iterations": 3,
+  "batchSize": 2,
+  "minutes": 20,
+  "scoreBudget": 94,
+  "scoreCalls": 78,
+  "trainRows": 96,
+  "validationRows": 16,
+  "splitHashes": [
+    "c35bc618928e504191023fe33e9a12709f5fd454c8379e0da31c5e63d6c6b2e1",
+    "7abc0f3c2ba24ae54c382e41a15c1b54b61d2bf9063d74720e74ae02be603b09"
+  ],
+  "events": [
+    {
+      "kind": "model-ready",
+      "geometry": {
+        "vocabSize": 200058,
+        "maxSeqLen": 512
+      },
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20882754896,
+        "peakBytes": 20882754896,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20782091600
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-bare",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20956132784,
+        "peakBytes": 21043852720,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20855469488
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-bare",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20971787184,
+        "peakBytes": 21059507120,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20871123888
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-bare",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": null,
+      "coefficients": null,
+      "losses": [
+        0.004247927396118456,
+        0.00013964344995424463
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-zero",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972704816,
+        "peakBytes": 21060424784,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872041520
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-zero",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-zero",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-6a09bdc19856cc5b",
+        "digest": "sha256:9984716b5e2d8dc0c6bebd2aa15aed28a33b67e5a7016a8cad4d01573e52982a",
+        "weightsSha256": "6a09bdc19856cc5b16bd0e1d3399cd00a15ac62263ee945ae6c1c96eda7740da"
+      },
+      "coefficients": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "losses": [
+        0.004247927396118456,
+        0.00013964344995424463
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-plus",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-plus",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-plus",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-1cb5bf832a3824e3",
+        "digest": "sha256:7d4deb0a96a35860fddf0e6ee89e5826caddb6f34e6160188a02ba5d159cda4c",
+        "weightsSha256": "1cb5bf832a3824e3ce2b4bdd5ea17658073b1c46b668c115531b8d15428eba9b"
+      },
+      "coefficients": [
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        -0.04
+      ],
+      "losses": [
+        0.2115011332866267,
+        0.03300981763376735
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-minus",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-minus",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-minus",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-cfea0bfc7673dfaf",
+        "digest": "sha256:9228ae59e76d6a8e24d4c9e15915a2236add992729f3bad26db68e586c3eeb9a",
+        "weightsSha256": "cfea0bfc7673dfaf4ed16185dfb27c5d557f6aad115635861026746a645189ba"
+      },
+      "coefficients": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        0.04
+      ],
+      "losses": [
+        0.0007396471612615585,
+        0.006303032809864106
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-plusRepeat",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-plusRepeat",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-plusRepeat",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-1cb5bf832a3824e3",
+        "digest": "sha256:7d4deb0a96a35860fddf0e6ee89e5826caddb6f34e6160188a02ba5d159cda4c",
+        "weightsSha256": "1cb5bf832a3824e3ce2b4bdd5ea17658073b1c46b668c115531b8d15428eba9b"
+      },
+      "coefficients": [
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        -0.04
+      ],
+      "losses": [
+        0.2115011332866267,
+        0.03300981763376735
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-restored",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "sensitivity-restored",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20972803232,
+        "peakBytes": 21060523200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20872139936
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "sensitivity-restored",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": null,
+      "coefficients": null,
+      "losses": [
+        0.004247927396118456,
+        0.00013964344995424463
+      ]
+    },
+    {
+      "kind": "sensitivity",
+      "noise": 0,
+      "signal": 0.11873413547463418,
+      "passed": true,
+      "scores": {
+        "bare": [
+          0.004247927396118456,
+          0.00013964344995424463
+        ],
+        "zero": [
+          0.004247927396118456,
+          0.00013964344995424463
+        ],
+        "plus": [
+          0.2115011332866267,
+          0.03300981763376735
+        ],
+        "minus": [
+          0.0007396471612615585,
+          0.006303032809864106
+        ],
+        "plusRepeat": [
+          0.2115011332866267,
+          0.03300981763376735
+        ],
+        "restored": [
+          0.004247927396118456,
+          0.00013964344995424463
+        ]
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 0,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 20986971008,
+        "peakBytes": 21074690976,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20886307712
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 1,
+      "promptTokens": 147,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21003885280,
+        "peakBytes": 21091605248,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20903221984
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 2,
+      "promptTokens": 214,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21011493456,
+        "peakBytes": 21099213424,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20910830160
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 3,
+      "promptTokens": 202,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21020023232,
+        "peakBytes": 21107743200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20919359936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 4,
+      "promptTokens": 208,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21021536560,
+        "peakBytes": 21109256528,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20920873264
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 5,
+      "promptTokens": 223,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21025999232,
+        "peakBytes": 21113719200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20925335936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 6,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21025999232,
+        "peakBytes": 21113719200,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20925335936
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 7,
+      "promptTokens": 226,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21026006480,
+        "peakBytes": 21113726448,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20925343184
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 8,
+      "promptTokens": 212,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21027781936,
+        "peakBytes": 21115501904,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20927118640
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 9,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21028312224,
+        "peakBytes": 21116032192,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20927648928
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 10,
+      "promptTokens": 206,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21029694464,
+        "peakBytes": 21117414432,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20929031168
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 11,
+      "promptTokens": 212,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034287984,
+        "peakBytes": 21122007952,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933624688
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 12,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034287984,
+        "peakBytes": 21122007952,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933624688
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 13,
+      "promptTokens": 218,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034287984,
+        "peakBytes": 21122007952,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933624688
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 14,
+      "promptTokens": 202,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034291024,
+        "peakBytes": 21122011008,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627728
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validation-base",
+      "index": 15,
+      "promptTokens": 229,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034291104,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627808
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "validation-base",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "adapter": null,
+      "coefficients": null,
+      "losses": [
+        0.036573193891581465,
+        0.00680896964829832,
+        0.001116085276208878,
+        0.008329924265838192,
+        0.001098631125451277,
+        0.0014075522951983999,
+        0.00005988529155374067,
+        0.0021449056332926374,
+        0.0003432543460199611,
+        0.0013537164880190744,
+        0.005005888110704859,
+        0.004891555610611202,
+        0.0006208436531830822,
+        0.0009133373750096041,
+        0.0003226113485304438,
+        0.0010532983649298444
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-0",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034291024,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627728
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-0",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290960,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627664
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-0-0",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-6a09bdc19856cc5b",
+        "digest": "sha256:9984716b5e2d8dc0c6bebd2aa15aed28a33b67e5a7016a8cad4d01573e52982a",
+        "weightsSha256": "6a09bdc19856cc5b16bd0e1d3399cd00a15ac62263ee945ae6c1c96eda7740da"
+      },
+      "coefficients": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "losses": [
+        0.004247927396118456,
+        0.00013964344995424463
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-1",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290960,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627664
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-1",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290960,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627664
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-0-1",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-b48bf1449dedccf8",
+        "digest": "sha256:1940b9c177bc60e2f7294866ba5abb8e7b586655a6460f9ba4d2559a797f8eca",
+        "weightsSha256": "b48bf1449dedccf84c9d990330e28875eb87521e6a13809d8034661972ecc1e4"
+      },
+      "coefficients": [
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        0.04
+      ],
+      "losses": [
+        0.08751723207433884,
+        0.025035453392620848
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-2",
+      "index": 0,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290960,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627664
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-0-2",
+      "index": 1,
+      "promptTokens": 160,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290960,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627664
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-0-2",
+      "indices": [
+        0,
+        1
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-36fed4ad03078cd3",
+        "digest": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+        "weightsSha256": "36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68"
+      },
+      "coefficients": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ],
+      "losses": [
+        0.00039975949007953204,
+        0.002489805356801137
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 0,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290912,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627616
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 1,
+      "promptTokens": 147,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290896,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627600
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 2,
+      "promptTokens": 214,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290880,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627584
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 3,
+      "promptTokens": 202,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290864,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627568
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 4,
+      "promptTokens": 208,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290768,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627472
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 5,
+      "promptTokens": 223,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290816,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627520
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 6,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290816,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627520
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 7,
+      "promptTokens": 226,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290800,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627504
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 8,
+      "promptTokens": 212,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290800,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627504
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 9,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290784,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627488
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 10,
+      "promptTokens": 206,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290784,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627488
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 11,
+      "promptTokens": 212,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290752,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627456
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 12,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290752,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627456
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 13,
+      "promptTokens": 218,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290752,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627456
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 14,
+      "promptTokens": 202,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290672,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627376
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-0",
+      "index": 15,
+      "promptTokens": 229,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290736,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627440
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "validate-0",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-36fed4ad03078cd3",
+        "digest": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+        "weightsSha256": "36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68"
+      },
+      "coefficients": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ],
+      "losses": [
+        0.008078812457421236,
+        0.0036428725732828107,
+        0.002192775783155554,
+        0.009541334601713913,
+        0.001942447413551207,
+        0.002449100144990979,
+        0.004265889025386116,
+        0.004049238942169353,
+        0.0020156728886455257,
+        0.0021466165736612197,
+        0.0006876559297005258,
+        0.005100278500613342,
+        0.00024739163898009525,
+        0.0004396096522150117,
+        0.0018526745729687377,
+        0.0026886259745507366
+      ]
+    },
+    {
+      "kind": "step",
+      "iteration": 0,
+      "trainIndices": [
+        0,
+        1
+      ],
+      "losses": [
+        0.0021937854230363505,
+        0.056276342733479846,
+        0.0014447824234403346
+      ],
+      "minGain": 0.0001,
+      "accepted": 1,
+      "validation": 0.0032088122920628987,
+      "current": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-0",
+      "index": 2,
+      "promptTokens": 163,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034290800,
+        "peakBytes": 21122011072,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20933627504
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-0",
+      "index": 3,
+      "promptTokens": 167,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946176,
+        "peakBytes": 21122666224,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282880
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-1-0",
+      "indices": [
+        2,
+        3
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-36fed4ad03078cd3",
+        "digest": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+        "weightsSha256": "36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68"
+      },
+      "coefficients": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ],
+      "losses": [
+        0.00046631380358164165,
+        0.0011694098151894632
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-1",
+      "index": 2,
+      "promptTokens": 163,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946176,
+        "peakBytes": 21122666224,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282880
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-1",
+      "index": 3,
+      "promptTokens": 167,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946176,
+        "peakBytes": 21122666224,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282880
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-1-1",
+      "indices": [
+        2,
+        3
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-df3b502890c00096",
+        "digest": "sha256:cf42372649ff6260014a6fa8d4a93bafd16c983cfce3ec47c0437950588f7b01",
+        "weightsSha256": "df3b502890c0009698e4264e4184a9a109d1f0a2eeaf8824384442bb514c2489"
+      },
+      "coefficients": [
+        -0.08,
+        -0.08,
+        -0.08,
+        0,
+        0.08,
+        0,
+        0,
+        -0.08,
+        0,
+        -0.08
+      ],
+      "losses": [
+        0.0009819881712829215,
+        0.0008423579223268973
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-2",
+      "index": 2,
+      "promptTokens": 163,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946176,
+        "peakBytes": 21122666224,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282880
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-1-2",
+      "index": 3,
+      "promptTokens": 167,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946176,
+        "peakBytes": 21122666224,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282880
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-1-2",
+      "indices": [
+        2,
+        3
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-025aa66cd908ed69",
+        "digest": "sha256:cc153fe070543e26f701b2dd2e33e65db768aaac6ee7d658e4d4e441d3f3c10e",
+        "weightsSha256": "025aa66cd908ed694dcbf7438bfcd51c84893e52485bee9f845bef5481f8f971"
+      },
+      "coefficients": [
+        0,
+        0,
+        0,
+        0.08,
+        0,
+        0.08,
+        -0.08,
+        0,
+        -0.08,
+        0
+      ],
+      "losses": [
+        0.001961265219694752,
+        0.004294018316418402
+      ]
+    },
+    {
+      "kind": "step",
+      "iteration": 1,
+      "trainIndices": [
+        2,
+        3
+      ],
+      "losses": [
+        0.0008178618093855524,
+        0.0009121730468049094,
+        0.003127641768056577
+      ],
+      "minGain": 0.0001,
+      "accepted": 1,
+      "validation": null,
+      "current": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-0",
+      "index": 4,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946192,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282896
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-0",
+      "index": 5,
+      "promptTokens": 146,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-2-0",
+      "indices": [
+        4,
+        5
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-36fed4ad03078cd3",
+        "digest": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+        "weightsSha256": "36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68"
+      },
+      "coefficients": [
+        -0.04,
+        -0.04,
+        -0.04,
+        0.04,
+        0.04,
+        0.04,
+        -0.04,
+        -0.04,
+        -0.04,
+        -0.04
+      ],
+      "losses": [
+        0.004706151727389596,
+        0.0005899460900901469
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-1",
+      "index": 4,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-1",
+      "index": 5,
+      "promptTokens": 146,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-2-1",
+      "indices": [
+        4,
+        5
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-ab179267a1acfd67",
+        "digest": "sha256:b3ffefcfc484848fa162fd3a07d4b671284b3540ecabb15334cf802557458c2b",
+        "weightsSha256": "ab179267a1acfd67e05b2d7beccfba10e431c9f539d2567ce77b5bb566f9cbb0"
+      },
+      "coefficients": [
+        -0.08,
+        0,
+        -0.08,
+        0,
+        0,
+        0,
+        -0.08,
+        -0.08,
+        0,
+        0
+      ],
+      "losses": [
+        0.04269324976479112,
+        0.006669854101206833
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-2",
+      "index": 4,
+      "promptTokens": 216,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "train-2-2",
+      "index": 5,
+      "promptTokens": 146,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "train-2-2",
+      "indices": [
+        4,
+        5
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-0c532cf4d2d9aa78",
+        "digest": "sha256:522a64d0a3151b2329cd08bd26723a850bba879fc91aa63161f78a647145878b",
+        "weightsSha256": "0c532cf4d2d9aa7809d9d58f54b9fb4c08ed5017d2199d2e69a609bc2e8e3383"
+      },
+      "coefficients": [
+        0,
+        -0.08,
+        0,
+        0.08,
+        0.08,
+        0.08,
+        0,
+        0,
+        -0.08,
+        -0.08
+      ],
+      "losses": [
+        0.0013118740327939804,
+        0.0002737439726487878
+      ]
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 0,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 1,
+      "promptTokens": 147,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 2,
+      "promptTokens": 214,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 3,
+      "promptTokens": 202,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 4,
+      "promptTokens": 208,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 5,
+      "promptTokens": 223,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 6,
+      "promptTokens": 222,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 7,
+      "promptTokens": 226,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 8,
+      "promptTokens": 212,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 9,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 10,
+      "promptTokens": 206,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 11,
+      "promptTokens": 212,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 12,
+      "promptTokens": 165,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 13,
+      "promptTokens": 218,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 14,
+      "promptTokens": 202,
+      "targetTokens": 5,
+      "logitReadbackBytes": 4001160,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "score-complete",
+      "phase": "validate-2",
+      "index": 15,
+      "promptTokens": 229,
+      "targetTokens": 3,
+      "logitReadbackBytes": 2400696,
+      "buffers": {
+        "maxBytes": 25769803776,
+        "liveBytes": 21034946256,
+        "peakBytes": 21122666256,
+        "rejected": 0,
+        "categories": {
+          "weights": 0,
+          "attention": 100663296,
+          "recurrent": 0,
+          "other": 20934282960
+        }
+      }
+    },
+    {
+      "kind": "objective",
+      "phase": "validate-2",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "adapter": {
+        "name": "inkling-cache-repair-0c532cf4d2d9aa78",
+        "digest": "sha256:522a64d0a3151b2329cd08bd26723a850bba879fc91aa63161f78a647145878b",
+        "weightsSha256": "0c532cf4d2d9aa7809d9d58f54b9fb4c08ed5017d2199d2e69a609bc2e8e3383"
+      },
+      "coefficients": [
+        0,
+        -0.08,
+        0,
+        0.08,
+        0.08,
+        0.08,
+        0,
+        0,
+        -0.08,
+        -0.08
+      ],
+      "losses": [
+        0.01225046350191974,
+        0.0033230226517974395,
+        0.0009271073716028866,
+        0.09143036097492423,
+        0.0023314285528989844,
+        0.0005577261619237106,
+        0.0001899418767202121,
+        0.00013901320561942042,
+        0.0004749013606819119,
+        0.0006837884396648045,
+        0.0019140106141918522,
+        0.006817361712977051,
+        0.0006523885277687214,
+        0.00031797458371514155,
+        0.0035077864917688827,
+        0.005565546362544656
+      ]
+    },
+    {
+      "kind": "step",
+      "iteration": 2,
+      "trainIndices": [
+        4,
+        5
+      ],
+      "losses": [
+        0.0026480489087398716,
+        0.024681551932998976,
+        0.0007928090027213841
+      ],
+      "minGain": 0.0001,
+      "accepted": 2,
+      "validation": 0.008192676399419977,
+      "current": [
+        0,
+        -0.08,
+        0,
+        0.08,
+        0.08,
+        0.08,
+        0,
+        0,
+        -0.08,
+        -0.08
+      ]
+    }
+  ],
+  "qualified": false,
+  "started": "2026-12-07T03:21:54.066Z",
+  "sourceCommit": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+  "trainerSha256": "e44c0f2a5f2ea5468960d1e40cc6d8b4aae16cb9997f2767ef692598ce1a93d5",
+  "weightsCodeSha256": "0d7436a4f9a474a0c4f59fe191ad75580546b206dd7aba26b70bcef443e87e85",
+  "runtime": {
+    "name": "dopplerx",
+    "version": "0.2.10",
+    "spec": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "resolved": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  },
+  "verifiedInputs": 284,
+  "stage": {
+    "phase": "validate-2",
+    "operation": "score",
+    "index": 15,
+    "promptTokens": 229,
+    "buffers": {
+      "maxBytes": 25769803776,
+      "liveBytes": 21034946256,
+      "peakBytes": 21122666256,
+      "rejected": 0,
+      "categories": {
+        "weights": 0,
+        "attention": 100663296,
+        "recurrent": 0,
+        "other": 20934282960
+      }
+    }
+  },
+  "hardware": {
+    "vendor": "amd",
+    "architecture": "rdna-3",
+    "device": "radeon-8060s-graphics-radv-strix-halo-",
+    "description": "radv: Mesa 26.0.3-1ubuntu1",
+    "subgroupMinSize": 32,
+    "subgroupMaxSize": 64
+  },
+  "geometry": {
+    "vocabSize": 200058,
+    "maxSeqLen": 512
+  },
+  "selected": {
+    "coefficients": [
+      -0.04,
+      -0.04,
+      -0.04,
+      0.04,
+      0.04,
+      0.04,
+      -0.04,
+      -0.04,
+      -0.04,
+      -0.04
+    ],
+    "iteration": 0,
+    "validationNll": 0.0032088122920628987,
+    "baseValidationNll": 0.0045027282952769376,
+    "validationGain": 0.0012939160032140388,
+    "filename": "checkpoint-0.safetensors",
+    "sha256": "36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68"
+  },
+  "outcome": {
+    "stopped": "iteration-limit",
+    "accepted": 2,
+    "fitted": true,
+    "baseline": 0.0045027282952769376,
+    "bestLoss": 0.0032088122920628987
+  },
+  "finished": "2026-12-07T03:29:50.819Z"
+}

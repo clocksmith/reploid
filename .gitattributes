@@ -5,3 +5,8 @@ scripts/stage1/*.js text eol=lf
 # The catalog identifies these artifacts by SHA-256 over the original file bytes.
 **/model-manifests/*.json -text
 shared/config/model-pieces/*.json -text
+
+# These private-fit replay records are bound to the bytes written by the trainer.
+docs/evidence/inkling-adapter-studies/**/*.json -text
+docs/evidence/inkling-adapter-studies/**/*.jsonl -text
+docs/evidence/inkling-adapter-studies/**/*.safetensors binary

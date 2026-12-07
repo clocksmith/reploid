@@ -1,0 +1,215 @@
+{
+  "contract": {
+    "task": "cache-repair",
+    "sourceRevision": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "source": "apps/poolday/config/browser-bundle-manifest.json",
+    "sourceHash": "sha256:cd2ef9652d91d0cfb3e9dd88d4c1a52aa29d56d7c2575d25c015c67d929070e8",
+    "retentionSourceHash": "sha256:c8c7692bedffb828196e958109e041a6d13489a75e0c7e4f317b69a20800d3f6",
+    "base": {
+      "id": "inkling-2-mini-text-bf16-af32",
+      "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "repo": "thinkingmachines/Inkling-2-Mini",
+      "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195"
+    },
+    "targetModules": [
+      "k_proj",
+      "o_gate_proj",
+      "o_proj",
+      "q_proj",
+      "v_proj"
+    ],
+    "gate": {
+      "minNetTaskWins": 6,
+      "maxRetentionLosses": 0
+    },
+    "generation": {
+      "maxTokens": 64,
+      "useChatTemplate": true
+    },
+    "splits": {
+      "train": {
+        "count": 96,
+        "sha256": "sha256:2df1c4c3a8459fad0706417d560b7e71fcea712520edad6ce48ba9a536ca6b44"
+      },
+      "validation": {
+        "count": 16,
+        "sha256": "sha256:d4f7068ec85bcf5c5b8b138d9aafa90f4c1df2a3df64eb99733efbe07de6da40"
+      },
+      "heldout": {
+        "count": 24,
+        "sha256": "sha256:c3585b3098feb7dccdfea9b65e9ceffb959109e8c4a289cbce2ce725a927b834"
+      },
+      "retention": {
+        "count": 8,
+        "sha256": "sha256:fb57ae134abd28cf1ce7efad66c4170235d400a16dcf5bf542326b697d275e49"
+      }
+    }
+  },
+  "studyBinding": {
+    "schema": "reploid.inkling-local-fit/v1",
+    "task": "cache-repair",
+    "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "studyHash": "sha256:2de6f504ae2e013ca1e39d43c9972be096d2178ed20142a503b4767fdc10ec22",
+    "trainingHash": "sha256:7fdf29d8af36ab5a64cacb35ea079ea84ff8bdeb156ec5e0274757e30e14f5a5",
+    "configHash": "sha256:6ad4c1005b08cb40e78d1a1de41de7109ab7fc3c85ec2d1480f8c530e32a7cf0",
+    "weightsHash": "sha256:36fed4ad03078cd39857b253e6f0d24c64aae877d0d544b0de5d6a05dd116c68",
+    "adapter": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+    "selectedIteration": 0,
+    "engine": {
+      "version": "0.2.10",
+      "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+    }
+  },
+  "boundedEvaluation": {
+    "limits": {
+      "maxSeqLen": 512,
+      "maxOutputTokens": 64,
+      "prefillTokenChunkSize": 32,
+      "prefillMaxInFlightChunks": 1,
+      "prefillChunkSubmitMode": "sync",
+      "deviceBufferLimit": 25769803776
+    },
+    "hitOutputLimit": {
+      "base": 0,
+      "candidate": 1
+    }
+  },
+  "task": "cache-repair",
+  "adapter": "sha256:3804c49dd635706d6becc9df7cfc9971cd5868e3c6ce12f166cca5c59bc52d8d",
+  "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "runtimeVersion": "0.2.10",
+  "evaluated": 24,
+  "baseCorrect": 24,
+  "candidateCorrect": 24,
+  "wins": 0,
+  "losses": 0,
+  "byGroup": {
+    "sha256:47639994a02c0e06842a03944df7e92434152a824a4f547b4bd6c52713be66a1": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:ad0b2050d4f3e222ecd8742654f3655fb675b9378a34243f62af0faefe6f7c79": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:612c16a166208d8b701db9b5610f25b4d781477023c1e89912cb64cec70b9172": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:7040e2fb26a05d9baed492b9c78c6859c3d779101449f2d95112274c16535109": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:f54c6983fa0e7828a344cd9856b89672984a4554716e0e34176f302453d4ed8e": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:86819a7b43eaae261267480141d4a2abdce84100c45ac38ba4ffbf6d8b27df13": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:3e5570bf0b4565dd00c09825452342dc7d27b1a96ea9d98a4f63e9a6ce5aa75b": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:0686e6f3320b14192c080ee18dbae142aa1163bc415e62bee2f10327c5daec45": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:fc7a8933435d79bba16d6c44c86203a68c609ce6f181d321ce08172a7c9664f7": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:7ed3cc030690800e4210c281eafaaceb568e80916a6118463fec46ad3809e4ad": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:4c6ea67c0d1c6d3ec8fca9e867034afcc53c0248eeec9ae83cf86b981da139ab": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:d74b8d2c4c4b6f71844182a2ff1181c33b69f7da5dde4214d23eb538851af304": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:86005a3f3135324f4855b001d82a3ee349865bc1b0afa32ea4cd6ee0ed30b6d8": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:7b6a9fa32ca44bd0cbc250c87151143125a216ff50bb445ad4623e4f6ecbcf80": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:056feaae85e29543df1c5bbdad26e5e671b6d52ea33154112a565e5018ac090a": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:d5d800163307ebc1fa660278397f65bb0417b0c34679ebff55661b42b6246794": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:8f2a923e174cb6d3b47bdfce3a18993b2e38b20dfc2f12358f3697511d555eb6": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:1dc0c402dfd865fa60b8da1d97ee5dd53b5bf62b59ffe7bb05dec2b076362c22": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:18624441a1d90d446f26d9dd1478b5c8b1741dcc44399fb7da807ccae68360b4": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:134255893776e743176fa5103f1830c62610e1659c046d23d38f17ba56ee72a7": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:1dfd7a9ccc8fd70a7e182d4161b913082cf72b098f2b1b85647d79deaaa57c62": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:fea09c83af300eef7130835f43c523291ab3682370d7f307814c93d1099772b9": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:45a7d85ad8fcc5d0c52a5e4ae62d238ca5bd592f30d122c5d0b86eace517de2a": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "sha256:9d5f2ed0668efb902483b5e7d593dedaee9a717e82fa420d4840e9fb818c1711": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    }
+  },
+  "retention": {
+    "evaluated": 8,
+    "baseCorrect": 7,
+    "candidateCorrect": 7,
+    "losses": 0
+  },
+  "passedStudy": false
+}

@@ -1,0 +1,200 @@
+{
+  "contract": {
+    "task": "dependency-range",
+    "sourceRevision": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "source": "package-lock.json",
+    "sourceHash": "sha256:9fa5c35b89892d93e5d62331bd214499e475e25982bf1dfcd9114d395f19468f",
+    "retentionSourceHash": "sha256:c8c7692bedffb828196e958109e041a6d13489a75e0c7e4f317b69a20800d3f6",
+    "base": {
+      "id": "inkling-2-mini-text-bf16-af32",
+      "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "repo": "thinkingmachines/Inkling-2-Mini",
+      "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195"
+    },
+    "targetModules": [
+      "k_proj",
+      "o_gate_proj",
+      "o_proj",
+      "q_proj",
+      "v_proj"
+    ],
+    "gate": {
+      "minNetTaskWins": 6,
+      "maxRetentionLosses": 0
+    },
+    "generation": {
+      "maxTokens": 64,
+      "useChatTemplate": true
+    },
+    "splits": {
+      "train": {
+        "count": 91,
+        "sha256": "sha256:f7ff8377d84f0a0500d2367eb1aee53cd624ae141dab8986811b8879767175a8"
+      },
+      "validation": {
+        "count": 16,
+        "sha256": "sha256:0d5ed6ff0e14cdd44fe63ceb83f919c472a9420218767986e1199f683fca0fab"
+      },
+      "heldout": {
+        "count": 24,
+        "sha256": "sha256:37468cbec68becdc9fe9d83afc0e69cbfe0107a1e62604482de2fc2ed4abdf47"
+      },
+      "retention": {
+        "count": 8,
+        "sha256": "sha256:fb57ae134abd28cf1ce7efad66c4170235d400a16dcf5bf542326b697d275e49"
+      }
+    }
+  },
+  "studyBinding": {
+    "schema": "reploid.inkling-local-fit/v1",
+    "task": "dependency-range",
+    "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "studyHash": "sha256:c155f2fc17fd0a5400d63d15fc652f7a219888d92f7c99d10315c0639d639ecc",
+    "trainingHash": "sha256:105814929caf1a05b783fe0d2a52a6eaab1a3ad37f043361008af2d9173fbdb8",
+    "configHash": "sha256:6ad4c1005b08cb40e78d1a1de41de7109ab7fc3c85ec2d1480f8c530e32a7cf0",
+    "weightsHash": "sha256:7969c8e2c1861b47e66bb68878a4665ea275cedf39e8e0bf012af3374751ca2c",
+    "adapter": "sha256:e8aeaa2ab89254ea8b3f50179384665c021c36c20d13f2da189985e30404c8ac",
+    "selectedIteration": 1,
+    "engine": {
+      "version": "0.2.10",
+      "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+    }
+  },
+  "boundedEvaluation": {
+    "limits": {
+      "maxSeqLen": 2048,
+      "maxOutputTokens": 64,
+      "prefillTokenChunkSize": 32,
+      "prefillMaxInFlightChunks": 1,
+      "prefillChunkSubmitMode": "sync",
+      "deviceBufferLimit": 25769803776
+    },
+    "hitOutputLimit": {
+      "base": 0,
+      "candidate": 0
+    }
+  },
+  "task": "dependency-range",
+  "adapter": "sha256:e8aeaa2ab89254ea8b3f50179384665c021c36c20d13f2da189985e30404c8ac",
+  "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "runtimeVersion": "0.2.10",
+  "evaluated": 24,
+  "baseCorrect": 24,
+  "candidateCorrect": 24,
+  "wins": 0,
+  "losses": 0,
+  "byGroup": {
+    "get-intrinsic": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "flat-cache": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "type-is": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "qs": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "why-is-node-running": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "websocket-driver": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "google-auth-library": {
+      "count": 2,
+      "baseCorrect": 2,
+      "candidateCorrect": 2
+    },
+    "@vitest/snapshot": {
+      "count": 2,
+      "baseCorrect": 2,
+      "candidateCorrect": 2
+    },
+    "levn": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "@eslint/plugin-kit": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "jayson": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "raw-body": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "side-channel-list": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "cliui": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "form-data": {
+      "count": 2,
+      "baseCorrect": 2,
+      "candidateCorrect": 2
+    },
+    "send": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "miniflare": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "@poppinss/dumper": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "@solana/buffer-layout-utils": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "eslint": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    },
+    "happy-dom": {
+      "count": 1,
+      "baseCorrect": 1,
+      "candidateCorrect": 1
+    }
+  },
+  "retention": {
+    "evaluated": 8,
+    "baseCorrect": 7,
+    "candidateCorrect": 7,
+    "losses": 0
+  },
+  "passedStudy": false
+}

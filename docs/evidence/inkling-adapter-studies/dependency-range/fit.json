@@ -1,0 +1,15 @@
+{
+  "schema": "reploid.inkling-local-fit/v1",
+  "task": "dependency-range",
+  "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "studyHash": "sha256:c155f2fc17fd0a5400d63d15fc652f7a219888d92f7c99d10315c0639d639ecc",
+  "trainingHash": "sha256:105814929caf1a05b783fe0d2a52a6eaab1a3ad37f043361008af2d9173fbdb8",
+  "configHash": "sha256:6ad4c1005b08cb40e78d1a1de41de7109ab7fc3c85ec2d1480f8c530e32a7cf0",
+  "weightsHash": "sha256:7969c8e2c1861b47e66bb68878a4665ea275cedf39e8e0bf012af3374751ca2c",
+  "adapter": "sha256:e8aeaa2ab89254ea8b3f50179384665c021c36c20d13f2da189985e30404c8ac",
+  "selectedIteration": 1,
+  "engine": {
+    "version": "0.2.10",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  }
+}

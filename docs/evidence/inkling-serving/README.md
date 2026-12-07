@@ -100,3 +100,5 @@ Two fresh Chromium profiles each acquired the same weights on local disk. The fi
 | First request after provider readiness | 1.79 s | 1.76 s |
 
 This ordered pair measured a 39.09 s reduction to the first visible answer when reopening retained weights. Initial acquisition was outside the timer. A larger workload would be needed to estimate variation, and the run does not establish a decode-throughput improvement. The historical M3 measurement used a different workload and provides no matched M3 time to first token for this change.
+
+On the 24 GiB M3, Chromium reported 10 GiB to the site. The ordinary downloader declined the 17.59 GiB install, although Chromium reported a larger natural origin quota through DevTools. A separate fresh profile successfully staged all 284 verified files. macOS then reported memory pressure before a timed verification completed. In a separate native test, Suby requested an answer from Mars. The pressure guard stopped the Mars provider 14.94 s into the attempt, before it delivered an answer. A second physical Inkling provider remains unqualified. [Install, retained-cache and native run records](m3-install-and-native-attempts.json)

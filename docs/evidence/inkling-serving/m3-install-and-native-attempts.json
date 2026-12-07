@@ -1,0 +1,105 @@
+{
+  "schema": "reploid.inkling-physical-host-attempts/v1",
+  "host": "mars",
+  "unifiedMemoryGiB": 24,
+  "model": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "runtime": {
+    "name": "dopplerx",
+    "version": "0.2.10",
+    "spec": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "resolved": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  },
+  "chromium": "158.0.8127.108",
+  "standardInstall": {
+    "started": "2026-12-07T03:36:00.839Z",
+    "commit": "6ee658e2f378fd1f2cccb928c2be4a94ac0ab0c7",
+    "runnerSha256": "ef4062bd9a47bb3e47a1e96864b695d41a401afa69e183d985cca57c5eb2bb7b",
+    "events": [
+      {
+        "event": "opfs-quota",
+        "arm": "base",
+        "navigator": {
+          "quota": 10737418240,
+          "usage": 0
+        },
+        "cdp": {
+          "quota": 296630877388,
+          "usage": 0,
+          "overrideActive": false
+        },
+        "diskAvailable": 138364489728,
+        "modelBytes": 18896877559,
+        "mode": "cdp-natural"
+      },
+      {
+        "event": "browser-error",
+        "arm": "base",
+        "message": "[271.6ms][OPFSCache] Import failed: Insufficient storage: need 17.59 GB, have 10.00 GB"
+      }
+    ]
+  },
+  "controlledRetainedVerification": {
+    "started": "2026-12-07T04:07:13.326Z",
+    "commit": "4764c3b5db29b630db1582a37ec8fa908a55bf2b",
+    "dirty": true,
+    "runnerSha256": "f94cd6466e4b7b6a1597e7f161cd0948ffb5ebb441cbac78a3cd6e4a632d055d",
+    "verifiedFiles": 284,
+    "verifierFiles": {
+      "apps/poolday/host/model-acquisition.js": "8dd1772b1e4e143af394c33b879dfd741de5037e681b9205e1328d2b22e22e51",
+      "apps/poolday/host/verified-inkling-cache.js": "d493986c406a57ef4c49636414f65919ea478ef85dfba221e25644a6ef10c99a",
+      "apps/poolday/host/blake3-file-worker.js": "991614b174324804babfa54e799a3fd2e0739dbfe05d621f6edf0305d3ac14f0",
+      "apps/poolday/host/blake3-file-digest.js": "34c75416971772ca48f294725ced1af5defff3a6836fd90266bebdb51509b3ca",
+      "shared/vendor/blake3-wasm/2.1.5/browser.js": "72adc8e856f302358dc1c0302b4382714dc395c42aadb98c07483489b2e2ed4f"
+    },
+    "events": [
+      {
+        "event": "opfs-quota",
+        "arm": "candidate",
+        "navigator": {
+          "quota": 10737418240,
+          "usage": 0
+        },
+        "cdp": {
+          "quota": 296630877388,
+          "usage": 0,
+          "overrideActive": false
+        },
+        "diskAvailable": 139375583232,
+        "modelBytes": 18896877559,
+        "mode": "cdp-natural"
+      },
+      {
+        "event": "retained-cache-seeded",
+        "seedMode": "verified-files",
+        "filesWritten": 284,
+        "bytesWritten": 18896324342,
+        "arm": "candidate"
+      }
+    ],
+    "runs": [],
+    "guardError": "AssertionError [ERR_ASSERTION]: Host memory pressure: {\"level\":\"warning\"}"
+  },
+  "privateNativeProvider": {
+    "requester": "suby",
+    "provider": "mars",
+    "sourceRevision": "44753fa83b4dd8b25f2574c65a5178292496c69e",
+    "answersReceived": 0,
+    "guard": {
+      "exit": 1,
+      "reason": "host-memory-pressure",
+      "elapsedSeconds": 15.39,
+      "pressureHistory": [
+        {
+          "s": 0.0,
+          "pressure": 1
+        },
+        {
+          "s": 14.94,
+          "pressure": 2
+        }
+      ]
+    }
+  },
+  "completedProviderQualification": false
+}

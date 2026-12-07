@@ -190,3 +190,5 @@ effect. Both bases need the OntoNotes licence confirmed before training.
 ## External Inkling training studies
 
 The [Inkling study guide](../examples/inkling-adapter-training/README.md) provides training, validation and held-out splits for dependency declarations, tensor byte ranges and cache repair. It maps all five attention projections to the pinned checkpoint and describes how to compare a staged adapter with the served base.
+
+One of the three fitted adapters cleared its held-out gate. Tensor Byte Range corrected eleven answers. The dependency-range and cache-repair bases already answered all 24 questions correctly. Each fit and both sets of answers can be replayed from the checked-in records. [Results for all three trained adapters](evidence/inkling-adapter-studies/README.md)
