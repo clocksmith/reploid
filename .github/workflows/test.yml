@@ -47,6 +47,8 @@ jobs:
           node --test tests/scripts/quality-ratchet.test.js
           npx --no-install vitest run --config tests/vitest.config.js tests/unit/catscan.test.js
       - run: npm run verify:fleet-receipts
+      - name: Replay four physical hosts' private settlements offline
+        run: npx --no-install vitest run --config tests/vitest.config.js tests/unit/owned-fleet-preparation.test.js -t "replays the retained four-host ring"
       - name: Resolve base commit and select verification scope
         id: select
         env:
