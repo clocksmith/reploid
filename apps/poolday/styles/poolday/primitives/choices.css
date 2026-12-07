@@ -280,9 +280,6 @@
   .pool-home .pool-dialog-footer > .pool-status-line { flex-basis: 100%; }
   .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(min(100dvh, var(--pool-param-visible-height, 100dvh)) - var(--pool-space-page-gap))); }
 }
-@media (min-width: 360px) and (max-width: 760px) {
-  .pool-home label.pool-segment { white-space: nowrap; }
-}
 @media (forced-colors: active) {
   .pool-home .pool-option:has(> input:checked), .pool-home label.pool-segment:has(> input:checked) { outline: var(--pool-border-thick) solid Highlight; }
 }
