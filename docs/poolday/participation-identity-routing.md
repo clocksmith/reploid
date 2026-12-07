@@ -60,6 +60,47 @@ providers, and artifact source. Its hash is bound into each assignment,
 adapter-acquisition record, peer transfer, and inference receipt. A receipt with
 a different route hash cannot enter agreement.
 
+### Answer priority across route types
+
+The list above describes the existing provider and artifact ordering. The common
+answer objective below is the target for comparing an eligible whole-model route
+with an eligible split route, not a claim that the current choosers do so.
+
+First filter by the selected model and adapter, task quality, authorized
+recipients, live capacity, memory, and the signed maximum charge. With no
+spending permission, only free routes qualify. For a paid route, a missing or
+expired quote is not zero. A pinned model or adapter is never substituted.
+An automatic model choice starts with an eligible base model; an adapter is
+not selected automatically without task-specific evidence and policy.
+
+For the same request and deadline, minimize:
+
+```text
+expected seconds spent through completion, authorized fallback or deadline
++ seconds per credit × expected net credits charged
++ missed-answer penalty × probability of no usable answer by the deadline
+```
+
+Count queue time, missing artifact transfer, preparation, inference and
+network time on the execution path, including retries. Use the existing
+whole-model [observations](../../apps/poolday/host/route-preference.js) and
+[split estimates](../../packages/reploid/src/mesh/partitions/partition-route-ranking.js)
+rather than a new scheduler. Compare remaining work: an active adapter saves
+loading, a cached adapter saves transfer, and a fetchable adapter adds both.
+Track time to first output separately. Use the route's quote and settlement
+terms for expected charges, not reserved credits or a provider-advertised
+point cost. Treat missing timing or reliability data as an estimate with
+declared defaults, not a measurement.
+
+The existing Answer priority choices supply the preference: Balanced weighs
+time, reliability and credits; Faster prioritizes elapsed time within the
+same hard limits; More reliable gives missed answers more weight. Policy
+owns the defaults, not the UI. Break near ties by lower expected charge,
+then stable route identity. Ranking never authorizes a new recipient,
+reserves funds or moves an active attempt. Quality is an eligibility gate
+for a fixed model and adapter. In Auto, any alternative model must meet
+the applicable [answer-quality policy](../product-specification.md#4-consumer-utility).
+
 ## Pieces, partitions and routes
 
 Stored model pieces, split computation and replicas are defined in the

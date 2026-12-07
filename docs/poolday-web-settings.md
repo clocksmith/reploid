@@ -14,6 +14,14 @@ Read the explicit choice for the current scope. If it is absent, use the product
 | Conversation | Audience and app context | Stored on the thread. Edits apply to future messages. A remembered model choice seeds a new thread. |
 | Draft or answer | File acquisition options, per-answer search | An edit stages the choice. Manual acquisitions use the reviewed limits. One-time authorization at Send expires with that attempt. |
 
+The default composer chooses an eligible model without requiring a pick.
+Model, adapter and computer overrides belong in the optional Answer on
+controls; changing their presentation does not change a saved choice.
+Keep the selected model, recipients and any applicable charge visible
+before Send. Answer priority is an optional preference over
+[eligible routes](participation-identity-routing.md#answer-priority-across-route-types),
+not permission to use a different recipient or to spend.
+
 Settings → Appearance → Show technical details opens the technical sections for model identities, answer receipts, computer identifiers and the bundled engine. A display change never grants permission to run a model or share a file. To visit Changes, Examples or Experiments, open Apps in navigation.
 
 ## Owner boundaries
