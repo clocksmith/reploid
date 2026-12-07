@@ -2,9 +2,9 @@
 
 Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
 
-Reploid turns participating computers into shared inference capacity. The [public route table](docs/product-specification.md#5-contribution-and-execution) distinguishes local solo, remote solo, local + peer split, and remote-only split. A physically checked remote-solo route lets the requester ask without downloading weights. The two split routes are not yet qualified for public use. Serving computers can read the input they execute. [Quick start](docs/QUICK-START.md) · [Who can read what](docs/wire-visibility.md)
+Reploid turns participating computers into shared inference capacity. The [public route table](docs/product-specification.md#5-contribution-and-execution) distinguishes local solo, remote solo, local + peer split, and remote-only split. A physically checked remote-solo route lets the requester ask without downloading weights. One exact remote-only 2B route has been demonstrated publicly; split routes are not generally qualified. Serving computers can read the input they execute. [Quick start](docs/QUICK-START.md) · [Who can read what](docs/wire-visibility.md)
 
-**[Try Reploid](https://replo.id/)** · [CLI and local setup](#try-it) · [Contribute a computer](docs/native-participant.md) · [Verified evidence](#what-is-verified)
+**[Try Reploid](https://replo.id/)** · [npm package](https://www.npmjs.com/package/reploid) · [CLI and local setup](#try-it) · [Contribute a computer](docs/native-participant.md) · [Verified evidence](#what-is-verified)
 
 [Play Reploid Daily](https://reploid-daily.reploid.workers.dev/) — get the model to say today's target in five tries, then dare a friend to beat your word count.
 
@@ -14,11 +14,15 @@ Reploid turns participating computers into shared inference capacity. The [publi
 
 ### Browser (zero weight downloads)
 
-1. Open [replo.id](https://replo.id/), type, and press Send. Reploid joins the mesh and picks an available model automatically. You can change it.
+1. Open [replo.id](https://replo.id/), type, and press Send. Reploid joins the mesh and picks an available model automatically. Model, adapter, and computer choices are optional in **Answer on**.
 2. Before you send, the composer names the computer kind and the model. The serving computer can read the input it executes. The qualification below tested reconnect to the same verified identity and fresh consent for a replacement.
 3. Watch the answer stream. You can stop a response. The [claim index](docs/status/surface-claim-index.json) and [fleet service](docs/fleet-service.md) distinguish cancellation, interruptions, and settlement evidence.
 
 ### Command line (`npx reploid`)
+
+The [published Reploid CLI](https://www.npmjs.com/package/reploid) includes an exact
+[`dopplerx`](https://www.npmjs.com/package/dopplerx) dependency. A source checkout uses
+its own [recorded runtime pin](shared/config/doppler-package.json).
 
 Inspect available models, ask a ready peer directly without downloading weights, or serve a model from your own GPU:
 
@@ -47,6 +51,7 @@ Open [http://localhost:8000](http://localhost:8000), or expose `/v1/chat/complet
 ## What is verified
 
 - **0.1.5 qualification, the last qualified release (`reploid@0.1.5` + `dopplerx@0.1.5`)**. The Doppler package in use now is pinned in [`shared/config/doppler-package.json`](shared/config/doppler-package.json); this qualification does not cover it. Results: Signed `/v1/chat/completions` and `/v1/responses` execution with `34`-token prefix-cache reuse, mid-stream cancellation (`0` unacknowledged tokens charged, `0` open holds), fresh Chromium conversation with `0` weight bytes downloaded, returning-provider cryptographic reconnect + replacement-machine consent gate, two-supplier verified WebRTC piece transfer (one 8 MiB sample per arm, `8.04x`, `57.07 MB/s`; not a throughput claim), and zero-downtime backend rollback checks (on the former Cloud Run backend; not re-run on the Cloudflare Worker). [0.1.5 qualification receipts](reports/release-015-qualification/README.md)
+- **Physical mesh runs, scoped to the routes tested:** [Two-peer 2B split](reports/fleet-split/20261201/bee-orin-public-2b.json) · [Private Inkling 2 Mini adapter transfer and execution](docs/evidence/grounded-writer/README.md#suby-requests-from-jupiter). The adapter tied the base on the writing panel; this run did not test paid access.
 - **Surface-by-surface claim ledger**: Use the [public claim index](docs/status/surface-claim-index.json) and [hash-verified historical evidence catalog](docs/evidence-catalog/README.md) as the canonical evidence entry points.
 
 ## Components
@@ -67,7 +72,7 @@ Reploid handles discovery, permissions, placement, verified piece custody, and a
 
 ## Long-term goal
 
-Launch serves each request from one ready peer that holds the whole model. The north star beyond that, a confidential request split across independently operated peers, is defined in [GOALS.md](GOALS.md). Ordinary split routes are separate and not yet qualified; see the [route table](docs/product-specification.md#5-contribution-and-execution).
+Launch serves each request from one ready peer that holds the whole model. The north star beyond that, a confidential request split across independently operated peers, is defined in [GOALS.md](GOALS.md). Ordinary split routes are separate, and the one public demonstration does not qualify split routing generally; see the [route table](docs/product-specification.md#5-contribution-and-execution).
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/diagrams/readme-architecture-mobile.svg">
