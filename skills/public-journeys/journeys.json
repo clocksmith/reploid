@@ -260,6 +260,8 @@
       "id": "PJ-06",
       "name": "Keep working through an interruption",
       "journeys": [
+        "KEEP-01",
+        "KEEP-03",
         "KEEP-04",
         "TRUST-01"
       ],
@@ -281,17 +283,24 @@
         {
           "do": "Send a prompt and press Stop while tokens are streaming; verify partial answer text, conversation history, and any new draft remain intact.",
           "checks": [
+            "KEEP-03#1",
+            "KEEP-03#2",
             "KEEP-04#9"
           ]
         },
         {
           "do": "Reload the page and verify the saved conversation, partial answer, and draft survive.",
           "checks": [
+            "KEEP-01#1",
+            "KEEP-01#2",
             "KEEP-04#9"
           ]
         },
         {
-          "do": "With a separate serving computer, send a prompt and disconnect/stop the answering computer mid-response."
+          "do": "With a separate serving computer, send a prompt and disconnect/stop the answering computer mid-response.",
+          "checks": [
+            "KEEP-04#6"
+          ]
         },
         {
           "do": "Verify partial answer text and draft are preserved.",
@@ -302,6 +311,8 @@
         {
           "do": "Trigger a retry when the fallback would route to a different recipient computer; verify the UI shows who can read the prompt and asks for confirmation before sending.",
           "checks": [
+            "KEEP-04#1",
+            "KEEP-04#2",
             "KEEP-04#10",
             "TRUST-01#3"
           ]

@@ -13,9 +13,9 @@ A pass counts only with a tested build SHA, an evidence level, a defined scenari
 | CHAT-03 | Ask about a saved attachment | — | — | unverified |
 | CHAT-04 | Start with another supported model | PJ-02, PJ-05 | #1 #2 #5 #6 | unverified |
 | CHAT-05 | Inspect and copy an answer | — | — | unverified |
-| KEEP-01 | Reopen and manage saved history | — | — | unverified |
-| KEEP-03 | Stop one response | — | — | unverified |
-| KEEP-04 | Reconnect or retry an interrupted answer | PJ-06 | #9 #10 | unverified |
+| KEEP-01 | Reopen and manage saved history | PJ-06 | #1 #2 | unverified |
+| KEEP-03 | Stop one response | PJ-06 | #1 #2 | unverified |
+| KEEP-04 | Reconnect or retry an interrupted answer | PJ-06 | #1 #2 #6 #9 #10 | unverified |
 | CONTRIB-01 | Offer compute | PJ-03 | #7 #10 | unverified |
 | CONTRIB-02 | Offer verified model files | — | — | unverified |
 | CONTRIB-03 | Ask while contributing | — | — | unverified |
