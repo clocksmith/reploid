@@ -35,6 +35,33 @@ export function acquisitionProgress(value) {
       : value?.stage === 'download-complete' ? 'Verifying downloaded model files.' : 'Checking and preparing model files.' };
 }
 
+/** Assess local WebGPU/device memory fit without treating advisory storage.estimate() as capacity. */
+export function assessLocalMemoryFit({ modelSizeBytes, maxBufferSize = null, maxStorageBufferBindingSize = null,
+  deviceMemoryGiB = null, safetyFactor = 1.35 } = {}) {
+  const safeFactor = Number.isFinite(safetyFactor) && safetyFactor > 0 ? safetyFactor : 1.35;
+  const limits = [
+    maxBufferSize,
+    maxStorageBufferBindingSize,
+    Number.isFinite(deviceMemoryGiB) && deviceMemoryGiB > 0 ? Math.floor(deviceMemoryGiB * 1024 ** 3) : null,
+  ].filter(value => Number.isFinite(value) && value > 0);
+  const budgetBytes = limits.length ? Math.min(...limits) : null;
+  if (!Number.isFinite(modelSizeBytes) || modelSizeBytes <= 0) {
+    return Object.freeze({ fits: false, reason: 'invalid-model-size', requiredBytes: null, budgetBytes, advisory: false });
+  }
+  const requiredBytes = Math.ceil(modelSizeBytes * safeFactor);
+  if (budgetBytes === null) {
+    return Object.freeze({ fits: true, reason: 'no-memory-limit-reported', requiredBytes, budgetBytes: null, advisory: false });
+  }
+  const fits = requiredBytes <= budgetBytes;
+  return Object.freeze({
+    fits,
+    reason: fits ? 'within-memory-budget' : 'exceeds-memory-budget',
+    requiredBytes,
+    budgetBytes,
+    advisory: false,
+  });
+}
+
 export function createModelAcquisition({ onChange = () => {}, onGraphicsChange = onChange, load = loadModelCache,
   capabilities = () => ({ gpu: !!navigator.gpu, storage: !!navigator.storage?.getDirectory, locks: navigator.locks, checkGpu: () => navigator.gpu.requestAdapter() }),
   idleMs = 90000, deadlineMs = 1800000 } = {}) {
@@ -74,11 +101,9 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
         if (automatic) {
           const size = await automatic.getSize(controller.signal);
           validateSize(size, WEB_SETTINGS.automaticDownloads.maximum);
-          const space = await untilAborted(globalThis.navigator?.storage?.estimate?.() ?? Promise.resolve(null), controller.signal);
-          if (Number.isFinite(space?.quota) && Number.isFinite(space?.usage) && size > space.quota - space.usage)
-            throw Error('Too little browser storage for this model.');
           sizeBytes = size;
         }
+        try { await globalThis.navigator?.storage?.persist?.(); } catch {}
         const cache = await untilAborted(load(), controller.signal); controller.signal.throwIfAborted();
         automatic?.reserve(sizeBytes);
         let source;
@@ -86,7 +111,13 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
           source = await cache.ensureModelCachedSource(model.id, model.source.baseUrl.replace(/\/+$/, ''), value => {
             if (active !== operation || controller.signal.aborted || closed) return;
             touch(); publish({ progress: acquisitionProgress(value) });
-          }, { signal: controller.signal, expectedManifestHash: model.identity });
+          }, {
+            signal: controller.signal,
+            expectedManifestHash: model.identity,
+            allowAdvisoryQuotaBypass: true,
+            maxAuthorizedBytes: sizeBytes,
+            requestPersistence: true,
+          });
           controller.signal.throwIfAborted();
           if (source.manifest?.modelId !== model.id || 'sha256:' + source.manifestHash !== model.identity) throw Error('Downloaded model identity mismatch');
         } finally { await source?.storageContext?.close?.(); }

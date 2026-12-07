@@ -193,6 +193,16 @@
       "sha256": "377b69a5b291b8e7867abb265ef0bbdfc672fcc3854332c95ba9eb80225dd486"
     },
     {
+      "path": "agent/complete-tool-loop.d.ts",
+      "bytes": 1665,
+      "sha256": "b61d26acdecbbf7420ccc2873886ec257e376f4cab67079cfc45ebcd5be13a78"
+    },
+    {
+      "path": "agent/complete-tool-loop.js",
+      "bytes": 4582,
+      "sha256": "93b6425df8c00b10bef49e8b9c52dc75cbff68acb7958c6c752aa8ca4d066464"
+    },
+    {
       "path": "agent/cycle-artifacts.d.ts",
       "bytes": 702,
       "sha256": "633a61eccd20823559befdffc7bfc32e6a7af2b13d2caf77d635e4bf99b1915d"
@@ -224,13 +234,13 @@
     },
     {
       "path": "agent/index.d.ts",
-      "bytes": 5255,
-      "sha256": "4f4b842712dcd8ab42f0628d6f18d517894f56dcd108ed4ea24ae419c409838d"
+      "bytes": 5485,
+      "sha256": "c0d29559fedb0427cd248d097882f03a1a0d3d489232b427062a57bcb19aa525"
     },
     {
       "path": "agent/index.js",
-      "bytes": 8935,
-      "sha256": "8ced6e1b27a9bef2f569ec64fbae1c132958995b8843bc12ee37e294543fa4ec"
+      "bytes": 9030,
+      "sha256": "2092c76c86bc0c240a33434b31a507c284d882c0e4e11bb99a36da3874e60eb2"
     },
     {
       "path": "agent/lab-strategy-cycle.js",
@@ -639,18 +649,28 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 22418,
-      "sha256": "7180cd443c20e607f9bd59bcfb55b1b35dff8bf9bf7d370de6f405fedda92bb6"
+      "bytes": 22770,
+      "sha256": "899c68d40200f29d5a505cff647178674b1886d5d5468d227fb43ce1216cec00"
     },
     {
       "path": "chat/index.js",
-      "bytes": 2335,
-      "sha256": "fd05cecc7acf2a99702d43d97485cf2eca350165579217e209c49ca5a073acc9"
+      "bytes": 2479,
+      "sha256": "83d5a2bac0493e20969a9f6581744e2e7fd05210c431deea32ca75370f1b0dcb"
     },
     {
       "path": "chat/policy.json",
       "bytes": 419,
       "sha256": "6bab3b44ed67ab2b7414af0e7f8a4eab3b6b27f0b8ab57b00ea71947565b1a99"
+    },
+    {
+      "path": "chat/preauthorized-failover.d.ts",
+      "bytes": 2309,
+      "sha256": "37621b9cbfc4b2db645378e8a8ed4a0bc70f3e214099b58512e892d40934d70c"
+    },
+    {
+      "path": "chat/preauthorized-failover.js",
+      "bytes": 6392,
+      "sha256": "fdc5410b78ab7f8a9733034baccb90fc0e3e9d6da3bf2cce1a2eff46c3c18cf4"
     },
     {
       "path": "chat/publication-policy.json",

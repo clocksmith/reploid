@@ -3774,7 +3774,7 @@
     {
       "path": "self/host/model-acquisition.js",
       "owner": "self",
-      "sha256": "sha256:bcd9817fff50b4a1e253a5065f79fb9b72f5e49b0d86ecab80f598c8c742413e",
+      "sha256": "sha256:f96921a844ee3c24ca55fa711095297d6f328ff3c4028cba5a50bcd3ae78ea5e",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -5543,7 +5543,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:808d896f70985a6cb827be34531e9d604ded7b883ba44ece9422f82cedca3346",
+      "sha256": "sha256:e21822e919caa56cd12d818e5da6075b033499b153fb8a4665dd4515583c90ec",
       "imports": []
     },
     {
@@ -5604,6 +5604,12 @@
       "path": "ui/react/chunks/chunk-B6LT6YW2.js",
       "owner": "ui",
       "sha256": "sha256:76dd37b4af2e1cd0ef1257d9500157b25c4bf0f612f4aea4834141238d58ea47",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-CPTLP2US.js",
+      "owner": "ui",
+      "sha256": "sha256:949d7135e525e599c91f272f8d6630128f028567e5e2df220648d0b8cf801e63",
       "imports": []
     },
     {
@@ -5769,12 +5775,6 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-Y2D6TSEF.js",
-      "owner": "ui",
-      "sha256": "sha256:7909d2764d483f2d524d63933620411b7d39735fbbb927f79f41f49ac911221d",
-      "imports": []
-    },
-    {
       "path": "ui/react/chunks/chunk-YHFBHCJ2.js",
       "owner": "ui",
       "sha256": "sha256:fbf7e48e798d6aa6eeb8ccac79291824c44f29ee8b1943c22957c388ca48b8a0",
@@ -5811,9 +5811,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ImproveRoute-RQ5EK4F2.js",
+      "path": "ui/react/chunks/ImproveRoute-XTPAJ57L.js",
       "owner": "ui",
-      "sha256": "sha256:fb3e8391437765cfb81926b3314787142e6ba32583712ecd0afd5b3e913f89a5",
+      "sha256": "sha256:19c9ed2e32d57c3734a681a776906ff0f5c0a9b271dae756495b93d2b1cad4ad",
       "imports": []
     },
     {
@@ -18695,6 +18695,14 @@
       ]
     },
     {
+      "path": "vendor/reploid/agent/complete-tool-loop.js",
+      "owner": "vendor",
+      "sha256": "sha256:93b6425df8c00b10bef49e8b9c52dc75cbff68acb7958c6c752aa8ca4d066464",
+      "imports": [
+        "../chat/preauthorized-failover.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/agent/cycle-artifacts.js",
       "owner": "vendor",
       "sha256": "sha256:9670e9ec292df78de19f2cee9fdcbde9e818eb5af1627c4f5fa1e1741d7916f1",
@@ -18724,8 +18732,9 @@
     {
       "path": "vendor/reploid/agent/index.js",
       "owner": "vendor",
-      "sha256": "sha256:8ced6e1b27a9bef2f569ec64fbae1c132958995b8843bc12ee37e294543fa4ec",
+      "sha256": "sha256:2092c76c86bc0c240a33434b31a507c284d882c0e4e11bb99a36da3874e60eb2",
       "imports": [
+        "../agent/complete-tool-loop.js",
         "../agent/cycle-artifacts.js",
         "../agent/protocol.json",
         "../agent/response-parser.js",
@@ -19151,10 +19160,11 @@
     {
       "path": "vendor/reploid/chat/index.js",
       "owner": "vendor",
-      "sha256": "sha256:fd05cecc7acf2a99702d43d97485cf2eca350165579217e209c49ca5a073acc9",
+      "sha256": "sha256:83d5a2bac0493e20969a9f6581744e2e7fd05210c431deea32ca75370f1b0dcb",
       "imports": [
         "./execution-offers.js",
         "./execution-policy.js",
+        "./preauthorized-failover.js",
         "./remote-permission.js",
         "./retry-policy.js",
         "./scheduler.js",
@@ -19166,6 +19176,12 @@
         "./workspace-publication.js",
         "./workspace.js"
       ]
+    },
+    {
+      "path": "vendor/reploid/chat/preauthorized-failover.js",
+      "owner": "vendor",
+      "sha256": "sha256:fdc5410b78ab7f8a9733034baccb90fc0e3e9d6da3bf2cce1a2eff46c3c18cf4",
+      "imports": []
     },
     {
       "path": "vendor/reploid/chat/remote-permission.js",

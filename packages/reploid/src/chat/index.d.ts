@@ -293,3 +293,6 @@ export { validateExecutionOffers, eligibleExecutionOffers } from './execution-of
 export { SEND_INTENT_SCHEMA, SEND_INTENT_TTL_MS, SEND_INTENT_REFUSALS, sendIntentArtifact, validateSendIntent, createSendIntent,
   sendIntentPermits, sendIntentRefusal } from './send-intent.js';
 export type { SendIntent, SendIntentArtifact, SendIntentSelection, SendIntentRefusal } from './send-intent.js';
+export { PREAUTHORIZED_FALLBACK_SCHEMA, createPreauthorizedFallbackPlan, executeWithPreauthorizedFailover } from './preauthorized-failover.js';
+export type { PreauthorizedFallbackPlan, FailoverMessage, PeerExecutionContext, PeerExecutionOutcome, FailoverAttemptRecord,
+  FailoverEvent, PreauthorizedFailoverResult } from './preauthorized-failover.js';

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { acquisitionProgress, createModelAcquisition, retainedModelSource } from '../../apps/poolday/host/model-acquisition.js';
+import { acquisitionProgress, assessLocalMemoryFit, createModelAcquisition, retainedModelSource } from '../../apps/poolday/host/model-acquisition.js';
 
 const model = { id: 'fixture', identity: 'sha256:' + 'a'.repeat(64), source: { baseUrl: 'https://models.invalid/fixture' } };
 const source = () => ({ manifest: { modelId: model.id }, manifestHash: 'a'.repeat(64), storageContext: { close: vi.fn(async () => {}) } });
@@ -50,7 +50,13 @@ describe('Local acquisition using the existing Doppler cache API', () => {
     await expect(owner.start(model, false, 100)).rejects.toThrow('Approve'); expect(acquire).not.toHaveBeenCalled();
     expect(await owner.start(model, true, 100)).toEqual({ id: model.id, identity: model.identity });
     expect(acquire).toHaveBeenCalledWith(model.id, model.source.baseUrl, expect.any(Function),
-      expect.objectContaining({ expectedManifestHash: model.identity, signal: expect.any(AbortSignal) }));
+      expect.objectContaining({
+        expectedManifestHash: model.identity,
+        signal: expect.any(AbortSignal),
+        allowAdvisoryQuotaBypass: true,
+        maxAuthorizedBytes: 100,
+        requestPersistence: true,
+      }));
     expect(stored.storageContext.close).toHaveBeenCalledOnce(); expect(owner.getState().phase).toBe('complete');
   });
   it('keeps repeated clicks single flight and rejects another model while downloading', async () => {
@@ -148,4 +154,41 @@ it('adapts catalog directory URLs to Doppler’s base URL contract so tokenizer 
   });
   await owner.start({ ...model, source: { baseUrl: model.source.baseUrl + '/' } }, true, 100);
   expect(owner.getState().phase).toBe('complete');
+});
+
+it('bypasses low advisory storage.estimate() for authorized automatic downloads and requests persistence', async () => {
+  const persist = vi.fn(async () => true);
+  vi.stubGlobal('navigator', {
+    storage: {
+      estimate: vi.fn(async () => ({ quota: 128, usage: 100 })),
+      persist,
+    },
+  });
+  const reserve = vi.fn();
+  const { owner, acquire } = setup();
+  await expect(owner.startAutomatic(model, {
+    getSize: async () => 512,
+    reserve,
+  })).resolves.toEqual({ id: model.id, identity: model.identity });
+  expect(persist).toHaveBeenCalledOnce();
+  expect(reserve).toHaveBeenCalledWith(512);
+  expect(acquire).toHaveBeenCalledWith(model.id, model.source.baseUrl, expect.any(Function),
+    expect.objectContaining({
+      expectedManifestHash: model.identity,
+      allowAdvisoryQuotaBypass: true,
+      maxAuthorizedBytes: 512,
+      requestPersistence: true,
+    }));
+});
+
+it('routes local memory fit from WebGPU/device memory budget rather than advisory quota', () => {
+  expect(assessLocalMemoryFit({
+    modelSizeBytes: 2 * 1024 ** 3,
+    deviceMemoryGiB: 2,
+  })).toMatchObject({ fits: false, reason: 'exceeds-memory-budget', advisory: false });
+  expect(assessLocalMemoryFit({
+    modelSizeBytes: 512 * 1024 ** 2,
+    maxBufferSize: 1024 ** 3,
+    deviceMemoryGiB: 8,
+  })).toMatchObject({ fits: true, reason: 'within-memory-budget', advisory: false });
 });

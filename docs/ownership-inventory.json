@@ -21,7 +21,7 @@
   "counts": {
     "apps/poolday": 427,
     "self": 468,
-    "shared": 2646
+    "shared": 2650
   },
   "pendingMoves": 0,
   "violations": [
@@ -5612,8 +5612,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ImproveRoute-RQ5EK4F2.js",
-      "source": "apps/poolday/ui/react/chunks/ImproveRoute-RQ5EK4F2.js",
+      "served": "ui/react/chunks/ImproveRoute-XTPAJ57L.js",
+      "source": "apps/poolday/ui/react/chunks/ImproveRoute-XTPAJ57L.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5686,6 +5686,12 @@
     {
       "served": "ui/react/chunks/chunk-B6LT6YW2.js",
       "source": "apps/poolday/ui/react/chunks/chunk-B6LT6YW2.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-CPTLP2US.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-CPTLP2US.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5848,12 +5854,6 @@
     {
       "served": "ui/react/chunks/chunk-XE4CSXAA.js",
       "source": "apps/poolday/ui/react/chunks/chunk-XE4CSXAA.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-Y2D6TSEF.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-Y2D6TSEF.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -16646,6 +16646,16 @@
       "owner": "shared"
     },
     {
+      "served": "vendor/reploid/agent/complete-tool-loop.d.ts",
+      "source": "shared/vendor/reploid/agent/complete-tool-loop.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/agent/complete-tool-loop.js",
+      "source": "shared/vendor/reploid/agent/complete-tool-loop.js",
+      "owner": "shared"
+    },
+    {
       "served": "vendor/reploid/agent/cycle-artifacts.d.ts",
       "source": "shared/vendor/reploid/agent/cycle-artifacts.d.ts",
       "owner": "shared"
@@ -17103,6 +17113,16 @@
     {
       "served": "vendor/reploid/chat/policy.json",
       "source": "shared/vendor/reploid/chat/policy.json",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/preauthorized-failover.d.ts",
+      "source": "shared/vendor/reploid/chat/preauthorized-failover.d.ts",
+      "owner": "shared"
+    },
+    {
+      "served": "vendor/reploid/chat/preauthorized-failover.js",
+      "source": "shared/vendor/reploid/chat/preauthorized-failover.js",
       "owner": "shared"
     },
     {

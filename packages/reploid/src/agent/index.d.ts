@@ -76,3 +76,5 @@ export interface ReploidInstance extends Closable {
 export function createReploid(options: { config: ResolvedConfig; ports: ReploidPorts }): ReploidInstance;
 
 export { CYCLE_ARTIFACT_ROOT, getCycleId, getCycleArtifactPath, createCycleArtifactWriter } from '../agent/cycle-artifacts.js';
+export { extractCompleteToolCall, runToolAssistedTurn } from '../agent/complete-tool-loop.js';
+export type { CompleteToolCall, CompleteToolHandler, ExecutedToolCall, ToolAssistedTurnResult } from '../agent/complete-tool-loop.js';
