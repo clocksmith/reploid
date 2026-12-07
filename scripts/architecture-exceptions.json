@@ -1,6 +1,20 @@
 {
   "loaders": [
     {
+      "source": "self/host/verified-inkling-cache.js",
+      "owner": "apps/poolday/host/CATSCAN.md",
+      "expression": "DOPPLER_STORAGE_TOOLING_URL",
+      "contract": "The retained Inkling verifier opens the OPFS model directory through the storage entry for the packaged Doppler release. The package pin fixes the same-origin module URL.",
+      "removalCondition": "Remove when the retained verifier stops loading the pinned storage entry dynamically."
+    },
+    {
+      "source": "self/host/verified-inkling-cache.js",
+      "owner": "apps/poolday/host/CATSCAN.md",
+      "expression": "new URL('runtime.js', new URL(DOPPLER_STORAGE_TOOLING_URL, globalThis.location.href))",
+      "contract": "The retained verifier reads the OPFS root and handle limits from the runtime tooling entry beside the same pinned storage module. The sibling filename is constant.",
+      "removalCondition": "Remove when the retained verifier no longer dynamically loads the pinned runtime configuration entry."
+    },
+    {
       "source": "self/host/lora-training-worker.js",
       "expression": "DOPPLER_TRAINING_URL",
       "owner": "self/host/CATSCAN.md",
