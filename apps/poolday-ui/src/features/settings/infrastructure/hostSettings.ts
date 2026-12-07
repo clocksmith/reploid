@@ -1,6 +1,7 @@
 // Adapts the Poolday host to Settings: the chat session's preferences and file sharing, model storage, local data,
 // the credits account, web search and the change list. The host decides and stores everything; the wording comes
 // from apps/poolday/host/decisions/settings.js, so both shells say the same thing.
+import { loadBuildRecord, once } from './buildRecord';
 import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-utils.js';
 import * as settings from '../../../../../poolday/host/decisions/settings.js';
 import * as localDataModule from '../../../../../poolday/host/local-data.js';
@@ -297,5 +298,6 @@ export function createSettingsServices(product: { readonly host: object; readonl
       { id: 'experiments', href: '/experiments' },
     ],
     changesAwaiting: changesStore(opened, host),
+    build: once(loadBuildRecord),
   };
 }

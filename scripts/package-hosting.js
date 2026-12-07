@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { buildHostingFileSet, resolveBrowserTree, walkFiles } from './hosting-file-set.js';
+import { BUILD_RECORD_PATH, checkBuildRecord } from './build-record.js';
 import { BROWSER_BUNDLE_DESCRIPTOR_PATH, validateBrowserBundleManifest } from '../apps/poolday/pool/browser-release-identity.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -71,10 +72,16 @@ export async function packageHosting({ selfDir, tree, outputDir = path.join(root
   console.log(`[hosting] packaged ${files.length} files as ${manifest.bundleHash}`);
   return { files, bundleHash: manifest.bundleHash };
 }
-/** Check an already prepared payload without copying or rebuilding it. */
-export async function verifyPreparedHosting({ selfDir, tree, outputDir = path.join(root, '.firebase-hosting/reploid') } = {}) {
+/** Check an already prepared payload without copying or rebuilding it. With `requireBuildRecord` the
+ * release's build record must be present and name this bundle; it is the only file outside the manifest. */
+export async function verifyPreparedHosting({ selfDir, tree, outputDir = path.join(root, '.firebase-hosting/reploid'),
+  requireBuildRecord = false } = {}) {
   const { files, manifest, entries, descriptor } = await verifyHostingSource({ selfDir, tree });
-  if (JSON.stringify(await walkFiles(outputDir)) !== JSON.stringify(files)) {
+  const prepared = await walkFiles(outputDir);
+  const hasRecord = prepared.includes(BUILD_RECORD_PATH);
+  if (requireBuildRecord && !hasRecord) throw new Error(`Prepared Hosting output has no ${BUILD_RECORD_PATH}`);
+  if (hasRecord) checkBuildRecord(await fs.readFile(path.join(outputDir, BUILD_RECORD_PATH), 'utf8'), manifest.bundleHash);
+  if (JSON.stringify(prepared.filter(name => name !== BUILD_RECORD_PATH)) !== JSON.stringify(files)) {
     throw new Error('Prepared Hosting output file set differs');
   }
   for (const { path: name, bytes } of [...entries, { path: BROWSER_BUNDLE_DESCRIPTOR_PATH, bytes: descriptor }]) {
@@ -97,6 +104,8 @@ export async function servedTreeSnapshot() {
   return outputDir;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const operation = process.argv.includes('--check') ? verifyPreparedHosting : packageHosting;
+  const operation = process.argv.includes('--check')
+    ? () => verifyPreparedHosting({ requireBuildRecord: process.argv.includes('--require-build-record') })
+    : packageHosting;
   operation().catch(error => { console.error('[hosting]', error.message); process.exitCode = 1; });
 }

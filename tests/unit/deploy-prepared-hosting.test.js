@@ -12,6 +12,17 @@ async function copyApiConfig(root) {
   }
 }
 
+// The fake checkout holds what the deploy reads and writes: the committed manifest and the Hosting output folder.
+const PREPARE_CHECKOUT = "fs.mkdirSync('apps/poolday/config', {recursive:true}); fs.writeFileSync('apps/poolday/config/browser-bundle-manifest.json', JSON.stringify({bundleHash:'sha256:fixture'})); fs.mkdirSync('.firebase-hosting/reploid', {recursive:true});";
+// Live /build.json answers with the record the deploy wrote into its checkout, as the published site would.
+const SERVE_BUILD_RECORD = [
+  "  if (String(url).endsWith('/build.json')) {",
+  "    const dir = '.deployment-checkouts';",
+  "    const release = fs.readdirSync(dir).find(name => fs.existsSync(dir + '/' + name + '/.firebase-hosting/reploid/build.json'));",
+  "    return Response.json(JSON.parse(fs.readFileSync(dir + '/' + release + '/.firebase-hosting/reploid/build.json')));",
+  "  }",
+].join('\n');
+
 describe('isolated deployment preparation', () => {
   for (const failPreparation of [false, true]) it(`prepares once for a Hosting-only publish; failure=${failPreparation}`, async () => {
     const root = await mkdtemp(path.join(tmpdir(), 'reploid-deploy-routing-'));
@@ -20,7 +31,7 @@ describe('isolated deployment preparation', () => {
       await mkdir(path.join(root, 'scripts'));
       await mkdir(path.join(root, 'bin'));
       await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
-      for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js']) await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
+      for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js', 'build-record.js']) await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
       const config = await readFile(path.resolve('firebase.json'), 'utf8');
       expect(Object.keys(JSON.parse(config))).toEqual(['hosting']);
       await writeFile(path.join(root, 'firebase.json'), config);
@@ -30,7 +41,7 @@ const command = path.basename(process.argv[1]), args = process.argv.slice(2);
 const event = { command, args };
 if (command === 'git') {
   if (args[0] === 'rev-parse') process.stdout.write('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n');
-  if (args.includes('checkout')) { fs.mkdirSync('packages/functions', {recursive:true}); fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json'); }
+  if (args.includes('checkout')) { fs.mkdirSync('packages/functions', {recursive:true}); fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json'); ${PREPARE_CHECKOUT} }
 }
 if (command === 'firebase') {
   const config = JSON.parse(fs.readFileSync(args[args.indexOf('--config') + 1]));
@@ -42,7 +53,9 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
 `;
       for (const name of ['git', 'npm', 'gcloud', 'firebase']) await writeFile(path.join(root, 'bin', name), command, { mode: 0o755 });
       const trace = path.join(root, 'trace.jsonl');
-      const result = spawnSync(process.execPath, ['scripts/deploy.js'], { cwd: root, encoding: 'utf8', timeout: 15000,
+      await writeFile(path.join(root, 'mock.mjs'), ['import fs from "node:fs";', 'globalThis.fetch = async url => {', SERVE_BUILD_RECORD,
+        '  throw new Error("unexpected request " + url);', '};'].join('\n'));
+      const result = spawnSync(process.execPath, ['--import', './mock.mjs', 'scripts/deploy.js'], { cwd: root, encoding: 'utf8', timeout: 15000,
         env: { ...process.env, PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH,
           FIXTURE_CONFIG: path.join(root, 'firebase.json'), FIXTURE_TRACE: trace, FAIL_PREPARATION: failPreparation ? '1' : '0' } });
       const events = (await readFile(trace, 'utf8').catch(error => { throw new Error(result.stderr, { cause: error }); })).trim().split('\n').map(JSON.parse);
@@ -59,7 +72,8 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
         const publish = events.find(row => row.command === 'firebase');
         expect(publish.configKeys).toEqual(['hosting']);
         expect(publish.args.slice(-3)).toEqual(['--only', 'hosting:reploid', '--non-interactive']);
-        expect(events.find(row => row.command === 'firebase').predeploy).toBe('node scripts/package-hosting.js --check');
+        expect(events.find(row => row.command === 'firebase').predeploy).toBe('node scripts/package-hosting.js --check --require-build-record');
+        expect(result.stdout).toContain('live-verified');
       }
     } finally { await rm(root, { recursive: true, force: true }); }
   });
@@ -72,7 +86,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
         await mkdir(path.join(root, 'scripts'));
         await mkdir(path.join(root, 'bin'));
         await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
-        for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js']) {
+        for (const file of ['deploy.js', 'deploy-revision.js', 'hosting-release-policy.js', 'build-record.js']) {
           await copyFile(path.resolve('scripts', file), path.join(root, 'scripts', file));
         }
         await copyFile('firebase.json', path.join(root, 'firebase.json'));
@@ -81,6 +95,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
           "import fs from 'node:fs';",
           "let checks = 0;",
           "globalThis.fetch = async url => {",
+          SERVE_BUILD_RECORD,
           "  if (url.pathname.includes('browser-bundle-manifest')) {",
           "    return Response.json(process.env.CASE === 'stale' ? {} : JSON.parse(fs.readFileSync('manifest.json')));",
           "  }",
@@ -100,7 +115,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
           "  if (args[0] === 'rev-parse') console.log('b'.repeat(40));",
           "  if (args[0] === 'show') process.stdout.write(fs.readFileSync('manifest.json'));",
           "  if (args[0] === 'diff' && process.env.CASE === 'coupled') process.stdout.write('packages/reploid/src/chat/workspace.js\\0');",
-          "  if (args.includes('checkout')) fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json');",
+          "  if (args.includes('checkout')) { fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json'); " + PREPARE_CHECKOUT + " }",
           '}',
           "fs.appendFileSync(process.env.FIXTURE_TRACE, JSON.stringify({command,args})+'\\n');",
         ].join('\n');

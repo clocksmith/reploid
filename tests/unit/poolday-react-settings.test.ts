@@ -327,3 +327,58 @@ describe('Conversation details', () => {
     expect(screen.getByRole('button', { name: 'Download conversation' })).toBeTruthy();
   });
 });
+
+describe('Settings build line', () => {
+  const commit = '1415b677177bbf256042b72256a98bb7b7d0c2df';
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  const openAdvanced = async (container: HTMLElement) => {
+    await userEvent.click(within(container.querySelector('[data-settings-advanced]') as HTMLElement).getByText(/Network answers, search and apps/));
+    await flush();
+  };
+
+  it('loads the build only when Advanced opens, then shows the commit last inside it, linked to its source', async () => {
+    const build = vi.fn(async () => ({ commit, deployedAt: '2026-12-07T01:30:00.000Z' }));
+    const { container } = renderPanel(services({ build }));
+    await flush();
+    expect(build).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-settings-build]')).toBeNull();
+    await openAdvanced(container);
+    expect(build).toHaveBeenCalledTimes(1);
+    const line = container.querySelector(`[data-settings-build="${commit}"]`) as HTMLElement;
+    expect(line).not.toBeNull();
+    const advanced = container.querySelector('[data-settings-advanced]') as HTMLElement;
+    expect(advanced.contains(line)).toBe(true);
+    const items = [...(advanced.querySelector('[data-settings-apps]')?.parentElement?.children ?? [])];
+    expect(items.at(-1)?.contains(line)).toBe(true);
+    const link = within(line).getByRole('link', { name: /1415b6771/ });
+    expect(link.getAttribute('href')).toBe(`https://github.com/clocksmith/reploid/commit/${commit}`);
+    expect(line.textContent).toContain('Build');
+    expect(line.textContent).toContain('2026-12-07');
+  });
+
+  it('shows no build line where no build record is published', async () => {
+    const { container } = renderPanel(services({ build: async () => null }));
+    await openAdvanced(container);
+    expect(container.querySelector('[data-settings-build]')).toBeNull();
+    const none = renderPanel(services());
+    await openAdvanced(none.container);
+    expect(none.container.querySelector('[data-settings-build]')).toBeNull();
+  });
+});
+
+describe('build record loading', async () => {
+  const { loadBuildRecord, parseBuildRecord } = await import('../../apps/poolday-ui/src/features/settings/infrastructure/buildRecord');
+  const commit = '1415b677177bbf256042b72256a98bb7b7d0c2df';
+  const record = { schema: 'reploid/build-record/v1', commit, bundleHash: 'sha256:x', deployedAt: '2026-12-07T01:30:00.000Z' };
+  const respond = (status: number, body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+
+  it('reads the published record and treats anything else as no record', async () => {
+    expect(await loadBuildRecord('/build.json', respond(200, record) as unknown as typeof fetch)).toEqual({ commit, deployedAt: record.deployedAt });
+    expect(await loadBuildRecord('/build.json', respond(404, {}) as unknown as typeof fetch)).toBeNull();
+    expect(await loadBuildRecord('/build.json', (async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBeNull();
+    expect(parseBuildRecord({ ...record, commit: '1415b6771' })).toBeNull();
+    expect(parseBuildRecord({ ...record, schema: 'other' })).toBeNull();
+    expect(parseBuildRecord({ ...record, deployedAt: 'yesterday' })).toBeNull();
+  });
+});

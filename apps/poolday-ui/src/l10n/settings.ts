@@ -53,6 +53,8 @@ export const settingsStrings = {
   checkServer: 'Check server',
   save: 'Save',
   apps: 'Apps',
+  build: 'Build',
+  buildCommitTitle: (commit: string) => `Source commit ${commit} on GitHub`,
   models: 'Models',
   changes: 'Changes',
   changesAwaiting: (count: number) => `Changes: ${count} awaiting review`,

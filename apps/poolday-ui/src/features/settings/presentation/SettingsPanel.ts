@@ -4,6 +4,7 @@ import {
   Row,
   Section,
   Stack,
+  Text,
   createButton,
   createDisclosure,
   createSingleChoice,
@@ -16,6 +17,7 @@ import {
 import { settingsStrings as t } from '../../../l10n/settings';
 import type {
   Appearance,
+  BuildRecord,
   AppearancePort,
   SettingCopy,
   SettingsServices,
@@ -80,6 +82,29 @@ function createRoutingSection(services: SettingsServices, onFix: () => void) {
   return { element: slot, update };
 }
 
+const SOURCE_COMMIT_URL = 'https://github.com/clocksmith/reploid/commit/';
+
+/** The deployed build, last inside Advanced: loaded the first time Advanced opens, shown once it has loaded. */
+function createBuildLine(scope: Scope) {
+  const slot = createSlot();
+  let requested = false;
+  const show = (build: (() => Promise<BuildRecord | null>) | undefined): void => {
+    if (requested || !build) return;
+    requested = true;
+    void build().then((record) => {
+      if (!record || scope.disposed) return;
+      const commit = createButton({ variant: 'quiet', label: record.commit.slice(0, 9), href: SOURCE_COMMIT_URL + record.commit,
+        external: true, title: t.buildCommitTitle(record.commit) });
+      setChildren(slot, Row({ gap: 'xs', data: { 'data-settings-build': record.commit }, children: [
+        Text({ as: 'span', variant: 'caption', muted: true, children: t.build }),
+        commit.element,
+        Text({ as: 'span', variant: 'caption', muted: true, children: record.deployedAt.slice(0, 10) }),
+      ] }));
+    });
+  };
+  return { element: slot, show };
+}
+
 function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
   let props = initialProps;
   let advanced = false;
@@ -95,7 +120,8 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
   let browserSearchEntry: { scope: Scope; handle: ReturnType<typeof createBrowserSearchSettings> } | null = null;
   const browserSearchSlot = createSlot();
   const appShortcuts = createAppShortcuts(scope, { services: props.services });
-  const advancedBody = Stack({ gap: 'md', children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, appShortcuts.element] });
+  const buildLine = createBuildLine(scope);
+  const advancedBody = Stack({ gap: 'md', children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, appShortcuts.element, buildLine.element] });
   const disclosure = createDisclosure({ quiet: true, open: advanced, onToggle: (next) => { advanced = next; sync(); }, summary: t.advancedSummary, data: { 'data-settings-advanced': true }, children: advancedBody });
   const section = Section({ title: t.advanced, children: List({ children: disclosure.element }) });
 
@@ -124,6 +150,7 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
       else browserSearchEntry.handle.update({ port: services.browserSearch });
     } else if (browserSearchEntry) { browserSearchEntry.scope.dispose(); browserSearchEntry = null; setChildren(browserSearchSlot); }
     appShortcuts.update({ services });
+    if (advanced) buildLine.show(services.build);
   };
 
   return {

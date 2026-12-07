@@ -159,6 +159,14 @@ export type SettingsChoices = Readonly<Record<
   'shareModelFiles' | 'automaticDownloads' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
 >>;
 
+/** The deployed build, as the release published it at /build.json. */
+export type BuildRecord = {
+  /** The full commit SHA of the deployed source. */
+  readonly commit: string;
+  /** When it was published, as an ISO timestamp. */
+  readonly deployedAt: string;
+};
+
 export type SettingsServices = {
   readonly choices: SettingsChoices;
   /** Detaches every store from the host; the screens call it when they go away. */
@@ -179,4 +187,7 @@ export type SettingsServices = {
   readonly apps: ReadonlyArray<AppShortcut>;
   /** Changes awaiting review, counted from the host's change list. */
   readonly changesAwaiting: Store<number>;
+  /** Loads the deployed build once, or null where none is published (a local server). Settings asks only
+   * when Advanced is opened, so an ordinary visit makes no request for it. */
+  readonly build?: () => Promise<BuildRecord | null>;
 };

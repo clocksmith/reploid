@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { hostedApiUrl } from '../shared/config/hosted-api.js';
 import { parseDeployArgs, resolveDeployRevision } from './deploy-revision.js';
+import { BUILD_RECORD_PATH, writeBuildRecord } from './build-record.js';
 import { assertSameBackend, checkHostingBase, hostingAssetDelta, MANIFEST_FILE, PRODUCTION_ORIGIN, readBackendIdentity } from './hosting-release-policy.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -83,10 +84,13 @@ try {
   const firebase = JSON.parse(await readFile(resolve(checkout, 'firebase.json'), 'utf8'));
   const hosting = firebase.hosting.filter(item => item.target === 'reploid');
   if (hosting.length !== 1) throw new Error('Expected one reploid Hosting target');
-  hosting[0].predeploy = 'node scripts/package-hosting.js --check';
+  hosting[0].predeploy = 'node scripts/package-hosting.js --check --require-build-record';
   if (hosting[0].rewrites.some(rule => rule.run || rule.function)) {
     throw new Error('Hosting-only release cannot publish Cloud Run or Functions rewrites');
   }
+  // Which commit this release deploys, served as /build.json (Settings › Advanced shows it).
+  const { bundleHash } = JSON.parse(await readFile(resolve(checkout, MANIFEST_FILE), 'utf8'));
+  const buildRecord = await writeBuildRecord(resolve(checkout, hosting[0].public), { commit: revision, bundleHash });
   const preparedConfig = 'firebase.prepared.json';
   await writeFile(resolve(checkout, preparedConfig), JSON.stringify({ hosting }, null, 2) + '\n');
   mark('hosting-prepare');
@@ -111,6 +115,10 @@ try {
   } else {
     await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN], checkout);
     await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick'], checkout);
+  }
+  const liveRecord = await liveJson('/' + BUILD_RECORD_PATH);
+  if (liveRecord.commit !== revision || liveRecord.deployedAt !== buildRecord.deployedAt) {
+    throw new Error(`Live ${BUILD_RECORD_PATH} names ${liveRecord.commit} at ${liveRecord.deployedAt}, not this release`);
   }
   mark('live-verified');
   console.log(`[deploy] verified https://replo.id at ${revision}`);
