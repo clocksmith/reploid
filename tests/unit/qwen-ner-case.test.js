@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
+// New panel outputs come from the pinned runtime, not the one the saved record used.
+import engine from '../../shared/config/doppler-package.json' with { type: 'json' };
 
 const run = (name, ...args) => promisify(execFile)(process.execPath, ['tests/fixtures/qwen-ner/' + name + '.mjs', ...args]);
 const recordFile = 'docs/evidence/qwen-ner/custody-record.json';
@@ -22,7 +24,7 @@ it('replays the saved Qwen transfer, rejects a damaged record and refuses substi
     // Scoring mechanics only. These deliberately empty synthetic outputs never leave the temporary directory.
     const rows = (await readFile(prompts, 'utf8')).trim().split('\n').map(line => {
       const { id, suite } = JSON.parse(line);
-      return { id, suite, modelIdentity: proof.base.manifest, runtimeVersion: proof.engine.version,
+      return { id, suite, modelIdentity: proof.base.manifest, runtimeVersion: engine.version,
         adapterIdentities: [], text: '' };
     });
     const base = path.join(dir, 'base.jsonl'), candidate = path.join(dir, 'candidate.jsonl');

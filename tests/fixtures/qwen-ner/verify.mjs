@@ -6,6 +6,7 @@ import { checkCustodyKeyCertificate, CUSTODY_CERTIFICATE_LIFETIME_MS } from '../
 import { verifyCustodyDelivery } from '../../../server/rewards/custody-evidence.js';
 import catalog from '../../../shared/config/chat-models.json' with { type: 'json' };
 import engine from '../../../shared/config/doppler-package.json' with { type: 'json' };
+import retention from '../../../deploy/artifacts/retention.json' with { type: 'json' };
 
 const doc = await readFile(process.argv[2] || new URL('../../../docs/evidence/qwen-ner/custody-record.json', import.meta.url));
 const proof = JSON.parse(doc);
@@ -16,7 +17,12 @@ assert.equal(proof.schema, 'reploid.qwen-ner-custody-check/v1');
 assert.deepEqual(proof.base, { modelId: model.id, manifest: model.identity });
 const base = await readFile(new URL('../../../shared' + model.source.files.find(f => f.role === 'model-manifest').url, import.meta.url));
 assert.equal(await sha256Hex(base), model.identity);
-assert.deepEqual(proof.engine, { version: engine.version, integrity: engine.integrity });
+// The record names the Doppler it was made with: the current pin, or an archive
+// Reploid retains (verify:retained-artifacts checks those archive bytes).
+const knownEngines = [{ version: engine.version, integrity: engine.integrity },
+  ...retention.archivedVersions.map(({ version, integrity }) => ({ version, integrity }))];
+assert(knownEngines.some(known => known.version === proof.engine?.version && known.integrity === proof.engine?.integrity),
+  `Record engine ${JSON.stringify(proof.engine)} is neither the pinned Doppler nor a retained archive`);
 assert.deepEqual(proof.adapter, { id: adapter.id, tensorIdentity: adapter.identity, immutableUrl: adapter.artifact.url,
   fileDigest: adapter.artifact.hash, bytes: adapter.artifact.sizeBytes });
 assert.deepEqual(record.receipt.completed, [{ artifactId: adapter.artifact.path, hash: adapter.artifact.hash, sizeBytes: adapter.artifact.sizeBytes }]);
