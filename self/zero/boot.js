@@ -1,5 +1,5 @@
 import { ensureReploidWindowInstance } from '../../shared/instance.js';
-import { renderBootErrorShell, renderBootLoadingShell } from '../ui/poolday-primitives.js';
+import { renderBootErrorShell, renderBootLoadingShell } from '../ui/rd-components.js';
 import { openZeroStore } from './store.js';
 import { validateZeroSource, hashZeroSource } from './image.js';
 
@@ -16,7 +16,8 @@ async function readNetwork(path) {
 const managedSeeds = new Set([
   '805eb3145b708369f748e8ea8a6c605f9b9189d68e5e2433f0439cfc906d17b6',
   '36042cd02cf73a645924f59b3a11ce31c2c8039912c0a90b7583ccfb289733aa',
-  '222d1a6cb25b3c6a2840b6b20e9cf1e2faaf90ceaaa1f5ac37c2043a33984eee'
+  '222d1a6cb25b3c6a2840b6b20e9cf1e2faaf90ceaaa1f5ac37c2043a33984eee',
+  '0c5bffd6141b182d51685709b77aabf411aee02a1d5bfdecc9d9607ef3594b96'
 ]);
 
 async function verifiedZeroSource(text, read) {
@@ -88,6 +89,30 @@ export async function connectZeroWorker(instance, serviceWorker = navigator.serv
   });
 }
 
+/** The RD design system styles the boot and error shells before any capsule is verified. */
+const DESIGN_SYSTEM = '/styles/rd.css';
+
+function linkStylesheet(document, href) {
+  const linked = [...document.querySelectorAll('link[rel="stylesheet"]')]
+    .some(link => link.getAttribute('href').split(/[?#]/)[0] === href);
+  if (linked) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.append(link);
+}
+
+/**
+ * A capsule brings its own stylesheets: every CSS file in its verified source, the design
+ * system first and Zero's own arrangement (zero/) last. A saved capsule keeps the look it was
+ * built with; the page links nothing on its behalf.
+ */
+export function linkCapsuleStyles(document, source) {
+  const sheets = source.files.map(entry => entry.path).filter(path => path.endsWith('.css'))
+    .sort((a, b) => Number(a.startsWith('zero/')) - Number(b.startsWith('zero/')));
+  for (const sheet of sheets) linkStylesheet(document, '/' + sheet);
+}
+
 /** The network nucleus selects saved code; it never upgrades or clears an instance. */
 export async function bootZero(options = {}) {
   const { win = window, openStore = openZeroStore, read = readNetwork,
@@ -101,6 +126,7 @@ export async function bootZero(options = {}) {
     if (statusLine) statusLine.textContent = status;
     else renderBootLoadingShell(mount, { title, status });
   };
+  linkStylesheet(win.document, DESIGN_SYSTEM);
   try {
     if (mount) renderBootLoadingShell(mount, { title, status: `Opening ${title}…` });
     const instance = ensureReploidWindowInstance(win);
@@ -113,6 +139,7 @@ export async function bootZero(options = {}) {
       return { legacy: true };
     }
     win.getReploidMode = () => mode;
+    linkCapsuleStyles(win.document, prepared.source);
     setBootStatus(`Connecting ${title} worker…`);
     await (mode === 'zero' ? connect(instance, win.navigator.serviceWorker)
       : connect(instance, win.navigator.serviceWorker, mode));

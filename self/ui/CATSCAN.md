@@ -30,7 +30,8 @@ Outputs:
 
 ## Acceptance
 - Shared visual contracts and surface boot behavior pass focused tests.
-- Evidence: [CSS verification](../../scripts/verify-poolday-css-layers.js) and [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js).
+- Zero and X use the RD design system ([bundle](../styles/rd.css), [components](rd-components.js)); never Poolday classes or tokens.
+- Evidence: [RD verification](../../scripts/verify-rd-css.js), [RD component tests](../../tests/unit/rd-design-system.test.js) and [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js).
 
 ## Non-goals
 - Creating competing dashboards for infrastructure that belongs in progressive disclosure.

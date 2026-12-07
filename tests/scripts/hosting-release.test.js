@@ -12,12 +12,12 @@ const previous = JSON.parse(await readFile('apps/poolday/config/browser-bundle-m
 
 test('only known frontend and release support paths can skip the coordinator', async () => {
   assert.doesNotThrow(() => assertHostingOnlyPaths([
-    'apps/poolday-ui/src/app/DesignApp.ts', 'apps/poolday/styles/rd.css',
+    'apps/poolday-ui/src/app/DesignApp.ts', 'apps/poolday/styles/poolday/tokens.css',
     'apps/poolday/ui/react/app.js', 'apps/poolday/config/browser-bundle-manifest.json'
   ]));
   for (const file of ['packages/reploid/src/chat/workspace.js', 'apps/poolday/host/chat-session.js',
     'shared/config/chat-models.json', 'firebase.json', 'deploy/Dockerfile', 'package-lock.json',
-    'server/pool/routes/metadata.js', 'packages/functions/index.js', 'deploy/firestore.rules']) {
+    'server/pool/routes/metadata.js', 'packages/functions/index.js', 'deploy/firestore.rules', 'self/styles/rd.css']) {
     assert.throws(() => assertHostingOnlyPaths([file]), /coordinated release required/);
   }
   await assert.rejects(checkHostingBase({ git, baseline: 'HEAD', candidate: 'HEAD' }), /exact 40-character/);

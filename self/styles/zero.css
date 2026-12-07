@@ -1,19 +1,17 @@
 /* ============================================
-   Zero UI
-   RD extension: tokens, semantic primitives, then shell composition.
-   Keep this entry self-contained: Zero also loads it from the VFS.
+   Zero and X runtime UI (self/ui/zero) over the RD design system.
+   Colours, focus rings, status tones and control materials come from styles/rd.css;
+   this file arranges the runtime shell and reads RD tokens. Zero also loads it from the VFS.
    ============================================ */
 
-/* Zero runtime layout over canonical Poolday tokens and primitives.
-   Colors, focus rings, status tones, and control materials come from styles/poolday/*.css. */
 .zero-shell {
-  --zero-color-request: var(--pool-color-focus);
-  --zero-color-decision: var(--pool-color-status-pending);
-  --zero-color-alert: var(--pool-color-status-error);
-  --zero-color-highlight: var(--pool-color-line);
-  --zero-size-label: var(--pool-text-xs);
-  --zero-size-caption: var(--pool-text-xs);
-  --zero-size-body: var(--pool-text-sm);
+  --zero-color-request: var(--surface-focus);
+  --zero-color-decision: var(--tone-pending);
+  --zero-color-alert: var(--tone-error);
+  --zero-color-highlight: var(--surface-line);
+  --zero-size-label: var(--font-size-xs);
+  --zero-size-caption: var(--font-size-xs);
+  --zero-size-body: var(--font-size-sm);
   --zero-text-label-size: var(--zero-size-label);
   --zero-text-caption-size: var(--zero-size-caption);
   --zero-text-body-size: var(--zero-size-body);
@@ -25,17 +23,17 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pool-size-16);
-  padding: var(--pool-space-page-gap) var(--pool-space-page-gutter);
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-md);
   overflow: hidden;
-  background: var(--pool-surface-page);
-  color: var(--pool-color-ink);
+  background: var(--bg);
+  color: var(--fg);
 }
 
 .zero-home-column {
-  width: min(100%, var(--pool-size-720));
+  width: min(100%, var(--size-column-wide));
   margin: 0 auto;
-  padding-bottom: var(--pool-size-32);
+  padding-bottom: var(--space-xl);
 }
 
 .zero-shell > :not(.zero-main) { flex-shrink: 0; }
@@ -422,10 +420,7 @@
   }
 }
 
-/* Status dot tones and motion belong to Poolday primitives (pool-tone-*, pool-dot-phase-*). */
-@media (prefers-reduced-motion: reduce) {
-  .zero-shell .pool-dot::before { animation: none !important; }
-}
+/* Status dot tones and motion come from RD (tone-*, dot-phase-*); rd.css honours reduced motion. */
 
 /* Conversation first; technical detail stays behind an explicit disclosure. */
 .zero-conversation { min-height: 0; overflow: auto; padding: var(--space-md); }

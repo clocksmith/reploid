@@ -20,18 +20,12 @@ import {
   setTone,
   updateNotice,
   updateStatusDot
-} from '../ui/poolday-primitives.js';
+} from '../ui/rd-components.js';
 
 export function mountZero(mount, { agent, config, source, restored, exportSource, provider = null, host = null }) {
   const document = mount.ownerDocument;
   const title = host?.title || 'Zero';
   const element = (tag, text, attributes = {}) => el(document, tag, text, attributes);
-
-  let style = document.getElementById('zero-capsule-style');
-  if (!style) {
-    style = element('link', undefined, { id: 'zero-capsule-style', rel: 'stylesheet', href: '/zero/style.css' });
-    document.head.append(style);
-  }
 
   const readConnection = () => {
     if (typeof provider?.getConnectionInfo === 'function') {
@@ -53,19 +47,19 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
     };
   };
 
-  const root = element('section', undefined, { class: 'zero-capsule pool-home' });
-  const shell = element('div', undefined, { class: 'zero-capsule-shell pool-conversation' });
+  const root = element('section', undefined, { class: 'zero-capsule' });
+  const shell = element('div', undefined, { class: 'zero-capsule-shell conversation' });
 
-  const header = element('header', undefined, { class: 'zero-header-bar pool-row pool-row-between' });
-  const heading = element('h1', title, { class: 'pool-title' });
-  const headerMeta = element('div', undefined, { class: 'zero-header-meta pool-row pool-gap-sm' });
+  const header = element('header', undefined, { class: 'zero-header-bar row row-between' });
+  const heading = element('h1', title, { class: 'type-h1' });
+  const headerMeta = element('div', undefined, { class: 'zero-header-meta row gap-sm' });
   const connectionBadge = createBadge(document, {
     text: '',
     tone: 'neutral',
-    className: 'zero-connection',
+    className: 'zero-connection truncate',
     attributes: { 'data-zero-connection': '' }
   });
-  const statusGroup = element('span', undefined, { class: 'zero-status-group pool-row pool-gap-xs' });
+  const statusGroup = element('span', undefined, { class: 'zero-status-group row gap-xs' });
   const statusDot = createStatusDot(document, { state: 'ready', attributes: { 'data-zero-status-dot': '' } });
   const status = createBadge(document, {
     text: 'idle',
@@ -77,8 +71,8 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   headerMeta.append(connectionBadge, statusGroup);
   header.append(heading, headerMeta);
 
-  const transcript = element('div', undefined, { class: 'zero-transcript pool-transcript' });
-  const messages = element('div', undefined, { class: 'zero-messages pool-transcript-log', role: 'log', 'aria-live': 'polite' });
+  const transcript = element('div', undefined, { class: 'zero-transcript transcript' });
+  const messages = element('div', undefined, { class: 'zero-messages transcript-log', role: 'log', 'aria-live': 'polite' });
   const activity = element('div', undefined, { 'aria-label': 'Tool activity' });
   const renderActivity = createToolActivityView(activity);
   transcript.append(messages, activity);
@@ -88,18 +82,18 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   const form = createInputGroup(document, {
     tag: 'form',
     activity: 'idle',
-    className: 'zero-composer pool-conversation-composer'
+    className: 'zero-composer'
   });
-  const composerBody = element('div', undefined, { class: 'pool-stack pool-gap-xs' });
-  const label = element('label', `What should ${title} build?`, { for: 'zero-prompt', class: 'pool-subheading' });
+  const composerBody = element('div', undefined, { class: 'stack gap-xs' });
+  const label = element('label', `What should ${title} build?`, { for: 'zero-prompt', class: 'type-h3' });
   const prompt = element('textarea', undefined, {
     id: 'zero-prompt',
-    class: 'pool-bare pool-body',
+    class: 'input-bare type-body',
     rows: '3',
     required: '',
     placeholder: `Give ${title} a goal`
   });
-  const audience = element('p', '', { class: 'zero-audience pool-caption pool-muted' });
+  const audience = element('p', '', { class: 'zero-audience type-caption muted' });
   composerBody.append(label, prompt, audience);
 
   const spinner = createSpinner(document, { label: `${title} working`, hidden: true, attributes: { 'data-zero-spinner': '' } });
@@ -110,24 +104,24 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   });
   const send = createButton(document, { label: 'Awaken', variant: 'primary', type: 'submit' });
   const stop = createButton(document, { label: 'Stop', variant: 'secondary', type: 'button', disabled: true });
-  const controls = element('div', undefined, { class: 'zero-controls pool-toolbar' });
-  const activityTrack = element('div', undefined, { class: 'zero-activity-track pool-row pool-gap-xs pool-grow' });
+  const controls = element('div', undefined, { class: 'zero-controls toolbar' });
+  const activityTrack = element('div', undefined, { class: 'zero-activity-track row gap-xs grow' });
   activityTrack.append(spinner, connectionHint);
   controls.append(activityTrack, stop, send);
   form.append(composerBody, controls);
 
   const inspect = createDisclosure(document, { summary: 'Inspect', className: 'zero-inspect-panel' });
-  const inspectBody = element('div', undefined, { class: 'zero-inspect-body pool-stack pool-gap-sm' });
-  const inspectMeta = element('p', '', { class: 'pool-caption pool-muted' });
-  const inspectNote = element('p', '', { class: 'pool-caption pool-muted' });
+  const inspectBody = element('div', undefined, { class: 'zero-inspect-body stack gap-sm' });
+  const inspectMeta = element('p', '', { class: 'type-caption muted' });
+  const inspectNote = element('p', '', { class: 'type-caption muted' });
   const exportButton = createButton(document, { label: 'Export self-source', variant: 'secondary' });
   const failures = restored.rejected.map(item => `${item.path}: ${item.error}`).join('\n');
 
   inspectBody.append(
     inspectMeta,
     inspectNote,
-    element('p', 'The conversation is saved in full; model context uses bounded recent exchanges.', { class: 'pool-caption pool-muted' }),
-    element('p', 'No API key is saved. Verification is static preflight plus fixture replay, not arbitrary-code isolation.', { class: 'pool-caption pool-muted' })
+    element('p', 'The conversation is saved in full; model context uses bounded recent exchanges.', { class: 'type-caption muted' }),
+    element('p', 'No API key is saved. Verification is static preflight plus fixture replay, not arbitrary-code isolation.', { class: 'type-caption muted' })
   );
 
   let overrideProvider = null;
@@ -144,11 +138,11 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
       className: 'zero-advanced',
       attributes: { 'data-zero-advanced': '' }
     });
-    const overrideForm = element('div', undefined, { class: 'zero-override-form pool-stack pool-gap-sm' });
+    const overrideForm = element('div', undefined, { class: 'zero-override-form stack gap-sm' });
     overrideForm.append(element(
       'p',
       'Reploid network is used by default. Enter an API key only if you want this tab to call your own provider directly. API keys stay in memory for this tab only and are never saved to self-source or exports.',
-      { class: 'pool-caption pool-muted' }
+      { class: 'type-caption muted' }
     ));
 
     const providerField = createSelectField(document, {
@@ -200,7 +194,7 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
     });
     overrideFeedback = createStatusLine(document, { text: '', className: 'zero-override-status' });
 
-    const overrideActions = element('div', undefined, { class: 'pool-row pool-gap-sm' });
+    const overrideActions = element('div', undefined, { class: 'row gap-sm' });
     overrideActions.append(overrideApply, overrideReset);
     overrideForm.append(
       providerField.wrapper,
@@ -215,7 +209,7 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
   }
 
   inspectBody.append(exportButton);
-  if (failures) inspectBody.append(element('pre', failures, { class: 'pool-well pool-mono' }));
+  if (failures) inspectBody.append(element('pre', failures, { class: 'output well type-mono' }));
   inspect.append(inspectBody);
 
   let dead = false;
@@ -399,7 +393,7 @@ export function mountZero(mount, { agent, config, source, restored, exportSource
           const linked = activityById.get(state.toolActivityLinks?.[index]);
           if (linked?.name === message.name && linked.callId === message.tool_call_id) return [];
           const detail = createDisclosure(document, { summary: message.name, className: 'zero-tool-result' });
-          detail.append(element('pre', message.content, { class: 'pool-well pool-mono' }));
+          detail.append(element('pre', message.content, { class: 'output well type-mono' }));
           return detail;
         }
         return createMessageRow(document, {

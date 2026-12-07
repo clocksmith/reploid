@@ -22,7 +22,7 @@
   min-width: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-a);
+  font-family: var(--font);
   overflow: hidden;
 }
 
@@ -142,9 +142,9 @@
 }
 
 .workspace-columns {
-  --columns: 1;
+  --rd-param-columns: 1;
   display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--rd-param-columns), minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   align-content: stretch;
   gap: var(--space-md);
@@ -216,7 +216,7 @@
   height: 100dvh;
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-a);
+  font-family: var(--font);
   overflow: hidden;
 }
 
@@ -260,7 +260,7 @@
 /* Controls */
 .status-bar {
   font-size: 12px;
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
   margin-bottom: var(--space-md);
 }
 
@@ -277,7 +277,7 @@
   border: var(--border-sm) solid var(--fg);
   color: var(--fg);
   font-size: 14px;
-  font-family: var(--font-a);
+  font-family: var(--font);
 }
 
 .controls input:focus {
@@ -292,7 +292,7 @@
   color: var(--fg);
   cursor: pointer;
   font-weight: 600;
-  font-family: var(--font-a);
+  font-family: var(--font);
 }
 
 .controls button:hover:not(:disabled) {

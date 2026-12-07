@@ -35,7 +35,7 @@ An earlier version of this blueprint described a `ToastNotifications` module wit
 
 `show` options and defaults: `type = 'info'` (`'info'` or `'success'`; other values fall back to the info icon), `title = ''`, `message = ''`, `duration = 5000` ms (`0` disables auto-dismiss), `actions = []` of `{ label, onClick, primary }`. Clicking an action calls `onClick` and dismisses the toast.
 
-Importing the module appends a `<style>` element that defines the `fadeOut` keyframes. Layout and colors come from `.toast-container` and `.toast` rules in `shared/styles/rd.css` and `self/styles/proto/responsive.css`.
+Importing the module appends a `<style>` element that defines the `fadeOut` keyframes. Layout and colors come from `.toast-container` and `.toast` rules in `self/styles/rd.css` and `self/styles/proto/responsive.css`.
 
 ## Consumers
 

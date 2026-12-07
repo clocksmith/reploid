@@ -9,7 +9,7 @@
   color: var(--fg);
   cursor: pointer;
   font-size: 11px;
-  font-family: var(--font-a);
+  font-family: var(--font);
 }
 
 .btn-small:hover {
@@ -66,7 +66,7 @@ kbd {
   border: var(--border-sm) solid var(--fg);
   padding: 2px 6px;
   font-size: 10px;
-  font-family: var(--font-a);
+  font-family: var(--font);
 }
 
 /* Diff Viewer */
@@ -74,7 +74,7 @@ kbd {
   background: var(--bg);
   border: var(--border-md) solid var(--fg);
   color: var(--fg);
-  font-family: var(--font-a);
+  font-family: var(--font);
   padding: var(--space-md);
 }
 
@@ -182,7 +182,7 @@ kbd {
 
 .diff-line.removed {
   border-left: var(--border-lg) dashed var(--fg);
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
 }
 
 .diff-line.changed {
@@ -191,7 +191,7 @@ kbd {
 
 .line-number {
   width: 40px;
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
   text-align: right;
   padding-right: var(--space-sm);
   user-select: none;
@@ -213,7 +213,7 @@ kbd {
 .diff-deleted {
   border-left: var(--border-lg) dashed var(--fg);
   text-decoration: line-through;
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
 }
 
 .diff-modified {

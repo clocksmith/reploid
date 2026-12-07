@@ -54,12 +54,12 @@
     }
 
     .workspace-title {
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
         width: 100%;
     }
 
     .workspace-status {
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
         justify-content: flex-start;
         width: 100%;
     }
@@ -87,11 +87,11 @@
     }
 
     .vfs-tree {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .vfs-content {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .dashboard-main {
@@ -114,12 +114,12 @@
 
     .history-header {
         padding: var(--space-xs) var(--space-sm);
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .history-content {
         padding: var(--space-sm);
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
         max-height: 200px;
     }
 
@@ -129,7 +129,7 @@
 
     .status-label,
     .status-value {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .controls {
@@ -172,7 +172,7 @@
 
     .vfs-editor {
         min-height: 150px;
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
     }
 }
 
@@ -190,7 +190,7 @@
         height: 42px;
         min-width: 42px;
         padding: 0 8px;
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
     }
 
     .workspace-header {
@@ -199,7 +199,7 @@
     }
 
     .workspace-title {
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
     }
 
     .workspace-title span:last-child {
@@ -210,7 +210,7 @@
     }
 
     .workspace-status {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .workspace-content {
@@ -231,7 +231,7 @@
 
     .history-stream,
     .reflections-stream {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .history-entry {
@@ -254,16 +254,16 @@
     }
 
     .reflection-header {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .reflection-detail {
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .log-container {
         padding: var(--space-sm);
-        font-size: var(--font-xs);
+        font-size: var(--font-size-xs);
     }
 
     .card {
@@ -271,7 +271,7 @@
     }
 
     .card-header {
-        font-size: var(--font-sm);
+        font-size: var(--font-size-sm);
         margin-bottom: var(--space-xs);
     }
 

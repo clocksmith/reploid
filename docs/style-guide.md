@@ -153,8 +153,9 @@ three layers, and each layer uses only the one below it.
 
 `apps/poolday/pool-entry.html` loads only these layers, in the order `layers.json` lists, and
 its root carries `class="pool-page"` so the page shell uses the same tokens.
-`index.html` can host Poolday routes, so `rd.css` and `boot.css` exclude the
-`.pool-home` subtree from every selector. Keep Zero and X independent.
+`index.html` hosts both Poolday routes and the Zero and X surfaces. Zero and X use the
+[RD design system](#rd-design-system-zero-and-x), which shares no token, class or file with
+Poolday; `rd.css` and `boot.css` are scoped to stop at `.pool-home`.
 
 | Primitive | Classes |
 |-----------|---------|
@@ -168,10 +169,43 @@ its root carries `class="pool-page"` so the page shell uses the same tokens.
 | Sections | `pool-section`, `pool-section-title`, `pool-section-note`, `pool-group`, `pool-disclosure-quiet` |
 | Dialog shell | `pool-dialog` (+ `pool-dialog-fixed`, `pool-dialog-wide`), `pool-dialog-header`, `pool-dialog-body`, `pool-dialog-footer` |
 
+## RD design system (Zero and X)
+
+RD is the design system of the Zero and X agent surfaces (`self/`). It is separate from Poolday:
+Zero and X name no `pool-*` class or `--pool-*` token, and Poolday imports nothing from RD.
+`npm run verify:rd:css` (in `npm run lint` and the CI `design-system` job) enforces both directions.
+
+- **Bundle** (`self/styles/rd.css`, served at `/styles/rd.css`) holds tokens, primitives and
+  components in that order inside `@layer rd { @scope (:root) to (.pool-home) { … } }`. The layer
+  means any Zero or X stylesheet overrides RD whatever the specificity; the scope keeps RD out of
+  Poolday markup. Tokens live only in the
+  `:scope` block; every length, duration, colour and type value comes from a token, and
+  component parameters are `--rd-param-*`.
+- **Components in code** (`self/ui/rd-components.js`) build RD markup: buttons, badges, tones, status
+  dots, spinners, notices, input groups, fields, disclosures, message rows and the boot shells.
+  Zero (`self/zero/ui.js`), the X runtime (`self/ui/zero/`), the boot home (`self/ui/zero-home/`)
+  and the boot loaders (`self/host/`) compose these; they do not write class strings for them.
+- **Surface stylesheets** (`self/zero/style.css`, `self/styles/zero.css`, `self/styles/proto/`,
+  `self/styles/boot.css`, ...) only arrange parts and read RD tokens. `self/styles/rd.json` lists
+  each one with a literal-count ratchet; lower a baseline when a sheet is converted, and new
+  sheets start at zero.
+- A Zero capsule links the stylesheets its verified source carries (`linkCapsuleStyles` in
+  `self/zero/boot.js`), so a saved capsule keeps the look it was built with.
+- The specimen page is `/x/design` (`self/x/design.html`).
+
+| Layer | Classes |
+|-------|---------|
+| Type | `type-display`, `type-h1` to `type-h3`, `type-body`, `type-small`, `type-caption`, `type-label`, `type-ui`, `type-mono`, `muted` |
+| Layout | `stack`, `row` (`row-between`, `row-end`, `row-nowrap`), `columns`, `gap-xxs` to `gap-xl`, `grow`, `page-main`, `truncate` |
+| Surfaces | `surface` (material only), `panel` (with padding), `well` (inset), `border-*` |
+| Status | `tone-ready`, `tone-pending`, `tone-error`, `tone-unavailable`; `badge`, `dot` (`dot-open`, `dot-pulse`, `dot-phase-*`), `spinner` with `spinner-ring`, `status-line`, `notice`, `sr-only` |
+| Controls | `btn` (`btn-primary`, `btn-ghost`, `btn-prism`, `btn-op`), `input-group`, `input-bare`, `disclosure` (`disclosure-quiet`), `segmented-control`, `chip`, `tag` |
+| Conversation | `conversation`, `transcript`, `transcript-log`, `message` (`message-user`), `message-text`, `composer`, `toolbar`, `output` |
+
 ### Choosing the right control
 
 Pick the control from the kind of decision, never from the look. The components in
-`@reploid/poolday-ui` (`packages/poolday-ui/src/choices.tsx`, `rows.tsx`) render each one.
+`@reploid/poolday-ui` (`packages/poolday-ui/src/choices.ts`, `rows.ts`) render each one.
 
 | Decision | Control | Semantics |
 |----------|---------|-----------|

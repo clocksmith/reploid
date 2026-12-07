@@ -55,12 +55,8 @@
       const path = location.pathname.replace(/\/+$/, '') || '/';
       if (['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/improve', '/examples', '/experiments'].includes(path)) {
         window.__applyReploidTheme();
-      } else if (!['/zero', '/x'].includes(path)) {
-        for (const href of ['/styles/rd.css', '/styles/boot.css']) {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet'; link.href = href; document.head.appendChild(link);
-        }
       }
+      // Zero and X bring their own design system (RD): zero/boot.js and kernel/boot.js link it.
     </script>
   </head>
   <body>
@@ -143,7 +139,7 @@
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is served by the Poolday UI bundle (apps/poolday-ui).
-      const productBundle = '/ui/react/app.js?v=0834b57e581427602222d5c11f6076fb930c23a70934199d048182f4f1dade26';
+      const productBundle = '/ui/react/app.js?v=2b4c1e399b6801d541cc9e8aeaeb4f27546ce8a83606872c5fa25d8e865f3b44';
       const loadProductRoute = async (appRoot) => {
         let timeoutId;
         const controller = new AbortController();
@@ -226,11 +222,9 @@
         }
         await bootProductRoute(appRoot);
       } else if (pathname === '/zero') {
-        ensurePooldayStylesheet();
         const { bootZero } = await import('/zero/boot.js');
         await bootZero({ onLegacy: bootLegacyKernel });
       } else if (pathname === '/x') {
-        ensurePooldayStylesheet();
         const { bootX } = await import('/host/boot-x.js');
         await bootX({ onLegacy: bootLegacyKernel });
       } else {

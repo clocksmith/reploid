@@ -79,7 +79,7 @@
   width: 100%;
   min-height: 0;
   resize: none;
-  font-family: var(--font-a);
+  font-family: var(--font);
   font-size: 11px;
   line-height: 1.4;
 }

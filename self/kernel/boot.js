@@ -255,8 +255,8 @@ const prepareShell = () => {
   const routeTitle = getRouteBootSpec(window.location.pathname || '/')?.title;
   document.title = routeTitle || SELF_BOOT_SPEC.title;
   const version = encodeURIComponent(getBuildVersion());
-  ensureStylesheet(CORE_STYLE_ID, `styles/rd.css?v=${version}`);
-  ensureStylesheet(BOOT_STYLE_ID, `styles/boot.css?v=${version}`);
+  ensureStylesheet(CORE_STYLE_ID, `/styles/rd.css?v=${version}`);
+  ensureStylesheet(BOOT_STYLE_ID, `/styles/boot.css?v=${version}`);
 };
 
 const buildBootstrapUrl = (path) => {

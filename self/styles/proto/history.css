@@ -43,7 +43,7 @@
 .history-meta {
   padding: var(--space-sm) var(--space-md);
   font-size: 11px;
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
   border-top: var(--border-sm) dotted var(--fg);
 }
 
@@ -80,7 +80,7 @@
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: var(--opacity-muted); }
+  50% { opacity: var(--opacity-soft); }
 }
 
 /* History Actions */
@@ -146,14 +146,14 @@
 }
 
 .reflection-cycle {
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
   font-size: 11px;
 }
 
 .reflection-detail {
   margin-top: 4px;
   font-size: 11px;
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -207,7 +207,7 @@
 
 /* Log Container */
 .log-container {
-  font-family: var(--font-a);
+  font-family: var(--font);
   font-size: 12px;
   background: var(--bg);
   padding: var(--space-md);
@@ -235,7 +235,7 @@
 }
 
 .log-debug {
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
 }
 
 /* Agent Status */

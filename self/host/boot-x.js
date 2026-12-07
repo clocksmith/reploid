@@ -47,9 +47,9 @@ export async function bootX({
       activeCapsule = capsule;
     },
     createExtension({ element, fail }) {
-      const row = element('div', undefined, { class: 'zero-field pool-well pool-row pool-row-between' });
-      const label = element('label', 'Optional upgrades', { for: 'zero-upgrade-level', class: 'pool-subheading' });
-      const select = element('select', undefined, { id: 'zero-upgrade-level', class: 'pool-input' });
+      const row = element('div', undefined, { class: 'zero-field row row-between' });
+      const label = element('label', 'Optional upgrades', { for: 'zero-upgrade-level', class: 'type-h3' });
+      const select = element('select', undefined, { id: 'zero-upgrade-level' });
       for (const level of LAB_UPGRADE_LEVELS) {
         const text = level === 'spark' ? 'None: Zero core' : level;
         const option = element('option', text, { value: level });

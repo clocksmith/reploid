@@ -151,6 +151,7 @@ jobs:
           git diff --exit-code -- package.json package-lock.json
       - run: npm run verify:poolday-ui
       - run: npm run verify:pool:css
+      - run: npm run verify:rd:css
       - run: npm run test:poolday-ui
 
   mobile:

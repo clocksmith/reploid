@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/styles/rd.css">
   <style>
     .design-page {
-      max-width: 1200px;
+      max-width: calc(var(--size-column-wide) + var(--size-column));
       margin: 0 auto;
       padding: var(--space-xl) var(--space-md);
     }
@@ -88,7 +88,7 @@
   <div class="design-page">
     <header class="design-header">
       <h1>RD</h1>
-      <p>Black & white, with a sprinkle of prism</p>
+      <p>The Zero and X design system: warm neutrals, one teal focus accent, a sprinkle of prism. Separate from Poolday.</p>
     </header>
 
     <!-- ========== LAYER 1: TOKENS ========== -->
@@ -99,21 +99,32 @@
       <div class="design-group">
         <div class="design-label">Colors</div>
         <div class="design-row">
-          <div class="token"><div class="token-swatch fg"></div> --fg #000000</div>
-          <div class="token"><div class="token-swatch bg"></div> --bg #FFFFFF</div>
-          <div class="token"><div class="token-swatch" style="background: conic-gradient(#ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0080ff, #8000ff, #ff0080, #ff0000);"></div> --prism</div>
+          <div class="token"><div class="token-swatch fg"></div> --fg #292d30</div>
+          <div class="token"><div class="token-swatch bg"></div> --bg #eeede9</div>
+          <div class="token"><div class="token-swatch" style="background: var(--surface-raised);"></div> --surface-raised</div>
+          <div class="token"><div class="token-swatch" style="background: var(--surface-inset);"></div> --surface-inset</div>
+          <div class="token"><div class="token-swatch" style="background: var(--surface-focus);"></div> --surface-focus</div>
+          <div class="token"><div class="token-swatch" style="background: var(--prism);"></div> --prism</div>
+        </div>
+        <div class="design-label">Tones &mdash; colour text and currentColor borders</div>
+        <div class="design-row">
+          <div class="token"><div class="token-swatch" style="background: var(--tone-ready);"></div> --tone-ready</div>
+          <div class="token"><div class="token-swatch" style="background: var(--tone-pending);"></div> --tone-pending</div>
+          <div class="token"><div class="token-swatch" style="background: var(--tone-error);"></div> --tone-error</div>
+          <div class="token"><div class="token-swatch" style="background: var(--tone-unavailable);"></div> --tone-unavailable</div>
         </div>
       </div>
 
       <div class="design-group">
-        <div class="design-label">Font &mdash; one typeface, two voices</div>
-        <div class="token">--font: SF Mono / Menlo / Consolas / DejaVu Sans Mono</div>
+        <div class="design-label">Font &mdash; one UI typeface with two voices, and a code face</div>
+        <div class="token">--font: Avenir Next / Inter / Segoe UI / system-ui</div>
+        <div class="token type-mono">--font-mono: SF Mono / Menlo / Consolas / DejaVu Sans Mono</div>
       </div>
 
       <div class="design-group">
-        <div class="design-label">Voice: "set" &mdash; UI chrome (tracked, tight, weighted)</div>
+        <div class="design-label">Voice: "set" &mdash; UI chrome (tight, weighted)</div>
         <div class="design-row">
-          <div class="token">tracking: 0.08em</div>
+          <div class="token">tracking: 0</div>
           <div class="token">leading: 1.3</div>
           <div class="token">weight: 500</div>
         </div>
@@ -133,34 +144,34 @@
       <div class="design-group">
         <div class="design-label">Font Sizes &mdash; 7-step ~1.2x scale</div>
         <div class="token-scale">
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 10px;"></div>xs 10</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 12px;"></div>sm 12</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 15px;"></div>base 15</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 18px;"></div>lg 18</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 22px;"></div>xl 22</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 26px;"></div>2xl 26</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 32px;"></div>display 32</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-xs);"></div>xs 10</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-sm);"></div>sm 12</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-base);"></div>base 15</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-lg);"></div>lg 18</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-xl);"></div>xl 22</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-2xl);"></div>2xl 26</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--font-size-display);"></div>display 32</div>
         </div>
       </div>
 
       <div class="design-group">
         <div class="design-label">Spacing &mdash; base-8 scale</div>
         <div class="token-scale">
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 2px; height: 16px;"></div>xxs 2</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 4px; height: 16px;"></div>xs 4</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 8px; height: 16px;"></div>sm 8</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 16px; height: 16px;"></div>md 16</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 24px; height: 16px;"></div>lg 24</div>
-          <div class="token-scale-step"><div class="token-scale-bar" style="width: 32px; height: 16px;"></div>xl 32</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-xxs); height: var(--space-md);"></div>xxs 2</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-xs); height: var(--space-md);"></div>xs 4</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-sm); height: var(--space-md);"></div>sm 8</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-md); height: var(--space-md);"></div>md 16</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-lg); height: var(--space-md);"></div>lg 24</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: var(--space-xl); height: var(--space-md);"></div>xl 32</div>
         </div>
       </div>
 
       <div class="design-group">
         <div class="design-label">Border Widths</div>
         <div class="design-row">
-          <div class="token" style="border-bottom: 0.5px solid var(--fg); padding-bottom: var(--space-xs);">--border-sm: 0.5px</div>
-          <div class="token" style="border-bottom: 1px solid var(--fg); padding-bottom: var(--space-xs);">--border-md: 1px</div>
-          <div class="token" style="border-bottom: 2px solid var(--fg); padding-bottom: var(--space-xs);">--border-lg: 2px</div>
+          <div class="token" style="border-bottom: var(--border-sm) solid var(--fg); padding-bottom: var(--space-xs);">--border-sm: 0.5px</div>
+          <div class="token" style="border-bottom: var(--border-md) solid var(--fg); padding-bottom: var(--space-xs);">--border-md: 1px</div>
+          <div class="token" style="border-bottom: var(--border-lg) solid var(--fg); padding-bottom: var(--space-xs);">--border-lg: 2px</div>
         </div>
       </div>
 
@@ -199,9 +210,9 @@
       <!-- Typography -->
       <div class="design-group">
         <div class="design-label">Typography &mdash; type classes</div>
-        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+        <div class="stack gap-md">
           <div><span class="design-label" style="display: inline;">.type-display</span><div class="type-display">Welcome to the Future</div></div>
-          <div><span class="design-label" style="display: inline;">.type-h1</span><div class="type-h1" style="margin-bottom: 0;">Primary Heading</div></div>
+          <div><span class="design-label" style="display: inline;">.type-h1</span><div class="type-h1">Primary Heading</div></div>
           <div><span class="design-label" style="display: inline;">.type-h2</span><div class="type-h2">Secondary Heading</div></div>
           <div><span class="design-label" style="display: inline;">.type-body</span><div class="type-body">The quick brown fox jumps over the lazy dog. Body text for paragraphs and readable content.</div></div>
           <div><span class="design-label" style="display: inline;">.type-label</span><div class="type-label">Status</div></div>
@@ -247,7 +258,7 @@
 
       <div class="design-group">
         <div class="design-label">HTML element defaults &mdash; table</div>
-        <table style="max-width: 400px;">
+        <table style="max-width: var(--size-toast);">
           <thead><tr><th>Token</th><th>Value</th></tr></thead>
           <tbody>
             <tr><td>--space-sm</td><td>8px</td></tr>
@@ -276,7 +287,58 @@
 
     <section class="design-section">
       <h2>Layer 3 &mdash; Components</h2>
-      <p class="design-label" style="margin-bottom: var(--space-lg);">Each component is fully self-contained &mdash; no dependency on primitive classes.</p>
+      <p class="design-label">Components are built over primitives and tokens. Zero and X compose them through <code>self/ui/rd-components.js</code>; their own stylesheets only arrange and read tokens.</p>
+    </section>
+
+    <!-- STATUS -->
+    <section class="design-section">
+      <h2>Status: tone, dot, spinner, status line, notice</h2>
+      <p class="design-label">A tone class colours a badge or dot; the border style repeats the meaning without colour.</p>
+      <div class="design-row">
+        <span class="badge tone-ready">Ready</span>
+        <span class="badge tone-pending">Pending</span>
+        <span class="badge tone-unavailable">Unavailable</span>
+        <span class="badge tone-error">Error</span>
+      </div>
+      <div class="design-row">
+        <span class="dot tone-ready">Available</span>
+        <span class="dot dot-open tone-unavailable">Unavailable</span>
+        <span class="dot dot-pulse dot-phase-preparing tone-pending">Preparing</span>
+        <span class="dot dot-pulse tone-pending">Thinking</span>
+        <span class="dot dot-pulse dot-phase-writing tone-pending">Writing</span>
+        <span class="spinner" role="status"><span class="spinner-ring" aria-hidden="true"></span><span class="sr-only">Loading</span></span>
+      </div>
+      <p class="status-line muted">.status-line reserves one caption line</p>
+      <div class="notice"><div class="well row row-between gap-sm"><span>.notice holds a message only while one is shown</span><button class="btn btn-ghost">Dismiss</button></div></div>
+    </section>
+
+    <!-- DISCLOSURE -->
+    <section class="design-section">
+      <h2>Disclosure</h2>
+      <div class="stack">
+        <details class="disclosure"><summary>.disclosure</summary><p class="type-small">Native details with a +/&minus; marker.</p></details>
+        <details class="disclosure disclosure-quiet"><summary>.disclosure-quiet</summary><p class="type-small">No frame; for inline detail.</p></details>
+      </div>
+    </section>
+
+    <!-- CONVERSATION -->
+    <section class="design-section">
+      <h2>Conversation</h2>
+      <p class="design-label">.conversation &gt; .transcript + .composer (.input-group with .input-bare and a .toolbar)</p>
+      <div class="panel conversation">
+        <div class="transcript"><div class="transcript-log">
+          <div class="message message-user"><p class="message-text well type-body">List the files in /tools.</p></div>
+          <div class="message message-assistant"><p class="message-text type-body">Six tools are installed.</p><pre class="output well type-mono">ReadFile.js
+WriteFile.js
+CreateTool.js</pre></div>
+        </div></div>
+        <form class="composer" onsubmit="return false">
+          <div class="input-group">
+            <textarea class="input-bare" rows="2" aria-label="Message" placeholder="Ask Zero"></textarea>
+            <div class="toolbar"><span class="type-caption muted">Enter sends</span><button class="btn btn-primary">Send</button></div>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- BUTTONS -->
@@ -315,18 +377,18 @@
       <h2>Input</h2>
       <p class="design-label">States: empty (dotted), filled (solid), focus, disabled, error</p>
       <div class="design-group">
-        <input type="text" placeholder="Empty (dotted border)" style="max-width: 300px;">
+        <input type="text" placeholder="Empty (dotted border)" style="max-width: var(--size-toast-min);">
       </div>
       <div class="design-group">
-        <input type="text" value="Filled (solid border)" style="max-width: 300px;">
+        <input type="text" value="Filled (solid border)" style="max-width: var(--size-toast-min);">
       </div>
       <div class="design-group">
-        <div class="input-error" style="max-width: 300px;">
+        <div class="input-error" style="max-width: var(--size-toast-min);">
           <input type="text" class="error" value="Error state (double)">
         </div>
       </div>
       <div class="design-group">
-        <input type="text" value="Disabled" disabled style="max-width: 300px;">
+        <input type="text" value="Disabled" disabled style="max-width: var(--size-toast-min);">
       </div>
     </section>
 
@@ -334,7 +396,7 @@
     <section class="design-section">
       <h2>Select (native)</h2>
       <div class="design-group">
-        <select style="max-width: 300px;">
+        <select style="max-width: var(--size-toast-min);">
           <option>Option 1</option>
           <option>Option 2</option>
           <option>Option 3</option>
@@ -349,7 +411,7 @@
       <div class="design-row" style="align-items: flex-start;">
         <div class="design-group">
           <div class="design-label">Closed</div>
-          <div class="select-custom" style="width: 180px;">
+          <div class="select-custom" style="width: var(--size-select-min);">
             <div class="select-trigger">Choose option</div>
             <div class="select-options">
               <div class="select-option">Option 1</div>
@@ -360,7 +422,7 @@
         </div>
         <div class="design-group">
           <div class="design-label">Open (.open)</div>
-          <div class="select-custom open" style="width: 180px;">
+          <div class="select-custom open" style="width: var(--size-select-min);">
             <div class="select-trigger">Option 2</div>
             <div class="select-options">
               <div class="select-option">Option 1</div>
@@ -376,7 +438,7 @@
     <section class="design-section">
       <h2>Textarea</h2>
       <div class="design-group">
-        <textarea placeholder="Enter text..." style="max-width: 300px;"></textarea>
+        <textarea placeholder="Enter text..." style="max-width: var(--size-toast-min);"></textarea>
       </div>
     </section>
 
@@ -414,7 +476,7 @@
         </div>
       </div>
       <div class="design-group" style="margin-top: var(--space-md);">
-        <div class="panel" style="max-width: 300px; padding: 0;">
+        <div class="panel" style="max-width: var(--size-toast-min); padding: 0;">
           <div class="panel-header">Panel Title</div>
           <div class="panel-body">Panel body content.</div>
         </div>
@@ -425,7 +487,7 @@
     <section class="design-section">
       <h2>Card</h2>
       <div class="design-group">
-        <div class="card" style="max-width: 300px;">
+        <div class="card" style="max-width: var(--size-toast-min);">
           <div class="card-header">Card Header</div>
           <div class="card-body">Card body content goes here.</div>
           <div class="card-footer">Card footer</div>
@@ -437,7 +499,7 @@
     <section class="design-section">
       <h2>List</h2>
       <div class="design-group">
-        <ul class="list" style="max-width: 300px; border: var(--border-sm) solid var(--fg);">
+        <ul class="list" style="max-width: var(--size-toast-min); border: var(--border-sm) solid var(--fg);">
           <li class="list-item">List item one</li>
           <li class="list-item">List item two (hover me)</li>
           <li class="list-item">List item three</li>
@@ -449,7 +511,7 @@
     <section class="design-section">
       <h2>Status List</h2>
       <p class="design-label">Border style encodes status: solid=ready, dotted=pending, dashed=warn, double=error</p>
-      <div class="status-list" style="max-width: 500px;">
+      <div class="status-list" style="max-width: var(--size-dialog);">
         <div class="status-row ready">
           <div class="status-meta">
             <span class="status-label">Core module</span>
@@ -503,7 +565,7 @@
     <!-- CRITERIA LIST -->
     <section class="design-section">
       <h2>Criteria List</h2>
-      <ul class="criteria-list" style="max-width: 400px;">
+      <ul class="criteria-list" style="max-width: var(--size-toast);">
         <li class="criteria-item">
           <span class="criteria-index">C1</span>
           <span class="criteria-text">Criterion with content (solid border)</span>
@@ -522,7 +584,7 @@
     <!-- DIVIDERS -->
     <section class="design-section">
       <h2>Divider</h2>
-      <div class="design-group" style="max-width: 300px;">
+      <div class="design-group" style="max-width: var(--size-toast-min);">
         <p class="design-label">.divider (solid)</p>
         <hr class="divider">
         <p class="design-label">.divider-dashed</p>
@@ -537,13 +599,13 @@
       <h2>Progress</h2>
       <div class="design-group">
         <div class="design-label">Determinate (60%)</div>
-        <div class="progress" style="max-width: 300px;">
+        <div class="progress" style="max-width: var(--size-toast-min);">
           <div class="progress-fill" style="width: 60%;"></div>
         </div>
       </div>
       <div class="design-group">
         <div class="design-label">Indeterminate</div>
-        <div class="progress progress-indeterminate" style="max-width: 300px;">
+        <div class="progress progress-indeterminate" style="max-width: var(--size-toast-min);">
           <div class="progress-fill"></div>
         </div>
       </div>
@@ -553,18 +615,18 @@
     <section class="design-section">
       <h2>Progress Phases</h2>
       <p class="design-label">Border-left style differentiates source: dotted=network, dashed=disk, solid=cache</p>
-      <div class="design-group" style="max-width: 400px;">
-        <div class="progress-phase-row progress-phase-network" style="display: grid; grid-template-columns: 70px 1fr 60px; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
+      <div class="design-group" style="max-width: var(--size-toast);">
+        <div class="progress-phase-row progress-phase-network" style="display: grid; grid-template-columns: max-content 1fr max-content; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
           <span class="type-caption">Network</span>
           <div class="progress"><div class="progress-fill" style="width: 45%;"></div></div>
           <span class="type-caption soft">45%</span>
         </div>
-        <div class="progress-phase-row progress-phase-disk" style="display: grid; grid-template-columns: 70px 1fr 60px; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
+        <div class="progress-phase-row progress-phase-disk" style="display: grid; grid-template-columns: max-content 1fr max-content; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
           <span class="type-caption">Disk</span>
           <div class="progress"><div class="progress-fill" style="width: 72%;"></div></div>
           <span class="type-caption soft">72%</span>
         </div>
-        <div class="progress-phase-row progress-phase-cache" style="display: grid; grid-template-columns: 70px 1fr 60px; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
+        <div class="progress-phase-row progress-phase-cache" style="display: grid; grid-template-columns: max-content 1fr max-content; gap: var(--space-sm); align-items: center; padding: var(--space-sm);">
           <span class="type-caption">Cache</span>
           <div class="progress"><div class="progress-fill" style="width: 100%;"></div></div>
           <span class="type-caption soft">100%</span>
@@ -577,7 +639,7 @@
       <h2>Accordion</h2>
       <p class="design-label">Variants: default (solid), ghost (dotted) | aria-expanded toggles state</p>
       <div class="design-row" style="align-items: flex-start; gap: var(--space-lg);">
-        <div class="accordion" style="flex: 1; max-width: 300px;">
+        <div class="accordion" style="flex: 1; max-width: var(--size-toast-min);">
           <div class="accordion-item">
             <button class="accordion-header" aria-expanded="true">Section one</button>
             <div class="accordion-content" aria-hidden="false">Content for section one. Visible when aria-expanded is true.</div>
@@ -591,7 +653,7 @@
             <div class="accordion-content" aria-hidden="true">Content for section three.</div>
           </div>
         </div>
-        <div class="accordion accordion-ghost" style="flex: 1; max-width: 300px;">
+        <div class="accordion accordion-ghost" style="flex: 1; max-width: var(--size-toast-min);">
           <div class="accordion-item">
             <button class="accordion-header" aria-expanded="true">Ghost variant</button>
             <div class="accordion-content" aria-hidden="false">Dotted borders throughout.</div>
@@ -619,7 +681,7 @@
     <section class="design-section">
       <h2>Toast</h2>
       <p class="design-label">Variants: default, success (solid left), info (dotted), warning (dashed), error (double)</p>
-      <div class="design-group toast-container" style="position: relative; top: 0; right: 0; max-width: 400px; z-index: auto;">
+      <div class="design-group toast-container" style="position: relative; top: 0; right: 0; max-width: var(--size-toast); z-index: auto;">
         <div class="toast visible" style="opacity: 1; transform: none;">
           <span class="toast-icon">&#9758;</span>
           <span class="toast-message">Default toast message</span>
@@ -655,7 +717,7 @@
       <div class="design-row" style="align-items: flex-start; gap: var(--space-lg);">
         <div class="design-group">
           <div class="design-label">Default</div>
-          <div class="modal" style="max-width: 300px; position: relative;">
+          <div class="modal" style="max-width: var(--size-toast-min); position: relative;">
             <div class="modal-header">
               <span class="type-h2">Modal Title</span>
               <button class="btn btn-ghost" style="padding: var(--space-xs) var(--space-sm);">&#9746;</button>
@@ -669,7 +731,7 @@
         </div>
         <div class="design-group">
           <div class="design-label">Danger</div>
-          <div class="modal modal-danger" style="max-width: 300px; position: relative;">
+          <div class="modal modal-danger" style="max-width: var(--size-toast-min); position: relative;">
             <div class="modal-header">
               <span class="type-h2">Delete Item</span>
               <button class="btn btn-ghost" style="padding: var(--space-xs) var(--space-sm);">&#9746;</button>
@@ -689,7 +751,7 @@
       <h2>Error UI</h2>
       <p class="design-label">Full-page error component for boot failures</p>
       <div class="design-group">
-        <div class="error-ui panel border-error" style="max-width: 500px; margin: 0;">
+        <div class="error-ui panel border-error" style="max-width: var(--size-dialog); margin: 0;">
           <h1 class="error-ui-header">Boot Failure</h1>
           <p class="error-ui-description">The application failed to start due to an unexpected error.</p>
           <div class="error-ui-message">TypeError: Cannot read property 'init' of undefined</div>

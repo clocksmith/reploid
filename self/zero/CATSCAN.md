@@ -38,7 +38,8 @@ tamper rejection and legacy preservation pass focused capsule tests.
 
 Evidence: [boot preservation](../../tests/unit/zero-capsule-boot.test.js),
 [real verification and scoped tools](../../tests/unit/zero-capsule-tools.test.js),
-[source-only image](../../tests/unit/zero-capsule-image.test.js).
+[source-only image](../../tests/unit/zero-capsule-image.test.js),
+[RD styling and capsule stylesheets](../../tests/unit/rd-design-system.test.js).
 
 ## Non-goals
 

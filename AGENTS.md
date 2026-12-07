@@ -17,6 +17,7 @@ Where each surface keeps its owner docs:
 | Conversations, threads, attempts, grants | [`packages/reploid/src/chat/CATSCAN.md`](packages/reploid/src/chat/CATSCAN.md), [`docs/style-guide.md`](docs/style-guide.md#execution-and-lifecycle-code) |
 | Discovery, placement, partitions, agent work | [`packages/reploid/CATSCAN.md`](packages/reploid/CATSCAN.md), [`packages/reploid/src/mesh/partitions/CATSCAN.md`](packages/reploid/src/mesh/partitions/CATSCAN.md), [`packages/reploid/src/mesh/jobs/CATSCAN.md`](packages/reploid/src/mesh/jobs/CATSCAN.md), [`docs/open-mesh-architecture.md`](docs/open-mesh-architecture.md) |
 | Custody, transport, or peer delivery | [`packages/reploid/src/artifacts/custody/CATSCAN.md`](packages/reploid/src/artifacts/custody/CATSCAN.md), [`packages/reploid/src/transport/CATSCAN.md`](packages/reploid/src/transport/CATSCAN.md) |
+| Zero / X design system (RD) | [`self/ui/CATSCAN.md`](self/ui/CATSCAN.md), [`docs/style-guide.md`](docs/style-guide.md#rd-design-system-zero-and-x) |
 | Poolday product routes, UI, or CSS layers | [`apps/poolday/CATSCAN.md`](apps/poolday/CATSCAN.md); the imperative UI screens on every route: [`apps/poolday-ui/CATSCAN.md`](apps/poolday-ui/CATSCAN.md); framework-free projections: [`apps/poolday/ui/pool-home/CATSCAN.md`](apps/poolday/ui/pool-home/CATSCAN.md); [`docs/poolday-ui-architecture.md`](docs/poolday-ui-architecture.md), [`docs/style-guide.md`](docs/style-guide.md#poolday-design-system) |
 | Poolday host composition, sessions, or earning | [`apps/poolday/host/CATSCAN.md`](apps/poolday/host/CATSCAN.md), [`apps/poolday/host/earning/CATSCAN.md`](apps/poolday/host/earning/CATSCAN.md) |
 | Zero / X agent substrate, VFS, tools, or HITL | [`self/CATSCAN.md`](self/CATSCAN.md), [`self/blueprints/`](self/blueprints/), [`docs/rsi-improvement-episodes.md`](docs/rsi-improvement-episodes.md), [`docs/maverick-hunting.md`](docs/maverick-hunting.md) |
@@ -50,6 +51,16 @@ artifacts and types). Poolday UI changes also require the checks below.
 
 The CI `design-system` job runs `verify:poolday-ui`, the CSS checks and the component tests.
 The `ui-keyboard` job runs the browser checks.
+
+## Zero / X design system (RD)
+
+Zero and X use RD, a separate design system: the bundle `self/styles/rd.css` (served at
+`/styles/rd.css`), the components in `self/ui/rd-components.js` and the specimen at `/x/design`.
+Zero and X never use `pool-*` classes or `--pool-*` tokens, and Poolday never imports RD.
+Surface stylesheets under `self/` only arrange parts and read RD tokens; `self/styles/rd.json`
+ratchets their remaining literals. `npm run verify:rd:css` (part of `npm run lint` and the CI
+`design-system` job) checks the bundle, the surfaces and the boundary in both directions; the
+layers and rules are in [docs/style-guide.md](docs/style-guide.md#rd-design-system-zero-and-x).
 
 ## Run and verify
 

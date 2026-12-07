@@ -1,7 +1,19 @@
 /* ============================================
-   Boot/Wizard UI Styles
-   Extends rd.css design system
+   X boot and wizard UI (legacy kernel routes) over the RD design system.
+   Reads RD tokens and extends rd.css components; stops at .pool-home like rd.css.
    ============================================ */
+
+/* === ANIMATIONS === */
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 /* === APP SHELL LAYOUT === */
 
@@ -59,16 +71,14 @@
   background: var(--fg);
 }
 
-.bootstrap-progress:where(:not(.pool-home, .pool-home *)),
-.vfs-hydration-status:where(:not(.pool-home, .pool-home *)) {
+.bootstrap-progress:where(:not(.pool-home, .pool-home *)), .vfs-hydration-status:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
   width: 100%;
 }
 
-.bootstrap-progress-track:where(:not(.pool-home, .pool-home *)),
-.vfs-hydration-track:where(:not(.pool-home, .pool-home *)) {
+.bootstrap-progress-track:where(:not(.pool-home, .pool-home *)), .vfs-hydration-track:where(:not(.pool-home, .pool-home *)) {
   width: 100%;
   height: 8px;
   border: var(--border-sm) solid var(--fg);
@@ -76,8 +86,7 @@
   overflow: hidden;
 }
 
-.bootstrap-progress-bar:where(:not(.pool-home, .pool-home *)),
-.vfs-hydration-bar:where(:not(.pool-home, .pool-home *)) {
+.bootstrap-progress-bar:where(:not(.pool-home, .pool-home *)), .vfs-hydration-bar:where(:not(.pool-home, .pool-home *)) {
   height: 100%;
   width: 0;
   background: var(--fg);
@@ -99,18 +108,6 @@
 
 .vfs-hydration-count:where(:not(.pool-home, .pool-home *)) {
   text-align: right;
-}
-
-/* === ANIMATIONS === */
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .cursor-blink:where(:not(.pool-home, .pool-home *)) {
@@ -159,7 +156,7 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
 }
 
 .boot-vfs-loader .type-caption:where(:not(.pool-home, .pool-home *)) {
-  opacity: var(--opacity-secondary);
+  opacity: var(--opacity-soft);
   text-align: center;
 }
 
@@ -186,30 +183,19 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
   animation: fadeIn 0.3s ease;
 }
 
-.wizard-step > .type-h1:where(:not(.pool-home, .pool-home *)),
-.wizard-section-divider .type-h1:where(:not(.pool-home, .pool-home *)),
-.wizard-mode-copy .type-h1:where(:not(.pool-home, .pool-home *)),
-.goal-header .type-h1:where(:not(.pool-home, .pool-home *)) {
+.wizard-step > .type-h1:where(:not(.pool-home, .pool-home *)), .wizard-section-divider .type-h1:where(:not(.pool-home, .pool-home *)), .wizard-mode-copy .type-h1:where(:not(.pool-home, .pool-home *)), .goal-header .type-h1:where(:not(.pool-home, .pool-home *)) {
   margin: 0;
 }
 
-.wizard-step > .type-caption:where(:not(.pool-home, .pool-home *)),
-.wizard-section-divider .type-caption:where(:not(.pool-home, .pool-home *)),
-.wizard-mode-copy .type-caption:where(:not(.pool-home, .pool-home *)),
-.goal-header .type-caption:where(:not(.pool-home, .pool-home *)) {
+.wizard-step > .type-caption:where(:not(.pool-home, .pool-home *)), .wizard-section-divider .type-caption:where(:not(.pool-home, .pool-home *)), .wizard-mode-copy .type-caption:where(:not(.pool-home, .pool-home *)), .goal-header .type-caption:where(:not(.pool-home, .pool-home *)) {
   margin: 0;
 }
 
-.wizard-step > .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)),
-.wizard-section-divider .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)),
-.wizard-mode-copy .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)) {
+.wizard-step > .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)), .wizard-section-divider .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)), .wizard-mode-copy .type-h1 + .type-caption:where(:not(.pool-home, .pool-home *)) {
   margin-top: var(--space-xs);
 }
 
-.wizard-step > .config-form:where(:not(.pool-home, .pool-home *)),
-.wizard-step > .model-options:where(:not(.pool-home, .pool-home *)),
-.wizard-step > .wizard-actions-row:where(:not(.pool-home, .pool-home *)),
-.wizard-section-divider + .connection-options:where(:not(.pool-home, .pool-home *)) {
+.wizard-step > .config-form:where(:not(.pool-home, .pool-home *)), .wizard-step > .model-options:where(:not(.pool-home, .pool-home *)), .wizard-step > .wizard-actions-row:where(:not(.pool-home, .pool-home *)), .wizard-section-divider + .connection-options:where(:not(.pool-home, .pool-home *)) {
   margin-top: var(--space-md);
 }
 
@@ -339,15 +325,13 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
 
 /* === CONNECTION OPTIONS === */
 
-.mode-options:where(:not(.pool-home, .pool-home *)),
-.connection-options:where(:not(.pool-home, .pool-home *)) {
+.mode-options:where(:not(.pool-home, .pool-home *)), .connection-options:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-md);
 }
 
-.boot-mode-btn:where(:not(.pool-home, .pool-home *)),
-.connection-option:where(:not(.pool-home, .pool-home *)) {
+.boot-mode-btn:where(:not(.pool-home, .pool-home *)), .connection-option:where(:not(.pool-home, .pool-home *)) {
   flex: 1 1 calc(33% - var(--space-md));
   min-width: 160px;
   display: flex;
@@ -366,15 +350,13 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
   background: var(--bg);
 }
 
-.boot-mode-btn.selected:where(:not(.pool-home, .pool-home *)),
-.connection-option:not(.border-ghost):not(.disabled):not(:disabled):where(:not(.pool-home, .pool-home *)) {
+.boot-mode-btn.selected:where(:not(.pool-home, .pool-home *)), .connection-option:not(.border-ghost):not(.disabled):not(:disabled):where(:not(.pool-home, .pool-home *)) {
   background: var(--fg);
   color: var(--bg);
   border-color: currentColor;
 }
 
-.boot-mode-btn .option-capabilities:where(:not(.pool-home, .pool-home *)),
-.connection-option .option-capabilities:where(:not(.pool-home, .pool-home *)) {
+.boot-mode-btn .option-capabilities:where(:not(.pool-home, .pool-home *)), .connection-option .option-capabilities:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
@@ -630,14 +612,12 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
   border-color: currentColor;
 }
 
-.goal-chip.locked:where(:not(.pool-home, .pool-home *)),
-.goal-chip:disabled:where(:not(.pool-home, .pool-home *)) {
+.goal-chip.locked:where(:not(.pool-home, .pool-home *)), .goal-chip:disabled:where(:not(.pool-home, .pool-home *)) {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 
-.goal-chip.locked:hover:where(:not(.pool-home, .pool-home *)),
-.goal-chip:disabled:hover:where(:not(.pool-home, .pool-home *)) {
+.goal-chip.locked:hover:where(:not(.pool-home, .pool-home *)), .goal-chip:disabled:hover:where(:not(.pool-home, .pool-home *)) {
   background: var(--bg);
   color: var(--fg);
 }
@@ -915,8 +895,7 @@ body.no-grid-pattern:where(:not(.pool-home, .pool-home *)) {
   opacity: var(--opacity-soft);
 }
 
-.ring-slot-role:where(:not(.pool-home, .pool-home *)),
-.ring-slot-placement:where(:not(.pool-home, .pool-home *)) {
+.ring-slot-role:where(:not(.pool-home, .pool-home *)), .ring-slot-placement:where(:not(.pool-home, .pool-home *)) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1113,8 +1092,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   opacity: var(--opacity-soft);
 }
 
-.field-inline select:where(:not(.pool-home, .pool-home *)),
-.field-inline input:where(:not(.pool-home, .pool-home *)) {
+.field-inline select:where(:not(.pool-home, .pool-home *)), .field-inline input:where(:not(.pool-home, .pool-home *)) {
   width: 100%;
   min-width: 0;
   background: var(--bg);
@@ -1130,11 +1108,10 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
 }
 
 .type-caption-error:where(:not(.pool-home, .pool-home *)) {
-  color: var(--error, #b03a2e);
+  color: var(--tone-error);
 }
 
-.seed-browser-panel:where(:not(.pool-home, .pool-home *)),
-.boot-debug-panel:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-panel:where(:not(.pool-home, .pool-home *)), .boot-debug-panel:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -1166,8 +1143,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   text-align: left;
 }
 
-.seed-browser-summary .type-h2:where(:not(.pool-home, .pool-home *)),
-.seed-browser-summary .type-caption:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-summary .type-h2:where(:not(.pool-home, .pool-home *)), .seed-browser-summary .type-caption:where(:not(.pool-home, .pool-home *)) {
   margin: 0;
 }
 
@@ -1179,8 +1155,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   gap: var(--space-xs);
 }
 
-.seed-browser-header:where(:not(.pool-home, .pool-home *)),
-.boot-payload-header:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-header:where(:not(.pool-home, .pool-home *)), .boot-payload-header:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1188,33 +1163,28 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   flex-wrap: wrap;
 }
 
-.seed-browser-header > div:where(:not(.pool-home, .pool-home *)),
-.boot-payload-copy:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-header > div:where(:not(.pool-home, .pool-home *)), .boot-payload-copy:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-.seed-browser-header .type-h2:where(:not(.pool-home, .pool-home *)),
-.boot-payload-copy .type-h2:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-header .type-h2:where(:not(.pool-home, .pool-home *)), .boot-payload-copy .type-h2:where(:not(.pool-home, .pool-home *)) {
   margin: 0;
 }
 
-.seed-browser-header .type-caption:where(:not(.pool-home, .pool-home *)),
-.boot-payload-copy .type-caption:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-header .type-caption:where(:not(.pool-home, .pool-home *)), .boot-payload-copy .type-caption:where(:not(.pool-home, .pool-home *)) {
   margin: 0;
 }
 
-.seed-browser-shell:where(:not(.pool-home, .pool-home *)),
-.seed-browser-grid:where(:not(.pool-home, .pool-home *)) {
+.seed-browser-shell:where(:not(.pool-home, .pool-home *)), .seed-browser-grid:where(:not(.pool-home, .pool-home *)) {
   display: grid;
   grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.1fr);
   gap: var(--space-md);
   align-items: start;
 }
 
-.seed-tree-panel:where(:not(.pool-home, .pool-home *)),
-.seed-viewer-panel:where(:not(.pool-home, .pool-home *)) {
+.seed-tree-panel:where(:not(.pool-home, .pool-home *)), .seed-viewer-panel:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -1250,9 +1220,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   cursor: pointer;
 }
 
-.seed-path-row:hover:where(:not(.pool-home, .pool-home *)),
-.seed-path-row:focus-visible:where(:not(.pool-home, .pool-home *)),
-.seed-path-row.selected:where(:not(.pool-home, .pool-home *)) {
+.seed-path-row:hover:where(:not(.pool-home, .pool-home *)), .seed-path-row:focus-visible:where(:not(.pool-home, .pool-home *)), .seed-path-row.selected:where(:not(.pool-home, .pool-home *)) {
   background: var(--fg);
   color: var(--bg);
   outline: none;
@@ -1484,15 +1452,11 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
     gap: var(--space-md);
   }
 
-  .seed-browser-shell:where(:not(.pool-home, .pool-home *)),
-  .seed-browser-grid:where(:not(.pool-home, .pool-home *)) {
+  .seed-browser-shell:where(:not(.pool-home, .pool-home *)), .seed-browser-grid:where(:not(.pool-home, .pool-home *)) {
     grid-template-columns: 1fr;
   }
 
-  .goal-editor-header:where(:not(.pool-home, .pool-home *)),
-  .goal-editor-toolbar:where(:not(.pool-home, .pool-home *)),
-  .goal-level-dropdown-header:where(:not(.pool-home, .pool-home *)),
-  .cycle-interval-control:where(:not(.pool-home, .pool-home *)) {
+  .goal-editor-header:where(:not(.pool-home, .pool-home *)), .goal-editor-toolbar:where(:not(.pool-home, .pool-home *)), .goal-level-dropdown-header:where(:not(.pool-home, .pool-home *)), .cycle-interval-control:where(:not(.pool-home, .pool-home *)) {
     flex-direction: column;
     align-items: stretch;
   }
@@ -1502,15 +1466,12 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
     text-align: left;
   }
 
-  .boot-mode-row:where(:not(.pool-home, .pool-home *)),
-  .boot-mode-rail:where(:not(.pool-home, .pool-home *)),
-  .connection-options:where(:not(.pool-home, .pool-home *)) {
+  .boot-mode-row:where(:not(.pool-home, .pool-home *)), .boot-mode-rail:where(:not(.pool-home, .pool-home *)), .connection-options:where(:not(.pool-home, .pool-home *)) {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .boot-mode-btn:where(:not(.pool-home, .pool-home *)),
-  .connection-option:where(:not(.pool-home, .pool-home *)) {
+  .boot-mode-btn:where(:not(.pool-home, .pool-home *)), .connection-option:where(:not(.pool-home, .pool-home *)) {
     width: 100%;
   }
 }
@@ -1600,8 +1561,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   align-items: center;
 }
 
-.module-overrides-search:where(:not(.pool-home, .pool-home *)),
-.module-overrides-filter:where(:not(.pool-home, .pool-home *)) {
+.module-overrides-search:where(:not(.pool-home, .pool-home *)), .module-overrides-filter:where(:not(.pool-home, .pool-home *)) {
   background: var(--bg);
   border: var(--border-sm) solid var(--fg);
   color: var(--fg);
@@ -1752,8 +1712,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
 }
 
 /* Awaken step button styles */
-.wizard-awaken .wizard-actions-row .btn-prism:where(:not(.pool-home, .pool-home *)),
-.wizard-awaken .wizard-actions-row .btn:where(:not(.pool-home, .pool-home *)) {
+.wizard-awaken .wizard-actions-row .btn-prism:where(:not(.pool-home, .pool-home *)), .wizard-awaken .wizard-actions-row .btn:where(:not(.pool-home, .pool-home *)) {
   width: 256px;
 }
 
@@ -1891,8 +1850,7 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
     font-size: 1.4rem;
   }
 
-  .boot-mode-btn:where(:not(.pool-home, .pool-home *)),
-  .connection-option:where(:not(.pool-home, .pool-home *)) {
+  .boot-mode-btn:where(:not(.pool-home, .pool-home *)), .connection-option:where(:not(.pool-home, .pool-home *)) {
     flex: 1 1 100%;
     padding: 12px 14px;
   }
@@ -1938,14 +1896,11 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   gap: var(--space-md);
 }
 
-.zero-boot-home .wizard-step > :is(.type-caption, .config-form, .model-options, .wizard-actions-row):where(:not(.pool-home, .pool-home *)),
-.zero-boot-home .goal-header + .connection-options:where(:not(.pool-home, .pool-home *)),
-.zero-boot-home .goal-primary-action:where(:not(.pool-home, .pool-home *)) {
+.zero-boot-home .wizard-step > :is(.type-caption, .config-form, .model-options, .wizard-actions-row):where(:not(.pool-home, .pool-home *)), .zero-boot-home .goal-header + .connection-options:where(:not(.pool-home, .pool-home *)), .zero-boot-home .goal-primary-action:where(:not(.pool-home, .pool-home *)) {
   margin-top: 0;
 }
 
-.zero-boot-home .goal-label-row:where(:not(.pool-home, .pool-home *)),
-.zero-boot-home .zero-objective-settings:where(:not(.pool-home, .pool-home *)) {
+.zero-boot-home .goal-label-row:where(:not(.pool-home, .pool-home *)), .zero-boot-home .zero-objective-settings:where(:not(.pool-home, .pool-home *)) {
   display: flex;
   align-items: flex-start;
   flex-wrap: wrap;
@@ -1967,3 +1922,4 @@ details[open] > .disclosure-summary:where(:not(.pool-home, .pool-home *))::befor
   min-width: 0;
   max-width: 100%;
 }
+

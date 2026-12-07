@@ -26,7 +26,7 @@ import ZeroUI from '../../self/ui/zero/index.js';
 import { initZeroBootHome } from '../../self/ui/zero-home/index.js';
 import { LAB_UPGRADE_LEVELS, LAB_UPGRADE_STORAGE_KEY } from '../../self/config/lab-upgrades.js';
 import { getCurrentReploidSessionStorage, getCurrentReploidStorage } from '../../shared/instance.js';
-import { mapReadinessState } from '../../self/ui/poolday-primitives.js';
+import { mapReadinessState } from '../../self/ui/rd-components.js';
 import { createExecutionEngine } from '../../shared/vendor/reploid/agent/engine.js';
 import { createToolRegistry, runToolTurns } from '../../shared/vendor/reploid/agent/tool-exchange.js';
 import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
@@ -153,15 +153,15 @@ describe('Zero and X unified design system, network default, and overrides', () 
     vi.restoreAllMocks();
   });
 
-  it('loads Poolday stylesheets for /zero and /x without adding X boot divergences', () => {
+  it('leaves /zero and /x to the RD design system without adding X boot divergences', () => {
     const indexHtml = readFileSync(path.join(ROOT, 'apps/poolday/index.html'), 'utf8');
     expect(resolveXRouteEntries(indexHtml)).toEqual(['host/boot-x.js']);
-    expect(indexHtml).toMatch(/pathname === '\/zero'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
-    expect(indexHtml).toMatch(/pathname === '\/x'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
-    expect(indexHtml).toContain("document.documentElement.classList.add('pool-page')");
+    expect(indexHtml).not.toMatch(/pathname === '\/zero'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
+    expect(indexHtml).not.toMatch(/pathname === '\/x'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
+    expect(readFileSync(path.join(ROOT, 'self/zero/boot.js'), 'utf8')).toContain("'/styles/rd.css'");
   });
 
-  it('mounts Zero capsule with Poolday primitives, default Reploid network, and live model status', async () => {
+  it('mounts Zero capsule with RD components, default Reploid network, and live model status', async () => {
     const primaryModel = zeroConfig.models[0];
     const createMesh = vi.fn(({ onStatus }) => ({
       async generate({ models, signal }) {
@@ -205,8 +205,9 @@ describe('Zero and X unified design system, network default, and overrides', () 
     });
     mountedUi.render(agent.snapshot());
 
-    expect(app.querySelector('.zero-capsule.pool-home')).toBeTruthy();
-    expect(app.querySelector('.zero-composer.pool-input.pool-glass.pool-activity-edge.pool-focus-within.pool-input-group')).toBeTruthy();
+    expect(app.querySelector('.zero-capsule')).toBeTruthy();
+    expect(app.querySelector('[class*="pool-"]')).toBeNull();
+    expect(app.querySelector('form.zero-composer.input-group.composer[data-activity]')).toBeTruthy();
     expect(app.querySelector('.zero-audience').textContent).toBe('The answering computer can read this.');
     expect(app.querySelector('.zero-state').textContent).toBe('idle');
     expect(app.querySelector('.zero-connection').textContent).toContain('Reploid network');
@@ -347,7 +348,8 @@ describe('Zero and X unified design system, network default, and overrides', () 
       initZeroBootHome(host);
       await flushFrame();
 
-      expect(host.querySelector('.pool-home.zero-boot-home')).toBeTruthy();
+      expect(host.querySelector('.zero-boot-home')).toBeTruthy();
+      expect(host.querySelector('[class*="pool-"]')).toBeNull();
       expect(host.querySelector('[data-zero-reploid-network]')).toBeTruthy();
       expect(host.querySelector('.zero-audience').textContent).toBe('The answering computer can read this.');
       expect(host.querySelector('[data-action="choose-proxy"]')).toBeNull();
@@ -514,7 +516,8 @@ describe('Zero and X unified design system, network default, and overrides', () 
     });
     await ui.mount(root);
 
-    expect(root.querySelector('.zero-shell.pool-home')).toBeTruthy();
+    expect(root.querySelector('.zero-shell')).toBeTruthy();
+    expect(root.querySelector('[class*="pool-"]')).toBeNull();
     ui.setModels([buildDefaultReploidNetworkModelConfig()]);
     expect(root.querySelector('#agent-model').textContent).toBe(
       formatInferenceModelLabel(buildDefaultReploidNetworkModelConfig())
@@ -550,7 +553,7 @@ describe('Zero and X unified design system, network default, and overrides', () 
       ['zero/provider.js', 'self/zero/provider.js'],
       ['zero/mesh.js', 'self/zero/mesh.js'],
       ['zero/main.js', 'self/zero/main.js'],
-      ['ui/poolday-primitives.js', 'self/ui/poolday-primitives.js']
+      ['ui/rd-components.js', 'self/ui/rd-components.js']
     ]) {
       const source = readFileSync(path.join(ROOT, relPath), 'utf8');
       expect(analyzeZeroModule(served, source, inClosure), served).toEqual([]);
@@ -641,7 +644,7 @@ describe('Zero and X unified design system, network default, and overrides', () 
     await flushFrame();
 
     expect(app.querySelector('.zero-state').textContent).toBe('error');
-    expect(app.querySelector('.zero-state').classList.contains('pool-tone-error')).toBe(true);
+    expect(app.querySelector('.zero-state').classList.contains('tone-error')).toBe(true);
     const retryRunBtn = app.querySelector('[data-zero-retry]');
     expect(retryRunBtn).toBeTruthy();
 

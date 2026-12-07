@@ -1,0 +1,65 @@
+{
+  "bundle": "styles/rd.css",
+  "surfaces": {
+    "styles/audit.css": {
+      "colors": 45,
+      "literals": 101
+    },
+    "styles/boot.css": {
+      "colors": 1,
+      "literals": 211
+    },
+    "styles/capsule.css": {
+      "colors": 0,
+      "literals": 46
+    },
+    "styles/proto/components.css": {
+      "colors": 0,
+      "literals": 13
+    },
+    "styles/proto/history.css": {
+      "colors": 0,
+      "literals": 25
+    },
+    "styles/proto/index.css": {
+      "colors": 0,
+      "literals": 0
+    },
+    "styles/proto/inline-chat.css": {
+      "colors": 0,
+      "literals": 24
+    },
+    "styles/proto/layout.css": {
+      "colors": 0,
+      "literals": 20
+    },
+    "styles/proto/optimization.css": {
+      "colors": 0,
+      "literals": 29
+    },
+    "styles/proto/panels.css": {
+      "colors": 0,
+      "literals": 108
+    },
+    "styles/proto/responsive.css": {
+      "colors": 0,
+      "literals": 54
+    },
+    "styles/proto/vfs.css": {
+      "colors": 0,
+      "literals": 39
+    },
+    "styles/zero.css": {
+      "colors": 0,
+      "literals": 40
+    },
+    "ui/change-passport/styles.css": {
+      "colors": 42,
+      "literals": 67
+    },
+    "zero/style.css": {
+      "colors": 0,
+      "literals": 0
+    }
+  }
+}

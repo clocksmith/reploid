@@ -1,10 +1,12 @@
 /**
- * @fileoverview Unified X / Zero boot shell over the Poolday design system.
+ * @fileoverview Unified X / Zero boot shell over the RD design system (styles/rd.css).
  * Defaults to the Reploid network while preserving saved user configs and optional API-key overrides.
  */
 
 import { buildZeroProxyConfig, getProxyHealthEndpoint, getProxyChatEndpoint } from '../../config/zero-inference.js';
-import { INPUT_GROUP_CLASS, shouldSubmitComposer, toneClass } from '../poolday-control-contract.js';
+import {
+  INPUT_GROUP_CLASS, mapReadinessState, shouldSubmitComposer, spinnerMarkup, statusDotClass, toneClass
+} from '../rd-components.js';
 import { createRunReplayPanel } from '../zero/replay-panel.js';
 import { getLabUpgradeLevel, LAB_UPGRADE_LEVELS, LAB_UPGRADE_STORAGE_KEY } from '../../config/lab-upgrades.js';
 import { normalizeVfsProgress, getCurrentFullSeedProgress, createVfsProgressBinding } from '../components/vfs-progress.js';
@@ -46,7 +48,6 @@ import {
 } from '../../providers/reploid-mesh.js';
 import { resolveSwarmJoin } from '../../../shared/capabilities/communication/swarm-join-policy.js';
 import swarmBootstrapPolicy from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
-import { mapReadinessState } from '../poolday-primitives.js';
 
 const { setVfsProgress, attachVfsProgressListener } = createVfsProgressBinding((progress) => setState({ vfsProgress: progress }));
 
@@ -277,7 +278,7 @@ const renderAwakenButton = () => {
   const ready = canAwaken();
   const hasGoal = !!String(state.goal || '').trim();
   return `
-    <button class="btn btn-lg btn-primary pool-button goal-action-button${state.isAwakening ? ' loading' : ''}"
+    <button class="btn btn-lg btn-primary goal-action-button${state.isAwakening ? ' loading' : ''}"
             data-action="awaken"
             id="awaken-btn"
             ${state.isAwakening || !hasGoal || !ready ? 'disabled' : ''}
@@ -299,35 +300,30 @@ const getConnectionReadiness = () => {
 
 const renderReploidNetworkPanel = () => {
   const readiness = getConnectionReadiness();
-  const dotClasses = [
-    'pool-dot',
-    readiness.availability === 'unavailable' ? 'pool-dot-open' : '',
-    readiness.availability === 'waiting' ? 'pool-dot-pulse' : '',
-    readiness.phase ? `pool-dot-phase-${readiness.phase}` : ''
-  ].filter(Boolean).join(' ');
+  const dotClasses = statusDotClass({ state: readiness.availability, phase: readiness.phase });
   return `
-  <div class="pool-stack pool-gap-sm" data-zero-reploid-network>
-    <div class="pool-row pool-row-between">
-      <span class="pool-row pool-gap-xs">
+  <div class="stack gap-sm" data-zero-reploid-network>
+    <div class="row row-between">
+      <span class="row gap-xs">
         <span class="${dotClasses}" data-availability="${readiness.availability}" aria-hidden="true"></span>
-        <span class="pool-badge ${toneClass(readiness.tone)}" data-zero-connection>${escapeText(getActiveConnectionBadge())}</span>
+        <span class="badge ${toneClass(readiness.tone)}" data-zero-connection>${escapeText(getActiveConnectionBadge())}</span>
       </span>
-      <span class="pool-caption pool-muted">Default connection</span>
+      <span class="type-caption muted">Default connection</span>
     </div>
-    <p class="pool-caption pool-muted">Other computers answer. This one never answers for others.</p>
-    <p class="zero-audience pool-caption pool-muted">${escapeText(getActiveAudienceText())}</p>
+    <p class="type-caption muted">Other computers answer. This one never answers for others.</p>
+    <p class="zero-audience type-caption muted">${escapeText(getActiveAudienceText())}</p>
     ${state.meshOptedOut ? `
       <div role="alert" data-zero-mesh-opted-out>
-        <div class="pool-well pool-row pool-row-between pool-gap-sm">
-          <p class="pool-small pool-tone-unavailable">
+        <div class="well row row-between gap-sm">
+          <p class="type-small tone-unavailable">
             The Reploid mesh is turned off in this browser. Your saved opt-out is preserved; re-enable the network or use an Advanced API key override below.
           </p>
         </div>
       </div>
     ` : ''}
-    <div class="pool-stack pool-gap-xs">
-      <label class="pool-small" for="reploid-model-select">Model preference</label>
-      <select id="reploid-model-select" class="pool-input">
+    <div class="stack gap-xs">
+      <label class="type-small" for="reploid-model-select">Model preference</label>
+      <select id="reploid-model-select">
         <option value="auto" ${state.reploidModel === 'auto' ? 'selected' : ''}>Auto (best ready model on Reploid network)</option>
         ${REPLOID_NETWORK_MODELS.map((model) => `
           <option value="${escapeText(model.id)}" ${state.reploidModel === model.id ? 'selected' : ''}>${escapeText(model.id)}</option>
@@ -339,48 +335,48 @@ const renderReploidNetworkPanel = () => {
 };
 
 const renderSavedLegacyPanel = () => {
-  if (state.connectionType === 'unavailable') return '<p class="zero-audience pool-caption pool-muted">The saved connection is unavailable. Choose a connection before sending.</p>';
+  if (state.connectionType === 'unavailable') return '<p class="zero-audience type-caption muted">The saved connection is unavailable. Choose a connection before sending.</p>';
   if (state.connectionType === 'proxy') {
     const proxy = state.proxyConfig;
     return `
-      <div class="wizard-step wizard-proxy-config pool-well pool-stack pool-gap-sm">
-        <div class="pool-row pool-row-between">
-          <h3 class="pool-subheading">Saved server proxy</h3>
-          <button class="pool-button" type="button" data-action="choose-reploid">Use Reploid network</button>
+      <div class="wizard-step wizard-proxy-config well stack gap-sm">
+        <div class="row row-between">
+          <h3 class="type-h3">Saved server proxy</h3>
+          <button class="btn" type="button" data-action="choose-reploid">Use Reploid network</button>
         </div>
-        <p class="zero-audience pool-caption pool-muted">${escapeText(getActiveAudienceText())}</p>
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="proxy-url">Server URL</label>
-          <div class="pool-row pool-gap-sm">
-            <input type="text" id="proxy-url" class="pool-input pool-grow" placeholder="https://your-proxy.example" value="${escapeText(proxy.url || '')}" />
-            <button class="pool-button" type="button" data-action="test-proxy">
+        <p class="zero-audience type-caption muted">${escapeText(getActiveAudienceText())}</p>
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="proxy-url">Server URL</label>
+          <div class="row gap-sm">
+            <input type="text" id="proxy-url" class="grow" placeholder="https://your-proxy.example" value="${escapeText(proxy.url || '')}" />
+            <button class="btn" type="button" data-action="test-proxy">
               ${proxy.verifyState === VERIFY_STATE.TESTING ? 'Testing...' : 'Test'}
             </button>
           </div>
-          ${proxy.verifyState === VERIFY_STATE.VERIFIED ? '<span class="pool-caption">Server proxy connected</span>' : ''}
-          ${proxy.verifyState === VERIFY_STATE.FAILED ? `<span class="pool-caption" role="alert">${escapeText(proxy.verifyError || 'Connection failed')}</span>` : ''}
+          ${proxy.verifyState === VERIFY_STATE.VERIFIED ? '<span class="type-caption">Server proxy connected</span>' : ''}
+          ${proxy.verifyState === VERIFY_STATE.FAILED ? `<span class="type-caption" role="alert">${escapeText(proxy.verifyError || 'Connection failed')}</span>` : ''}
         </div>
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="proxy-model">Model</label>
-          <input type="text" id="proxy-model" class="pool-input" value="${escapeText(proxy.model || '')}" />
-          <span class="pool-caption pool-muted">${escapeText(proxy.provider)} through your proxy</span>
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="proxy-model">Model</label>
+          <input type="text" id="proxy-model" value="${escapeText(proxy.model || '')}" />
+          <span class="type-caption muted">${escapeText(proxy.provider)} through your proxy</span>
         </div>
       </div>
     `;
   }
   if (state.connectionType === 'browser') {
     return `
-      <div class="wizard-step wizard-doppler-config pool-well pool-stack pool-gap-sm">
-        <div class="pool-row pool-row-between">
-          <h3 class="pool-subheading">Saved local Doppler</h3>
-          <button class="pool-button" type="button" data-action="choose-reploid">Use Reploid network</button>
+      <div class="wizard-step wizard-doppler-config well stack gap-sm">
+        <div class="row row-between">
+          <h3 class="type-h3">Saved local Doppler</h3>
+          <button class="btn" type="button" data-action="choose-reploid">Use Reploid network</button>
         </div>
-        <p class="zero-audience pool-caption pool-muted">${escapeText(getActiveAudienceText())}</p>
-        <div class="pool-stack pool-gap-xs">
+        <p class="zero-audience type-caption muted">${escapeText(getActiveAudienceText())}</p>
+        <div class="stack gap-xs">
           ${LOCAL_DOPPLER_MODELS.map((model) => {
             const selected = state.dopplerConfig.model === model.id;
             return `
-              <button class="pool-button ${selected ? 'btn-primary' : ''}"
+              <button class="btn ${selected ? 'btn-primary' : ''}"
                       type="button"
                       data-action="select-doppler-model"
                       data-model="${escapeText(model.id)}"
@@ -395,13 +391,13 @@ const renderSavedLegacyPanel = () => {
   }
   if (state.connectionType === 'external') {
     return `
-      <div class="pool-well pool-stack pool-gap-sm">
-        <div class="pool-row pool-row-between">
-          <h3 class="pool-subheading">Connected agent</h3>
-          <button class="pool-button" type="button" data-action="choose-reploid">Use Reploid network</button>
+      <div class="well stack gap-sm">
+        <div class="row row-between">
+          <h3 class="type-h3">Connected agent</h3>
+          <button class="btn" type="button" data-action="choose-reploid">Use Reploid network</button>
         </div>
-        <p class="zero-audience pool-caption pool-muted">${escapeText(getActiveAudienceText())}</p>
-        <p class="pool-caption pool-muted">${state.externalReady ? 'Local mailbox ready. Approval controls still apply.' : 'Checking local mailbox. Start it with REPLOID_EXTERNAL_BRAIN=true.'}</p>
+        <p class="zero-audience type-caption muted">${escapeText(getActiveAudienceText())}</p>
+        <p class="type-caption muted">${state.externalReady ? 'Local mailbox ready. Approval controls still apply.' : 'Checking local mailbox. Start it with REPLOID_EXTERNAL_BRAIN=true.'}</p>
       </div>
     `;
   }
@@ -413,42 +409,42 @@ const renderAdvancedOverride = () => {
   const isDirect = state.connectionType === 'direct';
   const placeholder = DIRECT_DEFAULT_MODELS[provider] || 'model-id';
   return `
-    <details class="pool-disclosure zero-advanced" data-zero-advanced ${isDirect ? 'open' : ''}>
+    <details class="disclosure zero-advanced" data-zero-advanced ${isDirect ? 'open' : ''}>
       <summary>Advanced: Custom API key override</summary>
-      <div class="pool-stack pool-gap-sm">
-        <p class="pool-caption pool-muted">
+      <div class="stack gap-sm">
+        <p class="type-caption muted">
           Reploid network is used by default. Use an API key only if you want this browser session to call your own provider directly. Keys stay in session storage and are never written into saved models or exports.
         </p>
-        ${isDirect ? `<p class="zero-audience pool-caption pool-muted">${escapeText(getActiveAudienceText())}</p>` : ''}
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="direct-provider">Provider</label>
-          <select id="direct-provider" class="pool-input">
+        ${isDirect ? `<p class="zero-audience type-caption muted">${escapeText(getActiveAudienceText())}</p>` : ''}
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="direct-provider">Provider</label>
+          <select id="direct-provider">
             <option value="openai" ${provider === 'openai' ? 'selected' : ''}>OpenAI</option>
             <option value="gemini" ${provider === 'gemini' ? 'selected' : ''}>Gemini</option>
             <option value="anthropic" ${provider === 'anthropic' ? 'selected' : ''}>Anthropic</option>
             <option value="other" ${provider === 'other' ? 'selected' : ''}>Custom OpenAI-compatible</option>
           </select>
         </div>
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="direct-model">Model</label>
-          <input type="text" id="direct-model" class="pool-input" placeholder="${escapeText(placeholder)}" value="${escapeText(model || '')}" />
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="direct-model">Model</label>
+          <input type="text" id="direct-model" placeholder="${escapeText(placeholder)}" value="${escapeText(model || '')}" />
         </div>
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="direct-key">API key</label>
-          <input type="password" id="direct-key" class="pool-input" autocomplete="off"
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="direct-key">API key</label>
+          <input type="password" id="direct-key" autocomplete="off"
                  placeholder="${hasSavedKey ? 'Saved API key active (enter to replace)' : 'Enter API key for this session'}"
                  value="${escapeText(apiKey || '')}" />
         </div>
-        <div class="pool-stack pool-gap-xs">
-          <label class="pool-caption pool-muted" for="direct-base-url">Base URL (optional)</label>
-          <input type="url" id="direct-base-url" class="pool-input"
+        <div class="stack gap-xs">
+          <label class="type-caption muted" for="direct-base-url">Base URL (optional)</label>
+          <input type="url" id="direct-base-url"
                  placeholder="Optional endpoint (required for Custom)"
                  value="${escapeText(baseUrl || '')}" />
         </div>
-        <div class="pool-row pool-gap-sm">
-          <button class="pool-button btn-primary" type="button" data-action="apply-direct-override">Use API key</button>
-          <button class="pool-button" type="button" data-action="choose-reploid" ${state.connectionType === 'reploid' ? 'disabled' : ''}>Use Reploid network</button>
-          ${externalAvailable() && state.connectionType !== 'external' ? '<button class="pool-button" type="button" data-action="choose-external">Connected agent</button>' : ''}
+        <div class="row gap-sm">
+          <button class="btn btn-primary" type="button" data-action="apply-direct-override">Use API key</button>
+          <button class="btn" type="button" data-action="choose-reploid" ${state.connectionType === 'reploid' ? 'disabled' : ''}>Use Reploid network</button>
+          ${externalAvailable() && state.connectionType !== 'external' ? '<button class="btn" type="button" data-action="choose-external">Connected agent</button>' : ''}
         </div>
       </div>
     </details>
@@ -456,13 +452,13 @@ const renderAdvancedOverride = () => {
 };
 
 const renderConnectionSection = () => `
-  <section class="wizard-step wizard-home-provider pool-card pool-stack pool-gap-md">
-    <div class="pool-row pool-row-between">
-      <div class="pool-stack pool-gap-xs">
-        <h1 class="pool-title">${escapeText(getModeLabel())}</h1>
-        <p class="pool-caption pool-muted">Same Reploid network model connection across Poolday, Zero, and X.</p>
+  <section class="wizard-step wizard-home-provider panel stack gap-md">
+    <div class="row row-between">
+      <div class="stack gap-xs">
+        <h1 class="type-h1">${escapeText(getModeLabel())}</h1>
+        <p class="type-caption muted">Same Reploid network model connection across Poolday, Zero, and X.</p>
       </div>
-      <span class="pool-badge" data-zero-active-connection>${escapeText(getActiveConnectionBadge())}</span>
+      <span class="badge" data-zero-active-connection>${escapeText(getActiveConnectionBadge())}</span>
     </div>
     ${state.connectionType === 'reploid' ? renderReploidNetworkPanel() : renderSavedLegacyPanel()}
     ${renderAdvancedOverride()}
@@ -473,45 +469,45 @@ const renderGoalStep = () => {
   const ready = canAwaken();
   const generating = state.goalGenerator.status === 'generating';
   return `
-    <section class="wizard-step wizard-goal pool-card pool-stack pool-gap-md">
-      <div class="pool-row pool-row-between">
-        <label class="pool-heading" for="goal-input">What should ${escapeText(getModeLabel())} build?</label>
-        <button class="pool-button" type="button" data-action="shuffle-goal">Shuffle</button>
+    <section class="wizard-step wizard-goal panel stack gap-md">
+      <div class="row row-between">
+        <label class="type-h2" for="goal-input">What should ${escapeText(getModeLabel())} build?</label>
+        <button class="btn" type="button" data-action="shuffle-goal">Shuffle</button>
       </div>
       <div class="${INPUT_GROUP_CLASS}" data-activity="${state.isAwakening ? 'executing' : 'idle'}">
         <textarea id="goal-input"
-                  class="goal-input pool-bare pool-body"
+                  class="goal-input input-bare type-body"
                   rows="4"
                   spellcheck="true"
                   placeholder="${escapeText(DEFAULT_ZERO_GOAL)}">${escapeText(state.goal)}</textarea>
       </div>
-      ${state.goalGenerator.error ? `<span class="pool-caption" role="alert">${escapeText(state.goalGenerator.error)}</span>` : ''}
-      <div class="pool-columns zero-objective-settings">
-        <div class="pool-stack pool-gap-xs zero-cycle-setting">
-          <label class="pool-caption pool-muted" for="cycle-interval-seconds">Cycle interval (s)</label>
+      ${state.goalGenerator.error ? `<span class="type-caption" role="alert">${escapeText(state.goalGenerator.error)}</span>` : ''}
+      <div class="columns zero-objective-settings">
+        <div class="stack gap-xs zero-cycle-setting">
+          <label class="type-caption muted" for="cycle-interval-seconds">Cycle interval (s)</label>
           <input type="number"
                  id="cycle-interval-seconds"
-                 class="pool-input"
+                
                  min="0"
                  max="${MAX_CYCLE_INTERVAL_SECONDS}"
                  step="0.1"
                  value="${escapeText(state.cycleIntervalSeconds)}" />
         </div>
         ${getMode() === 'x' ? `
-          <div class="pool-stack pool-gap-xs zero-upgrade-setting">
-            <label class="pool-caption pool-muted" for="zero-upgrade-level">Optional upgrades</label>
-            <select id="zero-upgrade-level" class="pool-input">
+          <div class="stack gap-xs zero-upgrade-setting">
+            <label class="type-caption muted" for="zero-upgrade-level">Optional upgrades</label>
+            <select id="zero-upgrade-level">
               ${LAB_UPGRADE_LEVELS.map((level) => `<option value="${level}">${level === 'spark' ? 'None: Zero core' : level}</option>`).join('')}
             </select>
-            <span class="pool-caption pool-muted">Only the selected source closure is installed on Awaken. Existing work is kept.</span>
+            <span class="type-caption muted">Only the selected source closure is installed on Awaken. Existing work is kept.</span>
           </div>
         ` : ''}
       </div>
-      <div class="pool-row pool-row-between">
-        <span class="pool-caption pool-muted">${escapeText(getActiveAudienceText())}</span>
-        ${ready ? renderAwakenButton() : '<button class="pool-button btn-primary" type="button" id="awaken-btn" disabled>Awaken</button>'}
+      <div class="row row-between">
+        <span class="type-caption muted">${escapeText(getActiveAudienceText())}</span>
+        ${ready ? renderAwakenButton() : '<button class="btn btn-primary" type="button" id="awaken-btn" disabled>Awaken</button>'}
       </div>
-      ${generating ? '<span class="pool-caption pool-muted">Generating...</span>' : ''}
+      ${generating ? '<span class="type-caption muted">Generating...</span>' : ''}
     </section>
   `;
 };
@@ -526,19 +522,16 @@ const renderVfsProgress = () => {
     ? `${progress.current}/${progress.total} files`
     : 'Preparing files';
   return `
-    <div class="vfs-hydration-status pool-well pool-stack pool-gap-xs" aria-live="polite">
-      <div class="pool-row pool-row-between">
-        <span class="pool-row pool-gap-xs">
-          <span class="pool-spinner-host" role="status">
-            <span class="pool-spinner" aria-hidden="true"></span>
-            <span class="pool-visually-hidden">Preparing files</span>
-          </span>
-          <span class="pool-label pool-muted">VFS</span>
+    <div class="vfs-hydration-status well stack gap-xs" aria-live="polite">
+      <div class="row row-between">
+        <span class="row gap-xs">
+          ${spinnerMarkup('Preparing files')}
+          <span class="type-label muted">VFS</span>
         </span>
-        <span class="pool-caption pool-muted">${escapeText(detail)}</span>
+        <span class="type-caption muted">${escapeText(detail)}</span>
       </div>
-      <progress class="pool-progress pool-progress-line" aria-label="VFS hydration progress" value="${progress.percent}" max="100"></progress>
-      <p class="pool-status-line pool-muted" role="status">${escapeText(label)}</p>
+      <progress aria-label="VFS hydration progress" value="${progress.percent}" max="100"></progress>
+      <p class="status-line muted" role="status">${escapeText(label)}</p>
     </div>
   `;
 };
@@ -547,13 +540,13 @@ const renderError = () => {
   if (!state.error) return '';
   const retryAllowed = canAwaken() && Boolean(String(state.goal || '').trim()) && !state.isAwakening;
   return `
-    <div class="wizard-step pool-notice" role="alert" data-zero-home-error>
-      <div class="pool-well pool-row pool-row-between pool-gap-sm">
-        <div class="pool-stack pool-gap-xs">
-          <h2 class="pool-subheading">Boot preparation failed</h2>
-          <p class="pool-small pool-tone-error">${escapeText(state.error)}</p>
+    <div class="wizard-step notice" role="alert" data-zero-home-error>
+      <div class="well row row-between gap-sm">
+        <div class="stack gap-xs">
+          <h2 class="type-h3">Boot preparation failed</h2>
+          <p class="type-small tone-error">${escapeText(state.error)}</p>
         </div>
-        ${retryAllowed ? '<button class="pool-button btn-ghost" type="button" data-action="awaken" data-zero-retry>Retry</button>' : ''}
+        ${retryAllowed ? '<button class="btn btn-ghost" type="button" data-action="awaken" data-zero-retry>Retry</button>' : ''}
       </div>
     </div>
   `;
@@ -569,13 +562,13 @@ function render() {
   const scrollTop = container.scrollTop;
   const recordings = container.querySelector('[data-boot-recordings]');
 
-  let html = '<div class="pool-home wizard-sections wizard-sections-home zero-boot-home">';
-  html += '<div class="zero-home-column pool-conversation"><div class="pool-conversation-composer pool-stack pool-gap-lg">';
+  let html = '<div class="wizard-sections wizard-sections-home zero-boot-home">';
+  html += '<div class="zero-home-column conversation"><div class="composer stack gap-lg">';
   html += renderConnectionSection();
   html += renderGoalStep();
   html += renderVfsProgress();
   html += renderError();
-  html += '<details class="wizard-step zero-inspect pool-disclosure" data-boot-recordings><summary>Recordings</summary><div class="zero-inspect-content" data-boot-replay-panel></div></details>';
+  html += '<details class="wizard-step zero-inspect disclosure" data-boot-recordings><summary>Recordings</summary><div class="zero-inspect-content" data-boot-replay-panel></div></details>';
   html += '</div></div></div>';
 
   container.innerHTML = html;

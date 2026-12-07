@@ -12,7 +12,7 @@ let treeOpening;
 const tree = () => (treeOpening ||= openBrowserTree());
 export const ZERO_SOURCE_ENTRIES = Object.freeze([
   'zero/index.html', 'zero/boot.js', 'zero/store.js', 'zero/main.js', 'zero/ui.js',
-  'zero/style.css', 'zero/config.json', 'zero/agent.js', 'zero/provider.js', 'zero/tools.js', 'zero/image.js',
+  'zero/style.css', 'styles/rd.css', 'zero/config.json', 'zero/agent.js', 'zero/provider.js', 'zero/tools.js', 'zero/image.js',
   // Classic worker URLs, platform registration and optional loader arguments are not ESM imports.
   'core/verification-worker.js', 'core/vendor/acorn.js', 'core/vendor/ACORN-LICENSE.txt',
   'host/sw-module-loader.js', 'core/import-rewrite.js', 'sw.js'

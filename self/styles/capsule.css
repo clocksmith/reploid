@@ -44,7 +44,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-metric-grid {
@@ -63,7 +63,7 @@
 .capsule-rsi-line span:first-child {
   text-transform: uppercase;
   font-size: 11px;
-  opacity: var(--opacity-tertiary, 0.55);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-rsi-line span:last-child {
@@ -79,7 +79,7 @@
 }
 
 .capsule-metric-label {
-  opacity: var(--opacity-tertiary, 0.55);
+  opacity: var(--opacity-soft);
   font-size: 11px;
   text-transform: uppercase;
 }
@@ -136,7 +136,7 @@
 
 .capsule-receipt-note {
   overflow-wrap: anywhere;
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-slot-row {
@@ -159,13 +159,13 @@
   grid-template-columns: minmax(96px, 1fr) minmax(72px, 0.75fr) minmax(96px, 1fr);
   gap: 8px;
   min-width: 0;
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-slot-placement,
 .capsule-slot-state,
 .capsule-counter-row {
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-transcript {
@@ -199,7 +199,7 @@
 .capsule-log-summary::before {
   content: '+';
   grid-column: 1;
-  opacity: var(--opacity-tertiary, 0.55);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-log-row[open] .capsule-log-summary::before {
@@ -222,7 +222,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 .capsule-log-error .capsule-log-label,
@@ -240,7 +240,7 @@
 }
 
 .capsule-empty-row {
-  opacity: var(--opacity-secondary, 0.7);
+  opacity: var(--opacity-soft);
 }
 
 @media (max-width: 640px) {

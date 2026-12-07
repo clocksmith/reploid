@@ -26,7 +26,7 @@
 }
 
 .chat-message-role {
-  font-family: var(--font-a);
+  font-family: var(--font);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -64,7 +64,7 @@
   padding: var(--space-sm) var(--space-md);
   color: var(--fg);
   font-size: 13px;
-  font-family: var(--font-b);
+  font-family: var(--font-mono);
   outline: none;
 }
 
@@ -78,7 +78,7 @@
 
 .inline-chat-input::placeholder {
   color: var(--fg);
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
 }
 
 .inline-chat-send {
@@ -110,15 +110,15 @@
   font-size: 11px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
 }
 
 .inline-chat-status[data-tone="pending"] {
-  opacity: var(--opacity-ghost);
+  opacity: var(--opacity-disabled);
 }
 
 .inline-chat-status[data-tone="queued"] {
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
 }
 
 .inline-chat-status[data-tone="injected"] {
@@ -150,7 +150,7 @@
 
 .approval-action {
   font-size: 11px;
-  opacity: var(--opacity-ghost);
+  opacity: var(--opacity-disabled);
   margin-bottom: var(--space-sm);
 }
 
@@ -201,7 +201,7 @@
 }
 
 .approval-resolved {
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
   pointer-events: none;
 }
 
@@ -214,7 +214,7 @@
   display: block;
   margin-top: var(--space-sm);
   font-size: 11px;
-  opacity: var(--opacity-muted);
+  opacity: var(--opacity-soft);
 }
 
 /* Mobile responsive styles for inline chat */

@@ -2,7 +2,7 @@
  * @fileoverview Compact runtime shell for X and Zero.
  */
 
-import { INPUT_GROUP_CLASS } from '../poolday-control-contract.js';
+import { INPUT_GROUP_CLASS } from '../rd-components.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/instance.js';
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
@@ -15,7 +15,7 @@ import {
   mapReadinessState,
   setTone,
   updateStatusDot
-} from '../poolday-primitives.js';
+} from '../rd-components.js';
 
 const ZeroUI = {
   factory: (deps) => {
@@ -310,11 +310,11 @@ const ZeroUI = {
           && Boolean(initialGoal || getReploidStorage().getItem('REPLOID_GOAL'));
         notices.innerHTML = _history.filter(entry => ['error', 'warning'].includes(entry.kind))
           .slice(0, 3).map((entry, index) => {
-            const tone = entry.kind === 'error' ? 'pool-tone-error' : 'pool-tone-pending';
+            const tone = entry.kind === 'error' ? 'tone-error' : 'tone-pending';
             const retryBtn = index === 0 && entry.kind === 'error' && canRetry
-              ? '<button class="pool-button btn-ghost" type="button" data-zero-action="retry-run" data-zero-retry>Retry</button>'
+              ? '<button class="btn btn-ghost" type="button" data-zero-action="retry-run" data-zero-retry>Retry</button>'
               : '';
-            return `<div class="pool-well pool-row pool-row-between pool-gap-sm"><p class="zero-notice pool-small ${tone}" role="alert">${escapeHtml(entry.title || 'Error')}: ${escapeHtml(entry.body || '')}</p>${retryBtn}</div>`;
+            return `<div class="well row row-between gap-sm"><p class="zero-notice type-small ${tone}" role="alert">${escapeHtml(entry.title || 'Error')}: ${escapeHtml(entry.body || '')}</p>${retryBtn}</div>`;
           }).join('');
       }
       const approvals = _root.querySelector('#zero-approvals');
@@ -570,29 +570,29 @@ const ZeroUI = {
       if (!_root) return;
 
       _root.innerHTML = `
-        <div class="zero-shell pool-home">
-          <header class="zero-header pool-row pool-row-between">
-            <div class="zero-title"><h1 class="zero-shell-heading pool-title">${escapeHtml(getModeLabel())}</h1><span id="agent-model" class="zero-label pool-badge">-</span></div>
-            <div class="zero-actions pool-row pool-gap-sm"><span class="pool-row pool-gap-xs"><span class="pool-dot" data-zero-status-dot aria-hidden="true"></span><strong id="agent-state" class="pool-badge">IDLE</strong></span><span class="pool-spinner-host" role="status" data-zero-spinner hidden><span class="pool-spinner" aria-hidden="true"></span><span class="pool-visually-hidden">Working</span></span><button class="btn pool-button" id="btn-toggle" data-zero-action="stop">Stop</button></div>
+        <div class="zero-shell">
+          <header class="zero-header row row-between">
+            <div class="zero-title"><h1 class="zero-shell-heading type-h1">${escapeHtml(getModeLabel())}</h1><span id="agent-model" class="zero-label badge">-</span></div>
+            <div class="zero-actions row gap-sm"><span class="row gap-xs"><span class="dot" data-zero-status-dot aria-hidden="true"></span><strong id="agent-state" class="badge">IDLE</strong></span><span class="spinner" role="status" data-zero-spinner hidden><span class="spinner-ring" aria-hidden="true"></span><span class="sr-only">Working</span></span><button class="btn" id="btn-toggle" data-zero-action="stop">Stop</button></div>
           </header>
-          <div id="zero-notices" class="pool-stack pool-gap-xs"></div><div id="zero-approvals"></div>
-          <section class="zero-goal pool-well"><span class="zero-label pool-label pool-muted">Prompt</span><p class="zero-goal-text pool-body">${escapeHtml(initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '')}</p></section>
-          <main class="zero-main pool-surface"><div id="zero-conversation" class="zero-conversation pool-transcript-log" aria-live="polite"></div><section id="zero-tool-activity" aria-label="Tool activity"></section></main>
-          <details class="zero-inspect pool-disclosure">
+          <div id="zero-notices" class="stack gap-xs"></div><div id="zero-approvals"></div>
+          <section class="zero-goal well"><span class="zero-label type-label muted">Prompt</span><p class="zero-goal-text type-body">${escapeHtml(initialGoal || getReploidStorage().getItem('REPLOID_GOAL') || '')}</p></section>
+          <main class="zero-main surface"><div id="zero-conversation" class="zero-conversation transcript-log" aria-live="polite"></div><section id="zero-tool-activity" aria-label="Tool activity"></section></main>
+          <details class="zero-inspect disclosure">
             <summary>Inspect</summary>
-            <div class="zero-inspect-content pool-stack pool-gap-sm">
-              <div class="zero-actions pool-row pool-gap-sm"><button class="btn pool-button" data-zero-action="export-self-source">Export self-source</button><button class="btn pool-button" data-zero-action="export-run-json">Export run JSON</button><button class="btn pool-button" data-zero-action="reload-ui">Reload UI</button></div>
-              <div class="zero-runtime-strip pool-well" aria-label="Runtime details">
+            <div class="zero-inspect-content stack gap-sm">
+              <div class="zero-actions row gap-sm"><button class="btn" data-zero-action="export-self-source">Export self-source</button><button class="btn" data-zero-action="export-run-json">Export run JSON</button><button class="btn" data-zero-action="reload-ui">Reload UI</button></div>
+              <div class="zero-runtime-strip well" aria-label="Runtime details">
                 <div class="zero-runtime-item"><span>Cycle</span><strong id="agent-cycle">0</strong></div>
                 <div class="zero-runtime-item"><span>Tokens</span><strong id="agent-tokens">0</strong></div>
                 <div class="zero-runtime-item"><span>Tools</span><strong id="agent-tools">0 returned / 0 failed</strong><small id="agent-tool-rate">0% fail</small></div>
               </div>
-              <div class="zero-more-line pool-status-line pool-muted">Activity: <span id="agent-activity">Awaiting goal</span></div>
+              <div class="zero-more-line status-line muted">Activity: <span id="agent-activity">Awaiting goal</span></div>
               <section id="zero-replay-panel"></section>
-              <section class="zero-trace"><div class="zero-label pool-label pool-muted">Trace</div><div id="history-container" class="zero-trace-list"></div></section>
+              <section class="zero-trace"><div class="zero-label type-label muted">Trace</div><div id="history-container" class="zero-trace-list"></div></section>
             </div>
           </details>
-          <form id="zero-human-form" class="zero-input ${INPUT_GROUP_CLASS}" data-activity="idle"><label class="zero-label pool-subheading" for="zero-human-input">Add context or correction</label><p class="zero-audience pool-caption pool-muted">The answering computer can read this.</p><div class="zero-input-row"><textarea id="zero-human-input" class="zero-human-input pool-bare pool-body" rows="2" placeholder="Add a note for the next cycle."></textarea><button class="btn btn-prism btn-primary pool-button" data-zero-action="send-note" type="submit">Send</button></div></form>
+          <form id="zero-human-form" class="zero-input ${INPUT_GROUP_CLASS}" data-activity="idle"><label class="zero-label type-h3" for="zero-human-input">Add context or correction</label><p class="zero-audience type-caption muted">The answering computer can read this.</p><div class="zero-input-row"><textarea id="zero-human-input" class="zero-human-input input-bare type-body" rows="2" placeholder="Add a note for the next cycle."></textarea><button class="btn btn-prism btn-primary" data-zero-action="send-note" type="submit">Send</button></div></form>
         </div>
       `;
 

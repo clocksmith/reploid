@@ -1,4 +1,4 @@
-/** Presentation and keyboard behavior used by Poolday's React controls and the self-hosted agents. */
+/** Presentation and keyboard behavior used by Poolday's controls. Zero and X use RD (self/ui/rd-components.js). */
 export const BUTTON_VARIANT_CLASS = Object.freeze({
   primary: 'btn-primary',
   secondary: '',

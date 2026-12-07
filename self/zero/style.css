@@ -1,78 +1,28 @@
-/* Zero arranges canonical Poolday primitives. Colors, materials, typography, focus rings,
-   status tones, and spacing tokens come exclusively from styles/poolday/tokens.css and primitives/*.css. */
+/* Zero's arrangement over the RD design system (styles/rd.css).
+   Looks come from RD classes in the markup (self/ui/rd-components.js renders them);
+   this file only places Zero's parts and reads RD tokens. */
+
+.zero-capsule {
+  padding: var(--space-lg) var(--space-md);
+}
+
 .zero-capsule-shell {
-  width: min(100%, 45rem);
+  width: min(100%, var(--size-column-wide));
   margin: 0 auto;
-  min-height: 0;
 }
 
-.zero-header-bar {
-  width: 100%;
-}
-
-.zero-header-meta {
-  min-width: 0;
-}
-
-.zero-connection {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zero-state {
-  text-transform: uppercase;
-}
-
-.zero-transcript {
-  flex: 1 1 auto;
-  min-height: 8rem;
-  width: 100%;
-  padding-inline: 0;
-}
-
-.zero-message p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.zero-composer {
-  width: 100%;
-}
-
-.zero-activity-track {
-  min-width: 0;
-}
-
-.zero-field {
-  width: 100%;
-}
-
+/* X's optional-upgrade selector: label and select on one line, stacked on narrow screens. */
 .zero-field select {
   width: auto;
-  min-width: 11rem;
+  min-width: var(--size-select-min);
   max-width: 100%;
-}
-
-.zero-inspect-panel {
-  width: 100%;
-}
-
-.zero-capsule pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 18rem;
-  overflow: auto;
-}
-
-.zero-error:empty {
-  display: none;
 }
 
 @media (max-width: 760px) {
   .zero-field {
     flex-direction: column;
     align-items: stretch;
+    justify-content: flex-start;
   }
 
   .zero-field select {

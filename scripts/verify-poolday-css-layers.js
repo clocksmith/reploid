@@ -34,6 +34,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveServedFile } from '../server/browser-roots.js';
+import {
+  COLOR_LITERAL, VISUAL_PROPERTY, inKeyframes, literalViolations as baseLiteralViolations, namedColors,
+  splitSelectors, stripComments, varRefs, walkDeclarations,
+} from './lib/css-rules.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The Poolday stylesheets live wherever the served tree's styles/poolday/ is.
@@ -45,134 +49,19 @@ const JS_CONTRACT_VARS = new Set(['--tooltip-x', '--tooltip-y', '--pool-label-x'
 /* Component parameter vars: set by component rules (incl. media overrides),
    consumed by descendants. Values obey component-layer rules. */
 const PARAMETER_VAR = /^--pool-param-[\w-]+$/;
-const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|%23[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|hsl|oklch|oklab|lab|lch)\(\s*\d/;
-const NAMED_COLORS = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown '
-  + 'burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray '
-  + 'darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue '
-  + 'darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite '
-  + 'forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory '
-  + 'khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen '
-  + 'lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime '
-  + 'limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue '
-  + 'mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive '
-  + 'olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum '
-  + 'powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue '
-  + 'slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke '
-  + 'yellow yellowgreen').split(' '));
-const SYSTEM_COLORS = new Set(('accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field '
-  + 'fieldtext graytext highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext').split(' '));
-/* Named and system colors in a value, ignoring var() names, strings and url() payloads.
-   System colors are legitimate only where forced colors replace the palette. */
-const namedColors = (value, context) => {
-  const bare = value.replace(/var\([^)]*\)/g, ' ').replace(/url\([^)]*\)/g, ' ').replace(/(["'])(?:\\.|(?!\1).)*\1/g, ' ');
-  const forced = context.some((c) => /forced-colors\s*:\s*active/.test(c));
-  return [...bare.matchAll(/(?<![\w-])([a-zA-Z]+)(?![\w-])/g)].map((m) => m[1].toLowerCase())
-    .filter((word) => NAMED_COLORS.has(word) || (SYSTEM_COLORS.has(word) && !forced));
-};
+const literalViolations = (property, value) => baseLiteralViolations(property, value, { isParameter: (name) => PARAMETER_VAR.test(name) });
 const POOL_EXCLUSION = ':where(:not(.pool-home, .pool-home *))';
 const PRIMITIVE_ALIASES = new Set(['pool-home', 'btn']);
-
-/* Literal policy. Lengths, durations, colours and type values come from tokens. A value that
-   belongs to one primitive is written there: unitless numbers (stacking order, scale, counts,
-   dash lengths), angles, and percentages outside opacity and colour mixing. */
-const TYPE_PROPERTIES = new Set(['font-size', 'font-weight', 'line-height', 'letter-spacing', 'font', 'word-spacing']);
-const STRUCTURAL_PROPERTIES = new Set(['grid-column', 'grid-row', 'grid-area', 'grid-column-start', 'grid-column-end',
-  'grid-row-start', 'grid-row-end', 'order', 'flex', 'flex-grow', 'flex-shrink', 'aspect-ratio', 'grid-template-columns',
-  'grid-template-rows', 'grid-auto-columns', 'grid-auto-rows', 'animation-iteration-count', '-webkit-line-clamp',
-  'line-clamp', 'column-count', 'columns']);
-const GEOMETRY_PROPERTIES = new Set(['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height', 'inline-size',
-  'block-size', 'min-inline-size', 'max-inline-size', 'min-block-size', 'max-block-size', 'top', 'right', 'bottom', 'left',
-  'inset', 'inset-inline', 'inset-block', 'inset-inline-start', 'inset-inline-end', 'inset-block-start', 'inset-block-end',
-  'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'margin-inline', 'margin-block',
-  'margin-inline-start', 'margin-inline-end', 'margin-block-start', 'margin-block-end', 'padding', 'padding-top',
-  'padding-right', 'padding-bottom', 'padding-left', 'padding-inline', 'padding-block', 'padding-inline-start',
-  'padding-inline-end', 'padding-block-start', 'padding-block-end', 'gap', 'row-gap', 'column-gap', 'translate',
-  'transform', 'transform-origin', 'flex', 'flex-basis', 'background-size', 'background-position', 'background-position-x',
-  'background-position-y', 'mask-size', 'mask-position', '-webkit-mask-size', '-webkit-mask-position', 'clip-path',
-  'object-position', 'grid-template-columns', 'grid-template-rows', 'grid-auto-columns', 'grid-auto-rows']);
-const VIEWPORT_UNITS = new Set(['vw', 'vh', 'dvh', 'svh', 'lvh', 'dvw', 'svw', 'lvw', 'vmin', 'vmax']);
-const NUMERIC_LITERAL = /(?<![\w.#-])(-?(?:\d*\.\d+|\d+))(%|[a-zA-Z]+)?(?![\w.])/g;
-const opaqueValue = (value) => {
-  let bare = value, previous;
-  do { previous = bare; bare = bare.replace(/var\(\s*--[\w-]+\s*(?:,[^()]*)?\)/g, ' '); } while (bare !== previous);
-  return bare.replace(/url\([^)]*\)/g, ' ').replace(/(["'])(?:\\.|(?!\1).)*\1/g, ' ');
-};
-const ANGLE_UNITS = new Set(['deg', 'turn', 'rad', 'grad']);
-const allowedLiteral = (property, number, unit, multiplier, value) => {
-  if (number === 0) return true;
-  if (unit === '') {
-    if (multiplier || STRUCTURAL_PROPERTIES.has(property)) return true;
-    return !TYPE_PROPERTIES.has(property) && (property !== 'opacity' || number === 1);
-  }
-  if (unit === 'fr') return /^grid-(template|auto)-/.test(property);
-  if (ANGLE_UNITS.has(unit)) return true;
-  if (unit === '%') return property !== 'opacity' && !/color-mix\(/.test(value);
-  if (VIEWPORT_UNITS.has(unit)) return GEOMETRY_PROPERTIES.has(property) || PARAMETER_VAR.test(property);
-  return false;
-};
-const literalViolations = (property, value) => {
-  const bare = opaqueValue(value);
-  return [...bare.matchAll(NUMERIC_LITERAL)].filter((match) => {
-    const before = bare.slice(0, match.index).trimEnd().slice(-1);
-    const after = bare.slice(match.index + match[0].length).trimStart()[0];
-    const multiplier = before === '*' || before === '/' || after === '*';
-    return !allowedLiteral(property, Number(match[1]), (match[2] || '').toLowerCase(), multiplier, value);
-  }).map((match) => match[0]);
-};
-
-
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 
 const readLayer = (file) => {
   const text = readFileSync(path.join(STYLES, 'poolday', file), 'utf8');
   return { file: `styles/poolday/${file}`, text, clean: stripComments(text) };
 };
 
-/** Walk declarations with selector + at-rule context. */
-const walkDeclarations = (clean, visit) => {
-  const contextStack = [];
-  let buffer = '';
-  let line = 1;
-  for (let i = 0; i < clean.length; i += 1) {
-    const ch = clean[i];
-    if (ch === '\n') line += 1;
-    if (ch === '{') {
-      contextStack.push(buffer.trim());
-      buffer = '';
-    } else if (ch === '}') {
-      contextStack.pop();
-      buffer = '';
-    } else if (ch === ';') {
-      const declaration = buffer.trim();
-      buffer = '';
-      const colon = declaration.indexOf(':');
-      if (colon > 0 && contextStack.length > 0) {
-        const property = declaration.slice(0, colon).trim();
-        const value = declaration.slice(colon + 1).trim();
-        visit({ property, value, line, context: [...contextStack] });
-      }
-    } else {
-      buffer += ch;
-    }
-  }
-};
-
-const inKeyframes = (context) => context.some((c) => c.startsWith('@keyframes'));
-
-/* Split a selector list on top-level commas. */
-const splitSelectors = (text) => {
-  const parts = []; let depth = 0, start = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i];
-    if (ch === '(' || ch === '[') depth += 1;
-    else if (ch === ')' || ch === ']') depth -= 1;
-    else if (ch === ',' && depth === 0) { parts.push(text.slice(start, i)); start = i + 1; }
-  }
-  parts.push(text.slice(start));
-  return parts.map((part) => part.trim()).filter(Boolean);
-};
-
-/* Every style rule in a non-Poolday stylesheet must exclude the Poolday subtree. */
+/* Every style rule in a non-Poolday stylesheet must exclude the Poolday subtree: either the whole
+   sheet sits in one `@scope (:root) to (.pool-home)` block (RD does), or each selector carries
+   the :where() exclusion. */
+const POOL_SCOPE = /^@scope\s*\(\s*:root\s*\)\s*to\s*\(\s*\.pool-home\s*\)$/;
 const checkIsolated = (file) => {
   const clean = stripComments(readFileSync(resolveServedFile(file), 'utf8'));
   const stack = []; let buffer = '', line = 1;
@@ -181,7 +70,8 @@ const checkIsolated = (file) => {
     if (ch === '{') {
       const prelude = buffer.trim(); buffer = '';
       const inKeyframes = stack.some((entry) => /^@(-[a-z]+-)?keyframes/.test(entry));
-      if (prelude && !prelude.startsWith('@') && !inKeyframes) {
+      const scoped = stack.some((entry) => POOL_SCOPE.test(entry.replace(/\s+/g, ' ')));
+      if (prelude && !prelude.startsWith('@') && !inKeyframes && !scoped) {
         for (const selector of splitSelectors(prelude)) {
           if (!selector.includes(POOL_EXCLUSION)) report(file, line, `selector can style Poolday markup: ${selector}`);
         }
@@ -198,7 +88,6 @@ const TOKEN_BLOCKS = new Set([':root.pool-page, .pool-home', ":root.pool-page[da
 /* Artwork-scoped palettes stay inside tokens.css as --pool-param-* so they do not pollute global tokens. */
 const ARTWORK_BLOCKS = new Set(['.pool-home .pool-prism-art']);
 /* In a converted composition these come from primitive classes in the markup. */
-const VISUAL_PROPERTY = /^(color|background(-color|-image)?|border(-(top|bottom|left|right|block|inline))?(-color|-style)?|border-radius|box-shadow|font(-size|-weight|-family)?|line-height|letter-spacing|text-transform|opacity|filter|backdrop-filter|-webkit-backdrop-filter|outline(-color)?|text-decoration|text-shadow|mask-image|-webkit-mask-image)$/;
 
 /* Product UI scripts, and the shared components they import, may write only custom
    properties inline; component rules decide how those values render. */
@@ -260,8 +149,6 @@ const checkScriptTokens = (tokenNames) => {
 const violations = [];
 const report = (layer, line, message) => violations.push(`${layer}:${line} ${message}`);
 
-const varRefs = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
-
 const main = () => {
   const manifest = JSON.parse(readFileSync(path.join(STYLES, 'poolday/layers.json'), 'utf8'));
   const files = [manifest.tokens, ...manifest.primitives, ...manifest.compositions];
@@ -280,11 +167,14 @@ const main = () => {
   for (const [name, actual] of [['pool-entry.html', linked], ['index.html', fallbackFiles]]) {
     if (JSON.stringify(actual) !== JSON.stringify(files)) report(name, 1, 'stylesheet load order differs from layers.json');
   }
-  const stylesheets = (html) => [...html.matchAll(/href=["']\/(styles\/[^"'?]+\.css)(?:\?[^"']*)?["']/g)].map(match => match[1])
+  // Linked by href or appended by the boot script from a string list.
+  const stylesheets = (html) => [...html.matchAll(/(?:href=)?["']\/(styles\/[^"'?]+\.css)(?:\?[^"']*)?["']/g)].map(match => match[1])
     .filter(file => !file.startsWith('styles/poolday/'));
   for (const file of stylesheets(entry)) report('pool-entry.html', 1, `the Poolday entry loads a stylesheet outside the layers: ${file}`);
   if (!/<html[^>]*\bclass=["'][^"']*\bpool-page\b/.test(entry)) report('pool-entry.html', 1, 'the page root must carry class="pool-page"');
-  for (const file of stylesheets(fallback)) checkIsolated(file);
+  // index.html also hosts Zero and X: their boot modules (zero/boot.js, kernel/boot.js) link these
+  // into the same document, so each must stay out of .pool-home.
+  for (const file of new Set(['styles/rd.css', 'styles/boot.css', ...stylesheets(fallback)])) checkIsolated(file);
   checkInlineStyles();
 
   // Tokens: every Poolday custom property, in the root or light-theme block, referencing only tokens.

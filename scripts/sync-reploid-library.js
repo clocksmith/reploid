@@ -76,22 +76,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (args.some(arg => arg !== '--check')) throw new Error('Usage: sync-reploid-library.js [--check]');
   const check = args.includes('--check');
   const count = await syncReploidLibrary({ check });
-  // The standalone agents ship the same framework-free controls as the React package.
-  const controls = 'poolday-control-contract.js';
-  // This module is valid TypeScript and JavaScript. Its exact bytes can be checked before npm install.
-  const source = await readFile(path.join(repoRoot, 'packages/poolday-ui/src/poolday-control-contract.ts'));
-  const target = path.join(repoRoot, 'self/ui', controls);
-  // A standalone Zero export carries its own copy of the public design styles.
-  const styles = path.join(repoRoot, 'apps/poolday/styles/poolday');
-  const layers = JSON.parse(await readFile(path.join(styles, 'layers.json'), 'utf8'));
-  const stylesheets = await Promise.all([layers.tokens, ...layers.primitives].map(file => readFile(path.join(styles, file), 'utf8')));
-  const styleBundle = Buffer.from(stylesheets.join('\n'));
-  for (const [file, bytes] of [[target, source], [path.join(repoRoot, 'self/zero/poolday.css'), styleBundle]]) {
-    if (check) {
-      if (!(await readFile(file)).equals(bytes)) throw new Error(`Stale application asset: ${path.relative(repoRoot, file)}. Run npm run sync:library.`);
-    } else {
-      await writeFile(file, bytes);
-    }
-  }
   process.stdout.write(`${check ? 'Verified' : 'Generated'} application library assets: ${count} files\n`);
 }

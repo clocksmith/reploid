@@ -34,7 +34,9 @@ function memoryStore(entries = {}) {
 function browser() {
   const mount = document.createElement('main');
   const saved = new Map();
-  const win = { document: { getElementById: vi.fn(() => mount) },
+  const page = document.implementation.createHTMLDocument('zero');
+  page.getElementById = vi.fn(() => mount);
+  const win = { document: page,
     location: new URL('https://zero.example/zero?instance=Saved_A'),
     sessionStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) },
     navigator: { serviceWorker: {} }, REPLOID_BUILD_VERSION: 'legacy-build' };

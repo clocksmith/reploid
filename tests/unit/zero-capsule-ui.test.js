@@ -88,9 +88,11 @@ describe('compact Zero conversation surface', () => {
   });
 
   it('parses restrained state-only animations and the reduced-motion override', () => {
-    const css = readFileSync(resolveServedFile('zero/poolday.css'), 'utf8');
-    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation-duration:\s*var\(--pool-duration-instant\)\s*!important/);
-    expect(css).toContain('.pool-spinner');
+    const css = readFileSync(resolveServedFile('styles/rd.css'), 'utf8');
+    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation-duration:\s*var\(--duration-instant\)\s*!important/);
+    expect(css).toContain('.spinner-ring');
+    expect(css).not.toMatch(/--pool-/);
+    expect(new Set(css.match(/\.pool-[\w-]+/g))).toEqual(new Set(['.pool-home']));
     expect(readFileSync(resolveServedFile('zero/style.css'), 'utf8')).not.toContain('@keyframes');
   });
 });
