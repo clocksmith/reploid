@@ -40,8 +40,9 @@ function projectRoute(view) {
 
 /** The execution facts the vanilla "Execution details" disclosure lists (execution-ribbon.js detailMarkup). */
 function projectExecutionFacts(view) {
-  const facts = [['Requester / output recipient', view.requester], ['Model', view.model || 'No executor assigned']];
+  const facts = [['Requester / output recipient', view.requester], ['Model', view.model || 'No executor assigned'], ['Route', projectRoute(view)]];
   if (view.adapter) facts.push(['Recorded adapter', view.adapter]);
+  if (view.engine) facts.push(['Engine', view.engine]);
   if (Number.isFinite(view.totalMs) && view.totalMs >= 0) facts.push(['Attempt duration', measuredMs(view.totalMs)]);
   const transfer = [
     ...(Number.isFinite(view.activationBytes) ? [`${view.activationBytes.toLocaleString()} bytes`] : []),
@@ -103,6 +104,10 @@ export function projectExecutionDetail(state) {
     facts.push(['Queue position', `${admission.queuePosition} of ${admission.queuedCount}`]);
   }
   const credit = view.execution?.serviceCredit;
+  if (view.model) facts.push(['Model', view.model]);
+  if (view.adapter) facts.push(['Adapter', view.adapter]);
+  if (view.engine) facts.push(['Engine', view.engine]);
+  if (view.attempt) facts.push(['Route', projectRoute(view)]);
   if (credit) facts.push(['Service credits', serviceCreditOutcomeText(credit)]);
   const transfer = view.execution?.stepSummary?.metrics?.transferMs;
   const transferMs = view.transferMs ?? (transfer?.count > 0 && transfer.count === view.execution.stepSummary.count ? transfer.total : null);

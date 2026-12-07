@@ -115,6 +115,7 @@ export function projectExecutionRibbon(state) {
   const response = thread?.messages.find(message => message.id === attempt?.responseId)?.content || '';
   return { key: attempt ? `${thread.id}:${attempt.id}` : null, thread, attempt, execution, requester, local, split, ordered: !!ordered, executors,
     planId: ordered?.planId || execution?.planId,
+    engine: execution?.engine || (execution?.provider === 'doppler' || execution?.placement ? 'dopplerx' : null),
     requesterExecutes: executors.some(node => node.id === requester),
     model: executors.length ? answeredModel(state, thread, attempt).name : null, adapter: recordedAdapterText(attempt, thread?.model), status, statusLabel: labels[status] || status,
     response, active: !!active, totalMs: measured(attempt?.finishedAt) && measured(attempt?.createdAt) ? attempt.finishedAt - attempt.createdAt : null,

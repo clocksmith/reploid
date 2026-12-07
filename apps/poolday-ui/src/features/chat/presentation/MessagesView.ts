@@ -304,6 +304,9 @@ function updateFooterNodes(
 ): DomChild[] {
   const nodes: DomChild[] = [];
   updateActivityFooter(h, message, actions, nodes);
+  if (message.creditSummary && !message.systemOnly) {
+    nodes.push(Text({ variant: 'caption', muted: true, data: { 'data-answer-credit': true }, children: message.creditSummary }));
+  }
   if (message.measurements && !message.systemOnly) {
     const readout = h.readout();
     readout.update({

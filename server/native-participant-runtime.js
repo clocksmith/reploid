@@ -61,7 +61,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
-  requesterModels = null, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true }) {
+  requesterModels = null, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false }) {
   requireValue(getRtcConfig === null || typeof getRtcConfig === 'function', 'RTC configuration provider must be a function');
   if (localStageWitness) requireValue(roomId && roomId !== bootstrap.publicRoomId && roomToken && ordered && !canonical && typeof localStageWitness.wrap === 'function',
     'Token parity witnesses require a private ordered stage');
@@ -134,7 +134,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const wholeVariants = () => [[], ...(whole?.getState().adapterIdentities || []).map(value => [value])]
     .map(adapterIdentities => ({ modelId: model.id, modelIdentity: model.identity, executionMode: 'whole-model', adapterIdentities }));
   // A whole-model contributor completes its model directory from authorized peers before loading.
-  const whole = wholeMode ? createWholeModel({ model, modelDirectory, nativeGpu, owner: ownerGate,
+  const whole = wholeMode ? createWholeModel({ model, modelDirectory, nativeGpu, owner: ownerGate, retainGovernedAdapter,
     fill: cacheDirectory ? ({ signal }) => files.fillWholeModel(model, { signal, onProgress: onModelFill }) : null,
     resolveAdapter: createModelAdapterResolver({ models: [model], ...(cacheDirectory ? { acquire: (artifact, controls) => files.acquireAdapter(artifact, controls) } : {}) }),
     onChange: state => { onChange(state); mesh.refreshAdvertisement(); } }) : null;

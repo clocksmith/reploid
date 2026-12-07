@@ -1470,8 +1470,13 @@
     },
     {
       "path": "config/module-inventory.json",
+<<<<<<< Updated upstream
       "byteLength": 714945,
       "sha256": "sha256:20d7b7e4f0a1ed10b76251e5b16b8c46683975b15392b2f1f7626123b41b9fef"
+=======
+      "byteLength": 714421,
+      "sha256": "sha256:fa453ba95546ce726711caf46f3e9144a9ea41caabe0df80d623ac4cd925e2c8"
+>>>>>>> Stashed changes
     },
     {
       "path": "config/module-registry.json",
@@ -1565,8 +1570,13 @@
     },
     {
       "path": "config/vfs-manifest.json",
+<<<<<<< Updated upstream
       "byteLength": 158371,
       "sha256": "sha256:9d6d9470217abb7f2f8aa57cf9152b9cbcfd53fb78a85a5b5c7d52b5aedaadac"
+=======
+      "byteLength": 158298,
+      "sha256": "sha256:cde1cb50fbcddf4653bd2eeeee7947ba36e00a9141784d7aeb2cc4f84cab71c1"
+>>>>>>> Stashed changes
     },
     {
       "path": "config/vfs-policy.js",
@@ -2055,13 +2065,13 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 101822,
-      "sha256": "sha256:744485ef1cb8218fa33c7e413ca9e3afdd02b40430ebee1a50ec20584d701685"
+      "byteLength": 103745,
+      "sha256": "sha256:687733b751d980f73f8da3d9c4811ad8781a360b43440c94d068ca8f358c1687"
     },
     {
       "path": "host/decisions/conversation-details.js",
-      "byteLength": 12239,
-      "sha256": "sha256:a64947886ade1685780f69ca1fd2ddc184e3ee4fba19524343ae914accb5975f"
+      "byteLength": 12557,
+      "sha256": "sha256:40b5a059179295105d7efc0bf001459195c02f9b47c49822564286bd20e6219a"
     },
     {
       "path": "host/decisions/display-preferences.js",
@@ -2125,8 +2135,8 @@
     },
     {
       "path": "host/decisions/remote-approval.js",
-      "byteLength": 2064,
-      "sha256": "sha256:e1160897c1c469d695ab04626d5633b999b40f0ad9e1e088bdd20dbb202576f9"
+      "byteLength": 3031,
+      "sha256": "sha256:9b1099fc0f9c4e6f291a470bc0ae1d4d526d9b6a64df15d737686179196becf7"
     },
     {
       "path": "host/decisions/research-forms.js",
@@ -2170,8 +2180,8 @@
     },
     {
       "path": "host/decisions/transcript.js",
-      "byteLength": 20698,
-      "sha256": "sha256:f8ec5cf745fe24e2a5765fde0a6b2e0f2e87ac2fcab277abcc1a43c452d6b600"
+      "byteLength": 20991,
+      "sha256": "sha256:69497ae4cf810209f6f1038f518c85ae258d64993781b7cdc007b9aa6496d84f"
     },
     {
       "path": "host/device-capability.js",
@@ -2315,8 +2325,8 @@
     },
     {
       "path": "host/private-computers.js",
-      "byteLength": 21654,
-      "sha256": "sha256:ad37b8a4b555b65a8a33032e4e24536eeb68c8262a993ee0d581666797ebdd72"
+      "byteLength": 22647,
+      "sha256": "sha256:fd957031f6da1339d90c039cea72d3e5ef664296f31a0973f4a1467846fc276c"
     },
     {
       "path": "host/product-context.js",
@@ -2546,7 +2556,11 @@
     {
       "path": "index.html",
       "byteLength": 10882,
+<<<<<<< Updated upstream
       "sha256": "sha256:2665d46be21b2c96d1cdc753a39a3e87ad38f91c2058977b8ee27ace88e59678"
+=======
+      "sha256": "sha256:99a2e38af1f9be2e33c50122baba643aeee35104709f5cd7cf95fef9b18a50ce"
+>>>>>>> Stashed changes
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2801,7 +2815,11 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
+<<<<<<< Updated upstream
       "sha256": "sha256:71937a3fdaca051a055051e188c2118e9eda6ee5ebcb4ac662d8562541b5ff3d"
+=======
+      "sha256": "sha256:1ae8e93c5d17c259143a7f92cd0c6db6b1e77830f936df061b6f36af84fa1cd7"
+>>>>>>> Stashed changes
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4140,8 +4158,8 @@
     },
     {
       "path": "ui/pool-home/execution-ribbon.js",
-      "byteLength": 10336,
-      "sha256": "sha256:e469465eafb9a21c902bbbf488d87dbf04c576089234e908ffff72caf624ec29"
+      "byteLength": 10450,
+      "sha256": "sha256:998d8910e75c582f34c0f6620187e58b12cb2de5d7c9b92f0d5e125a7e9c8abf"
     },
     {
       "path": "ui/pool-home/fleet-account-view.js",
@@ -4315,8 +4333,8 @@
     },
     {
       "path": "ui/pool-home/service-credit-text.js",
-      "byteLength": 3929,
-      "sha256": "sha256:0095fd16950efca0975327a791c75f6b7e7b01efffb6c8e3cdcdb6296d403c4e"
+      "byteLength": 4428,
+      "sha256": "sha256:abe9e9d212a16c6258f4eec882b6efda8ac73bebf7e3b6e1004b74340ec8fa35"
     },
     {
       "path": "ui/pool-home/view-markup.js",
@@ -4385,8 +4403,13 @@
     },
     {
       "path": "ui/react/app.js",
+<<<<<<< Updated upstream
       "byteLength": 1256565,
       "sha256": "sha256:1e658eb5c5a871a6faa4826e15fc8e203ee3632598fb8dfcfdbc01f318ce96dd"
+=======
+      "byteLength": 1260685,
+      "sha256": "sha256:a6fbc3045152e0afa47095a5f25a0b6540a88be580f79c762d36b43040bcbd9f"
+>>>>>>> Stashed changes
     },
     {
       "path": "ui/react/chunks/AskRoute-KVTXEM3Q.js",
@@ -4484,9 +4507,15 @@
       "sha256": "sha256:f9632847642adc10758f5a8928c4f7f1fc9c64ae9f40adf47c80f7a0042bb8b5"
     },
     {
+<<<<<<< Updated upstream
       "path": "ui/react/chunks/chunk-N7MTLFFC.js",
       "byteLength": 39763,
       "sha256": "sha256:cdd79042a1e60099ae68d7b0cbcf6935eb9a7dfe7ef24e84b400f085ce65a5ac"
+=======
+      "path": "ui/react/chunks/chunk-MX3ZSXCA.js",
+      "byteLength": 23668,
+      "sha256": "sha256:47a6cc4888312aace103325bdbdb993962ac274758e820fcdcb47bfe3f61b4d7"
+>>>>>>> Stashed changes
     },
     {
       "path": "ui/react/chunks/chunk-NONRV5JI.js",
@@ -4614,9 +4643,15 @@
       "sha256": "sha256:a96dc598781f2261599ef41667c291dfbd7281b8e4d86407bdae9abeb527f3fd"
     },
     {
+<<<<<<< Updated upstream
       "path": "ui/react/chunks/ModelsRoute-5MR3D42W.js",
       "byteLength": 18020,
       "sha256": "sha256:571dfc86d5d98217183b326a0b29fed464875e87526a5140722d4c912d698ca6"
+=======
+      "path": "ui/react/chunks/ModelsRoute-OBRZFAOK.js",
+      "byteLength": 18020,
+      "sha256": "sha256:e89541d400976c8d0f5e5eb80d175ddd94b1fcc84996f0f563aae4ca2f6416ad"
+>>>>>>> Stashed changes
     },
     {
       "path": "ui/react/chunks/RecordsRoute-IC7DMDPQ.js",
@@ -13464,5 +13499,9 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
+<<<<<<< Updated upstream
   "bundleHash": "sha256:716ecf2e9b246e37ed6cbfcf7c12665a958a2c81847bd10b7fbce1cb0b9510b6"
+=======
+  "bundleHash": "sha256:f3fd6807762b4bb575449603ea06d1d3507bd97fe2c725460196e111be850175"
+>>>>>>> Stashed changes
 }

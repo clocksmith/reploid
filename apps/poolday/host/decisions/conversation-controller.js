@@ -85,11 +85,41 @@ export function pickStartingPrompts(prompts, random = Math.random, count = 3) {
 export const creditCapText = model => {
   const maximum = model?.creditCap?.maximum, spendable = model?.creditCap?.spendable;
   if (!(Number.isSafeInteger(maximum) && maximum > 0)) return '';
-  const quote = `This answer costs at most ${maximum.toLocaleString()} service credit${maximum === 1 ? '' : 's'}.`;
+  const fee = model?.creditCap?.adapterFee;
+  const authorPart = fee && Number.isSafeInteger(fee.amount) && fee.amount > 0
+    ? (() => {
+        const authorName = model.creditCap.adapterPublisherName || fee.payee || fee.publisherId;
+        const contributorMax = Math.max(0, maximum - fee.amount);
+        return ` (includes ${fee.amount.toLocaleString()} author fee to ${authorName} and up to ${contributorMax.toLocaleString()} contributor fee)`;
+      })()
+    : '';
+  const quote = `This answer costs at most ${maximum.toLocaleString()} service credit${maximum === 1 ? '' : 's'}${authorPart}.`;
   return Number.isSafeInteger(spendable) && spendable < maximum
     ? `${quote} Your account can cover ${Math.max(0, spendable).toLocaleString()} now, so this would be refused before anything is sent. Serving answers for others earns more.`
     : quote;
 };
+
+function namedFleetExecutor(state, selectedModel, execution) {
+  const routes = selectedModel?.executionRoutes || [];
+  const first = routes[0]?.route;
+  const targetId = first?.route?.providerIdentity ?? first?.route?.stages?.[0]?.participantId ?? first?.hops?.find(hop => hop.recipient !== selectedModel?.fleet?.requester?.participantId)?.recipient;
+  const computer = targetId
+    ? (state?.privateComputers?.computers || []).find(row => Array.isArray(row.participantIds) && row.participantIds.includes(targetId))
+    : null;
+  return computer?.name || execution?.label || 'Paired computer';
+}
+
+function buildPreSendConsent({ state, selectedModel, execution, disclosure, blocked, usable, threadClosed }) {
+  if (threadClosed || blocked || !selectedModel?.fleet || (!usable && !selectedModel.creditCap)) return null;
+  const executor = namedFleetExecutor(state, selectedModel, execution);
+  const cap = creditCapText(selectedModel);
+  return Object.freeze({
+    executor,
+    disclosure: `Who can read this: ${executor}. ${disclosure}`,
+    ceiling: cap ? `Most you can spend: ${cap}` : 'Most you can spend: Quoted before dispatch.',
+    disconnect: `If ${executor} leaves mid-answer: execution stops with no double charge and you must explicitly approve another contributor before retrying.`
+  });
+}
 
 export const ATTACHMENT_HELP = `TXT, Markdown, JSON, JS, TS, HTML and CSS. Up to ${workProfile.files.maxInputs}, ${workProfile.files.maxFileBytes / 1024} KB each, ${workProfile.files.maxInputBytes / 1024} KB total.`;
 export const ATTACHMENT_ACCEPT = '.txt,.md,.json,.js,.ts,.html,.css';
@@ -883,6 +913,7 @@ export function createConversationController(session, {
         retryPending: !!retryPending
       },
       disclosure: thread?.closed ? '' : disclosure,
+      consent: buildPreSendConsent({ state, selectedModel, execution, disclosure, blocked, usable, threadClosed: !!thread?.closed }),
       routeAlternatives: held() ? [] : routeAlternatives({ current: currentRoute(state), model: requestedModel, desktop: pairedDesktop(state), busy,
         closed: !!thread?.closed, searching: phase === 'searching', fresh: freshVisitor }),
       executionSettingsReset: thread?.executionSettingsReset === true,

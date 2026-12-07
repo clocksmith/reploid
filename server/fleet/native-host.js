@@ -173,7 +173,12 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   loadGpu = () => import('webgpu'), onChange = () => {},
   // A rehearsal or a test replaces the whole-model runtime with a scripted one. It is a code argument only: no
   // configuration file can name it, so a host started from its configuration always runs the real model.
-  createWholeModel = undefined }) {
+  createWholeModel = undefined,
+  retainGovernedAdapter = false,
+  privateCustodyPrefill = null,
+  onFileServed = undefined,
+  supplyTo = undefined,
+  requesterModels = null }) {
   const config = structuredClone(configuration);
   assert(config.schema === 'reploid.fleet-native/v1' && text(config.computerId) && text(config.name)
     && Array.isArray(config.models) && config.models.length > 0
@@ -386,6 +391,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     assert(activeProviderRequests(activity) === 0, 'Active provider cannot move');
     preparing = true; lastError = null;
     presence?.stop(); presence = null;
+    if (select.announceTimer) { clearInterval(select.announceTimer); select.announceTimer = null; }
     try {
       if (participant) await participant.close();
       participant = null; selected = null;
@@ -409,6 +415,11 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
         // As a provider: this host's own copy of each charged request's signed records, written as it signs them.
         onSettlementRecords: value => persistRecords('provider', { reservationId: value.reservationId, records: value.records }),
         ...(createWholeModel ? { createWholeModel } : {}),
+        ...(retainGovernedAdapter === true || entry.retainGovernedAdapter === true ? { retainGovernedAdapter: true } : {}),
+        ...(privateCustodyPrefill ? { privateCustodyPrefill } : {}),
+        ...(onFileServed ? { onFileServed } : {}),
+        ...(supplyTo !== undefined ? { supplyTo } : {}),
+        ...(requesterModels ? { requesterModels } : {}),
         generationJournalFile: path.join(path.dirname(config.identityFile), 'generation.sqlite'),
         logger: { info() {}, log() {}, debug() {}, warn: (...args) => onChange({ warning: args.join(' ') }), error: (...args) => onChange({ error: args.join(' ') }) },
         onChange: () => { drainRequesterQueue(); onChange(state()); } });
@@ -417,7 +428,11 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       assert(participant.getState()?.phase !== 'failed', participant.getState()?.error || 'Model preparation failed');
       if (contribute && fillable && !present) assert(await manifestIdentity() === entry.model.identity, 'Filled model manifest differs from the selected model');
       // Supplying this model's pieces to other computers in the room is a separate owner choice.
-      if (contribute && config.cacheDirectory && entry.mode === 'whole-model' && entry.shareModelFiles === true) await participant.shareFiles(true);
+      if (config.cacheDirectory && (entry.shareFiles === true || (contribute && entry.mode === 'whole-model' && entry.shareModelFiles === true))) {
+        await participant.shareFiles(true);
+        select.announceTimer = setInterval(() => { try { participant?.announceFiles?.(); } catch {} }, 1000);
+        select.announceTimer.unref?.();
+      }
       // Serving now: other accounts' requesters can find this computer on a self-serve ledger while it reports itself.
       if (contribute && credits) presence = startFleetPresence({ credits, computerId: config.computerId, participantId: identity.peerId,
         onWarning: warning => onChange({ warning }) });
@@ -670,9 +685,9 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       const poolIdentity = 'sha256:' + createHash('sha256').update(JSON.stringify(network.computers.map(row =>
         [row.id, row.participantIds]))).digest('hex');
       const available = participant?.getState()?.models || [];
-      // The paired browser protocol exposes base routes and has no author fee consent control.
-      const configured = [...new Map(config.models.filter(entry => !partitionAdapterIdentities(entry.model).length)
-        .map(entry => [entry.model.id + entry.model.identity, entry.model])).values()];
+      const configured = [...new Map(config.models.map(entry => [
+        [entry.model.id, entry.model.identity, ...partitionAdapterIdentities(entry.model)].join(':'), entry.model
+      ])).values()];
       // What this requester's own account could hold right now: balance less holds, plus the policy's debt limit.
       // The ledger decides at reservation; this only lets the browser say before Send that an answer will be refused.
       // The account is this computer's owner account, shared by all of that owner's computers.
@@ -681,28 +696,43 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       // The most one answer can cost, from the same terms and limit the request will be quoted with.
       const creditCaps = await Promise.all(configured.map(async model => {
         try {
-          const { policy } = await credits.call('terms', { id: model.id, identity: model.identity });
+          const { policy, adapterFee } = await credits.call('terms', {
+            id: model.id, identity: model.identity,
+            adapterIdentities: partitionAdapterIdentities(model), mode: 'whole-model'
+          });
           const { maximum, unit } = fleetCreditQuote(policy, Math.min(config.maxOutputTokens, policy.maxOutputTokens,
-            model.generation?.maxTokens ?? config.maxOutputTokens), 'whole-model');
-          return { maximum, unit, ...(ownAccount ? { spendable: ownAccount.balance - ownAccount.held + (ownAccount.debtLimit ?? policy.maxDebt) } : {}) };
+            model.generation?.maxTokens ?? config.maxOutputTokens), 'whole-model', adapterFee);
+          const adapterPublisherName = adapterFee
+            ? network.computers.find(row => row.participantIds?.includes(adapterFee.payee ?? adapterFee.publisherId))?.name ?? null
+            : null;
+          return {
+            maximum, unit,
+            ...(adapterFee ? { adapterFee: structuredClone(adapterFee), ...(adapterPublisherName ? { adapterPublisherName } : {}) } : {}),
+            ...(ownAccount ? { spendable: ownAccount.balance - ownAccount.held + (ownAccount.debtLimit ?? policy.maxDebt) } : {})
+          };
         } catch { return null; } // No accepted terms: the browser states no price rather than a guessed one.
       }));
       const models = configured.map((model, index) => {
-        const routes = available.filter(row => row.id === model.id && row.identity === model.identity && !row.adapters?.length);
+        const expectedAdapters = partitionAdapterIdentities(model);
+        const routes = available.filter(row => row.id === model.id && row.identity === model.identity
+          && same(partitionAdapterIdentities(row), expectedAdapters));
         const status = routes.some(row => row.availability === 'ready') ? 'ready'
           : routes.some(row => row.availability === 'busy') ? 'busy' : routes.some(row => ['loading', 'preparing'].includes(row.availability)) ? 'loading' : 'unavailable';
+        const selectionBase = { id: model.id, identity: model.identity, ...(model.adapters?.length ? { adapters: structuredClone(model.adapters) } : {}) };
         return { id: model.id, identity: model.identity, name: model.name || model.id, provider: 'doppler',
+          engine: model.engine || 'dopplerx',
+          ...(model.adapters?.length ? { adapters: structuredClone(model.adapters) } : {}),
           contextLength: model.contextLength, generation: model.generation, availability: status,
           ...(creditCaps[index] ? { creditCap: creditCaps[index] } : {}),
           executionRoutes: routes.flatMap(selected => {
             if (selected.partition?.schema === 'reploid.partition-selection/v2') {
-              const selection = { id: model.id, identity: model.identity, partition: selected.partition };
+              const selection = { ...selectionBase, partition: selected.partition };
               return [{ selection, route: plaintextExecutionRoute({ model: selection }, {
                 recipients: [...new Set([identity.peerId, ...selected.partition.route.stages.map(stage => stage.participantId)])],
                 route: selected.partition.route }) }];
             }
             return Object.values(selected.verifiedProviderIdentities || {}).map(providerIdentity => ({
-              selection: { id: model.id, identity: model.identity }, route: plaintextExecutionRoute({ model }, {
+              selection: structuredClone(selectionBase), route: plaintextExecutionRoute({ model: selectionBase }, {
                 recipients: [...new Set([identity.peerId, providerIdentity])],
                 route: { schema: 'reploid.paired-whole-route/v1', requester: identity.peerId, providerIdentity } }) }));
           }) };
@@ -847,6 +877,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     async close() {
       closed = true;
       presence?.stop();
+      if (select.announceTimer) { clearInterval(select.announceTimer); select.announceTimer = null; }
       for (const timer of recordTimers) clearTimeout(timer);
       // What the live records hold now goes to disk before the process ends.
       await Promise.allSettled([...settlementRecords].map(([reservationId, read]) => persistRequested(reservationId, read)));

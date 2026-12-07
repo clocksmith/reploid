@@ -247,6 +247,13 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           && artifact.sizeBytes <= fileAllowance(artifact), 'Adapter exceeds the file allowance');
         const file = { ...artifact, hash: artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' };
         let bytes = await readAvailableMetadata(file, combined);
+        if (!bytes && !exchange.has(file) && !artifact.url) {
+          const deadline = Date.now() + 5000;
+          while (!exchange.has(file) && Date.now() < deadline) {
+            exchange.announce();
+            await pause(Math.min(50, Math.max(1, deadline - Date.now())), undefined, { signal: combined });
+          }
+        }
         if (!bytes) bytes = exchange.has(file) ? await exchange.acquire(file, { signal: combined })
           : await fetchAdapterFile(artifact, { signal: combined });
         await verify(file, bytes); combined.throwIfAborted();

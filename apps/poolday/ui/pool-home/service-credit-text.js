@@ -25,7 +25,15 @@ export function serviceCreditOutcomeText(credit) {
   }
   // A dispatched request that no computer admitted settles at zero without a status.
   if (charge === 0) return 'Nothing charged';
-  return `${credits(charge)} charged${Number.isSafeInteger(credit.outputTokens) ? ` for ${plural(credit.outputTokens, 'output token')}` : ''}`;
+  const base = `${credits(charge)} charged${Number.isSafeInteger(credit.outputTokens) ? ` for ${plural(credit.outputTokens, 'output token')}` : ''}`;
+  const authorFee = Number.isSafeInteger(credit.adapterFeeAmount) && credit.adapterFeeAmount > 0
+    ? credit.adapterFeeAmount
+    : (Array.isArray(credit.credits) ? credit.credits.find(row => row?.role === 'adapter-author')?.amount : 0);
+  if (Number.isSafeInteger(authorFee) && authorFee > 0) {
+    const contributorCharge = Math.max(0, charge - authorFee);
+    return `${base} (includes ${credits(authorFee)} author fee + ${credits(contributorCharge)} contributor fee)`;
+  }
+  return base;
 }
 
 /** The paying account from a ledger snapshot: the owner account the requester's computer belongs to (shared by all of

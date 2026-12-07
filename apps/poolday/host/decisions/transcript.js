@@ -13,6 +13,7 @@ import { catalogContextLimit } from './context-budget.js';
 import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
+import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
 import { failureLabel } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
 import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
@@ -296,6 +297,9 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     authorStatus, systemText, systemOnly: !user && !message.content,
     measurements: user || !message.content ? null : projectMeasurements(thread, attempt, state),
     activity, toolActivity,
+    creditSummary: user || !attempt?.execution?.serviceCredit || typeof attempt.execution.serviceCredit.settledAt !== 'number'
+      ? null
+      : serviceCreditOutcomeText(attempt.execution.serviceCredit),
     thinking: user ? null : projectThinking(attempt, message.content !== ''),
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),

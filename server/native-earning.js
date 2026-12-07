@@ -73,7 +73,7 @@ export function createNativeEarningStorage(file) {
       const state = await load();
       change(state);
       await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-      const temporary = `${file}.${process.pid}.tmp`;
+      const temporary = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
       await fs.writeFile(temporary, JSON.stringify(state), { mode: 0o600 });
       await fs.rename(temporary, file);
     });

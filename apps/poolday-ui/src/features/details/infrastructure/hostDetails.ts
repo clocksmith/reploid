@@ -20,7 +20,11 @@ type Session = {
   readonly setContextPrompt?: (threadId: string, selection: ContextSelection) => unknown;
   readonly revokeGrant?: (threadId: string, grantId: string) => unknown;
   readonly exportConversation?: (threadId: string) => string;
-  readonly privateComputers?: { readonly receipt?: (id: string) => Promise<unknown> } | null;
+  readonly privateComputers?: {
+    readonly receipt?: (id: string) => Promise<unknown>;
+    readonly tradeRecords?: (id: string, options?: { readonly format?: 'receipt' | 'records' }) => Promise<unknown>;
+    readonly statement?: () => Promise<unknown>;
+  } | null;
 };
 
 
@@ -69,8 +73,15 @@ export function createDetailsServices(product: { readonly host: object }): Detai
       await navigator.clipboard.writeText(error);
     },
     saveReceipt: async (requestId) => {
-      const receipt = await session.privateComputers?.receipt?.(requestId);
-      saveDownloadFile({ text: JSON.stringify(receipt, null, 2), name: 'reploid-service-receipt.json', type: 'application/json' });
+      const signedExport = await session.privateComputers?.tradeRecords?.(requestId, { format: 'records' }).catch(() => null) as { schema?: string; attempts?: ReadonlyArray<unknown> } | null;
+      const verifiable = Boolean(signedExport && (signedExport.schema === 'reploid.settlement-records-export/v1' || (signedExport.attempts?.length ?? 0) > 0));
+      const receipt = await session.privateComputers?.receipt?.(requestId) as { binding?: { model?: { adapterIdentities?: ReadonlyArray<string> } }; evidence?: unknown } | null;
+      let payload: unknown = verifiable ? signedExport : receipt;
+      if (!verifiable && receipt?.binding?.model?.adapterIdentities?.length && typeof session.privateComputers?.statement === 'function') {
+        const statement = await session.privateComputers.statement().catch(() => null);
+        if (statement) payload = { schema: 'reploid.paid-adapter-service-receipt/v1', receipt, statement };
+      }
+      saveDownloadFile({ text: JSON.stringify(payload, null, 2), name: 'reploid-service-receipt.json', type: 'application/json' });
       return ledgerOutcomeText(receipt, 'Saved');
     },
     ledgerNow: async (requestId) => {

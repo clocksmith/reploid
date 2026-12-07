@@ -1,15 +1,22 @@
 // CUJ-07: Credits, thread grants, and settlement (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { plaintextExecutionRoute } from "../../packages/reploid/src/chat/execution-policy.js";
 import { joinFleetByCode } from "../../server/fleet/join.js";
 import { startFleetBrowserBridge } from "../../server/fleet/browser-bridge.js";
-import { createFleetClient } from "../../server/fleet/service.js";
+import { createFleetClient, startFleetService } from "../../server/fleet/service.js";
+import { openFleetCredits } from "../../server/fleet/credits.js";
+import { createFleetRequester } from "../../server/fleet/requester.js";
 import { verifyCreditStatement } from "../../server/fleet/credit-statement.js";
 import { createFleetExecutionAdmission } from "../../server/fleet/execution-admission.js";
+import { openComputerIdentity } from "../../server/fleet/computer-identity.js";
+import { createAdapterPublicationFixture } from "../fixtures/adapter-publication.js";
+import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
+import { measureWholeModelReceipt } from "../../packages/reploid/src/artifacts/whole-model-receipt.js";
 import { SELF_SERVE_MODEL, sessionApi, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
 import { navigateWorkspace } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
@@ -309,12 +316,298 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await navigateWorkspace(page, 'computers');
     await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
   } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
     await bridge?.close();
     await hosted.close();
     await rm(root, { recursive: true, force: true });
   }
 });
+
+const DESKTOP_AND_NARROW = [
+  { name: 'desktop-1280x800', contextOptions: { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false } },
+  { name: 'narrow-390x844', contextOptions: { viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: false } }
+];
+
+for (const profile of DESKTOP_AND_NARROW) {
+  test(`${profile.name}: flagship zero-weights paid adapter flow with keyboard navigation, mid-request disconnect failover, explicit re-approval, and offline receipt verification`, async ({ browser, baseURL }) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), `flagship-paid-failover-${profile.name}-`));
+    const hosted = await startSelfServeServer(root);
+    const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    let bridge = null, fleetService = null, credits = null;
+    try {
+      const origin = new URL(baseURL).origin;
+      const bridgePort = await freePort();
+      const bridgeOrigin = `http://127.0.0.1:${bridgePort}`;
+      await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin && url.pathname.startsWith('/v1/fleet')) {
+          const response = await route.fetch({ url: hosted.origin + url.pathname + url.search });
+          return route.fulfill({ response });
+        }
+        return url.origin === origin || url.origin === bridgeOrigin ? route.continue() : route.abort();
+      });
+      await page.routeWebSocket('**/*', socket => socket.close());
+      await page.addInitScript(() => {
+        globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
+        globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
+          auth.currentUser = { uid: 'flagship-user', isAnonymous: false, getIdToken: async () => 'test:flagship:verified' };
+        };
+      });
+
+      await page.goto('/');
+      await page.locator('[data-chat-workspace]').waitFor();
+      await navigateWorkspace(page, 'computers');
+      const account = page.locator('[data-fleet-account]');
+      await account.locator('[data-fleet-sign-in-google]').click();
+      await account.locator('[data-fleet-create]').click();
+      await account.locator('[data-fleet-pair]').click();
+      const pairDialog = page.locator('[data-fleet-pair-dialog]');
+      const code = await pairDialog.getByText(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/).textContent();
+      const joining = joinFleetByCode({ code, service: hosted.origin, name: 'Laptop', bridgePort, pollMs: 100,
+        stateDirectory: path.join(root, 'laptop'), weightsDirectory: path.join(root, 'weights') });
+      await expect(pairDialog.getByText('Laptop', { exact: true })).toBeVisible({ timeout: 10000 });
+      await pairDialog.locator('[data-fleet-pair-confirm]').click();
+      const joined = await joining;
+      await expect(pairDialog).toContainText('Paired. Start its host, then choose Use for answers.');
+
+      const requester = JSON.parse(await readFile(joined.identityFile, 'utf8'));
+      const hostConfig = JSON.parse(await readFile(joined.hostFile, 'utf8'));
+      const prefProvider = await openComputerIdentity(path.join(root, 'preferred.json'));
+      const fallbackProvider = await openComputerIdentity(path.join(root, 'fallback.json'));
+      const author = await openComputerIdentity(path.join(root, 'author.json'));
+      const adapterBytes = Buffer.from('flagship-paid-adapter-safetensors');
+      const adapterHash = 'sha256:' + createHash('sha256').update(adapterBytes).digest('hex');
+      const adapterIdentity = 'sha256:' + createHash('sha256').update('flagship-lora:' + adapterHash).digest('hex');
+      const answerFee = { schema: 'reploid.adapter-answer-fee/v1', unit: 'noncash-service-credit', amount: 5, payee: author.peerId, adapterIdentity };
+      const { publication } = await createAdapterPublicationFixture({
+        answerFee,
+        origin: { provider: 'gcs', bucket: 'private-adapters', object: 'adapters/flagship', generation: '1' },
+        base: { modelId: SELF_SERVE_MODEL.id, manifestHash: SELF_SERVE_MODEL.identity },
+        catalogAdapter: {
+          id: 'paid-lora', identity: adapterIdentity, baseModelIdentity: SELF_SERVE_MODEL.identity,
+          artifact: { sizeBytes: adapterBytes.byteLength, hash: adapterHash },
+          manifest: { id: 'paid-lora', name: 'Paid LoRA', baseModel: SELF_SERVE_MODEL.id, rank: 8, alpha: 16, targetModules: ['q_proj'],
+            weightsFormat: 'safetensors', weightsSize: adapterBytes.byteLength, checksum: adapterHash.slice(7), checksumAlgorithm: 'sha256' }
+        }
+      });
+      const adapterSpec = {
+        id: 'paid-lora', name: 'Paid LoRA', identity: adapterIdentity, baseModelIdentity: SELF_SERVE_MODEL.identity,
+        artifact: { sizeBytes: adapterBytes.byteLength, hash: adapterHash }, publication,
+        manifest: { id: 'paid-lora', name: 'Paid LoRA', baseModel: SELF_SERVE_MODEL.id, rank: 8, alpha: 16, targetModules: ['q_proj'],
+          weightsFormat: 'safetensors', weightsPath: 'adapter.safetensors', weightsSize: adapterBytes.byteLength, checksum: adapterHash.slice(7), checksumAlgorithm: 'sha256' }
+      };
+      const baseModelWithAdapter = { ...SELF_SERVE_MODEL, name: 'Qwen 3.5 2B', generation: { maxTokens: 12 }, availableAdapters: [adapterSpec] };
+      const computers = [
+        { id: joined.computerId, name: 'Laptop', ownerId: 'owner-req', providers: [{ participantId: requester.peerId, publicJwk: requester.publicJwk }] },
+        { id: 'pref-host', name: 'Preferred Contributor', ownerId: 'owner-pref', providers: [{ participantId: prefProvider.peerId, publicJwk: prefProvider.publicJwk }] },
+        { id: 'fallback-host', name: 'Fallback Contributor', ownerId: 'owner-fallback', providers: [{ participantId: fallbackProvider.peerId, publicJwk: fallbackProvider.publicJwk }] },
+        { id: 'author-host', name: 'Author Press', ownerId: 'owner-author', providers: [{ participantId: author.peerId, publicJwk: author.publicJwk }] }
+      ];
+      credits = await openFleetCredits({
+        file: path.join(root, 'private-credits.sqlite'),
+        computers,
+        policy: { schema: 'reploid.service-credit-policy/v1', version: 'flagship/1', unit: 'noncash-service-credit',
+          creditsPerOutputToken: 1, maxDebt: 50, maxTotalDebt: 100, maxOutputTokens: 20, maxPendingPerComputer: 2,
+          maxClockSkewMs: 10000, maxRequestMs: 60000, allowSameOwner: false, wholeModelTerminalCharge: 0 },
+        paidAdapterPublications: [publication],
+        models: [baseModelWithAdapter]
+      });
+      fleetService = await startFleetService({
+        credits, models: [baseModelWithAdapter],
+        placementPolicy: { maxMeasurementAgeMs: 60000, maxObservationAgeMs: 60000, minResidencyMs: 1000, maxRouteCandidates: 10, queuedRequestsPerReplica: 2 }
+      });
+      // Earn 20 credits by serving an answer beforehand on the private ledger.
+      await settleAnswer({ fleetUrl: fleetService.url, consumer: prefProvider, provider: requester, tokens: 20 });
+
+      const reqClient = createFleetClient({ url: fleetService.url, identity: requester });
+      let preferredOnline = true;
+      let attemptNumber = 0;
+      const adapterRouteFor = providerPeerId => plaintextExecutionRoute(
+        { model: { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, adapters: [adapterSpec] } },
+        { recipients: [requester.peerId, providerPeerId], route: { schema: 'reploid.paired-whole-route/v1', requester: requester.peerId, providerIdentity: providerPeerId } }
+      );
+      const flagshipHost = {
+        async browserState() {
+          const terms = await reqClient.call('terms', { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, adapterIdentities: [adapterIdentity], mode: 'whole-model' });
+          const own = (await reqClient.call('snapshot', {})).accounts[0];
+          const spendable = own.balance - own.held + terms.policy.maxDebt;
+          const activeProvider = preferredOnline ? prefProvider.peerId : fallbackProvider.peerId;
+          const adapterSelection = { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, adapters: [adapterSpec] };
+          return {
+            schema: 'reploid.fleet-browser/v1', privacyProtocol: 'reploid.paired-route/v3', poolIdentity: 'sha256:' + 'f'.repeat(64),
+            requester: { id: joined.computerId, name: 'Laptop', participantId: requester.peerId },
+            models: [
+              { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, name: 'Qwen 3.5 2B', provider: 'doppler', engine: 'dopplerx',
+                generation: { maxTokens: 12 }, availability: 'ready',
+                creditCap: { maximum: 12, unit: terms.policy.unit, spendable },
+                executionRoutes: [{ selection: { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity },
+                  route: plaintextExecutionRoute({ model: SELF_SERVE_MODEL }, { recipients: [requester.peerId, activeProvider],
+                    route: { schema: 'reploid.paired-whole-route/v1', requester: requester.peerId, providerIdentity: activeProvider } }) }] },
+              { id: SELF_SERVE_MODEL.id, identity: SELF_SERVE_MODEL.identity, name: 'Qwen 3.5 2B', provider: 'doppler', engine: 'dopplerx',
+                adapters: [adapterSpec], generation: { maxTokens: 12 }, availability: 'ready',
+                creditCap: { maximum: 17, unit: terms.policy.unit, spendable, adapterFee: terms.adapterFee, adapterPublisherName: 'Author Press' },
+                executionRoutes: [{ selection: adapterSelection, route: adapterRouteFor(activeProvider) }] }
+            ],
+            computers: [
+              { id: joined.computerId, name: 'Laptop', online: true, participantIds: [requester.peerId], requester: true },
+              { id: 'pref-host', name: 'Preferred Contributor', online: preferredOnline, participantIds: [prefProvider.peerId], resident: { modelIdentity: SELF_SERVE_MODEL.identity, mode: 'whole-model' }, activeRequests: 0 },
+              { id: 'fallback-host', name: 'Fallback Contributor', online: !preferredOnline, participantIds: [fallbackProvider.peerId], resident: { modelIdentity: SELF_SERVE_MODEL.identity, mode: 'whole-model' }, activeRequests: 0 }
+            ],
+            at: Date.now()
+          };
+        },
+        balances: () => reqClient.call('snapshot', {}),
+        statement: () => reqClient.statement(),
+        receipt: id => reqClient.call('request', { id }),
+        cancel() {},
+        async generate(request, onDelta, onDisclosure) {
+          attemptNumber += 1;
+          if (attemptNumber === 1) {
+            onDisclosure({ recipientIdentity: prefProvider.peerId, requestId: 'req-pref-disconnect' });
+            onDelta('Partial before disconnect ');
+            preferredOnline = false;
+            throw new Error('Peer disconnected mid-answer');
+          }
+          const providerId = fallbackProvider.peerId;
+          const answerText = 'Fallback adapter answer.';
+          const participant = {
+            async generate(req, controls) {
+              const requestId = randomUUID();
+              if (await controls.requestApproval({ requestId, recipientIdentity: providerId, input: { messages: req.messages } }) !== true) {
+                throw new Error('Not approved');
+              }
+              onDisclosure({ recipientIdentity: providerId, requestId });
+              onDelta(answerText);
+              const completion = { schema: 'doppler.generation-completion/v1', promptTokenCount: 4, generatedTokenCount: 9, stopReason: 'eos-token' };
+              const output = { model: SELF_SERVE_MODEL.id, modelIdentity: SELF_SERVE_MODEL.identity, content: answerText, completion, adapterIdentities: [adapterIdentity] };
+              const measured = await measureWholeModelReceipt(req.messages, output);
+              const receipt = await countersignReceipt(await signReceiptDraft(await createReceiptDraft({ ...measured,
+                provider: providerId, consumer: requester.peerId, model: SELF_SERVE_MODEL.id, jobHash: `request:${requestId}` }), fallbackProvider), requester);
+              return { content: answerText, adapterIdentities: [adapterIdentity], execution: { receipt, engine: 'dopplerx' } };
+            }
+          };
+          const fleetRequester = createFleetRequester({ participant, identity: requester, credits: reqClient, maxOutputTokens: 12 });
+          const settled = await fleetRequester.generate({
+            model: { ...baseModelWithAdapter, adapters: [adapterSpec] },
+            acceptedAdapterFee: request.acceptedAdapterFee,
+            messages: request.messages
+          }, { signal: new AbortController().signal, requestApproval: async () => true });
+          return {
+            modelId: SELF_SERVE_MODEL.id,
+            modelIdentity: SELF_SERVE_MODEL.identity,
+            adapterIdentities: [adapterIdentity],
+            content: settled.content,
+            execution: { placement: 'peer-whole-request', providerIdentity: providerId, engine: 'dopplerx', receipt: settled.execution.receipt },
+            serviceCredit: settled.serviceCredit
+          };
+        }
+      };
+
+      bridge = await startFleetBrowserBridge({
+        host: flagshipHost, port: bridgePort, origins: [origin],
+        token: (await readFile(hostConfig.browserBridge.tokenFile, 'utf8')).trim(),
+        claim: hostConfig.browserBridge.claim
+      });
+      await pairDialog.locator('[data-fleet-use]').click();
+      await expect(pairDialog).not.toBeVisible();
+      await expect(page.locator('[data-private-computers]')).toContainText('2 online · via Laptop');
+
+      // Keyboard-only navigation: move to Chat and open Answer on using keyboard (Tab / Enter / Escape / Space)
+      await navigateWorkspace(page, 'chat');
+      await expect(page.locator('[data-open-model]')).toBeVisible();
+      await page.locator('[data-open-model]').focus();
+      await page.keyboard.press('Enter');
+      const modelPicker = page.locator('[data-model-picker]');
+      await expect(modelPicker).toBeVisible();
+      // Escape closes the sheet, then open again cleanly with Space
+      await page.keyboard.press('Escape');
+      await expect(modelPicker).toBeHidden();
+      await page.locator('[data-open-model]').focus();
+      await page.keyboard.press('Space');
+      await expect(modelPicker).toBeVisible();
+
+      const baseChoice = modelPicker.locator(`[data-model-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}"]`);
+      const targetGroup = modelPicker.locator('details').filter({ has: baseChoice });
+      if (!await targetGroup.evaluate(node => node.open)) await targetGroup.locator(':scope > summary').click();
+      await baseChoice.click();
+      const adapterRadio = modelPicker.locator(`[data-adapter-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}:${adapterIdentity}"]`);
+      if (await adapterRadio.count()) await adapterRadio.click();
+      if (await modelPicker.isVisible()) {
+        await modelPicker.locator('[data-model-picker-close]').click();
+      }
+      await expect(modelPicker).toBeHidden();
+
+      // Verify pre-send consent answers all 3 questions clearly before Send/Spend
+      await expect(page.locator('[data-composer-consent]')).toBeVisible();
+      await expect(page.locator('[data-consent-disclosure]')).toContainText('Preferred Contributor');
+      await expect(page.locator('[data-consent-disclosure]')).toContainText('can read your prompt');
+      await expect(page.locator('[data-consent-ceiling]')).toContainText('17 service credits');
+      await expect(page.locator('[data-consent-ceiling]')).toContainText('5 author fee to Author Press');
+      await expect(page.locator('[data-consent-ceiling]')).toContainText('12 contributor fee');
+      await expect(page.locator('[data-consent-disconnect]')).toContainText('Preferred Contributor leaves mid-answer');
+      await expect(page.locator('[data-consent-disconnect]')).toContainText('no double charge');
+      await expect(page.locator('[data-model-status]')).toContainText('5 author fee to Author Press');
+
+      // Send prompt via keyboard Enter -> Preferred Contributor disconnects mid-request
+      await page.locator('[data-composer-input]').focus();
+      await page.keyboard.type('Summarize the adapter answer.');
+      await page.keyboard.press('Enter');
+
+      // Disconnect surfaced clearly with Retry action and zero charge on the ledger
+      await expect(page.locator('[data-message-stream]')).toContainText(/went away before finishing|Interrupted/i);
+      await expect(page.locator('[data-retry-attempt]')).toBeVisible();
+      expect(credits.snapshot().accounts.find(row => row.id === 'owner-req')).toMatchObject({ balance: 20, held: 0 });
+
+      // Retry requires explicit requester approval of Fallback Contributor via RemotePermissionDialog
+      await page.locator('[data-retry-attempt]').click();
+      const permissionDialog = page.locator('[data-remote-permission]');
+      await expect(permissionDialog).toBeVisible();
+      await expect(permissionDialog.locator('[data-remote-permission-failover]')).toContainText('previous contributor disconnected');
+      await expect(permissionDialog.locator('[data-remote-permission-cost]')).toContainText('17 service credits');
+      await expect(permissionDialog.locator('[data-remote-permission-disconnect]')).toContainText('no double charge');
+      await expect(permissionDialog).toContainText(fallbackProvider.peerId);
+      await permissionDialog.locator('[data-remote-permission-allow]').click();
+
+      // Single complete answer delivered, zero double charge
+      await expect(page.locator('[data-message-id]').last()).toContainText('Fallback adapter answer.');
+      await expect(page.locator('[data-answer-credit]').last()).toContainText('14 credits charged for 9 output tokens (includes 5 author fee + 9 contributor fee)');
+      await expect(page.locator('[data-execution-trigger]').last()).toContainText('Fallback Contributor');
+
+      // One-click Details shows model, adapter, engine, route, charged amount + reason, and downloadable signed receipt
+      await page.locator('[data-execution-trigger]').last().click();
+      const activityBox = page.locator('[data-inspected-activity]');
+      await expect(activityBox).toContainText('Qwen 3.5 2B');
+      await expect(activityBox).toContainText('Paid LoRA');
+      await expect(activityBox).toContainText('dopplerx');
+      await expect(activityBox).toContainText('Fallback Contributor');
+      await expect(activityBox).toContainText('14 credits charged for 9 output tokens (includes 5 author fee + 9 contributor fee)');
+
+      const receiptDownload = page.waitForEvent('download');
+      await page.locator('[data-credit-receipt]').click();
+      const savedReceipt = await receiptDownload;
+      expect(savedReceipt.suggestedFilename()).toBe('reploid-service-receipt.json');
+      const exported = JSON.parse(await readFile(await savedReceipt.path(), 'utf8'));
+      expect(exported.schema).toBe('reploid.paid-adapter-service-receipt/v1');
+      expect(await verifyReceipt(exported.receipt.evidence)).toMatchObject({ providerValid: true, consumerValid: true });
+      expect(await verifyCreditStatement(exported.statement, {
+        computers,
+        expectedPaidReceipts: [exported.receipt.evidence]
+      })).toMatchObject({ ok: true, statedBalance: 6, recomputedBalance: 6, missingExpectedPaidReceipts: [], uncheckedCount: 0 });
+      expect(credits.snapshot().accounts.find(row => row.id === 'owner-fallback')).toMatchObject({ balance: 9, held: 0 });
+      expect(credits.snapshot().accounts.find(row => row.id === 'owner-author')).toMatchObject({ balance: 5, held: 0 });
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+      await bridge?.close();
+      await fleetService?.close();
+      credits?.close?.();
+      await hosted.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+}
 
   });
 

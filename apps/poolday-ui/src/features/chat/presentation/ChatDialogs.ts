@@ -581,12 +581,18 @@ export function createRemotePermissionDialog(
         ? Stack({
             gap: 'sm',
             children: [
+              next.permission.failoverNote ? Text({ variant: 'small', data: { 'data-remote-permission-failover': true }, children: next.permission.failoverNote }) : null,
               Text({ children: next.permission.what }),
+              next.permission.costCap ? Text({ variant: 'small', data: { 'data-remote-permission-cost': true }, children: next.permission.costCap }) : null,
+              next.permission.disconnectNote ? Text({ variant: 'small', muted: true, data: { 'data-remote-permission-disconnect': true }, children: next.permission.disconnectNote }) : null,
               Text({
                 variant: 'small',
                 muted: true,
                 children: [
                   `${t.remote.recipient} `,
+                  next.permission.executorName && next.permission.executorName !== next.permission.recipient
+                    ? `${next.permission.executorName} · `
+                    : '',
                   Text({ as: 'code', variant: 'small', mono: true, children: next.permission.recipient }),
                 ],
               }),

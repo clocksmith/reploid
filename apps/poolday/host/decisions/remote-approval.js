@@ -4,6 +4,7 @@
  * looked the waiting attempt up in three places. The session grants or declines; this only finds and words it.
  */
 import { remotePermissionText } from '../../ui/pool-home/remote-permission.js';
+import { creditCapText } from './conversation-controller.js';
 
 /** The thread's attempt waiting for permission to send to another computer, if any. */
 export const pendingApproval = thread => thread?.attempts?.find(item => item.status === 'approval' && item.approval?.permissionNeed) ?? null;
@@ -11,11 +12,23 @@ export const pendingApproval = thread => thread?.attempts?.find(item => item.sta
 /** The prompt the snapshot shows for that attempt, or null. */
 export function remotePermissionView(thread) {
   const pending = pendingApproval(thread);
-  return pending ? {
+  if (!pending) return null;
+  const recipient = [...new Set(pending.approval.privacyBinding?.route.hops.map(hop => hop.recipient))].join(', ') || pending.approval.recipientIdentity || 'another computer';
+  const computerNames = pending.approval.privateDelegation?.computers || {};
+  const executorName = computerNames[pending.approval.recipientIdentity] || computerNames[recipient] || recipient;
+  const hadDisconnect = (thread?.attempts || []).some(item => item.id !== pending.id
+    && /disconnect|interrupted|went away|lost/i.test(String(item.error || '')));
+  const costCap = creditCapText({ creditCap: pending.approval.creditCap }) || null;
+  return {
     key: JSON.stringify([thread.id, pending.id, pending.approval.id]),
-    title: 'Send to another computer?', what: remotePermissionText(pending.approval.permissionNeed).what,
-    recipient: [...new Set(pending.approval.privacyBinding?.route.hops.map(hop => hop.recipient))].join(', ') || pending.approval.recipientIdentity || 'another computer'
-  } : null;
+    title: hadDisconnect ? 'Approve replacement computer?' : 'Send to another computer?',
+    what: remotePermissionText(pending.approval.permissionNeed).what,
+    recipient,
+    executorName,
+    ...(costCap ? { costCap } : {}),
+    disconnectNote: 'If that computer disconnects mid-answer, execution stops with no double charge and switching requires your approval.',
+    ...(hadDisconnect ? { failoverNote: 'The previous contributor disconnected before finishing (no double charge). Approve this fallback computer to send a fresh attempt.' } : {})
+  };
 }
 
 /** Bind the displayed recipient and wording to the exact preview the person reviewed. */

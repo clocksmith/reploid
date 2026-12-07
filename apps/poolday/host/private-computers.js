@@ -82,12 +82,18 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     } catch (cause) { if (version === epoch) error = cause.message; }
     finally { if (version === epoch) { busy = false; onChange(); } }
   };
-  const models = () => (snapshot?.models || []).map(model => ({ ...model,
-    selectionId: `private:${snapshot.requester.participantId}:${model.id}`, source: undefined,
-    fleet: { poolIdentity: snapshot.poolIdentity, requester: snapshot.requester },
-    networkAvailability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
-    availability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
-    localReady: false, localCached: false, providerIds: [] }));
+  const adapterKeyOf = model => (model?.adapters || []).map(adapter => adapter.identity);
+  const models = () => (snapshot?.models || []).map(model => {
+    const adapterIds = adapterKeyOf(model);
+    return { ...model,
+      selectionId: adapterIds.length ? `private:${snapshot.requester.participantId}:${model.id}:${adapterIds.join(',')}` : `private:${snapshot.requester.participantId}:${model.id}`,
+      source: undefined,
+      engine: model.engine || 'dopplerx',
+      fleet: { poolIdentity: snapshot.poolIdentity, requester: snapshot.requester },
+      networkAvailability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
+      availability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
+      localReady: false, localCached: false, providerIds: [] };
+  });
   const timer = setInterval(() => void refresh(), 5000); timer.unref?.();
   try { const saved = JSON.parse(storage?.getItem(KEY) || 'null'); if (saved) { connection = validate(saved.url, saved.token); void refresh(); } } catch { /* An invalid saved pairing grants nothing. */ }
   return { state, models, refresh,
@@ -144,7 +150,8 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
       return { shape: bound.route.backend === 'doppler-partition-plaintext/v1' ? 'split' : 'remote', backend: bound.route.backend,
         participants: bound.route.hops.map(hop => hop.recipient), selection: 'all',
         // The host's credit terms cap one answer; without accepted terms the charge cannot be capped and the route is refused.
-        maxCharge: selected.creditCap ? { kind: 'capped', maximum: selected.creditCap.maximum, unit: selected.creditCap.unit } : undefined };
+        maxCharge: selected.creditCap ? { kind: 'capped', maximum: selected.creditCap.maximum, unit: selected.creditCap.unit,
+          ...(selected.creditCap.adapterFee ? { adapterFee: structuredClone(selected.creditCap.adapterFee) } : {}) } : undefined };
     },
     async execute(request, controls) {
       assert(!closed, 'Private computers are closed');
@@ -180,10 +187,13 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
       // before a late approval can disclose anything to the captured host.
       active.set(attemptId, controller);
       signal.addEventListener('abort', cancel, { once: true });
+      const adapterIds = adapterKeyOf(model);
       try {
         const approved = await abortable(() => controls.requestApproval({ id: crypto.randomUUID(), threadId, attemptId,
           peerId: binding.requester.participantId, recipientIdentity: binding.requester.participantId,
-          operation: 'generate', disclosure: 'public', modelId: model.id, modelIdentity: model.identity, adapterIdentities: [],
+          operation: 'generate', disclosure: 'public', modelId: model.id, modelIdentity: model.identity, adapterIdentities: adapterIds,
+          ...(selected.creditCap ? { creditCap: structuredClone(selected.creditCap) } : {}),
+          engine: selected.engine || 'dopplerx',
           expiresAt: Date.now() + 30000, input: { messages: structuredClone(messages) },
           privateDelegation: structuredClone(placement.privateDelegation), privacyBinding,
           inputRecipients: recipients }), signal);
@@ -195,6 +205,7 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
         assert(current.privacyProtocol === ROUTE_PROTOCOL && current.poolIdentity === binding.poolIdentity
           && current.requester?.participantId === binding.requester.participantId, 'Paired execution route changed; nothing was sent');
         const ready = current.models?.find(candidate => candidate.id === model.id && candidate.identity === model.identity
+          && JSON.stringify(adapterKeyOf(candidate)) === JSON.stringify(adapterIds)
           && ['ready', 'busy'].includes(candidate.availability));
         let unchanged = false;
         for (const { selection, route } of ready?.executionRoutes || []) {
@@ -209,7 +220,10 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
         assertCurrent();
         dispatched = true;
         mark('sent-to-host');
-        const response = await call('/generate', { privacy: input.privacy, privacyBinding, model: { id: model.id, identity: model.identity }, poolIdentity: binding.poolIdentity, threadId, attemptId, messages,
+        const response = await call('/generate', { privacy: input.privacy, privacyBinding,
+          model: { id: model.id, identity: model.identity, ...(adapterIds.length ? { adapterIdentities: adapterIds } : {}) },
+          ...(selected.creditCap?.adapterFee ? { acceptedAdapterFee: structuredClone(selected.creditCap.adapterFee) } : {}),
+          poolIdentity: binding.poolIdentity, threadId, attemptId, messages,
           // The person may require, for this request, a contributor that signs the settlement records: refused before any hold otherwise.
           ...(input.verifiableCharge === 'required' ? { verifiableCharge: 'required' } : {}) }, signal, target);
         assertCurrent();
@@ -264,8 +278,8 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
         const executionReceipt = await countersignedReceipt(result, { requesterId: binding.requester.participantId, recipients, model, messages });
         // Only the receipt verified here is kept under this name.
         const { executionReceipt: _stated, ...answer } = result, { executionReceipt: _alsoStated, ...hostExecution } = result.execution ?? {};
-        return { ...answer, threadId, attemptId, modelId: model.id, adapterIdentities: result.adapterIdentities || [],
-          execution: { ...hostExecution, ...(executionReceipt ? { executionReceipt } : {}), provider: 'peer', peerId: result.execution?.providerIdentity || result.execution?.peerId,
+        return { ...answer, threadId, attemptId, modelId: model.id, adapterIdentities: result.adapterIdentities || adapterIds,
+          execution: { ...hostExecution, engine: result.execution?.engine || selected.engine || 'dopplerx', ...(executionReceipt ? { executionReceipt } : {}), provider: 'peer', peerId: result.execution?.providerIdentity || result.execution?.peerId,
             stopReason: result.execution?.stopReason ?? result.execution?.completion?.stopReason,
             ...(result.execution?.admission || placement.admission ? { admission: result.execution?.admission ?? placement.admission } : {}),
             privateDelegation: placement.privateDelegation, serviceCredit: result.serviceCredit, timeline: structuredClone(timeline) } };

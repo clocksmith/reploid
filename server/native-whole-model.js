@@ -35,6 +35,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   resolveAdapter = createModelAdapterResolver({ models: [model] }),
   service = createReploidDopplerRuntimeService({ loadModule: () => import('dopplerx/compat') }),
   createResident = createNativeResidentProvider, providerPolicy = profile, resolveGeneration = resolvePartitionGeneration,
+  retainGovernedAdapter = false,
   // With `model.wholeRuntime.gather` (a catalog entry or an operator configuration) the weights are read through authenticated
   // worker gathering instead of the plain file loader; these two are replaced in tests.
   openSource = openNativeModelSource, loadGatherRuntime = () => import('dopplerx/partitions') }) {
@@ -177,7 +178,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           loadOptions.isolatedLoader = true;
         }
         if (!enabled || closed) throw new Error('Whole-model contribution stopped');
-        resident = createResident({ service, model, resolveAdapter, generation, providerPolicy,
+        resident = createResident({ service, model, resolveAdapter, generation, providerPolicy, retainGovernedAdapter,
           maxOutcomeCharacters: providerPolicy.maxOutcomeCharacters, loadOptions, source, onChange: notify });
         // A refused weight allocation leaves the runtime reporting ready; that load is a failure here.
         await withGpuMemoryCheck(gpu, () => resident.prepare());

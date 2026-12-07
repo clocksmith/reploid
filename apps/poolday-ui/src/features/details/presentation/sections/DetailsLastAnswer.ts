@@ -113,7 +113,7 @@ function createLastAnswerHandles(scope: Scope | undefined, services: DetailsServ
   const timelineDisclosure = createDisclosure({ quiet: true, summary: t.timeline, children: timelineList });
   const executionDisclosure = preferredDisclosure(scope, services.technicalDetails, { quiet: true, summary: strings.common.technicalDetails,
     data: { 'data-attempt-details': true },
-    children: [ribbonFacts, receiptBtnSlot, receiptStatusSlot, timelineSlot],
+    children: [ribbonFacts, timelineSlot],
   });
   const executionList = List({ children: executionDisclosure });
   const section = Section({
@@ -122,6 +122,8 @@ function createLastAnswerHandles(scope: Scope | undefined, services: DetailsServ
     children: [
       Row({ gap: 'sm', data: { 'data-inspector-route': true }, children: [statusLine.element, routeSlot] }),
       factsSlot,
+      receiptBtnSlot,
+      receiptStatusSlot,
       executionSlot,
     ],
   });

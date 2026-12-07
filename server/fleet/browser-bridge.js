@@ -140,7 +140,9 @@ export function createFleetBrowserBridgeHandler({ host, token, origins, basePath
       const privacy = assertAvailableExecutionPolicy(requestExecutionPolicy(body));
       assert(body.privacyBinding, 'Paired execution binding required');
       const state = await host.browserState();
-      const model = state.models.find(row => row.id === body.model?.id && row.identity === body.model?.identity);
+      const requestedAdapters = JSON.stringify(body.model?.adapterIdentities ?? body.model?.adapters?.map(a => a.identity) ?? []);
+      const model = state.models.find(row => row.id === body.model?.id && row.identity === body.model?.identity
+        && JSON.stringify((row.adapters || []).map(a => a.identity)) === requestedAdapters);
       assert(model && ['ready', 'busy'].includes(model.availability), 'No private computer is ready for this model');
       assert(body.poolIdentity === state.poolIdentity, 'Private computer enrollment changed; reconnect before sending');
       assert(state.privacyProtocol === 'reploid.paired-route/v3', 'Paired execution requires current exact-route preflight');
@@ -182,6 +184,7 @@ export function createFleetBrowserBridgeHandler({ host, token, origins, basePath
       let lastAdmission = null, firstDelta = true;
       const operation = host.generate(
         { threadId: body.threadId, attemptId, model: selectedModel, messages: body.messages,
+          ...(body.acceptedAdapterFee !== undefined ? { acceptedAdapterFee: body.acceptedAdapterFee } : {}),
           privacy, privacyBinding, ...(body.verifiableCharge === 'required' ? { verifiableCharge: 'required' } : {}) },
         delta => { if (firstDelta) { firstDelta = false; step('first-delta'); } emit({ delta }); },
         disclosure => {

@@ -207,6 +207,12 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
   const contextId = nextId('composer-context');
   const contextDetailId = nextId('composer-context-detail');
   const status = createStatusHandles(scope, statusId);
+  const consentSlot = createSlot();
+  const consentNotice = createNotice({ tone: 'neutral', data: { 'data-composer-consent': true } });
+  const consentDisclosure = createText(scope, { variant: 'small', data: { 'data-consent-disclosure': true }, children: '' });
+  const consentCeiling = createText(scope, { variant: 'small', data: { 'data-consent-ceiling': true }, children: '' });
+  const consentDisconnect = createText(scope, { variant: 'small', muted: true, data: { 'data-consent-disconnect': true }, children: '' });
+  const consentBody = Stack({ gap: 'xs', children: [consentDisclosure.element, consentCeiling.element, consentDisconnect.element] });
   const contextSlot = createSlot();
   const context = createContextHandles(contextId, contextDetailId, getCurrent);
   const resetSlot = createSlot();
@@ -236,7 +242,7 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
   });
   const root = Stack({
     gap: 'sm',
-    children: [status.statusSlot, contextSlot, resetSlot, inputGroup.element],
+    children: [status.statusSlot, consentSlot, contextSlot, resetSlot, inputGroup.element],
   });
 
   return {
@@ -244,6 +250,13 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
     contextId,
     contextDetailId,
     ...status,
+    consentSlot,
+    consentNotice,
+    consentDisclosure,
+    consentCeiling,
+    consentDisconnect,
+    consentBody,
+    consentShown: false,
     contextSlot,
     ...context,
     contextShown: false,
@@ -413,6 +426,19 @@ export function createComposerBar(
   const apply = (next: ComposerBarProps) => {
     const { composer } = next;
     const { statusTextValue } = updateStatusArea(h, composer, () => current.commands);
+    if (composer.consent) {
+      h.consentDisclosure.update({ variant: 'small', data: { 'data-consent-disclosure': true }, children: composer.consent.disclosure });
+      h.consentCeiling.update({ variant: 'small', data: { 'data-consent-ceiling': true }, children: composer.consent.ceiling });
+      h.consentDisconnect.update({ variant: 'small', muted: true, data: { 'data-consent-disconnect': true }, children: composer.consent.disconnect });
+      h.consentNotice.update({ tone: 'neutral', data: { 'data-composer-consent': true }, children: h.consentBody });
+      if (!h.consentShown) {
+        h.consentShown = true;
+        setChildren(h.consentSlot, h.consentNotice.element);
+      }
+    } else if (h.consentShown) {
+      h.consentShown = false;
+      setChildren(h.consentSlot);
+    }
     const alert = updateContextAlert(h, composer);
     const contextIds = alert ? [h.contextId, h.contextDetailId] : [];
     if (composer.executionSettingsReset !== prevReset) {

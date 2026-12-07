@@ -3309,7 +3309,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:744485ef1cb8218fa33c7e413ca9e3afdd02b40430ebee1a50ec20584d701685",
+      "sha256": "sha256:687733b751d980f73f8da3d9c4811ad8781a360b43440c94d068ca8f358c1687",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3343,7 +3343,7 @@
     {
       "path": "self/host/decisions/conversation-details.js",
       "owner": "self",
-      "sha256": "sha256:a64947886ade1685780f69ca1fd2ddc184e3ee4fba19524343ae914accb5975f",
+      "sha256": "sha256:40b5a059179295105d7efc0bf001459195c02f9b47c49822564286bd20e6219a",
       "imports": [
         "../../config/web-settings.js",
         "../../ui/pool-home/computer-labels.js",
@@ -3496,9 +3496,10 @@
     {
       "path": "self/host/decisions/remote-approval.js",
       "owner": "self",
-      "sha256": "sha256:e1160897c1c469d695ab04626d5633b999b40f0ad9e1e088bdd20dbb202576f9",
+      "sha256": "sha256:9b1099fc0f9c4e6f291a470bc0ae1d4d526d9b6a64df15d737686179196becf7",
       "imports": [
-        "../../ui/pool-home/remote-permission.js"
+        "../../ui/pool-home/remote-permission.js",
+        "./conversation-controller.js"
       ]
     },
     {
@@ -3601,7 +3602,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:f8ec5cf745fe24e2a5765fde0a6b2e0f2e87ac2fcab277abcc1a43c452d6b600",
+      "sha256": "sha256:69497ae4cf810209f6f1038f518c85ae258d64993781b7cdc007b9aa6496d84f",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../config/chat-execution-policy.json",
@@ -3609,6 +3610,7 @@
         "../../ui/pool-home/execution-ribbon.js",
         "../../ui/pool-home/message-list.js",
         "../../ui/pool-home/privacy-controls.js",
+        "../../ui/pool-home/service-credit-text.js",
         "../../vendor/reploid/agent/tool-activity.js",
         "../../vendor/reploid/chat/index.js",
         "./context-budget.js"
@@ -3872,7 +3874,7 @@
     {
       "path": "self/host/private-computers.js",
       "owner": "self",
-      "sha256": "sha256:ad37b8a4b555b65a8a33032e4e24536eeb68c8262a993ee0d581666797ebdd72",
+      "sha256": "sha256:fd957031f6da1339d90c039cea72d3e5ef664296f31a0973f4a1467846fc276c",
       "imports": [
         "../vendor/reploid/artifacts/receipt.js",
         "../vendor/reploid/artifacts/signatures.js",
@@ -5120,7 +5122,7 @@
     {
       "path": "ui/pool-home/execution-ribbon.js",
       "owner": "ui",
-      "sha256": "sha256:e469465eafb9a21c902bbbf488d87dbf04c576089234e908ffff72caf624ec29",
+      "sha256": "sha256:998d8910e75c582f34c0f6620187e58b12cb2de5d7c9b92f0d5e125a7e9c8abf",
       "imports": [
         "../../vendor/reploid/mesh/provider-hardware.js",
         "./computer-labels.js"
@@ -5433,7 +5435,7 @@
     {
       "path": "ui/pool-home/service-credit-text.js",
       "owner": "ui",
-      "sha256": "sha256:0095fd16950efca0975327a791c75f6b7e7b01efffb6c8e3cdcdb6296d403c4e",
+      "sha256": "sha256:abe9e9d212a16c6258f4eec882b6efda8ac73bebf7e3b6e1004b74340ec8fa35",
       "imports": []
     },
     {
@@ -5540,7 +5542,11 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
+<<<<<<< Updated upstream
       "sha256": "sha256:1e658eb5c5a871a6faa4826e15fc8e203ee3632598fb8dfcfdbc01f318ce96dd",
+=======
+      "sha256": "sha256:a6fbc3045152e0afa47095a5f25a0b6540a88be580f79c762d36b43040bcbd9f",
+>>>>>>> Stashed changes
       "imports": []
     },
     {
@@ -5658,9 +5664,15 @@
       "imports": []
     },
     {
+<<<<<<< Updated upstream
       "path": "ui/react/chunks/chunk-N7MTLFFC.js",
       "owner": "ui",
       "sha256": "sha256:cdd79042a1e60099ae68d7b0cbcf6935eb9a7dfe7ef24e84b400f085ce65a5ac",
+=======
+      "path": "ui/react/chunks/chunk-MX3ZSXCA.js",
+      "owner": "ui",
+      "sha256": "sha256:47a6cc4888312aace103325bdbdb993962ac274758e820fcdcb47bfe3f61b4d7",
+>>>>>>> Stashed changes
       "imports": []
     },
     {
@@ -5814,9 +5826,15 @@
       "imports": []
     },
     {
+<<<<<<< Updated upstream
       "path": "ui/react/chunks/ModelsRoute-5MR3D42W.js",
       "owner": "ui",
       "sha256": "sha256:571dfc86d5d98217183b326a0b29fed464875e87526a5140722d4c912d698ca6",
+=======
+      "path": "ui/react/chunks/ModelsRoute-OBRZFAOK.js",
+      "owner": "ui",
+      "sha256": "sha256:e89541d400976c8d0f5e5eb80d175ddd94b1fcc84996f0f563aae4ca2f6416ad",
+>>>>>>> Stashed changes
       "imports": []
     },
     {

@@ -65,6 +65,12 @@ export type ComposerView = {
   readonly optionalAction: 'download-local' | null;
   readonly nextLabels: { readonly join: string; readonly reviewShared: string; readonly downloadLocal: string; readonly retry: string; readonly retryPending: boolean };
   readonly disclosure: string;
+  readonly consent?: {
+    readonly executor: string;
+    readonly disclosure: string;
+    readonly ceiling: string;
+    readonly disconnect: string;
+  } | null;
   readonly routeAlternatives: ReadonlyArray<{ readonly key: RouteAlternativeKey; readonly title: string; readonly reads: string }>;
   readonly executionSettingsReset: boolean;
   readonly startingPrompt: { readonly text: string; readonly texts: readonly string[]; readonly inert: boolean } | null;
@@ -113,6 +119,12 @@ export type SheetView =
       readonly title: string;
       readonly computers: ReadonlyArray<{ readonly choice: ComputerChoice; readonly title: string; readonly status: string; readonly outputTokens?: { readonly consumed: string; readonly provided: string }; readonly checked: boolean; readonly disabled: boolean }>;
       readonly disclosure: string;
+  readonly consent?: {
+    readonly executor: string;
+    readonly disclosure: string;
+    readonly ceiling: string;
+    readonly disconnect: string;
+  } | null;
       readonly threadNote: boolean;
       readonly sections: ReadonlyArray<ModelSection>;
       readonly selectedKey: string | null;
@@ -217,6 +229,7 @@ export type MessageView = {
   readonly sources: ReadonlyArray<{ readonly number: number; readonly title: string; readonly url: string; readonly anchor: string }>;
   readonly retry: { readonly attemptId: string; readonly disabled: boolean; readonly longAnswer?: true } | null;
   readonly copy: boolean;
+  readonly creditSummary?: string | null;
   readonly error: string | null;
 };
 
@@ -230,7 +243,16 @@ export type ConversationSnapshot = {
   readonly privacy: PrivacyView;
   readonly rename: { readonly open: boolean; readonly id: string | null; readonly value: string };
   readonly download: DownloadView | null;
-  readonly remotePermission: { readonly key: string; readonly title: string; readonly what: string; readonly recipient: string } | null;
+  readonly remotePermission: {
+    readonly key: string;
+    readonly title: string;
+    readonly what: string;
+    readonly recipient: string;
+    readonly executorName?: string;
+    readonly costCap?: string;
+    readonly disconnectNote?: string;
+    readonly failoverNote?: string;
+  } | null;
   readonly threads: { readonly archived: boolean; readonly items: ReadonlyArray<ThreadRowView>; readonly empty: string };
   readonly messages: ReadonlyArray<MessageView>;
   readonly canExport: boolean;
