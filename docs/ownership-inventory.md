@@ -18,20 +18,20 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 408 |
-| self | 462 |
-| shared | 2640 |
-| total | 3510 |
+| apps/poolday | 407 |
+| self | 465 |
+| shared | 2637 |
+| total | 3509 |
 
 Every file lives in its owner's root.
 
 ## Boundary conflicts
 
-- ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/toast.js (self)
-- ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> styles/zero.css (self)
-- ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/zero/index.js (self)
-- ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> styles/proto/index.css (self)
-- ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/proto/index.js (self)
+- ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/toast.js (self)
+- ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> styles/zero.css (self)
+- ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/zero/index.js (self)
+- ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> styles/proto/index.css (self)
+- ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/proto/index.js (self)
 
 ## Package mirrors
 
@@ -794,7 +794,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `providers/work-resident-provider.js` | `apps/poolday/providers/work-resident-provider.js` | apps/poolday | Reached only from product entries. |
 | `receipt.js` | `self/receipt.js` | self | Reached only from substrate entries. |
 | `repair-smoke.html` | `apps/poolday/repair-smoke.html` | apps/poolday | Reached only from product entries. |
-| `reset.html` | `shared/reset.html` | shared | Zero / X RD design-system specimen (/x/design) and storage reset page; load only shared styles. |
+| `reset.html` | `self/reset.html` | self | Zero / X storage reset page (/reset), opened from the X boot wizard; styled by RD. |
 | `reward-policy.js` | `shared/reward-policy.js` | shared | Reached from native hosts and browser entries. |
 | `runtime.js` | `self/runtime.js` | self | Reached only from substrate entries. |
 | `shared/change-passport/contract.js` | `self/shared/change-passport/contract.js` | self | Reached only from substrate entries. |
@@ -802,7 +802,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `shared/change-passport/policy.js` | `self/shared/change-passport/policy.js` | self | Reached only from substrate entries. |
 | `shared/change-passport/visual-change.js` | `self/shared/change-passport/visual-change.js` | self | Reached only from substrate entries. |
 | `styles/audit.css` | `self/styles/audit.css` | self | Reached only from substrate entries. |
-| `styles/boot.css` | `apps/poolday/styles/boot.css` | apps/poolday | Reached only from product entries. |
+| `styles/boot.css` | `self/styles/boot.css` | self | Reached only from substrate entries. |
 | `styles/capsule.css` | `self/styles/capsule.css` | self | Reached only from substrate entries. |
 | `styles/poolday/layers.json` | `apps/poolday/styles/poolday/layers.json` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `styles/poolday/primitives/base.css` | `apps/poolday/styles/poolday/primitives/base.css` | apps/poolday | Reached only from product entries. |
@@ -826,7 +826,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `styles/proto/panels.css` | `self/styles/proto/panels.css` | self | Reached only from substrate entries. |
 | `styles/proto/responsive.css` | `self/styles/proto/responsive.css` | self | Reached only from substrate entries. |
 | `styles/proto/vfs.css` | `self/styles/proto/vfs.css` | self | Reached only from substrate entries. |
-| `styles/rd.css` | `shared/styles/rd.css` | shared | Reached from product and substrate entries. |
+| `styles/rd.css` | `self/styles/rd.css` | self | Reached only from substrate entries. |
+| `styles/rd.json` | `self/styles/rd.json` | self | Zero / X RD design-system manifest: the bundle and each Zero / X stylesheet, checked by verify:rd:css. |
 | `styles/zero.css` | `self/styles/zero.css` | self | Reached only from substrate entries. |
 | `sw-module-loader.js` | `self/sw-module-loader.js` | self | Reached only from substrate entries. |
 | `sw.js` | `self/sw.js` | self | Reached only from substrate entries. |
@@ -940,8 +941,6 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/pool-home/service-credit-text.js` | `apps/poolday/ui/pool-home/service-credit-text.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/view-markup.js` | `apps/poolday/ui/pool-home/view-markup.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/web-search-settings.js` | `apps/poolday/ui/pool-home/web-search-settings.js` | apps/poolday | Reached only from product entries. |
-| `ui/poolday-control-contract.js` | `self/ui/poolday-control-contract.js` | self | Reached only from substrate entries. |
-| `ui/poolday-primitives.js` | `self/ui/poolday-primitives.js` | self | Reached only from substrate entries. |
 | `ui/proto/index.js` | `self/ui/proto/index.js` | self | Reached only from substrate entries. |
 | `ui/proto/optimization.js` | `self/ui/proto/optimization.js` | self | Reached only from substrate entries. |
 | `ui/proto/replay.js` | `self/ui/proto/replay.js` | self | Reached only from substrate entries. |
@@ -950,10 +949,11 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/proto/utils.js` | `self/ui/proto/utils.js` | self | Reached only from substrate entries. |
 | `ui/proto/vfs.js` | `self/ui/proto/vfs.js` | self | Reached only from substrate entries. |
 | `ui/proto/workers.js` | `self/ui/proto/workers.js` | self | Reached only from substrate entries. |
+| `ui/rd-components.js` | `self/ui/rd-components.js` | self | Reached only from substrate entries. |
 | `ui/react/app.js` | `apps/poolday/ui/react/app.js` | apps/poolday | Reached only from product entries. |
 | `ui/react/chunks/AskRoute-CYK5TTDR.js` | `apps/poolday/ui/react/chunks/AskRoute-CYK5TTDR.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ComputeRoute-KSB7TIDC.js` | `apps/poolday/ui/react/chunks/ComputeRoute-KSB7TIDC.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExamplesRoute-W7M2QRXZ.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-W7M2QRXZ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExamplesRoute-VQQNYY6K.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-VQQNYY6K.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ExperimentsRoute-4BN3VKK2.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-4BN3VKK2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ImproveRoute-FVHZYG5Y.js` | `apps/poolday/ui/react/chunks/ImproveRoute-FVHZYG5Y.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ModelsRoute-FGEOUA7N.js` | `apps/poolday/ui/react/chunks/ModelsRoute-FGEOUA7N.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
@@ -1001,7 +1001,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/zero/index.js` | `self/ui/zero/index.js` | self | Reached only from substrate entries. |
 | `ui/zero/replay-panel.js` | `self/ui/zero/replay-panel.js` | self | Reached only from substrate entries. |
 | `ui/zero/trace-view.js` | `self/ui/zero/trace-view.js` | self | Reached only from substrate entries. |
-| `x/design.html` | `shared/x/design.html` | shared | Zero / X RD design-system specimen (/x/design) and storage reset page; load only shared styles. |
+| `x/design.html` | `self/x/design.html` | self | Zero / X RD design-system specimen page (/x/design); loads only styles/rd.css. |
 | `zero/agent.js` | `self/zero/agent.js` | self | Reached only from substrate entries. |
 | `zero/boot.js` | `self/zero/boot.js` | self | Reached only from substrate entries. |
 | `zero/config.json` | `self/zero/config.json` | self | Reached only from substrate entries. |
@@ -1009,7 +1009,6 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `zero/index.html` | `self/zero/index.html` | self | Reached only from substrate entries. |
 | `zero/main.js` | `self/zero/main.js` | self | Reached only from substrate entries. |
 | `zero/mesh.js` | `self/zero/mesh.js` | self | Reached only from substrate entries. |
-| `zero/poolday.css` | `self/zero/poolday.css` | self | Reached only from substrate entries. |
 | `zero/provider.js` | `self/zero/provider.js` | self | Reached only from substrate entries. |
 | `zero/source.json` | `self/zero/source.json` | self | Reached only from substrate entries. |
 | `zero/store.js` | `self/zero/store.js` | self | Reached only from substrate entries. |

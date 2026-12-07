@@ -19,17 +19,17 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 408,
-    "self": 462,
-    "shared": 2640
+    "apps/poolday": 407,
+    "self": 465,
+    "shared": 2637
   },
   "pendingMoves": 0,
   "violations": [
-    "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/toast.js (self)",
-    "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> styles/zero.css (self)",
-    "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/zero/index.js (self)",
-    "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> styles/proto/index.css (self)",
-    "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js (apps/poolday) -> ui/proto/index.js (self)"
+    "ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/toast.js (self)",
+    "ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> styles/zero.css (self)",
+    "ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/zero/index.js (self)",
+    "ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> styles/proto/index.css (self)",
+    "ui/react/chunks/ExamplesRoute-VQQNYY6K.js (apps/poolday) -> ui/proto/index.js (self)"
   ],
   "packageMirrors": {
     "prefix": "vendor/",
@@ -4527,9 +4527,9 @@
     },
     {
       "served": "reset.html",
-      "source": "shared/reset.html",
-      "owner": "shared",
-      "basis": "Zero / X RD design-system specimen (/x/design) and storage reset page; load only shared styles."
+      "source": "self/reset.html",
+      "owner": "self",
+      "basis": "Zero / X storage reset page (/reset), opened from the X boot wizard; styled by RD."
     },
     {
       "served": "reward-policy.js",
@@ -4575,9 +4575,9 @@
     },
     {
       "served": "styles/boot.css",
-      "source": "apps/poolday/styles/boot.css",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "self/styles/boot.css",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
     },
     {
       "served": "styles/capsule.css",
@@ -4719,9 +4719,15 @@
     },
     {
       "served": "styles/rd.css",
-      "source": "shared/styles/rd.css",
-      "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "source": "self/styles/rd.css",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "styles/rd.json",
+      "source": "self/styles/rd.json",
+      "owner": "self",
+      "basis": "Zero / X RD design-system manifest: the bundle and each Zero / X stylesheet, checked by verify:rd:css."
     },
     {
       "served": "styles/zero.css",
@@ -5402,18 +5408,6 @@
       "basis": "Reached only from product entries."
     },
     {
-      "served": "ui/poolday-control-contract.js",
-      "source": "self/ui/poolday-control-contract.js",
-      "owner": "self",
-      "basis": "Reached only from substrate entries."
-    },
-    {
-      "served": "ui/poolday-primitives.js",
-      "source": "self/ui/poolday-primitives.js",
-      "owner": "self",
-      "basis": "Reached only from substrate entries."
-    },
-    {
       "served": "ui/proto/index.js",
       "source": "self/ui/proto/index.js",
       "owner": "self",
@@ -5462,6 +5456,12 @@
       "basis": "Reached only from substrate entries."
     },
     {
+      "served": "ui/rd-components.js",
+      "source": "self/ui/rd-components.js",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
       "served": "ui/react/app.js",
       "source": "apps/poolday/ui/react/app.js",
       "owner": "apps/poolday",
@@ -5480,8 +5480,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js",
-      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-W7M2QRXZ.js",
+      "served": "ui/react/chunks/ExamplesRoute-VQQNYY6K.js",
+      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-VQQNYY6K.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -18464,9 +18464,9 @@
     },
     {
       "served": "x/design.html",
-      "source": "shared/x/design.html",
-      "owner": "shared",
-      "basis": "Zero / X RD design-system specimen (/x/design) and storage reset page; load only shared styles."
+      "source": "self/x/design.html",
+      "owner": "self",
+      "basis": "Zero / X RD design-system specimen page (/x/design); loads only styles/rd.css."
     },
     {
       "served": "zero/agent.js",
@@ -18507,12 +18507,6 @@
     {
       "served": "zero/mesh.js",
       "source": "self/zero/mesh.js",
-      "owner": "self",
-      "basis": "Reached only from substrate entries."
-    },
-    {
-      "served": "zero/poolday.css",
-      "source": "self/zero/poolday.css",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },

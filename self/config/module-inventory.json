@@ -2872,13 +2872,13 @@
     {
       "path": "self/cloud-access-status.js",
       "owner": "self",
-      "sha256": "sha256:23692a77ca845e52c639681e41b5908f702bbfbd679b0fecd50f6042c937a0b5",
+      "sha256": "sha256:0b4b3d6822f9829bdef71544601f00f009edb8933ceaf849c709cbac2a777eaf",
       "imports": []
     },
     {
       "path": "self/cloud-access-windows.js",
       "owner": "self",
-      "sha256": "sha256:7e4ee89f74f117a48d97a33b2873c5be70b9de00e02a8daf599c469d4b44406a",
+      "sha256": "sha256:daff16f037c4a8c854cbec2626c1399fe9e39f2fecabfdc4c17c97eba73b2b5e",
       "imports": []
     },
     {
@@ -2918,7 +2918,7 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:0fe7c0dc76d4517674c34ea3826bfb2ee5c0846f8c0ac625ff301e7713aff842",
+      "sha256": "sha256:4f455dfa1e97891fccf5e9a805c2d8a904a2224c2247f3d5eae63b68279096c2",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
@@ -3909,7 +3909,7 @@
     {
       "path": "self/host/seed-vfs.js",
       "owner": "self",
-      "sha256": "sha256:f890d4d80f0d3523cd2199d72366d891d2cf475e5a121fe508143b78f27718cf",
+      "sha256": "sha256:67b410068950f589f95c30ea3c5f3e922872c4c019ef272eaeeaa3ec5f1d21aa",
       "imports": [
         "../boot-spec.js",
         "../config/boot-seed.js",
@@ -3917,7 +3917,7 @@
         "../instance.js",
         "../lab/mirrors.js",
         "../lab/profiles.js",
-        "../ui/poolday-primitives.js",
+        "../ui/rd-components.js",
         "./vfs-bootstrap.js"
       ]
     },
@@ -4324,7 +4324,7 @@
     {
       "path": "self/kernel/boot.js",
       "owner": "self",
-      "sha256": "sha256:ad00c64e33713baf9baaa4667f679d70b4d4ac8017427df90efbd0e2a4f854ca",
+      "sha256": "sha256:7c2dd124080b29ddae47c4268cdacea86057508a70277921e95e8911ff6fc1c1",
       "imports": [
         "../boot-spec.js",
         "../config/doppler-asset-base.js",
@@ -5350,20 +5350,6 @@
       ]
     },
     {
-      "path": "ui/poolday-control-contract.js",
-      "owner": "ui",
-      "sha256": "sha256:1dbe65371ebe98ffe7b7c771e091c296c6ee7f7dba0610e5cefb58eb37fd163e",
-      "imports": []
-    },
-    {
-      "path": "ui/poolday-primitives.js",
-      "owner": "ui",
-      "sha256": "sha256:e887f28e8c5821c0e5b93905c568c539b542b90058168b984001ed61fcfc46eb",
-      "imports": [
-        "./poolday-control-contract.js"
-      ]
-    },
-    {
       "path": "ui/proto/index.js",
       "owner": "ui",
       "sha256": "sha256:a6465b953ef8f291a4c8a415e1a8ab3ea5fda918c22b47cab0fff48d4b03679d",
@@ -5431,9 +5417,15 @@
       ]
     },
     {
+      "path": "ui/rd-components.js",
+      "owner": "ui",
+      "sha256": "sha256:b3152fe96d119f1766c5079e3806d1eb39422724df81f9e7e7947bd151c8bb91",
+      "imports": []
+    },
+    {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:0834b57e581427602222d5c11f6076fb930c23a70934199d048182f4f1dade26",
+      "sha256": "sha256:2b4c1e399b6801d541cc9e8aeaeb4f27546ce8a83606872c5fa25d8e865f3b44",
       "imports": []
     },
     {
@@ -5647,9 +5639,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ExamplesRoute-W7M2QRXZ.js",
+      "path": "ui/react/chunks/ExamplesRoute-VQQNYY6K.js",
       "owner": "ui",
-      "sha256": "sha256:8750914077d8bb67d845bc9ba7c85c5b6b3c2072e1e03b8b8b3e8473f8e4d10d",
+      "sha256": "sha256:2b1558c5bfc5ab03444df765438c8cb25049af7f3871015524181e380b8d3fd9",
       "imports": []
     },
     {
@@ -5725,7 +5717,7 @@
     {
       "path": "ui/zero-home/index.js",
       "owner": "ui",
-      "sha256": "sha256:f0d7d17a0724976678e09d9c2328bd81cc53061fdef5a9b471b388f67f03c22b",
+      "sha256": "sha256:a101229b7905374df379b84d61eccdcaed759de9ca7884c72ed33cad7f46bf2f",
       "imports": [
         "../../boot-helpers/vfs-bootstrap.js",
         "../../capabilities/communication/swarm-join-policy.js",
@@ -5739,23 +5731,21 @@
         "../../instance.js",
         "../../providers/reploid-mesh.js",
         "../components/vfs-progress.js",
-        "../poolday-control-contract.js",
-        "../poolday-primitives.js",
+        "../rd-components.js",
         "../zero/replay-panel.js"
       ]
     },
     {
       "path": "ui/zero/index.js",
       "owner": "ui",
-      "sha256": "sha256:2987ddfee830ac6a782ec0f6a34fa1d4ca5e813b6ce8ae70857e4ff2d989c2ad",
+      "sha256": "sha256:e2962241a00625d9e2c04dd7d87bd24d44df4a38060ecf85fd83ac0a9f6a5812",
       "imports": [
         "../../image/export.js",
         "../../instance.js",
         "../../providers/reploid-mesh.js",
         "../../vendor/reploid/agent/tool-activity.js",
         "../../zero/tool-activity-view.js",
-        "../poolday-control-contract.js",
-        "../poolday-primitives.js",
+        "../rd-components.js",
         "./replay-panel.js",
         "./trace-view.js"
       ]
@@ -20527,10 +20517,10 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:a645aa0e7615ee93b6a0a47936c63619fe4c2935d9af38512acd3149bf9faebe",
+      "sha256": "sha256:95424b393e928f232725d97e98267f3556fd8a248470f9d34ee604667b1e517a",
       "imports": [
         "../instance.js",
-        "../ui/poolday-primitives.js",
+        "../ui/rd-components.js",
         "./image.js",
         "./store.js"
       ]
@@ -20538,7 +20528,7 @@
     {
       "path": "zero/image.js",
       "owner": "zero",
-      "sha256": "sha256:523403596e9515514a833d2f6a1de95efc3137081ec5fc573992776f783f5b45",
+      "sha256": "sha256:4b3d70cf475385003d4b27d6ea587826aef51c453d5a5e00d58742d18dd61bb3",
       "imports": []
     },
     {
@@ -20614,9 +20604,9 @@
     {
       "path": "zero/ui.js",
       "owner": "zero",
-      "sha256": "sha256:7e860239103595cf67ca459194408c42344d7ee3da34c370d9225967673ef4a8",
+      "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee",
       "imports": [
-        "../ui/poolday-primitives.js",
+        "../ui/rd-components.js",
         "./tool-activity-view.js"
       ]
     }
