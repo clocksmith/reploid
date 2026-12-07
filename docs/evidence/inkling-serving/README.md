@@ -53,3 +53,15 @@ Chromium 146 used Jupiter's physical AMD adapter with Vulkan, the 284 verified m
 | Request 3 to first visible text / complete | 1.67 / 3.30 s | 1.65 / 3.25 s |
 
 The shipped configuration spent 151.08 seconds loading weights. The warm-up shortened the first request by 0.28 seconds from an already-ready provider. Measured from provider open, the first visible answer arrived 3.26 seconds later. This single ordered pair supports keeping warm-up disabled for cold starts. It does not measure a change from the historical M3 Chromium run, which used different hardware and a different continuation.
+
+The 24 GiB M3 verified the same 284 files and launched Chromium 158. macOS reported warning-level memory pressure during provider open. The harness stopped its browser before the provider became ready. There is no first-token measurement from that attempt. [M3 run record](m3-chromium-pressure-stop.json)
+
+### Retained-cache shard prefetch
+
+Run `--intervention shard-prefetch` separately from warm generation. On a leased host use the same Chromium command and flags, with a new output directory. Start with `--order ab`. This experiment prepares the full model in a private temporary browser profile and reopens it through Poolday's real retained-model source. Stage the profile on a volume with room for the checkpoint plus 4 GiB. All arms reuse the same origin and profile across fresh processes. The runner removes its temporary profile when it exits normally.
+
+Inkling's 282 weight shards use BLAKE3. Its catalog manifest identity uses SHA-256. Each arm goes through the product's retained OPFS validation before provider opening. A shard request to the HTTP origin after that check fails the experiment. Staging time is outside the comparison. The report retains verification time separately and adds it to provider opening when comparing readiness.
+
+Both arms use one whole-shard loading lane and two shard-cache entries. The candidate enables Doppler's range-loader prefetch for one shard of the next physical layer. This can overlap a whole-shard read with work on the current layer. Later reads use the cached verified bytes if that shard is still resident. It can lose if prefetch picks an unhelpful shard. The intervention permits up to 128 MiB of retained shard payload plus one in-flight shard up to 64 MiB. Read counters record actual peak concurrent whole-shard payload; this excludes other transient buffers, GPU allocations and browser memory.
+
+Report the load-weights delta and the verification-plus-ready delta together with full reads, range reads, streamed bytes, complete answer parity and host pressure. The harness rejects a pair if prefetch adds no whole-shard reads. The earlier URL-backed run measures a different source path and cannot be used as this experiment's control.
