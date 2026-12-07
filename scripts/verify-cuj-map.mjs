@@ -2,7 +2,9 @@
 /**
  * Enforces an exact 1:1 bijection between `docs/status/playwright-cuj-map.json`
  * and `tests/e2e/*.spec.js`, and ensures UI config and CUJ/claim registries
- * only reference canonical CUJ specs that exist on disk.
+ * only reference canonical CUJ specs that exist on disk. Specs and the public-page runner cite
+ * catalogue entries (docs/critical-user-journeys.md) by ID; every journey, shared check and
+ * network scenario is covered by a spec or listed in `uncovered` with a reason.
  *
  *   node scripts/verify-cuj-map.mjs [ROOT]
  */
@@ -10,6 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CATALOGUE_PATH, parseJourneyCatalogue } from './verify-reploid-critical-user-journeys.js';
 
 const SCHEMA = 'reploid/playwright-cuj-map/v1';
 const ID_PATTERN = /^CUJ-\d{2}$/;
@@ -61,6 +64,74 @@ function validateEntry(entry, index, root, seenIds, seenSpecs, errors) {
   if (!Array.isArray(entry.covers) || entry.covers.length === 0) {
     errors.push(`cujSpecs[${index}].covers must be non-empty`);
   }
+}
+
+// A reference is a current entry ID, optionally with a criterion number: CHAT-01 or CHAT-01#3.
+export function checkJourneyReference(reference, catalogue, label) {
+  const match = typeof reference === 'string' ? reference.match(/^([A-Z]+-\d{2})(?:#(\d+))?$/) : null;
+  if (!match) return [`${label} is not a journey reference: ${String(reference)}`];
+  const [, id, criterion] = match;
+  const entry = catalogue.entries.get(id);
+  if (!entry) {
+    const retired = catalogue.retired.get(id);
+    return [retired ? `${label} cites retired ${id}; cite ${retired.now}` : `${label} cites unknown journey ${id}`];
+  }
+  if (entry.kind === 'release') return [`${label} cites the release checklist item ${id}; cite the journeys it covers`];
+  if (criterion && (Number(criterion) < 1 || Number(criterion) > entry.criteria)) {
+    return [`${label} cites ${id} criterion ${criterion}, but ${id} has ${entry.criteria} criteria`];
+  }
+  return [];
+}
+
+function loadCatalogue(root) {
+  const cataloguePath = path.join(root, CATALOGUE_PATH);
+  return existsSync(cataloguePath) ? parseJourneyCatalogue(readFileSync(cataloguePath, 'utf8')) : null;
+}
+
+function coveredBySpecs(mapDoc, catalogue, errors) {
+  const covered = new Set();
+  for (const entry of mapDoc.cujSpecs) {
+    for (const reference of Array.isArray(entry?.covers) ? entry.covers : []) {
+      const problems = checkJourneyReference(reference, catalogue, `${entry.id} covers`);
+      errors.push(...problems);
+      if (!problems.length) covered.add(reference.split('#')[0]);
+    }
+  }
+  return covered;
+}
+
+function listedUncovered(mapDoc, catalogue, covered, errors) {
+  const uncovered = new Set();
+  for (const [index, row] of (mapDoc.uncovered ?? []).entries()) {
+    errors.push(...checkJourneyReference(row?.id, catalogue, `uncovered[${index}]`));
+    if (typeof row?.reason !== 'string' || !row.reason.trim()) errors.push(`uncovered[${index}] requires a reason`);
+    if (covered.has(row?.id)) errors.push(`uncovered[${index}] ${row.id} is covered by a spec; remove it from uncovered`);
+    uncovered.add(row?.id);
+  }
+  return uncovered;
+}
+
+function checkRunnerReferences(root, catalogue, errors) {
+  const runnerPath = 'skills/public-journeys/journeys.json';
+  if (!existsSync(path.join(root, runnerPath))) return;
+  const runner = readJson(path.join(root, runnerPath), runnerPath, errors);
+  for (const procedure of runner?.journeys ?? []) {
+    if (!procedure.journeys?.length) errors.push(`${runnerPath} ${procedure.id} must cite catalogue journeys`);
+    const references = [...(procedure.journeys ?? []), ...(procedure.steps ?? []).flatMap(step => step?.checks ?? [])];
+    for (const reference of references) errors.push(...checkJourneyReference(reference, catalogue, `${runnerPath} ${procedure.id}`));
+  }
+}
+
+function checkCatalogueReferences(root, mapDoc, errors) {
+  const catalogue = loadCatalogue(root);
+  if (!catalogue) return; // Fixture roots without a catalogue check only the spec mapping.
+  const covered = coveredBySpecs(mapDoc, catalogue, errors);
+  const uncovered = listedUncovered(mapDoc, catalogue, covered, errors);
+  for (const entry of catalogue.entries.values()) {
+    if (entry.kind === 'release' || covered.has(entry.id) || uncovered.has(entry.id)) continue;
+    errors.push(`${entry.id} is covered by no spec; map it or list it in uncovered with a reason`);
+  }
+  checkRunnerReferences(root, catalogue, errors);
 }
 
 function listDiskSpecs(root, errors) {
@@ -137,6 +208,7 @@ export function validateCujMap(root = DEFAULT_ROOT) {
     if (!diskSpecs.has(spec)) errors.push(`Mapped spec missing from tests/e2e: ${spec}`);
   }
 
+  checkCatalogueReferences(root, mapDoc, errors);
   checkUiConfig(root, mapDoc.cujSpecs, errors);
   checkPlaywrightConfigs(root, seenSpecs, errors);
 

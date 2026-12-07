@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Single-source recorder and scoreboard generator for Reploid's 7 public-page
- * critical user journeys (skills/public-journeys/journeys.json).
+ * Recorder and scoreboard generator for the public-page run procedures
+ * (skills/public-journeys/journeys.json). Procedures cite catalogue journeys
+ * (docs/critical-user-journeys.md); the scoreboard reports every catalogue journey
+ * from recorded receipts, and a journey with no eligible pass is unverified.
  *
  * Usage:
  *   node scripts/record-public-journey-run.mjs --list
@@ -11,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CATALOGUE_PATH, EVIDENCE_STATUSES, parseJourneyCatalogue } from './verify-reploid-critical-user-journeys.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +22,12 @@ export const DEFAULT_JOURNEYS_PATH = path.join(REPO_ROOT, 'skills/public-journey
 export const DEFAULT_REPORTS_DIR = path.join(REPO_ROOT, 'reports/public-journeys');
 
 const VALID_STATUSES = new Set(['pass', 'fail', 'blocked', 'skipped']);
+// The rung a passing run supports; "not shown" is never a pass.
+export const PASS_EVIDENCE_LEVELS = EVIDENCE_STATUSES.filter(level => level !== 'not shown');
+
+export function loadCatalogue(root = REPO_ROOT) {
+  return parseJourneyCatalogue(fs.readFileSync(path.join(root, CATALOGUE_PATH), 'utf8'));
+}
 
 /** Whether `value` is a recorded commit SHA identifying the tested build (never missing or "unknown"). */
 export const isTestedBuildSha = value => typeof value === 'string' && /^[0-9a-f]{7,40}$/i.test(value.trim());
@@ -52,6 +61,14 @@ function findJourneyIssues(entry, spec) {
   return issues;
 }
 
+// A pass names the build it tested and the evidence rung it supports.
+function passAttributionIssues(prefix, hasTestedSha, hasEvidenceLevel) {
+  const issues = [];
+  if (!hasTestedSha) issues.push(`${prefix}.status "pass" requires a tested build releaseSha (7-40 hex characters).`);
+  if (!hasEvidenceLevel) issues.push(`${prefix}.status "pass" requires the run's evidenceLevel (${PASS_EVIDENCE_LEVELS.join(', ')}).`);
+  return issues;
+}
+
 export function validateRun(run, journeysDoc) {
   const errors = [];
   if (!run || typeof run !== 'object') {
@@ -70,6 +87,10 @@ export function validateRun(run, journeysDoc) {
   }
 
   const hasTestedSha = isTestedBuildSha(run.releaseSha);
+  const hasEvidenceLevel = PASS_EVIDENCE_LEVELS.includes(run.evidenceLevel);
+  if (run.evidenceLevel !== undefined && !hasEvidenceLevel) {
+    errors.push(`evidenceLevel "${run.evidenceLevel}" must be one of: ${PASS_EVIDENCE_LEVELS.join(', ')}.`);
+  }
   run.results.forEach((entry, idx) => {
     const prefix = `results[${idx}]`;
     if (!entry || typeof entry !== 'object') {
@@ -85,9 +106,7 @@ export function validateRun(run, journeysDoc) {
     if (!VALID_STATUSES.has(entry.status)) {
       errors.push(`${prefix}.status "${entry.status}" must be one of: ${[...VALID_STATUSES].join(', ')}.`);
     }
-    if (entry.status === 'pass' && !hasTestedSha) {
-      errors.push(`${prefix}.status "pass" requires a tested build releaseSha (7-40 hex characters).`);
-    }
+    if (entry.status === 'pass') errors.push(...passAttributionIssues(prefix, hasTestedSha, hasEvidenceLevel));
     if (typeof entry.scenario !== 'string' || !entry.scenario.trim()) {
       errors.push(`${prefix}.scenario must be a non-empty string.`);
     }
@@ -142,7 +161,8 @@ function collectScoreboardEntries(journeysDoc, runs) {
     const testedBuild = isTestedBuildSha(releaseSha);
     for (const r of run.results || []) {
       const spec = byId.get(r.journeyId);
-      const eligible = testedBuild && spec && findJourneyIssues(r, spec).length === 0;
+      const eligible = testedBuild && PASS_EVIDENCE_LEVELS.includes(run.evidenceLevel)
+        && spec && findJourneyIssues(r, spec).length === 0;
       flat.push({
         ...r,
         recordedAt: run.recordedAt,
@@ -150,20 +170,53 @@ function collectScoreboardEntries(journeysDoc, runs) {
         testedBuild,
         effectiveStatus: r.status === 'pass' && !eligible ? 'unverified' : r.status,
         device: run.device || 'unknown',
+        evidenceLevel: run.evidenceLevel,
       });
     }
   }
   return flat;
 }
 
-export function renderScoreboard(journeysDoc, runs) {
+const stepChecks = (procedure) => (procedure.steps || []).flatMap(step => step?.checks || []);
+
+// One row per catalogue entry: the latest eligible pass of a procedure citing it, or unverified.
+function renderCatalogueRows(journeysDoc, flat, catalogue) {
+  const rows = [];
+  for (const entry of catalogue.entries.values()) {
+    if (entry.kind === 'release') continue;
+    const procedures = journeysDoc.journeys.filter(procedure => (procedure.journeys || []).includes(entry.id));
+    const passes = flat.filter(result => result.effectiveStatus === 'pass'
+      && procedures.some(procedure => procedure.id === result.journeyId));
+    const latest = passes.at(-1);
+    const criteria = [...new Set(procedures.flatMap(stepChecks).filter(check => check.startsWith(`${entry.id}#`))
+      .map(check => check.split('#')[1]))].sort((a, b) => a - b);
+    const verified = latest
+      ? `${latest.evidenceLevel} · ${latest.releaseSha.slice(0, 9)} · ${latest.device} · ${String(latest.recordedAt).slice(0, 10)} · ${latest.journeyId} ${latest.scenario}`
+      : 'unverified';
+    rows.push(`| ${entry.id} | ${entry.title} | ${procedures.map(procedure => procedure.id).join(', ') || '—'} | ${criteria.length ? criteria.map(n => '#' + n).join(' ') : '—'} | ${verified} |`);
+  }
+  return rows;
+}
+
+export function renderScoreboard(journeysDoc, runs, catalogue = loadCatalogue()) {
   const flat = collectScoreboardEntries(journeysDoc, runs);
   const lines = [
     '# Reploid Public-Page Journeys Scoreboard',
     '',
-    `Definitions: [journeys.json](../../skills/public-journeys/journeys.json) · Run evidence: [runs.jsonl](runs.jsonl) · Total recorded runs: **${runs.length}** (passes require a tested build SHA, a defined scenario, and measured results within its budgets)`,
+    'Generated by `node scripts/record-public-journey-run.mjs --summary`; do not edit.',
+    `Journeys: [catalogue](../../docs/critical-user-journeys.md) · Procedures: [journeys.json](../../skills/public-journeys/journeys.json) · Run evidence: [runs.jsonl](runs.jsonl) · Total recorded runs: **${runs.length}**`,
     '',
-    '| ID | Journey | Latest | Pass / Total | Median Clicks (Default Budget) | Median Elapsed (Default Budget) | Scenarios Covered |',
+    'A pass counts only with a tested build SHA, an evidence level, a defined scenario and measured results within its budgets. A journey with no such pass is unverified.',
+    '',
+    '## By catalogue journey',
+    '',
+    '| Journey | Title | Procedures | Criteria checked | Latest verified pass (evidence · build · device · date · run) |',
+    '| --- | --- | --- | --- | --- |',
+    ...renderCatalogueRows(journeysDoc, flat, catalogue),
+    '',
+    '## By procedure',
+    '',
+    '| ID | Procedure | Latest | Pass / Total | Median Clicks (Default Budget) | Median Elapsed (Default Budget) | Scenarios Covered |',
     '| --- | --- | --- | ---: | ---: | ---: | --- |',
   ];
 
@@ -218,7 +271,7 @@ function main() {
 
   if (args.includes('--list')) {
     for (const j of journeysDoc.journeys) {
-      console.log(`${j.id}  ${j.name}  [<= ${j.budgets.maxClicks} clicks, <= ${formatMs(j.budgets.maxElapsedMs)}]  scenarios: ${j.scenarios.join(', ')}`);
+      console.log(`${j.id}  ${j.name}  (${(j.journeys || []).join(', ')})  [<= ${j.budgets.maxClicks} clicks, <= ${formatMs(j.budgets.maxElapsedMs)}]  scenarios: ${j.scenarios.join(', ')}`);
       for (const scenario of Object.keys(j.scenarioBudgets ?? {})) {
         const budget = scenarioBudget(j, scenario);
         console.log(`  ${scenario}: <= ${budget.maxClicks} clicks, <= ${formatMs(budget.maxElapsedMs)}`);

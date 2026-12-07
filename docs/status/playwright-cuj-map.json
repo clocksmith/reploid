@@ -7,8 +7,7 @@
       "title": "First visit, boot recovery, and mesh discovery",
       "ui": true,
       "covers": [
-        "FIRST-01",
-        "FIRST-04",
+        "CHAT-01",
         "MESH-03",
         "MESH-06"
       ]
@@ -19,9 +18,7 @@
       "title": "Ask, follow-up, attachments, and model selection",
       "ui": true,
       "covers": [
-        "FIRST-02",
         "CHAT-01",
-        "CHAT-02",
         "CHAT-03",
         "CHAT-04",
         "CHAT-05",
@@ -35,10 +32,8 @@
       "ui": true,
       "covers": [
         "KEEP-01",
-        "KEEP-02",
         "KEEP-03",
-        "KEEP-04",
-        "KEEP-05"
+        "KEEP-04"
       ]
     },
     {
@@ -47,7 +42,6 @@
       "title": "Contribute compute and model files",
       "ui": true,
       "covers": [
-        "FIRST-03",
         "CONTRIB-01",
         "CONTRIB-02",
         "CONTRIB-03",
@@ -76,7 +70,6 @@
         "JOB-01",
         "JOB-02",
         "JOB-03",
-        "JOB-04",
         "JOB-05"
       ]
     },
@@ -87,7 +80,6 @@
       "ui": true,
       "covers": [
         "TRUST-02",
-        "TRUST-03",
         "TRUST-06"
       ]
     },
@@ -101,6 +93,16 @@
         "TRUST-04",
         "TRUST-05"
       ]
+    }
+  ],
+  "uncovered": [
+    {
+      "id": "DEV-01",
+      "reason": "Checked by the public library consumer harness (tests/library-package-acceptance.js), not a Playwright spec."
+    },
+    {
+      "id": "DEV-02",
+      "reason": "Checked by the library consumer harness and the release qualification receipts, not a Playwright spec."
     }
   ]
 }

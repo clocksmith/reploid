@@ -1,4 +1,4 @@
-// CUJ-06: Tool calling, change passports, and approvals (covers: JOB-01, JOB-02, JOB-03, JOB-04, JOB-05)
+// CUJ-06: Tool calling, change passports, and approvals (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { readServedText, readServedHarnessFile } from "../helpers/served-browser-files.js";

@@ -1,4 +1,4 @@
-// CUJ-07: Credits, thread grants, and settlement (covers: TRUST-02, TRUST-03, TRUST-06)
+// CUJ-07: Credits, thread grants, and settlement (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import net from "node:net";

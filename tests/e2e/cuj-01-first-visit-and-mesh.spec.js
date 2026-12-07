@@ -1,4 +1,4 @@
-// CUJ-01: First visit, boot recovery, and mesh discovery (covers: FIRST-01, FIRST-04, MESH-03, MESH-06)
+// CUJ-01: First visit, boot recovery, and mesh discovery (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { once } from "node:events";
 import express from "express";

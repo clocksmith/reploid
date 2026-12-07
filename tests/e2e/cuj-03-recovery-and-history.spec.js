@@ -1,4 +1,4 @@
-// CUJ-03: Conversation recovery, settings, and thread history (covers: KEEP-01, KEEP-02, KEEP-03, KEEP-04, KEEP-05)
+// CUJ-03: Conversation recovery, settings, and thread history (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { LOCAL_DOPPLER_MODELS } from "../../shared/config/doppler-local-models.js";

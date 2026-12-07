@@ -1,4 +1,4 @@
-// CUJ-04: Contribute compute and model files (covers: FIRST-03, CONTRIB-01, CONTRIB-02, CONTRIB-03, CONTRIB-04, CONTRIB-05)
+// CUJ-04: Contribute compute and model files (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { workspaceControl, navigateWorkspace } from "../fixtures/workspace-navigation.js";
 import { privateRoom, chooseDownloadModel, confirmFileDownload } from "../fixtures/current-contribution.js";

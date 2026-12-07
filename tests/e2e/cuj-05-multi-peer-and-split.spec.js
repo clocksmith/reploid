@@ -1,4 +1,4 @@
-// CUJ-05: Multi-peer mesh execution and split failover (covers: MESH-01, MESH-02, MESH-04, MESH-05)
+// CUJ-05: Multi-peer mesh execution and split failover (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect, chromium } from "@playwright/test";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { compareCountedLines } from "../fixtures/counted-lines.js";

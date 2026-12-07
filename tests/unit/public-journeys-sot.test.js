@@ -6,6 +6,7 @@ import {
   DEFAULT_JOURNEYS_PATH,
   REPO_ROOT,
   appendRun,
+  loadCatalogue,
   loadJourneys,
   renderScoreboard,
   validateRun,
@@ -24,11 +25,22 @@ describe('Reploid public-page CUJ single source of truth', () => {
       'PJ-07',
     ]);
 
+    // Procedures cite catalogue journeys and criteria; acceptance prose lives only in the catalogue.
+    const catalogue = loadCatalogue();
     for (const j of doc.journeys) {
       expect(j.name.length).toBeGreaterThan(0);
-      expect(j.summary.length).toBeGreaterThan(0);
+      expect(j).not.toHaveProperty('summary');
+      expect(j).not.toHaveProperty('assertions');
+      expect(j.journeys.length).toBeGreaterThan(0);
+      for (const id of j.journeys) expect(catalogue.entries.get(id)?.kind).toMatch(/^(journey|shared|scenario)$/);
       expect(j.steps.length).toBeGreaterThanOrEqual(3);
-      expect(j.assertions.length).toBeGreaterThanOrEqual(2);
+      const checks = j.steps.flatMap(step => step.checks ?? []);
+      expect(checks.length).toBeGreaterThan(0);
+      for (const check of checks) {
+        const [id, n] = check.split('#');
+        expect(j.journeys).toContain(id);
+        expect(Number(n)).toBeLessThanOrEqual(catalogue.entries.get(id).criteria);
+      }
       expect(j.scenarios.length).toBeGreaterThanOrEqual(2);
       expect(typeof j.budgets?.maxClicks).toBe('number');
       expect(typeof j.budgets?.maxElapsedMs).toBe('number');
@@ -117,6 +129,7 @@ describe('Reploid public-page CUJ single source of truth', () => {
       recordedAt: '2026-12-06T00:00:00Z',
       targetUrl: 'https://example.invalid',
       releaseSha: '421713111abc',
+      evidenceLevel: 'physical acceptance',
       device: 'desktop',
       results: [
         { journeyId: 'PJ-01', scenario: 'undefined-scenario', status: 'pass', clicks: 0, elapsedMs: 1000 },
@@ -141,6 +154,7 @@ describe('Reploid public-page CUJ single source of truth', () => {
           recordedAt: '2026-12-01T15:10:00Z',
           targetUrl: 'https://replo.id',
           releaseSha: '421713111abc',
+          evidenceLevel: 'physical acceptance',
           device: 'desktop',
           results: [
             { journeyId: 'PJ-01', scenario: 'fresh-profile', status: 'pass', clicks: 0, elapsedMs: 3200 },
@@ -158,6 +172,7 @@ describe('Reploid public-page CUJ single source of truth', () => {
           recordedAt: '2026-12-01T15:20:00Z',
           targetUrl: 'https://replo.id',
           releaseSha: '421713111abc',
+          evidenceLevel: 'physical acceptance',
           device: 'physical-phone',
           results: [
             { journeyId: 'PJ-02', scenario: 'explicit-model-pick', status: 'pass', clicks: 2, elapsedMs: 7100 },
@@ -169,9 +184,28 @@ describe('Reploid public-page CUJ single source of truth', () => {
       expect(out2.scoreboard).toMatch(/\| PJ-01 \| Join the mesh \| pass \(desktop, 421713111\) \| 1\/1 \| 0 \(<= 0\) \| 3\.2s/);
       expect(out2.scoreboard).toMatch(/\| PJ-02 \| Ask and get an answer \| pass \(physical-phone, 421713111\) \| 2\/2 \| 1\.5 \(<= 1\) \| 6\.5s/);
       expect(out2.scoreboard).toContain('2/3: default-model, explicit-model-pick');
+      // Each catalogue journey reports its latest eligible receipt; one with none is unverified.
+      expect(out2.scoreboard).toContain('| CHAT-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | physical acceptance · 421713111 · physical-phone · 2026-12-01 · PJ-02 explicit-model-pick |');
+      expect(out2.scoreboard).toMatch(/\| CHAT-03 \| Ask about a saved attachment \| — \| — \| unverified \|/);
+      expect(out2.scoreboard).not.toMatch(/\| FIRST-0/);
       expect(out2.scoreboard).toMatch(/\| PJ-05 \| Download a model and use it here \| blocked \(desktop, 421713111\) \| 0\/1/);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('requires an evidence level for a pass and counts no pass without one', () => {
+    const doc = loadJourneys(DEFAULT_JOURNEYS_PATH);
+    const run = {
+      runId: 'no-level',
+      recordedAt: '2026-12-06T00:00:00Z',
+      targetUrl: 'https://replo.id',
+      releaseSha: '421713111abc',
+      device: 'desktop',
+      results: [{ journeyId: 'PJ-04', scenario: doc.journeys[3].scenarios[0], status: 'pass', clicks: 0, elapsedMs: 1000 }],
+    };
+    expect(validateRun(run, doc)).toEqual([expect.stringContaining('evidenceLevel')]);
+    expect(validateRun({ ...run, evidenceLevel: 'not shown' }, doc)).toContainEqual(expect.stringContaining('evidenceLevel "not shown"'));
+    expect(renderScoreboard(doc, [run])).toMatch(/\| MESH-06 \| See which computers are ready and what each offers \| PJ-01, PJ-04 \| [^|]+\| unverified \|/);
   });
 });

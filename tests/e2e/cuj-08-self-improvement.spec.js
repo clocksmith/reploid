@@ -1,4 +1,4 @@
-// CUJ-08: Self-improvement across Zero and X substrates (covers: JOB-06, TRUST-04, TRUST-05)
+// CUJ-08: Self-improvement across Zero and X substrates (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { awakenWithMockGoal, bootRouteWithServiceWorker, getCycleArtifactPath, readVfsJson, readVfsText, sanitizeInstanceId, waitForVfsPath, awakenWithoutGoal, selectLabUpgradeBeforeBoot } from "./reploid-lab-helpers.js";
 

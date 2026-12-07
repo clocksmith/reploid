@@ -1,5 +1,5 @@
 /* global documentSession */
-// CUJ-02: Ask, follow-up, attachments, and model selection (covers: FIRST-02, CHAT-01, CHAT-02, CHAT-03, CHAT-04, CHAT-05, TRUST-01)
+// CUJ-02: Ask, follow-up, attachments, and model selection (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
 import { navigateWorkspace, workspaceControl } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";

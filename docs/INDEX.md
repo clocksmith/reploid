@@ -202,7 +202,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - **[docs/status-index.md](status-index.md)** - What the status files are and which one to read for each surface
 - **[docs/status/surface-claim-index.json](./status/surface-claim-index.json)** - Machine-checked surface status, evidence, blockers, and claim permission
-- **[docs/critical-user-journeys.md](./critical-user-journeys.md)** - The one Reploid journey catalogue: the owner's four first-visit journeys as the public-page bar (FIRST-01 to FIRST-04) and the rules and checks that follow from them, every outcome journey with its acceptance criteria and evidence status, and coverage variants
+- **[docs/critical-user-journeys.md](./critical-user-journeys.md)** - The one Reploid journey catalogue: journeys grouped by actor (requester, contributor, operator), shared privacy checks and network acceptance scenarios, each with acceptance criteria and evidence; the owner's four first-visit promises (FIRST-01 to FIRST-04) as a release checklist over them; and retired IDs. Specs and the public-page runner cite it by ID status, and coverage variants
 - **[docs/first-visit-journeys.md](./first-visit-journeys.md)** - Redirect to the public-page bar in the journey catalogue
 - **[docs/status/zero-critical-user-journeys.json](./status/zero-critical-user-journeys.json)** - Canonical Zero user outcomes, evidence, limitations, and remaining work
 - **[docs/zero/critical-user-journeys.md](./zero/critical-user-journeys.md)** - Human-readable Zero journey status
