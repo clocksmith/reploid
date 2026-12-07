@@ -4,7 +4,7 @@
  * looked the waiting attempt up in three places. The session grants or declines; this only finds and words it.
  */
 import { remotePermissionText } from '../../ui/pool-home/remote-permission.js';
-import { creditCapText } from './conversation-controller.js';
+import { creditCapText } from '../../ui/pool-home/service-credit-text.js';
 
 /** The thread's attempt waiting for permission to send to another computer, if any. */
 export const pendingApproval = thread => thread?.attempts?.find(item => item.status === 'approval' && item.approval?.permissionNeed) ?? null;

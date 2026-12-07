@@ -68,3 +68,21 @@ export function creditActivity(statement, { modelName = id => id, limit = 8 } = 
   }
   return rows.sort((a, b) => b.at - a.at).slice(0, limit);
 }
+
+/** The quoted ceiling for a priced route, shown before Send. A free route, or one with no accepted terms, states nothing. */
+export const creditCapText = model => {
+  const maximum = model?.creditCap?.maximum, spendable = model?.creditCap?.spendable;
+  if (!(Number.isSafeInteger(maximum) && maximum > 0)) return '';
+  const fee = model?.creditCap?.adapterFee;
+  const authorPart = fee && Number.isSafeInteger(fee.amount) && fee.amount > 0
+    ? (() => {
+        const authorName = model.creditCap.adapterPublisherName || fee.payee || fee.publisherId;
+        const contributorMax = Math.max(0, maximum - fee.amount);
+        return ` (includes ${fee.amount.toLocaleString()} author fee to ${authorName} and up to ${contributorMax.toLocaleString()} contributor fee)`;
+      })()
+    : '';
+  const quote = `This answer costs at most ${maximum.toLocaleString()} service credit${maximum === 1 ? '' : 's'}${authorPart}.`;
+  return Number.isSafeInteger(spendable) && spendable < maximum
+    ? `${quote} Your account can cover ${Math.max(0, spendable).toLocaleString()} now, so this would be refused before anything is sent. Serving answers for others earns more.`
+    : quote;
+};

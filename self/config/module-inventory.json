@@ -3309,7 +3309,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:687733b751d980f73f8da3d9c4811ad8781a360b43440c94d068ca8f358c1687",
+      "sha256": "sha256:fd184b5e4a79c9f8d621daeaa397d6b03aa49444553a50fd29a8db40f5ae13f3",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3324,6 +3324,7 @@
         "../../ui/pool-home/model-providers.js",
         "../../ui/pool-home/privacy-controls.js",
         "../../ui/pool-home/route-alternatives.js",
+        "../../ui/pool-home/service-credit-text.js",
         "../../ui/pool-home/web-search-settings.js",
         "../../vendor/reploid/chat/index.js",
         "../chat-view.js",
@@ -3343,7 +3344,7 @@
     {
       "path": "self/host/decisions/conversation-details.js",
       "owner": "self",
-      "sha256": "sha256:40b5a059179295105d7efc0bf001459195c02f9b47c49822564286bd20e6219a",
+      "sha256": "sha256:746ae750b316a8f718bb0c5c5fda35215b66f5e998a2c89c301cfc904ca85231",
       "imports": [
         "../../config/web-settings.js",
         "../../ui/pool-home/computer-labels.js",
@@ -3496,10 +3497,10 @@
     {
       "path": "self/host/decisions/remote-approval.js",
       "owner": "self",
-      "sha256": "sha256:9b1099fc0f9c4e6f291a470bc0ae1d4d526d9b6a64df15d737686179196becf7",
+      "sha256": "sha256:69f41641e37c4ecb21ccb64fd7248a8bbbb3f034f4f1b4763f7f4efcde04ced7",
       "imports": [
         "../../ui/pool-home/remote-permission.js",
-        "./conversation-controller.js"
+        "../../ui/pool-home/service-credit-text.js"
       ]
     },
     {
@@ -5435,7 +5436,7 @@
     {
       "path": "ui/pool-home/service-credit-text.js",
       "owner": "ui",
-      "sha256": "sha256:abe9e9d212a16c6258f4eec882b6efda8ac73bebf7e3b6e1004b74340ec8fa35",
+      "sha256": "sha256:9c3ef9951ac75ed421e6686e661516bdd1e84acba4004a5b50683bea8ec41428",
       "imports": []
     },
     {
@@ -5542,7 +5543,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:fb923e9184db754b2e8273f19fd014a44d7b27fa37eda7ebc55b5ad3b5a51b9b",
+      "sha256": "sha256:60be94a75fb4d11d803ad01e73cb5b5c342d6740437a27752d2483fa184d3f29",
       "imports": []
     },
     {

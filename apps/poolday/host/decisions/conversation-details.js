@@ -104,10 +104,12 @@ export function projectExecutionDetail(state) {
     facts.push(['Queue position', `${admission.queuePosition} of ${admission.queuedCount}`]);
   }
   const credit = view.execution?.serviceCredit;
-  if (view.model) facts.push(['Model', view.model]);
-  if (view.adapter) facts.push(['Adapter', view.adapter]);
-  if (view.engine) facts.push(['Engine', view.engine]);
-  if (view.attempt) facts.push(['Route', projectRoute(view)]);
+  if (view.status === 'completed' || credit) {
+    if (view.model) facts.push(['Model', view.model]);
+    if (view.adapter) facts.push(['Adapter', view.adapter]);
+    if (view.engine) facts.push(['Engine', view.engine]);
+    facts.push(['Route', projectRoute(view)]);
+  }
   if (credit) facts.push(['Service credits', serviceCreditOutcomeText(credit)]);
   const transfer = view.execution?.stepSummary?.metrics?.transferMs;
   const transferMs = view.transferMs ?? (transfer?.count > 0 && transfer.count === view.execution.stepSummary.count ? transfer.total : null);

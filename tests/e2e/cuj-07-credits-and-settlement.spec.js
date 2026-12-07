@@ -474,7 +474,7 @@ for (const profile of DESKTOP_AND_NARROW) {
           const answerText = 'Fallback adapter answer.';
           const participant = {
             async generate(req, controls) {
-              const requestId = randomUUID();
+              const requestId = controls.requestIdPrefix ? `${controls.requestIdPrefix}:${randomUUID()}` : randomUUID();
               if (await controls.requestApproval({ requestId, recipientIdentity: providerId, input: { messages: req.messages } }) !== true) {
                 throw new Error('Not approved');
               }
@@ -528,15 +528,14 @@ for (const profile of DESKTOP_AND_NARROW) {
       await page.keyboard.press('Space');
       await expect(modelPicker).toBeVisible();
 
-      const baseChoice = modelPicker.locator(`[data-model-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}"]`);
+      const baseChoice = page.locator(`[data-model-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}"]`);
       const targetGroup = modelPicker.locator('details').filter({ has: baseChoice });
       if (!await targetGroup.evaluate(node => node.open)) await targetGroup.locator(':scope > summary').click();
       await baseChoice.click();
       const adapterRadio = modelPicker.locator(`[data-adapter-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}:${adapterIdentity}"]`);
-      if (await adapterRadio.count()) await adapterRadio.click();
-      if (await modelPicker.isVisible()) {
-        await modelPicker.locator('[data-model-picker-close]').click();
-      }
+      await expect(adapterRadio).toBeVisible();
+      await adapterRadio.click();
+      await modelPicker.locator('[data-change-model]').click();
       await expect(modelPicker).toBeHidden();
 
       // Verify pre-send consent answers all 3 questions clearly before Send/Spend
@@ -572,7 +571,7 @@ for (const profile of DESKTOP_AND_NARROW) {
 
       // Single complete answer delivered, zero double charge
       await expect(page.locator('[data-message-id]').last()).toContainText('Fallback adapter answer.');
-      await expect(page.locator('[data-answer-credit]').last()).toContainText('14 credits charged for 9 output tokens (includes 5 author fee + 9 contributor fee)');
+      await expect(page.locator('[data-answer-credit]').last()).toContainText('14 credits charged for 9 output tokens (includes 5 credits author fee + 9 credits contributor fee)');
       await expect(page.locator('[data-execution-trigger]').last()).toContainText('Fallback Contributor');
 
       // One-click Details shows model, adapter, engine, route, charged amount + reason, and downloadable signed receipt
@@ -582,7 +581,7 @@ for (const profile of DESKTOP_AND_NARROW) {
       await expect(activityBox).toContainText('Paid LoRA');
       await expect(activityBox).toContainText('dopplerx');
       await expect(activityBox).toContainText('Fallback Contributor');
-      await expect(activityBox).toContainText('14 credits charged for 9 output tokens (includes 5 author fee + 9 contributor fee)');
+      await expect(activityBox).toContainText('14 credits charged for 9 output tokens (includes 5 credits author fee + 9 credits contributor fee)');
 
       const receiptDownload = page.waitForEvent('download');
       await page.locator('[data-credit-receipt]').click();
