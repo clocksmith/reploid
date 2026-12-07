@@ -9,6 +9,11 @@ const sha256 = async file => Array.from(new Uint8Array(await crypto.subtle.diges
   byte => byte.toString(16).padStart(2, '0')).join('');
 const sizeCheck = (file, expected) => requireValue(file.size === expected.sizeBytes, 'Cached file length differs: ' + expected.path);
 
+export function defaultVerificationConcurrency(shardCount, hardwareConcurrency = globalThis.navigator?.hardwareConcurrency) {
+  const cores = Number.isSafeInteger(hardwareConcurrency) && hardwareConcurrency > 0 ? hardwareConcurrency : 2;
+  return Math.max(1, Math.min(shardCount, Math.min(12, cores)));
+}
+
 function receive(worker, send, signal, timeoutMs) {
   return new Promise((resolve, reject) => {
     const cleanup = () => { clearTimeout(timer); worker.onmessage = worker.onerror = null; signal?.removeEventListener('abort', abort); };
@@ -47,28 +52,39 @@ async function openModelDirectory(modelId) {
   try { return await store.openModel(modelId, { create: false }); } finally { await store.close(); }
 }
 
-function snapshotStorage(shards, tokenizer, tokenizerPath) {
+function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, pipelined = false, onClose = null } = {}) {
   let closed = false;
-  const range = (index, offset = 0, length = null) => {
-    const file = shards[index];
+  const sliceRange = (file, offset = 0, length = null) => {
     requireValue(!closed && file && Number.isSafeInteger(offset) && offset >= 0
       && (length === null || Number.isSafeInteger(length) && length >= 0), 'Invalid verified shard range');
     return file.slice(offset, length === null ? file.size : offset + length);
   };
+  const checkedOffset = (offset = 0, length = null) => {
+    requireValue(!closed && Number.isSafeInteger(offset) && offset >= 0
+      && (length === null || Number.isSafeInteger(length) && length >= 0), 'Invalid verified shard range');
+  };
+  const readSlice = (index, offset = 0, length = null) => {
+    if (!waitShard) return Promise.resolve(sliceRange(shards[index], offset, length));
+    checkedOffset(offset, length);
+    return waitShard(index).then(file => sliceRange(file, offset, length));
+  };
   return { hashesTrusted: true, verifyHashes: false,
-    loadShard: i => range(i).arrayBuffer(), loadShardRange: (i, off, len) => range(i, off, len).arrayBuffer(),
+    loadShard: i => readSlice(i).then(slice => slice.arrayBuffer()),
+    loadShardRange: (i, off, len) => readSlice(i, off, len).then(slice => slice.arrayBuffer()),
     // The retained Doppler OPFS backend exposes range reads and streams, without a read-into path.
     loadShardRangeInto: null,
     async preflight() {
-      for (const [index, file] of shards.entries()) {
-        const tail = await range(index, Math.max(0, file.size - 1), file.size ? 1 : 0).arrayBuffer();
-        requireValue(tail.byteLength === Math.min(1, file.size), 'Verified shard is unavailable');
+      if (!pipelined) {
+        await Promise.all(shards.map(async (file, index) => {
+          const tail = await sliceRange(file, Math.max(0, file.size - 1), file.size ? 1 : 0).arrayBuffer();
+          requireValue(tail.byteLength === Math.min(1, file.size), 'Verified shard is unavailable: ' + index);
+        }));
       }
       requireValue(!closed, 'Verified source is closed');
       await tokenizer.text();
     },
     async *streamShardRange(i, off, len, options = {}) {
-      const slice = range(i, off, len), chunk = options.chunkBytes ?? 4 * 2 ** 20;
+      const slice = await readSlice(i, off, len), chunk = options.chunkBytes ?? 4 * 2 ** 20;
       requireValue(Number.isSafeInteger(chunk) && chunk > 0, 'Invalid shard streaming chunk size');
       for (let pos = 0; pos < slice.size; pos += chunk) {
         requireValue(!closed, 'Verified source is closed');
@@ -80,7 +96,7 @@ function snapshotStorage(shards, tokenizer, tokenizerPath) {
     async loadAuxiliaryFile(path) {
       requireValue(!closed, 'Verified source is closed'); return path === tokenizerPath ? tokenizer.arrayBuffer() : null;
     },
-    close() { closed = true; shards.length = 0; tokenizer = null; }
+    close() { closed = true; onClose?.(); shards.length = 0; tokenizer = null; }
   };
 }
 
@@ -109,7 +125,7 @@ function checkShardDescriptor(row, shard, index, algorithm) {
   'Unpinned shard: ' + row.path);
 }
 
-export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, clock = () => performance.now() } = {}) {
+export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, clock = () => performance.now(), concurrency, pipeline = false } = {}) {
   signal?.throwIfAborted();
   const stop = new AbortController();
   signal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
@@ -119,32 +135,94 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     return (await directory.getFileHandle(path, { create: false })).getFile();
   };
   const { manifest, manifestText, manifestHash, tokenizer, tokenizerPath, expected } = await verifyMetadata(model, get);
+  const laneCount = Math.max(1, Math.min(expected.length, concurrency ?? defaultVerificationConcurrency(expected.length)));
   const verified = new Array(expected.length), lanes = [];
-  let next = 0, active = 0, peakLanes = 0, verifiedBytes = 0;
+  const shardStates = expected.map(() => {
+    let resolve, reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    promise.catch(() => {});
+    return { promise, resolve, reject, settled: false };
+  });
+  const claimed = new Uint8Array(expected.length);
+  const priorityQueue = [];
+  let nextCursor = 0, active = 0, peakLanes = 0, verifiedBytes = 0;
+  const nextIndex = () => {
+    while (priorityQueue.length) {
+      const idx = priorityQueue.shift();
+      if (!claimed[idx]) { claimed[idx] = 1; return idx; }
+    }
+    while (nextCursor < expected.length) {
+      const idx = nextCursor++;
+      if (!claimed[idx]) { claimed[idx] = 1; return idx; }
+    }
+    return -1;
+  };
+  const prioritize = index => {
+    if (Number.isSafeInteger(index) && index >= 0 && index < expected.length && !claimed[index] && !shardStates[index].settled) {
+      priorityQueue.push(index);
+    }
+  };
   try {
-    for (let i = 0; i < 2; i++) lanes.push(await openWorker(signal));
-    const results = await Promise.allSettled(lanes.map(async lane => {
-      try {
-        while (next < expected.length) {
-          signal?.throwIfAborted();
-          const i = next++, row = expected[i], shard = manifest.shards[i];
-          checkShardDescriptor(row, shard, i, manifest.hashAlgorithm);
-          const file = await get(row.path);
-          sizeCheck(file, row);
-          active++; peakLanes = Math.max(peakLanes, active);
-          try { requireValue(await lane.verify(i, file) === row.hash, 'Cached shard BLAKE3 mismatch: ' + row.path); }
-          finally { active--; }
-          verified[i] = file; verifiedBytes += file.size;
-        }
-      } catch (error) { stop.abort(error); throw error; }
-    }));
-    const failure = results.find(result => result.status === 'rejected');
-    if (failure) throw failure.reason;
-  } finally { for (const lane of lanes) lane.close(); }
-  signal?.throwIfAborted();
-  return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: verifiedBytes,
-    cacheState: 'verified-hit', storageBackend: 'opfs', storageContext: snapshotStorage(verified, tokenizer, tokenizerPath),
-    verification: { method: 'blake3-wasm-workers', shards: verified.length, bytes: verifiedBytes, peakLanes, chunkBytes: digestChunkBytes, elapsedMs: clock() - start } };
+    const opened = await Promise.allSettled(Array.from({ length: laneCount }, () => openWorker(signal)));
+    for (const item of opened) if (item.status === 'fulfilled') lanes.push(item.value);
+    const openFailure = opened.find(item => item.status === 'rejected');
+    if (openFailure) throw openFailure.reason;
+  } catch (error) {
+    for (const lane of lanes) lane.close();
+    throw error;
+  }
+  const runVerification = async () => {
+    try {
+      const results = await Promise.allSettled(lanes.map(async lane => {
+        try {
+          for (;;) {
+            signal?.throwIfAborted();
+            const i = nextIndex();
+            if (i < 0) break;
+            const row = expected[i], shard = manifest.shards[i];
+            checkShardDescriptor(row, shard, i, manifest.hashAlgorithm);
+            const file = await get(row.path);
+            sizeCheck(file, row);
+            active++; peakLanes = Math.max(peakLanes, active);
+            try { requireValue(await lane.verify(i, file) === row.hash, 'Cached shard BLAKE3 mismatch: ' + row.path); }
+            finally { active--; }
+            verified[i] = file; verifiedBytes += file.size;
+            shardStates[i].settled = true;
+            shardStates[i].resolve(file);
+          }
+        } catch (error) { stop.abort(error); throw error; }
+      }));
+      const failure = results.find(result => result.status === 'rejected');
+      if (failure) throw failure.reason;
+      signal?.throwIfAborted();
+      return { method: 'blake3-wasm-workers', shards: verified.length, bytes: verifiedBytes, peakLanes, chunkBytes: digestChunkBytes,
+        elapsedMs: clock() - start, ...(pipeline ? { pipelined: true } : {}) };
+    } catch (error) {
+      for (const state of shardStates) if (!state.settled) { state.settled = true; state.reject(error); }
+      throw error;
+    } finally { for (const lane of lanes) lane.close(); }
+  };
+  if (!pipeline) {
+    const verification = await runVerification();
+    return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: verifiedBytes,
+      cacheState: 'verified-hit', storageBackend: 'opfs', storageContext: snapshotStorage(verified, tokenizer, tokenizerPath), verification };
+  }
+  const expectedBytes = expected.reduce((sum, row) => sum + row.sizeBytes, 0);
+  const verification = { method: 'blake3-wasm-workers', shards: expected.length, bytes: expectedBytes, peakLanes: 0,
+    chunkBytes: digestChunkBytes, elapsedMs: null, pipelined: true };
+  const storageContext = snapshotStorage(verified, tokenizer, tokenizerPath, {
+    pipelined: true,
+    waitShard: index => {
+      requireValue(Number.isSafeInteger(index) && index >= 0 && index < expected.length, 'Invalid verified shard index');
+      prioritize(index);
+      return shardStates[index].promise;
+    },
+    onClose: () => stop.abort(Error('Verified source is closed'))
+  });
+  const verificationReady = runVerification().then(summary => { Object.assign(verification, summary); return summary; });
+  verificationReady.catch(() => { storageContext.close(); });
+  return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: expectedBytes,
+    cacheState: 'verified-hit', storageBackend: 'opfs', storageContext, verification, verificationReady };
 }
 
 function supportsWasmVerification() {
@@ -156,7 +234,7 @@ function supportsWasmVerification() {
 }
 
 // Undefined delegates to the existing verifier when this browser cannot run the worker.
-export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane } = {}) {
+export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane, concurrency, pipeline = false } = {}) {
   if (model.identity !== policy.retainedModelVerification.identity || !supportsWasmVerification()) return undefined;
   let directory;
   try {
@@ -167,7 +245,7 @@ export async function openVerifiedInklingCache(model, { signal, openDirectory = 
     if (['NotSupportedError', 'SecurityError'].includes(error?.name)) return undefined;
     throw error;
   }
-  try { return await verifySnapshotSource(model, directory, { signal, openWorker }); }
+  try { return await verifySnapshotSource(model, directory, { signal, openWorker, concurrency, pipeline }); }
   catch (error) {
     signal?.throwIfAborted();
     if (error?.code === 'RETAINED_VERIFIER_UNAVAILABLE') return undefined;

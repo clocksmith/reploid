@@ -3,6 +3,26 @@ import { sha256Text } from './adapter-evaluation.js';
 
 const required = (condition, message) => { if (!condition) throw Error(message); };
 
+/** Unchanged downstream HTTP Range consumer: requires JSON.parse(output) to be a bare Range header string. */
+export function consumeStrictRangeString(output, expected) {
+  let parsed;
+  try {
+    parsed = JSON.parse(output);
+  } catch {
+    return { ok: false, reason: 'invalid-json', parsedType: null };
+  }
+  if (typeof parsed !== 'string') {
+    return { ok: false, reason: 'non-string-json', parsedType: parsed === null ? 'null' : Array.isArray(parsed) ? 'array' : typeof parsed };
+  }
+  if (!/^bytes=\d+-\d+$/.test(parsed)) {
+    return { ok: false, reason: 'invalid-range-syntax', parsedType: 'string' };
+  }
+  if (parsed !== expected) {
+    return { ok: false, reason: 'wrong-range-value', parsedType: 'string' };
+  }
+  return { ok: true, reason: null, parsedType: 'string' };
+}
+
 export function evaluationPrompts(study) {
   return [['task', study.splits.heldout], ['retention', study.retention]].flatMap(([suite, rows]) => rows.map(({ id, messages }) => ({ id, suite, messages })));
 }
@@ -11,22 +31,38 @@ function scoreArm(rows, study, executed, runtimeVersion) {
   const byId = new Map(rows.map(row => [row.suite + ':' + row.id, row]));
   const evaluated = evaluationPrompts(study);
   required(rows.length === evaluated.length && byId.size === rows.length, 'Incomplete or duplicate output rows');
+  const strictRange = study.contract.task === 'strict-range-string';
   return evaluated.map(({ suite, id }, i) => {
     const row = byId.get(suite + ':' + id);
     required(row && row.modelIdentity === study.contract.base.identity && JSON.stringify(row.adapterIdentities) === JSON.stringify(executed)
       && row.runtimeVersion === runtimeVersion && typeof row.text === 'string', 'Wrong executed identity, version or missing output: ' + id);
     const text = row.text.trim();
-    if (suite === 'retention') return text === study.retention[i - study.splits.heldout.length].expected;
-    try { return JSON.parse(text) === study.splits.heldout[i].expected; } catch { return false; }
+    if (suite === 'retention') return { ok: text === study.retention[i - study.splits.heldout.length].expected, reason: null };
+    if (strictRange) return consumeStrictRangeString(text, study.splits.heldout[i].expected);
+    try { return { ok: JSON.parse(text) === study.splits.heldout[i].expected, reason: null }; } catch { return { ok: false, reason: 'invalid-json' }; }
   });
+}
+
+function summarizeConsumer(outcomes) {
+  const summary = { passed: 0, invalidJson: 0, nonStringJson: 0, invalidSyntax: 0, wrongValue: 0 };
+  for (const outcome of outcomes) {
+    if (outcome.ok) summary.passed++;
+    else if (outcome.reason === 'invalid-json') summary.invalidJson++;
+    else if (outcome.reason === 'non-string-json') summary.nonStringJson++;
+    else if (outcome.reason === 'invalid-range-syntax') summary.invalidSyntax++;
+    else if (outcome.reason === 'wrong-range-value') summary.wrongValue++;
+  }
+  return summary;
 }
 
 export function studyScore(study, adapter, baseRows, candidateRows, version) {
   const baseIdentity = study.contract.base.identity;
   required(/^sha256:[a-f0-9]{64}$/.test(adapter.identity) && adapter.baseModelIdentity === baseIdentity
     && JSON.stringify([...adapter.manifest.targetModules].sort()) === JSON.stringify(study.contract.targetModules), 'Adapter must match the exact base and five targets');
-  const base = scoreArm(baseRows, study, [], version);
-  const candidate = scoreArm(candidateRows, study, [adapter.identity], version);
+  const baseOutcomes = scoreArm(baseRows, study, [], version);
+  const candidateOutcomes = scoreArm(candidateRows, study, [adapter.identity], version);
+  const base = baseOutcomes.map(item => item.ok);
+  const candidate = candidateOutcomes.map(item => item.ok);
   const n = study.splits.heldout.length;
   const wins = candidate.slice(0, n).filter((yes, i) => yes && !base[i]).length;
   const losses = base.slice(0, n).filter((yes, i) => yes && !candidate[i]).length;
@@ -39,8 +75,12 @@ export function studyScore(study, adapter, baseRows, candidateRows, version) {
     scores.baseCorrect += Number(base[i]);
     scores.candidateCorrect += Number(candidate[i]);
   });
+  const downstreamConsumer = study.contract.task === 'strict-range-string'
+    ? { base: summarizeConsumer(baseOutcomes.slice(0, n)), candidate: summarizeConsumer(candidateOutcomes.slice(0, n)) }
+    : null;
   return { task: study.contract.task, adapter: adapter.identity, base: baseIdentity, runtimeVersion: version, evaluated: n,
     baseCorrect: sum(base.slice(0, n)), candidateCorrect: sum(candidate.slice(0, n)), wins, losses, byGroup,
+    ...(downstreamConsumer ? { downstreamConsumer } : {}),
     retention: { evaluated: study.retention.length, baseCorrect: sum(base.slice(n)), candidateCorrect: sum(candidate.slice(n)), losses: retentionLosses },
     passedStudy: wins - losses >= study.contract.gate.minNetTaskWins && retentionLosses <= study.contract.gate.maxRetentionLosses };
 }

@@ -54,6 +54,27 @@ const tasks = {
           { name, shard: t.shard, offset: t.offset, storedBytes: t.size, dtype: t.dtype, shape: t.shape }), expected: 'bytes=' + t.offset + '-' + (t.offset + t.size - 1) }));
     }
   },
+  'strict-range-string': {
+    source: modelManifest,
+    rows(manifest) {
+      const instruction = 'Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive.';
+      const dtypes = ['U8', 'BF16', 'F16', 'F32'];
+      return Object.entries(manifest.tensors).filter(([, t]) => /^layer\.\d+$/.test(t.group) && Number.isSafeInteger(t.offset) && Number.isSafeInteger(t.size))
+        .flatMap(([name, t]) => {
+          const offset = (ordinal(key('off', name)) % 250) * 32 + (ordinal(key('off2', name)) % 64);
+          const storedBytes = 8 + (ordinal(key('sz', name)) % 505);
+          const dtype = dtypes[ordinal(key('dt', name)) % dtypes.length];
+          const shard = ordinal(key('sh', name)) % 4;
+          const syntheticName = 'synthetic.slice_' + key('nm', name).slice(7, 15);
+          return [
+            { group: t.group, messages: prompt(instruction, { name: syntheticName, shard, offset, storedBytes, dtype, shape: [storedBytes] }),
+              expected: 'bytes=' + offset + '-' + (offset + storedBytes - 1) },
+            { group: t.group, messages: prompt(instruction, { name, shard: t.shard, offset: t.offset, storedBytes: t.size, dtype: t.dtype, shape: t.shape }),
+              expected: 'bytes=' + t.offset + '-' + (t.offset + t.size - 1) }
+          ];
+        });
+    }
+  },
   'cache-repair': {
     source: 'apps/poolday/config/browser-bundle-manifest.json',
     rows(manifest) {

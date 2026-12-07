@@ -537,7 +537,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     },
     async prepareSource(model, { signal, onProgress, cacheOnly = false } = {}) {
       if (cacheOnly) {
-        const source = await retainedModelSource(model, undefined, { signal });
+        const source = await retainedModelSource(model, undefined, { signal, pipeline: true });
         if (signal?.aborted || closed) { await source?.storageContext?.close?.(); throw signal?.reason || Error('File exchange is closed'); }
         if (source) return source;
       }

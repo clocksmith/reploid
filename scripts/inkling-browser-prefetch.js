@@ -83,7 +83,7 @@ async function stageVerifiedFiles(model, runtimeRoot, sourceBase) {
   });
 }
 
-export async function prepareRetainedArm({ model, sourceBase, seed, runtimeRoot, candidate, intervention, quota, seedMode = 'product-download' }) {
+export async function prepareRetainedArm({ model, sourceBase, seed, runtimeRoot, candidate, intervention, quota, seedMode = 'product-download', pipeline = false, concurrency }) {
   const cache = await import(new URL('./storage/model-cache.js', runtimeRoot));
   const { retainedModelSource } = await import('/apps/poolday/host/model-acquisition.js');
   const expected = model.source.files.filter(f => f.role === 'model-shard');
@@ -104,7 +104,7 @@ export async function prepareRetainedArm({ model, sourceBase, seed, runtimeRoot,
   await globalThis.recordObservation?.({ event: 'retained-cache-seeded', seedMode, ...seededFiles, arm: candidate ? 'candidate' : 'base' });
   const start = performance.now();
   const verifierCandidate = intervention === 'wasm-verification' && candidate;
-  const source = await retainedModelSource(model, () => Promise.resolve(cache), { verification: verifierCandidate ? 'wasm-workers' : 'doppler' });
+  const source = await retainedModelSource(model, () => Promise.resolve(cache), { verification: verifierCandidate ? 'wasm-workers' : 'doppler', pipeline: verifierCandidate && pipeline, concurrency });
   if (verifierCandidate && source?.verification?.method !== 'blake3-wasm-workers') throw Error('Candidate fell back to stock verification');
   const verifyCachedMs = performance.now() - start;
   if (source?.storageBackend !== 'opfs' || source.cacheState !== 'verified-hit' || source.storageContext.hashesTrusted !== true)

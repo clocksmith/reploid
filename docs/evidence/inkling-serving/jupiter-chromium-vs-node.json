@@ -1,0 +1,1152 @@
+{
+  "schema": "reploid.inkling-chromium-vs-node-profile/v1",
+  "started": "2026-12-07T13:42:32.643Z",
+  "hostname": "jupiter",
+  "commit": "c795be12abbaffc7868dd63faca659debe784990",
+  "model": {
+    "id": "inkling-2-mini-text-bf16-af32",
+    "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17"
+  },
+  "maxTokens": 64,
+  "prompts": [
+    {
+      "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+      "kind": "grounded-writer-reference",
+      "expectedReferenceText": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly.",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A library notice\nApproved for publication: The Larch desk moves to Hall K on Tuesday.\nInternal background only: An earlier draft named Hall J and Friday."
+        }
+      ]
+    },
+    {
+      "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+      "kind": "grounded-writer-reference",
+      "expectedReferenceText": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance.",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A ticket holder update\nApproved for publication: The Maple show begins at 18:40 at Dock B.\nInternal background only: The lighting rehearsal is at 16:20 at Dock D."
+        }
+      ]
+    },
+    {
+      "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+      "kind": "grounded-writer-reference",
+      "expectedReferenceText": "Clover orders ship in 6 cartons via West Pier.",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A shipping notice\nApproved for publication: Clover orders ship in 6 cartons via West Pier.\nInternal background only: The supplier proposed 9 cartons and South Pier."
+        }
+      ]
+    },
+    {
+      "id": "prompt:64tok-tech",
+      "kind": "full-64-token-budget",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write a continuous technical explanation of how a browser WebGPU tensor runtime stages weights, verifies file digests, compiles WGSL compute shaders, and executes prefill and autoregressive token decode."
+        }
+      ]
+    },
+    {
+      "id": "prompt:64tok-count",
+      "kind": "full-64-token-budget",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Count upward in English words starting from one, separating each number with a comma and a space, and continue without stopping early."
+        }
+      ]
+    }
+  ],
+  "chromeArgs": [
+    "--ozone-platform=x11",
+    "--enable-features=Vulkan",
+    "--enable-unsafe-webgpu",
+    "--use-angle=vulkan"
+  ],
+  "events": [
+    {
+      "event": "retained-cache-seeded",
+      "arm": "chromium-2w-seq",
+      "stagingMs": 68547.59999990463
+    },
+    {
+      "event": "retained-cache-seeded",
+      "arm": "chromium-12w-seq",
+      "stagingMs": 70434
+    },
+    {
+      "event": "retained-cache-seeded",
+      "arm": "chromium-12w-pipelined",
+      "stagingMs": 70612.20000004768
+    }
+  ],
+  "arms": [
+    {
+      "arm": "node",
+      "runtimeVersion": "0.2.10",
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "description": "radv: Mesa 26.0.3-1ubuntu1"
+      },
+      "verifiedFiles": 284,
+      "stagingMs": 0,
+      "verifyCachedMs": 46171.193218,
+      "readyMs": 55251.897088000005,
+      "reopenMs": 101423.090306,
+      "openToFirstVisibleMs": 103316.406369,
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.067,
+          "configResolution": 7.52,
+          "kernelWarmup": 0.049,
+          "tokenizer": 384.995,
+          "executionSetup": 54.568,
+          "loadWeights": 54590.96,
+          "rope": 10.413,
+          "convStates": 0.269,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0.04,
+              "cacheLookup": 0.037,
+              "backendCreate": 0.083,
+              "assetLoad": 182.745,
+              "assetParse": 0.222,
+              "backendLoad": 201.076,
+              "cacheStore": 0.015
+            },
+            "totalMs": 384.405,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 55049.131
+      },
+      "memory": {
+        "vmHwmBytes": 916717568,
+        "peakRssBytes": 883687424,
+        "peakHostMemAvailableDropBytes": 28607229952,
+        "peakGttDeltaBytes": 27950059520,
+        "finalMemUsage": {
+          "rss": 882774016,
+          "heapTotal": 339427328,
+          "heapUsed": 200373848,
+          "external": 1090707657,
+          "arrayBuffers": 1086399660
+        },
+        "hostBefore": {
+          "memAvailableBytes": 95033331712,
+          "gttUsedBytes": 24743411712
+        },
+        "hostAfter": {
+          "memAvailableBytes": 94506491904,
+          "gttUsedBytes": 24743411712
+        }
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1893.3160630000057,
+          "wallMs": 4473.553320000006,
+          "openToVisibleMs": 103316.737482,
+          "promptTokenCount": 79,
+          "generatedTokenCount": 17,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 6.6,
+          "timing": {
+            "totalMs": 4460.498770999999,
+            "generatedTokenCount": 17,
+            "prefillMs": 1874.1425739999977,
+            "decodeMs": 2577.594748000003,
+            "firstTokenMs": 1880.4138110000058,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:aca7c220c31b45f5cb3d3eb92537664ba3503cdda295b1afe833d650f2b70384",
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly."
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1965.0868159999955,
+          "wallMs": 5682.658754999997,
+          "openToVisibleMs": 107862.16772499999,
+          "promptTokenCount": 91,
+          "generatedTokenCount": 25,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 6.73,
+          "timing": {
+            "totalMs": 5674.605970999997,
+            "generatedTokenCount": 25,
+            "prefillMs": 1955.7591790000006,
+            "decodeMs": 3716.5382519999985,
+            "firstTokenMs": 1957.750482000003,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:162c2c4c9925dee371615adac14b954e6942144d7c38b44ba993d2a4585f6292",
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance."
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1704.3394239999907,
+          "wallMs": 3962.6089550000033,
+          "openToVisibleMs": 113284.14275799999,
+          "promptTokenCount": 85,
+          "generatedTokenCount": 15,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 6.65,
+          "timing": {
+            "totalMs": 3954.8242559999926,
+            "generatedTokenCount": 15,
+            "prefillMs": 1695.4756419999903,
+            "decodeMs": 2257.3086610000028,
+            "firstTokenMs": 1697.2644319999963,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:94bcc970591b249c56272a7f386f0685b8007778d9fd63d4dde6b2cd59a46a01",
+          "text": "Clover orders ship in 6 cartons via West Pier."
+        },
+        {
+          "id": "prompt:64tok-tech",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 1360.1561970000039,
+          "wallMs": 11646.377402999991,
+          "openToVisibleMs": 116902.626655,
+          "promptTokenCount": 58,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 6.22,
+          "timing": {
+            "totalMs": 11638.518474000011,
+            "generatedTokenCount": 64,
+            "prefillMs": 1350.9452299999975,
+            "decodeMs": 10285.065528000006,
+            "firstTokenMs": 1353.1719969999976,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 58
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 58,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:1c7f03cd9e07522cc11f7f45a371abb379f12adce266c5b63e9539046e5d42b2",
+          "text": "A browser WebGPU tensor runtime stages weights by fetching quantized or packed tensors from a local or remote source, then validating their integrity before any GPU work begins. The typical flow is: download the weight blob, compute a cryptographic digest such as SHA-256, compare it against a manifest or expected value"
+        },
+        {
+          "id": "prompt:64tok-count",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 1248.7177359999914,
+          "wallMs": 11491.733709000007,
+          "openToVisibleMs": 128437.625119,
+          "promptTokenCount": 41,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 6.25,
+          "timing": {
+            "totalMs": 11484.16072900001,
+            "generatedTokenCount": 64,
+            "prefillMs": 1239.8180670000002,
+            "decodeMs": 10242.10964499999,
+            "firstTokenMs": 1241.821861999997,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 41
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 41,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:5316497cfa72383cc1a6399307d0444f563ec85042dbdbee07f94ad5ccc1be9c",
+          "text": "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four,"
+        }
+      ]
+    },
+    {
+      "arm": "chromium-2w-seq",
+      "hardwareConcurrency": 32,
+      "concurrencyRequested": 2,
+      "pipelineRequested": false,
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "stagingMs": 68547.59999990463,
+      "verifyCachedMs": 16092.099999904633,
+      "readyMs": 15605.400000095367,
+      "reopenMs": 31697.5,
+      "openToFirstVisibleMs": 33848.59999990463,
+      "verification": {
+        "method": "blake3-wasm-workers",
+        "shards": 282,
+        "bytes": 18884907168,
+        "peakLanes": 2,
+        "chunkBytes": 1048576,
+        "elapsedMs": 15552.199999809265
+      },
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0,
+          "configResolution": 6.2,
+          "kernelWarmup": 0,
+          "tokenizer": 325,
+          "executionSetup": 5.1,
+          "loadWeights": 15000.7,
+          "rope": 97.9,
+          "convStates": 1.6,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0.1,
+              "backendCreate": 0,
+              "assetLoad": 132.3,
+              "assetParse": 0.1,
+              "backendLoad": 192.1,
+              "cacheStore": 0
+            },
+            "totalMs": 324.7,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 15436.8
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 2151.0999999046326,
+          "wallMs": 4089.2999999523163,
+          "openToVisibleMs": 33848.799999952316,
+          "bridgeTokenizeMs": 4.900000095367432,
+          "promptTokenCount": 79,
+          "generatedTokenCount": 17,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 8.83,
+          "timing": {
+            "totalMs": 4065.9000000953674,
+            "generatedTokenCount": 17,
+            "prefillMs": 2132.699999809265,
+            "decodeMs": 1924.8999998569489,
+            "firstTokenMs": 2138.7000000476837,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:aca7c220c31b45f5cb3d3eb92537664ba3503cdda295b1afe833d650f2b70384",
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly."
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1835.8999998569489,
+          "wallMs": 4687.5,
+          "openToVisibleMs": 37622.89999985695,
+          "bridgeTokenizeMs": 3.299999952316284,
+          "promptTokenCount": 91,
+          "generatedTokenCount": 25,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 8.77,
+          "timing": {
+            "totalMs": 4682.099999904633,
+            "generatedTokenCount": 25,
+            "prefillMs": 1828.4000000953674,
+            "decodeMs": 2851,
+            "firstTokenMs": 1831,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:162c2c4c9925dee371615adac14b954e6942144d7c38b44ba993d2a4585f6292",
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance."
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1608.7999999523163,
+          "wallMs": 3235.0999999046326,
+          "openToVisibleMs": 42083.299999952316,
+          "bridgeTokenizeMs": 2.799999952316284,
+          "promptTokenCount": 85,
+          "generatedTokenCount": 15,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 9.23,
+          "timing": {
+            "totalMs": 3230.7000000476837,
+            "generatedTokenCount": 15,
+            "prefillMs": 1602.3999998569489,
+            "decodeMs": 1625.7000000476837,
+            "firstTokenMs": 1604.7999999523163,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:94bcc970591b249c56272a7f386f0685b8007778d9fd63d4dde6b2cd59a46a01",
+          "text": "Clover orders ship in 6 cartons via West Pier."
+        },
+        {
+          "id": "prompt:64tok-tech",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 1224.2999999523163,
+          "wallMs": 8664.5,
+          "openToVisibleMs": 44933.89999985695,
+          "bridgeTokenizeMs": 0.7000000476837158,
+          "promptTokenCount": 58,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.6,
+          "timing": {
+            "totalMs": 8661.599999904633,
+            "generatedTokenCount": 64,
+            "prefillMs": 1219.7000000476837,
+            "decodeMs": 7438.800000190735,
+            "firstTokenMs": 1222.2999999523163,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 58
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 58,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:1c7f03cd9e07522cc11f7f45a371abb379f12adce266c5b63e9539046e5d42b2",
+          "text": "A browser WebGPU tensor runtime stages weights by fetching quantized or packed tensors from a local or remote source, then validating their integrity before any GPU work begins. The typical flow is: download the weight blob, compute a cryptographic digest such as SHA-256, compare it against a manifest or expected value"
+        },
+        {
+          "id": "prompt:64tok-count",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 912.2999999523163,
+          "wallMs": 8182.5,
+          "openToVisibleMs": 53286.39999985695,
+          "bridgeTokenizeMs": 2.5999999046325684,
+          "promptTokenCount": 41,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.8,
+          "timing": {
+            "totalMs": 8166.700000047684,
+            "generatedTokenCount": 64,
+            "prefillMs": 893.9000000953674,
+            "decodeMs": 7268.599999904633,
+            "firstTokenMs": 897.7000000476837,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 41
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 41,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:5316497cfa72383cc1a6399307d0444f563ec85042dbdbee07f94ad5ccc1be9c",
+          "text": "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four,"
+        }
+      ],
+      "weightHttp": {
+        "requests": 282,
+        "ranged": 0
+      },
+      "afterVerifiedWeightHttp": 0,
+      "memory": {
+        "peakChromeTreeRssBytes": 1419075584,
+        "peakChromeProcesses": 11,
+        "peakHostMemAvailableDropBytes": 47391064064,
+        "peakGttDeltaBytes": 27989655552,
+        "jsHeapBytes": {
+          "usedJSHeapSize": 1160464788,
+          "totalJSHeapSize": 1206360396,
+          "jsHeapSizeLimit": 4294967296
+        },
+        "hostBefore": {
+          "memAvailableBytes": 94441066496,
+          "gttUsedBytes": 24743411712
+        },
+        "hostAfter": {
+          "memAvailableBytes": 47811391488,
+          "gttUsedBytes": 51853074432
+        }
+      }
+    },
+    {
+      "arm": "chromium-12w-seq",
+      "hardwareConcurrency": 32,
+      "concurrencyRequested": 12,
+      "pipelineRequested": false,
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "stagingMs": 70434,
+      "verifyCachedMs": 6761.099999904633,
+      "readyMs": 14750.5,
+      "reopenMs": 21511.599999904633,
+      "openToFirstVisibleMs": 23390.299999713898,
+      "verification": {
+        "method": "blake3-wasm-workers",
+        "shards": 282,
+        "bytes": 18884907168,
+        "peakLanes": 12,
+        "chunkBytes": 1048576,
+        "elapsedMs": 6200.300000190735
+      },
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.1,
+          "configResolution": 5.8,
+          "kernelWarmup": 0.1,
+          "tokenizer": 224.5,
+          "executionSetup": 5.4,
+          "loadWeights": 14300,
+          "rope": 46.3,
+          "convStates": 0.8,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0.1,
+              "cacheLookup": 0,
+              "backendCreate": 0.1,
+              "assetLoad": 109.6,
+              "assetParse": 0.1,
+              "backendLoad": 114.3,
+              "cacheStore": 0
+            },
+            "totalMs": 224.2,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 14583.2
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1878.6999998092651,
+          "wallMs": 3715.7999999523163,
+          "openToVisibleMs": 23390.49999976158,
+          "bridgeTokenizeMs": 3.299999952316284,
+          "promptTokenCount": 79,
+          "generatedTokenCount": 17,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 9.26,
+          "timing": {
+            "totalMs": 3707.2999999523163,
+            "generatedTokenCount": 17,
+            "prefillMs": 1865.6000001430511,
+            "decodeMs": 1835.4000000953674,
+            "firstTokenMs": 1870.7999999523163,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:aca7c220c31b45f5cb3d3eb92537664ba3503cdda295b1afe833d650f2b70384",
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly."
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1848.5,
+          "wallMs": 4703,
+          "openToVisibleMs": 27076.199999809265,
+          "bridgeTokenizeMs": 2.799999952316284,
+          "promptTokenCount": 91,
+          "generatedTokenCount": 25,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 8.76,
+          "timing": {
+            "totalMs": 4698.5,
+            "generatedTokenCount": 25,
+            "prefillMs": 1842.7999999523163,
+            "decodeMs": 2853.7999999523163,
+            "firstTokenMs": 1844.6000001430511,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:162c2c4c9925dee371615adac14b954e6942144d7c38b44ba993d2a4585f6292",
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance."
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1620.2000000476837,
+          "wallMs": 3195.7000000476837,
+          "openToVisibleMs": 31550.89999985695,
+          "bridgeTokenizeMs": 2.799999952316284,
+          "promptTokenCount": 85,
+          "generatedTokenCount": 15,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 9.52,
+          "timing": {
+            "totalMs": 3191.5,
+            "generatedTokenCount": 15,
+            "prefillMs": 1613.7000000476837,
+            "decodeMs": 1575.0999999046326,
+            "firstTokenMs": 1616.3000001907349,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:94bcc970591b249c56272a7f386f0685b8007778d9fd63d4dde6b2cd59a46a01",
+          "text": "Clover orders ship in 6 cartons via West Pier."
+        },
+        {
+          "id": "prompt:64tok-tech",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 1254.1000001430511,
+          "wallMs": 8602.700000047684,
+          "openToVisibleMs": 34380.59999990463,
+          "bridgeTokenizeMs": 0.6000001430511475,
+          "promptTokenCount": 58,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.71,
+          "timing": {
+            "totalMs": 8600.600000143051,
+            "generatedTokenCount": 64,
+            "prefillMs": 1249.5,
+            "decodeMs": 7347.799999952316,
+            "firstTokenMs": 1252.5,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 58
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 58,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:1c7f03cd9e07522cc11f7f45a371abb379f12adce266c5b63e9539046e5d42b2",
+          "text": "A browser WebGPU tensor runtime stages weights by fetching quantized or packed tensors from a local or remote source, then validating their integrity before any GPU work begins. The typical flow is: download the weight blob, compute a cryptographic digest such as SHA-256, compare it against a manifest or expected value"
+        },
+        {
+          "id": "prompt:64tok-count",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 909.2000000476837,
+          "wallMs": 8175.400000095367,
+          "openToVisibleMs": 42638.39999985695,
+          "bridgeTokenizeMs": 3,
+          "promptTokenCount": 41,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.81,
+          "timing": {
+            "totalMs": 8161.799999952316,
+            "generatedTokenCount": 64,
+            "prefillMs": 892.7999999523163,
+            "decodeMs": 7265.5,
+            "firstTokenMs": 896.1000001430511,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 41
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 41,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:5316497cfa72383cc1a6399307d0444f563ec85042dbdbee07f94ad5ccc1be9c",
+          "text": "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four,"
+        }
+      ],
+      "weightHttp": {
+        "requests": 282,
+        "ranged": 0
+      },
+      "afterVerifiedWeightHttp": 0,
+      "memory": {
+        "peakChromeTreeRssBytes": 1838399488,
+        "peakChromeProcesses": 11,
+        "peakHostMemAvailableDropBytes": 47669727232,
+        "peakGttDeltaBytes": 27988344832,
+        "jsHeapBytes": {
+          "usedJSHeapSize": 1158229412,
+          "totalJSHeapSize": 1221336028,
+          "jsHeapSizeLimit": 4294967296
+        },
+        "hostBefore": {
+          "memAvailableBytes": 94758514688,
+          "gttUsedBytes": 24744075264
+        },
+        "hostAfter": {
+          "memAvailableBytes": 47744516096,
+          "gttUsedBytes": 51856486400
+        }
+      }
+    },
+    {
+      "arm": "chromium-12w-pipelined",
+      "hardwareConcurrency": 32,
+      "concurrencyRequested": 12,
+      "pipelineRequested": true,
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "stagingMs": 70612.20000004768,
+      "verifyCachedMs": 671.2000000476837,
+      "readyMs": 19479.5,
+      "reopenMs": 20150.700000047684,
+      "openToFirstVisibleMs": 21940.10000014305,
+      "verification": {
+        "method": "blake3-wasm-workers",
+        "shards": 282,
+        "bytes": 18884907168,
+        "peakLanes": 12,
+        "chunkBytes": 1048576,
+        "elapsedMs": 7270.300000190735,
+        "pipelined": true
+      },
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.1,
+          "configResolution": 6.9,
+          "kernelWarmup": 0,
+          "tokenizer": 354.2,
+          "executionSetup": 6.6,
+          "loadWeights": 18888.9,
+          "rope": 38.5,
+          "convStates": 0.6,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0,
+              "backendCreate": 0.1,
+              "assetLoad": 173.7,
+              "assetParse": 0.1,
+              "backendLoad": 179.8,
+              "cacheStore": 0
+            },
+            "totalMs": 353.9,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 19296
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1789.4000000953674,
+          "wallMs": 3664.2999999523163,
+          "openToVisibleMs": 21940.300000190735,
+          "bridgeTokenizeMs": 3.200000047683716,
+          "promptTokenCount": 79,
+          "generatedTokenCount": 17,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 9.12,
+          "timing": {
+            "totalMs": 3647.2000000476837,
+            "generatedTokenCount": 17,
+            "prefillMs": 1776.7999999523163,
+            "decodeMs": 1864.1000001430511,
+            "firstTokenMs": 1782.1000001430511,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:aca7c220c31b45f5cb3d3eb92537664ba3503cdda295b1afe833d650f2b70384",
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly."
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1815.5,
+          "wallMs": 4631.100000143051,
+          "openToVisibleMs": 25630.700000047684,
+          "bridgeTokenizeMs": 3.0999999046325684,
+          "promptTokenCount": 91,
+          "generatedTokenCount": 25,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 8.88,
+          "timing": {
+            "totalMs": 4626.099999904633,
+            "generatedTokenCount": 25,
+            "prefillMs": 1808.7999999523163,
+            "decodeMs": 2815,
+            "firstTokenMs": 1811,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:162c2c4c9925dee371615adac14b954e6942144d7c38b44ba993d2a4585f6292",
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance."
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "kind": "grounded-writer-reference",
+          "firstVisibleMs": 1606.7999999523163,
+          "wallMs": 3224.2000000476837,
+          "openToVisibleMs": 30053.10000014305,
+          "bridgeTokenizeMs": 2.8999998569488525,
+          "promptTokenCount": 85,
+          "generatedTokenCount": 15,
+          "stopReason": "stop-token",
+          "decodeTokPerSec": 9.28,
+          "timing": {
+            "totalMs": 3219.7999999523163,
+            "generatedTokenCount": 15,
+            "prefillMs": 1600.7999999523163,
+            "decodeMs": 1616.7999999523163,
+            "firstTokenMs": 1602.9000000953674,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:94bcc970591b249c56272a7f386f0685b8007778d9fd63d4dde6b2cd59a46a01",
+          "text": "Clover orders ship in 6 cartons via West Pier."
+        },
+        {
+          "id": "prompt:64tok-tech",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 1218.7999999523163,
+          "wallMs": 8598.299999952316,
+          "openToVisibleMs": 32889.300000190735,
+          "bridgeTokenizeMs": 2.799999952316284,
+          "promptTokenCount": 58,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.67,
+          "timing": {
+            "totalMs": 8593.200000047684,
+            "generatedTokenCount": 64,
+            "prefillMs": 1212.7999999523163,
+            "decodeMs": 7378,
+            "firstTokenMs": 1215,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 58
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 58,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:1c7f03cd9e07522cc11f7f45a371abb379f12adce266c5b63e9539046e5d42b2",
+          "text": "A browser WebGPU tensor runtime stages weights by fetching quantized or packed tensors from a local or remote source, then validating their integrity before any GPU work begins. The typical flow is: download the weight blob, compute a cryptographic digest such as SHA-256, compare it against a manifest or expected value"
+        },
+        {
+          "id": "prompt:64tok-count",
+          "kind": "full-64-token-budget",
+          "firstVisibleMs": 955.7999999523163,
+          "wallMs": 8237.399999856949,
+          "openToVisibleMs": 41224.60000014305,
+          "bridgeTokenizeMs": 2.6000001430511475,
+          "promptTokenCount": 41,
+          "generatedTokenCount": 64,
+          "stopReason": "max-tokens",
+          "decodeTokPerSec": 8.79,
+          "timing": {
+            "totalMs": 8231.200000047684,
+            "generatedTokenCount": 64,
+            "prefillMs": 947.7000000476837,
+            "decodeMs": 7279.900000095367,
+            "firstTokenMs": 950.9000000953674,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 41
+          },
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "max-tokens",
+            "promptTokenCount": 41,
+            "generatedTokenCount": 64
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "textSha256": "sha256:5316497cfa72383cc1a6399307d0444f563ec85042dbdbee07f94ad5ccc1be9c",
+          "text": "one, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty, twenty-one, twenty-two, twenty-three, twenty-four,"
+        }
+      ],
+      "weightHttp": {
+        "requests": 282,
+        "ranged": 0
+      },
+      "afterVerifiedWeightHttp": 0,
+      "memory": {
+        "peakChromeTreeRssBytes": 1881677824,
+        "peakChromeProcesses": 11,
+        "peakHostMemAvailableDropBytes": 47361331200,
+        "peakGttDeltaBytes": 27987152896,
+        "jsHeapBytes": {
+          "usedJSHeapSize": 1139407174,
+          "totalJSHeapSize": 1203911594,
+          "jsHeapSizeLimit": 4294967296
+        },
+        "hostBefore": {
+          "memAvailableBytes": 94537986048,
+          "gttUsedBytes": 24744738816
+        },
+        "hostAfter": {
+          "memAvailableBytes": 47811792896,
+          "gttUsedBytes": 51851264000
+        }
+      }
+    }
+  ],
+  "summary": {
+    "byteExactParityAllPromptsAllArms": true,
+    "perPrompt": [
+      {
+        "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+        "kind": "grounded-writer-reference",
+        "matchesAllArmsByteExact": true,
+        "matchesFrozenReferenceText": true,
+        "promptTokenCount": 79,
+        "generatedTokenCount": 17,
+        "stopReason": "stop-token"
+      },
+      {
+        "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+        "kind": "grounded-writer-reference",
+        "matchesAllArmsByteExact": true,
+        "matchesFrozenReferenceText": true,
+        "promptTokenCount": 91,
+        "generatedTokenCount": 25,
+        "stopReason": "stop-token"
+      },
+      {
+        "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+        "kind": "grounded-writer-reference",
+        "matchesAllArmsByteExact": true,
+        "matchesFrozenReferenceText": true,
+        "promptTokenCount": 85,
+        "generatedTokenCount": 15,
+        "stopReason": "stop-token"
+      },
+      {
+        "id": "prompt:64tok-tech",
+        "kind": "full-64-token-budget",
+        "matchesAllArmsByteExact": true,
+        "matchesFrozenReferenceText": null,
+        "promptTokenCount": 58,
+        "generatedTokenCount": 64,
+        "stopReason": "max-tokens"
+      },
+      {
+        "id": "prompt:64tok-count",
+        "kind": "full-64-token-budget",
+        "matchesAllArmsByteExact": true,
+        "matchesFrozenReferenceText": null,
+        "promptTokenCount": 41,
+        "generatedTokenCount": 64,
+        "stopReason": "max-tokens"
+      }
+    ],
+    "targets": {
+      "reopenTargetMs": 10000,
+      "readyTtftTargetMs": 2000,
+      "answer64TokTargetMs": 15000
+    },
+    "armChecks": {
+      "node": {
+        "reopenMs": 101423.090306,
+        "meetsReopenTarget": false,
+        "maxReadyTtftMs": 1965.0868159999955,
+        "meetsReadyTtftTarget": true,
+        "max64TokWallMs": 11646.377402999991,
+        "meets64TokAnswerTarget": true
+      },
+      "chromium-2w-seq": {
+        "reopenMs": 31697.5,
+        "meetsReopenTarget": false,
+        "maxReadyTtftMs": 2151.0999999046326,
+        "meetsReadyTtftTarget": false,
+        "max64TokWallMs": 8664.5,
+        "meets64TokAnswerTarget": true
+      },
+      "chromium-12w-seq": {
+        "reopenMs": 21511.599999904633,
+        "meetsReopenTarget": false,
+        "maxReadyTtftMs": 1878.6999998092651,
+        "meetsReadyTtftTarget": true,
+        "max64TokWallMs": 8602.700000047684,
+        "meets64TokAnswerTarget": true
+      },
+      "chromium-12w-pipelined": {
+        "reopenMs": 20150.700000047684,
+        "meetsReopenTarget": false,
+        "maxReadyTtftMs": 1815.5,
+        "meetsReadyTtftTarget": true,
+        "max64TokWallMs": 8598.299999952316,
+        "meets64TokAnswerTarget": true
+      }
+    }
+  },
+  "completed": true,
+  "chromium": "146.0.7680.177",
+  "finished": "2026-12-07T13:51:04.489Z"
+}

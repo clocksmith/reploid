@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { consumeStrictRangeString } from '../../apps/poolday/pool/paired-exact-study.js';
 import { prepareStudy, studyScore, validateProjectionCoverage } from '../../scripts/inkling-adapter-study.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);
-for (const [task, count] of Object.entries({ 'dependency-range': 91, 'tensor-byte-range': 96, 'cache-repair': 96 })) {
+for (const [task, count] of Object.entries({ 'dependency-range': 91, 'tensor-byte-range': 96, 'cache-repair': 96, 'strict-range-string': 96 })) {
   test(task + ' uses reproducible disjoint training, validation and task records', () => {
     const { splits, contract, retention } = prepareStudy(task);
     assert.deepEqual(prepareStudy(task).contract, contract);
@@ -61,4 +62,30 @@ test('PEFT export must match every physical layer including the distinct output 
   assert.throws(() => validateProjectionCoverage(header, rank), /wrong-shape/);
   delete header[key];
   assert.throws(() => validateProjectionCoverage(header, rank), /Missing trained projections/);
+});
+
+test('strict-range-string downstream consumer rejects wrapped objects and accepts bare Range strings', () => {
+  assert.deepEqual(consumeStrictRangeString('{"range":"bytes=1200-1220"}', 'bytes=1200-1220'),
+    { ok: false, reason: 'non-string-json', parsedType: 'object' });
+  assert.deepEqual(consumeStrictRangeString('"bytes=1200-1220"', 'bytes=1200-1220'),
+    { ok: true, reason: null, parsedType: 'string' });
+  assert.deepEqual(consumeStrictRangeString('bytes=1200-1220', 'bytes=1200-1220'),
+    { ok: false, reason: 'invalid-json', parsedType: null });
+  const study = prepareStudy('strict-range-string');
+  const version = '0.2.10';
+  const adapter = { identity, baseModelIdentity: study.contract.base.identity, manifest: { targetModules: study.contract.targetModules } };
+  const makeArm = (enabled, wrapObjects) => [...study.splits.heldout, ...study.retention].map(({ id, expected }, index) => {
+    const isTask = index < study.splits.heldout.length;
+    const text = !isTask ? expected : wrapObjects && index < 10 ? JSON.stringify({ range: expected }) : JSON.stringify(expected);
+    return { id, suite: isTask ? 'task' : 'retention', text, runtimeVersion: version, modelIdentity: study.contract.base.identity,
+      adapterIdentities: enabled ? [identity] : [] };
+  });
+  const score = studyScore(study, adapter, makeArm(false, true), makeArm(true, false), version);
+  assert.equal(score.baseCorrect, 14);
+  assert.equal(score.candidateCorrect, 24);
+  assert.equal(score.wins, 10);
+  assert.equal(score.losses, 0);
+  assert.equal(score.downstreamConsumer.base.nonStringJson, 10);
+  assert.equal(score.downstreamConsumer.candidate.passed, 24);
+  assert.equal(score.passedStudy, true);
 });

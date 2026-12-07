@@ -113,13 +113,20 @@ export function createReploidDopplerRuntimeService({
       if (previous) await previous.catch(() => null);
       // Owned storage is an object with a lifetime, not content: the manifest hash beside it identifies the source.
       const sourceKey = typeof source === 'string' ? source
-        : JSON.stringify(source, (key, value) => key === 'storageContext' ? 'owned-storage' : value);
+        : JSON.stringify(source, (key, value) => key === 'storageContext' || key === 'verificationReady' ? 'owned-storage' : value);
       const current = sessions.get(key);
       if (current?.session?.loaded && !current.quarantined && current.sourceKey === sourceKey) return current.session;
       await releaseEntry(key);
       const loadedModule = await getModule(module);
       const { runtime } = assertModule(loadedModule);
-      const session = await runtime.open(source, options);
+      let session = null;
+      try {
+        const openTask = runtime.open(source, options).then(opened => { session = opened; return opened; });
+        await Promise.all([openTask, source?.verificationReady ?? Promise.resolve()]);
+      } catch (error) {
+        await session?.close?.().catch(() => {});
+        throw error;
+      }
       if (!session || session.schema !== 'doppler.scoped-session/v1') {
         await session?.close?.();
         throw new Error('Doppler dr.open returned an invalid scoped session');

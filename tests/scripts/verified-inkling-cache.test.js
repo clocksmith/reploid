@@ -145,3 +145,74 @@ test('the served worker bootstraps and hashes a real File through its origin-rel
   worker.postMessage({ index: 4, file: new File([bytes], 'test.bin') });
   assert.deepEqual(await reply, [{ index: 4, digest: await computeHash(bytes, 'blake3') }]);
 });
+
+test('pipelined verification gates shard reads, prioritizes requested shards, and rejects unread corruption', async () => {
+  const { createReploidDopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
+  const { DOPPLER_BROWSER_RUNTIME_VERSION } = await import('../../shared/config/doppler-local-models.js');
+  const f = await fixture();
+  const order = [];
+  const gates = [Promise.withResolvers(), Promise.withResolvers()];
+  const gatedOpenWorker = async () => ({
+    verify: async (index, file) => {
+      order.push(index);
+      await gates[index].promise;
+      return digestFile(file, implementation);
+    },
+    close: () => { f.state.closed++; }
+  });
+  const source = await verifySnapshotSource(f.model, f.directory, { openWorker: gatedOpenWorker, concurrency: 1, pipeline: true });
+  assert.equal(source.verification.pipelined, true);
+  assert.equal(source.verification.elapsedMs, null);
+  const readShard1 = source.storageContext.loadShardRange(1, 1, 2);
+  let resolvedEarly = false;
+  readShard1.then(() => { resolvedEarly = true; });
+  await Promise.resolve();
+  assert.equal(resolvedEarly, false);
+  gates[0].resolve();
+  gates[1].resolve();
+  assert.deepEqual([...new Uint8Array(await readShard1)], [98, 56]);
+  const summary = await source.verificationReady;
+  assert.equal(summary.shards, 2);
+  assert.equal(summary.pipelined, true);
+  assert.equal(source.verification.shards, 2);
+  assert.equal(typeof source.verification.elapsedMs, 'number');
+  source.storageContext.close();
+
+  // Unread corrupt shard still fails doppler-runtime-service.open and closes the opened session.
+  const bad = await fixture();
+  const corruptBytes = new Uint8Array(await bad.records.get('shard-1').arrayBuffer());
+  corruptBytes[0] ^= 1;
+  bad.records.set('shard-1', new Blob([corruptBytes]));
+  const badGates = [Promise.withResolvers(), Promise.withResolvers()];
+  const badSource = await verifySnapshotSource(bad.model, bad.directory, {
+    openWorker: async () => ({
+      verify: async (index, file) => {
+        await badGates[index].promise;
+        return digestFile(file, implementation);
+      },
+      close: () => {}
+    }),
+    concurrency: 1,
+    pipeline: true
+  });
+  let sessionClosed = false;
+  const service = createReploidDopplerRuntimeService({
+    expectedVersion: DOPPLER_BROWSER_RUNTIME_VERSION,
+    loadModule: async () => ({
+      DOPPLER_VERSION: DOPPLER_BROWSER_RUNTIME_VERSION,
+      dr: {
+        open: async src => {
+          await src.storageContext.loadShardRange(0, 0, 4);
+          return { schema: 'doppler.scoped-session/v1', loaded: true, close: async () => { sessionClosed = true; } };
+        }
+      }
+    })
+  });
+  const openPromise = service.open({ scope: 'test-pipe', source: badSource });
+  openPromise.catch(() => {});
+  badGates[0].resolve();
+  await new Promise(r => setTimeout(r, 20));
+  badGates[1].resolve();
+  await assert.rejects(openPromise, /Cached shard BLAKE3 mismatch/);
+  assert.equal(sessionClosed, true);
+});

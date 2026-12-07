@@ -1,0 +1,43 @@
+{
+  "schema": "reploid.strict-range-live-probe/v1",
+  "probe": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+      },
+      {
+        "role": "user",
+        "content": "{\"name\":\"synthetic.private_mesh_probe\",\"shard\":0,\"offset\":1200,\"storedBytes\":21,\"dtype\":\"U8\",\"shape\":[21]}"
+      }
+    ],
+    "expected": "bytes=1200-1220"
+  },
+  "adapter": {
+    "id": "inkling-strict-range-string-11ea4b7da3fc20e3",
+    "identity": "sha256:82f989695f746341b7d58c4397657c933ce2e478bee7c1fc39270204ca9c9ccb",
+    "weightsHash": "sha256:11ea4b7da3fc20e348dea00be65d3e0d2f8bfa3ff135d36d80d6d23619349509"
+  },
+  "swapMs": {
+    "loadLoRA": 8.938894000006258,
+    "unloadLoRA": 1.315457000004244
+  },
+  "base": {
+    "text": "{\"range\":\"bytes=1200-1220\"}",
+    "wallMs": 4995.0902540000025,
+    "consumer": {
+      "ok": false,
+      "reason": "non-string-json",
+      "parsedType": "object"
+    }
+  },
+  "candidate": {
+    "text": "{\"Range\":\"bytes=1200-1220\"}",
+    "wallMs": 5820.526384999997,
+    "consumer": {
+      "ok": false,
+      "reason": "non-string-json",
+      "parsedType": "object"
+    }
+  }
+}

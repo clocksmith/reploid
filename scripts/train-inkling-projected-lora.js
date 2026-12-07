@@ -17,7 +17,8 @@ const source = 'thinkingmachines/Inkling-2-Mini', revision = 'c9d028302cd0f035fd
 const splitHashes = {
   'cache-repair': ['c35bc618928e504191023fe33e9a12709f5fd454c8379e0da31c5e63d6c6b2e1', '7abc0f3c2ba24ae54c382e41a15c1b54b61d2bf9063d74720e74ae02be603b09'],
   'dependency-range': ['a7d18816b48470fa684092f3abe84a0a0f4c6e97809bb24bda333264af3e590c', '85a30dd4c4850ab5c71aec73b1e943adc7a5708eefdf39d0454bb3594304fd8b'],
-  'tensor-byte-range': ['859a26bdb73f92652d571098e95d6a0eb9ee348ff2c429a9365c6670b6858e19', 'de8251956816d1a437bad6569037cc8e5a14a1ba75ee420bbf8f3c22d36589c1']
+  'tensor-byte-range': ['859a26bdb73f92652d571098e95d6a0eb9ee348ff2c429a9365c6670b6858e19', 'de8251956816d1a437bad6569037cc8e5a14a1ba75ee420bbf8f3c22d36589c1'],
+  'strict-range-string': ['17485252830f4cb7859f87345f66e0c7380001017bc61c9c6eaf3fad69beea26', '4ac954b5905c01df02200996389c33f30c3819f1695acd2eecac93f812c19833']
 };
 const read = async file => JSON.parse(await readFile(file));
 const bounded = (raw, min, max) => { const n = Number(raw); assert(Number.isInteger(n) && n >= min && n <= max, 'Option outside its allowed range'); return n; };

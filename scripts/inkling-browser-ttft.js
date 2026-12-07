@@ -69,6 +69,7 @@ async function browserArm({ arm, model, prompts, maxTokens, warmGeneration, vend
     const { prepareRetainedArm } = await import('/diagnostics/inkling-browser-prefetch.js');
     const { DOPPLER_MODULE_URL } = await import('/shared/config/doppler-local-models.js');
     retained = await prepareRetainedArm({ model, sourceBase, seed, intervention, quota, candidate: arm === 'candidate',
+      pipeline: intervention === 'wasm-verification' && arm === 'candidate',
       runtimeRoot: new URL(DOPPLER_MODULE_URL, globalThis.location.href) });
     source = retained.source;
     loadOptions.runtimeConfig = retained.runtimeConfig;
