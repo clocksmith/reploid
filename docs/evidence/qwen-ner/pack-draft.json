@@ -1,0 +1,142 @@
+{
+  "packId": "qwen35-0-8b-ner-json-lora",
+  "version": "1.0.0",
+  "promotion": {
+    "state": "draft",
+    "humanRequired": true
+  },
+  "adapter": {
+    "id": "qwen35-0-8b-ner-json-lora",
+    "sha256": "sha256:dfed3509fdd54c04e80e362b6b14f98d9c326a8e732f539996a137086dc4f636",
+    "bytes": 43346432,
+    "format": "peft_safetensors",
+    "rank": 16,
+    "alpha": 32,
+    "targetModules": [
+      "down_proj",
+      "o_proj",
+      "in_proj_a",
+      "up_proj",
+      "in_proj_z",
+      "gate_proj",
+      "q_proj",
+      "out_proj",
+      "v_proj",
+      "k_proj",
+      "in_proj_b",
+      "in_proj_qkv"
+    ]
+  },
+  "baseModel": {
+    "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+    "manifestHash": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+    "tokenizerHash": "sha256:8fc3b6de02de5a8e21d3867aba335e2d9a3c2263201f55daaed1feab3541bea4",
+    "sourceRepo": "Qwen/Qwen3.5-0.8B",
+    "sourceRevision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "weightPackId": "qwen-3-5-0-8b-q4k-ehaf16-wp-6b21b912ed0b",
+    "weightPackHash": "sha256:6b21b912ed0bd3ad41d4b3642642ea79a3f86674ba839a705b64107287d14a38",
+    "manifestVariantId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16-mv-4085b42abdaa",
+    "conversionConfigDigest": "sha256:499e270f264ad9bf804d4e0673b5026d5d174141307c51b3d8991c0efdf8d331"
+  },
+  "runtime": {
+    "name": "doppler",
+    "minimumVersion": "0.2.10",
+    "allowedSurfaces": [
+      "browser-webgpu"
+    ]
+  },
+  "runtimeManifest": {
+    "id": "qwen35-0-8b-ner-json-lora",
+    "name": "Qwen 3.5 0.8B NER JSON LoRA",
+    "version": "1.0.0",
+    "baseModel": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+    "rank": 16,
+    "alpha": 32,
+    "targetModules": [
+      "down_proj",
+      "o_proj",
+      "in_proj_a",
+      "up_proj",
+      "in_proj_z",
+      "gate_proj",
+      "q_proj",
+      "out_proj",
+      "v_proj",
+      "k_proj",
+      "in_proj_b",
+      "in_proj_qkv"
+    ],
+    "weightsFormat": "safetensors",
+    "weightsPath": "https://huggingface.co/clocksmith/lora/resolve/a618a2ccab25928a98694930376ebb3c3db241cb/adapters/network-canaries/qwen35-0.8b-ner-json-lora/adapter_model.safetensors",
+    "weightsSize": 43346432,
+    "checksum": "dfed3509fdd54c04e80e362b6b14f98d9c326a8e732f539996a137086dc4f636",
+    "checksumAlgorithm": "sha256"
+  },
+  "distribution": {
+    "visibility": "private",
+    "primaryOrigin": {
+      "provider": "huggingface",
+      "repoId": "Mike0021/qwen35-0.8b-ner-json-lora",
+      "revision": "6d4e4cf3ebe7d8df10897b9f44cbf1e647386bcb",
+      "path": "adapter_model.safetensors"
+    },
+    "preservationMirrors": [],
+    "chunks": [
+      {
+        "index": 0,
+        "bytes": 4194304,
+        "sha256": "sha256:d9f92a7ab5504cc91f9274a76ea535d5575aee3e55d34defa4816faa64cbe024"
+      },
+      {
+        "index": 1,
+        "bytes": 4194304,
+        "sha256": "sha256:b1199d02032aa29f0181daaf96dfccb9f4969f2d649601894b4ec314b7b2d056"
+      },
+      {
+        "index": 2,
+        "bytes": 4194304,
+        "sha256": "sha256:a7dc48230c88fb7032221bf7584a3160990f2b4181c9ec750e3eea683af24323"
+      },
+      {
+        "index": 3,
+        "bytes": 4194304,
+        "sha256": "sha256:4021fe93f70d24d9a6e5fe27d456d5796c110c68c6bf98ebbc0c5024ad847f38"
+      },
+      {
+        "index": 4,
+        "bytes": 4194304,
+        "sha256": "sha256:1748a6e83236dab539047797931b957194d82f71e30d835ae33e499a10bd47a0"
+      },
+      {
+        "index": 5,
+        "bytes": 4194304,
+        "sha256": "sha256:6e9472763ae600cc74a4e33cdfac92541c81a5362e844241a23225f7a47ee499"
+      },
+      {
+        "index": 6,
+        "bytes": 4194304,
+        "sha256": "sha256:23bb5562c5834da5fbf237779097736ce238cd11d6ef99b0096ef23fb31aa8d7"
+      },
+      {
+        "index": 7,
+        "bytes": 4194304,
+        "sha256": "sha256:d29de3623b93d7415e277296342057f537313b7d25cea159a6f7f98c007c1032"
+      },
+      {
+        "index": 8,
+        "bytes": 4194304,
+        "sha256": "sha256:1f5936a4eea2825f18830de64076760d22b9b17efa0704bed7486db5740572dc"
+      },
+      {
+        "index": 9,
+        "bytes": 4194304,
+        "sha256": "sha256:abc7778e84f7c3cd44c354299364dcf36469a749c1b00f0768c5276f18ac17e9"
+      },
+      {
+        "index": 10,
+        "bytes": 1403392,
+        "sha256": "sha256:6ae28d55766fcc70ade497237376aac23e73ca08e9262791162775411102d0d4"
+      }
+    ]
+  }
+}

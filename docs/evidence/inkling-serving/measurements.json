@@ -1,0 +1,26 @@
+{
+  "loadMs": 55715.189171,
+  "requests": [
+    {
+      "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+      "firstVisibleMs": 1847.9345660000035,
+      "wallMs": 4481.441132,
+      "generatedTokens": 17,
+      "stopReason": "stop-token"
+    },
+    {
+      "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+      "firstVisibleMs": 1910.298447999994,
+      "wallMs": 5699.128557999997,
+      "generatedTokens": 25,
+      "stopReason": "stop-token"
+    },
+    {
+      "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+      "firstVisibleMs": 1699.0013060000056,
+      "wallMs": 4026.1031899999944,
+      "generatedTokens": 15,
+      "stopReason": "stop-token"
+    }
+  ]
+}

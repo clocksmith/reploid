@@ -1,6 +1,6 @@
 // One published adapter, one fixed fee on a countersigned whole-model answer, in the fleet's non-cash unit.
 import { verifyAdapterPublication } from '../../shared/pool/adapter-publication-proof.js';
-import { signAsParticipant, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { signAsParticipant, verifyParticipantSignature } from '../../shared/vendor/reploid/mesh/index.js';
 import { assert, same, digest } from './contract.js';
 
 const DOMAIN = 'reploid.fleet-adapter-approval/v1';

@@ -93,6 +93,10 @@
       "types": "./src/adapters/resident.d.ts",
       "import": "./src/adapters/resident.js"
     },
+    "./cancellation": {
+      "types": "./src/cancellation.d.ts",
+      "import": "./src/cancellation.js"
+    },
     "./errors": {
       "types": "./src/contracts/error.d.ts",
       "import": "./src/contracts/error.js"
@@ -805,13 +809,13 @@
     },
     {
       "path": "contracts/computer-records.d.ts",
-      "bytes": 7005,
-      "sha256": "740aa969c780cc4e5431a3ea69c008ab4c3de2970d8b3397535b732a68417150"
+      "bytes": 7068,
+      "sha256": "625613270f08b4f3fb1a90368d34198b94973b44201c381b588e54b3070bda59"
     },
     {
       "path": "contracts/computer-records.js",
-      "bytes": 21375,
-      "sha256": "35fd6fb78975c0ad30279fce2a1cb32860339c677626efd7f380a35564f79271"
+      "bytes": 21438,
+      "sha256": "89242fc068a079c5a4e2a8278534f40af5ff57f358e268cea0d2b929849752f3"
     },
     {
       "path": "contracts/config/doppler-execution-contracts.d.ts",
@@ -1185,13 +1189,13 @@
     },
     {
       "path": "mesh/index.d.ts",
-      "bytes": 2419,
-      "sha256": "56c09dc1d2e135565d1a51b48853353b7469a21ddaee92c48639ada96341167c"
+      "bytes": 2699,
+      "sha256": "b7a062ffc792fba8ab10cb855c7fd54c228e8639a93c630b8b54b2798f1d8575"
     },
     {
       "path": "mesh/index.js",
-      "bytes": 3955,
-      "sha256": "a540f09e663a0eb3327de19ce1e79bd20f2d7d6353b99b9b16dcbb8ee5275d1c"
+      "bytes": 4056,
+      "sha256": "7767f1d0dd03a74c8230ce596928c232169f2caefa1ad27fed1efadd34ebc37f"
     },
     {
       "path": "mesh/jobs/contracts.d.ts",

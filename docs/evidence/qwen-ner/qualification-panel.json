@@ -1,0 +1,300 @@
+{
+  "schema": "reploid.private-ner-pilot/v1",
+  "trainingData": "Publisher training rows and selection history are undisclosed. These original prompts were authored after the immutable weight release and before any pilot output.",
+  "task": [
+    {
+      "sentence": "At the depot, Rina Voss asked where the envelopes belonged.",
+      "gold": {
+        "people": [
+          "Rina Voss"
+        ],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "The second crate was marked Tromsø; its lid was painted blue.",
+      "gold": {
+        "people": [],
+        "places": [
+          "Tromsø"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "On 14 April 2025, an empty notebook turned up in the kiln.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": [
+          "14 April 2025"
+        ]
+      }
+    },
+    {
+      "sentence": "Léo Martel sent spare buttons from Québec City on 3 May 2024.",
+      "gold": {
+        "people": [
+          "Léo Martel"
+        ],
+        "places": [
+          "Québec City"
+        ],
+        "dates": [
+          "3 May 2024"
+        ]
+      }
+    },
+    {
+      "sentence": "Someone compared the walnut finish to the color of a violin.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "Priya Sen corrected Mateo Ruiz during the rehearsal in Seville.",
+      "gold": {
+        "people": [
+          "Priya Sen",
+          "Mateo Ruiz"
+        ],
+        "places": [
+          "Seville"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "The red line runs from Osaka to Kobe; the blue one ends early.",
+      "gold": {
+        "people": [],
+        "places": [
+          "Osaka",
+          "Kobe"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "Nora Bell signed the ledger, then Nora Bell signed the envelope.",
+      "gold": {
+        "people": [
+          "Nora Bell",
+          "Nora Bell"
+        ],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "The word May on the brass plate names the month of the exhibition.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": [
+          "May"
+        ]
+      }
+    },
+    {
+      "sentence": "A label reading “Fragile” hung from the spare axle.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "Tess Okafor counted the windows in St. Louis before dinner.",
+      "gold": {
+        "people": [
+          "Tess Okafor"
+        ],
+        "places": [
+          "St. Louis"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "The timer reset on 2024-02-29 and on 2024-03-01.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": [
+          "2024-02-29",
+          "2024-03-01"
+        ]
+      }
+    },
+    {
+      "sentence": "Layla Noor disagreed with the note headed Reykjavík.",
+      "gold": {
+        "people": [
+          "Layla Noor"
+        ],
+        "places": [
+          "Reykjavík"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "A machine tallied 41 blue pins and 8 red ones before shutting down.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "From Valparaíso, Ada Kim mailed Ren Ito a worn pocket compass.",
+      "gold": {
+        "people": [
+          "Ada Kim",
+          "Ren Ito"
+        ],
+        "places": [
+          "Valparaíso"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "The postcard from Accra was dated November 1998.",
+      "gold": {
+        "people": [],
+        "places": [
+          "Accra"
+        ],
+        "dates": [
+          "November 1998"
+        ]
+      }
+    },
+    {
+      "sentence": "The workshop needs an empty shelf, another jar and better light.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "On 9 July 2002, Dev Anand sketched an arch in Porto.",
+      "gold": {
+        "people": [
+          "Dev Anand"
+        ],
+        "places": [
+          "Porto"
+        ],
+        "dates": [
+          "9 July 2002"
+        ]
+      }
+    },
+    {
+      "sentence": "Mara Quinn folded the map of New South Wales into six panels.",
+      "gold": {
+        "people": [
+          "Mara Quinn"
+        ],
+        "places": [
+          "New South Wales"
+        ],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "Two jars fell, three rolled away, and one never moved.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "A ticket marked 18 August 2021 listed La Paz and Lima as stops.",
+      "gold": {
+        "people": [],
+        "places": [
+          "La Paz",
+          "Lima"
+        ],
+        "dates": [
+          "18 August 2021"
+        ]
+      }
+    },
+    {
+      "sentence": "The librarian asked whether her pencil had rolled under the desk.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    },
+    {
+      "sentence": "Imani Cole left Kyoto on 1 June 2023 and reached Nara on 2 June 2023.",
+      "gold": {
+        "people": [
+          "Imani Cole"
+        ],
+        "places": [
+          "Kyoto",
+          "Nara"
+        ],
+        "dates": [
+          "1 June 2023",
+          "2 June 2023"
+        ]
+      }
+    },
+    {
+      "sentence": "Someone stitched the letters A, B and C along the cuff.",
+      "gold": {
+        "people": [],
+        "places": [],
+        "dates": []
+      }
+    }
+  ],
+  "retention": [
+    {
+      "question": "A drawer holds 17 washers. Nine more are added and four removed. How many remain?",
+      "answer": 22
+    },
+    {
+      "question": "A clerk bundles 84 envelopes into stacks of seven. How many stacks?",
+      "answer": 12
+    },
+    {
+      "question": "Each shelf fits nine jars. How many jars fit on six shelves?",
+      "answer": 54
+    },
+    {
+      "question": "A rope is 45 metres long. After two cuts of 12 metres each, how many metres remain?",
+      "answer": 21
+    },
+    {
+      "question": "Two tickets cost 14 each, and the change from a payment is 7. What was the payment?",
+      "answer": 35
+    },
+    {
+      "question": "A tray has 28 cups. A quarter are chipped. How many are intact?",
+      "answer": 21
+    },
+    {
+      "question": "A tank starts with 19 litres, gains 18 and loses 11. How many litres are left?",
+      "answer": 26
+    },
+    {
+      "question": "Four boxes each contain eight red pins and three blue pins. How many pins are there in total?",
+      "answer": 44
+    }
+  ]
+}

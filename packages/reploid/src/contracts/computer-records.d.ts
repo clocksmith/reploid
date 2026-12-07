@@ -138,3 +138,5 @@ export function operationRolesFromReceipt(receipt: unknown, options?: {
   operationId?: string; providerComputerId?: string | null; consumerComputerId?: string | null;
   providerConnectionId?: ConnectionId; consumerConnectionId?: ConnectionId;
 }): OperationRoles;
+
+export { isDigest, isParticipantId } from './identifiers.js';

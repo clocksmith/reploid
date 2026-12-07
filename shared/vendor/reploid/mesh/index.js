@@ -68,3 +68,5 @@ export * from './partitions/signed-resident-factory.js';
 export * from './partitions/partition-preparation-progress.js';
 export * from './target-scoring.js';
 export * from './operation-envelope.js';
+
+export { signAsParticipant, verifyParticipantSignature } from '../artifacts/participant-proofs.js';

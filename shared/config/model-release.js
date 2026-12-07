@@ -1,5 +1,5 @@
 // The network routes by catalog ID and manifest digest. A different engine build can still serve the same pin.
-import { isDigest } from '../vendor/reploid/contracts/identifiers.js';
+import { isDigest } from '../vendor/reploid/contracts/computer-records.js';
 
 const validPin = row => typeof row?.id === 'string' && row.id.length > 0 && isDigest(row.identity);
 

@@ -319,3 +319,5 @@ export function operationRolesFromReceipt(receipt, { operationId = receipt?.jobH
     provider: { computerId: providerComputerId ?? (isParticipantId(receipt?.provider) ? receipt.provider : null),
       participantId: isParticipantId(receipt?.provider) ? receipt.provider : null, connectionId: providerConnectionId } });
 }
+
+export { isDigest, isParticipantId } from './identifiers.js';

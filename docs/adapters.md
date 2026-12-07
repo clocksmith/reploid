@@ -33,7 +33,7 @@ A base model with no adapters says so. Both link this page.
 Qwen 3.5 0.8B NER JSON LoRA has publisher-reported
 scores and runtime lifecycle observations
 ([artifacts/lora-first-class-20261016](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/lora-first-class-20261016/README.md)).
-Neither is held-out evaluation, so it shows "No evaluation evidence".
+Neither is held-out evaluation, so it shows "No evaluation evidence". The current base and adapter have a separate [signed file-transfer replay and private NER qualification panel](evidence/qwen-ner/README.md).
 
 The [Inkling 2 Mini Grounded Writer adapter](https://huggingface.co/ian139/inkling-2-mini-grounded-writer-lora/tree/292526b40b3a532fce6ff8bf7e4eceb8eb73ed68)
 targets the text model and weighs 70 MB. Its publisher trained it to write

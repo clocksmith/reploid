@@ -191,12 +191,12 @@ export async function buildReceipt({ spec, specSha256, adapter, baseModel, task,
 
 /** Execute the frozen prompts through Reploid's native whole-model composition and Doppler (GPU required).
  * Each output row records the model and adapter identities Doppler's generation evidence reported. */
-async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out }) {
+export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out, timings, localCatalog }) {
   if (!['base', 'candidate'].includes(arm)) throw new Error('--arm must be base or candidate');
   const engine = process.env.DOPPLER_SOURCE_URL;
   const { createNativeGpuHost } = await import('../server/native-gpu-host.js');
   const gpu = createNativeGpuHost(() => import('webgpu'));
-  const { adapter, baseModel } = await catalogAdapter(adapterId);
+  const { adapter, baseModel } = localCatalog ?? await catalogAdapter(adapterId);
   const [{ createNativeWholeModel }, { createWorkAdapterResolver }, { createReploidDopplerRuntimeService }] = await Promise.all([
     import('../server/native-whole-model.js'), import('../apps/poolday/providers/work-adapter.js'), import('../shared/infrastructure/doppler-runtime-service.js')]);
   const doppler = engine ? await import(new URL('src/index.js', engine)) : await import('dopplerx/compat');
@@ -211,24 +211,33 @@ async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapt
   const provider = createNativeWholeModel({ model, modelDirectory, service,
     nativeGpu: request => gpu.open(request),
     resolveAdapter: createWorkAdapterResolver({ models: [baseModel], acquire: async () => readFile(adapterFile) }) });
-  const rows = [];
+  const rows = [], requests = [];
+  let loadMs;
   try {
+    const loading = performance.now();
     await provider.contribute(true);
+    loadMs = performance.now() - loading;
     for (const prompt of prompts) {
-      const result = await provider.generate(prompt.messages, () => {}, { adapterIdentities: model.adapters.map(item => item.identity),
+      const start = performance.now();
+      let firstVisibleMs = null;
+      const observe = delta => { if (firstVisibleMs === null && delta.trim()) firstVisibleMs = performance.now() - start; };
+      const result = await provider.generate(prompt.messages, observe, { adapterIdentities: model.adapters.map(item => item.identity),
         signal: new AbortController().signal, maxOutputTokens: spec.generation.maxTokens });
+      if (timings) requests.push({ id: prompt.id, firstVisibleMs, wallMs: performance.now() - start,
+        generatedTokens: result.completion?.generatedTokenCount ?? null, stopReason: result.completion?.stopReason ?? null });
       rows.push({ suite: prompt.suite, id: prompt.id, text: result.content, modelIdentity: result.modelIdentity,
         adapterIdentities: result.adapterIdentities, runtimeVersion: doppler.DOPPLER_VERSION });
       console.log(`[adapter-evaluation] ${rows.length}/${prompts.length} ${arm} outputs`);
     }
   } finally { await provider.close(); await service.closeAll(); await gpu.close(); }
   await writeFile(out, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
+  if (timings) await writeFile(timings, JSON.stringify({ loadMs, requests }, null, 2) + '\n');
 }
 
 async function main() {
   const [command] = process.argv.slice(2);
   const { values } = parseArgs({ args: process.argv.slice(3), options: Object.fromEntries(['spec', 'data', 'retention-data', 'out', 'adapter',
-    'base', 'candidate', 'run', 'receipt', 'prompts', 'arm', 'model-directory', 'adapter-file'].map(key => [key, { type: 'string' }]).concat([['write', { type: 'boolean', default: false }]])) });
+    'base', 'candidate', 'run', 'receipt', 'prompts', 'arm', 'model-directory', 'adapter-file', 'timings'].map(key => [key, { type: 'string' }]).concat([['write', { type: 'boolean', default: false }]])) });
   const specBytes = await readFile(values.spec);
   const spec = JSON.parse(specBytes.toString('utf8'));
   const items = async () => ({ task: await selectTaskItems(spec, values.data), retention: await selectRetentionItems(spec, values['retention-data']) });
@@ -251,7 +260,7 @@ async function main() {
   }
   if (command === 'run') {
     await runPrompts({ spec, prompts: lines(await readFile(values.prompts, 'utf8')), adapterId: values.adapter, arm: values.arm,
-      modelDirectory: values['model-directory'], adapterFile: values['adapter-file'], out: values.out });
+      modelDirectory: values['model-directory'], adapterFile: values['adapter-file'], out: values.out, timings: values.timings });
     return;
   }
   const { adapter, baseModel } = await catalogAdapter(values.adapter);

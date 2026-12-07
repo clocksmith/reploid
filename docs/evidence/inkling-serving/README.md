@@ -1,0 +1,23 @@
+# Inkling 2 Mini serving latency
+
+The Apple M3 Chromium qualification establishes exact token parity for the tested continuation. Its cold load took **170.2 seconds**, first token took **58.3 seconds** on the reported request, and decode ran at **0.83 tokens/s**. The M3 CLI recorded 142.2 seconds, 73.5 seconds and 0.08 tokens/s respectively. Peak GPU memory was 19.35 GB. Treat these as device- and build-specific measurements. [Pinned Doppler onboarding record](https://github.com/clocksmith/doppler/blob/ddb915a34d73ca3273ac5bfaed4598716aa27356/docs/developer-guides/inkling-2-mini-onboarding.md#L73)
+
+Jupiter has the full checkpoint. In a later **native** Doppler experiment, three cold loads took 55.97–56.41 seconds. Ordinary decode took 16.48 seconds per correct answer across the ten-case panel and three rounds, including time spent on incorrect answers. The lookup variant returned identical outputs but missed the registered speed criterion. Stock Jupiter Chrome exposed no WebGPU adapter in the reported test. A flagged launch passed a four-integer GPU check. Full-model Jupiter browser parity remains open. [Independent holdout](https://github.com/clocksmith/doppler/blob/7dffc424bd9f5bf8fdf866667edcee8a3845c8d2/reports/inkling-verification-20261206/README.md) · [Headed browser record](https://github.com/clocksmith/doppler/blob/e0de6955fac64976906623571ab3fd8748e5e164/reports/inkling-verification-20261206/browser/hardware.json)
+
+## Repeat the Reploid native measurement
+
+Use the exact catalog manifest, verified weights and packaged DopplerX. Generate the held-out prompts as described in the [Grounded Writer evidence](../grounded-writer/README.md). This baseline takes the first three briefs in their frozen order and requests the plain model each time. The first request starts as soon as the provider reports ready. The other two use the same resident model.
+
+```sh
+head -3 /tmp/grounded-prompts.jsonl > /tmp/inkling-latency-input.jsonl
+node scripts/adapter-evaluation.js run --arm base --adapter grounded-writer \
+  --spec shared/config/adapter-evaluations/grounded-writer-briefs-v1.json \
+  --prompts /tmp/inkling-latency-input.jsonl --model-directory "$MODEL_DIRECTORY" \
+  --out /tmp/inkling-answers.jsonl --timings /tmp/inkling-latency.json
+```
+
+Load time runs from contribution approval to readiness with weights already on disk. Request time starts immediately before generation. First visible text is the first non-whitespace answer delta. Wall time includes the complete answer. These measurements exclude network transfer, queueing and browser rendering. Compare candidate builds on the same host, inputs, model, sampling settings and owner budget. Retain complete answers and token counts so generating less text cannot masquerade as faster serving.
+
+## Shipped native runtime on Jupiter
+
+DopplerX 0.2.10 took **55.72 s** to make the resident provider ready in a fresh process. With the model resident, the three requests took **1.85, 1.91 and 1.70 s** to first visible text and **4.48, 5.70 and 4.03 s** to completion. They generated 17, 25 and 15 tokens respectively, all ending on a stop token. The answer rows matched the corresponding frozen base outputs byte for byte. Process startup, transfer, queue time and rendering are outside this timing. The three short inputs measure a baseline on this machine. [Raw timings](measurements.json) · [Answers and executed identities](answers.jsonl)

@@ -1,4 +1,4 @@
-import { isDigest } from '../../../../shared/vendor/reploid/contracts/identifiers.js';
+import { isDigest } from '../../../../shared/vendor/reploid/contracts/computer-records.js';
 import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
 import { preparationStatus } from './model-preparation.js';
 import { publicPreparationProgress } from '../../../../shared/vendor/reploid/mesh/preparation-progress.js';

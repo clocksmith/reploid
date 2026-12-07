@@ -1,6 +1,6 @@
 import { verifyAdapterPack } from './adapter-pack.js';
 import { hashJson, SIGNATURE_DOMAINS, verifyCanonicalSignature } from './inference-receipt.js';
-import { isDigest, isParticipantId } from '../vendor/reploid/contracts/identifiers.js';
+import { isDigest, isParticipantId } from '../vendor/reploid/contracts/computer-records.js';
 
 export const ADAPTER_PUBLICATION_SCHEMA = 'reploid.pool.adapter-publication/v2';
 

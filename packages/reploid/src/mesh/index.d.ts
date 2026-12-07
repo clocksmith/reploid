@@ -38,3 +38,5 @@ export type { PartitionRoute, PartitionRouteStage, RouteAttemptBinding, OrderedP
 export type { OrderedPartitionOffer, OrderedPartitionCapability, PartitionRouteSelectionLimits } from './partitions/partition-placement.js';
 export * from './target-scoring.js';
 export * from './operation-envelope.js';
+export function signAsParticipant(identity: import('../artifacts/identity.js').SigningIdentity, domain: string, body: unknown): Promise<string>;
+export function verifyParticipantSignature(publicJwk: JsonWebKey, domain: string, body: unknown, signature: string): Promise<boolean>;

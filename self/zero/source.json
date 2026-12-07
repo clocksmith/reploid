@@ -269,8 +269,8 @@
     },
     {
       "path": "vendor/reploid/contracts/computer-records.js",
-      "bytes": 21375,
-      "sha256": "35fd6fb78975c0ad30279fce2a1cb32860339c677626efd7f380a35564f79271"
+      "bytes": 21438,
+      "sha256": "89242fc068a079c5a4e2a8278534f40af5ff57f358e268cea0d2b929849752f3"
     },
     {
       "path": "vendor/reploid/contracts/error.js",
