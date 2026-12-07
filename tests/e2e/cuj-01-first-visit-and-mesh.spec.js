@@ -710,7 +710,12 @@ test('main page displays REPLOID vector branding and links to the Developer Guid
     await page.goto('/');
     const wordmarkSvg = page.locator('[data-wordmark]:visible svg.pool-wordmark-svg').first();
     await expect(wordmarkSvg).toBeVisible();
-    await expect(wordmarkSvg.locator('path')).toHaveCount(8);
+    const brandImage = wordmarkSvg.locator('image');
+    await expect(brandImage).toBeVisible();
+    const faviconUrl = await page.locator('link[rel="icon"]').evaluate(link => link.href);
+    const brandUrl = await brandImage.evaluate(image => new URL(image.href.baseVal, document.baseURI).href);
+    expect(brandUrl).toBe(faviconUrl);
+    expect((await page.request.get(brandUrl)).ok()).toBe(true);
 
     const docsLink = page.locator('[data-open-docs]:visible').first();
     await expect(docsLink).toHaveAttribute('href', '/docs');

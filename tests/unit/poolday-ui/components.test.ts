@@ -122,7 +122,8 @@ describe('scope, text and layout', () => {
     expect(within(wordmark).getByText('REPLOID').className).toBe('pool-visually-hidden');
     const wordmarkSvg = wordmark.querySelector('svg.pool-wordmark-svg');
     expect(wordmarkSvg).toBeTruthy();
-    expect(wordmarkSvg?.querySelectorAll('path')).toHaveLength(8);
+    expect(wordmarkSvg?.querySelector('image')?.getAttribute('href')).toBe('/favicon.svg');
+    expect(wordmarkSvg?.querySelectorAll('path')).toHaveLength(6);
     expect(wordmarkSvg?.querySelectorAll('rect')).toHaveLength(1);
   });
 
