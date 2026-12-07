@@ -3,12 +3,33 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { AdapterEvaluationError, validateAdapterEvaluationSpec, verifyAdapterEvaluationReceipt } from '../../apps/poolday/pool/adapter-evaluation.js';
-import { buildReceipt, goldEntities, scoreEntities, scoreSourceBrief, scoreFinalNumber, selectTaskItems } from '../../scripts/adapter-evaluation.js';
+import { buildReceipt, goldEntities, scoreEntities, scoreSourceBrief, scoreFinalNumber, selectTaskItems, selectRetentionItems } from '../../scripts/adapter-evaluation.js';
 import { adapter, baseModel, fixtureReceipt, json, keys, sha } from '../fixtures/adapter-evaluation.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 const verify = ({ spec, specSha256, receipt }, overrides = {}) => verifyAdapterEvaluationReceipt({ receipt, spec, specSha256, adapter, baseModel, ...overrides });
 
 describe('held-out adapter evaluation', () => {
+  it('replays the catalog Grounded Writer receipt from the two preserved inference runs', async () => {
+    const models = JSON.parse(await readFile(resolveServedFile('config/chat-models.json')));
+    const model = models.find(entry => entry.id === 'inkling-2-mini-text-bf16-af32');
+    const writer = model.availableAdapters.find(entry => entry.id === 'grounded-writer');
+    const readPin = async pin => {
+      const bytes = await readFile(resolveServedFile(pin.url));
+      expect(sha(bytes)).toBe(pin.sha256);
+      return JSON.parse(bytes);
+    };
+    const spec = await readPin(writer.evaluation.spec);
+    const receipt = await readPin(writer.evaluation.receipt);
+    const directory = 'docs/evidence/grounded-writer';
+    const outputs = async arm => (await readFile(path.join(directory, arm + '.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+    const scored = await buildReceipt({ spec, specSha256: writer.evaluation.spec.sha256, adapter: writer, baseModel: model,
+      task: await selectTaskItems(spec, directory), retention: await selectRetentionItems(spec, directory),
+      base: await outputs('base'), candidate: await outputs('candidate'), run: JSON.parse(await readFile(path.join(directory, 'run.json'))) });
+    expect(scored).toEqual(receipt);
+    expect(await verifyAdapterEvaluationReceipt({ receipt, spec, specSha256: writer.evaluation.spec.sha256, adapter: writer, baseModel: model }))
+      .toMatchObject({ verdict: 'failed', metrics: { task: { gain: 0 }, retention: { base: 1, candidate: 1 } } });
+  });
+
   it('counts approved fact aliases and private markers on token boundaries', () => {
     const gold = { required: [['Ash Lift'], ['6', 'six']], forbidden: [['Gate J']] };
     expect(scoreSourceBrief(gold, 'The Ash Lift opens after six days at Gate J.')).toEqual({ valid: true, tp: 2, fp: 1, fn: 0 });
