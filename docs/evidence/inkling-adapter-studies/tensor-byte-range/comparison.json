@@ -1,0 +1,115 @@
+{
+  "contract": {
+    "task": "tensor-byte-range",
+    "sourceRevision": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "source": "shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
+    "sourceHash": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "retentionSourceHash": "sha256:c8c7692bedffb828196e958109e041a6d13489a75e0c7e4f317b69a20800d3f6",
+    "base": {
+      "id": "inkling-2-mini-text-bf16-af32",
+      "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "repo": "thinkingmachines/Inkling-2-Mini",
+      "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195"
+    },
+    "targetModules": [
+      "k_proj",
+      "o_gate_proj",
+      "o_proj",
+      "q_proj",
+      "v_proj"
+    ],
+    "gate": {
+      "minNetTaskWins": 6,
+      "maxRetentionLosses": 0
+    },
+    "generation": {
+      "maxTokens": 64,
+      "useChatTemplate": true
+    },
+    "splits": {
+      "train": {
+        "count": 96,
+        "sha256": "sha256:277dd4bbca4bd4a3c00784ced6d5ab02d90b6ec9731e759beb14e1bdcc3cd92d"
+      },
+      "validation": {
+        "count": 16,
+        "sha256": "sha256:f7578dff6f4b678a6d030f54cdc8d6352bc76d9984184132d648f28a1bc49ed5"
+      },
+      "heldout": {
+        "count": 24,
+        "sha256": "sha256:3f37ea762cbb459c6cd0c37eeb8fcfa62d5cbd45df11edef226ee2e8f1722771"
+      },
+      "retention": {
+        "count": 8,
+        "sha256": "sha256:fb57ae134abd28cf1ce7efad66c4170235d400a16dcf5bf542326b697d275e49"
+      }
+    }
+  },
+  "studyBinding": {
+    "schema": "reploid.inkling-local-fit/v1",
+    "task": "tensor-byte-range",
+    "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "studyHash": "sha256:b7eaa0641a2e56ba21f647debbc0869dd7ec36d9e406aa9ac771adbcb87143df",
+    "trainingHash": "sha256:31c6a4cdb25754592330f6a8b7349589c022c04d73bc0bfce9a7e273c1d47320",
+    "configHash": "sha256:6ad4c1005b08cb40e78d1a1de41de7109ab7fc3c85ec2d1480f8c530e32a7cf0",
+    "weightsHash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+    "adapter": "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86",
+    "selectedIteration": 1,
+    "engine": {
+      "version": "0.2.10",
+      "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+    }
+  },
+  "boundedEvaluation": {
+    "limits": {
+      "maxSeqLen": 512,
+      "maxOutputTokens": 64,
+      "prefillTokenChunkSize": 32,
+      "prefillMaxInFlightChunks": 1,
+      "prefillChunkSubmitMode": "sync",
+      "deviceBufferLimit": 25769803776
+    },
+    "hitOutputLimit": {
+      "base": 0,
+      "candidate": 1
+    }
+  },
+  "task": "tensor-byte-range",
+  "adapter": "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86",
+  "base": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "runtimeVersion": "0.2.10",
+  "evaluated": 24,
+  "baseCorrect": 4,
+  "candidateCorrect": 15,
+  "wins": 11,
+  "losses": 0,
+  "byGroup": {
+    "layer.8": {
+      "count": 10,
+      "baseCorrect": 3,
+      "candidateCorrect": 8
+    },
+    "layer.23": {
+      "count": 6,
+      "baseCorrect": 0,
+      "candidateCorrect": 4
+    },
+    "layer.9": {
+      "count": 5,
+      "baseCorrect": 0,
+      "candidateCorrect": 1
+    },
+    "layer.20": {
+      "count": 3,
+      "baseCorrect": 1,
+      "candidateCorrect": 2
+    }
+  },
+  "retention": {
+    "evaluated": 8,
+    "baseCorrect": 7,
+    "candidateCorrect": 7,
+    "losses": 0
+  },
+  "passedStudy": true
+}
