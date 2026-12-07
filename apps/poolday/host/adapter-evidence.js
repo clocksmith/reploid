@@ -3,6 +3,7 @@
  * fetched, hash-checked and recomputed by the shared verifier; only a passing result is 'passed'.
  * Statuses: none (nothing declared), checking, passed, failed, invalid (wrong bytes, binding or arithmetic),
  * unavailable (the files could not be read). A declaration alone never changes the label. */
+import { PAIRED_STUDY_SCHEMA, verifyPairedStudy } from '../pool/paired-exact-study.js';
 import { verifyAdapterEvaluationReceipt } from '../pool/adapter-evaluation.js';
 import { compatibleAdapters } from './chat-view.js';
 
@@ -35,9 +36,11 @@ export function createAdapterEvidence({ models, fetchImpl = globalThis.fetch?.bi
     checks.push(Promise.resolve().then(async () => {
       if (typeof fetchImpl !== 'function') throw Object.assign(new Error('Evidence files cannot be read here'), { unavailable: true });
       const [spec, receipt] = await Promise.all([read(declared.spec), read(declared.receipt)]);
-      const result = await verifyAdapterEvaluationReceipt({ receipt, spec, specSha256: declared.spec.sha256, adapter, baseModel });
+      const context = { receipt, spec, specSha256: declared.spec.sha256, adapter, baseModel };
+      const result = spec.schema === PAIRED_STUDY_SCHEMA
+        ? await verifyPairedStudy(context) : await verifyAdapterEvaluationReceipt(context);
       set(adapter.identity, { status: result.verdict, receiptUrl, specId: spec.id, task: spec.task.description,
-        metrics: result.metrics, failures: result.failures });
+        metrics: result.metrics, failures: result.failures, summary: result.summary });
     }).catch(error => set(adapter.identity, { status: error.unavailable ? 'unavailable' : 'invalid', receiptUrl, reason: error.message })));
   }
   return Object.freeze({

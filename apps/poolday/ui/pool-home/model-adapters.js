@@ -14,7 +14,7 @@ export function adapterEvidence(state, adapter) {
   const evidence = state.adapterEvidence?.[adapter?.identity];
   const url = evidence?.receiptUrl || null;
   switch (evidence?.status) {
-    case 'passed': return { status: 'passed', text: 'Passed held-out evaluation', url };
+    case 'passed': return { status: 'passed', text: evidence.summary || 'Passed held-out evaluation', url };
     case 'failed': return { status: 'failed', text: 'Failed held-out evaluation', url };
     case 'invalid': return { status: 'invalid', text: 'Evaluation receipt rejected', url, detail: evidence.reason };
     case 'unavailable': return { status: 'unavailable', text: 'Evaluation receipt could not be read', url };

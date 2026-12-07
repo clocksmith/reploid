@@ -2560,6 +2560,56 @@
           "checksum": "190b5839acf85755d6e5f3e5f62c29a90e9d031e824800fb7f3868fd82fc7ab6",
           "checksumAlgorithm": "sha256"
         }
+      },
+      {
+        "id": "inkling-tensor-byte-range-723d55cd6fd306fc",
+        "name": "Tensor Byte Range",
+        "identity": "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86",
+        "baseModelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "weightsLayout": "peft",
+        "purpose": {
+          "statement": "Calculate an inclusive HTTP byte range from a tensor’s offset and stored length.",
+          "source": "owner",
+          "url": "https://github.com/clocksmith/reploid/blob/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/README.md"
+        },
+        "evaluation": {
+          "spec": {
+            "url": "/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json",
+            "sha256": "sha256:a4448d8b820554695b04bd2d26efa13401196abc5b16c83cfc44d455dc252f4f"
+          },
+          "receipt": {
+            "url": "/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json",
+            "sha256": "sha256:c6c91f0a46d78c566ea32de749ddb6626a3a81ab407d85f01da2b136869dfbfa"
+          }
+        },
+        "artifact": {
+          "artifactId": "inkling-tensor-byte-range-723d55cd6fd306fc",
+          "role": "adapter",
+          "path": "adapter_model.safetensors",
+          "sizeBytes": 2218848,
+          "hash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+          "url": "https://raw.githubusercontent.com/clocksmith/reploid/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors"
+        },
+        "manifest": {
+          "id": "inkling-tensor-byte-range-723d55cd6fd306fc",
+          "name": "inkling-tensor-byte-range-723d55cd6fd306fc",
+          "version": "0.1.0",
+          "baseModel": "inkling-2-mini-text-bf16-af32",
+          "rank": 1,
+          "alpha": 1,
+          "targetModules": [
+            "k_proj",
+            "o_gate_proj",
+            "o_proj",
+            "q_proj",
+            "v_proj"
+          ],
+          "weightsFormat": "safetensors",
+          "weightsPath": "https://raw.githubusercontent.com/clocksmith/reploid/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors",
+          "weightsSize": 2218848,
+          "checksum": "723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+          "checksumAlgorithm": "sha256"
+        }
       }
     ]
   },

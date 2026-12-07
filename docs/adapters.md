@@ -42,6 +42,13 @@ the base and adapter both included all 48 scored facts across 16 briefs, omitted
 marked internal detail and answered all eight arithmetic controls correctly. The
 adapter missed its required gain. Its governed publication remains a draft.
 
+**Tensor Byte Range** is an explicit Inkling 2 Mini choice for calculating an
+inclusive HTTP range from a tensor offset and length. On 24 tensors from four held-out
+layers the adapter answered 15 correctly and the base answered 4. Both answered
+7 of 8 arithmetic controls correctly. The browser checks the frozen item digests
+and scores the recorded answers before showing those counts. A contributor must
+serve this exact adapter for a network request. [Frozen task, outputs and fit](evidence/inkling-adapter-studies/tensor-byte-range/README.md)
+
 ## Identity through an answer
 
 - Selection: the model and adapter choices together carry the exact base and
@@ -125,8 +132,12 @@ the outcome, and rejects a receipt that misreports them.
 
 A catalog entry declares `evaluation: { spec: { url, sha256 }, receipt: { url, sha256 } }`
 with paths under `/config/adapter-evaluations/`. The browser fetches both,
-checks the hashes and runs the verifier. Only a passing result reads "Passed
-held-out evaluation"; failing, rejected or unreadable receipts say so.
+checks the hashes and runs the verifier. Failing, rejected or unreadable receipts
+show their status. Inkling's finite exact-answer study uses its own paired-answer
+format and shares the offline scorer with the browser. It checks the original
+six-net-win threshold and zero allowed arithmetic losses. Its label gives the
+scores for this task and its controls. Governed publication requires a separate
+signed promotion.
 
 The first spec,
 [`ner-json-people-places-dates-v1`](../apps/poolday/config/adapter-evaluations/ner-json-people-places-dates-v1.json),

@@ -7,9 +7,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { parseLoRATensorName } from 'dopplerx/training';
 import { boundedInklingEvaluation, checkBoundedArms } from './inkling-bounded-evaluation.js';
+import { evaluationPrompts, studyScore } from '../apps/poolday/pool/paired-exact-study.js';
 import { loadLocalFit, restoreLocalFit } from './inkling-local-fit.js';
 import { runPrompts } from './adapter-evaluation.js';
 import { supportedLoRAModulesForManifest } from './prepare-adapter-entry.js';
+
+export { studyScore };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const revision = 'a315a4ce2f79eeccab728956700d1294acf8a9da';
@@ -101,24 +104,6 @@ export function prepareStudy(taskId) {
   return { contract, splits, retention };
 }
 
-function evaluationPrompts(study) {
-  return [['task', study.splits.heldout], ['retention', study.retention]].flatMap(([suite, rows]) => rows.map(({ id, messages }) => ({ id, suite, messages })));
-}
-
-function scoreArm(rows, study, executed, runtimeVersion) {
-  const byId = new Map(rows.map(row => [row.suite + ':' + row.id, row]));
-  const evaluated = evaluationPrompts(study);
-  required(rows.length === evaluated.length && byId.size === rows.length, 'Incomplete or duplicate output rows');
-  return evaluated.map(({ suite, id }, i) => {
-    const row = byId.get(suite + ':' + id);
-    required(row && row.modelIdentity === baseIdentity && JSON.stringify(row.adapterIdentities) === JSON.stringify(executed)
-      && row.runtimeVersion === runtimeVersion && typeof row.text === 'string', 'Wrong executed identity, version or missing output: ' + id);
-    const text = row.text.trim();
-    if (suite === 'retention') return text === study.retention[i - study.splits.heldout.length].expected;
-    try { return JSON.parse(text) === study.splits.heldout[i].expected; } catch { return false; }
-  });
-}
-
 // Exported PEFT tensors are stored in [output, input] order; fixed-loop repeats share physical weights.
 const matrices = { q_proj: 'q_proj.linear', k_proj: 'k_proj.linear', v_proj: 'v_proj.linear',
   o_proj: 'o_proj.linear', o_gate_proj: 'o_proj.gate_proj' };
@@ -143,29 +128,6 @@ export function validateProjectionCoverage(header, rank) {
     expected.delete(key);
   }
   required(expected.size === 0, 'Missing trained projections: ' + [...expected.keys()].slice(0, 4).join(', '));
-}
-
-export function studyScore(study, adapter, baseRows, candidateRows, version) {
-  required(/^sha256:[a-f0-9]{64}$/.test(adapter.identity) && adapter.baseModelIdentity === baseIdentity
-    && JSON.stringify([...adapter.manifest.targetModules].sort()) === JSON.stringify(study.contract.targetModules), 'Adapter must match the exact base and five targets');
-  const base = scoreArm(baseRows, study, [], version);
-  const candidate = scoreArm(candidateRows, study, [adapter.identity], version);
-  const n = study.splits.heldout.length;
-  const wins = candidate.slice(0, n).filter((yes, i) => yes && !base[i]).length;
-  const losses = base.slice(0, n).filter((yes, i) => yes && !candidate[i]).length;
-  const sum = xs => xs.filter(Boolean).length;
-  const retentionLosses = base.slice(n).filter((yes, i) => yes && !candidate[n + i]).length;
-  const byGroup = {};
-  study.splits.heldout.forEach(({ group }, i) => {
-    const scores = byGroup[group] ??= { count: 0, baseCorrect: 0, candidateCorrect: 0 };
-    scores.count++;
-    scores.baseCorrect += Number(base[i]);
-    scores.candidateCorrect += Number(candidate[i]);
-  });
-  return { task: study.contract.task, adapter: adapter.identity, base: baseIdentity, runtimeVersion: version, evaluated: n,
-    baseCorrect: sum(base.slice(0, n)), candidateCorrect: sum(candidate.slice(0, n)), wins, losses, byGroup,
-    retention: { evaluated: study.retention.length, baseCorrect: sum(base.slice(n)), candidateCorrect: sum(candidate.slice(n)), losses: retentionLosses },
-    passedStudy: wins - losses >= study.contract.gate.minNetTaskWins && retentionLosses <= study.contract.gate.maxRetentionLosses };
 }
 
 export function checkFitBindings(binding, rows) {

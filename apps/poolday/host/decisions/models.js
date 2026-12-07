@@ -3,6 +3,7 @@
  * honest unknown/unqualified bounds, and local Hugging Face request/vote drafts.
  * Pure decision logic with zero DOM or markup references.
  */
+import { adapterEvidence } from '../../ui/pool-home/model-adapters.js';
 import { compatibleAdapters, storedHere } from '../chat-view.js';
 import { writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { computerCountLabel, modelServingComputers } from '../../ui/components/model-select.js';
@@ -136,15 +137,15 @@ function resolveAskTarget(chatModels, modelId, adapterId) {
   };
 }
 
-function projectAdapterRow(adapter) {
-  const hasReceipt = Boolean(adapter.evaluation?.receipt?.url);
+function projectAdapterRow(adapter, chatState) {
+  const evidence = adapterEvidence(chatState, adapter);
   return {
     id: adapter.id,
     name: adapter.name || adapter.id,
     identity: adapter.identity || 'Not recorded',
     purpose: adapter.purpose?.statement || 'No stated purpose',
-    evaluationLabel: hasReceipt ? 'Evaluation receipt attached' : 'No evaluation evidence',
-    hasReceipt,
+    evaluationLabel: evidence.text,
+    hasReceipt: evidence.status === 'passed',
   };
 }
 
@@ -160,7 +161,7 @@ function baseCatalogModels(models = []) {
   return base;
 }
 
-function projectModelEntry(model, peers, votesSet) {
+function projectModelEntry(model, peers, votesSet, chatState) {
   const availability = modelAvailability(model);
   const { providerCount, providers, providerLabel } = collectProviders(model, peers);
   const localCached = storedHere(model);
@@ -183,7 +184,7 @@ function projectModelEntry(model, peers, votesSet) {
     expectedLatency: 'Unknown (not measured on this route)',
     qualityEvidence: 'Unqualified (no frozen held-out quality receipt linked)',
     disclosure: 'Plaintext route: the answering computer can read your prompt and answer. Shown again before Send.',
-    adapters: compatibleAdapters(model).map(projectAdapterRow),
+    adapters: compatibleAdapters(model).map(adapter => projectAdapterRow(adapter, chatState)),
     voteKey: `model:${model.id}`,
     voted: votesSet.has(`model:${model.id}`),
     href: `/models/${encodeURIComponent(model.id)}`,
@@ -194,7 +195,7 @@ function projectModelEntry(model, peers, votesSet) {
 export function projectModelDirectory(chatState = {}, { selectedId = null, requests = [], votes = [] } = {}) {
   const votesSet = new Set(Array.isArray(votes) ? votes : []);
   const peers = Array.isArray(chatState.peers) ? chatState.peers : [];
-  const models = baseCatalogModels(chatState.models || []).map((model) => projectModelEntry(model, peers, votesSet));
+  const models = baseCatalogModels(chatState.models || []).map((model) => projectModelEntry(model, peers, votesSet, chatState));
   const selected = selectedId ? (models.find((entry) => entry.id === selectedId) ?? null) : null;
   const notFoundId = selectedId && !selected ? selectedId : null;
   const projectedRequests = (Array.isArray(requests) ? requests : []).map((req) => ({
