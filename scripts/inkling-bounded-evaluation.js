@@ -8,10 +8,17 @@ function checkOutput(generatedTokenCount, stopReason, maxOutputTokens) {
   if (stopReason === 'max-tokens') assert.equal(generatedTokenCount, maxOutputTokens, 'Generation used a shorter answer limit');
 }
 
-export function boundedInklingEvaluation(model, maxOutputTokens) {
+export function boundedInklingEvaluation(model, maxOutputTokens, contextTokens) {
   assert.equal(model.id, 'inkling-2-mini-text-bf16-af32');
   assert.equal(maxOutputTokens, 64, 'Expected the frozen Inkling study output budget');
   const loadOptions = trainingLoadOptions(model);
+  const inference = loadOptions.runtimeConfig.inference;
+  if (contextTokens !== undefined) {
+    assert(Number.isSafeInteger(contextTokens) && contextTokens >= maxOutputTokens + 1
+      && contextTokens <= model.generation.maxSeqLen, 'Context must be a whole token count within the model context and leave room for the answer');
+    inference.kvcache.maxSeqLen = contextTokens;
+    inference.session.kvcache.maxSeqLen = contextTokens;
+  }
   const { kvcache, prefillTokenChunkSize, prefillMaxInFlightChunks, prefillChunkSubmitMode } = loadOptions.runtimeConfig.inference.session;
   const limits = Object.freeze({ maxSeqLen: kvcache.maxSeqLen, maxOutputTokens, prefillTokenChunkSize, prefillMaxInFlightChunks,
     prefillChunkSubmitMode, deviceBufferLimit: loadOptions.runtimeConfig.shared.bufferPool.budget.maxTotalBytes });
@@ -25,10 +32,12 @@ export function boundedInklingEvaluation(model, maxOutputTokens) {
       for (const name of ['prefillTokenChunkSize', 'prefillMaxInFlightChunks', 'prefillChunkSubmitMode']) assert.equal(settings[name], limits[name]);
       for (const prompt of prompts) {
         const count = session.advanced.tokenizePrompt(prompt.messages, { useChatTemplate: true }).length;
-        assert(count > 0 && count + maxOutputTokens <= limits.maxSeqLen,
-          'Full prompt and answer budget exceed bounded context for ' + key(prompt) + ': ' + count + ' + ' + maxOutputTokens);
+        assert(count > 0, 'Empty held-out prompt: ' + key(prompt));
         measured.set(key(prompt), count);
       }
+      const [longestId, longest] = [...measured].sort((a, b) => b[1] - a[1])[0];
+      assert(longest + maxOutputTokens <= limits.maxSeqLen,
+        'Full prompt and answer budget exceed bounded context for ' + longestId + ': ' + longest + ' + ' + maxOutputTokens);
     },
     evidence(prompt, completion) {
       const promptTokens = measured.get(key(prompt));

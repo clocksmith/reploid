@@ -28,3 +28,21 @@ test('an opt-in local evaluation reserves every requested output token for every
   assert.throws(() => checkBoundedArms(evaluation, [base], [{ ...candidate, boundedEvaluation: { ...candidate.boundedEvaluation, promptTokens: 447 } }]), /differs between arms/);
   assert.equal(checkBoundedArms(null, [p], [p]), null);
 });
+
+test('an explicit wider context is shared by both cache settings, preflight and paired scoring', () => {
+  const baseline = boundedInklingEvaluation(model, 64);
+  for (const context of [1024, 2048, 8192]) {
+    const evaluation = boundedInklingEvaluation(model, 64, context);
+    const { inference } = evaluation.loadOptions.runtimeConfig;
+    assert.equal(inference.kvcache.maxSeqLen, context);
+    assert.equal(inference.session.kvcache.maxSeqLen, context);
+    assert.deepEqual(evaluation.limits, { ...baseline.limits, maxSeqLen: context });
+    const p = prompt(644);
+    evaluation.prepare({ loaded: true, advanced: { getGenerationGeometry: () => ({ maxSeqLen: context }),
+      getResolvedRuntimeSession: () => ({ runtime: { session: inference.session } }), tokenizePrompt: () => Array(644) } }, [p]);
+    const row = { ...p, boundedEvaluation: evaluation.evidence(p, { promptTokenCount: 644, generatedTokenCount: 64, stopReason: 'max-tokens' }) };
+    assert.equal(checkBoundedArms(evaluation, [row], [row]).hitOutputLimit.candidate, 1);
+    assert.throws(() => checkBoundedArms(baseline, [row], [row]), /same bounded evaluation/);
+  }
+  for (const invalid of [64, 8193, NaN, 512.5]) assert.throws(() => boundedInklingEvaluation(model, 64, invalid), /Context must/);
+});

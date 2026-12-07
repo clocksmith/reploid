@@ -72,7 +72,7 @@ node scripts/inkling-adapter-study.js score "$TASK" --fit-directory "$FIT" --bou
   --base "$RESULTS/base.jsonl" --candidate "$RESULTS/candidate.jsonl" --out "$RESULTS/comparison.json"
 ```
 
-With `--bounded-prefill`, each arm opens a 512-token context and processes the complete prompt in chunks of up to 32 tokens. The runtime settles each chunk before starting the next. Before generation, the runner verifies that all 32 prompts fit alongside the full 64-token answer budget. The comparison records the number of answers that reached that budget in each arm. Each output row preserves the stop reason and measured input and output token counts. Use the same option for both arms and scoring.
+With `--bounded-prefill`, each arm opens a 512-token context and processes the complete prompt in chunks of up to 32 tokens. The runtime settles each chunk before starting the next. Before generation, the runner verifies that all 32 prompts fit alongside the full 64-token answer budget. The comparison records the number of answers that reached that budget in each arm. Each output row preserves the stop reason and measured input and output token counts. Use the same option for both arms and scoring. For longer prompts, add the same `--context-tokens 2048` to all three commands. This raises only the resident and request context lengths. The 32-token chunks, 64-token answer allowance and 24 GiB GPU buffer ceiling still apply.
 
 The catalog, publication and promotion decisions stay with their respective admission checks. A study score can be reproduced from both arm outputs and the archived trainer export.
 
