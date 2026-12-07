@@ -5542,11 +5542,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-<<<<<<< Updated upstream
-      "sha256": "sha256:1e658eb5c5a871a6faa4826e15fc8e203ee3632598fb8dfcfdbc01f318ce96dd",
-=======
-      "sha256": "sha256:a6fbc3045152e0afa47095a5f25a0b6540a88be580f79c762d36b43040bcbd9f",
->>>>>>> Stashed changes
+      "sha256": "sha256:fb923e9184db754b2e8273f19fd014a44d7b27fa37eda7ebc55b5ad3b5a51b9b",
       "imports": []
     },
     {
@@ -5652,6 +5648,12 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-LENVXQF3.js",
+      "owner": "ui",
+      "sha256": "sha256:f148284b6245da2567e1dc8c9529111a788943d631e1f1f5df921852e4ef80b9",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-LIFHEKEU.js",
       "owner": "ui",
       "sha256": "sha256:d021aa72a281356492fdb9de60c7af0ecce98ca8f42bceb70abe6bc121ff1445",
@@ -5664,21 +5666,9 @@
       "imports": []
     },
     {
-<<<<<<< Updated upstream
       "path": "ui/react/chunks/chunk-N7MTLFFC.js",
       "owner": "ui",
       "sha256": "sha256:cdd79042a1e60099ae68d7b0cbcf6935eb9a7dfe7ef24e84b400f085ce65a5ac",
-=======
-      "path": "ui/react/chunks/chunk-MX3ZSXCA.js",
-      "owner": "ui",
-      "sha256": "sha256:47a6cc4888312aace103325bdbdb993962ac274758e820fcdcb47bfe3f61b4d7",
->>>>>>> Stashed changes
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-NONRV5JI.js",
-      "owner": "ui",
-      "sha256": "sha256:d0788cfc7411b347cd12cabcdc593e0d301324270c9360e42cfa4b863ece449d",
       "imports": []
     },
     {
@@ -5826,15 +5816,9 @@
       "imports": []
     },
     {
-<<<<<<< Updated upstream
-      "path": "ui/react/chunks/ModelsRoute-5MR3D42W.js",
+      "path": "ui/react/chunks/ModelsRoute-RQKZKUAH.js",
       "owner": "ui",
-      "sha256": "sha256:571dfc86d5d98217183b326a0b29fed464875e87526a5140722d4c912d698ca6",
-=======
-      "path": "ui/react/chunks/ModelsRoute-OBRZFAOK.js",
-      "owner": "ui",
-      "sha256": "sha256:e89541d400976c8d0f5e5eb80d175ddd94b1fcc84996f0f563aae4ca2f6416ad",
->>>>>>> Stashed changes
+      "sha256": "sha256:414fba44fad2db9c69993faee672cb1115ee7118c16daf7c915368f33ae432ec",
       "imports": []
     },
     {
