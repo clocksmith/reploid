@@ -21,3 +21,22 @@ Load time runs from contribution approval to readiness with weights already on d
 ## Shipped native runtime on Jupiter
 
 DopplerX 0.2.10 took **55.72 s** to make the resident provider ready in a fresh process. With the model resident, the three requests took **1.85, 1.91 and 1.70 s** to first visible text and **4.48, 5.70 and 4.03 s** to completion. They generated 17, 25 and 15 tokens respectively, all ending on a stop token. The answer rows matched the corresponding frozen base outputs byte for byte. Process startup, transfer, queue time and rendering are outside this timing. The three short inputs measure a baseline on this machine. [Raw timings](measurements.json) · [Answers and executed identities](answers.jsonl)
+
+## Chromium first-answer experiment
+
+The browser experiment compares the catalog default with one two-token warm generation at provider open. The candidate uses the packaged engine’s existing `shared.kernelWarmup.warmGeneration` option. Doppler records the warm request inside model load and resets sequence state. A separate browser process and temporary profile are used for each arm. Each opens one resident provider and answers the same three frozen briefs, in order, using the same model, greedy sampling and 96-token limit. There is no mesh transfer, UI rendering or prefix sharing between prompts.
+
+Preflight prints the workload without starting a server or Chromium. On a reserved physical host, set `MODEL_DIRECTORY` to the verified converted checkpoint, `CHROME` to the local Chromium executable and `VENDOR` to the physical adapter vendor (`amd` or `apple`). Use the same working display, driver and launch flags for both arms. The runner binds an ephemeral loopback port, verifies input files against the catalog, and monitors system memory pressure. Every arm has a 20-minute deadline.
+
+```sh
+node scripts/inkling-browser-ttft.js --preflight
+node scripts/inkling-browser-ttft.js --host "$(hostname)" --vendor "$VENDOR" \
+  --chrome "$CHROME" --headed --model-directory "$MODEL_DIRECTORY" \
+  --order abba --out "$NEW_OUTPUT_DIRECTORY"
+```
+
+For an initial two-load check, choose `--order ab`. Pass a known working Chromium flag as `--chrome-arg=FLAG`, once per flag. The runner checks the physical adapter and the loaded session’s vendor. It saves `report.json` after readiness and each response so a failed run retains its last observation. Local file verification warms the OS file cache before both arms. Driver-level caches can survive browser exits. The reversed pair gives an order check.
+
+Provider readiness includes weight load and warm generation. Each request separately records the product bridge’s real prompt-tokenization check, time through its usage callback, engine prefill and first-token times, first non-whitespace text delivered to the provider caller, and complete response time. These clocks overlap. The first request also records elapsed time starting at provider open, including the readiness observer. A shorter request TTFT alongside a longer open-to-text time means the warm generation moved work earlier. Report both.
+
+Compare corresponding prompts only after the full text, prompt and generated token counts, stopping reason and GPU agree across arms. The report also identifies whether each Chromium answer matches the preserved native reference. One two-load run can identify a candidate for replication. It does not establish a general speedup.

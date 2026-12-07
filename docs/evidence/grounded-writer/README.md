@@ -33,3 +33,23 @@ node scripts/adapter-evaluation.js verify --spec "$s" --adapter grounded-writer 
 The last command reports `verdict: failed` and exits 1 because the valid receipt records a missed threshold. The generated prompts have SHA-256 `41c008b67018a365bc1c8c8965921af37e5d1264ec375edbfeeffaafbba88c11`. To repeat inference, run each arm using the native runner in [the adapter guide](../../adapters.md).
 
 [The publication draft](pack-draft.json) records the pinned origin, observed byte and chunk digests, adapter manifest, tokenizer and converted weight identity. It is outside the served catalog. Sealing a promoted publication requires qualifying evidence and the [promotion approvals](../../trained-adapter-promotion.md).
+
+## Private mesh run on Jupiter
+
+A requester and a provider on the same Jupiter GPU host used native WebRTC to transfer all 70,030,136 adapter bytes. Preparation took 58.46 seconds, including 56.19 seconds to open the base. The same resident answered four requests. Each answer used 20 output tokens and preserved the changed rehearsal date and free admission.
+
+| Turn | Requested model | First visible text | Complete answer | Adapter load |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Inkling base | 1.60 s | 4.78 s | — |
+| 2 | Grounded Writer | 1.62 s | 6.27 s | 81 ms |
+| 3 | Grounded Writer again | 1.86 s | 6.46 s | 346 ms |
+| 4 | Inkling base | 1.32 s | 4.43 s | — |
+
+The provider unloaded Grounded Writer after each adapted answer and loaded it again on the repeat. The final base answer reproduced the first one byte for byte. This four-turn sequence establishes switching and restoration on one host. The four signed answer receipts bind the model identities and output digests. The timing observations come from the runner. [Original run record](jupiter-private-swaps.json) · [Repeat the measurement](mesh-measurement.md)
+
+
+## Suby requests from Jupiter
+
+Suby supplied all 70,030,136 adapter bytes directly to Jupiter over native WebRTC in a private room. Jupiter verified the catalog digest and used the same resident base for the four answers. Total preparation took 91.85 seconds, including 56.96 seconds to open Inkling. The complete answers took 4.80, 6.50, 6.63 and 4.48 seconds in base, adapter, repeated-adapter and restored-base order. The two adapter turns loaded in 87.44 and 389.53 ms and unloaded in 0.93 and 1.78 ms. Each answer emitted 20 tokens. The repeated selections reproduced their respective answers byte for byte.
+
+This run establishes physical peer delivery and exact adapter execution on that route. An independent cost estimate would require more than two adapter turns. The held-out improvement gate still failed, so Grounded Writer remains experimental. [Two-host run record](suby-jupiter-private-swaps.json)

@@ -175,3 +175,7 @@ catalog lists none. Requirements to produce them under the spec above:
 The 35B adapter additionally needs its source checkpoint recorded and a Doppler
 check that PEFT module names apply to the GGUF-sourced tensors with nonzero
 effect. Both bases need the OntoNotes licence confirmed before training.
+
+## External Inkling training studies
+
+The [Inkling study guide](../examples/inkling-adapter-training/README.md) provides training, validation and held-out splits for dependency declarations, tensor byte ranges and cache repair. It maps all five attention projections to the pinned checkpoint and describes how to compare a staged adapter with the served base.

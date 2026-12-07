@@ -11,11 +11,11 @@ afterEach(() => Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive:
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 async function folder() { const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-whole-fill-')); roots.push(root); return root; }
 
-function fixture() {
+function fixture({ hashAlgorithm = 'sha256', shardHash } = {}) {
   const pieces = [Buffer.from([1, 2, 3, 4]), Buffer.from([5, 6, 7, 8]), Buffer.from([9, 10])];
   const shard = Buffer.concat(pieces.slice(0, 2)), tokenizer = pieces[2];
-  const manifest = { modelId: 'fixture', hashAlgorithm: 'sha256', tokenizer: { file: 'tokenizer.json' },
-    shards: [{ index: 0, filename: 'shard_00000.bin', size: 8, hash: hash(shard), offset: 0 }] };
+  const manifest = { modelId: 'fixture', hashAlgorithm, tokenizer: { file: 'tokenizer.json' },
+    shards: [{ index: 0, filename: 'shard_00000.bin', size: 8, hash: shardHash ?? hash(shard), offset: 0 }] };
   const manifestBytes = Buffer.from(JSON.stringify(manifest));
   const piece = (bytes, offset) => ({ offset, size: bytes.length, identity: 'sha256:' + hash(bytes) });
   const index = { schema: 'doppler.verified-pieces/v1', manifestIdentity: 'sha256:' + hash(manifestBytes), maxPieceBytes: 4, files: [
@@ -193,4 +193,27 @@ it('rejects a corrupt out-of-order piece and cancels a sibling still waiting for
   await expect(run).rejects.toMatchObject({ code: 'WHOLE_MODEL_PIECE_REJECTED' });
   expect(siblingStopped).toBe(true);
   expect(await fs.readdir(root)).toEqual(['shard_00000.bin.partial']);
+});
+
+it('reconstructs a BLAKE3 shard from independently SHA-256-pinned pieces and refuses a conflicting catalog descriptor', async () => {
+  const shardHash = 'e576e94c11c598aad6ac7815010f1c1525c21dec54cf177a8be6a6142c7a39a4';
+  const f = fixture({ hashAlgorithm: 'blake3', shardHash });
+  const descriptor = { role: 'model-shard', path: 'shard_00000.bin', sizeBytes: f.shard.length, hash: shardHash, hashAlgorithm: 'sha256' };
+  f.model.source.files.push(descriptor);
+  const root = await folder();
+  await expect(fillWholeModelDirectory(f.options(root))).rejects.toThrow('Catalog and manifest disagree');
+  expect(f.requested).toHaveLength(0);
+  descriptor.hashAlgorithm = 'blake3';
+  await fillWholeModelDirectory(f.options(root));
+  expect(await fs.readFile(path.join(root, descriptor.path))).toEqual(f.shard);
+  expect(await wholeModelDirectoryComplete(root, f.model)).toBe(true);
+  f.requested.length = 0;
+  await fillWholeModelDirectory(f.options(root));
+  expect(f.requested).toHaveLength(0);
+});
+
+it('refuses an assembled shard when its SHA-256 digest is mislabelled as BLAKE3 even if every piece passed', async () => {
+  const f = fixture({ hashAlgorithm: 'blake3' }), root = await folder();
+  await expect(fillWholeModelDirectory(f.options(root))).rejects.toMatchObject({ code: 'WHOLE_MODEL_FILE_REJECTED' });
+  await expect(fs.stat(path.join(root, 'manifest.json'))).rejects.toMatchObject({ code: 'ENOENT' });
 });

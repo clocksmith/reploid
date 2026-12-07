@@ -6,10 +6,11 @@
  * reused. The manifest is written last, so a directory with a matching manifest was either
  * placed by its owner or completed here. Where the bytes come from is the caller's port. */
 import fs from 'node:fs/promises';
-import { constants, createReadStream } from 'node:fs';
+import { constants } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { countSupplier, supplierLabel, OTHER_SUPPLIERS } from '../shared/vendor/reploid/artifacts/custody/supplier-summary.js';
+import { digestChunks, fileDigest } from './native-file-digest.js';
 import { supersededIdentities } from './native-model-names.js';
 import { keepSupersededFile } from './native-piece-index.js';
 
@@ -21,12 +22,6 @@ const isMetadataSource = file => plainName(file.path) && file.role !== 'model-pi
 async function regularSize(filename) {
   try { const info = await fs.lstat(filename); return info.isFile() ? info.size : -1; }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-}
-
-async function hashFile(filename, signal) {
-  const digest = createHash('sha256');
-  for await (const chunk of createReadStream(filename, { signal })) digest.update(chunk);
-  return digest.digest('hex');
 }
 
 /** True when the directory already holds the catalog manifest and every file it needs at its
@@ -47,18 +42,20 @@ export async function wholeModelDirectoryComplete(root, model) {
 /** The files a complete directory holds: every file of the piece index with its pinned whole
  * hash, then catalog metadata outside the index, the manifest last. */
 export function wholeModelFillPlan({ model, manifest, index }) {
-  assert(manifest.hashAlgorithm === 'sha256', 'Whole-model fill requires SHA-256 shard hashes');
   const pinned = new Map((model.source?.files || []).map(file => [file.path, file]));
   const assembled = index.files.map(file => {
     assert(plainName(file.path), 'Piece index names a file outside the model directory: ' + file.path);
     const shard = manifest.shards.find(row => row.filename === file.path), source = pinned.get(file.path);
-    const hash = shard ? shard.hash : source?.hashAlgorithm === 'sha256' ? source.hash : null;
-    assert(/^[a-f0-9]{64}$/.test(hash || ''), 'Piece index names an unpinned file: ' + file.path);
+    const hash = shard ? shard.hash : source?.hash;
+    const hashAlgorithm = shard ? (shard.hashAlgorithm ?? manifest.hashAlgorithm) : source?.hashAlgorithm;
+    assert(/^[a-f0-9]{64}$/.test(hash || '') && ['sha256', 'blake3'].includes(hashAlgorithm), 'Piece index names an unpinned file: ' + file.path);
+    if (shard && source) assert(source.hashAlgorithm === hashAlgorithm && source.hash === hash && source.sizeBytes === shard.size,
+      'Catalog and manifest disagree on shard identity: ' + file.path);
     assert(file.size === (shard ? shard.size : source.sizeBytes), 'Piece index size differs from the pinned file: ' + file.path);
     let offset = 0;
     for (const piece of file.pieces) { assert(piece.offset === offset && piece.size > 0, 'Pieces do not cover ' + file.path); offset += piece.size; }
     assert(offset === file.size, 'Pieces do not cover ' + file.path);
-    return { path: file.path, size: file.size, hash, pieces: file.pieces };
+    return { path: file.path, size: file.size, hash, hashAlgorithm, pieces: file.pieces };
   });
   for (const shard of manifest.shards) assert(assembled.some(file => file.path === shard.filename), 'Piece index omits shard ' + shard.filename);
   const metadata = (model.source?.files || []).filter(file => isMetadataSource(file) && !assembled.some(row => row.path === file.path))
@@ -121,14 +118,14 @@ export async function fillWholeModelDirectory({ root, model, manifest, index, ac
   const missing = [];
   for (const file of plan.assembled) {
     const filename = path.join(root, file.path);
-    if (await regularSize(filename) === file.size && await hashFile(filename, signal) === file.hash) continue;
+    if (await regularSize(filename) === file.size && await fileDigest(filename, file.hashAlgorithm, signal) === file.hash) continue;
     if (await regularSize(filename) !== null) await fs.rename(filename, filename + '.partial');
     missing.push(file);
   }
   const metadata = [];
   for (const file of plan.metadata) {
     const filename = path.join(root, file.path);
-    if (file.path !== 'manifest.json' && await regularSize(filename) === file.sizeBytes && await hashFile(filename, signal) === file.hash) continue;
+    if (file.path !== 'manifest.json' && await regularSize(filename) === file.sizeBytes && await fileDigest(filename, file.hashAlgorithm, signal) === file.hash) continue;
     metadata.push(file);
   }
   // The piece index kept in the directory (an external index, not one bundled under /config) belongs to the
@@ -138,7 +135,7 @@ export async function fillWholeModelDirectory({ root, model, manifest, index, ac
   const indexFile = (model.source?.files || []).find(file => file.role === 'model-piece-index' && plainName(file.path)
     && !String(file.url || '').startsWith('/config/'));
   const keptIndex = indexFile && path.join(root, indexFile.path), keptIndexSize = keptIndex && await regularSize(keptIndex);
-  if (keptIndexSize != null && !(keptIndexSize === indexFile.sizeBytes && await hashFile(keptIndex, signal) === indexFile.hash)) {
+  if (keptIndexSize != null && !(keptIndexSize === indexFile.sizeBytes && await fileDigest(keptIndex, indexFile.hashAlgorithm, signal) === indexFile.hash)) {
     metadata.splice(metadata.length - 1, 0, indexFile);
   }
   const totals = { files: missing.length + metadata.length, pieces: missing.reduce((sum, file) => sum + file.pieces.length, 0),
@@ -191,7 +188,7 @@ export async function fillWholeModelDirectory({ root, model, manifest, index, ac
       current.throwIfAborted();
       await handle.sync();
     } finally { await handle.close(); }
-    const actual = await hashFile(partial, signal);
+    const actual = await fileDigest(partial, file.hashAlgorithm, signal);
     if (actual !== file.hash) {
       await fs.unlink(partial);
       assert(false, `Assembled ${file.path} differs from its pinned hash`, 'WHOLE_MODEL_FILE_REJECTED');
@@ -203,7 +200,7 @@ export async function fillWholeModelDirectory({ root, model, manifest, index, ac
   for (const file of metadata) {
     const read = await readMetadata(file, signal);
     const bytes = read instanceof Uint8Array ? read : read?.bytes;
-    assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && sha256(bytes) === file.hash,
+    assert(bytes instanceof Uint8Array && bytes.byteLength === file.sizeBytes && await digestChunks([bytes], file.hashAlgorithm) === file.hash,
       'Rejected unverified bytes for ' + file.path, 'WHOLE_MODEL_FILE_REJECTED');
     // The replaced manifest and index stay beside the new ones as `<name>.superseded-<hash>`.
     if (file === indexFile || (file.path === 'manifest.json' && replacesManifest)) await keepSupersededFile(root, file.path);
