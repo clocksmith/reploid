@@ -255,7 +255,7 @@ describe('enrolled fleet service credits', () => {
     expect(ledger.request(input.id).outcome).toMatchObject({ status: 'expired', charge: 0, reason: 'provider-unclaimed-after-window' });
   });
   const stopOf = (input, { by = 0, acknowledged = 0 } = {}) => signSettlementStop({ signer: createAttemptEvidenceSigner({ identity: identities[by] }),
-    acknowledged, terms: { requesterId: identities[by].peerId, reservationId: input.id, attemptId: input.executionId } });
+    now: options.now, acknowledged, terms: { requesterId: identities[by].peerId, reservationId: input.id, attemptId: input.executionId } });
   it('settles a whole-model Stop after the provider finished on the requester’s signed stop, at zero, once', async () => {
     const input = request('stopped'); dispatch(input); ledger.admit(input.id, 0);
     // Only the requester's own stop of exactly this request, with nothing acknowledged, is accepted.
