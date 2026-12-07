@@ -52,7 +52,15 @@ The program saves recoverable validation-selected checkpoints and `training.json
 
 ### Evaluate an owned export before publication
 
-Use the finished trainer output directory for `FIT`. Verify the selected checkpoint offline, then run the two arms on an approved host. The checker reads `training.json`, `adapter_config.json` and `adapter_model.safetensors`, reconstructs the selected coefficients and checks the recorded validation identity against Doppler’s identity for the tensor bytes. Each output row carries the study, training record, package and artifact digests. The existing private directory is sufficient for all three steps.
+To restore a previously measured candidate from a clean checkout, use its archived training record and execution binding. Set `TASK` to `cache-repair`, `dependency-range` or `tensor-byte-range`, and choose an existing parent for the new output directory. This CPU-only command uses the pinned base manifest and packaged Doppler loader. It verifies the selected safetensors SHA-256, PEFT configuration and the tensor identity recorded during validation before installing any files. The command prints the verified binding. Keep the recovered candidate private while evaluating it.
+
+```sh
+FIT="$OUTPUT_PARENT/$TASK"
+node scripts/inkling-adapter-study.js restore-fit "$TASK" \
+  --fit-directory "docs/evidence/inkling-adapter-studies/$TASK" --out "$FIT"
+```
+
+Use the recovered directory or the finished trainer output directory for `FIT`. Verify the selected checkpoint offline, then run the two arms on an approved host. The checker reads `training.json`, `adapter_config.json` and `adapter_model.safetensors`, reconstructs the selected coefficients and checks the recorded validation identity against Doppler’s identity for the tensor bytes. Each output row carries the study, training record, package and artifact digests. The existing private directory is sufficient for all three steps.
 
 ```sh
 node scripts/inkling-adapter-study.js verify-fit "$TASK" --fit-directory "$FIT" --out "$RESULTS/fit.json"

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadLoRAFromManifest } from 'dopplerx/training';
 import engine from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { createWorkAdapterResolver } from '../../apps/poolday/providers/work-adapter.js';
 import { prepareStudy, checkFitBindings } from '../../scripts/inkling-adapter-study.js';
-import { loadLocalFit } from '../../scripts/inkling-local-fit.js';
+import { loadLocalFit, restoreLocalFit } from '../../scripts/inkling-local-fit.js';
 import { makeWeightFactory, sha } from '../../scripts/inkling-projected-weights.js';
 
-test('private draft uses the selected tensor identity in the normal resolver and rejects substitutions', async () => {
+test('private draft uses the selected tensor identity in the normal resolver and rejects substitutions', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'inkling-fit-check-'));
   try {
     const task = 'dependency-range', study = prepareStudy(task), { base, targetModules } = study.contract;
@@ -32,9 +32,31 @@ test('private draft uses the selected tensor identity in the normal resolver and
     const config = { peft_type: 'LORA', task_type: 'CAUSAL_LM', base_model_name_or_path: base.repo, revision: base.revision, r: 1,
       lora_alpha: 1, target_modules: targetModules, lora_dropout: 0, bias: 'none', inference_mode: true };
     const save = r => writeFile(join(directory, 'training.json'), JSON.stringify(r));
-    await Promise.all([save(report), writeFile(join(directory, 'adapter_config.json'), JSON.stringify(config)),
+    await Promise.all([save(report), writeFile(join(directory, 'adapter_config.json'), JSON.stringify(config, null, 2) + '\n'),
       writeFile(join(directory, 'adapter_model.safetensors'), bytes)]);
     const fit = await loadLocalFit(study, directory);
+    await t.test('restores exact bytes using only the two archived receipts and never publishes altered or unrelated data', async () => {
+      const archive = join(directory, 'archive'), output = join(directory, 'recovered');
+      await mkdir(archive);
+      const training = await readFile(join(directory, 'training.json'));
+      await writeFile(join(archive, 'training.json'), training);
+      await writeFile(join(archive, 'fit.json'), JSON.stringify(fit.binding));
+      assert.deepEqual(await restoreLocalFit(study, archive, output), fit.binding);
+      assert.deepEqual(await readFile(join(output, 'adapter_model.safetensors')), bytes);
+      assert.deepEqual(await readFile(join(output, 'adapter_config.json')), await readFile(join(directory, 'adapter_config.json')));
+      await assert.rejects(restoreLocalFit(study, archive, output), /new output directory/);
+      const occupied = join(directory, 'occupied');
+      await writeFile(occupied, 'keep me');
+      await assert.rejects(restoreLocalFit(study, archive, occupied), /new output directory/);
+      assert.equal(await readFile(occupied, 'utf8'), 'keep me');
+      const rejected = join(directory, 'rejected');
+      await writeFile(join(archive, 'training.json'), Buffer.concat([training, Buffer.from(' ')]));
+      await assert.rejects(restoreLocalFit(study, archive, rejected), /Archived training record/);
+      await writeFile(join(archive, 'training.json'), training);
+      await writeFile(join(archive, 'fit.json'), JSON.stringify({ ...fit.binding, adapter: 'sha256:' + 'f'.repeat(64) }));
+      await assert.rejects(restoreLocalFit(study, archive, rejected), /retained execution binding/);
+      await assert.rejects(stat(rejected), { code: 'ENOENT' });
+    });
     assert.equal(fit.entry.artifact.url, undefined);
     assert.equal(fit.binding.adapter, adapter.digest);
     const resolve = createWorkAdapterResolver({ models: [{ availableAdapters: [fit.entry] }], acquire: () => readFile(fit.adapterFile) });

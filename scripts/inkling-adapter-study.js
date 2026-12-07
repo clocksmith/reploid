@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { parseLoRATensorName } from 'dopplerx/training';
 import { boundedInklingEvaluation, checkBoundedArms } from './inkling-bounded-evaluation.js';
-import { loadLocalFit } from './inkling-local-fit.js';
+import { loadLocalFit, restoreLocalFit } from './inkling-local-fit.js';
 import { runPrompts } from './adapter-evaluation.js';
 import { supportedLoRAModulesForManifest } from './prepare-adapter-entry.js';
 
@@ -186,7 +186,13 @@ async function main() {
     for (const [name, contents] of Object.entries(files)) await writeFile(path.join(values.out, name), contents, { flag: 'wx' });
     return;
   }
-  required(['verify-fit', 'run', 'score'].includes(action), 'Choose prepare, verify-fit, run or score');
+  if (action === 'restore-fit') {
+    required(values['fit-directory'] && !values.entry && !values['adapter-file'], 'restore-fit requires --fit-directory with training.json and fit.json');
+    const binding = await restoreLocalFit(study, values['fit-directory'], values.out);
+    console.log(JSON.stringify(binding));
+    return;
+  }
+  required(['verify-fit', 'run', 'score'].includes(action), 'Choose prepare, restore-fit, verify-fit, run or score');
   required(Boolean(values['fit-directory']) !== Boolean(values.entry), 'Choose exactly one of --fit-directory or --entry');
   required(!values['fit-directory'] || !values['adapter-file'], 'A local fit supplies its own verified export');
   const fit = values['fit-directory'] ? await loadLocalFit(study, values['fit-directory']) : null;
