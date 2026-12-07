@@ -66,6 +66,22 @@ it('owns the explicitly supplied whole-model runtime through contribution, dispa
   await participant.close(); expect(whole.close).toHaveBeenCalledOnce();
 });
 
+it('a whole-model requester can discover providers without opening partition discovery or offering compute', async () => {
+  ports.onChange = null;
+  const createWholeModel = vi.fn(), nativeGpu = vi.fn();
+  const participant = await open({ executionMode: 'whole-model-requester', createWholeModel, nativeGpu });
+  expect(ports.onChange).toBeNull();
+  expect(participant.getState()).toMatchObject({ ready: false, models: [] });
+  expect(await participant.verifyProviders(new AbortController().signal)).toEqual([]);
+  await expect(participant.contribute(true)).rejects.toThrow('Requester-only mode');
+  await expect(participant.generate({ model: { partition: true } }, { requestApproval: vi.fn() })).rejects.toThrow('cannot execute a partition route');
+  expect(() => participant.generate({ model: {} }, {})).toThrow('disclosure authorization');
+  expect(await ports.mesh.authorize({ action: 'mesh.execute' })).toBe(false);
+  await participant.stop();
+  expect(createWholeModel).not.toHaveBeenCalled();
+  expect(nativeGpu).not.toHaveBeenCalled();
+});
+
 it('opens the whole-model journal from resolved policy and recovers results after participant restart', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'native-generation-restart-')); roots.push(directory);
   const identity = await createSigningIdentity({ algorithm: 'Ed25519' });

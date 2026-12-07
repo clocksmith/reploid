@@ -23,6 +23,8 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { checkCustodyKeyCertificate, CUSTODY_CERTIFICATE_LIFETIME_MS } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { hostRecord, privateSignaling, remoteMain, remoteProvider, sshArguments, writeFailure } from './inkling-mesh-hosts.mjs';
+import { verifyDeliveryAttestation } from '../../packages/reploid/src/artifacts/delivery-attestation.js';
+import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { PublicSwarmServer } from '../../server/public-swarm-server.js';
 
 const base = catalog.find(m => m.id === 'inkling-2-mini-text-bf16-af32');
@@ -66,6 +68,26 @@ async function participant(options) {
   return createNativeParticipant({ ...options, rtc: createNativeRtcAdapter(wrtc.default ?? wrtc), WebSocket: RoomSocket,
     maxCacheBytes: 256 * 1024 ** 2, maxSupplyBytes: 160 * 1024 ** 2, logger: quiet,
     getRtcConfig: () => ({ iceServers: [], iceTransportPolicy: 'all' }) });
+}
+// The file supplier receives this callback only after the exchange verified the acquirer's signed confirmation.
+export async function confirmedAdapterTransfer({ getServed, transferId, fullReceiptDigest, file, providerId, providerKey, signal }) {
+  let event;
+  while (!(event = getServed(transferId))) await wait(25, undefined, { signal });
+  const evidence = event.confirmationEvidence;
+  assert(evidence, 'No compact signed file-delivery confirmation');
+  const { receipt, confirmation, requesterKey, requesterCertificate } = evidence;
+  assert.equal(receipt.transferId, transferId);
+  assert.equal(receipt.fullReceiptDigest, fullReceiptDigest);
+  assert.equal(event.deliveredBytes, file.sizeBytes, 'Supplier did not confirm the exact byte count');
+  assert.equal(receipt.receivedBytes, file.sizeBytes);
+  assert.deepEqual(receipt.completed, [{ artifactId: file.path, hash: file.hash, sizeBytes: file.sizeBytes }]);
+  assert.equal(requesterCertificate?.participantId, providerId);
+  assert.equal(requesterCertificate.custodyPeerId, event.peerId);
+  assert.equal(requesterCertificate.custodyPublicKey, requesterKey);
+  assert.deepEqual(await checkCustodyKeyCertificate(requesterCertificate, { publicJwk: providerKey,
+    atMs: Date.parse(confirmation.attestedAt), maxLifetimeMs: CUSTODY_CERTIFICATE_LIFETIME_MS, maxClockSkewMs: 1000 }), []);
+  assert(await verifyDeliveryAttestation({ attestation: confirmation, receipt, publicKey: requesterKey, hash: hashDopplerEvidence }));
+  return { deliveredBytes: event.deliveredBytes, ...evidence };
 }
 export function instrumentService(events, service = createReploidDopplerRuntimeService({ loadModule: async () => {
   const loaded = await import('dopplerx/compat');
@@ -134,7 +156,7 @@ async function serve(config, { send, signal, host: machine }) {
         } };
       } });
     signal.throwIfAborted();
-    send({ op: 'connected', identity: identity.peerId, machine });
+    send({ op: 'connected', identity: identity.peerId, publicKey: identity.publicJwk, machine });
     const deadline = Date.now() + 120000;
     while (!(host.getFileState({ includeReceipts: false }).offering || []).length) {
       signal.throwIfAborted();
@@ -148,7 +170,7 @@ async function serve(config, { send, signal, host: machine }) {
     assert(receipt && receipt.receivedBytes === adapter.artifact.sizeBytes, 'Missing exact peer-transfer receipt; origin or cache cannot qualify this run');
     assert.equal(reserved, adapter.artifact.sizeBytes, 'Exact transfer budget was not consumed');
     send({ op: 'ready', identity: identity.peerId, preparation: { wallMs: ms(start), swaps: [...events],
-      transferId: receipt.transferId, adapterBytes: receipt.receivedBytes,
+      transferId: receipt.transferId, fullReceiptDigest: await hashDopplerEvidence(receipt), adapterBytes: receipt.receivedBytes,
       supplierParticipant: config.requesterId, suppliers: receipt.inventories.map(i => i.peerId), observedDigest: receipt.completed.find(c => c.hash === adapter.artifact.hash).hash } });
     await stop.promise;
   } finally {
@@ -209,12 +231,17 @@ async function measure(config) {
     child.on('exit', (code, sig) => ended.reject(new Error('GPU provider exited: ' + (sig || code))));
     startChild();
     const remoteHost = await guarded(connected.promise), providerId = remoteHost.identity;
-    requester = await participant({ ...network, identity, model, modelDirectory: source, requesterModels: [base],
+    const served = new Map();
+    requester = await participant({ ...network, executionMode: 'whole-model-requester', identity, model, modelDirectory: source, requesterModels: [base],
+      onFileServed: event => { if (event.artifact.role === 'adapter') served.set(event.transferId, event); },
       supplyTo: [providerId], nativeGpu: () => { throw Error('Requester has no GPU role'); }, cacheDirectory: path.join(directory, 'requester-cache') });
     await guarded(requester.shareFiles(true));
     announce = setInterval(() => requester.announceFiles(), 1000);
     const prepared = await guarded(ready.promise);
     assert.equal(prepared.identity, providerId);
+    const supplierConfirmation = await guarded(confirmedAdapterTransfer({ getServed: id => served.get(id),
+      transferId: prepared.preparation.transferId, fullReceiptDigest: prepared.preparation.fullReceiptDigest, file: adapter.artifact, providerId, providerKey: remoteHost.publicKey,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) }));
     const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: [providerId] } });
     for (const identities of selectedHashes) {
       let route;
@@ -246,7 +273,7 @@ async function measure(config) {
     const report = { engine: { version: engine.version, integrity: engine.integrity }, schema: 'reploid.private-inkling-swap/v1', topology: config.providerHost ? 'two SSH-identified hosts, native WebRTC' : 'two OS processes on one host, native WebRTC',
       hosts: { requester: localHost, provider: remoteHost.machine }, requesterId: identity.peerId, providerId,
       baseIdentity: base.identity, catalogAdapterIdentity: adapter.identity, fileHash: adapter.artifact.hash,
-      preparation: prepared.preparation, messages, maxOutputTokens: 64,
+      preparation: { ...prepared.preparation, supplierConfirmation }, messages, maxOutputTokens: 64,
       turns: answers.map((row, index) => ({ ...row, provider: turns[index] })) };
     await fs.writeFile(config.report, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
     console.log('Saved ' + config.report);

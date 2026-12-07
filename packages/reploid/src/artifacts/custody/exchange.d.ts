@@ -39,11 +39,15 @@ export interface CustodyDeliveryRecord {
   /** Requester consumes, supplier provides; a party names a computer only from this side's own certificate. */
   roles: OperationRoles | null;
 }
-/** A granted transfer its requester confirmed, with a signature by the grant's requester key over the exact
- * receipt, as completed and verified. The only source of served bytes. */
+/** A granted transfer its requester confirmed, with a signature by the grant's requester key over the completed
+ * file, received byte count and full receipt digest (older peers send their full signed receipt). The only source of served bytes. */
 export interface CustodyServedTransfer {
   transferId: string; peerId: string; artifact: FileDescriptor; deliveredBytes: number; grantedAt: number; completedAt: number;
   roles: OperationRoles | null;
+  /** Present for the bounded signed summary on current peers. */
+  confirmationEvidence?: { receipt: { schema: string; transferId: string; authorizationHash: string; fullReceiptDigest: string;
+    receivedBytes: number; completed: { artifactId: string; hash: string; sizeBytes: number }[] };
+    confirmation: CustodyDeliveryAttestation; requesterKey: string; requesterCertificate: CustodyKeyCertificate | null };
 }
 export interface CustodyExchangePorts {
   /** Required for supply, not acquisition. Durable atomic reservations never refund uncertainty. */

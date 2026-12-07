@@ -57,7 +57,7 @@ async function reconcileGenerationJournal(generationJournal, identity, execution
 }
 
 export async function createNativeParticipant({ model, modelDirectory, identity, rtc, WebSocket,
-  signalingUrl, roomId, roomToken, nativeGpu, cacheDirectory, maxCacheBytes, maxSupplyBytes, supplyTo = undefined, sourceFilePaths = undefined, canonical = null, ordered = null, onFileChange = () => {}, onChange = () => {}, logger = console,
+  signalingUrl, roomId, roomToken, nativeGpu, cacheDirectory, maxCacheBytes, maxSupplyBytes, supplyTo = undefined, sourceFilePaths = undefined, canonical = null, ordered = null, onFileChange = () => {}, onFileServed, onChange = () => {}, logger = console,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
@@ -71,8 +71,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   'Stage prefill requires a private room, cache and explicit supplier and download policies');
   if (sourceRuntime !== null) assertNativeRuntimeSourceMode({ roomId, publicRoomId: bootstrap.publicRoomId,
     executionMode, canonical, earning, cacheDirectory, resolvePartitionSource, model });
-  requireValue(['partition', 'whole-model'].includes(executionMode), 'Unknown native execution mode');
+  requireValue(['partition', 'whole-model', 'whole-model-requester'].includes(executionMode), 'Unknown native execution mode');
   const wholeMode = executionMode === 'whole-model';
+  const partitionMode = executionMode === 'partition';
   requireValue(!upgradeGate || wholeMode, 'Managed upgrades require whole-model execution');
   const accepting = () => !closed && (!upgradeGate || upgradeGate.open());
   requireValue(!guestAccess || ownerPairing, 'Guest invites require owner pairing on this host');
@@ -84,14 +85,14 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const supplyRecipients = supplyTo && new Set(supplyTo);
   requireValue(executionAdmission === null || ['whole', 'partition', 'partitionReceipt', 'receipt'].every(key => typeof executionAdmission[key] === 'function'),
     'Execution admission requires whole-model, partition and receipt ports');
-  requireValue(!wholeMode || canonical === null && ordered === null && readiness === null,
+  requireValue(partitionMode || canonical === null && ordered === null && readiness === null,
     'Whole-model execution cannot inherit ordered, canonical or stage-readiness configuration');
   requireValue(earning === null || ownerGate && typeof earning.observe === 'function', 'Native earning requires the owner policy and an earning contribution port');
   requireValue(!wholeMode || !earning || typeof earning.prepareWholeModel === 'function' && typeof earning.recordWholeModelReceipt === 'function',
     'Whole-model earning requires admission and receipt persistence');
   requireValue(readiness === null || typeof readiness.observe === 'function' && typeof readiness.watchResident === 'function',
     'Native readiness recording requires a readiness recorder');
-  if (ordered === null && !wholeMode && !canonical && model) {
+  if (ordered === null && partitionMode && !canonical && model) {
     ordered = shortcutOrderedParticipation({ model, models: [model], stageIndex: null });
   }
   if (ordered !== null) model = structuredClone(model);
@@ -299,7 +300,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     webNetwork = createWebAccessNetwork({ transport, worker: webWorker, enabled: () => !closed && webWorker !== null,
       verifyPeer: (peer, signal) => mesh.verifyPeerIdentity(peer, signal) });
     if (cacheDirectory) {
-      files = await createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, maxSupplyBytes, sourceFilePaths: approvedSourceFilePaths, onChange: onFileChange, owner: ownerGate, canSupply: accepting, supplyEnabled,
+      files = await createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, maxSupplyBytes, sourceFilePaths: approvedSourceFilePaths, onChange: onFileChange, observeServed: onFileServed, owner: ownerGate, canSupply: accepting, supplyEnabled,
         authorizeRequester: supplyRecipients ? async (peer, signal) => {
           const participantId = mesh.getVerifiedPeerIdentity(peer) ?? await mesh.verifyPeerIdentity(peer, signal);
           return supplyRecipients.has(participantId);
@@ -311,7 +312,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         certifyCustodyKey: createCustodyKeyCertifier({ identity, onIssue: onCustodyCertificate }).certify });
       await files.custodyCertificate();
     }
-    if (!wholeMode) partitions = createAutomaticPartitions({ onReceiveTiming: onPartitionReceiveTiming, identity, meshId: roomId, models: [model], ...bindWorkOrderedParticipation(ordered, identity.peerId, ordered ? transport.getPeerId() : null, policy),
+    if (partitionMode) partitions = createAutomaticPartitions({ onReceiveTiming: onPartitionReceiveTiming, identity, meshId: roomId, models: [model], ...bindWorkOrderedParticipation(ordered, identity.peerId, ordered ? transport.getPeerId() : null, policy),
       canonical: epochs ? { runtime: canonicalRuntime, participantEpoch: epochs.participantEpoch, coordinatorEpoch: epochs.coordinatorEpoch } : null,
       peers: () => transport.getConnectedPeers().map(peer => ({ ...peer, localTransportId: transport.getPeerId() })),
       createNetwork(options) {
@@ -348,13 +349,13 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     return Object.freeze({ identity: identity.peerId, roomId, executionClass: roomId === bootstrap.publicRoomId ? 'public-pool' : 'private-pool',
       getState: () => {
         if (whole) { const state = whole.getState(); return { ...state, ready: state.ready && wholeEarningReady }; }
-        const state = partitions.getState();
+        const state = partitions?.getState() ?? { phase: 'idle', ready: false };
         return wholeRequester ? { ...state, models: [...wholeRequester.getModels(), ...(state.models || [])] } : state;
       },
       generate(request, controls) {
-        requireValue(!closed && !canonical && partitions, 'Native ordinary requester is unavailable');
+        requireValue(!closed && !canonical && (partitions || wholeRequester), 'Native ordinary requester is unavailable');
         requireValue(typeof controls?.requestApproval === 'function', 'Explicit requester disclosure authorization required');
-        return request.model.partition ? partitions.generate(request, controls) : wholeRequester.generate(request, controls);
+        return request.model.partition && partitions ? partitions.generate(request, controls) : wholeRequester.generate(request, controls);
       },
       /** Ask the provider that produced `receipt` to sign the target's score against that exact answer. */
       async scoreTarget({ providerParticipantId, receipt, messages, target, signal }) {
@@ -393,7 +394,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         }
         return proven;
       },
-      contribute: ownerGate ? async approved => {
+      async contribute(approved) {
+        requireValue(whole || partitions, 'Requester-only mode cannot contribute compute');
+        if (!ownerGate) return whole ? whole.contribute(approved) : partitions.contribute(model.id, approved);
         if (approved === true && !await ownerAdmission('contribute')) return;
         if (!whole) return partitions.contribute(model.id, approved);
         if (earning && approved === true) {
@@ -406,8 +409,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
           return whole.getState();
         }
         return whole.contribute(approved);
-      } : approved => whole ? whole.contribute(approved) : partitions.contribute(model.id, approved),
-      stop: ownerGate ? () => { endOwnerWait('contribute', 'Native contribution stopped'); return whole ? whole.stop() : partitions.stop(); } : () => whole ? whole.stop() : partitions.stop(), close,
+      },
+      stop: ownerGate ? () => { endOwnerWait('contribute', 'Native contribution stopped'); return whole ? whole.stop() : partitions?.stop(); } : () => whole ? whole.stop() : partitions?.stop(), close,
       ...(privateCustodyPrefill ? { preparePrivateStageSource: controls => files.preparePartitionSource(model, controls) } : {}),
       getNetworkState: () => mesh.getSwarmSnapshot(), getFileState: options => files?.getState(options) || null,
       getUpgradeState: () => ({ ready: whole?.getState().ready === true && wholeEarningReady,

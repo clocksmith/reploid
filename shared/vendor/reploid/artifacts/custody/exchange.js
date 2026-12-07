@@ -11,6 +11,7 @@ const certified = certificate => ({ computerId: certificate?.participantId ?? nu
 const named = participantId => ({ computerId: participantId ?? null, participantId: participantId ?? null });
 // Grants kept to match a requester's delivery confirmation, and demand announcements kept per peer.
 const MAX_ISSUED_GRANTS = 256;
+const DELIVERY_SUMMARY = 'reploid.custody-delivery-summary/v1';
 const plainFile = file => file && typeof file === 'object' && ['sha256', 'blake3'].includes(file.hashAlgorithm)
   && typeof file.hash === 'string' && /^[a-f0-9]{64}$/.test(file.hash) && Number.isSafeInteger(file.sizeBytes) && file.sizeBytes > 0;
 
@@ -186,6 +187,8 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       servedBytes += deliveredBytes; servedTransfers++;
       ports.observeServed?.({ transferId: message.transferId, peerId: peer, artifact: structuredClone(entry.artifact),
         deliveredBytes, grantedAt: entry.grantedAt, completedAt: now(),
+        ...(receipt.schema === DELIVERY_SUMMARY ? { confirmationEvidence: structuredClone({ receipt, confirmation,
+          requesterKey: entry.requesterKey, requesterCertificate: entry.requesterCertificate }) } : {}),
         roles: transferRoles(message.transferId, { ...named(entry.requesterParticipant), connectionId: peer },
           { ...certified(entry.supplierCertificate), connectionId: identity.peerId }) });
       notify();
@@ -278,7 +281,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
         const requesterParticipant = await verifiedParticipant(certificates.requester);
         issued.set(authorization.transferId, { peer, artifact: selected, artifactHash: artifact.hash, grantedAt: now(),
           authorizationHash: await hash(authorization), requesterKey: authorization.requester.publicKey,
-          requesterParticipant, supplierCertificate: certificates.supplier });
+          requesterParticipant, requesterCertificate: certificates.requester, supplierCertificate: certificates.supplier });
         if (issued.size > MAX_ISSUED_GRANTS) issued.delete(issued.keys().next().value);
         try {
           if (!transport.sendToPeer(peer, 'reploid:custody-response', { id: message.id, authorization, index, inventory: supplier.inventory,
@@ -395,13 +398,20 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
           }
           combined.throwIfAborted();
         }
-        ports.observe?.(store.getReceipt());
         const receipt = structuredClone(store.getReceipt());
+        ports.observe?.(structuredClone(receipt));
         const supplierCertificate = bound(result.supplierCertificate, grant.suppliers[0]) ? structuredClone(result.supplierCertificate) : null;
         // Confirm the verified delivery to the supplier: its only evidence that these bytes were served.
         try {
-          const confirmation = await signDeliveryAttestation({ receipt, attestedAt: new Date(now()).toISOString(), privateKey: identity.privateKey, hash });
-          transport.sendToPeer(peer, 'reploid:custody-delivered', { transferId: grant.transferId, receipt, confirmation });
+          // Chunk attempts and inventories can exceed the transport limit. Keep the complete receipt for audit
+          // and sign its digest alongside exactly the fields the supplier verifies against its issued grant.
+          const summary = { schema: DELIVERY_SUMMARY, transferId: receipt.transferId,
+            authorizationHash: receipt.authorizationHash, completed: receipt.completed,
+            receivedBytes: receipt.receivedBytes, fullReceiptDigest: await hash(receipt) };
+          const confirmation = await signDeliveryAttestation({ receipt: summary, attestedAt: new Date(now()).toISOString(), privateKey: identity.privateKey, hash });
+          if (!transport.sendToPeer(peer, 'reploid:custody-delivered', { transferId: grant.transferId, receipt: summary, confirmation })) {
+            throw new Error('Verified file delivery confirmation could not be queued');
+          }
         } catch (error) { ports.onError?.(error); }
         if (ports.observeDelivery) {
           const supplierParticipant = await verifiedParticipant(supplierCertificate);

@@ -429,13 +429,13 @@
     },
     {
       "path": "artifacts/custody/exchange.d.ts",
-      "bytes": 8615,
-      "sha256": "ccea3a4038db6903089b760686c4c8bfe42cef90f77d647be10fd6d3f5bdbb10"
+      "bytes": 9094,
+      "sha256": "38838de15a04ba23855aa3ca200274abae31d1fe54adf76d0dfc5cb0296a249b"
     },
     {
       "path": "artifacts/custody/exchange.js",
-      "bytes": 37347,
-      "sha256": "8db6064f9fe550564e798a252c24655b229652971d10c62e3d95a757c04d7546"
+      "bytes": 38296,
+      "sha256": "2369ce7d161680f1476812c13c2cd095d2d35c28e8f7ce875c92782e06e1f4c8"
     },
     {
       "path": "artifacts/custody/piece-acquisition.d.ts",

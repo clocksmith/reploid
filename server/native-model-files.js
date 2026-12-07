@@ -108,7 +108,7 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
  * `certifyCustodyKey` (packages/reploid/src/artifacts/custody-certificate.js) lets the persistent
  * participant identity certify this process's custody key; without it the key stays
  * unattributable to any device. */
-export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true, supplyEnabled = true,
+export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, observeServed, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true, supplyEnabled = true,
   maxSupplyBytes = policy.maxSupplyBytes, modelOrigins = undefined, originFetch = undefined, peerGraceMs = PEER_GRACE_MS, authorizePeer, authorizeSupplier, reserveDownload, sourceFilePaths = undefined, artifactRuntime = null }) {
   assert(artifactRuntime === null || typeof artifactRuntime?.createVerifiedPieceStorage === 'function',
     'Native artifact runtime requires the verified piece storage factory');
@@ -181,7 +181,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       return readLocal(local.path, { offset: piece.offset, size: piece.size, signal });
     },
     verifyArtifact: verify, commitArtifact: (file, bytes, controls) => cache.put(file, bytes, controls), observe, onChange,
-    certificate: custodyCertificate, observeDelivery
+    certificate: custodyCertificate, observeDelivery, observeServed
   } });
   const readAvailableMetadata = async (file, signal) => {
     signal.throwIfAborted(); let bytes = await cache.get(file);

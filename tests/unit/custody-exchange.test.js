@@ -11,7 +11,7 @@ import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifact
 import { verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/signatures.js';
 import { channels } from '../helpers/memory-peer-network.js';
 
-async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '' } = {}) {
+async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '' } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
   const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], opened = [], owners = [], receipts = [], requests = [], deliveries = [];
@@ -51,7 +51,7 @@ async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, m
           putChunk: async (chunk, data) => { checkpoints.set(chunk.hash, data.slice()); afterCheckpoint(chunk); },
           deleteChunk: async chunk => { checkpoints.delete(chunk.hash); }
         },
-        hash: hashDopplerEvidence, hashBytes: sha256Hex, observe: receipt => receipts.push(receipt),
+        onError, hash: hashDopplerEvidence, hashBytes: sha256Hex, observe: receipt => receipts.push(receipt),
         observeDelivery: record => deliveries.push({ owner: i, ...record }),
         ...(certify?.(i) ? { certificate: certify(i)({ custodyPeerId: id(i), custodyPublicKey: publicKey, privateKey: pair.privateKey }) } : {}),
         onChange: () => onChange(i) } }));
@@ -133,6 +133,18 @@ it('acquires verified bytes through signed custody only after independent file c
     expect(f.receipts.map(receipt => receipt.cacheBytes)).toEqual([0, 5, 5, 5]);
     b.stopSupply(); await vi.waitFor(() => expect(a.has(f.file)).toBe(false));
     await expect(a.acquire(f.file, { signal: new AbortController().signal })).rejects.toThrow('No authorized peer');
+  } finally { f.close(); }
+});
+
+it('retains verified acquisition and reports a rejected confirmation without counting delivery at the supplier', async () => {
+  const onError = vi.fn();
+  const f = await fixture({ onError, sendResult: (_id, _peer, type) => type !== 'reploid:custody-delivered' }), [a, b] = f.owners;
+  try {
+    b.offer([f.file]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    expect(await a.acquire(f.file, { signal: new AbortController().signal })).toEqual(f.bytes);
+    expect(f.receipts[0].completed[0].sizeBytes).toBe(f.bytes.length);
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('confirmation could not be queued') }));
+    expect(b.getState()).toMatchObject({ servedTransfers: 0, servedBytes: 0 });
   } finally { f.close(); }
 });
 
@@ -235,6 +247,7 @@ it('resumes an interrupted acquisition from verified checkpoints under a fresh g
     expect(f.receipts[0].failure).toBeTruthy();
     expect(f.receipts[1]).toMatchObject({ cacheBytes: 2, receivedBytes: 3, source: 'cache-and-peer' });
     expect(f.receipts[0].transferId).not.toBe(f.receipts[1].transferId);
+    await vi.waitFor(() => expect(b.getState()).toMatchObject({ servedTransfers: 1, servedBytes: 3 }));
   } finally { f.close(); }
 });
 

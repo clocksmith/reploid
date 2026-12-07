@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
-import { instrumentService } from '../fixtures/inkling-mesh-swaps.mjs';
+import { confirmedAdapterTransfer, instrumentService } from '../fixtures/inkling-mesh-swaps.mjs';
 
 describe('private swap timing', () => {
   it('times the runtime operations that actually ran and preserves session method receivers', async () => {
@@ -17,6 +18,32 @@ describe('private swap timing', () => {
     expect(operations.slice(1).map(row => row.activeAfter)).toEqual([true, false]);
     expect(operations.every(row => row.durationMs >= 0)).toBe(true);
   });
+});
+
+it('requires the supplier to verify exactly the adapter receipt witnessed at the other end before issuing a new report', async () => {
+  const { createRoom, sha256Hex } = await import('../fixtures/weight-supply-room.js');
+  const { hashDopplerEvidence } = await import('../../shared/pool/executable-pack.js');
+  const bytes = new Uint8Array([6, 1, 4]), hash = await sha256Hex(bytes);
+  const file = { role: 'adapter', path: 'adapter.bin', sizeBytes: bytes.length, hash, hashAlgorithm: 'sha256' };
+  const room = createRoom(), served = new Map();
+  const supplier = await room.join('peer-a', { pieces: new Map([[hash, bytes]]), observeServed: event => served.set(event.transferId, event) });
+  const provider = await room.join('peer-b');
+  try {
+    const descriptor = { ...file, hash: hash.slice(7) };
+    supplier.exchange.offer([descriptor]);
+    await vi.waitFor(() => expect(provider.exchange.has(descriptor)).toBe(true));
+    const signal = AbortSignal.timeout(1000);
+    await provider.exchange.acquire(descriptor, { signal });
+    const [receipt] = provider.receipts;
+    const opts = { getServed: id => served.get(id), transferId: receipt.transferId, fullReceiptDigest: await hashDopplerEvidence(receipt),
+      file, providerId: provider.computerId, providerKey: provider.identity.publicJwk, signal };
+    const observed = await confirmedAdapterTransfer(opts);
+    expect(observed).toMatchObject({ deliveredBytes: 3, receipt: { receivedBytes: 3, fullReceiptDigest: opts.fullReceiptDigest } });
+    await expect(confirmedAdapterTransfer({ ...opts, fullReceiptDigest: 'different' })).rejects.toThrow();
+    await expect(confirmedAdapterTransfer({ ...opts, file: { ...file, sizeBytes: 4 } })).rejects.toThrow('exact byte count');
+    await expect(confirmedAdapterTransfer({ ...opts, providerKey: supplier.identity.publicJwk })).rejects.toThrow();
+    await expect(confirmedAdapterTransfer({ ...opts, transferId: 'missing', signal: AbortSignal.timeout(15) })).rejects.toThrow(/aborted/i);
+  } finally { await provider.leave(); await supplier.leave(); }
 });
 
 describe('private two-host orchestration', () => {

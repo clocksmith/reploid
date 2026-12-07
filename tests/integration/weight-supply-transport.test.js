@@ -44,7 +44,7 @@ const idle = async () => { for (let i = 0; i < 50; i++) await new Promise(resolv
  * Two peers on the production room transport, loaded with `withoutType` removed from the frame registry (a fresh
  * module graph, so the transport reads the edited registry). `gate` holds A's delivery confirmations until released.
  */
-async function twoPeers({ withoutType = null } = {}) {
+async function twoPeers({ withoutType = null, chunkBytes = ROOM_POLICY.channel.maxChunkBytes } = {}) {
   vi.resetModules();
   if (withoutType) {
     vi.doMock('../../packages/reploid/src/transport/message-types.js', async original => {
@@ -58,7 +58,8 @@ async function twoPeers({ withoutType = null } = {}) {
   const { resolveConfig } = await import('../../packages/reploid/src/config/index.js');
   const BroadcastChannel = broadcastChannels();
   const config = resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'weight-room' }, webrtc: { broadcastRoomId: 'weight-room', transportOrder: ['broadcast'] } } });
-  const dataHandlers = new Map(), held = [];
+  const dataHandlers = new Map(), held = [], received = [];
+  const policy = { ...ROOM_POLICY, channel: { ...ROOM_POLICY.channel, maxChunkBytes: chunkBytes } };
   let gated = true;
   const piece = new Uint8Array(PIECE_BYTES);
   for (let offset = 0; offset < PIECE_BYTES; offset += 65536) crypto.getRandomValues(piece.subarray(offset, offset + 65536));
@@ -78,7 +79,8 @@ async function twoPeers({ withoutType = null } = {}) {
       openDataChannel(peerId) { const [left, right] = channels(); dataHandlers.get(peerId)?.(id, right); return left; } };
     const keys = await createSigningKeyPair(), publicKey = await exportPublicKey(keys.publicKey);
     let reserved = 0;
-    const exchange = createCustodyExchange({ transport, identity: { peerId: id, privateKey: keys.privateKey, publicKey }, policy: ROOM_POLICY, ports: {
+    const exchange = createCustodyExchange({ transport, identity: { peerId: id, privateKey: keys.privateKey, publicKey }, policy, ports: {
+      observe(receipt) { received.push(receipt); },
       supplyBudget: { getState: () => ({ reservedBytes: reserved, maxBytes: ROOM_POLICY.maxSupplyBytes }), async reserve(bytes) { reserved += bytes; return this.getState(); } },
       createSupplier: createPeerPackSupplier, createStore: createPeerPackArtifactStore, createChannel: createPeerPackDataChannel,
       readArtifact: async descriptor => { const bytes = pieces.get(`sha256:${descriptor.hash}`); if (!bytes) throw new Error('Piece is not held here'); return bytes.slice(); },
@@ -89,7 +91,7 @@ async function twoPeers({ withoutType = null } = {}) {
   const a = await peer('peer-a', new Map());
   const b = await peer('peer-b', new Map([[pieceId, piece]]));
   await vi.waitFor(() => expect([a, b].every(row => row.room.getConnectedPeers().length === 1)).toBe(true));
-  return { a, b, file, pieceId, held, registry: ROOM_MESSAGE_TYPES,
+  return { a, b, file, pieceId, held, received, registry: ROOM_MESSAGE_TYPES,
     release() { gated = false; for (const [peerId, type, payload] of held.splice(0)) a.room.sendToPeer(peerId, type, payload); },
     async close() { for (const row of [a, b]) { await row.exchange.close(); row.room.disconnect(); } } };
 }
@@ -118,6 +120,30 @@ describe('weight supply over the production room transport', () => {
       f.release();
       await vi.waitFor(() => expect(f.b.exchange.getState().servedTransfers).toBe(1));
       expect(f.b.exchange.getState().servedBytes).toBe(PIECE_BYTES);
+    } finally { await f.close(); }
+  });
+
+  it('confirms a many-chunk delivery within the wire limit and rejects altered or duplicate confirmations', async () => {
+    const f = await twoPeers({ chunkBytes: 256 });
+    try {
+      f.b.exchange.offer([f.file]);
+      await vi.waitFor(() => expect(f.a.exchange.has(f.file)).toBe(true));
+      await f.a.exchange.acquire(f.file, { signal: new AbortController().signal });
+      const [peer, type, payload] = f.held[0], [full] = f.received;
+      expect(Buffer.byteLength(JSON.stringify(full))).toBeGreaterThan(262144);
+      expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(ROOM_POLICY.channel.maxControlBytes);
+      expect(payload.receipt).toMatchObject({ fullReceiptDigest: await hashDopplerEvidence(full),
+        transferId: full.transferId, receivedBytes: PIECE_BYTES, completed: full.completed });
+      for (const changes of [{ receivedBytes: 1 }, { fullReceiptDigest: 'sha256:' + '0'.repeat(64) }]) {
+        f.a.room.sendToPeer(peer, type, { ...payload, receipt: { ...payload.receipt, ...changes } });
+      }
+      await idle();
+      expect(f.b.exchange.getState()).toMatchObject({ servedBytes: 0, servedTransfers: 0 });
+      f.release();
+      await vi.waitFor(() => expect(f.b.exchange.getState().servedBytes).toBe(PIECE_BYTES));
+      f.a.room.sendToPeer(peer, type, payload);
+      await idle();
+      expect(f.b.exchange.getState()).toMatchObject({ servedBytes: PIECE_BYTES, servedTransfers: 1 });
     } finally { await f.close(); }
   });
 

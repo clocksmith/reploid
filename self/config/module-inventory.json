@@ -5496,7 +5496,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8b86d5f26cc7a51210127b6f85a73011d42e6be766eff26b8c94c30d36dd635e",
+      "sha256": "sha256:b1dea7aad0a8b7f39bb6cad95bf6e4f5447711201ae2ff7a56eb4934f3485cb6",
       "imports": []
     },
     {
@@ -18866,7 +18866,7 @@
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
       "owner": "vendor",
-      "sha256": "sha256:8db6064f9fe550564e798a252c24655b229652971d10c62e3d95a757c04d7546",
+      "sha256": "sha256:2369ce7d161680f1476812c13c2cd095d2d35c28e8f7ce875c92782e06e1f4c8",
       "imports": [
         "../../cancellation.js",
         "../../contracts/computer-records.js",
