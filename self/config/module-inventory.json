@@ -4083,7 +4083,7 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:1d45fc1650d6bd2f95401364ee11bd52b28bc09abad356c4fa41732d2ab1ece7",
+      "sha256": "sha256:89e95a2ca70c0ae003a6ee6a3e632f60e564e814c42e935ec357d13d1cb271fe",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",

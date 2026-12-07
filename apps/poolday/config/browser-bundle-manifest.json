@@ -1446,7 +1446,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 709177,
-      "sha256": "sha256:b12c3fabfeb5065be7e1d8d6110aad8c468b93ddf38ba47bd3b8d40bece9d229"
+      "sha256": "sha256:7b99e58386b765b907de5eb2809a683d5018eac4dd3c4fe1fff8c5dfba5159be"
     },
     {
       "path": "config/module-registry.json",
@@ -2395,8 +2395,8 @@
     },
     {
       "path": "host/work-model-files.js",
-      "byteLength": 47077,
-      "sha256": "sha256:1d45fc1650d6bd2f95401364ee11bd52b28bc09abad356c4fa41732d2ab1ece7"
+      "byteLength": 47074,
+      "sha256": "sha256:89e95a2ca70c0ae003a6ee6a3e632f60e564e814c42e935ec357d13d1cb271fe"
     },
     {
       "path": "host/work-partition-artifact-source.js",
@@ -13339,5 +13339,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:7a91c9cedd1ef0c3e3d2856bd826d35b6c3e8ae2ffdcd24a798d9d934be6b3fd"
+  "bundleHash": "sha256:cddf90bbcb125a1cca6f9ac15bf8ccf5bb3976716f27681b39dcd70c06509ba6"
 }
