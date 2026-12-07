@@ -45,7 +45,10 @@ describe('Hosting dependency projection', () => {
     const selfDir = path.resolve(import.meta.dirname, '../../self');
     const selected = await buildHostingFileSet({ selfDir });
     const pin = JSON.parse(await readFile(resolveServedFile('config/doppler-package.json')));
-    expect(selected.some(name => name.startsWith(`vendor/doppler/${pin.version}/`))).toBe(true);
+    expect(selected).toEqual(expect.arrayContaining([
+      'host/blake3-file-worker.js', 'host/blake3-file-digest.js', 'vendor/blake3-wasm/2.1.5/browser.js',
+      `vendor/doppler/${pin.version}/src/tooling-exports/runtime.js`, `vendor/doppler/${pin.version}/src/tooling-exports/storage.js`
+    ]));
     expect([...new Set(selected.filter(name => name.startsWith('vendor/doppler/')).map(name => name.split('/')[2]))])
       .toEqual([pin.version]);
     expect(selected.some(name => name.startsWith('vendor/doppler/0.6.3-dev.split.12/'))).toBe(false);
@@ -83,7 +86,7 @@ describe('Hosting dependency projection', () => {
     const root = await fixture();
     const selfDir = path.join(root, 'self');
     const prefix = 'vendor/doppler/0.0.1/';
-    for (const entry of ['src/index.js', 'src/partitions.js', 'src/training-browser.js', 'src/tooling-exports.browser.js', 'src/tooling-exports/storage.js']) {
+    for (const entry of ['src/index.js', 'src/partitions.js', 'src/training-browser.js', 'src/tooling-exports.browser.js', 'src/tooling-exports/storage.js', 'src/tooling-exports/runtime.js']) {
       await put(selfDir, prefix + entry, 'export const ready = true;');
       await put(path.join(root, 'archive'), 'package/' + entry, 'export const ready = true;');
     }

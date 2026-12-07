@@ -1,5 +1,9 @@
 {
   "schema": "reploid.chat-files/v2",
+  "retainedModelVerification": {
+    "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "method": "wasm-workers"
+  },
   "maxStoredBytes": 3221225472,
   "maxSupplyBytes": 4294967296,
   "maxArtifactBytes": 67108864,

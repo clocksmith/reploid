@@ -11,7 +11,12 @@ import { WEB_SETTINGS } from '../config/web-settings.js';
 export const loadModelCache = () => import(new URL('./storage/model-cache.js',
   new URL(globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL, location.href)).href);
 
-export async function retainedModelSource(model, load = loadModelCache) {
+export async function retainedModelSource(model, load = loadModelCache, { verification = policy.retainedModelVerification.method, signal } = {}) {
+  if (verification === 'wasm-workers' && model.identity === policy.retainedModelVerification.identity) {
+    const { openVerifiedInklingCache } = await import('./verified-inkling-cache.js');
+    const verified = await openVerifiedInklingCache(model, { signal });
+    if (verified !== undefined) return verified;
+  }
   const source = await (await load()).loadPersistentModelSource(model.id);
   if (!source) return null;
   if (source.manifest?.modelId !== model.id || 'sha256:' + source.manifestHash !== model.identity) {

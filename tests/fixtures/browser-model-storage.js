@@ -15,7 +15,7 @@ function directory() {
     async getFileHandle(name, { create = false } = {}) {
       if (!files.has(name)) { if (!create) throw notFound(); files.set(name, { bytes: new Uint8Array(0), lastModified: Date.now() }); }
       const entry = files.get(name);
-      return { kind: 'file', getFile: async () => ({ size: entry.bytes.byteLength, lastModified: entry.lastModified, arrayBuffer: async () => entry.bytes.slice().buffer }),
+      return { kind: 'file', getFile: async () => new File([entry.bytes], name, { lastModified: entry.lastModified }),
         createWritable: async () => { let pending = new Uint8Array(0);
           return { write: async bytes => { pending = new Uint8Array(bytes); }, close: async () => { entry.bytes = pending; entry.lastModified = Date.now(); }, abort: async () => {} }; } };
     },

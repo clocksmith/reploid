@@ -58,10 +58,45 @@ The 24 GiB M3 verified the same 284 files and launched Chromium 158. macOS repor
 
 ### Retained-cache shard prefetch
 
-Run `--intervention shard-prefetch` separately from warm generation. On a leased host use the same Chromium command and flags, with a new output directory. Start with `--order ab`. This experiment prepares the full model in a private temporary browser profile and reopens it through Poolday's real retained-model source. Stage the profile on a volume with room for the checkpoint plus 4 GiB. All arms reuse the same origin and profile across fresh processes. The runner removes its temporary profile when it exits normally.
+Run `--intervention shard-prefetch` separately from warm generation. On a leased host use the same Chromium command and flags, with a new output directory. Start with `--order ab`. This experiment prepares the full model in a private temporary browser profile and reopens it through Poolday's real retained-model source. Stage the profile on a volume with room for the checkpoint plus 4 GiB. Each arm uses a fresh browser process and private profile. The runner seeds each profile identically before timing, then removes it after the arm. Chromium launch can be retried once in a fresh profile, before seeding or measurement. The runner preserves any completed measurements if a later phase fails.
 
 Inkling's 282 weight shards use BLAKE3. Its catalog manifest identity uses SHA-256. Each arm goes through the product's retained OPFS validation before provider opening. A shard request to the HTTP origin after that check fails the experiment. Staging time is outside the comparison. The report retains verification time separately and adds it to provider opening when comparing readiness.
 
 Both arms use one whole-shard loading lane and two shard-cache entries. The candidate enables Doppler's range-loader prefetch for one shard of the next physical layer. This can overlap a whole-shard read with work on the current layer. Later reads use the cached verified bytes if that shard is still resident. It can lose if prefetch picks an unhelpful shard. The intervention permits up to 128 MiB of retained shard payload plus one in-flight shard up to 64 MiB. Read counters record actual peak concurrent whole-shard payload; this excludes other transient buffers, GPU allocations and browser memory.
 
 Report the load-weights delta and the verification-plus-ready delta together with full reads, range reads, streamed bytes, complete answer parity and host pressure. The harness rejects a pair if prefetch adds no whole-shard reads. The earlier URL-backed run measures a different source path and cannot be used as this experiment's control.
+
+
+### Retained-cache BLAKE3 verification
+
+Use `--intervention wasm-verification` to compare Doppler’s retained verifier with the WASM verifier Poolday selects for the exact pinned Inkling model on supported browsers. Each arm verifies the same cached Inkling checkpoint in a newly seeded temporary Chromium profile. The trial checks the pinned input files on disk before launch. It rejects weight requests to the origin once staging has finished.
+
+The candidate checks the manifest and tokenizer against their catalog SHA-256 digests and checks all 282 shard BLAKE3 digests. Up to two workers each hash one shard in 1 MiB chunks. After verification the engine reads the same file snapshots that supplied those digests. The report records verified bytes, worker concurrency, verification time, provider opening and answers. A missing worker or incompatible browser falls back to Doppler in the product. The benchmark requires positive evidence that the WASM worker ran. Corrupt bytes fail verification.
+
+On a leased inference host, use the preceding Chromium command with `--intervention wasm-verification --order ab`. For a machine where only cache verification can be measured, use the following command. It opens Chromium without creating a model session or requesting a GPU adapter.
+
+```sh
+node scripts/inkling-browser-ttft.js --verification-only --intervention wasm-verification \
+  --host "$(hostname)" --chrome "$CHROME" --model-directory "$MODEL_DIRECTORY" \
+  --order ab --out "$NEW_OUTPUT_DIRECTORY"
+```
+
+After each timed verification the verification-only run checks SHA-256 over the returned manifest and tokenizer, reads the last byte of every shard through the source, and compares those bytes and cache status across arms. Its report covers retained verification only. Use the full inference comparison to measure when a user can receive an answer.
+
+
+The runner records actual free space on the profile volume, Chromium’s natural origin quota from the DevTools Protocol, and the site-visible storage estimate before staging. A privacy-capped estimate can be smaller than the true available origin quota. The natural CDP reading is eligible when checkpoint size and disk headroom both pass. A verification-only experiment can explicitly request `--opfs-quota-gib 24` through `26` if neither natural reading suffices. That setting affects the temporary origin alone. Both arms must use the same quota rule.
+
+To measure an already-retained checkpoint when the ordinary downloader refuses first installation on the site-visible quota, use `--verification-only --seed-mode verified-files`. This stages the 284 previously verified local files into the normal Doppler OPFS model directory using its public store in each fresh private profile. It writes one input at a time, checks the stored length and writes the manifest last. Any actual quota or write failure stops the run. The ordinary product loader or the candidate must then independently verify the stored checkpoint. The report records the seed mode, file count and bytes. A completed controlled seed measures the retained-cache path only. Record the ordinary first-install refusal separately.
+
+### Reopening a retained Inkling model on Jupiter
+
+Two fresh Chromium profiles each acquired the same weights on local disk. The first used the pinned Doppler verifier. The second used two workers running BLAKE3 in WebAssembly over immutable file snapshots and served subsequent reads from those snapshots. Both checked all 282 shards, comprising 18,884,907,168 bytes. All three complete answers, token counts and stop reasons agreed across arms, and the answer text matched the native reference. [Full run with answers, allocation bounds and clocks](jupiter-verified-cache.json)
+
+| Elapsed operation | Doppler verifier | Worker verifier |
+| --- | ---: | ---: |
+| Verify retained cache | 54.95 s | 16.85 s |
+| Verify cache and open model | 70.18 s | 31.12 s |
+| Verify cache, open model and see first answer text | 71.97 s | 32.88 s |
+| First request after provider readiness | 1.79 s | 1.76 s |
+
+This ordered pair measured a 39.09 s reduction to the first visible answer when reopening retained weights. Initial acquisition was outside the timer. A larger workload would be needed to estimate variation, and the run does not establish a decode-throughput improvement. The historical M3 measurement used a different workload and provides no matched M3 time to first token for this change.

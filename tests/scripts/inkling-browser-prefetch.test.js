@@ -51,3 +51,71 @@ test('on the shipped BLAKE3 path, one prefetched shard replaces HTTP range reads
   await assert.rejects(exercise(false), /hash mismatch/);
   await assert.rejects(exercise(true), /hash mismatch/);
 });
+
+test('controlled seed of 284 pinned fixture files opens through the unchanged Doppler OPFS cache and rejects altered bytes', async t => {
+  const { createHash } = await import('node:crypto');
+  const { browserModelStorage } = await import('../fixtures/browser-model-storage.js');
+  const { createOpfsStore, loadPersistentModelSource } = await import('dopplerx/tooling/storage');
+  const { getRuntimeConfig } = await import('dopplerx/tooling/runtime');
+  const { retainedModelSource } = await import('../../apps/poolday/host/model-acquisition.js');
+  const { seedOpfsFiles } = await import('../../scripts/inkling-browser-prefetch.js');
+  const { navigator: mock } = browserModelStorage({ quota: 10 * 2 ** 30 });
+  t.mock.getter(globalThis, 'navigator', () => mock);
+  const config = getRuntimeConfig().loading;
+  const store = () => createOpfsStore({ opfsRootDir: config.opfsPath.opfsRootDir, useSyncAccessHandle: false,
+    maxConcurrentHandles: config.storage.backend.opfs.maxConcurrentHandles });
+  const files = [], bytes = new Map();
+  const sha = data => createHash('sha256').update(data).digest('hex');
+  const add = (path, role, data, hash, hashAlgorithm) => {
+    bytes.set(path, data);
+    files.push({ path, role, sizeBytes: data.byteLength, hash, hashAlgorithm });
+  };
+  // Preserve the actual filenames and executable manifest structure but make a distinct, tiny checkpoint.
+  const manifest = structuredClone(pinned);
+  manifest.tensors = {};
+  manifest.inference.normalization.postAttentionNorm = false;
+  for (const shard of manifest.shards) {
+    const data = Uint8Array.of(shard.index % 256, Math.floor(shard.index / 256));
+    shard.hash = await computeHash(data, 'blake3');
+    shard.size = data.byteLength;
+    shard.offset = shard.index * data.byteLength;
+    add(shard.filename, 'model-shard', data, shard.hash, 'blake3');
+  }
+  manifest.totalSize = manifest.shards.length * 2;
+  const encode = text => new TextEncoder().encode(text);
+  const meta = encode(JSON.stringify(manifest)), tokenizer = encode('{"model":"fixture"}');
+  add('tokenizer.json', 'tokenizer', tokenizer, sha(tokenizer), 'sha256');
+  add('manifest.json', 'model-manifest', meta, sha(meta), 'sha256');
+  const model = { id: manifest.modelId, identity: 'sha256:' + sha(meta), source: { files } };
+  const read = file => bytes.get(file.path);
+  const summary = await seedOpfsFiles(store(), model, read);
+  assert.equal(summary.filesWritten, 284);
+  assert.equal(summary.bytesWritten, [...bytes.values()].reduce((sum, row) => sum + row.byteLength, 0));
+  const open = () => retainedModelSource(model, async () => ({ loadPersistentModelSource }), { verification: 'doppler' });
+  const source = await open();
+  assert.equal(source?.manifestHash, sha(meta));
+  assert.equal(source.cacheState, 'verified-hit');
+  assert.deepEqual(await source.storageContext.loadTokenizerJson(), { model: 'fixture' });
+  assert.deepEqual(new Uint8Array(await source.storageContext.loadShard(281)), bytes.get('shard_00281.bin'));
+  await source.storageContext.close();
+  await assert.rejects(seedOpfsFiles(store(), model, read), /empty model directory/);
+  const damage = store();
+  await damage.openModel(model.id, { create: false });
+  await damage.writeFile('shard_00281.bin', Uint8Array.of(0, 0));
+  await damage.close();
+  assert.equal(await open(), null);
+});
+
+test('a genuine quota failure stops controlled staging before the manifest is published', async () => {
+  const { seedOpfsFiles } = await import('../../scripts/inkling-browser-prefetch.js');
+  const writes = [];
+  let closed = false;
+  const files = [{ role: 'model-manifest', path: 'manifest.json', sizeBytes: 1, hash: 'pin' },
+    { role: 'model-shard', path: 'shard_00000.bin', sizeBytes: 1 }];
+  const err = new DOMException('quota exceeded', 'QuotaExceededError');
+  const store = { listModels: async () => [], openModel: async () => {}, close: () => { closed = true; },
+    writeFile: async path => { writes.push(path); throw err; } };
+  await assert.rejects(seedOpfsFiles(store, { id: 'fixture', identity: 'sha256:pin', source: { files } }, () => Uint8Array.of(1)), e => e === err);
+  assert.deepEqual(writes, ['shard_00000.bin']);
+  assert.equal(closed, true);
+});

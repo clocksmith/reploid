@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareArms } from '../../scripts/inkling-browser-ttft.js';
+import { compareArms, compareVerificationArms, chooseQuotaMode } from '../../scripts/inkling-browser-ttft.js';
 
 const run = (arm, readyMs, firstVisibleMs, openToVisibleMs) => ({
   arm, readyMs, hardware: { vendor: 'amd' },
@@ -67,4 +67,48 @@ test('preflight checks mixed SHA-256 and BLAKE3 file identities and rejects chan
     model.source.files[1].hashAlgorithm = 'unknown';
     await assert.rejects(verifyWeights(directory, model), /Unsupported file digest algorithm/);
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test('launch retries once in a fresh private profile and leaves observation outside retry', async () => {
+  const { launchFreshChromium } = await import('../../scripts/inkling-browser-ttft.js');
+  const opened = [], removed = [], errors = [];
+  let count = 0;
+  const options = { allocate: () => 'profile-' + ++count, remove: p => removed.push(p),
+    onFailure: i => errors.push(i), launch: p => { opened.push(p); if (opened.length === 1) throw Error('crash'); return 'live'; } };
+  assert.deepEqual(await launchFreshChromium(options), { browser: 'live', profile: 'profile-2' });
+  assert.deepEqual(opened, ['profile-1', 'profile-2']);
+  assert.deepEqual(removed, ['profile-1']);
+  assert.deepEqual(errors, [1]);
+  await assert.rejects(launchFreshChromium({ ...options, launch: () => { throw Error('again'); } }), /again/);
+  assert.deepEqual(removed, ['profile-1', 'profile-3', 'profile-4']);
+  assert.deepEqual(errors, [1, 1, 2]);
+});
+
+
+test('verification-only pairs require identical retained metadata, accessible shard bytes, counts and cache semantics', () => {
+  const evidence = { manifestHash: 'manifest', tokenizerHash: 'tokenizer', shardCount: 282, shardBytes: 123, tailDigest: 'tails',
+    backend: 'opfs', hashesTrusted: true };
+  const base = { arm: 'base', evidence, verifyCachedMs: 40 };
+  const candidate = { arm: 'candidate', evidence, verifyCachedMs: 30, verification: { method: 'blake3-wasm-workers', shards: 282, bytes: 123 } };
+  assert.deepEqual(compareVerificationArms([candidate, base]), [{ verificationSavedMs: 10 }]);
+  for (const field of Object.keys(evidence)) {
+    assert.throws(() => compareVerificationArms([base, { ...candidate, evidence: { ...evidence, [field]: 'different' } }]));
+  }
+  assert.throws(() => compareVerificationArms([base, { ...candidate, verification: null }]));
+});
+
+
+test('retained trial may use natural CDP headroom on ample disk and applies matching quota rules to both private profiles', () => {
+  const GiB = 2 ** 30;
+  const input = { navigator: { quota: 10 * GiB, usage: 0 }, cdp: { quota: 296630877388, usage: 0, overrideActive: false },
+    diskAvailable: 129 * GiB, modelBytes: 19 * GiB, overrideGiB: 24 };
+  assert.equal(chooseQuotaMode(input), 'cdp-natural');
+  assert.equal(chooseQuotaMode({ ...input, previousMode: 'cdp-natural' }), 'cdp-natural');
+  const constrained = { ...input, cdp: input.navigator };
+  assert.throws(() => chooseQuotaMode({ ...constrained, overrideGiB: null }), /Insufficient browser quota/);
+  assert.equal(chooseQuotaMode(constrained), 'override');
+  assert.equal(chooseQuotaMode({ ...input, previousMode: 'override' }), 'override');
+  assert.throws(() => chooseQuotaMode({ ...constrained, previousMode: 'cdp-natural' }), /Paired origin/);
+  assert.throws(() => chooseQuotaMode({ ...input, diskAvailable: 20 * GiB }), /Profile volume/);
+  assert.throws(() => chooseQuotaMode({ ...constrained, diskAvailable: 25 * GiB }), /Unsafe/);
 });

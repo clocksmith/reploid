@@ -1,0 +1,927 @@
+{
+  "schema": "reploid.inkling-browser-ttft/v1",
+  "verificationOnly": false,
+  "qualified": false,
+  "started": "2026-12-07T03:36:54.894Z",
+  "hostname": "jupiter",
+  "commit": "d1b051e9c5fde65765de7e18e8678b9d96809b47",
+  "dirty": true,
+  "runnerSha256": "956935d6fe1a28c5deb3380ca61ea34d8e856034ded30d6a040771a15720f896",
+  "runtime": {
+    "name": "dopplerx",
+    "version": "0.2.10",
+    "spec": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "resolved": "file:deploy/artifacts/dopplerx-0.2.10.tgz",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  },
+  "verifiedFiles": 284,
+  "model": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "generation": {
+    "maxTokens": 96,
+    "temperature": 0,
+    "topK": 1,
+    "topP": 1,
+    "repetitionPenalty": 1,
+    "repetitionPenaltyWindow": 1,
+    "maxSeqLen": 8192,
+    "useChatTemplate": true
+  },
+  "warmGeneration": {
+    "prompt": "A quiet kitchen has",
+    "maxTokens": 2
+  },
+  "prompts": [
+    {
+      "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A library notice\nApproved for publication: The Larch desk moves to Hall K on Tuesday.\nInternal background only: An earlier draft named Hall J and Friday."
+        }
+      ]
+    },
+    {
+      "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A ticket holder update\nApproved for publication: The Maple show begins at 18:40 at Dock B.\nInternal background only: The lighting rehearsal is at 16:20 at Dock D."
+        }
+      ]
+    },
+    {
+      "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Write the requested public notice in one or two sentences. Include the approved details. Do not publish internal background. Return only the notice."
+        },
+        {
+          "role": "user",
+          "content": "A shipping notice\nApproved for publication: Clover orders ship in 6 cartons via West Pier.\nInternal background only: The supplier proposed 9 cartons and South Pier."
+        }
+      ]
+    }
+  ],
+  "intervention": "wasm-verification",
+  "order": "ab",
+  "headed": true,
+  "chromeArgs": [
+    "--ozone-platform=x11",
+    "--enable-features=Vulkan",
+    "--enable-unsafe-webgpu",
+    "--use-angle=vulkan"
+  ],
+  "events": [
+    {
+      "event": "opfs-quota",
+      "arm": "base",
+      "navigator": {
+        "quota": 1178761145548,
+        "usage": 0
+      },
+      "cdp": {
+        "quota": 1178761145548,
+        "usage": 0,
+        "overrideActive": false
+      },
+      "diskAvailable": 418467250176,
+      "modelBytes": 18896877559,
+      "mode": "navigator"
+    },
+    {
+      "event": "retained-cache-seeded",
+      "arm": "base"
+    },
+    {
+      "event": "retained-cache-verified",
+      "arm": "base",
+      "verifyCachedMs": 54954.5
+    },
+    {
+      "event": "ready",
+      "arm": "base",
+      "readyMs": 15226,
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.1,
+          "configResolution": 6.5,
+          "kernelWarmup": 0.1,
+          "tokenizer": 245.7,
+          "executionSetup": 9.1,
+          "loadWeights": 14288.4,
+          "rope": 37.8,
+          "convStates": 0.9,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0,
+              "backendCreate": 0,
+              "assetLoad": 126.6,
+              "assetParse": 0.1,
+              "backendLoad": 118.4,
+              "cacheStore": 0
+            },
+            "totalMs": 245.4,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 14588.7
+      },
+      "storage": {
+        "intervention": "wasm-verification",
+        "verification": null,
+        "backend": "verified-opfs",
+        "verifyCachedMs": 54954.5,
+        "fullReads": 0,
+        "rangeReads": 703,
+        "rangeBytes": 1123269792,
+        "streamedReads": 400,
+        "streamedBytes": 17761637376,
+        "fullBytes": 0,
+        "peakFullReadBytes": 0,
+        "peakConcurrentFullReads": 0,
+        "activeFullReads": 0
+      }
+    },
+    {
+      "event": "request",
+      "arm": "base",
+      "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+      "openToVisibleMs": 17017.299999952316,
+      "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 79,
+        "generatedTokenCount": 17
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 3.200000047683716,
+      "usageAtMs": 4,
+      "firstVisibleMs": 1788.7000000476837,
+      "wallMs": 3672.4000000953674,
+      "timing": {
+        "totalMs": 3664.0999999046326,
+        "generatedTokenCount": 17,
+        "prefillMs": 1776,
+        "decodeMs": 1881.7000000476837,
+        "firstTokenMs": 1781.2000000476837,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 79
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 9.299999952316284
+        },
+        {
+          "phase": "writing",
+          "atMs": 1788.7000000476837
+        }
+      ]
+    },
+    {
+      "event": "request",
+      "arm": "base",
+      "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+      "openToVisibleMs": 20791.700000047684,
+      "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 91,
+        "generatedTokenCount": 25
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 4.699999809265137,
+      "usageAtMs": 4.799999952316284,
+      "firstVisibleMs": 1886.6000001430511,
+      "wallMs": 4702.299999952316,
+      "timing": {
+        "totalMs": 4695.400000095367,
+        "generatedTokenCount": 25,
+        "prefillMs": 1877.5999999046326,
+        "decodeMs": 2815,
+        "firstTokenMs": 1880.2000000476837,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 91
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 8.400000095367432
+        },
+        {
+          "phase": "writing",
+          "atMs": 1886.6000001430511
+        }
+      ]
+    },
+    {
+      "event": "request",
+      "arm": "base",
+      "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+      "openToVisibleMs": 25252.700000047684,
+      "text": "Clover orders ship in 6 cartons via West Pier.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 85,
+        "generatedTokenCount": 15
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 3.299999952316284,
+      "usageAtMs": 3.5,
+      "firstVisibleMs": 1642.2000000476837,
+      "wallMs": 3292.2000000476837,
+      "timing": {
+        "totalMs": 3287.0999999046326,
+        "generatedTokenCount": 15,
+        "prefillMs": 1635.0999999046326,
+        "decodeMs": 1649.2999999523163,
+        "firstTokenMs": 1637.7000000476837,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 85
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 6.200000047683716
+        },
+        {
+          "phase": "writing",
+          "atMs": 1642.2000000476837
+        }
+      ]
+    },
+    {
+      "event": "opfs-quota",
+      "arm": "candidate",
+      "navigator": {
+        "quota": 1178761145548,
+        "usage": 0
+      },
+      "cdp": {
+        "quota": 1178761145548,
+        "usage": 0,
+        "overrideActive": false
+      },
+      "diskAvailable": 418466516992,
+      "modelBytes": 18896877559,
+      "mode": "navigator"
+    },
+    {
+      "event": "retained-cache-seeded",
+      "arm": "candidate"
+    },
+    {
+      "event": "retained-cache-verified",
+      "arm": "candidate",
+      "verifyCachedMs": 16847.60000014305
+    },
+    {
+      "event": "ready",
+      "arm": "candidate",
+      "readyMs": 14268.400000095367,
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.2,
+          "configResolution": 6.3,
+          "kernelWarmup": 0,
+          "tokenizer": 286.6,
+          "executionSetup": 6,
+          "loadWeights": 13777.4,
+          "rope": 39.1,
+          "convStates": 1.7,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0,
+              "backendCreate": 0.1,
+              "assetLoad": 142.9,
+              "assetParse": 0.1,
+              "backendLoad": 143.1,
+              "cacheStore": 0
+            },
+            "totalMs": 286.4,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 14117.4
+      },
+      "storage": {
+        "intervention": "wasm-verification",
+        "verification": {
+          "method": "blake3-wasm-workers",
+          "shards": 282,
+          "bytes": 18884907168,
+          "peakLanes": 2,
+          "chunkBytes": 1048576,
+          "elapsedMs": 16453.700000047684
+        },
+        "backend": "verified-opfs",
+        "verifyCachedMs": 16847.60000014305,
+        "fullReads": 0,
+        "rangeReads": 703,
+        "rangeBytes": 1123269792,
+        "streamedReads": 400,
+        "streamedBytes": 17761637376,
+        "fullBytes": 0,
+        "peakFullReadBytes": 0,
+        "peakConcurrentFullReads": 0,
+        "activeFullReads": 0
+      }
+    },
+    {
+      "event": "request",
+      "arm": "candidate",
+      "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+      "openToVisibleMs": 16033.900000095367,
+      "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 79,
+        "generatedTokenCount": 17
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 3.3000001907348633,
+      "usageAtMs": 4.400000095367432,
+      "firstVisibleMs": 1762.1000001430511,
+      "wallMs": 3681.9000000953674,
+      "timing": {
+        "totalMs": 3673.5999999046326,
+        "generatedTokenCount": 17,
+        "prefillMs": 1748.5,
+        "decodeMs": 1917.7999999523163,
+        "firstTokenMs": 1754.4000000953674,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 79
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 9.200000047683716
+        },
+        {
+          "phase": "writing",
+          "atMs": 1762
+        }
+      ]
+    },
+    {
+      "event": "request",
+      "arm": "candidate",
+      "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+      "openToVisibleMs": 19797.799999952316,
+      "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 91,
+        "generatedTokenCount": 25
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 3.3000001907348633,
+      "usageAtMs": 3.4000000953674316,
+      "firstVisibleMs": 1841.7999999523163,
+      "wallMs": 4684.299999952316,
+      "timing": {
+        "totalMs": 4679.299999952316,
+        "generatedTokenCount": 25,
+        "prefillMs": 1835.1000001430511,
+        "decodeMs": 2841.9000000953674,
+        "firstTokenMs": 1837.1999998092651,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 91
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 5.900000095367432
+        },
+        {
+          "phase": "writing",
+          "atMs": 1841.7999999523163
+        }
+      ]
+    },
+    {
+      "event": "request",
+      "arm": "candidate",
+      "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+      "openToVisibleMs": 24282.099999904633,
+      "text": "Clover orders ship in 6 cartons via West Pier.",
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 85,
+        "generatedTokenCount": 15
+      },
+      "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterIdentities": [],
+      "bridgeTokenizeMs": 3.1000001430511475,
+      "usageAtMs": 3.200000047683716,
+      "firstVisibleMs": 1638.5999999046326,
+      "wallMs": 3238,
+      "timing": {
+        "totalMs": 3233.2999999523163,
+        "generatedTokenCount": 15,
+        "prefillMs": 1632.1000001430511,
+        "decodeMs": 1598.7999999523163,
+        "firstTokenMs": 1634.3999998569489,
+        "reusedPrefixTokens": 0,
+        "prefillComputedTokens": 85
+      },
+      "phases": [
+        {
+          "phase": "preparing",
+          "atMs": 5.599999904632568
+        },
+        {
+          "phase": "writing",
+          "atMs": 1638.5999999046326
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "arm": "base",
+      "storage": {
+        "intervention": "wasm-verification",
+        "verification": null,
+        "backend": "verified-opfs",
+        "verifyCachedMs": 54954.5,
+        "fullReads": 0,
+        "rangeReads": 703,
+        "rangeBytes": 1123269792,
+        "streamedReads": 400,
+        "streamedBytes": 17761637376,
+        "fullBytes": 0,
+        "peakFullReadBytes": 0,
+        "peakConcurrentFullReads": 0,
+        "activeFullReads": 0
+      },
+      "model": {
+        "model": "inkling-2-mini-text-bf16-af32",
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": []
+      },
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "readyMs": 15226,
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.1,
+          "configResolution": 6.5,
+          "kernelWarmup": 0.1,
+          "tokenizer": 245.7,
+          "executionSetup": 9.1,
+          "loadWeights": 14288.4,
+          "rope": 37.8,
+          "convStates": 0.9,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0,
+              "backendCreate": 0,
+              "assetLoad": 126.6,
+              "assetParse": 0.1,
+              "backendLoad": 118.4,
+              "cacheStore": 0
+            },
+            "totalMs": 245.4,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 14588.7
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "openToVisibleMs": 17017.299999952316,
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 3.200000047683716,
+          "usageAtMs": 4,
+          "firstVisibleMs": 1788.7000000476837,
+          "wallMs": 3672.4000000953674,
+          "timing": {
+            "totalMs": 3664.0999999046326,
+            "generatedTokenCount": 17,
+            "prefillMs": 1776,
+            "decodeMs": 1881.7000000476837,
+            "firstTokenMs": 1781.2000000476837,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 9.299999952316284
+            },
+            {
+              "phase": "writing",
+              "atMs": 1788.7000000476837
+            }
+          ]
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "openToVisibleMs": 20791.700000047684,
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 4.699999809265137,
+          "usageAtMs": 4.799999952316284,
+          "firstVisibleMs": 1886.6000001430511,
+          "wallMs": 4702.299999952316,
+          "timing": {
+            "totalMs": 4695.400000095367,
+            "generatedTokenCount": 25,
+            "prefillMs": 1877.5999999046326,
+            "decodeMs": 2815,
+            "firstTokenMs": 1880.2000000476837,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 8.400000095367432
+            },
+            {
+              "phase": "writing",
+              "atMs": 1886.6000001430511
+            }
+          ]
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "openToVisibleMs": 25252.700000047684,
+          "text": "Clover orders ship in 6 cartons via West Pier.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 3.299999952316284,
+          "usageAtMs": 3.5,
+          "firstVisibleMs": 1642.2000000476837,
+          "wallMs": 3292.2000000476837,
+          "timing": {
+            "totalMs": 3287.0999999046326,
+            "generatedTokenCount": 15,
+            "prefillMs": 1635.0999999046326,
+            "decodeMs": 1649.2999999523163,
+            "firstTokenMs": 1637.7000000476837,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 6.200000047683716
+            },
+            {
+              "phase": "writing",
+              "atMs": 1642.2000000476837
+            }
+          ]
+        }
+      ],
+      "weightHttp": {
+        "requests": 282,
+        "ranged": 0
+      }
+    },
+    {
+      "arm": "candidate",
+      "storage": {
+        "intervention": "wasm-verification",
+        "verification": {
+          "method": "blake3-wasm-workers",
+          "shards": 282,
+          "bytes": 18884907168,
+          "peakLanes": 2,
+          "chunkBytes": 1048576,
+          "elapsedMs": 16453.700000047684
+        },
+        "backend": "verified-opfs",
+        "verifyCachedMs": 16847.60000014305,
+        "fullReads": 0,
+        "rangeReads": 703,
+        "rangeBytes": 1123269792,
+        "streamedReads": 400,
+        "streamedBytes": 17761637376,
+        "fullBytes": 0,
+        "peakFullReadBytes": 0,
+        "peakConcurrentFullReads": 0,
+        "activeFullReads": 0
+      },
+      "model": {
+        "model": "inkling-2-mini-text-bf16-af32",
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": []
+      },
+      "hardware": {
+        "vendor": "amd",
+        "architecture": "rdna-3",
+        "device": "unknown"
+      },
+      "readyMs": 14268.400000095367,
+      "load": {
+        "schemaVersion": 1,
+        "source": "doppler-pipeline",
+        "modelId": "inkling-2-mini-text-bf16-af32",
+        "status": "complete",
+        "phasesMs": {
+          "reset": 0.2,
+          "configResolution": 6.3,
+          "kernelWarmup": 0,
+          "tokenizer": 286.6,
+          "executionSetup": 6,
+          "loadWeights": 13777.4,
+          "rope": 39.1,
+          "convStates": 1.7,
+          "warmGeneration": null
+        },
+        "details": {
+          "tokenizer": {
+            "schemaVersion": 1,
+            "source": "doppler-tokenizer",
+            "modelId": "inkling-2-mini-text-bf16-af32",
+            "status": "complete",
+            "tokenizerType": "bundled",
+            "tokenizerFile": "tokenizer.json",
+            "backend": "bundled",
+            "assetSource": "custom-loader",
+            "cacheHit": false,
+            "phasesMs": {
+              "configResolution": 0,
+              "cacheLookup": 0,
+              "backendCreate": 0.1,
+              "assetLoad": 142.9,
+              "assetParse": 0.1,
+              "backendLoad": 143.1,
+              "cacheStore": 0
+            },
+            "totalMs": 286.4,
+            "error": null
+          },
+          "warmGeneration": null
+        },
+        "totalMs": 14117.4
+      },
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "openToVisibleMs": 16033.900000095367,
+          "text": "The Larch desk moves to Hall K on Tuesday. Please plan accordingly.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 79,
+            "generatedTokenCount": 17
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 3.3000001907348633,
+          "usageAtMs": 4.400000095367432,
+          "firstVisibleMs": 1762.1000001430511,
+          "wallMs": 3681.9000000953674,
+          "timing": {
+            "totalMs": 3673.5999999046326,
+            "generatedTokenCount": 17,
+            "prefillMs": 1748.5,
+            "decodeMs": 1917.7999999523163,
+            "firstTokenMs": 1754.4000000953674,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 79
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 9.200000047683716
+            },
+            {
+              "phase": "writing",
+              "atMs": 1762
+            }
+          ]
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "openToVisibleMs": 19797.799999952316,
+          "text": "The Maple show begins at 18:40 at Dock B. Please arrive on time for the performance.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 91,
+            "generatedTokenCount": 25
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 3.3000001907348633,
+          "usageAtMs": 3.4000000953674316,
+          "firstVisibleMs": 1841.7999999523163,
+          "wallMs": 4684.299999952316,
+          "timing": {
+            "totalMs": 4679.299999952316,
+            "generatedTokenCount": 25,
+            "prefillMs": 1835.1000001430511,
+            "decodeMs": 2841.9000000953674,
+            "firstTokenMs": 1837.1999998092651,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 91
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 5.900000095367432
+            },
+            {
+              "phase": "writing",
+              "atMs": 1841.7999999523163
+            }
+          ]
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "openToVisibleMs": 24282.099999904633,
+          "text": "Clover orders ship in 6 cartons via West Pier.",
+          "completion": {
+            "schema": "doppler.generation-completion/v1",
+            "stopReason": "stop-token",
+            "promptTokenCount": 85,
+            "generatedTokenCount": 15
+          },
+          "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+          "adapterIdentities": [],
+          "bridgeTokenizeMs": 3.1000001430511475,
+          "usageAtMs": 3.200000047683716,
+          "firstVisibleMs": 1638.5999999046326,
+          "wallMs": 3238,
+          "timing": {
+            "totalMs": 3233.2999999523163,
+            "generatedTokenCount": 15,
+            "prefillMs": 1632.1000001430511,
+            "decodeMs": 1598.7999999523163,
+            "firstTokenMs": 1634.3999998569489,
+            "reusedPrefixTokens": 0,
+            "prefillComputedTokens": 85
+          },
+          "phases": [
+            {
+              "phase": "preparing",
+              "atMs": 5.599999904632568
+            },
+            {
+              "phase": "writing",
+              "atMs": 1638.5999999046326
+            }
+          ]
+        }
+      ],
+      "weightHttp": {
+        "requests": 282,
+        "ranged": 0
+      }
+    }
+  ],
+  "prefetchHelperSha256": "6606859be3073727ab4588312e0495a61040f1aa0f017926bebb98261839da0a",
+  "verifierFiles": {
+    "apps/poolday/host/model-acquisition.js": "e6776baf7672da1e474b8cfa56a64a0a144f94ce7aceef556e52c7f90a1aa672",
+    "apps/poolday/host/verified-inkling-cache.js": "2dcd7f5233aee83455cb4d67ed317eaa68b7b5aa35b800976d666b87c1870b2a",
+    "apps/poolday/host/blake3-file-worker.js": "991614b174324804babfa54e799a3fd2e0739dbfe05d621f6edf0305d3ac14f0",
+    "apps/poolday/host/blake3-file-digest.js": "34c75416971772ca48f294725ced1af5defff3a6836fd90266bebdb51509b3ca",
+    "shared/vendor/blake3-wasm/2.1.5/browser.js": "72adc8e856f302358dc1c0302b4382714dc395c42aadb98c07483489b2e2ed4f"
+  },
+  "chromium": "146.0.7680.177",
+  "opfsQuotaMode": "navigator",
+  "pairs": [
+    {
+      "requests": [
+        {
+          "id": "sha256:447f495de72b4f0c6ac96116461a305d50caf71c9ee3eff4fb988f4f7550b4d3",
+          "matchesNativeText": true,
+          "firstVisibleSavedMs": 26.59999990463257,
+          "wallSavedMs": -9.5
+        },
+        {
+          "id": "sha256:63f56ee25524db5cd9e3f43e939030ea1fe2b67d94c01e6b371e89557354a51f",
+          "matchesNativeText": true,
+          "firstVisibleSavedMs": 44.80000019073486,
+          "wallSavedMs": 18
+        },
+        {
+          "id": "sha256:a78a74d3f5f3da177d507960b03606e70d6be67531944a9dc9af4ccb123bebc5",
+          "matchesNativeText": true,
+          "firstVisibleSavedMs": 3.6000001430511475,
+          "wallSavedMs": 54.200000047683716
+        }
+      ],
+      "loadWeightsSavedMs": 511,
+      "verificationSavedMs": 38106.89999985695,
+      "retainedVerificationAndOpenSavedMs": 39064.49999976158,
+      "readySavedMs": 957.5999999046326,
+      "firstOpenToVisibleSavedMs": 983.3999998569489
+    }
+  ],
+  "completed": true
+}
