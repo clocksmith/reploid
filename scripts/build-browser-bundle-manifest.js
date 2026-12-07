@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'fs';
 import { buildProductEntry } from './build-product-entry.js';
+import { buildDiscoverability } from './build-discoverability.js';
 import { synchronizeInventory } from './build-module-inventory.js';
 import { synchronizeVfsManifest } from './build-vfs-manifest.js';
 import { buildHostingFileSet, resolveBrowserTree } from './hosting-file-set.js';
@@ -20,6 +21,8 @@ const checkOnly = process.argv.includes('--check');
 async function main() {
   const initialTree = await resolveBrowserTree();
   await buildProductEntry({ checkOnly, tree: initialTree });
+  // robots.txt, sitemap.xml and llms.txt describe the stamped pages, so they follow the product entry.
+  await buildDiscoverability({ checkOnly, tree: initialTree });
   const tree = checkOnly ? initialTree : await resolveBrowserTree();
   // Hash the emitted product bytes before syncing inventories and hashing the bundle descriptor.
   await synchronizeInventory({ tree, checkOnly });
