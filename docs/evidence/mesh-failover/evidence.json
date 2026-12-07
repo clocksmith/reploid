@@ -1,0 +1,1275 @@
+{
+  "schema": "reploid.priority2-failover-evidence/v1",
+  "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+  "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+  "hosts": {
+    "requesterAndLedger": "mars (mars, zero local weights)",
+    "provider1Disconnected": "suby (suby)",
+    "provider2Fallback": "miles (miles)",
+    "thirdHostOfflineVerifier": "jupiter"
+  },
+  "approvals": [
+    {
+      "phase": "attempt-1-preferred",
+      "recipientIdentity": "peer:6a70fac02984fbea67448e9c",
+      "maxCredits": 32
+    },
+    {
+      "phase": "attempt-2-explicit-fallback",
+      "recipientIdentity": "peer:5ac61db89f32713a43f5ef1a",
+      "maxCredits": 32
+    }
+  ],
+  "attempt1Disconnect": {
+    "attemptId": "31b1deb4-5201-4e28-ac48-c3aad7c97630",
+    "deltasBeforeCrash": [],
+    "error": {
+      "message": "Execution peer disconnected; retry requires a new attempt",
+      "disconnect": {
+        "schema": "reploid.request-outcome/v1",
+        "attemptId": "31b1deb4-5201-4e28-ac48-c3aad7c97630",
+        "threadId": "reploid-swarm-p2-2576292e-8009-46b2-bdbf-d8d434d23022",
+        "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+        "executionId": "11868497-b6bf-4598-9bd5-646df6f34501",
+        "mode": "whole-model",
+        "model": {
+          "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+          "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d"
+        },
+        "providerId": "95a82438-584b-495f-b522-2a1086bcf8ac",
+        "providerIdentity": "peer:6a70fac02984fbea67448e9c",
+        "operationRoles": {
+          "schema": "reploid.operation-roles/1",
+          "operation": "inference",
+          "operationId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "consumer": {
+            "computerId": "peer:97a255bf2d161a6a15b62fa1",
+            "participantId": "peer:97a255bf2d161a6a15b62fa1"
+          },
+          "provider": {
+            "computerId": "95a82438-584b-495f-b522-2a1086bcf8ac",
+            "participantId": "peer:6a70fac02984fbea67448e9c"
+          }
+        },
+        "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+        "phase": "in-flight",
+        "dispatched": true,
+        "acknowledged": {
+          "deltaCount": 0,
+          "outputCharacters": 0,
+          "acknowledgedOutputTokens": 0
+        },
+        "finished": null,
+        "unknown": {
+          "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "executionId": "11868497-b6bf-4598-9bd5-646df6f34501",
+          "providerId": "95a82438-584b-495f-b522-2a1086bcf8ac",
+          "providerIdentity": "peer:6a70fac02984fbea67448e9c",
+          "providerExecution": "unresolved",
+          "heldCredits": 32
+        },
+        "recordedAt": 1796673585187
+      },
+      "serviceCredit": {
+        "id": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+        "status": "pending"
+      }
+    },
+    "subyBalanceAfterDisconnect": 0
+  },
+  "attempt2FallbackAnswer": {
+    "attemptId": "a719741c-ad67-4c48-96ee-a72252453c4f",
+    "content": "Tokyo is the capital of Japan.",
+    "serviceCredit": {
+      "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+      "unit": "noncash-service-credit",
+      "charge": 9,
+      "ownComputeUnits": 0,
+      "outputTokens": 9,
+      "credits": [
+        {
+          "participantId": "peer:5ac61db89f32713a43f5ef1a",
+          "computerId": "prov-miles",
+          "accountId": "owner-miles",
+          "amount": 9
+        }
+      ],
+      "evidenceHash": "7c8d5afabda45ac0fff7bc08ba9fe8fc0d2fdccca1258bc9fed9e51f821c8433",
+      "economicHash": "e5e3f616d7da2b220b88369039c92aee654049ef422beaaa5e25b01c3b8c3653",
+      "settledAt": 1796673588972
+    },
+    "receipt": {
+      "version": 3,
+      "receiptId": "receipt:63168b8e2b065295b443c1e8",
+      "provider": "peer:5ac61db89f32713a43f5ef1a",
+      "consumer": "peer:97a255bf2d161a6a15b62fa1",
+      "jobHash": "request:c474b498-6326-4b41-b116-e8f41386f403",
+      "model": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+      "inputTokens": 23,
+      "outputTokens": 9,
+      "status": "completed",
+      "timestamp": 1796673588814,
+      "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+      "adapterIdentities": [],
+      "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+      "outputDigest": "sha256:29b8da8fd3fab6ab132aa8c687dfd12d1015157fc3eb30e3b64be092f7ef075a",
+      "usage": "raw-model-tokens/v1",
+      "stopReason": "stop-token",
+      "cleanup": "settled",
+      "ownerPolicyDigest": null,
+      "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+      "providerSignature": "5NPGgQqJOHdYlhs4FPLJ4gWwnkM39RFLHuFVhfH6PmsGSmV8fModVDwdty4zp4hedipbmRby3sPierG4eeBZBA",
+      "providerKey": {
+        "alg": "Ed25519",
+        "crv": "Ed25519",
+        "ext": true,
+        "key_ops": [
+          "verify"
+        ],
+        "kty": "OKP",
+        "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ"
+      },
+      "consumerSignature": "wc3J2y8_cxUVCQqtKhVkEzlpw11IoPtoK6aoDcm9OiQQTK_05CFKFhmsg2YlW9NynuSbeAuoKn2JySYfYqmUCQ",
+      "consumerKey": {
+        "key_ops": [
+          "verify"
+        ],
+        "ext": true,
+        "alg": "Ed25519",
+        "crv": "Ed25519",
+        "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+        "kty": "OKP"
+      }
+    },
+    "tradeRecords": {
+      "schema": "reploid.settlement-records-export/v1",
+      "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+      "label": "signed-records; coordinator statement included",
+      "simulated": null,
+      "source": "one whole-model request: the requester host's signed records and its ledger's trace of the reservation",
+      "policy": {
+        "schema": "reploid.service-credit-policy/v1",
+        "version": "track-b-failover-p2/1",
+        "unit": "noncash-service-credit",
+        "creditsPerOutputToken": 1,
+        "maxDebt": 500,
+        "maxTotalDebt": 1000,
+        "maxOutputTokens": 32,
+        "maxPendingPerComputer": 2,
+        "maxClockSkewMs": 30000,
+        "maxRequestMs": 8000,
+        "wholeModelUnclaimedReleaseMs": 3000,
+        "allowSameOwner": false,
+        "wholeModelTerminalCharge": 0,
+        "partitionUnclaimedReleaseMs": 120000
+      },
+      "attempts": [
+        {
+          "name": "answer",
+          "what": "A whole-model answer from one computer. For a zero charge the status word is read from the records; the amounts and the hold are the ledger's.",
+          "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+          "requesterId": "peer:97a255bf2d161a6a15b62fa1",
+          "enrollment": [
+            {
+              "participantId": "peer:97a255bf2d161a6a15b62fa1",
+              "account": "owner-mars"
+            },
+            {
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "account": "owner-miles"
+            }
+          ],
+          "enrollmentSource": "the ledger's enrollment of the two keys",
+          "records": [
+            {
+              "schema": "reploid.settlement-terms/v1",
+              "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+              "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+              "routeHash": "sha256:cac4e4bfa00e0a93f848c6040a65997d4c1b6a9845d52f6aae2d42acb140c87b",
+              "requesterId": "peer:97a255bf2d161a6a15b62fa1",
+              "policyDigest": "sha256:90325b12bbdf1496eceb5b6bc4d3b9084bc569a3a7e7412046a8f61f9bc92409",
+              "unit": "noncash-service-credit",
+              "creditsPerOutputToken": 1,
+              "maxOutputTokens": 32,
+              "maximum": 32,
+              "shares": [
+                {
+                  "partitionIndex": 0,
+                  "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                  "weight": 1
+                }
+              ],
+              "unfinishedTerms": "reploid.unfinished-answer/acknowledged-prefix-failed-stage-forfeits/v1",
+              "maxUnacknowledgedOutputs": 2,
+              "notBefore": "2026-12-07T19:59:45.203Z",
+              "deadline": "2026-12-07T19:59:53.203Z",
+              "releaseWindowMs": 3000,
+              "signedAt": "2026-12-07T19:59:45.203Z",
+              "debitAccount": "owner-mars",
+              "mode": "whole-model",
+              "publicJwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI"
+              },
+              "signature": "9xV-ChSLTDJuvvovvlx0bn8fcO4g0BsF_tzbFZHufQgaHX0pil5AE-DhMDSdsAubIFGl7Yvg7xZLNycR7_lYDQ"
+            },
+            {
+              "schema": "reploid.output-acknowledgment/v1",
+              "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+              "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+              "routeHash": "sha256:cac4e4bfa00e0a93f848c6040a65997d4c1b6a9845d52f6aae2d42acb140c87b",
+              "requesterId": "peer:97a255bf2d161a6a15b62fa1",
+              "count": 0,
+              "chain": "sha256:f48b22460843505da304102204b4617b449c2ef6c1f7e31b081cddc458ef272c",
+              "signedAt": "2026-12-07T19:59:45.204Z",
+              "publicJwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI"
+              },
+              "signature": "_A5ut7sO9nM_Wgx5B6vL3UEzGhfaznrvVp_5id3gaYUSK3DnQFb1c9Do9hEJwkT9RAbzJEIgoD6Mp1NvEWQ2Cw"
+            },
+            {
+              "schema": "reploid.settlement-acceptance/v1",
+              "termsDigest": "sha256:0fe3aac2818b1dfcf5a5241cb6a7e5df56d8df01551cfbae1aee5bfbe46b7248",
+              "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+              "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "partitionIndex": 0,
+              "signedAt": "2026-12-07T19:59:45.210Z",
+              "payoutAccount": "owner-miles",
+              "publicJwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ"
+              },
+              "signature": "gueIOxfoi8whJ4GlZm4MBfNnKBgr79a7VdAPCP6Xu-mj1gfOrwUQxIJfXTqFxTzejfUi0gnpnDmqXWHb7wIzBw"
+            },
+            {
+              "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+              "output": {
+                "chain": "sha256:d92a80386d72cb925b059779d38ad57981b4988f187a6a317cf195af5b3aafb0",
+                "count": 9,
+                "done": true,
+                "stopReason": "stop-token"
+              },
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "partitionIndex": 0,
+              "publicJwk": {
+                "crv": "Ed25519",
+                "kty": "OKP",
+                "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ"
+              },
+              "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+              "routeHash": "sha256:cac4e4bfa00e0a93f848c6040a65997d4c1b6a9845d52f6aae2d42acb140c87b",
+              "schema": "reploid.stage-receipt/v1",
+              "sequence": 1,
+              "signature": "xiFGj3sJAsi93yDW6KcBpao46Rqj03LEji1K3aUvdKWN-Iv5DFpuwZHAh48VbiTbBNOhZTmkta76Jt9KJW2xBg",
+              "signedAt": "2026-12-07T19:59:48.815Z",
+              "status": "settled",
+              "steps": 9,
+              "timing": {
+                "closedAt": "2026-12-07T19:59:48.815Z",
+                "firstStepAt": null,
+                "lastStepAt": null,
+                "reservedAt": "2026-12-07T19:59:45.210Z"
+              },
+              "tokens": {
+                "processed": 32,
+                "prompt": 23
+              }
+            },
+            {
+              "schema": "reploid.output-acknowledgment/v1",
+              "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+              "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+              "routeHash": "sha256:cac4e4bfa00e0a93f848c6040a65997d4c1b6a9845d52f6aae2d42acb140c87b",
+              "requesterId": "peer:97a255bf2d161a6a15b62fa1",
+              "count": 9,
+              "chain": "sha256:d92a80386d72cb925b059779d38ad57981b4988f187a6a317cf195af5b3aafb0",
+              "signedAt": "2026-12-07T19:59:48.961Z",
+              "publicJwk": {
+                "kty": "OKP",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI"
+              },
+              "signature": "F1P8lWH47UgdxsLYkgOzEtfuNykZ8758B1KTOSwpI45yzQzaThiVczHAE6UeYzly8glNgAu9egVz82X_MPWuAg"
+            }
+          ],
+          "statement": {
+            "schema": "reploid.settlement-statement/v1",
+            "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "attemptId": "c474b498-6326-4b41-b116-e8f41386f403",
+            "requesterId": "peer:97a255bf2d161a6a15b62fa1",
+            "termsDigest": "sha256:0fe3aac2818b1dfcf5a5241cb6a7e5df56d8df01551cfbae1aee5bfbe46b7248",
+            "coordinatorId": "peer:a7e2ff8d4f4aeea21173a9e8",
+            "settlementRules": "reploid.settlement-replay/v3",
+            "status": "settled",
+            "debit": 9,
+            "payouts": [
+              {
+                "account": "owner-miles",
+                "amount": 9
+              }
+            ],
+            "forfeited": [],
+            "hold": {
+              "placed": 32,
+              "released": 32,
+              "remaining": 0
+            },
+            "signedAt": "2026-12-07T19:59:48.997Z",
+            "publicJwk": {
+              "kty": "OKP",
+              "crv": "Ed25519",
+              "x": "CseviLy6SUUceEWTFijsQ2kEH3puX_09eR95q8bTZpk"
+            },
+            "signature": "skVG3ssDtBMkauKYS-jXkHZLyQIS47v3o-BGaFeeip7mryP99PRE8nnIR32jrWnzY4Pzvur7ZVq6reWaJggCAg"
+          }
+        }
+      ]
+    }
+  },
+  "finalAccounts": [
+    {
+      "id": "owner-mars",
+      "balance": -9,
+      "held": 0,
+      "name": "Mars Requester",
+      "computerIds": [
+        "req-mars"
+      ],
+      "available": -9,
+      "debtLimit": 500
+    },
+    {
+      "id": "owner-miles",
+      "balance": 9,
+      "held": 0,
+      "name": "Miles Provider 2",
+      "computerIds": [
+        "prov-miles"
+      ],
+      "available": 9,
+      "debtLimit": 0
+    },
+    {
+      "id": "owner-suby",
+      "balance": 0,
+      "held": 0,
+      "name": "Suby Provider 1",
+      "computerIds": [
+        "prov-suby"
+      ],
+      "available": 0,
+      "debtLimit": 0
+    }
+  ],
+  "statements": {
+    "enrollment": [
+      {
+        "id": "req-mars",
+        "name": "Mars Requester",
+        "ownerId": "owner-mars",
+        "providers": [
+          {
+            "participantId": "peer:97a255bf2d161a6a15b62fa1",
+            "publicJwk": {
+              "key_ops": [
+                "verify"
+              ],
+              "ext": true,
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+              "kty": "OKP"
+            }
+          }
+        ],
+        "debtLimit": 500
+      },
+      {
+        "id": "prov-suby",
+        "name": "Suby Provider 1",
+        "ownerId": "owner-suby",
+        "providers": [
+          {
+            "participantId": "peer:6a70fac02984fbea67448e9c",
+            "publicJwk": {
+              "key_ops": [
+                "verify"
+              ],
+              "ext": true,
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "x": "vg7iXKj1WTghf0Oa6S35Q-RYTE95qRJUg_NyY4jADV4",
+              "kty": "OKP"
+            }
+          }
+        ],
+        "debtLimit": 0
+      },
+      {
+        "id": "prov-miles",
+        "name": "Miles Provider 2",
+        "ownerId": "owner-miles",
+        "providers": [
+          {
+            "participantId": "peer:5ac61db89f32713a43f5ef1a",
+            "publicJwk": {
+              "key_ops": [
+                "verify"
+              ],
+              "ext": true,
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ",
+              "kty": "OKP"
+            }
+          }
+        ],
+        "debtLimit": 0
+      }
+    ],
+    "coordinatorKey": {
+      "schema": "reploid.coordinator-key/v1",
+      "coordinatorId": "peer:a7e2ff8d4f4aeea21173a9e8",
+      "publicJwk": {
+        "key_ops": [
+          "verify"
+        ],
+        "ext": true,
+        "alg": "Ed25519",
+        "crv": "Ed25519",
+        "x": "CseviLy6SUUceEWTFijsQ2kEH3puX_09eR95q8bTZpk",
+        "kty": "OKP"
+      }
+    },
+    "mars": {
+      "schema": "reploid.fleet-credit-statement/v2",
+      "accountId": "owner-mars",
+      "computerIds": [
+        "req-mars"
+      ],
+      "unit": "noncash-service-credit",
+      "policy": {
+        "schema": "reploid.service-credit-policy/v1",
+        "version": "track-b-failover-p2/1",
+        "unit": "noncash-service-credit",
+        "creditsPerOutputToken": 1,
+        "maxDebt": 500,
+        "maxTotalDebt": 1000,
+        "maxOutputTokens": 32,
+        "maxPendingPerComputer": 2,
+        "maxClockSkewMs": 30000,
+        "maxRequestMs": 8000,
+        "wholeModelUnclaimedReleaseMs": 3000,
+        "allowSameOwner": false,
+        "wholeModelTerminalCharge": 0,
+        "partitionUnclaimedReleaseMs": 120000
+      },
+      "computers": [
+        {
+          "id": "req-mars",
+          "name": "Mars Requester",
+          "ownerId": "owner-mars",
+          "providers": [
+            {
+              "participantId": "peer:97a255bf2d161a6a15b62fa1",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 500
+        },
+        {
+          "id": "prov-suby",
+          "name": "Suby Provider 1",
+          "ownerId": "owner-suby",
+          "providers": [
+            {
+              "participantId": "peer:6a70fac02984fbea67448e9c",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "vg7iXKj1WTghf0Oa6S35Q-RYTE95qRJUg_NyY4jADV4",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        },
+        {
+          "id": "prov-miles",
+          "name": "Miles Provider 2",
+          "ownerId": "owner-miles",
+          "providers": [
+            {
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        }
+      ],
+      "balance": -9,
+      "held": 0,
+      "issuedAt": 1796673589012,
+      "entries": [
+        {
+          "sequence": 1,
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+          "delta": -9,
+          "at": 1796673588972,
+          "attribution": [
+            {
+              "sequence": 1,
+              "computerId": "req-mars",
+              "delta": -9
+            }
+          ],
+          "request": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "executionId": "c474b498-6326-4b41-b116-e8f41386f403",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "mode": "whole-model",
+            "model": {
+              "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+              "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+              "adapterIdentities": []
+            },
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "maxOutputTokens": 32,
+            "acceptedQuote": {
+              "schema": "reploid.service-credit-quote/v1",
+              "unit": "noncash-service-credit",
+              "policyVersion": "track-b-failover-p2/1",
+              "creditsPerOutputToken": 1,
+              "maxOutputTokens": 32,
+              "maximum": 32,
+              "terminalCharge": 0
+            },
+            "admission": {
+              "schema": "reploid.credit-preadmission/v1",
+              "commitment": "sha256:82505d6813643b3c22cfcc067bb2f6f6efa66bb809d86b8dbb42d014f7897833"
+            },
+            "providers": [
+              {
+                "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                "weight": 1
+              }
+            ],
+            "requestHash": "ac2af69cb82a922c43021fecae66a25c12ebae61abc0f80665123dc0ba6a10f1",
+            "computerId": "req-mars",
+            "accountId": "owner-mars",
+            "maximum": 32,
+            "creditsPerOutputToken": 1,
+            "policyVersion": "track-b-failover-p2/1",
+            "terminalCharge": 0,
+            "admissionVersion": 1,
+            "createdAt": 1796673585201,
+            "deadline": 1796673593201
+          },
+          "outcome": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "unit": "noncash-service-credit",
+            "charge": 9,
+            "ownComputeUnits": 0,
+            "outputTokens": 9,
+            "credits": [
+              {
+                "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                "computerId": "prov-miles",
+                "accountId": "owner-miles",
+                "amount": 9
+              }
+            ],
+            "evidenceHash": "7c8d5afabda45ac0fff7bc08ba9fe8fc0d2fdccca1258bc9fed9e51f821c8433",
+            "economicHash": "e5e3f616d7da2b220b88369039c92aee654049ef422beaaa5e25b01c3b8c3653",
+            "settledAt": 1796673588972
+          },
+          "evidence": {
+            "version": 3,
+            "receiptId": "receipt:63168b8e2b065295b443c1e8",
+            "provider": "peer:5ac61db89f32713a43f5ef1a",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "jobHash": "request:c474b498-6326-4b41-b116-e8f41386f403",
+            "model": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+            "inputTokens": 23,
+            "outputTokens": 9,
+            "status": "completed",
+            "timestamp": 1796673588814,
+            "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+            "adapterIdentities": [],
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "outputDigest": "sha256:29b8da8fd3fab6ab132aa8c687dfd12d1015157fc3eb30e3b64be092f7ef075a",
+            "usage": "raw-model-tokens/v1",
+            "stopReason": "stop-token",
+            "cleanup": "settled",
+            "ownerPolicyDigest": null,
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "providerSignature": "5NPGgQqJOHdYlhs4FPLJ4gWwnkM39RFLHuFVhfH6PmsGSmV8fModVDwdty4zp4hedipbmRby3sPierG4eeBZBA",
+            "providerKey": {
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "ext": true,
+              "key_ops": [
+                "verify"
+              ],
+              "kty": "OKP",
+              "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ"
+            },
+            "consumerSignature": "wc3J2y8_cxUVCQqtKhVkEzlpw11IoPtoK6aoDcm9OiQQTK_05CFKFhmsg2YlW9NynuSbeAuoKn2JySYfYqmUCQ",
+            "consumerKey": {
+              "key_ops": [
+                "verify"
+              ],
+              "ext": true,
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+              "kty": "OKP"
+            }
+          }
+        }
+      ],
+      "expired": [
+        {
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "request": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+            "executionId": "11868497-b6bf-4598-9bd5-646df6f34501",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "mode": "whole-model",
+            "model": {
+              "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+              "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+              "adapterIdentities": []
+            },
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "maxOutputTokens": 32,
+            "acceptedQuote": {
+              "schema": "reploid.service-credit-quote/v1",
+              "unit": "noncash-service-credit",
+              "policyVersion": "track-b-failover-p2/1",
+              "creditsPerOutputToken": 1,
+              "maxOutputTokens": 32,
+              "maximum": 32,
+              "terminalCharge": 0
+            },
+            "admission": {
+              "schema": "reploid.credit-preadmission/v1",
+              "commitment": "sha256:ff994972f7ee31fc85e8fe0ae0abe0595bf129bdc724a0a3f731f3decdfb6047"
+            },
+            "providers": [
+              {
+                "participantId": "peer:6a70fac02984fbea67448e9c",
+                "weight": 1
+              }
+            ],
+            "requestHash": "efaa478916b524517c46d0a4b145908350479f45edc5b351066e169dac12f86e",
+            "computerId": "req-mars",
+            "accountId": "owner-mars",
+            "maximum": 32,
+            "creditsPerOutputToken": 1,
+            "policyVersion": "track-b-failover-p2/1",
+            "terminalCharge": 0,
+            "admissionVersion": 1,
+            "createdAt": 1796673575693,
+            "deadline": 1796673583693
+          },
+          "outcome": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+            "unit": "noncash-service-credit",
+            "charge": 0,
+            "ownComputeUnits": 0,
+            "outputTokens": 0,
+            "status": "expired",
+            "usage": null,
+            "reason": "provider-unclaimed-after-window",
+            "credits": [],
+            "evidenceHash": null,
+            "economicHash": null,
+            "settledAt": 1796673588969
+          }
+        }
+      ]
+    },
+    "suby": {
+      "schema": "reploid.fleet-credit-statement/v2",
+      "accountId": "owner-suby",
+      "computerIds": [
+        "prov-suby"
+      ],
+      "unit": "noncash-service-credit",
+      "policy": {
+        "schema": "reploid.service-credit-policy/v1",
+        "version": "track-b-failover-p2/1",
+        "unit": "noncash-service-credit",
+        "creditsPerOutputToken": 1,
+        "maxDebt": 500,
+        "maxTotalDebt": 1000,
+        "maxOutputTokens": 32,
+        "maxPendingPerComputer": 2,
+        "maxClockSkewMs": 30000,
+        "maxRequestMs": 8000,
+        "wholeModelUnclaimedReleaseMs": 3000,
+        "allowSameOwner": false,
+        "wholeModelTerminalCharge": 0,
+        "partitionUnclaimedReleaseMs": 120000
+      },
+      "computers": [
+        {
+          "id": "req-mars",
+          "name": "Mars Requester",
+          "ownerId": "owner-mars",
+          "providers": [
+            {
+              "participantId": "peer:97a255bf2d161a6a15b62fa1",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 500
+        },
+        {
+          "id": "prov-suby",
+          "name": "Suby Provider 1",
+          "ownerId": "owner-suby",
+          "providers": [
+            {
+              "participantId": "peer:6a70fac02984fbea67448e9c",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "vg7iXKj1WTghf0Oa6S35Q-RYTE95qRJUg_NyY4jADV4",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        },
+        {
+          "id": "prov-miles",
+          "name": "Miles Provider 2",
+          "ownerId": "owner-miles",
+          "providers": [
+            {
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        }
+      ],
+      "balance": 0,
+      "held": 0,
+      "issuedAt": 1796673589012,
+      "entries": [],
+      "expired": [
+        {
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "request": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+            "executionId": "11868497-b6bf-4598-9bd5-646df6f34501",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "mode": "whole-model",
+            "model": {
+              "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+              "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+              "adapterIdentities": []
+            },
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "maxOutputTokens": 32,
+            "acceptedQuote": {
+              "schema": "reploid.service-credit-quote/v1",
+              "unit": "noncash-service-credit",
+              "policyVersion": "track-b-failover-p2/1",
+              "creditsPerOutputToken": 1,
+              "maxOutputTokens": 32,
+              "maximum": 32,
+              "terminalCharge": 0
+            },
+            "admission": {
+              "schema": "reploid.credit-preadmission/v1",
+              "commitment": "sha256:ff994972f7ee31fc85e8fe0ae0abe0595bf129bdc724a0a3f731f3decdfb6047"
+            },
+            "providers": [
+              {
+                "participantId": "peer:6a70fac02984fbea67448e9c",
+                "weight": 1
+              }
+            ],
+            "requestHash": "efaa478916b524517c46d0a4b145908350479f45edc5b351066e169dac12f86e",
+            "computerId": "req-mars",
+            "accountId": "owner-mars",
+            "maximum": 32,
+            "creditsPerOutputToken": 1,
+            "policyVersion": "track-b-failover-p2/1",
+            "terminalCharge": 0,
+            "admissionVersion": 1,
+            "createdAt": 1796673575693,
+            "deadline": 1796673583693
+          },
+          "outcome": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+            "unit": "noncash-service-credit",
+            "charge": 0,
+            "ownComputeUnits": 0,
+            "outputTokens": 0,
+            "status": "expired",
+            "usage": null,
+            "reason": "provider-unclaimed-after-window",
+            "credits": [],
+            "evidenceHash": null,
+            "economicHash": null,
+            "settledAt": 1796673588969
+          }
+        }
+      ]
+    },
+    "miles": {
+      "schema": "reploid.fleet-credit-statement/v2",
+      "accountId": "owner-miles",
+      "computerIds": [
+        "prov-miles"
+      ],
+      "unit": "noncash-service-credit",
+      "policy": {
+        "schema": "reploid.service-credit-policy/v1",
+        "version": "track-b-failover-p2/1",
+        "unit": "noncash-service-credit",
+        "creditsPerOutputToken": 1,
+        "maxDebt": 500,
+        "maxTotalDebt": 1000,
+        "maxOutputTokens": 32,
+        "maxPendingPerComputer": 2,
+        "maxClockSkewMs": 30000,
+        "maxRequestMs": 8000,
+        "wholeModelUnclaimedReleaseMs": 3000,
+        "allowSameOwner": false,
+        "wholeModelTerminalCharge": 0,
+        "partitionUnclaimedReleaseMs": 120000
+      },
+      "computers": [
+        {
+          "id": "req-mars",
+          "name": "Mars Requester",
+          "ownerId": "owner-mars",
+          "providers": [
+            {
+              "participantId": "peer:97a255bf2d161a6a15b62fa1",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 500
+        },
+        {
+          "id": "prov-suby",
+          "name": "Suby Provider 1",
+          "ownerId": "owner-suby",
+          "providers": [
+            {
+              "participantId": "peer:6a70fac02984fbea67448e9c",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "vg7iXKj1WTghf0Oa6S35Q-RYTE95qRJUg_NyY4jADV4",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        },
+        {
+          "id": "prov-miles",
+          "name": "Miles Provider 2",
+          "ownerId": "owner-miles",
+          "providers": [
+            {
+              "participantId": "peer:5ac61db89f32713a43f5ef1a",
+              "publicJwk": {
+                "key_ops": [
+                  "verify"
+                ],
+                "ext": true,
+                "alg": "Ed25519",
+                "crv": "Ed25519",
+                "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ",
+                "kty": "OKP"
+              }
+            }
+          ],
+          "debtLimit": 0
+        }
+      ],
+      "balance": 9,
+      "held": 0,
+      "issuedAt": 1796673589012,
+      "entries": [
+        {
+          "sequence": 2,
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+          "delta": 9,
+          "at": 1796673588972,
+          "attribution": [
+            {
+              "sequence": 2,
+              "computerId": "prov-miles",
+              "delta": 9
+            }
+          ],
+          "request": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "executionId": "c474b498-6326-4b41-b116-e8f41386f403",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "mode": "whole-model",
+            "model": {
+              "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+              "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+              "adapterIdentities": []
+            },
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "maxOutputTokens": 32,
+            "acceptedQuote": {
+              "schema": "reploid.service-credit-quote/v1",
+              "unit": "noncash-service-credit",
+              "policyVersion": "track-b-failover-p2/1",
+              "creditsPerOutputToken": 1,
+              "maxOutputTokens": 32,
+              "maximum": 32,
+              "terminalCharge": 0
+            },
+            "admission": {
+              "schema": "reploid.credit-preadmission/v1",
+              "commitment": "sha256:82505d6813643b3c22cfcc067bb2f6f6efa66bb809d86b8dbb42d014f7897833"
+            },
+            "providers": [
+              {
+                "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                "weight": 1
+              }
+            ],
+            "requestHash": "ac2af69cb82a922c43021fecae66a25c12ebae61abc0f80665123dc0ba6a10f1",
+            "computerId": "req-mars",
+            "accountId": "owner-mars",
+            "maximum": 32,
+            "creditsPerOutputToken": 1,
+            "policyVersion": "track-b-failover-p2/1",
+            "terminalCharge": 0,
+            "admissionVersion": 1,
+            "createdAt": 1796673585201,
+            "deadline": 1796673593201
+          },
+          "outcome": {
+            "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "unit": "noncash-service-credit",
+            "charge": 9,
+            "ownComputeUnits": 0,
+            "outputTokens": 9,
+            "credits": [
+              {
+                "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                "computerId": "prov-miles",
+                "accountId": "owner-miles",
+                "amount": 9
+              }
+            ],
+            "evidenceHash": "7c8d5afabda45ac0fff7bc08ba9fe8fc0d2fdccca1258bc9fed9e51f821c8433",
+            "economicHash": "e5e3f616d7da2b220b88369039c92aee654049ef422beaaa5e25b01c3b8c3653",
+            "settledAt": 1796673588972
+          },
+          "evidence": {
+            "version": 3,
+            "receiptId": "receipt:63168b8e2b065295b443c1e8",
+            "provider": "peer:5ac61db89f32713a43f5ef1a",
+            "consumer": "peer:97a255bf2d161a6a15b62fa1",
+            "jobHash": "request:c474b498-6326-4b41-b116-e8f41386f403",
+            "model": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
+            "inputTokens": 23,
+            "outputTokens": 9,
+            "status": "completed",
+            "timestamp": 1796673588814,
+            "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+            "adapterIdentities": [],
+            "inputDigest": "sha256:1c5a34f498596642d5ee85ca08a73b72da3e746ab7d8fff50a133d01f45230e8",
+            "outputDigest": "sha256:29b8da8fd3fab6ab132aa8c687dfd12d1015157fc3eb30e3b64be092f7ef075a",
+            "usage": "raw-model-tokens/v1",
+            "stopReason": "stop-token",
+            "cleanup": "settled",
+            "ownerPolicyDigest": null,
+            "settingsDigest": "sha256:51064d94e1ad16b68e699ee3a0e6d1a71a03095cce3f9fd3d68c1f43c51a8755",
+            "providerSignature": "5NPGgQqJOHdYlhs4FPLJ4gWwnkM39RFLHuFVhfH6PmsGSmV8fModVDwdty4zp4hedipbmRby3sPierG4eeBZBA",
+            "providerKey": {
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "ext": true,
+              "key_ops": [
+                "verify"
+              ],
+              "kty": "OKP",
+              "x": "6jiSZlz4c82C3Oz5oPX--SK6DTqfq_qAA_dmuNkHAeQ"
+            },
+            "consumerSignature": "wc3J2y8_cxUVCQqtKhVkEzlpw11IoPtoK6aoDcm9OiQQTK_05CFKFhmsg2YlW9NynuSbeAuoKn2JySYfYqmUCQ",
+            "consumerKey": {
+              "key_ops": [
+                "verify"
+              ],
+              "ext": true,
+              "alg": "Ed25519",
+              "crv": "Ed25519",
+              "x": "jFjHYHKJRRG8lre591pRic5c9Vlnr2Ijkz62cbK-pVI",
+              "kty": "OKP"
+            }
+          }
+        }
+      ],
+      "expired": []
+    }
+  },
+  "jupiterThirdHostVerification": {
+    "marsStatement": {
+      "ok": true,
+      "scope": "submitted-records",
+      "accountId": "owner-mars",
+      "computerIds": [
+        "req-mars"
+      ],
+      "unit": "noncash-service-credit",
+      "statedBalance": -9,
+      "recomputedBalance": -9,
+      "balanceMatches": true,
+      "held": 0,
+      "entryCount": 1,
+      "verifiedCount": 1,
+      "expiredCount": 1,
+      "uncheckedCount": 0,
+      "verified": [
+        {
+          "sequence": 1,
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+          "delta": -9,
+          "outputTokens": 9,
+          "charge": 9,
+          "ownComputeUnits": 0,
+          "attribution": [
+            {
+              "computerId": "req-mars",
+              "delta": -9
+            }
+          ]
+        }
+      ],
+      "expired": [
+        {
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "mode": "whole-model",
+          "expiredAt": 1796673588969,
+          "charge": 0
+        }
+      ],
+      "unchecked": []
+    },
+    "subyStatement": {
+      "ok": true,
+      "scope": "submitted-records",
+      "accountId": "owner-suby",
+      "computerIds": [
+        "prov-suby"
+      ],
+      "unit": "noncash-service-credit",
+      "statedBalance": 0,
+      "recomputedBalance": 0,
+      "balanceMatches": true,
+      "held": 0,
+      "entryCount": 0,
+      "verifiedCount": 0,
+      "expiredCount": 1,
+      "uncheckedCount": 0,
+      "verified": [],
+      "expired": [
+        {
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:11868497-b6bf-4598-9bd5-646df6f34501",
+          "mode": "whole-model",
+          "expiredAt": 1796673588969,
+          "charge": 0
+        }
+      ],
+      "unchecked": []
+    },
+    "milesStatement": {
+      "ok": true,
+      "scope": "submitted-records",
+      "accountId": "owner-miles",
+      "computerIds": [
+        "prov-miles"
+      ],
+      "unit": "noncash-service-credit",
+      "statedBalance": 9,
+      "recomputedBalance": 9,
+      "balanceMatches": true,
+      "held": 0,
+      "entryCount": 1,
+      "verifiedCount": 1,
+      "expiredCount": 0,
+      "uncheckedCount": 0,
+      "verified": [
+        {
+          "sequence": 2,
+          "requestId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+          "delta": 9,
+          "outputTokens": 9,
+          "charge": 9,
+          "ownComputeUnits": 0,
+          "attribution": [
+            {
+              "computerId": "prov-miles",
+              "delta": 9
+            }
+          ]
+        }
+      ],
+      "expired": [],
+      "unchecked": []
+    },
+    "tradeRecords": {
+      "ok": true,
+      "at": "2026-12-07T19:59:54.043Z",
+      "id": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+      "attempts": [
+        {
+          "name": "answer",
+          "ok": true,
+          "problems": [],
+          "facts": {
+            "reservationId": "service:peer:97a255bf2d161a6a15b62fa1:c474b498-6326-4b41-b116-e8f41386f403",
+            "policyDigest": "sha256:90325b12bbdf1496eceb5b6bc4d3b9084bc569a3a7e7412046a8f61f9bc92409",
+            "accountsFrom": "signed by each party",
+            "enrollmentChecked": true,
+            "status": "settled",
+            "unfinishedTerms": "reploid.unfinished-answer/acknowledged-prefix-failed-stage-forfeits/v1",
+            "settlementRules": "reploid.settlement-replay/v3",
+            "quote": {
+              "maxOutputTokens": 32,
+              "creditsPerOutputToken": 1,
+              "maximum": 32
+            },
+            "acknowledgedOutputs": 9,
+            "chargedOutputs": 9,
+            "debit": 9,
+            "maximum": 32,
+            "accounts": {
+              "requester": "owner-mars",
+              "stages": [
+                "owner-miles"
+              ]
+            },
+            "stages": [
+              {
+                "partitionIndex": 0,
+                "participantId": "peer:5ac61db89f32713a43f5ef1a",
+                "account": "owner-miles",
+                "weight": 1,
+                "signedShare": 9,
+                "ownAccount": false,
+                "forfeited": null,
+                "specified": 9,
+                "paid": 9
+              }
+            ],
+            "payouts": {
+              "owner-miles": 9
+            },
+            "forfeited": [],
+            "ownAccountStages": [],
+            "withinMaximum": true,
+            "stated": {
+              "status": "settled",
+              "debit": 9,
+              "payouts": {
+                "owner-miles": 9
+              },
+              "forfeited": []
+            },
+            "hold": {
+              "basis": "coordinator-signed",
+              "coordinatorId": "peer:a7e2ff8d4f4aeea21173a9e8",
+              "placed": 32,
+              "released": 32,
+              "remaining": 0,
+              "releaseShown": true,
+              "keyChecked": true,
+              "signedAt": "2026-12-07T19:59:48.997Z",
+              "verified": true
+            }
+          }
+        }
+      ],
+      "coordinatorKey": "peer:a7e2ff8d4f4aeea21173a9e8",
+      "holdReleaseShown": 1,
+      "holdReleaseShownByGivenKey": 1,
+      "holdReleaseVerified": 1,
+      "coordinatorFingerprint": null
+    }
+  }
+}
