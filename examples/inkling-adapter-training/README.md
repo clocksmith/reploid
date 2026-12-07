@@ -58,11 +58,13 @@ Use the finished trainer output directory for `FIT`. Verify the selected checkpo
 node scripts/inkling-adapter-study.js verify-fit "$TASK" --fit-directory "$FIT" --out "$RESULTS/fit.json"
 for arm in base candidate; do
   node scripts/inkling-adapter-study.js run "$TASK" --arm "$arm" \
-    --fit-directory "$FIT" --model-directory "$MODEL_DIRECTORY" --out "$RESULTS/$arm.jsonl"
+    --fit-directory "$FIT" --model-directory "$MODEL_DIRECTORY" --bounded-prefill --out "$RESULTS/$arm.jsonl"
 done
-node scripts/inkling-adapter-study.js score "$TASK" --fit-directory "$FIT" \
+node scripts/inkling-adapter-study.js score "$TASK" --fit-directory "$FIT" --bounded-prefill \
   --base "$RESULTS/base.jsonl" --candidate "$RESULTS/candidate.jsonl" --out "$RESULTS/comparison.json"
 ```
+
+With `--bounded-prefill`, each arm opens a 512-token context and processes the complete prompt in chunks of up to 32 tokens. The runtime settles each chunk before starting the next. Before generation, the runner verifies that all 32 prompts fit alongside the full 64-token answer budget. The comparison records the number of answers that reached that budget in each arm. Each output row preserves the stop reason and measured input and output token counts. Use the same option for both arms and scoring.
 
 The catalog, publication and promotion decisions stay with their respective admission checks. A study score can be reproduced from both arm outputs and the archived trainer export.
 

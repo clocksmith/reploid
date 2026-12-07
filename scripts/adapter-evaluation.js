@@ -191,7 +191,7 @@ export async function buildReceipt({ spec, specSha256, adapter, baseModel, task,
 
 /** Execute the frozen prompts through Reploid's native whole-model composition and Doppler (GPU required).
  * Each output row records the model and adapter identities Doppler's generation evidence reported. */
-export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out, timings, localCatalog, studyBinding }) {
+export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory, adapterFile, out, timings, localCatalog, studyBinding, evaluation = null }) {
   if (!['base', 'candidate'].includes(arm)) throw new Error('--arm must be base or candidate');
   const engine = process.env.DOPPLER_SOURCE_URL;
   const { createNativeGpuHost } = await import('../server/native-gpu-host.js');
@@ -204,12 +204,22 @@ export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory
   if (doppler.DOPPLER_VERSION !== pin.version) throw Error('Evaluation engine differs from the shipped pin');
   const tooling = engine ? await import(new URL('src/tooling/node-file-fetch.js', engine)) : await import(new URL('tooling/node-file-fetch.js', import.meta.resolve('dopplerx/compat')));
   tooling.installNodeFileFetchShim();
-  const model = { ...baseModel, adapters: arm === 'candidate' ? [adapter] : [],
+  const model = { ...baseModel, ...(evaluation ? { loadOptions: evaluation.loadOptions } : {}), adapters: arm === 'candidate' ? [adapter] : [],
     generation: { ...baseModel.generation, maxTokens: spec.generation.maxTokens, temperature: 0, topK: 1, topP: 1,
-      repetitionPenalty: 1, useChatTemplate: spec.generation.useChatTemplate !== false, maxSeqLen: baseModel.generation?.maxSeqLen ?? 4096 } };
+      repetitionPenalty: 1, useChatTemplate: spec.generation.useChatTemplate !== false, maxSeqLen: evaluation?.limits.maxSeqLen ?? baseModel.generation?.maxSeqLen ?? 4096 } };
   const service = createReploidDopplerRuntimeService({ loadModule: async () => doppler, expectedVersion: doppler.DOPPLER_VERSION });
-  const provider = createNativeWholeModel({ model, modelDirectory, service,
-    nativeGpu: request => gpu.open(request),
+  let access;
+  const provider = createNativeWholeModel({ model, modelDirectory,
+    service: evaluation ? { ...service, async open(options) {
+      const session = await service.open(options);
+      evaluation.prepare(session, prompts);
+      return session;
+    } } : service,
+    nativeGpu: async request => {
+      access = await gpu.open(request);
+      if (evaluation) await (await import('dopplerx/partitions')).configureDeviceMemoryBudget({ maxBytes: evaluation.limits.deviceBufferLimit });
+      return access;
+    },
     resolveAdapter: createWorkAdapterResolver({ models: [baseModel], acquire: async () => readFile(adapterFile) }) });
   const rows = [], requests = [];
   let loadMs;
@@ -225,7 +235,11 @@ export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory
         signal: new AbortController().signal, maxOutputTokens: spec.generation.maxTokens });
       if (timings) requests.push({ id: prompt.id, firstVisibleMs, wallMs: performance.now() - start,
         generatedTokens: result.completion?.generatedTokenCount ?? null, stopReason: result.completion?.stopReason ?? null });
-      rows.push({ suite: prompt.suite, id: prompt.id, text: result.content, modelIdentity: result.modelIdentity,
+      if (evaluation) {
+        await access.settle();
+        if (access.outOfMemory().count) throw Error('GPU allocation refused while evaluating a bounded arm');
+      }
+      rows.push({ ...(evaluation ? { boundedEvaluation: evaluation.evidence(prompt, result.completion) } : {}), suite: prompt.suite, id: prompt.id, text: result.content, modelIdentity: result.modelIdentity,
         adapterIdentities: result.adapterIdentities, runtimeVersion: doppler.DOPPLER_VERSION, ...(studyBinding ? { studyBinding } : {}) });
       console.log(`[adapter-evaluation] ${rows.length}/${prompts.length} ${arm} outputs`);
     }

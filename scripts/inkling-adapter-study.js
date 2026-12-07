@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { parseLoRATensorName } from 'dopplerx/training';
+import { boundedInklingEvaluation, checkBoundedArms } from './inkling-bounded-evaluation.js';
 import { loadLocalFit } from './inkling-local-fit.js';
 import { runPrompts } from './adapter-evaluation.js';
 import { supportedLoRAModulesForManifest } from './prepare-adapter-entry.js';
@@ -173,9 +174,10 @@ export function checkFitBindings(binding, rows) {
 
 async function main() {
   const [action, taskId, ...args] = process.argv.slice(2);
-  const { values } = parseArgs({ args, options: Object.fromEntries(['out', 'base', 'candidate', 'arm', 'entry', 'fit-directory', 'model-directory', 'adapter-file'].map(name => [name, { type: 'string' }])) });
+  const { values } = parseArgs({ args, options: { ...Object.fromEntries(['out', 'base', 'candidate', 'arm', 'entry', 'fit-directory', 'model-directory', 'adapter-file'].map(name => [name, { type: 'string' }])), 'bounded-prefill': { type: 'boolean' } } });
   const study = prepareStudy(taskId);
   required(values.out, '--out is required');
+  required(!values['bounded-prefill'] || values['fit-directory'] && ['run', 'score'].includes(action), '--bounded-prefill requires a local-fit run or score');
   if (action === 'prepare') {
     await mkdir(values.out);
     const files = { 'contract.json': JSON.stringify(study.contract, null, 2) + '\n', 'evaluation.jsonl': jsonLines(evaluationPrompts(study)) };
@@ -196,8 +198,9 @@ async function main() {
   const adapterFile = fit?.adapterFile ?? values['adapter-file'];
   required(entry.baseModelIdentity === baseIdentity && JSON.stringify([...(entry.manifest?.targetModules ?? [])].sort()) === JSON.stringify(study.contract.targetModules),
     'Expected Inkling adapter entry with all five targets');
+  const base = JSON.parse(repoText('shared/config/chat-models.json')).find(row => row.id === modelId && row.identity === baseIdentity);
+  const evaluation = values['bounded-prefill'] ? boundedInklingEvaluation(base, study.contract.generation.maxTokens) : null;
   if (action === 'run') {
-    const base = JSON.parse(repoText('shared/config/chat-models.json')).find(row => row.id === modelId && row.identity === baseIdentity);
     required(base && values['model-directory'] && adapterFile, 'Need pinned model directory and candidate safetensors');
     required(!process.env.DOPPLER_SOURCE_URL, 'Unset DOPPLER_SOURCE_URL to evaluate the packaged engine');
     required(entry.weightsLayout === 'peft', 'Expected PEFT layout');
@@ -207,15 +210,16 @@ async function main() {
     required(Number.isSafeInteger(headerSize) && headerSize > 0 && headerSize <= bytes.length - 8, 'Invalid safetensors header');
     validateProjectionCoverage(JSON.parse(bytes.subarray(8, 8 + headerSize)), entry.manifest.rank);
     return runPrompts({ spec: study.contract, prompts: evaluationPrompts(study), arm: values.arm, modelDirectory: values['model-directory'],
-      adapterFile, out: values.out, studyBinding: fit?.binding, localCatalog: { baseModel: { ...base, availableAdapters: [entry] }, adapter: entry } });
+      adapterFile, out: values.out, evaluation, studyBinding: fit?.binding, localCatalog: { baseModel: { ...base, availableAdapters: [entry] }, adapter: entry } });
   }
   const pin = JSON.parse(repoText('shared/config/doppler-package.json'));
   const baseRows = parseLines(await readFile(values.base, 'utf8')), candidateRows = parseLines(await readFile(values.candidate, 'utf8'));
   const recordedRows = [...baseRows, ...candidateRows];
   if (fit) checkFitBindings(fit.binding, recordedRows);
   else required(recordedRows.every(row => !Object.hasOwn(row, 'studyBinding')), 'Local-fit outputs require their --fit-directory for scoring');
+  const boundedEvaluation = checkBoundedArms(evaluation, baseRows, candidateRows);
   const report = studyScore(study, entry, baseRows, candidateRows, pin.version);
-  await writeFile(values.out, JSON.stringify({ contract: study.contract, ...(fit ? { studyBinding: fit.binding } : {}), ...report }, null, 2) + '\n', { flag: 'wx' });
+  await writeFile(values.out, JSON.stringify({ contract: study.contract, ...(fit ? { studyBinding: fit.binding } : {}), ...(boundedEvaluation ? { boundedEvaluation } : {}), ...report }, null, 2) + '\n', { flag: 'wx' });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
