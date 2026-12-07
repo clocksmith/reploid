@@ -122,11 +122,15 @@ describe('private two-host orchestration', () => {
   });
 });
 
-it.each(['jupiter-private-swaps.json', 'suby-jupiter-private-swaps.json'])('replays both signatures, text and runtime identities from %s', async file => {
+it.each([
+  ['grounded-writer/jupiter-private-swaps.json', true],
+  ['grounded-writer/suby-jupiter-private-swaps.json', true],
+  ['inkling-adapter-studies/tensor-byte-range/suby-jupiter-swaps.json', false]
+])('replays both signatures, text and runtime identities from %s', async (file, expectedCorrect) => {
   const { readFile } = await import('node:fs/promises');
   const { verifyReceipt } = await import('../../packages/reploid/src/artifacts/receipt.js');
   const { hashJson, sha256Hex } = await import('../../packages/reploid/src/artifacts/signatures.js');
-  const record = JSON.parse(await readFile(new URL('../../docs/evidence/grounded-writer/' + file, import.meta.url)));
+  const record = JSON.parse(await readFile(new URL('../../docs/evidence/' + file, import.meta.url)));
   const requestHash = await hashJson(record.messages);
   const expected = [[], [record.catalogAdapterIdentity], [record.catalogAdapterIdentity], []];
   expect(record.turns).toHaveLength(4);
@@ -135,8 +139,8 @@ it.each(['jupiter-private-swaps.json', 'suby-jupiter-private-swaps.json'])('repl
     expect(turn.receipt).toMatchObject({ modelIdentity: record.baseIdentity, adapterIdentities: expected[i],
       inputDigest: requestHash, outputDigest: await sha256Hex(turn.content), outputTokens: turn.usage.outputTokens });
     const signedAnswer = { content: turn.content, usage: turn.usage, execution: { receipt: turn.receipt, completion: turn.completion } };
-    expect(await verifySwapAnswer(signedAnswer, swapScenario().selection, expected[i], record.providerId ?? turn.providerId, record.requesterId ?? record.turns[0].receipt.consumer))
-      .toMatchObject({ correct: true, complete: true });
+    expect(await verifySwapAnswer(signedAnswer, swapScenario(record.catalogAdapterId).selection, expected[i], record.providerId ?? turn.providerId, record.requesterId ?? record.turns[0].receipt.consumer))
+      .toMatchObject({ correct: expectedCorrect, complete: true });
     expect(turn.provider).toMatchObject({ modelIdentity: record.baseIdentity, adapterIdentities: expected[i] });
   }
 });

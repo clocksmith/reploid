@@ -1,0 +1,503 @@
+{
+  "engine": {
+    "version": "0.2.10",
+    "integrity": "sha512-mvncUBf++9KB8XV+1FR3Ib6922r5W4O9LR2Fko1gGQMX5xEiP2uCyXru9s7wbLQ5dLLoulkHEvnAWg7ea66WiQ=="
+  },
+  "schema": "reploid.private-inkling-swap/v1",
+  "topology": "two SSH-identified hosts, native WebRTC",
+  "hosts": {
+    "requester": {
+      "host": "suby",
+      "revision": "93a2bb7fc7ffd9b26e252a019abe51bb39c2309e",
+      "harnessHash": "sha256:166392ad0e61590bd7be1e018357b2de6c685eea9d681af71c5958a1d8b026f8"
+    },
+    "provider": {
+      "host": "jupiter",
+      "revision": "93a2bb7fc7ffd9b26e252a019abe51bb39c2309e",
+      "harnessHash": "sha256:166392ad0e61590bd7be1e018357b2de6c685eea9d681af71c5958a1d8b026f8"
+    }
+  },
+  "requesterId": "peer:3ee1e9af6ad45a527b57e370",
+  "providerId": "peer:9189015c86e107b25ebe87bc",
+  "repeatChecks": {
+    "baseTextMatchesAfterUnload": true,
+    "adapterTextMatchesOnRepeat": true
+  },
+  "probe": {
+    "adapterId": "inkling-tensor-byte-range-723d55cd6fd306fc",
+    "adapterIdentity": "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86",
+    "artifactHash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+    "baseIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "promptDigest": "sha256:b49dd9184ccad411321fa2980a8dca521a7c3f39429eb22c67d9fa69d4b1d5c3",
+    "expected": "bytes=1200-1220"
+  },
+  "catalogAdapterId": "inkling-tensor-byte-range-723d55cd6fd306fc",
+  "baseIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+  "catalogAdapterIdentity": "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86",
+  "fileHash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+  "preparation": {
+    "wallMs": 60298.12,
+    "swaps": [
+      {
+        "operation": "openBase",
+        "durationMs": 56281.77
+      },
+      {
+        "operation": "loadLoRA",
+        "durationMs": 9.35,
+        "activeAfter": true
+      },
+      {
+        "operation": "unloadLoRA",
+        "durationMs": 1.1,
+        "activeAfter": false
+      }
+    ],
+    "transferId": "aad0e5de-da4c-4494-a55c-9f5d1502e6f3",
+    "fullReceiptDigest": "sha256:6e53dbaf505b98c91ecef919ec000a904ee030162ed523ebc1c19000587f7461",
+    "adapterBytes": 2218848,
+    "supplierParticipant": "peer:3ee1e9af6ad45a527b57e370",
+    "suppliers": [
+      "79fc1445-c93b-4675-91fb-8772483f0bdb"
+    ],
+    "observedDigest": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+    "supplierConfirmation": {
+      "deliveredBytes": 2218848,
+      "receipt": {
+        "schema": "reploid.custody-delivery-summary/v1",
+        "transferId": "aad0e5de-da4c-4494-a55c-9f5d1502e6f3",
+        "authorizationHash": "sha256:861361ec8d557db4094a798f00001b7aa22a1d2775dda1812afc8a13a0ff2c18",
+        "completed": [
+          {
+            "artifactId": "adapter_model.safetensors",
+            "hash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+            "sizeBytes": 2218848
+          }
+        ],
+        "receivedBytes": 2218848,
+        "fullReceiptDigest": "sha256:6e53dbaf505b98c91ecef919ec000a904ee030162ed523ebc1c19000587f7461"
+      },
+      "confirmation": {
+        "schema": "reploid.custody-delivery-attestation/v1",
+        "authorizationHash": "sha256:861361ec8d557db4094a798f00001b7aa22a1d2775dda1812afc8a13a0ff2c18",
+        "transferId": "aad0e5de-da4c-4494-a55c-9f5d1502e6f3",
+        "receiptDigest": "sha256:5812ad5cd707397dd7c973d49683a7c143b254ad20cdf5ed0465acaeb1ae2ada",
+        "completed": [
+          {
+            "artifactId": "adapter_model.safetensors",
+            "hash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
+            "sizeBytes": 2218848
+          }
+        ],
+        "attestedAt": "2026-12-07T04:18:59.250Z",
+        "signature": "oPh8MVx54GCRNsWvM5U5icZK2U6cdcOeHMpqmQn/EZ8RyCZW2eIKEIEShqYEINEP1XKzu1lNj1Xxto7aC/zOhA=="
+      },
+      "requesterKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEToax0FIdkPmDzFNu9rWp9wzPYS2L5yL37dJpJu5yyeMO5iA4H1T7JpEtUtfHN/PRkyTrE9Iqp7r+9CtmajR9fw==",
+      "requesterCertificate": {
+        "schema": "reploid.custody-key-certificate/v1",
+        "certificateId": "cert_a4e320a7-a5f3-4ab1-8cc6-c7b047766128",
+        "participantId": "peer:9189015c86e107b25ebe87bc",
+        "custodyPeerId": "a16329ab-7972-4fcb-ad14-4108f073afd5",
+        "custodyPublicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEToax0FIdkPmDzFNu9rWp9wzPYS2L5yL37dJpJu5yyeMO5iA4H1T7JpEtUtfHN/PRkyTrE9Iqp7r+9CtmajR9fw==",
+        "issuedAt": "2026-12-07T04:17:58.276Z",
+        "expiresAt": "2026-12-07T05:17:58.276Z",
+        "signature": "8zFRa4woPqnJmsUw8olWGZNtTbmAidGY9M7SufHyrYILHFGq3vgHpn44BoWpWyPpS7YCAz6fFMb-a-dgKzqmDg"
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+    },
+    {
+      "role": "user",
+      "content": "{\"name\":\"synthetic.private_mesh_probe\",\"shard\":0,\"offset\":1200,\"storedBytes\":21,\"dtype\":\"U8\",\"shape\":[21]}"
+    }
+  ],
+  "maxOutputTokens": 64,
+  "turns": [
+    {
+      "content": "{\"range\":\"bytes=1200-1220\"}",
+      "answerCheck": {
+        "complete": true,
+        "matchesExpected": false,
+        "correct": false
+      },
+      "expectedAdapters": [],
+      "wallMs": 5184.88,
+      "firstVisibleMs": 2421.46,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 106,
+        "generatedTokenCount": 17
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 106,
+        "outputTokens": 17
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:1aefeb3859e504ec2fdce53b",
+        "provider": "peer:9189015c86e107b25ebe87bc",
+        "consumer": "peer:3ee1e9af6ad45a527b57e370",
+        "jobHash": "request:d056fc03-de90-4cfe-b688-881a681d371f",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 106,
+        "outputTokens": 17,
+        "status": "completed",
+        "timestamp": 1796617145263,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "inputDigest": "sha256:b49dd9184ccad411321fa2980a8dca521a7c3f39429eb22c67d9fa69d4b1d5c3",
+        "outputDigest": "sha256:5db5a8c196c8bdbf98942e207c2495aa5d5d1a89ce36ce6aea8782fea3f4ff5c",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:7f2679acd477976bf1752495bc6959f948607afb9e444bb9365eab19196c49ac",
+        "providerSignature": "92JMnENOWfl6cz45s56Rwy1gGFDS3sTJq-_Qrtiz8pmK9pHPSpaNvqe_69s6xgMhAvL7vWebBqY9ZYE05EGKBg",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "B_ixm67cid-jIbVjn5LndbbQA7Rct8swcH1HZCAyfJU"
+        },
+        "consumerSignature": "I34AB61rLRaIZQ9rA6huS1EbPnfpQc4xVw6baqGr2D05GjfQwWxh6Wrr9sUZc_0fNsKIBwyD9EsphzyJzInQBA",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "xOJFgKHodAY9axIX_-H5_h7FEAwWxgce4dwZZ2DxflQ",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:9189015c86e107b25ebe87bc",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "providerWallMs": 5131.42,
+        "swaps": [],
+        "timing": {
+          "totalMs": 5123.550028000005,
+          "generatedTokenCount": 17,
+          "prefillMs": 2355.246299999999,
+          "decodeMs": 2744.3029700000043,
+          "firstTokenMs": 2377.525950000003,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 106
+        }
+      }
+    },
+    {
+      "content": "{\"range\":\"bytes=1200-1220\"}",
+      "answerCheck": {
+        "complete": true,
+        "matchesExpected": false,
+        "correct": false
+      },
+      "expectedAdapters": [
+        "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+      ],
+      "wallMs": 6173.08,
+      "firstVisibleMs": 2421.82,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 106,
+        "generatedTokenCount": 17
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 106,
+        "outputTokens": 17
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:cf0b0e9be0136e3035206862",
+        "provider": "peer:9189015c86e107b25ebe87bc",
+        "consumer": "peer:3ee1e9af6ad45a527b57e370",
+        "jobHash": "request:c24917b2-df6b-4501-867d-27b48bdbe2a7",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 106,
+        "outputTokens": 17,
+        "status": "completed",
+        "timestamp": 1796617151444,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+        ],
+        "inputDigest": "sha256:b49dd9184ccad411321fa2980a8dca521a7c3f39429eb22c67d9fa69d4b1d5c3",
+        "outputDigest": "sha256:5db5a8c196c8bdbf98942e207c2495aa5d5d1a89ce36ce6aea8782fea3f4ff5c",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:83d755b05fb3bd0fd1616fb4340cfbfc456c576238ffe989fe3006c0ca918fd4",
+        "providerSignature": "MsEfL4-CIkL1gDgR7HyaUmwAVafQIwxe8gvXErUON7PUpl9MIwlIDFKR2RREZOV-_c54QXaAMjmxeFNp_K-zCQ",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "B_ixm67cid-jIbVjn5LndbbQA7Rct8swcH1HZCAyfJU"
+        },
+        "consumerSignature": "g9p5oYUy0Ac8qA5jF0PlGrQKrQLAtJfw3B5yN7-2QSv_svaNHDkemF63uxZVR8-iGOiY-ZKFmw9QVhRERoBnBQ",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "xOJFgKHodAY9axIX_-H5_h7FEAwWxgce4dwZZ2DxflQ",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:9189015c86e107b25ebe87bc",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+        ],
+        "providerWallMs": 6125.27,
+        "swaps": [
+          {
+            "operation": "loadLoRA",
+            "durationMs": 5.04,
+            "activeAfter": true
+          },
+          {
+            "operation": "unloadLoRA",
+            "durationMs": 0.86,
+            "activeAfter": false
+          }
+        ],
+        "timing": {
+          "totalMs": 6108.952294000002,
+          "generatedTokenCount": 17,
+          "prefillMs": 2358.566777999993,
+          "decodeMs": 3736.194187999994,
+          "firstTokenMs": 2371.312618000011,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 106
+        }
+      }
+    },
+    {
+      "content": "{\"range\":\"bytes=1200-1220\"}",
+      "answerCheck": {
+        "complete": true,
+        "matchesExpected": false,
+        "correct": false
+      },
+      "expectedAdapters": [
+        "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+      ],
+      "wallMs": 6164.72,
+      "firstVisibleMs": 2378.84,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 106,
+        "generatedTokenCount": 17
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 106,
+        "outputTokens": 17
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:11c3d4a1f3a34f4fc92e42b5",
+        "provider": "peer:9189015c86e107b25ebe87bc",
+        "consumer": "peer:3ee1e9af6ad45a527b57e370",
+        "jobHash": "request:21c798e1-5a59-473b-8d34-cb30654169ad",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 106,
+        "outputTokens": 17,
+        "status": "completed",
+        "timestamp": 1796617157611,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+        ],
+        "inputDigest": "sha256:b49dd9184ccad411321fa2980a8dca521a7c3f39429eb22c67d9fa69d4b1d5c3",
+        "outputDigest": "sha256:5db5a8c196c8bdbf98942e207c2495aa5d5d1a89ce36ce6aea8782fea3f4ff5c",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:83d755b05fb3bd0fd1616fb4340cfbfc456c576238ffe989fe3006c0ca918fd4",
+        "providerSignature": "Bmz8LdUsy7oW5ixq4G6ghxK-UNZg42_E7RpRo96jBLwswFMoypTvbY5nnGtsaE2J2LTyhIl_oQgrJemiKbrRBg",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "B_ixm67cid-jIbVjn5LndbbQA7Rct8swcH1HZCAyfJU"
+        },
+        "consumerSignature": "96ZeItU2i-DLI8bhcgJ6_-EoGTr1aX5S6H9C89WmMPWl97eG-N-qQ8hMJpHD318DfDNUCkvwkyNcNUGKNL9IBw",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "xOJFgKHodAY9axIX_-H5_h7FEAwWxgce4dwZZ2DxflQ",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:9189015c86e107b25ebe87bc",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [
+          "sha256:4cedc8d5ff09e994dda2e765ff0567bef063a7f575b0b87451b73431a7db2b86"
+        ],
+        "providerWallMs": 6125.31,
+        "swaps": [
+          {
+            "operation": "loadLoRA",
+            "durationMs": 5.29,
+            "activeAfter": true
+          },
+          {
+            "operation": "unloadLoRA",
+            "durationMs": 0.86,
+            "activeAfter": false
+          }
+        ],
+        "timing": {
+          "totalMs": 6108.436738000004,
+          "generatedTokenCount": 17,
+          "prefillMs": 2320.8607369999954,
+          "decodeMs": 3772.9537700000074,
+          "firstTokenMs": 2333.737263999996,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 106
+        }
+      }
+    },
+    {
+      "content": "{\"range\":\"bytes=1200-1220\"}",
+      "answerCheck": {
+        "complete": true,
+        "matchesExpected": false,
+        "correct": false
+      },
+      "expectedAdapters": [],
+      "wallMs": 5121.35,
+      "firstVisibleMs": 2267.27,
+      "completion": {
+        "schema": "doppler.generation-completion/v1",
+        "stopReason": "stop-token",
+        "promptTokenCount": 106,
+        "generatedTokenCount": 17
+      },
+      "usage": {
+        "schema": "raw-model-tokens/v1",
+        "inputTokens": 106,
+        "outputTokens": 17
+      },
+      "receipt": {
+        "version": 3,
+        "receiptId": "receipt:b1492a1151cd5f99f23865f9",
+        "provider": "peer:9189015c86e107b25ebe87bc",
+        "consumer": "peer:3ee1e9af6ad45a527b57e370",
+        "jobHash": "request:019822f5-ff96-493a-957e-28be2a99ad32",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "inputTokens": 106,
+        "outputTokens": 17,
+        "status": "completed",
+        "timestamp": 1796617162737,
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "inputDigest": "sha256:b49dd9184ccad411321fa2980a8dca521a7c3f39429eb22c67d9fa69d4b1d5c3",
+        "outputDigest": "sha256:5db5a8c196c8bdbf98942e207c2495aa5d5d1a89ce36ce6aea8782fea3f4ff5c",
+        "usage": "raw-model-tokens/v1",
+        "stopReason": "stop-token",
+        "cleanup": "settled",
+        "ownerPolicyDigest": null,
+        "settingsDigest": "sha256:7f2679acd477976bf1752495bc6959f948607afb9e444bb9365eab19196c49ac",
+        "providerSignature": "QE3BVIc-yyiVWHHfAVWta0g3pIfwI1d12DWY_3GhMUBu8aqzgMlNCfvVlxa-jp4I2jawaKPE2KeRoIPUJjydBg",
+        "providerKey": {
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kty": "OKP",
+          "x": "B_ixm67cid-jIbVjn5LndbbQA7Rct8swcH1HZCAyfJU"
+        },
+        "consumerSignature": "8wjVyxPl-79zkUERTe5OnZKxKYUSFh3v7SQKn4TZA-dRQPcgXU1KZYjrz-2NfPd4j9zH5inB0a1j_m6axsEpCA",
+        "consumerKey": {
+          "key_ops": [
+            "verify"
+          ],
+          "ext": true,
+          "alg": "Ed25519",
+          "crv": "Ed25519",
+          "x": "xOJFgKHodAY9axIX_-H5_h7FEAwWxgce4dwZZ2DxflQ",
+          "kty": "OKP"
+        }
+      },
+      "hardware": {
+        "architecture": "rdna-3",
+        "description": "radv: Mesa 26.0.3-1ubuntu1",
+        "device": "radeon-8060s-graphics-radv-strix-halo-",
+        "vendor": "amd"
+      },
+      "providerId": "peer:9189015c86e107b25ebe87bc",
+      "provider": {
+        "modelIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+        "adapterIdentities": [],
+        "providerWallMs": 5080.97,
+        "swaps": [],
+        "timing": {
+          "totalMs": 5070.358002000008,
+          "generatedTokenCount": 17,
+          "prefillMs": 2210.420081999997,
+          "decodeMs": 2846.2046580000024,
+          "firstTokenMs": 2222.647542999999,
+          "reusedPrefixTokens": 0,
+          "prefillComputedTokens": 106
+        }
+      }
+    }
+  ]
+}
