@@ -435,10 +435,10 @@ export function createDocumentSearch(assistant, { readAttachments = readTextAtta
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-    /** Protein sequences or document search; a running search or run keeps its panel. */
+    /** Protein sequences, document search, or policy comparison; a running search or run keeps its panel. */
     setWorkflow(workflow, { runBusy = false } = {}) {
       if (lastState.busy || runBusy) return;
-      staged.workflow = workflow === 'documents' ? 'documents' : 'sequence'; notify();
+      staged.workflow = workflow === 'documents' || workflow === 'policy' ? workflow : 'sequence'; notify();
     },
     setSetupOpen(open) { staged.setupOpen = Boolean(open); notify(); },
     setModelsFile(file) { generation++; staged.modelsFile = file || null; staged.trusted = false; notify(); },

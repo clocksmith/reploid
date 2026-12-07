@@ -9,12 +9,13 @@ import {
   Stack,
   Text,
 } from '@reploid/poolday-ui';
-import type { ExamplesServices } from '../domain/examples';
+import type { ExamplesServices, ExamplesWorkflow } from '../domain/examples';
 import { examples as t } from '../../../l10n/examples';
 import { createDocumentSearch } from './sections/ExamplesDocumentSearch';
+import { createPolicyCompare } from './sections/ExamplesPolicyCompare';
 import { createSequenceRun } from './sections/ExamplesSequenceRun';
 
-type Workflow = 'sequence' | 'documents';
+type Workflow = ExamplesWorkflow;
 type Props = { readonly services: ExamplesServices };
 
 function createModeSwitcher(
@@ -27,7 +28,7 @@ function createModeSwitcher(
     layout: 'segmented' as const,
     value: workflow,
     onChange: (value: Workflow) => documents.setWorkflow(value, { runBusy: busy }),
-    options: (['sequence', 'documents'] as const).map((value) => ({
+    options: (['sequence', 'documents', 'policy'] as const).map((value) => ({
       value,
       title: t.workflows[value],
       inputData: { 'data-pool-workflow': value },
@@ -42,24 +43,36 @@ function createModeContentController(scope: Scope, getServices: () => ExamplesSe
   let modeScope: Scope | null = null;
   let docHandle: ReturnType<typeof createDocumentSearch> | null = null;
   let seqHandle: ReturnType<typeof createSequenceRun> | null = null;
+  let policyHandle: ReturnType<typeof createPolicyCompare> | null = null;
 
   const update = (workflow: Workflow): void => {
     const services = getServices();
     const documents = services.documents;
-    const nextMode: Workflow = documents && workflow === 'documents' ? 'documents' : 'sequence';
+    const nextMode: Workflow =
+      workflow === 'policy'
+        ? 'policy'
+        : documents && workflow === 'documents'
+          ? 'documents'
+          : 'sequence';
     if (nextMode !== activeMode) {
       modeScope?.dispose();
       modeScope = scope.child();
       activeMode = nextMode;
       docHandle = null;
       seqHandle = null;
-      if (nextMode === 'documents' && documents) {
+      policyHandle = null;
+      if (nextMode === 'policy') {
+        policyHandle = createPolicyCompare(modeScope, { readFileText: services.readFileText });
+        setChildren(slot, policyHandle.element);
+      } else if (nextMode === 'documents' && documents) {
         docHandle = createDocumentSearch(modeScope, { documents });
         setChildren(slot, docHandle.element);
       } else {
         seqHandle = createSequenceRun(modeScope, { run: services.run, recordsHref: services.recordsHref, onCopy: services.copyVector });
         setChildren(slot, seqHandle.element);
       }
+    } else if (nextMode === 'policy') {
+      policyHandle?.update({ readFileText: services.readFileText });
     } else if (nextMode === 'documents' && documents) {
       docHandle?.update({ documents });
     } else {

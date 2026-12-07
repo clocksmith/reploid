@@ -10,7 +10,7 @@ import {
 } from './internal.js';
 
 export type TextVariant = 'title' | 'heading' | 'subheading' | 'body' | 'small' | 'caption' | 'label';
-export type TextElement = 'p' | 'span' | 'h1' | 'h2' | 'h3' | 'strong' | 'code';
+export type TextElement = 'p' | 'span' | 'h1' | 'h2' | 'h3' | 'strong' | 'code' | 'mark';
 
 export type TextProps = {
   /** Kept in the page but not shown, as one of several alternatives that share a place. */
@@ -19,6 +19,8 @@ export type TextProps = {
   readonly as?: TextElement;
   readonly muted?: boolean;
   readonly mono?: boolean;
+  readonly cited?: boolean;
+  readonly ariaCurrent?: boolean;
   /** Long values without spaces (links, identifiers) wrap anywhere instead of widening the container. */
   readonly wrapAnywhere?: boolean;
   readonly id?: string;
@@ -53,12 +55,14 @@ export function createText(
   const update = (next: TextProps): void => {
     const variant = next.variant ?? 'body';
     setAttr(element, 'id', next.id);
+    setAttr(element, 'aria-current', next.ariaCurrent ? 'true' : undefined);
     element.hidden = Boolean(next.hidden);
     // Mono text is identifiers and values, which have no spaces to wrap at.
     element.className = cx(
       VARIANT_CLASS[variant],
       next.muted && 'pool-muted',
       next.mono && 'pool-mono',
+      (next.cited || next.as === 'mark') && 'pool-cited',
       (next.mono || next.wrapAnywhere) && 'pool-break',
     );
     syncDataAttrs(element, prevData, next.data);

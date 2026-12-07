@@ -1308,3 +1308,41 @@ async function expectComposerUncovered(page) {
 
   });
   });
+
+test.describe('@ui policy-compare-citation-viewer', () => {
+  test('compares two policy versions on device, highlights clicked citations, abstains safely, and discloses peer sends', async ({ page }) => {
+    await page.goto('/examples');
+    await page.locator('[data-pool-workflow-switcher]').waitFor();
+    await page.locator('[data-pool-workflow-switcher]').getByText('Compare policy versions', { exact: true }).click();
+    await page.locator('[data-policy-compare]').waitFor();
+
+    // 1. Default cancellation deadline conflict
+    await expect(page.getByRole('textbox', { name: 'Question' })).toHaveValue('What is the cancellation deadline?');
+    await page.locator('[data-policy-submit]').click();
+    await expect(page.locator('[data-policy-status]')).toHaveAttribute('data-policy-status', 'disagree');
+    await expect(page.locator('[data-policy-answer-text]')).toContainText('14 days');
+    await expect(page.locator('[data-policy-answer-text]')).toContainText('30 days');
+
+    const v2Cite = page.locator('[data-policy-cite="v2:p3"]');
+    await expect(v2Cite).toBeVisible();
+    await v2Cite.click();
+    await expect(page.locator('[data-policy-passage-id="v2:p3"]')).toHaveAttribute('aria-current', 'true');
+
+    // 2. Unanswerable question / abstention preset
+    await page.locator('[data-policy-preset="deadline-abstention"]').click();
+    await page.locator('[data-policy-submit]').click();
+    await expect(page.locator('[data-policy-status]')).toHaveAttribute('data-policy-status', 'abstain');
+    await expect(page.locator('[data-policy-abstain]')).toBeVisible();
+    await expect(page.locator('[data-policy-cite]')).toHaveCount(0);
+
+    // 3. Pre-send peer disclosure before remote sharing is enabled
+    await page.locator('[data-policy-peer-toggle]').click();
+    const disclosure = page.locator('[data-policy-peer-disclosure]');
+    await expect(disclosure).toBeVisible();
+    await expect(disclosure).toContainText('Question: What is the cancellation deadline?');
+    const sendButton = page.locator('[data-policy-peer-send]');
+    await expect(sendButton).toBeDisabled();
+    await page.locator('[data-policy-peer-confirm]').click();
+    await expect(sendButton).toBeEnabled();
+  });
+});

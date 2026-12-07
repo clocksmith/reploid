@@ -56,6 +56,7 @@ export function createExamplesServices(product: { readonly host: object }): Exam
     documents,
     enhancePrism: createPrismEnhancer(run),
     copyVector,
+    readFileText: (file: File) => file.text(),
     recordsHref,
     dispose: () => {
       window.clearInterval(rotation);

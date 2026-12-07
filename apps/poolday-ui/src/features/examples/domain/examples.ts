@@ -70,9 +70,10 @@ export type RunServices = {
 };
 
 export type TaskClass = 'local-only' | 'derived-remote' | 'public-remote';
+export type ExamplesWorkflow = 'sequence' | 'documents' | 'policy';
 
 export type DocumentSnapshot = {
-  readonly workflow: 'sequence' | 'documents';
+  readonly workflow: ExamplesWorkflow;
   readonly configured: boolean;
   readonly busy: boolean;
   readonly status: string;
@@ -104,7 +105,7 @@ export type DocumentSnapshot = {
 export type DocumentServices = {
   readonly getSnapshot: () => DocumentSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
-  readonly setWorkflow: (workflow: 'sequence' | 'documents', options?: { readonly runBusy?: boolean }) => void;
+  readonly setWorkflow: (workflow: ExamplesWorkflow, options?: { readonly runBusy?: boolean }) => void;
   readonly setSetupOpen: (open: boolean) => void;
   readonly setModelsFile: (file: File | null) => void;
   readonly setTrusted: (on: boolean) => void;
@@ -131,6 +132,7 @@ export type ExamplesServices = {
   readonly enhancePrism: (shell: HTMLElement) => () => void;
   /** The verified vector to the clipboard; resolves to the status to show. */
   readonly copyVector: () => Promise<string>;
+  readonly readFileText?: (file: File) => Promise<string>;
   readonly recordsHref: string;
   readonly dispose: () => void;
 };

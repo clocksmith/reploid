@@ -46,3 +46,14 @@
 
 /* Quiet measured values: inspectable, without a button surface. */
 .pool-home .pool-readout { font-variant-numeric: tabular-nums; cursor: help; }
+/* Cited policy passage mark; an active citation selection sets aria-current="true". */
+.pool-home .pool-cited {
+  padding: var(--pool-size-2) var(--pool-size-4);
+  border-radius: var(--pool-radius-xs);
+  background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-12), transparent);
+  color: var(--pool-color-ink);
+}
+.pool-home .pool-cited[aria-current='true'] {
+  background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-32), transparent);
+  outline: var(--pool-border-thick) solid var(--pool-color-focus);
+}
