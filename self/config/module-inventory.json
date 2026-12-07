@@ -5350,6 +5350,20 @@
       ]
     },
     {
+      "path": "ui/poolday-control-contract.js",
+      "owner": "ui",
+      "sha256": "sha256:1dbe65371ebe98ffe7b7c771e091c296c6ee7f7dba0610e5cefb58eb37fd163e",
+      "imports": []
+    },
+    {
+      "path": "ui/poolday-primitives.js",
+      "owner": "ui",
+      "sha256": "sha256:e887f28e8c5821c0e5b93905c568c539b542b90058168b984001ed61fcfc46eb",
+      "imports": [
+        "./poolday-control-contract.js"
+      ]
+    },
+    {
       "path": "ui/proto/index.js",
       "owner": "ui",
       "sha256": "sha256:a6465b953ef8f291a4c8a415e1a8ab3ea5fda918c22b47cab0fff48d4b03679d",
@@ -20517,7 +20531,7 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:95424b393e928f232725d97e98267f3556fd8a248470f9d34ee604667b1e517a",
+      "sha256": "sha256:2a79b330b14126884e2971a9889ec24da8f86cb875d98af1739148b10c7ce1f7",
       "imports": [
         "../instance.js",
         "../ui/rd-components.js",
@@ -20528,7 +20542,7 @@
     {
       "path": "zero/image.js",
       "owner": "zero",
-      "sha256": "sha256:4b3d70cf475385003d4b27d6ea587826aef51c453d5a5e00d58742d18dd61bb3",
+      "sha256": "sha256:db6560ef4dab851631b48e9154d37fe875f6e46ec690312225a4916b5d4c04d1",
       "imports": []
     },
     {

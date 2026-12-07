@@ -19,9 +19,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 407 |
-| self | 465 |
+| self | 468 |
 | shared | 2637 |
-| total | 3509 |
+| total | 3512 |
 
 Every file lives in its owner's root.
 
@@ -941,6 +941,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/pool-home/service-credit-text.js` | `apps/poolday/ui/pool-home/service-credit-text.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/view-markup.js` | `apps/poolday/ui/pool-home/view-markup.js` | apps/poolday | Reached only from product entries. |
 | `ui/pool-home/web-search-settings.js` | `apps/poolday/ui/pool-home/web-search-settings.js` | apps/poolday | Reached only from product entries. |
+| `ui/poolday-control-contract.js` | `self/ui/poolday-control-contract.js` | self | Byte-frozen files that Zero capsules saved before the RD split import by URL (self/styles/rd.json legacyCapsuleFiles); no current source loads them. |
+| `ui/poolday-primitives.js` | `self/ui/poolday-primitives.js` | self | Byte-frozen files that Zero capsules saved before the RD split import by URL (self/styles/rd.json legacyCapsuleFiles); no current source loads them. |
 | `ui/proto/index.js` | `self/ui/proto/index.js` | self | Reached only from substrate entries. |
 | `ui/proto/optimization.js` | `self/ui/proto/optimization.js` | self | Reached only from substrate entries. |
 | `ui/proto/replay.js` | `self/ui/proto/replay.js` | self | Reached only from substrate entries. |
@@ -1009,6 +1011,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `zero/index.html` | `self/zero/index.html` | self | Reached only from substrate entries. |
 | `zero/main.js` | `self/zero/main.js` | self | Reached only from substrate entries. |
 | `zero/mesh.js` | `self/zero/mesh.js` | self | Reached only from substrate entries. |
+| `zero/poolday.css` | `self/zero/poolday.css` | self | Reached only from substrate entries. |
 | `zero/provider.js` | `self/zero/provider.js` | self | Reached only from substrate entries. |
 | `zero/source.json` | `self/zero/source.json` | self | Reached only from substrate entries. |
 | `zero/store.js` | `self/zero/store.js` | self | Reached only from substrate entries. |
