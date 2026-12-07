@@ -1,5 +1,5 @@
 /**
- * Held-out adapter evaluation. A spec is frozen before training: task, data provenance, the
+ * Held-out adapter evaluation. A spec freezes the task and data provenance before evaluation, plus the
  * held-out and retention item lists (by hash), metrics and acceptance thresholds. A receipt
  * carries per-item counts for the base model and the adapter. The verifier recomputes every
  * metric from those counts, so a receipt's own summary or outcome is never trusted.
@@ -40,14 +40,7 @@ const source = (value, field) => {
   need(typeof value.revision === 'string' && REVISION.test(value.revision), `${field}.revision must be a 40-hex commit`);
 };
 
-/** Validate a spec's structure. A spec without frozen item hashes cannot back any receipt. */
-export function validateAdapterEvaluationSpec(spec) {
-  object(spec, 'spec');
-  need(spec.schema === ADAPTER_EVALUATION_SPEC_SCHEMA, `spec.schema must be ${ADAPTER_EVALUATION_SPEC_SCHEMA}`);
-  text(spec.id, 'spec.id'); text(spec.frozenAt, 'spec.frozenAt');
-  object(spec.task, 'spec.task'); text(spec.task.id, 'spec.task.id'); text(spec.task.description, 'spec.task.description');
-  object(spec.task.prompt, 'spec.task.prompt'); text(spec.task.prompt.system, 'spec.task.prompt.system');
-  need(typeof spec.task.prompt.user === 'string' && spec.task.prompt.user.includes('{input}'), 'spec.task.prompt.user must contain {input}');
+function validateHeldOutData(spec) {
   object(spec.data, 'spec.data'); source(spec.data.source, 'spec.data.source');
   const heldOut = spec.data.heldOut;
   files(heldOut?.files, 'spec.data.heldOut.files');
@@ -71,6 +64,18 @@ export function validateAdapterEvaluationSpec(spec) {
     const shared = [...spec.data.training.files, ...spec.data.selection.files].map(file => file.sha256);
     need(spec.data.heldOut.files.every(file => !shared.includes(file.sha256)), 'held-out files must differ from training and selection files');
   }
+  return sourceBriefs;
+}
+
+/** Validate a spec's structure. A spec without frozen item hashes cannot back any receipt. */
+export function validateAdapterEvaluationSpec(spec) {
+  object(spec, 'spec');
+  need(spec.schema === ADAPTER_EVALUATION_SPEC_SCHEMA, `spec.schema must be ${ADAPTER_EVALUATION_SPEC_SCHEMA}`);
+  text(spec.id, 'spec.id'); text(spec.frozenAt, 'spec.frozenAt');
+  object(spec.task, 'spec.task'); text(spec.task.id, 'spec.task.id'); text(spec.task.description, 'spec.task.description');
+  object(spec.task.prompt, 'spec.task.prompt'); text(spec.task.prompt.system, 'spec.task.prompt.system');
+  need(typeof spec.task.prompt.user === 'string' && spec.task.prompt.user.includes('{input}'), 'spec.task.prompt.user must contain {input}');
+  const sourceBriefs = validateHeldOutData(spec);
   object(spec.retention, 'spec.retention'); source(spec.retention.source, 'spec.retention.source'); files(spec.retention.files, 'spec.retention.files');
   need(spec.retention.method === 'seeded-sample', 'spec.retention.method is unsupported'); count(spec.retention.seed, 'spec.retention.seed');
   items(spec.retention.items, 'spec.retention.items'); text(spec.retention.prompt, 'spec.retention.prompt');
@@ -163,6 +168,17 @@ const retentionRow = (row, field) => {
   }
 };
 
+function verifyTrainingProvenance(spec, receipt, adapter) {
+  if (spec.data.heldOut.method === 'post-release-authored-source-briefs') {
+    need(receipt.trainer.trainingFiles === null && spec.data.training.releasedWeightsSha256 === adapter.artifact.hash,
+      'post-release briefs must identify the released artifact and disclose unknown training data');
+  } else {
+    const declared = spec.data.training.files.map(file => file.sha256).sort();
+    need(Array.isArray(receipt.trainer.trainingFiles) && JSON.stringify([...receipt.trainer.trainingFiles].sort()) === JSON.stringify(declared),
+      'the trainer must declare exactly the spec training files');
+  }
+}
+
 /**
  * Verify one receipt against its spec bytes' hash, the exact catalog adapter and its base model.
  * Returns { verdict: 'passed' | 'failed', failures, metrics }. Throws AdapterEvaluationError when the
@@ -183,14 +199,7 @@ export async function verifyAdapterEvaluationReceipt({ receipt, spec, specSha256
   'receipt does not record the executed adapter and base identities');
   text(receipt.trainer?.id, 'receipt.trainer.id'); text(receipt.evaluator?.id, 'receipt.evaluator.id');
   need(receipt.trainer.id !== receipt.evaluator.id, 'the evaluator must be independent of the trainer');
-  if (spec.data.heldOut.method === 'post-release-authored-source-briefs') {
-    need(receipt.trainer.trainingFiles === null && spec.data.training.releasedWeightsSha256 === adapter.artifact.hash,
-      'post-release briefs must identify the released artifact and disclose unknown training data');
-  } else {
-    const declared = spec.data.training.files.map(file => file.sha256).sort();
-    need(Array.isArray(receipt.trainer.trainingFiles) && JSON.stringify([...receipt.trainer.trainingFiles].sort()) === JSON.stringify(declared),
-      'the trainer must declare exactly the spec training files');
-  }
+  verifyTrainingProvenance(spec, receipt, adapter);
   const task = receipt.heldOut?.items, retention = receipt.retention?.items;
   need(Array.isArray(task) && task.length === spec.data.heldOut.items.count, 'receipt held-out item count differs from the spec');
   need(Array.isArray(retention) && retention.length === spec.retention.items.count, 'receipt retention item count differs from the spec');

@@ -2522,7 +2522,16 @@
           "source": "publisher",
           "url": "https://huggingface.co/ian139/inkling-2-mini-grounded-writer-lora/tree/292526b40b3a532fce6ff8bf7e4eceb8eb73ed68"
         },
-        "evaluation": null,
+        "evaluation": {
+          "spec": {
+            "url": "/config/adapter-evaluations/grounded-writer-briefs-v1.json",
+            "sha256": "sha256:eca495fc89ad8868fd293babe7dc5637b415baba47e726b0b44d37f649c55e36"
+          },
+          "receipt": {
+            "url": "/config/adapter-evaluations/grounded-writer-receipt-v1.json",
+            "sha256": "sha256:34825577d6b8963c63d5b2eb9c5bee7d5852b46d7b0850a83061b110997f5eb5"
+          }
+        },
         "artifact": {
           "artifactId": "grounded-writer",
           "role": "adapter",

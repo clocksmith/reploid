@@ -3,12 +3,19 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { AdapterEvaluationError, validateAdapterEvaluationSpec, verifyAdapterEvaluationReceipt } from '../../apps/poolday/pool/adapter-evaluation.js';
-import { buildReceipt, goldEntities, scoreEntities, scoreFinalNumber, selectTaskItems } from '../../scripts/adapter-evaluation.js';
+import { buildReceipt, goldEntities, scoreEntities, scoreSourceBrief, scoreFinalNumber, selectTaskItems } from '../../scripts/adapter-evaluation.js';
 import { adapter, baseModel, fixtureReceipt, json, keys, sha } from '../fixtures/adapter-evaluation.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 const verify = ({ spec, specSha256, receipt }, overrides = {}) => verifyAdapterEvaluationReceipt({ receipt, spec, specSha256, adapter, baseModel, ...overrides });
 
 describe('held-out adapter evaluation', () => {
+  it('counts approved fact aliases and private markers on token boundaries', () => {
+    const gold = { required: [['Ash Lift'], ['6', 'six']], forbidden: [['Gate J']] };
+    expect(scoreSourceBrief(gold, 'The Ash Lift opens after six days at Gate J.')).toEqual({ valid: true, tp: 2, fp: 1, fn: 0 });
+    expect(scoreSourceBrief(gold, 'Ash lifts open after 16 days at Gate JJ.')).toEqual({ valid: true, tp: 0, fp: 0, fn: 2 });
+    expect(scoreSourceBrief(gold, '{"note":"Ash Lift"}')).toEqual({ valid: false, tp: 0, fp: 0, fn: 2 });
+  });
+
   it('passes only a receipt whose recomputed held-out gain, validity and retention meet the frozen spec', async () => {
     const fixture = await fixtureReceipt();
     const result = await verify(fixture);

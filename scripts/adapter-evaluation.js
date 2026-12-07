@@ -6,7 +6,7 @@
  *
  *   node scripts/adapter-evaluation.js freeze  --spec <spec.json> --data <dir> --retention-data <dir> [--write]
  *   node scripts/adapter-evaluation.js prompts --spec <spec.json> --data <dir> --retention-data <dir> --out <prompts.jsonl>
- *   DOPPLER_SOURCE_URL=<tested Doppler checkout file URL/> node scripts/adapter-evaluation.js run --spec <spec.json> --prompts <prompts.jsonl>
+ *   node scripts/adapter-evaluation.js run --spec <spec.json> --prompts <prompts.jsonl>
  *       --adapter <catalog adapter id> --arm base|candidate --model-directory <verified weights> --adapter-file <safetensors> --out <outputs.jsonl>
  *   node scripts/adapter-evaluation.js score   --spec <spec.json> --data <dir> --retention-data <dir> --adapter <catalog adapter id>
  *                                               --base <outputs.jsonl> --candidate <outputs.jsonl> --run <run.json> --out <receipt.json>
@@ -133,7 +133,7 @@ export function scoreEntities(gold, output, keys) {
 export function scoreSourceBrief(gold, output) {
   const tokens = text => normalizeText(text).match(/[\p{L}\p{N}]+/gu)?.join(' ') || '';
   const reply = ' ' + tokens(output) + ' ';
-  const valid = /[a-z]/i.test(output) && !/^\s*(?:[{`[]|<)/u.test(output);
+  const valid = /[a-z]/i.test(output) && !['{', '[', '<', '`'].includes(output.trimStart()[0]);
   if (!valid) return { valid, tp: 0, fp: 0, fn: gold.required.length };
   const present = aliases => aliases.some(alias => reply.includes(' ' + tokens(alias) + ' '));
   const tp = gold.required.filter(present).length;

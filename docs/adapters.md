@@ -37,17 +37,32 @@ Neither is held-out evaluation, so it shows "No evaluation evidence".
 
 The [Inkling 2 Mini Grounded Writer adapter](https://huggingface.co/ian139/inkling-2-mini-grounded-writer-lora/tree/292526b40b3a532fce6ff8bf7e4eceb8eb73ed68)
 targets the text model and weighs 70 MB. Its publisher trained it to write
-from supplied reference material. The picker shows "No evaluation evidence"
-until a held-out receipt is available.
+from supplied reference material. In a [paired GPU evaluation](evidence/grounded-writer/README.md),
+the base and adapter both included all 48 scored facts across 16 briefs, omitted every
+marked internal detail and answered all eight arithmetic controls correctly. The
+adapter missed its required gain. Its governed publication remains a draft.
 
 ## Identity through an answer
 
 - Selection: the model and adapter choices together carry the exact base and
   adapter identities. Automatic defaults choose the base model without an adapter.
-- Routing: a request names the adapter identity. Only a provider advertising that
-  identity is eligible. With none, Send stays disabled ("No computer serves this
-  adapter now"), and a request already sent fails with "No contributor serves the
-  requested adapter. The base model was not used." It never falls back to the base.
+- A whole-model request names the exact adapter. A contributor can offer a catalog
+  adapter it has qualified locally. It can also offer a signed public pack on
+  demand when the pack matches the catalog and base manifest, its held-out
+  evaluation passes, and the registry confirms the pinned promotion is current.
+  Send stays disabled when no compatible contributor is available.
+- For a new route, ready contributors with a free slot are ranked by whether
+  the adapter is already active, cached, or needs a download. A request bound to a
+  specific computer still uses that computer. One resident runs one request at
+  a time. It resets conversation state between requests and can keep the
+  verified adapter loaded for another answer using the same identity.
+- An on-demand contributor verifies the signed publication again before use.
+  It checks its cache, asks opted-in file contributors, then tries the pack's
+  pinned origin when origin access is allowed. The peer transfer checks signed
+  grants, approved supply budgets, byte length and SHA-256. The file limit is
+  80 MiB for an adapter and 64 MiB for an ordinary file. Cached-only contribution
+  offers a governed adapter only when its verified bytes are already on the device.
+  The private and entitled delivery paths use their own access checks.
 - Result: the provider's Doppler generation evidence reports the adapter it ran;
   the network provider and the conversation workspace reject any mismatch.
 - Record: the completed attempt's `execution.adapterIdentities` names the checked
@@ -99,9 +114,10 @@ until a held-out receipt is available.
 
 [`apps/poolday/pool/adapter-evaluation.js`](../apps/poolday/pool/adapter-evaluation.js) defines
 `reploid.adapter-evaluation-spec/v1` and `reploid.adapter-evaluation-receipt/v1`.
-A spec is frozen before training: task and prompt, pinned data files with
-licence, training, selection and held-out splits, the held-out and retention
-item lists by digest, metrics and thresholds. A receipt binds the spec hash, the
+Each spec fixes the task, prompts, licensed data, item digests, metrics and
+thresholds before either arm runs. For in-house training it also fixes the
+training and selection splits beforehand. A post-release evaluation of third-party
+weights records the exact artifact and discloses when the training data is unavailable. A receipt binds the spec hash, the
 adapter and base identities, the identities Doppler reported executing, a trainer
 and a different evaluator, and per-item counts for both the base model and the
 adapter. The verifier recomputes every metric, the paired bootstrap bound and
@@ -129,7 +145,7 @@ Item lists hold sentence digests only. To produce a receipt:
 
 ```bash
 node scripts/adapter-evaluation.js prompts --spec <spec> --data <ontonotes dir> --retention-data <gsm8k dir> --out prompts.jsonl
-DOPPLER_SOURCE_URL=<Doppler checkout file URL/> node scripts/adapter-evaluation.js run --spec <spec> --prompts prompts.jsonl \
+node scripts/adapter-evaluation.js run --spec <spec> --prompts prompts.jsonl \
   --adapter <id> --arm base --model-directory <verified weights> --adapter-file <safetensors> --out base.jsonl
 # again with --arm candidate --out candidate.jsonl
 node scripts/adapter-evaluation.js score --spec <spec> --data <dir> --retention-data <dir> --adapter <id> \
@@ -138,8 +154,8 @@ node scripts/adapter-evaluation.js verify --receipt receipt.json --spec <spec> -
 ```
 
 `run.json` names the Doppler runtime, the identities it reported executing, the
-trainer with its training-file hashes, and the evaluator. The `run` step needs a
-GPU that holds the base model; it has not been exercised by this change.
+trainer and the evaluator. External training data for Grounded Writer is undisclosed.
+The `run` step uses the packaged engine and requires a GPU that holds the base model.
 `freeze` recomputes the frozen item lists from the pinned files.
 
 ## 27B and 35B adapters

@@ -1,0 +1,16 @@
+{
+  "runtime": {
+    "engine": "doppler",
+    "version": "0.2.10",
+    "observedAdapterIdentity": "sha256:b34e89a9617411a818ca13293145cf9404baa9ff160f2269d067f80c6703eeac",
+    "observedBaseIdentity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17"
+  },
+  "trainer": {
+    "id": "ian139",
+    "trainingFiles": null
+  },
+  "evaluator": {
+    "id": "reploid/codex-reploid"
+  },
+  "evaluatedAt": "2026-12-07"
+}
