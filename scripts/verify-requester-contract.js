@@ -82,12 +82,22 @@ async function exportedValue(file, symbol) {
   return value instanceof RegExp ? { source: value.source, flags: value.flags } : value;
 }
 
+// Capture from the real stacks once per evidence set. Contract mutations can
+// then be checked against the exact same wire traffic and generated vectors.
+export async function captureRequesterEvidence() {
+  const captures = [];
+  for (const options of CAPTURES) captures.push(await captureExchange(options));
+  const pairings = {};
+  for (const scenario of PAIRING_SCENARIOS) pairings[scenario] = await capturePairing({ scenario });
+  return { captures, pairings, freshVectors: await buildVectorsText() };
+}
+
 /**
  * Run every check. `contract` and `vectorsText` default to the committed files;
  * tests pass altered copies to show that a difference is noticed.
  * Returns { checks, failures }, where failures is a list of readable lines.
  */
-export async function verifyRequesterContract({ contract, vectorsText } = {}) {
+export async function verifyRequesterContract({ contract, vectorsText, evidence } = {}) {
   contract ??= JSON.parse(await fs.readFile(CONTRACT_FILE, 'utf8'));
   vectorsText ??= await fs.readFile(VECTORS_FILE, 'utf8');
   const failures = [];
@@ -127,14 +137,9 @@ export async function verifyRequesterContract({ contract, vectorsText } = {}) {
     if (entry.direction !== 'server-to-client') expect(SIGNALING_MESSAGE_TYPES.has(type), `signalingMessages.${type} is not a type the signaling server accepts`);
   }
 
-  // --- a fresh exchange between the real requester and the real provider
-  const captures = [];
-  for (const options of CAPTURES) captures.push(await captureExchange(options));
+  const { captures, pairings, freshVectors } = evidence ?? await captureRequesterEvidence();
   const [complete] = captures;
   expect(complete.error === null && typeof complete.result?.content === 'string', 'the fresh complete exchange did not finish');
-  // --- fresh owner-pairing exchanges between the real phone-side and desktop-side code
-  const pairings = {};
-  for (const scenario of PAIRING_SCENARIOS) pairings[scenario] = await capturePairing({ scenario });
   const paired = pairings['pair-and-ask'];
   expect(paired.pairing?.approved === true && paired.request?.completed === true, 'the fresh pairing exchange did not pair and answer');
 
@@ -337,7 +342,6 @@ export async function verifyRequesterContract({ contract, vectorsText } = {}) {
   for (const member of ['issuedAt', 'expiresAt', 'ttlSeconds', 'rtcConfig', 'iceTransportPolicy']) expect(turnSource.includes(member), `the TURN issuer no longer returns ${member}`);
 
   // --- vectors
-  const freshVectors = await buildVectorsText();
   expect(freshVectors === vectorsText, 'vectors.json differs from a fresh build. Run: npm run build:requester-vectors');
   const vectors = JSON.parse(freshVectors);
   // The public key schema accepts exactly the shapes the real key import accepts.

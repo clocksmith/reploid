@@ -77,6 +77,7 @@ export async function captureExchange({ scenario = 'complete', messages = FIXED.
         outcome.result = asked.result; outcome.observed = asked.observed ?? null; outcome.privacy = asked.privacy;
         outcome.route = asked.route ?? null;
       } catch (error) {
+        if (scenario === 'recovery') throw new Error('Recovery capture failed before it acquired a completed request', { cause: error });
         outcome.error = describeError(error); outcome.observed = error.observed ?? null;
       }
       await scheduler.drain();

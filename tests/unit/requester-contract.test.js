@@ -2,10 +2,11 @@
 import fs from 'node:fs/promises';
 import { PassThrough } from 'node:stream';
 import readline from 'node:readline';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
-import { verifyRequesterContract, CONTRACT_FILE } from '../../scripts/verify-requester-contract.js';
+import { captureRequesterEvidence, verifyRequesterContract, CONTRACT_FILE } from '../../scripts/verify-requester-contract.js';
 import { buildVectorsText, VECTORS_FILE } from '../../scripts/build-requester-contract-vectors.js';
+import { captureExchange } from '../../scripts/requester-contract/capture.js';
 import { FIXED, fixedIdentity, fixedModel } from '../../scripts/requester-contract/fixed-inputs.js';
 import { createFakeNetwork, createInProcessSignaling, createRequesterStack, offerFromExternalPeer, quietLogger } from '../../scripts/requester-contract/harness.js';
 import { validate } from '../../scripts/requester-contract/schema-validator.js';
@@ -15,25 +16,34 @@ import { createBrowserOwnerPairing, parseOwnerPairingUrl } from '../../apps/pool
 
 const contract = JSON.parse(await fs.readFile(CONTRACT_FILE, 'utf8'));
 const committedVectors = await fs.readFile(VECTORS_FILE, 'utf8');
-const failuresAfter = async change => {
-  const altered = structuredClone(contract);
-  change(altered);
-  return (await verifyRequesterContract({ contract: altered })).failures;
-};
-
 describe('requester contract', () => {
+  let evidence;
+  beforeAll(async () => { evidence = await captureRequesterEvidence(); });
+
+  async function failuresAfter(change) {
+    const altered = structuredClone(contract);
+    change(altered);
+    return (await verifyRequesterContract({ contract: altered, evidence })).failures;
+  }
+
   it('matches the code the web and native clients run, and the committed vectors are current', async () => {
-    const { checks, failures } = await verifyRequesterContract();
+    const { checks, failures } = await verifyRequesterContract({ evidence });
     expect(failures).toEqual([]);
     expect(checks).toBeGreaterThan(500);
   });
 
   it('builds the same vector bytes every time', async () => {
-    const first = await buildVectorsText();
+    const first = evidence.freshVectors;
     expect(await buildVectorsText()).toBe(first);
     expect(first).toBe(committedVectors);
     // ASCII only, so no tool can re-encode the file.
     expect(/^[\x00-\x7e]*$/.test(first)).toBe(true);
+  });
+
+  it('reports the original request failure if recovery has no completed request', async () => {
+    await expect(captureExchange({ scenario: 'recovery', saltBytes: [] })).rejects.toMatchObject({
+      cause: { message: 'Unexpected request for 32 random bytes' }
+    });
   });
 
   it('notices a constant that differs from the code', async () => {
@@ -65,7 +75,7 @@ describe('requester contract', () => {
   it('notices vectors that differ from a fresh build', async () => {
     const edited = committedVectors.replace('"The capital of France is Paris."', '"The capital of France is Lyon."');
     expect(edited).not.toBe(committedVectors);
-    expect((await verifyRequesterContract({ vectorsText: edited })).failures).toEqual(
+    expect((await verifyRequesterContract({ vectorsText: edited, evidence })).failures).toEqual(
       ['vectors.json differs from a fresh build. Run: npm run build:requester-vectors']);
   });
 
