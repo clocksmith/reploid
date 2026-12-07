@@ -1446,7 +1446,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 709177,
-      "sha256": "sha256:7b99e58386b765b907de5eb2809a683d5018eac4dd3c4fe1fff8c5dfba5159be"
+      "sha256": "sha256:b8cf5d0c4c7add1b03e04494ae1cd271a5361e7e17d87f9f04b765f3e4330ad0"
     },
     {
       "path": "config/module-registry.json",
@@ -2486,7 +2486,7 @@
     {
       "path": "index.html",
       "byteLength": 10882,
-      "sha256": "sha256:f9d255e59b6e5a5bee0390b5a86b889f2ca8402d4e6eef94f47d9a43f3298546"
+      "sha256": "sha256:efa196d4f694890dae1148070bb555749adc4bb6d45239d1a39f4f9540ebc37e"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2741,7 +2741,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:f221c31502c62c2ab50a14ac9c037befc1e218a7527dd3beb35434f124ddffc2"
+      "sha256": "sha256:9edda43949d549ee95b89db0369450ae334942ace439d867df6851889443a007"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4315,8 +4315,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1253712,
-      "sha256": "sha256:2b4c1e399b6801d541cc9e8aeaeb4f27546ce8a83606872c5fa25d8e865f3b44"
+      "byteLength": 1254783,
+      "sha256": "sha256:fe10dc612c8c729f46247ad72447421113945c912784b003bd0214d5dbf6c213"
     },
     {
       "path": "ui/react/chunks/AskRoute-CYK5TTDR.js",
@@ -13339,5 +13339,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:cddf90bbcb125a1cca6f9ac15bf8ccf5bb3976716f27681b39dcd70c06509ba6"
+  "bundleHash": "sha256:e588a2887d1a14426bf4d77f79172ad88b252251b5d155f0c6b9cbb2560bb49f"
 }
