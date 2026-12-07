@@ -131,12 +131,13 @@ jobs:
     # The Poolday UI uses only @reploid/poolday-ui: no raw elements, ad hoc styles or forbidden
     # imports outside the design system, tokens only, a framework-free API bridge, and a guard
     # against reintroducing vanilla UI. These checks run without a browser.
+    # Depth 2: verify:rd:css compares self/styles/rd.json with the previous commit (one-way ratchet).
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 2
       - uses: actions/setup-node@v6
         with:
           node-version: 22.x

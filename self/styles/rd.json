@@ -61,5 +61,10 @@
       "colors": 0,
       "literals": 0
     }
+  },
+  "legacyCapsuleFiles": {
+    "ui/poolday-control-contract.js": "1dbe65371ebe98ffe7b7c771e091c296c6ee7f7dba0610e5cefb58eb37fd163e",
+    "ui/poolday-primitives.js": "e887f28e8c5821c0e5b93905c568c539b542b90058168b984001ed61fcfc46eb",
+    "zero/poolday.css": "ea3326bad932a2d28eb913ebd1b160908ffbec7fff755cd5a68c414db01de773"
   }
 }

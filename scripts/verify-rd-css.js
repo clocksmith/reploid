@@ -15,8 +15,14 @@
  * not the bundle):
  *   - read no Poolday token and select no Poolday class;
  *   - read only RD tokens, --rd-param-* parameters, or custom properties they define;
- *   - hold at most their recorded number of colour and length literals (a ratchet: lower the
- *     baseline when a surface is converted; new surfaces start at zero).
+ *   - hold at most their recorded number of colour and length literals. The ratchet is one-way:
+ *     a baseline may only fall relative to rd.json at the base revision (origin/main, or the
+ *     previous commit when HEAD is origin/main; override with RD_BASELINE_REF), and a new
+ *     surface starts at zero.
+ *
+ * Legacy capsule files (rd.json "legacyCapsuleFiles"): the Poolday-styled modules and stylesheet
+ * that capsules saved before the RD split import by URL. They stay served, byte-frozen by
+ * sha256, so those capsules still boot; no current source may import them.
  *
  * Boundary between the two systems:
  *   - Zero and X sources (self/zero, self/ui, self/x, self/host entries) name no pool-* class
@@ -27,6 +33,8 @@
  *   --counts  print each surface's current literal counts (to set a baseline)
  */
 
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -157,12 +165,52 @@ const countSurface = (clean, file, tokens) => {
 
 /* ---------- Boundary ---------- */
 
+/* Served paths of the frozen legacy capsule files, as repository paths. */
+const LEGACY = new Set(Object.keys(JSON.parse(read(MANIFEST_PATH)).legacyCapsuleFiles || {})
+  .map((servedPath) => relative(resolveServedFile(servedPath))));
+
 const listFiles = (dir, pattern) => {
   const absolute = path.join(ROOT, dir);
   if (!existsSync(absolute)) return [];
   return readdirSync(absolute, { recursive: true })
     .filter((file) => pattern.test(file))
-    .map((file) => path.join(dir, file));
+    .map((file) => path.join(dir, file))
+    .filter((file) => !LEGACY.has(file));
+};
+
+const checkLegacy = (legacy) => {
+  for (const [servedPath, sha256] of Object.entries(legacy)) {
+    const absolute = resolveServedFile(servedPath);
+    if (!absolute || !existsSync(absolute)) { report('self/styles/rd.json', 1, `legacy capsule file ${servedPath} is missing; saved capsules import it`); continue; }
+    const actual = createHash('sha256').update(readFileSync(absolute)).digest('hex');
+    if (actual !== sha256) report(relative(absolute), 1, `legacy capsule file changed (sha256 ${actual}); it is frozen for saved capsules`);
+  }
+};
+
+const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const baseRef = () => {
+  if (process.env.RD_BASELINE_REF) return process.env.RD_BASELINE_REF;
+  try {
+    const head = git(['rev-parse', 'HEAD']);
+    const base = git(['merge-base', 'HEAD', 'origin/main']);
+    return base === head ? 'HEAD~1' : base;
+  } catch { return 'HEAD~1'; }
+};
+
+/* One-way ratchet: no surface baseline may rise above rd.json at the base revision. */
+const checkRatchet = (surfaces) => {
+  const ref = baseRef();
+  let previous;
+  try { previous = JSON.parse(git(['show', `${ref}:self/styles/rd.json`])).surfaces; } catch {
+    console.log(`[rd-css] ratchet: no self/styles/rd.json at ${ref}; baseline increases not checked`);
+    return;
+  }
+  for (const [servedPath, baseline] of Object.entries(surfaces)) {
+    for (const key of ['colors', 'literals']) {
+      const before = previous[servedPath]?.[key] ?? 0, after = baseline[key] ?? 0;
+      if (after > before) report('self/styles/rd.json', 1, `surfaces["${servedPath}"].${key} rose from ${before} to ${after} against ${ref}; baselines only fall`);
+    }
+  }
 };
 
 const ZERO_X_SOURCES = [
@@ -228,6 +276,8 @@ const main = () => {
     }
   }
   checkBoundary();
+  checkLegacy(manifest.legacyCapsuleFiles || {});
+  checkRatchet(manifest.surfaces);
 
   if (process.argv.includes('--counts')) console.log(JSON.stringify(counts, null, 2));
   if (violations.length === 0) {

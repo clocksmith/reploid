@@ -191,6 +191,11 @@ Zero and X name no `pool-*` class or `--pool-*` token, and Poolday imports nothi
   sheets start at zero.
 - A Zero capsule links the stylesheets its verified source carries (`linkCapsuleStyles` in
   `self/zero/boot.js`), so a saved capsule keeps the look it was built with.
+- Capsules saved before the split import `ui/poolday-primitives.js`, `ui/poolday-control-contract.js`
+  and `zero/poolday.css` by URL. Those files stay served, byte-frozen by sha256 in `rd.json`
+  (`legacyCapsuleFiles`); no current source may import them.
+- Baselines in `rd.json` only fall: the check fails if one rises above its value at the base
+  revision (`origin/main`, or the previous commit on `main`; `RD_BASELINE_REF` overrides).
 - The specimen page is `/x/design` (`self/x/design.html`).
 
 | Layer | Classes |

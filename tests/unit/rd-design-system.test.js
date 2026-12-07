@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolveServedFile } from '../../server/browser-roots.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { linkCapsuleStyles } from '../../self/zero/boot.js';
 import {
@@ -74,6 +76,19 @@ describe('Zero capsule stylesheets', () => {
     const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.getAttribute('href'));
     // A saved capsule built with Poolday styles keeps them: it links what its verified source carries.
     expect(hrefs).toEqual(['/styles/rd.css', '/zero/style.css', '/zero/poolday.css']);
+  });
+});
+
+describe('capsules saved before the RD split', () => {
+  const { legacyCapsuleFiles } = JSON.parse(readFileSync('self/styles/rd.json', 'utf8'));
+
+  it('keep every Poolday file they import served', () => {
+    // Saved capsules import ui/poolday-primitives.js (which imports the control contract) and
+    // link zero/poolday.css by URL; a 404 stops the capsule from booting.
+    expect(Object.keys(legacyCapsuleFiles).sort()).toEqual(['ui/poolday-control-contract.js', 'ui/poolday-primitives.js', 'zero/poolday.css']);
+    for (const servedPath of Object.keys(legacyCapsuleFiles)) expect(resolveServedFile(servedPath), servedPath).toBeTruthy();
+    const imports = [...readFileSync(resolveServedFile('ui/poolday-primitives.js'), 'utf8').matchAll(/from '\.\/([^']+)'/g)].map(m => 'ui/' + m[1]);
+    for (const servedPath of imports) expect(legacyCapsuleFiles, servedPath).toHaveProperty([servedPath]);
   });
 });
 

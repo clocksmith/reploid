@@ -17,7 +17,8 @@ const managedSeeds = new Set([
   '805eb3145b708369f748e8ea8a6c605f9b9189d68e5e2433f0439cfc906d17b6',
   '36042cd02cf73a645924f59b3a11ce31c2c8039912c0a90b7583ccfb289733aa',
   '222d1a6cb25b3c6a2840b6b20e9cf1e2faaf90ceaaa1f5ac37c2043a33984eee',
-  '0c5bffd6141b182d51685709b77aabf411aee02a1d5bfdecc9d9607ef3594b96'
+  '0c5bffd6141b182d51685709b77aabf411aee02a1d5bfdecc9d9607ef3594b96',
+  'b63538a5a9f3a3b07f316d2ec7e0ec2322e99cc5ec3d51db2f15b24a65c4a89a'
 ]);
 
 async function verifiedZeroSource(text, read) {
