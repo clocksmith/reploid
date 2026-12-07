@@ -82,14 +82,19 @@ expected seconds spent through completion, authorized fallback or deadline
 ```
 
 Count queue time, missing artifact transfer, preparation, inference and
-network time on the execution path, including retries. Use the existing
+network time on the authorized execution path. Include retries only when
+that path actually permits them. A fleet replacement requires an explicit
+retry; do not price an automatic replacement into the current attempt. Use the existing
 whole-model [observations](../../apps/poolday/host/route-preference.js) and
 [split estimates](../../packages/reploid/src/mesh/partitions/partition-route-ranking.js)
 rather than a new scheduler. Compare remaining work: an active adapter saves
 loading, a cached adapter saves transfer, and a fetchable adapter adds both.
-Track time to first output separately. Use the route's quote and settlement
-terms for expected charges, not reserved credits or a provider-advertised
-point cost. Treat missing timing or reliability data as an estimate with
+Track time to first output separately. Use the fleet requester's
+[charge ceiling](../../server/fleet/requester.js) to check eligibility before
+reserving anything, and its quote and settlement terms to estimate net
+charges, not reserved credits or provider-advertised points. Under the same
+terms and output cap, splitting the provider payout does not make the
+request cheaper. Treat missing timing or reliability data as an estimate with
 declared defaults, not a measurement.
 
 The existing Answer priority choices supply the preference: Balanced weighs
