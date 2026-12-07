@@ -199,3 +199,19 @@ it('ignores root output snapshots while retaining ordinary source charters', asy
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+it('rejects broken markdown section anchors and missing plain-text test paths', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-catscan-links-check-'));
+  try {
+    await fs.writeFile(path.join(root, 'evidence.test.js'), 'export {}\n');
+    await fs.writeFile(path.join(root, 'guide.md'), '# Guide\n\n## Real Section\n');
+    const badCharter = validCharter({ component: 'Root' })
+      .replace('Produce one bounded observable outcome.', 'See [guide](guide.md#missing-section) and tests/unit/does-not-exist.test.js.');
+    await fs.writeFile(path.join(root, 'CATSCAN.md'), badCharter);
+    const { errors } = await validateCatscanRepository({ root, checkIndex: false });
+    expect(errors).toContain('CATSCAN.md: broken section anchor: guide.md#missing-section');
+    expect(errors).toContain('CATSCAN.md: test path is missing: tests/unit/does-not-exist.test.js');
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

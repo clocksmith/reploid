@@ -134,8 +134,8 @@ const streamBufferedText = (res, text = '') => {
   res.end();
 };
 
-export function createStandaloneSignalingServer(options = {}) {
-  const resolvedOptions = {
+function resolveStandaloneSignalingOptions(options = {}) {
+  return {
     host: options.host || DEFAULT_HOST,
     port: parseIntOption(options.port, DEFAULT_PORT, { allowZero: true }),
     path: options.path || DEFAULT_PATH,
@@ -143,6 +143,10 @@ export function createStandaloneSignalingServer(options = {}) {
     model: options.model || null,
     providerPeerId: options.providerPeerId || null,
     localOnly: options.localOnly !== false,
+    accessToken: String(options.accessToken || '').trim() || null,
+    allowedOrigins: Array.isArray(options.allowedOrigins)
+      ? options.allowedOrigins.map((origin) => String(origin).trim()).filter(Boolean)
+      : [],
     heartbeatInterval: parseIntOption(options.heartbeatInterval, 30000),
     peerTimeout: parseIntOption(options.peerTimeout, 60000),
     maxMessageBytes: parseIntOption(options.maxMessageBytes, 64 * 1024),
@@ -153,6 +157,10 @@ export function createStandaloneSignalingServer(options = {}) {
     rateLimitWindowMs: parseIntOption(options.rateLimitWindowMs, 1000),
     maxBodyBytes: parseIntOption(options.maxBodyBytes, DEFAULT_MAX_BODY_BYTES)
   };
+}
+
+export function createStandaloneSignalingServer(options = {}) {
+  const resolvedOptions = resolveStandaloneSignalingOptions(options);
 
   const inferenceService = options.inferenceService || createInferenceService({
     env: options.env || process.env,

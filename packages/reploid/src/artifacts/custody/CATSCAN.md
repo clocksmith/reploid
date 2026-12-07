@@ -33,7 +33,7 @@ storage cap; served bytes only from confirmed transfers.
 Evidence: [contract tests](../../../../../tests/unit/pool-peer-pack-custody.test.js).
 Exchange: [tests](../../../../../tests/unit/custody-exchange.test.js).
 Weight supply: [acceptance](../../../../../tests/integration/weight-supply-transport.test.js), [fast](../../../../../tests/integration/weight-supply-acceptance.test.js).
-Run tests/unit/pool-peer-pack-custody.test.js, tests/e2e/peer-pack-custody.spec.js from the repository root.
+Run tests/unit/pool-peer-pack-custody.test.js and tests/e2e/cuj-04-contribute.spec.js from the repository root.
 
 ## Non-goals
 Application catalogs, credentials, product UI, scientific truth and deployment claims.

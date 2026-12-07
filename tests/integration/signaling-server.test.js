@@ -465,4 +465,37 @@ describe('SignalingServer', () => {
     const chat = await chatResponse.json();
     expect(chat.content).toBe('openai:gpt-test:hello-http');
   });
+
+  it('forwards accessToken and allowedOrigins in createStandaloneSignalingServer', async () => {
+    const instance = createStandaloneSignalingServer({
+      host: '127.0.0.1',
+      port: 0,
+      localOnly: false,
+      accessToken: 'secret-token',
+      allowedOrigins: ['https://allowed.example']
+    });
+    server = instance.server;
+    signalingServer = instance.signalingServer;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    port = server.address().port;
+
+    const deniedOrigin = new WebSocket(`ws://127.0.0.1:${port}/signaling?access_token=secret-token`, {
+      headers: { Origin: 'https://blocked.example' }
+    });
+    const deniedOriginError = await new Promise((resolve) => deniedOrigin.once('unexpected-response', (_req, res) => resolve(res.statusCode)));
+    expect(deniedOriginError).toBe(403);
+
+    const deniedToken = new WebSocket(`ws://127.0.0.1:${port}/signaling?access_token=wrong-token`, {
+      headers: { Origin: 'https://allowed.example' }
+    });
+    const deniedTokenError = await new Promise((resolve) => deniedToken.once('unexpected-response', (_req, res) => resolve(res.statusCode)));
+    expect(deniedTokenError).toBe(403);
+
+    const allowed = new WebSocket(`ws://127.0.0.1:${port}/signaling?access_token=secret-token`, {
+      headers: { Origin: 'https://allowed.example' }
+    });
+    const welcome = await waitForMessage(allowed, (msg) => msg.type === 'welcome');
+    expect(welcome.type).toBe('welcome');
+    allowed.close();
+  });
 });

@@ -40,11 +40,10 @@ Hosts supply diagnostic likelihood provenance, costs, tools and authorization.
 ## Acceptance
 
 Evidence: [lifecycle tests](../../../../tests/unit/agent-lifecycle.test.js).
-From repository root: tests/integration/agent-surface-contract.test.js,
-tests/unit/execution-engine.test.js, tests/integration/agent-loop.test.js,
+From repository root: tests/unit/execution-engine.test.js,
 tests/unit/self-runtime.test.js, tests/unit/agent-lifecycle.test.js,
-tests/unit/belief-planner.test.js, tests/integration/diagnostic-strategy.test.js,
-tests/e2e/diagnostic-strategy.spec.js and tests/diagnostic-planning-comparison.js.
+tests/unit/belief-planner.test.js, tests/unit/execution-route.test.js and
+tests/e2e/cuj-08-self-improvement.spec.js.
 Synthetic comparisons do not prove network benefit or successful repair.
 
 ## Non-goals

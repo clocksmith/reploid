@@ -39,7 +39,7 @@ const wordCount = (source) => source.trim() ? source.trim().split(/\s+/).length 
 
 const extractLocalLinks = (source) => [...source.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
   .map((match) => match[1].trim())
-  .filter((target) => target && !/^(?:[a-z]+:|#)/i.test(target));
+  .filter((target) => target && !/^[a-z]+:/i.test(target));
 
 const linkPath = (target) => {
   const withoutAnchor = target.split('#', 1)[0].split('?', 1)[0];
@@ -49,6 +49,56 @@ const linkPath = (target) => {
     return withoutAnchor;
   }
 };
+
+const linkAnchor = (target) => {
+  const index = target.indexOf('#');
+  return index >= 0 ? target.slice(index + 1).trim().toLowerCase() : '';
+};
+
+const headingSlug = (heading) => heading.trim().toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+
+async function markdownHeadings(filePath, cache) {
+  const key = path.resolve(filePath);
+  if (!cache.has(key)) {
+    const content = await fs.readFile(key, 'utf8');
+    cache.set(key, new Set([...content.matchAll(/^#{1,6}\s+(.+)$/gm)].map((match) => headingSlug(match[1]))));
+  }
+  return cache.get(key);
+}
+
+async function validateLocalTarget({ sourceFile, root, target, errors, label, anchorCache }) {
+  const rawPath = linkPath(target);
+  const anchor = linkAnchor(target);
+  const resolvedRoot = path.resolve(root);
+  const targetPath = rawPath ? path.resolve(path.dirname(sourceFile), rawPath) : path.resolve(sourceFile);
+  if (!(targetPath === resolvedRoot || targetPath.startsWith(`${resolvedRoot}${path.sep}`))) {
+    errors.push(`${label}: local link escapes the repository: ${target}`);
+    return;
+  }
+  try {
+    await fs.access(targetPath);
+  } catch {
+    errors.push(`${label}: local link is missing: ${target}`);
+    return;
+  }
+  if (anchor && targetPath.endsWith('.md')) {
+    const headings = await markdownHeadings(targetPath, anchorCache);
+    if (!headings.has(anchor)) errors.push(`${label}: broken section anchor: ${target}`);
+  }
+}
+
+async function validatePlainTextTestPaths({ root, sourceText, errors, label }) {
+  const matches = [...String(sourceText || '').matchAll(/\btests\/(?:unit|integration|e2e)\/[^\s`'"(),;>]+/g)]
+    .map((match) => match[0].replace(/\.+$/, ''));
+  for (const candidate of new Set(matches)) {
+    if (candidate.includes('*')) continue;
+    try {
+      await fs.access(path.resolve(root, candidate));
+    } catch {
+      errors.push(`${label}: test path is missing: ${candidate}`);
+    }
+  }
+}
 
 export function parseCatscan(source, { filePath = 'CATSCAN.md' } = {}) {
   const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
@@ -79,6 +129,7 @@ export function parseCatscan(source, { filePath = 'CATSCAN.md' } = {}) {
     component: titleMatch?.[1]?.trim() || '',
     fields,
     links: extractLocalLinks(source),
+    source,
     words: wordCount(source)
   };
 }
@@ -194,6 +245,7 @@ export async function validateCatscanRepository({
 
   if (!catscanPaths.includes(rootCatscan)) errors.push('repository root is missing CATSCAN.md');
 
+  const anchorCache = new Map();
   const seenComponents = new Map();
   for (const charter of charters) {
     const relative = normalizeRelative(root, charter.filePath);
@@ -238,18 +290,9 @@ export async function validateCatscanRepository({
     }
 
     for (const target of charter.links) {
-      const targetPath = path.resolve(path.dirname(charter.filePath), linkPath(target));
-      const resolvedRoot = path.resolve(root);
-      if (!(targetPath === resolvedRoot || targetPath.startsWith(`${resolvedRoot}${path.sep}`))) {
-        errors.push(`${relative}: local link escapes the repository: ${target}`);
-        continue;
-      }
-      try {
-        await fs.access(targetPath);
-      } catch {
-        errors.push(`${relative}: local link is missing: ${target}`);
-      }
+      await validateLocalTarget({ sourceFile: charter.filePath, root, target, errors, label: relative, anchorCache });
     }
+    await validatePlainTextTestPaths({ root, sourceText: charter.source, errors, label: relative });
   }
 
   // AGENTS.md routes each kind of change to its owning charters, so a missing
@@ -257,11 +300,7 @@ export async function validateCatscanRepository({
   const agentsPath = path.join(root, 'AGENTS.md');
   const agents = await fs.readFile(agentsPath, 'utf8').catch(() => null);
   for (const target of agents === null ? [] : extractLocalLinks(agents)) {
-    try {
-      await fs.access(path.resolve(root, linkPath(target)));
-    } catch {
-      errors.push(`AGENTS.md: local link is missing: ${target}`);
-    }
+    await validateLocalTarget({ sourceFile: agentsPath, root, target, errors, label: 'AGENTS.md', anchorCache });
   }
 
   if (checkIndex) {

@@ -30,7 +30,7 @@ Partitions pipeline authorized requests/bounded replies under receiver credit; r
 
 ## Acceptance
 Evidence: [contract tests](../../../../tests/unit/p2p-transport-lifecycle.test.js).
-Run tests/e2e/peer-pack-jobs.spec.js and tests/unit/partition-data-channel.test.js.
+Run tests/e2e/cuj-05-multi-peer-and-split.spec.js and tests/unit/partition-data-channel.test.js.
 Account for bytes, retries, cancellation and peer loss.
 
 ## Non-goals
