@@ -369,8 +369,7 @@ function updateSendStopAction(
     swapAction(h, h.stopBtn.element);
     return;
   }
-  // Send needs text (submitDraft sends nothing without it), so an empty box shows Send as unavailable.
-  const sendMode = composer.send.disabled || !composer.draft.trim() ? 'none' : composer.send.mode;
+  const sendMode = composer.send.disabled ? 'none' : composer.send.mode;
   h.sendBtn.update({
     variant: sendMode === 'dispatch' ? 'primary' : 'quiet',
     label: SEND_LABELS[sendMode],
