@@ -1,11 +1,25 @@
-/** Resolve selections through the authorized catalog, never caller-supplied URLs. */
+function resolveCatalogAdapter(model, selection) {
+  const entry = model.availableAdapters?.find(adapter => adapter.identity === selection?.identity
+    && adapter.baseModelIdentity === model.identity);
+  if (!entry) throw new Error('Adapter is not authorized for this exact base artifact');
+  return structuredClone(entry);
+}
+
+/** Resolve one per-request selection through the authorized catalog, never caller-supplied URLs. */
 export function selectModelAdapters(model, selections = model.adapters || []) {
   if (!Array.isArray(selections) || selections.length > 1) throw new Error('Select at most one adapter');
+  return selections.map(selection => resolveCatalogAdapter(model, selection));
+}
+
+/** Resolve distinct catalog adapters a contributor prepares with one base model. */
+export function selectPreparedAdapters(model, selections = model.adapters || []) {
+  if (!Array.isArray(selections) || selections.length > 32) throw new Error('Select at most 32 prepared adapters');
+  const seen = new Set();
   return selections.map(selection => {
-    const entry = model.availableAdapters?.find(adapter => adapter.identity === selection.identity
-      && adapter.baseModelIdentity === model.identity);
-    if (!entry) throw new Error('Adapter is not authorized for this exact base artifact');
-    return structuredClone(entry);
+    const entry = resolveCatalogAdapter(model, selection);
+    if (seen.has(entry.identity)) throw new Error('Duplicate prepared adapter identity');
+    seen.add(entry.identity);
+    return entry;
   });
 }
 

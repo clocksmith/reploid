@@ -47,7 +47,9 @@ inclusive HTTP range from a tensor offset and length. On 24 tensors from four he
 layers the adapter answered 15 correctly and the base answered 4. Both answered
 7 of 8 arithmetic controls correctly. The browser checks the frozen item digests
 and scores the recorded answers before showing those counts. A contributor must
-serve this exact adapter for a network request. [Frozen task, outputs and fit](evidence/inkling-adapter-studies/tensor-byte-range/README.md)
+serve this exact adapter for a network request. Both narrow Inkling adapters stay opt-in under Advanced in Answer on. [Frozen task, outputs and fit](evidence/inkling-adapter-studies/tensor-byte-range/README.md)
+
+**Strict Range String** targets the bare HTTP `Range` JSON-string contract required by an unchanged downstream consumer. On 24 held-out items the adapter answered 18 correctly and the base answered 2, with both scoring 7 of 8 arithmetic controls correctly. [Frozen task, outputs and fit](evidence/inkling-adapter-studies/strict-range-string/README.md)
 
 ## Identity through an answer
 

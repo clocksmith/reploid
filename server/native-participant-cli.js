@@ -39,6 +39,15 @@ import { createOwnerPairingTerminal, ownerPairingPrompt } from './circles/owner-
 import { ownerPairingRoomId, ownerPairingRoomMarker } from '../shared/vendor/reploid/transport/index.js';
 
 /** `quiet` is for a one-shot caller that reports the outcome itself: transport warnings are dropped, errors still print. */
+function resolveCliAdapters(model, adapterIds) {
+  const seen = new Set();
+  return adapterIds.filter(id => !seen.has(id) && seen.add(id)).map(id => {
+    const adapter = model.availableAdapters?.find(entry => entry.id === id);
+    requireValue(adapter && adapter.baseModelIdentity === model.identity, 'Adapter is not authorized for this exact base artifact');
+    return structuredClone(adapter);
+  });
+}
+
 export async function main({ argv, runOnce, anyModel = false, quiet = false } = {}) {
   const { values } = parseArgs({ ...(argv === undefined ? {} : { args: argv }), options: participantOptions });
   if (values.help) {
@@ -88,7 +97,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   if (values['runtime-source-config'] !== undefined) {
     assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId,
       executionMode: values['execution-mode'], canonical: values.canonical, earning: values['earning-config'], model: {} });
-    requireValue(values.contribute && !values['share-files'] && !values['cache-directory'] && !values.adapter,
+    requireValue(values.contribute && !values['share-files'] && !values['cache-directory'] && !values.adapter?.length,
       'Runtime source config requires compute without file sharing, cache directory or adapter selection');
     sourceRuntime = await openNativeRuntimeSource(values['runtime-source-config']);
   }
@@ -121,11 +130,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     && !values['ordered-config'] && values['execution-mode'] !== 'whole-model', 'Partition index requires a two-stage partition contributor');
   const identityFile = path.resolve(values['identity-file']);
   let model = configuredModels.find(row => row.id === values.model); requireValue(model, 'Model is absent from the application catalog');
-  if (values.adapter) {
-    const adapter = model.availableAdapters?.find(entry => entry.id === values.adapter);
-    requireValue(adapter && adapter.baseModelIdentity === model.identity, 'Adapter is not authorized for this exact base artifact');
-    model = { ...model, adapters: [structuredClone(adapter)] };
-  }
+  if (values.adapter?.length) model = { ...model, adapters: resolveCliAdapters(model, values.adapter) };
   // An ordered plan needs a full host configuration; the stage shortcut and the weightless requester supply the documented one.
   const shortcut = ordered === null && !values.canonical && values['execution-mode'] !== 'whole-model'
     && (values['partition-index'] !== undefined || values['connect-only'])

@@ -7,7 +7,7 @@ import { createReploidDopplerRuntimeService } from '../shared/infrastructure/dop
 import { createNativeResidentProvider } from './native-resident-provider.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
-import { createModelAdapterResolver, selectModelAdapters } from '../shared/vendor/reploid/adapters/model-adapter.js';
+import { createModelAdapterResolver, selectPreparedAdapters } from '../shared/vendor/reploid/adapters/model-adapter.js';
 import profile from '../shared/config/work-profile.json' with { type: 'json' };
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import { GENERATION_SETTINGS_CAPABILITY, assertSettingsSupported, normalizeGenerationSettings } from '../shared/vendor/reploid/mesh/generation-settings.js';
@@ -40,7 +40,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   // worker gathering instead of the plain file loader; these two are replaced in tests.
   openSource = openNativeModelSource, loadGatherRuntime = () => import('dopplerx/partitions') }) {
   model = structuredClone(model);
-  model.adapters = selectModelAdapters(model);
+  model.adapters = selectPreparedAdapters(model);
   const settingsCapability = nativeWholeModelSettings(model);
   let resident = null, preparing = null, stopping = null, closed = false, enabled = false, filling = null;
   // The runtime reports ready when its own load returns, before this host has confirmed that the GPU

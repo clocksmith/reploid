@@ -8,6 +8,7 @@ export interface AdapterCatalogModel {
   identity?: string; adapters?: ModelAdapterSelection[]; availableAdapters?: CatalogModelAdapter[];
 }
 export function selectModelAdapters(model: AdapterCatalogModel, selections?: ModelAdapterSelection[]): CatalogModelAdapter[];
+export function selectPreparedAdapters(model: AdapterCatalogModel, selections?: ModelAdapterSelection[]): CatalogModelAdapter[];
 export interface AcquiredModelAdapter {
   manifest: CatalogModelAdapter['manifest'];
   options: { weightsLayout?: string; readOPFS: undefined; writeOPFS: undefined; fetchUrl(url: string): Promise<ArrayBufferLike> };

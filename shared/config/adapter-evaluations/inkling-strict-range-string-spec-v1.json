@@ -1,0 +1,531 @@
+{
+  "schema": "reploid.inkling-paired-exact-study/v1",
+  "id": "strict-range-string",
+  "task": {
+    "description": "strict HTTP byte-range strings"
+  },
+  "contract": {
+    "task": "strict-range-string",
+    "sourceRevision": "a315a4ce2f79eeccab728956700d1294acf8a9da",
+    "source": "shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
+    "sourceHash": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+    "retentionSourceHash": "sha256:c8c7692bedffb828196e958109e041a6d13489a75e0c7e4f317b69a20800d3f6",
+    "base": {
+      "id": "inkling-2-mini-text-bf16-af32",
+      "identity": "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "repo": "thinkingmachines/Inkling-2-Mini",
+      "revision": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195"
+    },
+    "targetModules": [
+      "k_proj",
+      "o_gate_proj",
+      "o_proj",
+      "q_proj",
+      "v_proj"
+    ],
+    "gate": {
+      "minNetTaskWins": 6,
+      "maxRetentionLosses": 0
+    },
+    "generation": {
+      "maxTokens": 64,
+      "useChatTemplate": true
+    },
+    "splits": {
+      "train": {
+        "count": 96,
+        "sha256": "sha256:e72b438943c61ef4dd47e1f082c8a576f049f2cd6278badd75f1d7c110f967b2"
+      },
+      "validation": {
+        "count": 16,
+        "sha256": "sha256:57529bf4cc18b172315c04eecd5d78b875954a4095a2e81cd70eb4f667ef9147"
+      },
+      "heldout": {
+        "count": 24,
+        "sha256": "sha256:f47f4ce723604b217d7847abc2267f5fa37540ed2429eadd0a8a676245246b8a"
+      },
+      "retention": {
+        "count": 8,
+        "sha256": "sha256:fb57ae134abd28cf1ce7efad66c4170235d400a16dcf5bf542326b697d275e49"
+      }
+    }
+  },
+  "splits": {
+    "heldout": [
+      {
+        "id": "sha256:003e9fa5a62a663a7f8543c792a6804205a6c381ca3fbb99cfd61796dacd36d9",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.q_message_gate.message_gate_proj.weight\",\"shard\":19,\"offset\":53032352,\"storedBytes\":294912,\"dtype\":\"BF16\",\"shape\":[2304,64]}"
+          }
+        ],
+        "expected": "bytes=53032352-53327263"
+      },
+      {
+        "id": "sha256:023542a0aa99d25051f0c9a1814f52fbc0079572f3572fa9608510968e006f12",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.post_attention_convolution.conv1d.weight\",\"shard\":19,\"offset\":52129184,\"storedBytes\":18432,\"dtype\":\"BF16\",\"shape\":[2304,1,4]}"
+          }
+        ],
+        "expected": "bytes=52129184-52147615"
+      },
+      {
+        "id": "sha256:03a185c975951915f062317885ed79a1c6a922d6c5aa0aa27d9352954c9817b6",
+        "group": "layer.19",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.19.self_attn.k_proj.linear.weight\",\"shard\":23,\"offset\":35732128,\"storedBytes\":4718592,\"dtype\":\"BF16\",\"shape\":[1024,2304]}"
+          }
+        ],
+        "expected": "bytes=35732128-40450719"
+      },
+      {
+        "id": "sha256:06920c04c99927b77853b2d9457b76c9040ae72f873678e4d48f4248c02ac976",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.mlp_input.query\",\"shard\":0,\"offset\":340992,\"storedBytes\":9216,\"dtype\":\"F32\",\"shape\":[2304]}"
+          }
+        ],
+        "expected": "bytes=340992-350207"
+      },
+      {
+        "id": "sha256:06f9a7472ee8cc4d5ed69d49f379aaa0fcb04584517eb57d1bb2b4abf9ff6c54",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.9.post_mlp_convolution.conv1d.weight\",\"shard\":34,\"offset\":10871456,\"storedBytes\":18432,\"dtype\":\"BF16\",\"shape\":[2304,1,4]}"
+          }
+        ],
+        "expected": "bytes=10871456-10889887"
+      },
+      {
+        "id": "sha256:0717402544f4aa95c934d76ee22756c6cbca6607e83593b419d77465a321df3e",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_5e332e4b\",\"shard\":3,\"offset\":4005,\"storedBytes\":277,\"dtype\":\"F16\",\"shape\":[277]}"
+          }
+        ],
+        "expected": "bytes=4005-4281"
+      },
+      {
+        "id": "sha256:071e9f49e22cf2b929c8b0e38628af16538aba8b38de3810e18bc88543a8a437",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.9.mlp.experts.down_proj_scale\",\"shard\":127,\"offset\":21287072,\"storedBytes\":21233664,\"dtype\":\"F8_E4M3\",\"shape\":[128,2304,72]}"
+          }
+        ],
+        "expected": "bytes=21287072-42520735"
+      },
+      {
+        "id": "sha256:07304be5b0022536cd88717331e83b7d5255c793f5435c7304837fefb05d296c",
+        "group": "layer.2",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.2.mlp.experts.down_proj_amax\",\"shard\":0,\"offset\":535140,\"storedBytes\":512,\"dtype\":\"F32\",\"shape\":[128]}"
+          }
+        ],
+        "expected": "bytes=535140-535651"
+      },
+      {
+        "id": "sha256:075ef027711675c7ab426d312dece1b5812f6fb835b842cd258d5eeaeddcd975",
+        "group": "layer.2",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.2.self_attn.k_proj.linear.weight\",\"shard\":24,\"offset\":23099808,\"storedBytes\":4718592,\"dtype\":\"BF16\",\"shape\":[1024,2304]}"
+          }
+        ],
+        "expected": "bytes=23099808-27818399"
+      },
+      {
+        "id": "sha256:09a713cd31019ed0320beafcf3b758a4e92216c31f4ea499916099db26100e9a",
+        "group": "layer.19",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.19.mlp.experts.gate_up_proj_scale\",\"shard\":58,\"offset\":22859936,\"storedBytes\":42467328,\"dtype\":\"F8_E4M3\",\"shape\":[128,2304,144]}"
+          }
+        ],
+        "expected": "bytes=22859936-65327263"
+      },
+      {
+        "id": "sha256:09be045de297596f5385543fe308b89f1ab7b7916b1b73ff2095fc1538f8da98",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_75a07650\",\"shard\":0,\"offset\":7323,\"storedBytes\":101,\"dtype\":\"F32\",\"shape\":[101]}"
+          }
+        ],
+        "expected": "bytes=7323-7423"
+      },
+      {
+        "id": "sha256:0ab114c87879a430f650c27960951db9f87cdaf10fb5b1351fa6cf96c6d259f4",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.9.mlp.gate.e_score_correction_bias\",\"shard\":0,\"offset\":548512,\"storedBytes\":512,\"dtype\":\"F32\",\"shape\":[128]}"
+          }
+        ],
+        "expected": "bytes=548512-549023"
+      },
+      {
+        "id": "sha256:0baf6a520068a28ab130f285e67b7ec6fae9241dd53a75f008880728c6bd5b10",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_68d0b9c3\",\"shard\":2,\"offset\":6081,\"storedBytes\":150,\"dtype\":\"BF16\",\"shape\":[150]}"
+          }
+        ],
+        "expected": "bytes=6081-6230"
+      },
+      {
+        "id": "sha256:0c9579d9ea066d0ae590f36aa9a74a0d8b3a01901f6a286bba35a0ac0da8c987",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.9.self_attn.sink_proj.weight\",\"shard\":33,\"offset\":18803616,\"storedBytes\":110592,\"dtype\":\"BF16\",\"shape\":[24,2304]}"
+          }
+        ],
+        "expected": "bytes=18803616-18914207"
+      },
+      {
+        "id": "sha256:0cde0da90c7605502bd154edef1c0aaa4ed974e30f399b1db50f5bec39e70919",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.9.self_attn.k_proj.sconv.conv1d.weight\",\"shard\":33,\"offset\":33069984,\"storedBytes\":8192,\"dtype\":\"BF16\",\"shape\":[1024,1,4]}"
+          }
+        ],
+        "expected": "bytes=33069984-33078175"
+      },
+      {
+        "id": "sha256:0e8fe241b140769b1b65332baabffe6f75b3ba4b58fc2d7f75784279435f75c1",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_422dec6c\",\"shard\":1,\"offset\":2328,\"storedBytes\":43,\"dtype\":\"F32\",\"shape\":[43]}"
+          }
+        ],
+        "expected": "bytes=2328-2370"
+      },
+      {
+        "id": "sha256:11a28047edb8a614f4e9eaf9fdb9dac116a1d2ace2ebbcb75292d87efc8fdf7b",
+        "group": "layer.2",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.2.self_attn.k_proj.sconv.conv1d.weight\",\"shard\":24,\"offset\":23043744,\"storedBytes\":8192,\"dtype\":\"BF16\",\"shape\":[1024,1,4]}"
+          }
+        ],
+        "expected": "bytes=23043744-23051935"
+      },
+      {
+        "id": "sha256:11d934130ca51c8ac677274615b35a79e729fb6f44c570cac270d7a500e983b2",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_86812073\",\"shard\":1,\"offset\":54,\"storedBytes\":283,\"dtype\":\"U8\",\"shape\":[283]}"
+          }
+        ],
+        "expected": "bytes=54-336"
+      },
+      {
+        "id": "sha256:13911253cd04db80cf8a9f6aa8563bd100cd553cc9b65ca8798606f1dc8c0d6f",
+        "group": "layer.2",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.2.self_attn.relative_position_bias.linear.weight\",\"shard\":24,\"offset\":56129952,\"storedBytes\":1769472,\"dtype\":\"BF16\",\"shape\":[384,2304]}"
+          }
+        ],
+        "expected": "bytes=56129952-57899423"
+      },
+      {
+        "id": "sha256:13a44f475107f05ce22b00af99219efcaa82b868daab67ef629643b620159f9b",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_3c33d0c7\",\"shard\":2,\"offset\":193,\"storedBytes\":211,\"dtype\":\"F16\",\"shape\":[211]}"
+          }
+        ],
+        "expected": "bytes=193-403"
+      },
+      {
+        "id": "sha256:13f41d99b4a7aa8ac4994c2528d3309d8109ef55018a44c746d897fc35cb0559",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.v_message_gate.message_gate_proj.weight\",\"shard\":19,\"offset\":56571296,\"storedBytes\":294912,\"dtype\":\"BF16\",\"shape\":[2304,64]}"
+          }
+        ],
+        "expected": "bytes=56571296-56866207"
+      },
+      {
+        "id": "sha256:1409d73875cb931664761dbf81aeb3af078cc678fdc36db27c4c5daceefc81bb",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.self_attn.relative_position_bias.proj\",\"shard\":19,\"offset\":12565408,\"storedBytes\":32768,\"dtype\":\"BF16\",\"shape\":[16,1024]}"
+          }
+        ],
+        "expected": "bytes=12565408-12598175"
+      },
+      {
+        "id": "sha256:1626fa0bdf631e1a100e26472f4505d429e6009d9acfb28468d8e52eb9559a30",
+        "group": "layer.14",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"model.layers.14.self_attn.sink_proj.weight\",\"shard\":18,\"offset\":65392800,\"storedBytes\":110592,\"dtype\":\"BF16\",\"shape\":[24,2304]}"
+          }
+        ],
+        "expected": "bytes=65392800-65503391"
+      },
+      {
+        "id": "sha256:17dee254474fdf8e715dbf990e3c7c65119b3c25019338d05009ad415d32f73c",
+        "group": "layer.9",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Return the HTTP byte range header value as a JSON string to read exactly this tensor from its shard. Offsets start at zero and the last byte in a Range header is inclusive."
+          },
+          {
+            "role": "user",
+            "content": "{\"name\":\"synthetic.slice_4f5d8b6f\",\"shard\":3,\"offset\":4528,\"storedBytes\":174,\"dtype\":\"U8\",\"shape\":[174]}"
+          }
+        ],
+        "expected": "bytes=4528-4701"
+      }
+    ]
+  },
+  "retention": [
+    {
+      "id": "sha256:0db1d655b78247d13ff958b71c380abea4ef2d090de9b4eef4ca1610f6606e56",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "A tray has 17 pegs. Six are moved. How many remain?"
+        }
+      ],
+      "expected": "11"
+    },
+    {
+      "id": "sha256:5ec9fd87092eea43b312b26f09759b815a758f6fc2740939ff4c1c2d3115754f",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "Four shelves each hold 13 jars. How many jars are there?"
+        }
+      ],
+      "expected": "52"
+    },
+    {
+      "id": "sha256:8e408ff5a804beda69b0d30c15ecab4031a8a8867e25df4fcb611ae645367c2d",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "Share 63 cards equally among seven people. How many per person?"
+        }
+      ],
+      "expected": "9"
+    },
+    {
+      "id": "sha256:4eecc8d4bbed924055bfe9bbf319dc3bba6989adce783e372251a9acb39040f5",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "A rider covers 18 km then 27 km. What is the total distance in km?"
+        }
+      ],
+      "expected": "45"
+    },
+    {
+      "id": "sha256:ac68139d5c58be886f6e2c6b951e1cc945df3d088b0a29f77e2818c92b9add5f",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "Buy three bolts at 8 credits each from 40 credits. How many credits remain?"
+        }
+      ],
+      "expected": "16"
+    },
+    {
+      "id": "sha256:fc06a58b37d31363ac2e4dfe046f74e8290c20acee2687e30f63ed9a1d856fb4",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "A bus holds 34 people. Eleven board and nine leave. How many are aboard?"
+        }
+      ],
+      "expected": "36"
+    },
+    {
+      "id": "sha256:5333004db12a8657c04d6a007b05b14382125164a6359c9b2e066c538679db4f",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "Five bundles hold six pens each. Two pens break. How many work?"
+        }
+      ],
+      "expected": "28"
+    },
+    {
+      "id": "sha256:ada91560dbf0b805829520617bf280c49ea0186ff9fcf0f3a769063f81c27417",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return just the numerical answer."
+        },
+        {
+          "role": "user",
+          "content": "Pair 46 shoes. How many pairs can be made?"
+        }
+      ],
+      "expected": "23"
+    }
+  ]
+}

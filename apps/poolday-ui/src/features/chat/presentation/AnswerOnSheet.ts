@@ -215,6 +215,8 @@ type SheetState = {
   current: AnswerOnSheetProps;
   rows: readonly ModelRow[];
   selectedRow: ModelRow | undefined;
+  selectedModelKey: string | null;
+  adapterAdvancedOpen: boolean;
 };
 
 function createModelControls(state: SheetState) {
@@ -234,12 +236,23 @@ function createModelControls(state: SheetState) {
     data: { 'data-next-model': true },
   });
   const optionalDownloadSlot = createSlot();
+  const adapterSlot = createSlot();
   const adapterChoices = createAdapterChoices({
     options: undefined,
     value: null,
     onChange: (value) => state.current.commands.pickModel(value, { browsing: true }),
   });
-  return { modelNoteSlot, modelChoice, optionalDownloadSlot, adapterChoices };
+  const adapterAdvanced = createDisclosure({
+    summary: t.privacy.advanced,
+    quiet: true,
+    open: false,
+    onToggle: (isOpen) => {
+      state.adapterAdvancedOpen = isOpen;
+    },
+    data: { 'data-adapter-advanced': true },
+    children: adapterChoices.element,
+  });
+  return { modelNoteSlot, modelChoice, optionalDownloadSlot, adapterSlot, adapterChoices, adapterAdvanced };
 }
 
 function createSheetControls(scope: Scope | undefined, state: SheetState) {
@@ -285,12 +298,48 @@ function createSheetControls(scope: Scope | undefined, state: SheetState) {
         note: model.modelNoteSlot,
         children: [model.modelChoice.element, model.optionalDownloadSlot, browseCatalogLink],
       }),
-      model.adapterChoices.element,
+      model.adapterSlot,
       routeAltSlot,
       detailsDisclosure.element,
     ],
   });
   return { footerBtn, computerNote, computerChoice, ...model, routeAltSlot, detailsContent, bodyStack };
+}
+
+function updateAdapterSlot(
+  controls: ReturnType<typeof createSheetControls>,
+  state: SheetState,
+  open: OpenSheet,
+): void {
+  const adapterOptions = state.selectedRow?.adapterOptions;
+  const modelKey = state.selectedRow?.key ?? null;
+  const activeAdapter = Boolean(open.selectedKey && state.selectedRow && open.selectedKey !== state.selectedRow.value);
+  if (modelKey !== state.selectedModelKey) {
+    state.selectedModelKey = modelKey;
+    state.adapterAdvancedOpen = activeAdapter;
+  } else if (activeAdapter) {
+    state.adapterAdvancedOpen = true;
+  }
+  controls.adapterChoices.update({
+    options: adapterOptions,
+    value: open.selectedKey,
+    disabled: state.selectedRow?.disabled,
+    onChange: (value) => state.current.commands.pickModel(value, { browsing: true }),
+  });
+  if (!adapterOptions?.length) {
+    setChildren(controls.adapterSlot, null);
+  } else if (adapterOptions.some((option) => option.value.startsWith('private:'))) {
+    setChildren(controls.adapterSlot, controls.adapterChoices.element);
+  } else {
+    controls.adapterAdvanced.update({
+      summary: t.privacy.advanced,
+      quiet: true,
+      open: state.adapterAdvancedOpen,
+      data: { 'data-adapter-advanced': true },
+      children: controls.adapterChoices.element,
+    });
+    setChildren(controls.adapterSlot, controls.adapterAdvanced.element);
+  }
 }
 
 function updateModelControls(
@@ -334,12 +383,7 @@ function updateModelControls(
         })
       : null,
   );
-  controls.adapterChoices.update({
-    options: state.selectedRow?.adapterOptions,
-    value: open.selectedKey,
-    disabled: state.selectedRow?.disabled,
-    onChange: (value) => state.current.commands.pickModel(value, { browsing: true }),
-  });
+  updateAdapterSlot(controls, state, open);
 }
 
 function updateOpenSheetControls(
@@ -393,7 +437,7 @@ export function createAnswerOnSheet(
   scope: Scope | undefined,
   initialProps: AnswerOnSheetProps,
 ): ControlHandle<HTMLElement, AnswerOnSheetProps> {
-  const state: SheetState = { current: initialProps, rows: [], selectedRow: undefined };
+  const state: SheetState = { current: initialProps, rows: [], selectedRow: undefined, selectedModelKey: null, adapterAdvancedOpen: false };
   const controls = createSheetControls(scope, state);
   const sheetHandle = createSheet(
     scope,

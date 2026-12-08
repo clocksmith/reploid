@@ -64,3 +64,38 @@ describe('manual Inkling Tensor Byte Range catalog selection', () => {
     expect((await verifyPairedStudy({ ...context, receipt: other })).verdict).toBe('failed');
   });
 });
+
+const strictDir = 'docs/evidence/inkling-adapter-studies/strict-range-string/';
+const strictAdapter = baseModel.availableAdapters.find(entry => entry.id === 'inkling-strict-range-string-11ea4b7da3fc20e3');
+const strictSpec = await read(resolveServedFile(strictAdapter.evaluation.spec.url));
+const strictReceipt = await read(resolveServedFile(strictAdapter.evaluation.receipt.url));
+const strictContext = { spec: strictSpec, receipt: strictReceipt, specSha256: strictAdapter.evaluation.spec.sha256, adapter: strictAdapter, baseModel };
+
+describe('manual Inkling Strict Range String catalog selection', () => {
+  it('binds strict-range-string answers and keeps grounded-writer unpromoted', async () => {
+    expect(strictAdapter.publication).toBeUndefined();
+    const grounded = baseModel.availableAdapters.find(entry => entry.id === 'grounded-writer');
+    expect(grounded?.publication).toBeUndefined();
+    const study = prepareStudy(strictSpec.id);
+    expect(strictSpec.contract).toEqual(study.contract);
+    expect(strictSpec.splits.heldout).toEqual(study.splits.heldout);
+    expect(strictSpec.retention).toEqual(study.retention);
+    expect(strictReceipt.fit).toEqual(await read(strictDir + 'fit.json'));
+    const comparison = await read(strictDir + 'comparison.json');
+    const { metrics } = await verifyPairedStudy(strictContext);
+    expect(comparison).toMatchObject(metrics);
+    expect(metrics).toMatchObject({ evaluated: 24, baseCorrect: 2, candidateCorrect: 18, wins: 16, losses: 0,
+      retention: { evaluated: 8, baseCorrect: 7, candidateCorrect: 7, losses: 0 } });
+  });
+
+  it('shows verified counts in the model directory only after replay', async () => {
+    const models = [baseModel];
+    const host = createAdapterEvidence({ models, fetchImpl: async url => new Response(await readFile(resolveServedFile(url))) });
+    const row = () => projectModelDirectory({ models, adapterEvidence: host.snapshot() }).models[0].adapters.find(entry => entry.id === strictAdapter.id);
+    expect(row().hasReceipt).toBe(false);
+    await host.ready;
+    expect(host.snapshot()[strictAdapter.identity].status).toBe('passed');
+    expect(row()).toMatchObject({ name: 'Strict Range String', hasReceipt: true,
+      evaluationLabel: 'Held-out strict HTTP byte-range strings: 18/24 correct with adapter, 2/24 with base. Arithmetic controls: 7/8 with adapter, 7/8 with base.' });
+  });
+});

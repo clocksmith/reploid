@@ -70,6 +70,24 @@ async function generateAdapterSession({ session, messages, cachedGeneration, sig
   return result;
 }
 
+async function qualifyAdapterEntries({ adapters, setAdapters, session, qualification, signal, evidencedIdentity, reset, markUnhealthy }) {
+  const prepared = [];
+  try {
+    for (const entry of adapters) {
+      await setAdapters([entry]);
+      const result = await session.generate(qualification.messages, { ...qualification.generation, signal });
+      signal.throwIfAborted();
+      prepared.push(evidencedIdentity(result, [entry]).adapterIdentities[0]);
+      await setAdapters([]);
+      await reset();
+    }
+    return prepared;
+  } finally {
+    try { await setAdapters([]); await reset(); }
+    catch (error) { markUnhealthy(); throw error; }
+  }
+}
+
 export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
   resolveAdapter, retainGovernedAdapter = false, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
@@ -156,19 +174,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
     isReady: () => healthy && session?.loaded === true,
     reset,
     close: () => contexts?.close(),
-    async prepareAdapters(adapters) {
-      try {
-        await setAdapters(adapters);
-        // The pinned scoped API reports tensor identity in execution evidence, not a session getter.
-        const result = await session.generate(providerPolicy.adapterQualification.messages,
-          { ...providerPolicy.adapterQualification.generation, signal });
-        signal.throwIfAborted();
-        return evidencedIdentity(result, adapters).adapterIdentities;
-      } finally {
-        try { await setAdapters([]); await reset(); }
-        catch (error) { healthy = false; throw error; }
-      }
-    },
+    prepareAdapters: adapters => qualifyAdapterEntries({ adapters, setAdapters, session, qualification: providerPolicy.adapterQualification, signal, evidencedIdentity, reset, markUnhealthy: () => { healthy = false; } }),
     /** Teacher-forced log-probability of `target` after `messages`, for the receipt-bound score (mesh/target-scoring.js). */
     scoreTarget({ messages, target, signal: attemptSignal }) {
       return this.executeOperation({ operation: 'scoreTargetSequence', payload: { messages, target }, signal: attemptSignal });

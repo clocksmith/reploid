@@ -159,13 +159,13 @@
     },
     {
       "path": "adapters/model-adapter.d.ts",
-      "bytes": 1364,
-      "sha256": "c48eaff386d3367180335aedca46a7cf133555c3f0925ae6533799b2101e9eda"
+      "bytes": 1493,
+      "sha256": "5bc1c7087896b866ddf6f51f26fb9c9599755cd4ccbb56fa7eff97e995926571"
     },
     {
       "path": "adapters/model-adapter.js",
-      "bytes": 3463,
-      "sha256": "236e963a71a2d97b7ad3a7e387500669e8ad215596cf3530059840bc80ad2ebf"
+      "bytes": 4114,
+      "sha256": "9a453f1362540c8c94107fd272fc09fc466d919be06f657def1708dc71742783"
     },
     {
       "path": "adapters/resident-execution.d.ts",
@@ -184,8 +184,8 @@
     },
     {
       "path": "adapters/resident.js",
-      "bytes": 322,
-      "sha256": "659b1b1fe3f6e8990898910a04368d2c9c87009cc907b74d3f5702e5e8f2e1b6"
+      "bytes": 346,
+      "sha256": "d95c91236ca1ca77418a5306b48495e2a53e02e6d5b4783db67a77a742880809"
     },
     {
       "path": "agent/belief-planner.js",

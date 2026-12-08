@@ -1,7 +1,7 @@
 export const participantOptions = Object.fromEntries(['model', 'model-directory', 'identity-file', 'rtc-module',
-    'ws-module', 'gpu-module', 'adapter', 'execution-mode', 'partition-index', 'ordered-config', 'model-config', 'signaling-url', 'room', 'room-token', 'room-token-file', 'origin', 'cache-directory', 'supply-limit-gib',
+    'ws-module', 'gpu-module', 'execution-mode', 'partition-index', 'ordered-config', 'model-config', 'signaling-url', 'room', 'room-token', 'room-token-file', 'origin', 'cache-directory', 'supply-limit-gib',
     'rtc-config-file', 'owner-policy', 'shader-cache-root', 'earning-config', 'readiness-log', 'browser-search-profile', 'runtime-source-config'].map(key => [key, { type: 'string' }]).concat([
-      ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
+      ['adapter', { type: 'string', multiple: true }], ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
 participantOptions['no-relay'] = { type: 'boolean', default: false };
@@ -32,7 +32,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--upgrade-socket <absolute path>] (local control for a managed whole-model service)
   [--supply-limit-gib <GiB>] (lifetime file upload allowance for this cache; default 4)
   [--supply-to <peer:signing-identity>] (repeat to limit file grants to named computers)
-  [--adapter <catalog adapter id>] (prepare this exact adapter with its base model)
+  [--adapter <catalog adapter id>] (repeat to prepare exact catalog adapters with their base model)
   [--execution-mode partition|whole-model] (default: partition; never falls back;
      whole-model fills an incomplete --model-directory from verified peer pieces)
   [--partition-index 0|1] (explicit eligible stage for a two-stage route)

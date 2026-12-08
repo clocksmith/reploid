@@ -132,6 +132,44 @@ describe('compositions', () => {
     expect(inspect).toHaveBeenCalledExactlyOnceWith('inkling');
     expect(pickModel).not.toHaveBeenCalled();
   });
+  it('keeps public catalog adapters collapsed under Advanced unless an adapter is selected', () => {
+    const pickModel = vi.fn();
+    let handle!: ReturnType<typeof createAnswerOnSheet>;
+    const row = {
+      key: 'inkling', value: 'inkling', title: 'Inkling 2 Mini', status: 'Ready', family: 'inkling',
+      usageTier: 'large' as const, checked: true, disabled: false, providers: null,
+      adapterOptions: [
+        { value: 'inkling', title: 'No adapter', status: 'Ready' },
+        { value: 'inkling:range', title: 'Tensor Byte Range', status: 'Ready' },
+        { value: 'inkling:strict', title: 'Strict Range String', status: 'Ready' },
+      ],
+    };
+    render((scope) => {
+      handle = createAnswerOnSheet(scope, {
+        presentation: 'inline', commands: commands({ pickModel }),
+        sheet: {
+          open: true, title: 'Answer on', computers: [], disclosure: '', threadNote: false,
+          sections: [{ id: 'shared', label: 'Public network', folded: false, open: true, empty: '', rows: [row] }],
+          selectedKey: 'inkling', outcome: { issue: '', action: '', label: 'Use', disabled: false },
+          facts: '', localFit: '', routes: [], adapterGuide: '', adapter: null, detailsOpen: false,
+        },
+      });
+      return handle.element;
+    });
+    const adv = document.querySelector('details[data-adapter-advanced]') as HTMLDetailsElement | null;
+    expect(adv).toBeTruthy();
+    expect(adv?.open).toBe(false);
+    handle.update({
+      presentation: 'inline', commands: commands({ pickModel }),
+      sheet: {
+        open: true, title: 'Answer on', computers: [], disclosure: '', threadNote: false,
+        sections: [{ id: 'shared', label: 'Public network', folded: false, open: true, empty: '', rows: [row] }],
+        selectedKey: 'inkling:strict', outcome: { issue: '', action: '', label: 'Use', disabled: false },
+        facts: '', localFit: '', routes: [], adapterGuide: '', adapter: null, detailsOpen: false,
+      },
+    });
+    expect(adv?.open).toBe(true);
+  });
   it('composer: Enter sends a draft, Stop replaces Send while running, and the next action follows the status', async () => {
     const send = vi.fn();
     const stop = vi.fn();
