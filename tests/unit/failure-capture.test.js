@@ -61,6 +61,7 @@ describe('Reploid local-first failure capture and frozen-holdout cohort sealing'
 
     expect(cohortA.schema).toBe(FAILURE_COHORT_SCHEMA);
     expect(cohortA.totalCases).toBe(5);
+    expect(cohortA.workflowGroupCount).toBe(5);
     expect(cohortA.holdoutCount).toBe(2);
     expect(cohortA.devCount).toBe(3);
     expect(cohortA.holdoutSha256).toBe(cohortB.holdoutSha256);
@@ -68,5 +69,73 @@ describe('Reploid local-first failure capture and frozen-holdout cohort sealing'
     // Disjoint holdout and dev sets.
     const overlap = cohortA.holdoutCaseIds.filter((id) => cohortA.devCaseIds.includes(id));
     expect(overlap).toEqual([]);
+  });
+
+  it('rejects duplicate runIds, duplicate or tampered case hashes, and keeps workflow variants on one side', async () => {
+    const base1 = await captureFailedRun(makeCaseInput(1));
+    const base2 = await captureFailedRun(makeCaseInput(2));
+
+    // Duplicate runId rejected even when content differs.
+    const dupRunDiffContent = await captureFailedRun({ ...makeCaseInput(1), failureCause: 'variant cause' });
+    await expect(
+      freezeFailureCohort([base1, base2, dupRunDiffContent], { cohortId: 'dup-run' }),
+    ).rejects.toThrow('Duplicate runId');
+
+    // Duplicate caseSha256 rejected.
+    await expect(
+      freezeFailureCohort([base1, base1, base2], { cohortId: 'dup-hash' }),
+    ).rejects.toThrow(/Duplicate/);
+
+    // Same content hash under different object instance (e.g. different runId check vs identical hash check).
+    const dupHashObj = Object.freeze({ ...base1 });
+    await expect(
+      freezeFailureCohort([{ ...dupHashObj, runId: 'run-999' }, base2], { cohortId: 'tampered' }),
+    ).rejects.toThrow('integrity hash mismatch');
+
+    // Variants of the same workflow (via explicit workflowId OR shared ledgerSnapshot actionKey) stay on one side.
+    const wfAlphaA = await captureFailedRun({
+      ...makeCaseInput(10),
+      runId: 'wf-alpha-1',
+      workflowId: 'wf-alpha',
+      failureCause: 'crash before step 1',
+    });
+    const wfAlphaB = await captureFailedRun({
+      ...makeCaseInput(11),
+      runId: 'wf-alpha-2',
+      workflowId: 'wf-alpha',
+      failureCause: 'timeout retry',
+    });
+    const wfBetaA = await captureFailedRun({
+      ...makeCaseInput(12),
+      runId: 'wf-beta-1',
+      ledgerSnapshot: [{ actionKey: 'shared-ledger-beta', actionType: 'deploy_release', status: 'committed' }],
+      failureCause: 'beta-variant-a',
+    });
+    const wfBetaB = await captureFailedRun({
+      ...makeCaseInput(13),
+      runId: 'wf-beta-2',
+      ledgerSnapshot: [{ actionKey: 'shared-ledger-beta', actionType: 'deploy_release', status: 'committed' }],
+      failureCause: 'beta-variant-b',
+    });
+    const wfGamma = await captureFailedRun({ ...makeCaseInput(14), runId: 'wf-gamma-1', workflowId: 'wf-gamma' });
+
+    const grouped = await freezeFailureCohort(
+      [wfAlphaA, wfAlphaB, wfBetaA, wfBetaB, wfGamma],
+      { cohortId: 'grouped-cohort', holdoutFraction: 0.4, seed: 'split-seed' },
+    );
+
+    const workflowOverlap = grouped.holdoutWorkflowKeys.filter((k) => grouped.devWorkflowKeys.includes(k));
+    expect(workflowOverlap).toEqual([]);
+
+    // Verify all variants of wf-alpha sit together and all variants of wf-beta sit together.
+    const alphaInHoldout = ['wf-alpha-1', 'wf-alpha-2'].filter((id) => grouped.holdoutCaseIds.includes(id));
+    expect([0, 2]).toContain(alphaInHoldout.length);
+    const betaInHoldout = ['wf-beta-1', 'wf-beta-2'].filter((id) => grouped.holdoutCaseIds.includes(id));
+    expect([0, 2]).toContain(betaInHoldout.length);
+
+    // Fails closed if fewer than 2 distinct workflow groups exist.
+    await expect(
+      freezeFailureCohort([wfAlphaA, wfAlphaB], { cohortId: 'single-workflow' }),
+    ).rejects.toThrow('at least 2 distinct workflow groups');
   });
 });

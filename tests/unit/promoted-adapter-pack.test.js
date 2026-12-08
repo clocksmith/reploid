@@ -40,8 +40,8 @@ const PRIMARY_ORIGIN = {
   generation: '1765200000000001',
 };
 
-describe('buildPromotedAdapterPack -> signed publication -> revocation bridge', () => {
-  it('seals a promoted adapter entry with real bytes, publishes it, and revokes it end to end', async () => {
+describe('buildPromotedAdapterPack -> signed publication -> revocation plumbing', () => {
+  it('seals a promoted adapter entry with real bytes, signs publication and revocation artifacts (plumbing only; live serving is a separate E2E check)', async () => {
     const adapterBytes = new TextEncoder().encode('real-adapter-safetensors-payload-bytes-v1');
     const pack = await buildPromotedAdapterPack({
       packId: 'qwen4-recovery-v1@1.0.0',

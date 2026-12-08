@@ -124,26 +124,36 @@ describe('ExternalActionLedger and fault-replay qualification harness', () => {
   });
 
   it('requires cross-GPU qualification and separates independent serving from split inference', () => {
+    const baseBudget = { maxTokens: 256, timeoutMs: 30000 };
     const jupiterIndependent = {
       schema: RECEIPT_SCHEMA,
+      mode: 'openai',
+      qualificationEligible: true,
       host: 'jupiter',
       gpu: 'RTX 5090',
       servingMode: 'independent',
-      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', verifiedCompletions: 5, duplicateSideEffects: 0 },
+      budget: baseBudget,
+      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 5, duplicateSideEffects: 0, budgetBreaches: 0 },
     };
     const orinIndependent = {
       schema: RECEIPT_SCHEMA,
+      mode: 'openai',
+      qualificationEligible: true,
       host: 'orin',
       gpu: 'Orin AGX',
       servingMode: 'independent',
-      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', verifiedCompletions: 5, duplicateSideEffects: 0 },
+      budget: baseBudget,
+      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 5, duplicateSideEffects: 0, budgetBreaches: 0 },
     };
     const splitReceipt = {
       schema: RECEIPT_SCHEMA,
+      mode: 'openai',
+      qualificationEligible: true,
       host: 'jupiter',
       gpu: 'RTX 5090',
       servingMode: 'split',
-      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', verifiedCompletions: 5, duplicateSideEffects: 0 },
+      budget: baseBudget,
+      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 5, duplicateSideEffects: 0, budgetBreaches: 0 },
     };
 
     // Jupiter alone cannot qualify a fleet default or prove split inference.
@@ -154,9 +164,10 @@ describe('ExternalActionLedger and fault-replay qualification harness', () => {
     expect(jupiterOnly.splitInferenceProven).toBe(false);
     expect(jupiterOnly.fleetDefaultEligible).toBe(false);
 
-    // Adding second GPU qualifies independent serving + fleet default, while split remains separate until proven.
+    // Adding second GPU under matched budget qualifies independent serving + fleet default, while split remains separate.
     const crossGpu = verifyCrossGpuAndServingGates([jupiterIndependent, orinIndependent], 'qwen-4-35b-a3b-text-q4k-ehf16-af32');
     expect(crossGpu.secondGpuQualified).toBe(true);
+    expect(crossGpu.matchedBudget).toEqual(baseBudget);
     expect(crossGpu.fleetDefaultEligible).toBe(true);
     expect(crossGpu.splitInferenceProven).toBe(false);
 
@@ -167,27 +178,41 @@ describe('ExternalActionLedger and fault-replay qualification harness', () => {
     );
     expect(withSplit.splitInferenceProven).toBe(true);
 
-    // A 0/5 timeout receipt or looser-budget diagnostic receipt on the second GPU must NOT pass qualification.
-    const jupiterStrict = { ...jupiterIndependent, budget: { maxTokens: 256, timeoutMs: 30000 } };
+    // A 0/5 timeout receipt or looser 90s diagnostic receipt on the second GPU must NOT pass qualification.
     const orinTimeout = {
       schema: RECEIPT_SCHEMA,
+      mode: 'openai',
+      qualificationEligible: false,
       host: 'orin',
       gpu: 'NVIDIA Jetson AGX Orin (nvgpu)',
       servingMode: 'independent',
-      budget: { maxTokens: 256, timeoutMs: 30000 },
+      budget: baseBudget,
       winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 0, duplicateSideEffects: 0, budgetBreaches: 5 },
     };
     const orinRelaxed = {
       schema: RECEIPT_SCHEMA,
+      mode: 'openai',
+      qualificationEligible: true,
       host: 'orin',
       gpu: 'NVIDIA Jetson AGX Orin (nvgpu)',
       servingMode: 'independent',
       budget: { maxTokens: 256, timeoutMs: 90000 },
       winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 5, duplicateSideEffects: 0, budgetBreaches: 0 },
     };
-    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
-    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').fleetDefaultEligible).toBe(false);
-    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
-    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32', { requiredBudget: { maxTokens: 256, timeoutMs: 90000 } }).secondGpuQualified).toBe(true);
+    expect(verifyCrossGpuAndServingGates([jupiterIndependent, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterIndependent, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').fleetDefaultEligible).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterIndependent, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterIndependent, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').fleetDefaultEligible).toBe(false);
+
+    // Synthetic dry-run receipts or receipts missing mode/budget must NEVER qualify even with 5/5 completions.
+    const dryRunJupiter = { ...jupiterIndependent, mode: 'dry-run', qualificationEligible: false, gpu: 'none-dry-run' };
+    const dryRunOrin = { ...orinIndependent, mode: 'dry-run', qualificationEligible: false, gpu: 'other-dry-run' };
+    const dryGate = verifyCrossGpuAndServingGates([dryRunJupiter, dryRunOrin], 'qwen-4-35b-a3b-text-q4k-ehf16-af32');
+    expect(dryGate.hasJupiterHeadToHead).toBe(false);
+    expect(dryGate.secondGpuQualified).toBe(false);
+    expect(dryGate.fleetDefaultEligible).toBe(false);
+
+    const noBudgetOrin = { ...orinIndependent, budget: undefined };
+    expect(verifyCrossGpuAndServingGates([jupiterIndependent, noBudgetOrin], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
   });
 });

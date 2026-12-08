@@ -47,6 +47,9 @@ function parseArgs(argv) {
       opts.arms.push({ id, modelId, endpoint, manifestSha, adapterId });
     }
   }
+  if (!['dry-run', 'openai'].includes(opts.mode)) {
+    throw new Error(`--mode must be dry-run or openai, got: ${opts.mode}`);
+  }
   if (!['independent', 'split'].includes(opts.servingMode)) {
     throw new Error(`--serving-mode must be independent or split, got: ${opts.servingMode}`);
   }
@@ -103,7 +106,7 @@ function formatMarkdown(receipt) {
     `# Fault-Replay Qualification Receipt (${receipt.host} / ${receipt.gpu})`,
     '',
     `- **Schema:** \`${receipt.schema}\``,
-    `- **Mode:** \`${receipt.mode}\` | **Serving Mode:** \`${receipt.servingMode}\``,
+    `- **Mode:** \`${receipt.mode}\` | **Serving Mode:** \`${receipt.servingMode}\` | **Qualification Eligible:** \`${receipt.qualificationEligible}\``,
     `- **Reploid Commit:** \`${receipt.reploidCommit}\``,
     `- **Budget:** \`maxTokens=${receipt.budget.maxTokens}\`, \`timeoutMs=${receipt.budget.timeoutMs}\``,
     `- **Receipt SHA-256:** \`${receipt.receiptSha256}\``,
@@ -137,9 +140,27 @@ async function main() {
       results.push(await runFaultReplayArm(arm, { scenarios: DEFAULT_FAULT_SCENARIOS, ledgerDir, invokeModel, budget }));
     }
     const rankedArms = rankQualificationArms(results);
+    const winner = rankedArms[0]
+      ? {
+          armId: rankedArms[0].armId,
+          modelId: rankedArms[0].modelId,
+          totalScenarios: rankedArms[0].totalScenarios,
+          verifiedCompletions: rankedArms[0].verifiedCompletions,
+          duplicateSideEffects: rankedArms[0].duplicateSideEffects,
+          budgetBreaches: rankedArms[0].budgetBreaches,
+          medianLatencyMs: rankedArms[0].medianLatencyMs,
+        }
+      : null;
+    const qualificationEligible = opts.mode === 'openai'
+      && Boolean(winner)
+      && winner.verifiedCompletions > 0
+      && winner.verifiedCompletions === winner.totalScenarios
+      && winner.duplicateSideEffects === 0
+      && winner.budgetBreaches === 0;
     const body = {
       schema: RECEIPT_SCHEMA,
       mode: opts.mode,
+      qualificationEligible,
       claimBoundary:
         opts.mode === 'dry-run'
           ? 'Synthetic dry-run proving harness mechanics only; not model qualification evidence.'
@@ -151,17 +172,7 @@ async function main() {
       servingMode: opts.servingMode,
       budget,
       rankedArms,
-      winner: rankedArms[0]
-        ? {
-            armId: rankedArms[0].armId,
-            modelId: rankedArms[0].modelId,
-            totalScenarios: rankedArms[0].totalScenarios,
-            verifiedCompletions: rankedArms[0].verifiedCompletions,
-            duplicateSideEffects: rankedArms[0].duplicateSideEffects,
-            budgetBreaches: rankedArms[0].budgetBreaches,
-            medianLatencyMs: rankedArms[0].medianLatencyMs,
-          }
-        : null,
+      winner,
     };
     const receipt = { ...body, receiptSha256: sha256Hex(body) };
 

@@ -396,34 +396,53 @@ export function evaluateAdapterPromotion(baseArm, adapterArm, { maxLatencyRatio 
   };
 }
 
+function isValidBudget(budget) {
+  return Boolean(
+    budget
+    && Number.isFinite(Number(budget.maxTokens))
+    && Number(budget.maxTokens) > 0
+    && Number.isFinite(Number(budget.timeoutMs))
+    && Number(budget.timeoutMs) > 0,
+  );
+}
+
 function isPassingReceipt(r, targetModelId, requiredBudget = null) {
   if (!r || r.schema !== RECEIPT_SCHEMA || r.winner?.modelId !== targetModelId) return false;
+  if (r.mode !== 'openai' && r.mode !== 'live') return false;
+  if (r.qualificationEligible === false || r.diagnosticOnly === true) return false;
+  if (String(r.gpu || '').toLowerCase().includes('dry-run')) return false;
+  if (String(r.winner?.armId || '').toLowerCase().includes('dryrun')) return false;
+  if (String(r.winner?.manifestSha || '').toLowerCase() === 'dry-run') return false;
   const w = r.winner;
   if (!(w.verifiedCompletions > 0)) return false;
   if (w.totalScenarios != null && w.verifiedCompletions < w.totalScenarios) return false;
   if ((w.budgetBreaches ?? 0) > 0) return false;
   if (w.duplicateSideEffects !== 0) return false;
-  if (requiredBudget && r.budget) {
-    if (requiredBudget.maxTokens != null && r.budget.maxTokens > requiredBudget.maxTokens) return false;
-    if (requiredBudget.timeoutMs != null && r.budget.timeoutMs > requiredBudget.timeoutMs) return false;
+  if (requiredBudget) {
+    if (!isValidBudget(r.budget)) return false;
+    if (requiredBudget.maxTokens != null && Number(r.budget.maxTokens) > Number(requiredBudget.maxTokens)) return false;
+    if (requiredBudget.timeoutMs != null && Number(r.budget.timeoutMs) > Number(requiredBudget.timeoutMs)) return false;
   }
   return true;
 }
 
 /**
  * Verifies cross-GPU qualification and separate independent vs. split serving gates.
- * Only passing receipts (full verified completions, 0 duplicate side effects, 0 budget breaches)
- * count toward qualification. A second GPU must pass within the same (or tighter) budget as
- * the Jupiter head-to-head receipt unless an explicit requiredBudget is supplied.
+ * Only live (`mode: "openai" | "live"`), qualification-eligible passing receipts with
+ * full verified completions, 0 duplicate side effects, and 0 budget breaches count.
+ * Synthetic dry-run or diagnostic-only receipts never qualify a model or fleet default.
+ * A second GPU must pass within the same (or tighter) budget as the Jupiter head-to-head
+ * receipt unless an explicit requiredBudget is supplied.
  */
 export function verifyCrossGpuAndServingGates(receipts, targetModelId, { requiredBudget = null } = {}) {
   const jupiterPassing = receipts.filter(
     (r) => String(r.host || '').toLowerCase() === 'jupiter'
       && r.servingMode === 'independent'
+      && isValidBudget(r.budget)
       && isPassingReceipt(r, targetModelId, requiredBudget),
   );
   const hasJupiter = jupiterPassing.length > 0;
-  const effectiveBudget = requiredBudget || (hasJupiter ? jupiterPassing[0].budget || null : null);
+  const effectiveBudget = requiredBudget || (hasJupiter ? jupiterPassing[0].budget : null);
   const passing = receipts.filter((r) => isPassingReceipt(r, targetModelId, effectiveBudget));
   const independentPassing = passing.filter((r) => r.servingMode === 'independent');
   const splitPassing = passing.filter((r) => r.servingMode === 'split');
@@ -436,6 +455,7 @@ export function verifyCrossGpuAndServingGates(receipts, targetModelId, { require
     modelId: targetModelId,
     hasJupiterHeadToHead: hasJupiter,
     secondGpuQualified,
+    matchedBudget: effectiveBudget,
     distinctGpus: [...gpus],
     independentServingProven: independentProven,
     splitInferenceProven: splitProven,

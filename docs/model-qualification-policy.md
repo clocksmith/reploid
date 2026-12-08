@@ -25,10 +25,15 @@
      1. **Verified completions** (descending)
      2. **Median latency** (ascending)
    - An adapter that improves isolated decisions while making end-to-end completion slower beyond budget or less reliable has **not** earned promotion.
-5. **Qualify the winner on a second GPU and separate serving claims.**
-   - After a winner clears Jupiter, qualify the exact same pinned build on a second GPU class (e.g., Orin or Apple Silicon) with its own receipt.
+5. **Qualify the winner on a second GPU under matched budgets and separate serving claims.**
+   - After a winner clears Jupiter, qualify the exact same pinned build on a second GPU class (e.g., Orin or Apple Silicon) under the **same or tighter budget** with its own live receipt (`mode: "openai"` or `"live"`, `qualificationEligible: true`).
+   - Continuing to serve Qwen 4 on Orin does not establish a matched two-GPU pass: a Jupiter 30-second pass paired with an Orin 90-second diagnostic pass fails the second-GPU qualification gate (`secondGpuQualified === false`, `fleetDefaultEligible === false`).
+   - Synthetic `--mode=dry-run` receipts prove harness mechanics only and never count toward qualification gates.
    - Prove **independent whole-model serving** and **useful split inference** as separate gates; neither receipt substitutes for the other.
-   - Do not promote a fleet default until Jupiter head-to-head, second-GPU qualification, and the relevant serving gate all have verified receipts.
+   - Do not promote a fleet default until Jupiter head-to-head, matched-budget second-GPU qualification, and the relevant serving gate all have verified receipts.
+6. **Keep failure cohorts leakage-free and adapter publication plumbing separate from E2E proof.**
+   - Before freezing any failure cohort via [`freezeFailureCohort`](../shared/pool/failure-capture.js), reject duplicate `runId`s and `caseSha256` hashes, verify integrity hashes, and keep all variants of the same workflow strictly on one side of the dev/holdout split. Freeze the real cohort only after cohort-splitting and dry-run qualification bugs are fixed and verified.
+   - [`buildPromotedAdapterPack`](../shared/pool/adapter-pack.js) is publication plumbing only; proving that an adapter is actually approved, published, served, and revoked requires a separate end-to-end check.
 
 ## Qualification Gates
 
@@ -37,8 +42,9 @@
 | 1. Harness idempotency | `ExternalActionLedger` replay test (`tests/unit/recovery-harness.test.js`) | `duplicateSideEffects === 0` across crash/restart after committed external actions; uncommitted failures retry cleanly. |
 | 2. Jupiter head-to-head | `reploid.fault-replay-eval/v1` receipt on Jupiter (`servingMode: "independent"`) | Identical pinned budgets across Qwen 4 and Inkling; winner chosen by verified completions first, then median latency. |
 | 3. Adapter promotion (optional) | Base vs. adapter arms on identical pinned build + fault suite | `adapter.verifiedCompletions > base.verifiedCompletions`, `adapter.budgetBreaches <= base.budgetBreaches`, and `adapter.medianLatencyMs <= base.medianLatencyMs * maxLatencyRatio`. |
-| 4. Second-GPU qualification | `reploid.fault-replay-eval/v1` receipt on a distinct GPU class | Winner clears the same pinned suite without budget or reliability regressions. |
+| 4. Second-GPU qualification | Live `reploid.fault-replay-eval/v1` receipt on a distinct GPU class | Winner clears the same pinned suite under the **same or tighter budget** as Jupiter (`90s` Orin diagnostic does not pass a `30s` Jupiter gate); dry-run receipts excluded. |
 | 5. Serving gates (separate) | Distinct receipts for `servingMode: "independent"` and `servingMode: "split"` | Independent serving and useful split inference each proven on their own terms; no fleet default before completion. |
+| 6. Adapter lifecycle (E2E) | End-to-end check: approved -> published -> served -> revoked | Separate from `buildPromotedAdapterPack` publication plumbing; verifies live serving and revocation enforcement. |
 
 ## Running the Harness
 

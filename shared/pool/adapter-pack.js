@@ -41,10 +41,12 @@ export async function sealAdapterPack(pack = {}) {
 }
 
 /**
- * Converts a human-promoted adapter registry entry (plus verified adapter bytes
- * or precomputed distribution chunks and immutable primary origin) into a sealed,
- * validated AdapterPack v2 ready for createSignedAdapterPublication().
- * Works directly on Reploid + Doppler evaluation receipts without requiring Gamma.
+ * Publication plumbing only: converts a human-promoted adapter registry entry
+ * (plus verified adapter bytes or precomputed distribution chunks and immutable
+ * primary origin) into a sealed, validated AdapterPack v2 ready for
+ * createSignedAdapterPublication(). Works directly on Reploid + Doppler
+ * evaluation receipts without requiring Gamma. Sealing a pack does NOT prove
+ * that an adapter was approved, published, served, and revoked end to end.
  */
 export async function buildPromotedAdapterPack({
   packId,
