@@ -22,6 +22,11 @@ export function createSwarmInferencePeer(options = {}) {
   if (!inferenceService) {
     throw new Error('inferenceService is required');
   }
+  // Each request spends the server's provider keys: bound how many run at once, per peer and overall.
+  const maxActivePerPeer = Number.isSafeInteger(options.maxActivePerPeer) && options.maxActivePerPeer > 0 ? options.maxActivePerPeer : 1;
+  const maxActive = Number.isSafeInteger(options.maxActive) && options.maxActive > 0 ? options.maxActive : 4;
+  const activeByPeer = new Map();
+  let active = 0;
 
   const getMetadata = () => {
     const config = inferenceService.getConfig();
@@ -78,6 +83,18 @@ export function createSwarmInferencePeer(options = {}) {
           return;
 
         case 'reploid:generation-request': {
+          const running = activeByPeer.get(sourcePeerId) || 0;
+          if (running >= maxActivePerPeer || active >= maxActive) {
+            sendEnvelope(sourcePeerId, createEnvelope(peerId, 'reploid:generation-error', {
+              requestId,
+              error: running >= maxActivePerPeer
+                ? 'Busy: wait for your previous answer before sending another'
+                : 'Busy: this server is answering other requests; try again shortly'
+            }));
+            return;
+          }
+          activeByPeer.set(sourcePeerId, running + 1);
+          active += 1;
           try {
             const response = await inferenceService.generate({
               provider: envelope?.payload?.provider || null,
@@ -93,13 +110,18 @@ export function createSwarmInferencePeer(options = {}) {
               })
             );
           } catch (error) {
+            console.error('[swarm-inference-peer] generation failed:', error);
             sendEnvelope(
               sourcePeerId,
               createEnvelope(peerId, 'reploid:generation-error', {
                 requestId,
-                error: error?.message || String(error)
+                error: 'Server generation failed'
               })
             );
+          } finally {
+            active -= 1;
+            const left = (activeByPeer.get(sourcePeerId) || 1) - 1;
+            if (left > 0) activeByPeer.set(sourcePeerId, left); else activeByPeer.delete(sourcePeerId);
           }
           return;
         }

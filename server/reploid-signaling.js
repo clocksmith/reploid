@@ -9,7 +9,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import SignalingServer from './signaling-server.js';
+import SignalingServer, { isLoopbackAddress } from './signaling-server.js';
+import { tokensEqual } from './token-auth.js';
 import { readJsonBody as readBoundedJsonBody, sendJson } from './http-json.js';
 import { createInferenceService } from './inference-service.js';
 import { createSwarmInferencePeer } from './swarm-inference-peer.js';
@@ -96,15 +97,25 @@ export function parseStandaloneSignalingOptions(argv = process.argv.slice(2), en
   };
 }
 
+// Browsers may read responses only from the origins the WebSocket admits, never from any page.
+let corsOrigin = () => null;
 const setCorsHeaders = (res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = corsOrigin(res.req);
+  res.setHeader('Vary', 'Origin');
+  if (!origin) return;
+  res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-Reploid-Client-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Reploid-Client-Id');
 };
 
 const writeJson = (res, statusCode, payload) => {
   setCorsHeaders(res);
   sendJson(res, statusCode, payload);
+};
+
+const bearerToken = (req) => {
+  const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '');
+  return match ? match[1].trim() : null;
 };
 
 const readJsonBody = (req, maxBytes) => readBoundedJsonBody(req, { maxBytes, destroyOnLimit: true });
@@ -195,6 +206,23 @@ export function createStandaloneSignalingServer(options = {}) {
     virtualPeers: swarmInferencePeer ? [swarmInferencePeer] : []
   });
 
+  corsOrigin = (req) => {
+    const origin = req?.headers?.origin;
+    return origin && signalingServer.isOriginAllowed(origin) ? origin : null;
+  };
+  // /api/chat spends the server's provider keys, so it admits exactly who the WebSocket admits:
+  // loopback callers when local-only, otherwise an allowed origin plus the access token as a Bearer header.
+  const chatRefusal = (req) => {
+    const { localOnly, accessToken } = signalingServer.options;
+    if (localOnly && !isLoopbackAddress(req.socket?.remoteAddress)) return [403, 'Loopback connections only'];
+    if (req.headers.origin && !signalingServer.isOriginAllowed(req.headers.origin)) return [403, 'Origin not allowed'];
+    if (!localOnly) {
+      if (!accessToken) return [503, 'Remote chat requires an access token'];
+      if (!tokensEqual(bearerToken(req), accessToken)) return [403, 'Chat access denied'];
+    }
+    return null;
+  };
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || `${resolvedOptions.host}:${resolvedOptions.port}`}`);
     const proxyStatus = inferenceService.getProxyStatus();
@@ -237,6 +265,11 @@ export function createStandaloneSignalingServer(options = {}) {
     }
 
     if (req.method === 'POST' && url.pathname === '/api/chat') {
+      const refusal = chatRefusal(req);
+      if (refusal) {
+        writeJson(res, refusal[0], { error: refusal[1] });
+        return;
+      }
       try {
         const body = await readJsonBody(req, resolvedOptions.maxBodyBytes);
         const result = await inferenceService.generate({
@@ -252,9 +285,8 @@ export function createStandaloneSignalingServer(options = {}) {
 
         writeJson(res, 200, result);
       } catch (error) {
-        writeJson(res, 500, {
-          error: error?.message || 'Failed to process chat request'
-        });
+        console.error('[reploid-signaling] /api/chat failed:', error);
+        writeJson(res, 500, { error: 'Failed to process chat request' });
       }
       return;
     }

@@ -466,6 +466,50 @@ describe('SignalingServer', () => {
     expect(chat.content).toBe('openai:gpt-test:hello-http');
   });
 
+  it('admits /api/chat only for callers the WebSocket admits, and never echoes other origins', async () => {
+    const calls = [];
+    const inferenceService = { isPeerAvailable: () => false, getProxyStatus: () => ({ primaryProvider: 'openai', primaryModel: 'm', peerAvailable: false }),
+      generate: async (request) => { calls.push(request); return { content: 'ok' }; } };
+    const instance = createStandaloneSignalingServer({ host: '127.0.0.1', port: 0, localOnly: false, accessToken: 'secret-token',
+      allowedOrigins: ['https://allowed.example'], inferenceService });
+    server = instance.server;
+    signalingServer = instance.signalingServer;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    port = server.address().port;
+    const chat = (headers) => fetch(`http://127.0.0.1:${port}/api/chat`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({ provider: 'openai', model: 'm', messages: [{ role: 'user', content: 'hi' }] }) });
+
+    expect((await chat({})).status).toBe(403);
+    expect((await chat({ Authorization: 'Bearer wrong' })).status).toBe(403);
+    const foreign = await chat({ Authorization: 'Bearer secret-token', Origin: 'https://evil.example' });
+    expect(foreign.status).toBe(403);
+    expect(foreign.headers.get('access-control-allow-origin')).toBeNull();
+    expect(calls).toHaveLength(0);
+
+    const allowed = await chat({ Authorization: 'Bearer secret-token', Origin: 'https://allowed.example' });
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get('access-control-allow-origin')).toBe('https://allowed.example');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('refuses /api/chat from a non-loopback page origin in local-only mode', async () => {
+    const inferenceService = { isPeerAvailable: () => false, getProxyStatus: () => ({ primaryProvider: 'openai', primaryModel: 'm', peerAvailable: false }),
+      generate: async () => ({ content: 'ok' }) };
+    const instance = createStandaloneSignalingServer({ host: '127.0.0.1', port: 0, inferenceService });
+    server = instance.server;
+    signalingServer = instance.signalingServer;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    port = server.address().port;
+    const body = JSON.stringify({ provider: 'openai', model: 'm', messages: [{ role: 'user', content: 'hi' }] });
+    const fromPage = await fetch(`http://127.0.0.1:${port}/api/chat`, { method: 'POST', body,
+      headers: { 'Content-Type': 'application/json', Origin: 'https://any-website.example' } });
+    expect(fromPage.status).toBe(403);
+    const fromLocalApp = await fetch(`http://127.0.0.1:${port}/api/chat`, { method: 'POST', body,
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:8000' } });
+    expect(fromLocalApp.status).toBe(200);
+  });
+
   it('forwards accessToken and allowedOrigins in createStandaloneSignalingServer', async () => {
     const instance = createStandaloneSignalingServer({
       host: '127.0.0.1',
