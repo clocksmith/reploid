@@ -7253,6 +7253,12 @@
     "loadOptions": {
       "runtimeConfig": {
         "shared": {
+          "kernelWarmup": {
+            "warmGeneration": {
+              "prompt": "1, 2, 3, 4, 5, 6, 7, 8,",
+              "maxTokens": 2
+            }
+          },
           "bufferPool": {
             "budget": {
               "maxTotalBytes": 25769803776,
