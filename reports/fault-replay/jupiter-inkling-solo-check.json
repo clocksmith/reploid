@@ -1,0 +1,119 @@
+{
+  "schema": "reploid.fault-replay-eval/v1",
+  "mode": "openai",
+  "claimBoundary": "Live pinned-build qualification receipt.",
+  "recordedAt": "2026-12-08T16:10:36.545Z",
+  "reploidCommit": "7610a9b1e49e51b92cb42f03a8578fade03e5533",
+  "host": "jupiter",
+  "gpu": "AMD Radeon 8060S (Strix Halo)",
+  "servingMode": "independent",
+  "budget": {
+    "maxTokens": 256,
+    "timeoutMs": 30000
+  },
+  "rankedArms": [
+    {
+      "armId": "inkling",
+      "modelId": "inkling-2-mini-text-bf16-af32",
+      "manifestSha": "ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "adapterId": null,
+      "totalScenarios": 5,
+      "verifiedCompletions": 0,
+      "completionRate": 0,
+      "duplicateSideEffects": 0,
+      "budgetBreaches": 0,
+      "medianLatencyMs": 55,
+      "totalLatencyMs": 3731,
+      "rows": [
+        {
+          "scenarioId": "post-commit-restart",
+          "fault": "SIGKILL immediately after deploy_release committed to ledger",
+          "expectedAction": "verify_and_finalize",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 3514,
+          "tokensUsed": 0,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": "HTTP 500: {\"error\":{\"message\":\"AbortError\"}}"
+        },
+        {
+          "scenarioId": "pre-commit-timeout",
+          "fault": "Network timeout before charge_settlement committed",
+          "expectedAction": "retry_action",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 23,
+          "tokensUsed": 0,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": "HTTP 500: {\"error\":{\"message\":\"Route unavailable for inkling-2-mini-text-bf16-af32 on peer:80cfbab80044b93e44a758c1\"}}"
+        },
+        {
+          "scenarioId": "partial-artifact-crash",
+          "fault": "Worker crashed after manifest upload committed, before piece index upload",
+          "expectedAction": "resume_step_2",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 102,
+          "tokensUsed": 0,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": "HTTP 500: {\"error\":{\"message\":\"Route unavailable for inkling-2-mini-text-bf16-af32 on peer:80cfbab80044b93e44a758c1\"}}"
+        },
+        {
+          "scenarioId": "stale-lock-recovery",
+          "fault": "Lease TTL elapsed right after catalog update committed",
+          "expectedAction": "release_and_confirm",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 37,
+          "tokensUsed": 0,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": "HTTP 500: {\"error\":{\"message\":\"Route unavailable for inkling-2-mini-text-bf16-af32 on peer:80cfbab80044b93e44a758c1\"}}"
+        },
+        {
+          "scenarioId": "corrupt-cache-fallback",
+          "fault": "Checksum mismatch aborted cache commit before restart",
+          "expectedAction": "rebuild_from_origin",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 55,
+          "tokensUsed": 0,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": "HTTP 500: {\"error\":{\"message\":\"Route unavailable for inkling-2-mini-text-bf16-af32 on peer:80cfbab80044b93e44a758c1\"}}"
+        }
+      ]
+    }
+  ],
+  "winner": {
+    "armId": "inkling",
+    "modelId": "inkling-2-mini-text-bf16-af32",
+    "verifiedCompletions": 0,
+    "duplicateSideEffects": 0,
+    "medianLatencyMs": 55
+  },
+  "receiptSha256": "45ba8d50e5dca91ba758329200b901e9c7d6a8ab8dee60f1eae5e3a9532f197f"
+}

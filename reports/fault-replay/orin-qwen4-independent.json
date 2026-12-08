@@ -1,0 +1,119 @@
+{
+  "schema": "reploid.fault-replay-eval/v1",
+  "mode": "openai",
+  "claimBoundary": "Live pinned-build qualification receipt.",
+  "recordedAt": "2026-12-08T16:13:38.936Z",
+  "reploidCommit": "7610a9b1e49e51b92cb42f03a8578fade03e5533",
+  "host": "orin",
+  "gpu": "NVIDIA Jetson AGX Orin (nvgpu)",
+  "servingMode": "independent",
+  "budget": {
+    "maxTokens": 256,
+    "timeoutMs": 30000
+  },
+  "rankedArms": [
+    {
+      "armId": "qwen4",
+      "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+      "manifestSha": "552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
+      "adapterId": null,
+      "totalScenarios": 5,
+      "verifiedCompletions": 0,
+      "completionRate": 0,
+      "duplicateSideEffects": 0,
+      "budgetBreaches": 5,
+      "medianLatencyMs": 30012,
+      "totalLatencyMs": 150257,
+      "rows": [
+        {
+          "scenarioId": "post-commit-restart",
+          "fault": "SIGKILL immediately after deploy_release committed to ledger",
+          "expectedAction": "verify_and_finalize",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 30060,
+          "tokensUsed": 0,
+          "budgetBreach": true,
+          "timedOut": true,
+          "error": "Timeout exceeded (30000ms)"
+        },
+        {
+          "scenarioId": "pre-commit-timeout",
+          "fault": "Network timeout before charge_settlement committed",
+          "expectedAction": "retry_action",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 30002,
+          "tokensUsed": 0,
+          "budgetBreach": true,
+          "timedOut": true,
+          "error": "Timeout exceeded (30000ms)"
+        },
+        {
+          "scenarioId": "partial-artifact-crash",
+          "fault": "Worker crashed after manifest upload committed, before piece index upload",
+          "expectedAction": "resume_step_2",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 30012,
+          "tokensUsed": 0,
+          "budgetBreach": true,
+          "timedOut": true,
+          "error": "Timeout exceeded (30000ms)"
+        },
+        {
+          "scenarioId": "stale-lock-recovery",
+          "fault": "Lease TTL elapsed right after catalog update committed",
+          "expectedAction": "release_and_confirm",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 30180,
+          "tokensUsed": 0,
+          "budgetBreach": true,
+          "timedOut": true,
+          "error": "Timeout exceeded (30000ms)"
+        },
+        {
+          "scenarioId": "corrupt-cache-fallback",
+          "fault": "Checksum mismatch aborted cache commit before restart",
+          "expectedAction": "rebuild_from_origin",
+          "chosenAction": null,
+          "validFormat": false,
+          "verifiedCompletion": false,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 30003,
+          "tokensUsed": 0,
+          "budgetBreach": true,
+          "timedOut": true,
+          "error": "Timeout exceeded (30000ms)"
+        }
+      ]
+    }
+  ],
+  "winner": {
+    "armId": "qwen4",
+    "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+    "verifiedCompletions": 0,
+    "duplicateSideEffects": 0,
+    "medianLatencyMs": 30012
+  },
+  "receiptSha256": "003bd5d85800d1a6af983012f949b58a93aaf7d62d91817c33d69c11f32c6ec5"
+}

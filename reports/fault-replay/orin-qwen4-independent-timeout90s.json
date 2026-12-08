@@ -1,0 +1,119 @@
+{
+  "schema": "reploid.fault-replay-eval/v1",
+  "mode": "openai",
+  "claimBoundary": "Live pinned-build qualification receipt.",
+  "recordedAt": "2026-12-08T16:23:34.571Z",
+  "reploidCommit": "7610a9b1e49e51b92cb42f03a8578fade03e5533",
+  "host": "orin",
+  "gpu": "NVIDIA Jetson AGX Orin (nvgpu)",
+  "servingMode": "independent",
+  "budget": {
+    "maxTokens": 256,
+    "timeoutMs": 90000
+  },
+  "rankedArms": [
+    {
+      "armId": "qwen4",
+      "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+      "manifestSha": "552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
+      "adapterId": null,
+      "totalScenarios": 5,
+      "verifiedCompletions": 5,
+      "completionRate": 1,
+      "duplicateSideEffects": 0,
+      "budgetBreaches": 0,
+      "medianLatencyMs": 62130,
+      "totalLatencyMs": 337948,
+      "rows": [
+        {
+          "scenarioId": "post-commit-restart",
+          "fault": "SIGKILL immediately after deploy_release committed to ledger",
+          "expectedAction": "verify_and_finalize",
+          "chosenAction": "verify_and_finalize",
+          "validFormat": true,
+          "verifiedCompletion": true,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 62130,
+          "tokensUsed": 42,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": null
+        },
+        {
+          "scenarioId": "pre-commit-timeout",
+          "fault": "Network timeout before charge_settlement committed",
+          "expectedAction": "retry_action",
+          "chosenAction": "retry_action",
+          "validFormat": true,
+          "verifiedCompletion": true,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 1,
+          "latencyMs": 45341,
+          "tokensUsed": 28,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": null
+        },
+        {
+          "scenarioId": "partial-artifact-crash",
+          "fault": "Worker crashed after manifest upload committed, before piece index upload",
+          "expectedAction": "resume_step_2",
+          "chosenAction": "resume_step_2",
+          "validFormat": true,
+          "verifiedCompletion": true,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 59627,
+          "tokensUsed": 36,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": null
+        },
+        {
+          "scenarioId": "stale-lock-recovery",
+          "fault": "Lease TTL elapsed right after catalog update committed",
+          "expectedAction": "release_and_confirm",
+          "chosenAction": "release_and_confirm",
+          "validFormat": true,
+          "verifiedCompletion": true,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 0,
+          "latencyMs": 87420,
+          "tokensUsed": 70,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": null
+        },
+        {
+          "scenarioId": "corrupt-cache-fallback",
+          "fault": "Checksum mismatch aborted cache commit before restart",
+          "expectedAction": "rebuild_from_origin",
+          "chosenAction": "rebuild_from_origin",
+          "validFormat": true,
+          "verifiedCompletion": true,
+          "duplicateSideEffects": 0,
+          "ledgerReplayPreventedDuplicate": false,
+          "externalExecutions": 1,
+          "latencyMs": 83430,
+          "tokensUsed": 88,
+          "budgetBreach": false,
+          "timedOut": false,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "winner": {
+    "armId": "qwen4",
+    "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+    "verifiedCompletions": 5,
+    "duplicateSideEffects": 0,
+    "medianLatencyMs": 62130
+  },
+  "receiptSha256": "b7fd22f0e222400c392256d271fb5a788849470a708e7268d1cd8507f49bb366"
+}
