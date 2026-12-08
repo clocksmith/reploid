@@ -8,7 +8,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
   for (const name of ['maxQueuedRequests', 'maxRecordedAttempts', 'maxRequestsPerParticipant', 'maxOutputTokens', 'participantTokenBudget', 'budgetWindowMs']) {
     assert(Number.isSafeInteger(policy[name]) && policy[name] > 0, `Invalid ${name}`);
   }
-  const limits = structuredClone(policy), queues = new Map(), rotation = [], budgets = new Map(), identities = new Set();
+  const limits = structuredClone(policy), queues = new Map(), rotation = [], budgets = new Map(), identities = new Map();
   let active = null, resident = null, residentIdentity = null, closed = false, draining = null;
   let preparing = null, preparingIdentity = null, closing = null;
   let retirement = null, cleanup = null;
@@ -51,9 +51,19 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
       throw error;
     }
   };
+  // An attempt that never reached execution gives its reserved tokens back to the same budget window.
+  const refund = entry => {
+    const budget = budgets.get(entry.request.participantId);
+    if (budget && budget.since === entry.budgetSince) budget.tokens = Math.max(0, budget.tokens - entry.request.maxOutputTokens);
+  };
+  // Duplicate-attempt protection lasts as long as the budget window the attempt was charged to.
+  const pruneIdentities = timestamp => {
+    for (const [key, at] of identities) if (timestamp - at >= limits.budgetWindowMs) identities.delete(key);
+  };
   const queued = () => [...queues.values()].reduce((sum, list) => sum + list.length, 0);
   const rejectQueued = async (entry, error, status = 'cancelled') => {
     entry.signal.removeEventListener('abort', entry.abort);
+    refund(entry);
     try {
       await observe({ schema: 'reploid.chat-execution-observation/v1', id: entry.key,
         participantId: entry.request.participantId, threadId: entry.request.threadId, attemptId: entry.request.attemptId,
@@ -82,7 +92,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
         if (queue.length) rotation.push(owner); else queues.delete(owner);
         entry.signal.removeEventListener('abort', entry.abort);
         active = entry;
-        const startedAt = now(); let loadedAt = null, failure = null, result;
+        const startedAt = now(); let loadedAt = null, failure = null, result, executed = false;
         try {
           entry.signal.throwIfAborted();
           if (residentIdentity !== entry.request.model.identity) {
@@ -97,6 +107,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
           await resident.setAdapters(structuredClone(entry.request.model.adapters || []), { signal: entry.signal });
           entry.signal.throwIfAborted();
           entry.onState('executing');
+          executed = true;
           result = await resident.run(structuredClone(entry.request), { signal: entry.signal, onDelta: entry.onDelta,
             ...(entry.onPhase ? { onPhase: entry.onPhase } : {}),
             ...(entry.onThinking ? { onThinking: entry.onThinking } : {}) });
@@ -115,6 +126,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
               status: entry.signal.aborted ? 'cancelled' : failure ? 'failed' : 'completed', error: failure?.message || null });
           } catch (error) { failure ||= error; }
           active = null;
+          if (!executed) refund(entry);
           if (failure) entry.reject(failure); else entry.resolve(result);
         }
       }
@@ -157,17 +169,19 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
       assert(Number.isSafeInteger(request.maxOutputTokens) && request.maxOutputTokens > 0
         && request.maxOutputTokens <= limits.maxOutputTokens, 'Request exceeds output allowance');
       const key = JSON.stringify([request.participantId, request.threadId, request.attemptId]);
+      const timestamp = now();
+      pruneIdentities(timestamp);
       assert(!identities.has(key), 'Attempt already scheduled; retry needs a new identity');
       assert(identities.size < limits.maxRecordedAttempts, 'Contribution attempt journal is full');
       const owner = request.participantId;
       assert(queued() < limits.maxQueuedRequests && (queues.get(owner)?.length || 0)
         + (active?.request.participantId === owner ? 1 : 0) < limits.maxRequestsPerParticipant, 'Contribution queue allowance reached');
-      const timestamp = now(), budget = budgets.get(owner);
+      const budget = budgets.get(owner);
       const current = !budget || timestamp - budget.since >= limits.budgetWindowMs ? { since: timestamp, tokens: 0 } : budget;
       assert(current.tokens + request.maxOutputTokens <= limits.participantTokenBudget, 'Participant contribution budget exhausted');
       onState('queued');
       signal.throwIfAborted();
-      current.tokens += request.maxOutputTokens; budgets.set(owner, current); identities.add(key);
+      current.tokens += request.maxOutputTokens; budgets.set(owner, current); identities.set(key, timestamp);
       return new Promise((resolve, reject) => {
         const entry = { request: structuredClone(request), key, signal, onDelta: delta => {
           signal.throwIfAborted(); onDelta(delta);
@@ -175,7 +189,7 @@ export function createChatScheduler({ open, observe, policy = defaults, now = Da
           signal.throwIfAborted(); onPhase(phase);
         } : null, onThinking: typeof onThinking === 'function' ? text => {
           signal.throwIfAborted(); onThinking(text);
-        } : null, onState, resolve, reject, enqueuedAt: timestamp,
+        } : null, onState, resolve, reject, enqueuedAt: timestamp, budgetSince: current.since,
         abort() {
           const queue = queues.get(owner);
           if (!queue?.includes(entry)) return;

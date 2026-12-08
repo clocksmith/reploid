@@ -10,6 +10,11 @@ import { requirePeerAnswerText } from './work-peer-result.js';
 import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };
+import contributionPolicy from '../../../shared/vendor/reploid/chat/policy.json' with { type: 'json' };
+
+// This scheduler runs the device owner's own chats on their own GPU. The participant token budget exists to
+// share a contributed computer fairly between strangers, so it does not apply to the owner here.
+const ownerSchedulerPolicy = Object.freeze({ ...contributionPolicy, participantTokenBudget: Number.MAX_SAFE_INTEGER });
 import { publicProviderHardware } from '../../../shared/vendor/reploid/mesh/provider-hardware.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -57,6 +62,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   };
 
   const sessionScheduler = scheduler || createChatScheduler({
+    policy: ownerSchedulerPolicy,
     open: async reqModel => {
       const resident = createWorkResidentProvider({ service, model: withLoadOptions(reqModel),
         resolveAdapter, resolveSource: resolveLocalSource, generation: profile.generation, maxOutcomeCharacters: profile.maxOutcomeCharacters,

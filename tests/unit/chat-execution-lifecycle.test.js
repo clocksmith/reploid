@@ -137,3 +137,20 @@ it.each([null, {}, { defaultOutputTokens: 0, maxOutputTokens: 32 },
     expect(() => createChatExecution({ ...options(), policy })).toThrow('Invalid chat execution token policy');
     expect(createScheduler).not.toHaveBeenCalled();
   });
+
+it('does not cap the device owner\'s own local chat with the contributor token budget', async () => {
+  createScheduler.mockImplementation(createChatScheduler);
+  const model = { id: 'test-model', identity: 'sha256:' + 'b'.repeat(64), provider: 'doppler', adapters: [] };
+  const service = { open: async () => ({}), close: async () => {} };
+  createChatExecution({ ...options(), service, models: [model], getModels: () => [model] });
+  const [{ policy }] = createScheduler.mock.calls.at(-1);
+  expect(policy.participantTokenBudget).toBe(Number.MAX_SAFE_INTEGER);
+  // 20 default 2048-token answers, more than one contributor window (32768) allows.
+  const scheduler = createChatScheduler({ policy, observe() {},
+    open: async () => ({ reset() {}, setAdapters() {}, close() {}, run: async () => 'ok' }) });
+  for (let i = 0; i < 20; i++) {
+    await scheduler.schedule({ participantId: 'local', threadId: 't', attemptId: `a${i}`, model, maxOutputTokens: 2048, messages: [] },
+      { signal: new AbortController().signal });
+  }
+  await scheduler.close();
+});

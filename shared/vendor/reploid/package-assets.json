@@ -699,8 +699,8 @@
     },
     {
       "path": "chat/scheduler.js",
-      "bytes": 11737,
-      "sha256": "4baa1634f44cf9a7b7994711fbde4c74041fe6898144054098dda11ce170793e"
+      "bytes": 12505,
+      "sha256": "f2978ee931d7cbd545d005722abcc785afc1d8714ac59a37d10f7df39ff2b186"
     },
     {
       "path": "chat/search-answer.js",

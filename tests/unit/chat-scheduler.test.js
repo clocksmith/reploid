@@ -81,6 +81,41 @@ describe('conversation device scheduler', () => {
     time += policy.budgetWindowMs; await scheduler.schedule(request('alice', 'second'), { signal });
     await scheduler.close();
   });
+
+  it('returns the reservation of an attempt that never executed', async () => {
+    const gate = deferred();
+    const scheduler = createChatScheduler({ policy: { ...policy, participantTokenBudget: 200 }, observe() {},
+      open: async () => ({ reset() {}, setAdapters() {}, close() {}, async run(value) { if (value.attemptId === 'busy') await gate.promise; return 'ok'; } }) });
+    const running = scheduler.schedule(request('bob', 'busy'), { signal: new AbortController().signal });
+    const stop = new AbortController();
+    const waiting = scheduler.schedule(request('alice', 'queued'), { signal: stop.signal });
+    stop.abort(new Error('Response stopped'));
+    await expect(waiting).rejects.toThrow('Response stopped');
+    const failedOpen = new AbortController();
+    const cancelledBeforeRun = scheduler.schedule(request('alice', 'cancelled'), { signal: failedOpen.signal });
+    failedOpen.abort(new Error('Stopped'));
+    await expect(cancelledBeforeRun).rejects.toThrow('Stopped');
+    gate.resolve(); await running;
+    // Neither cancelled attempt consumed the 200-token budget.
+    await scheduler.schedule(request('alice', 'one'), { signal: new AbortController().signal });
+    await scheduler.schedule(request('alice', 'two'), { signal: new AbortController().signal });
+    expect(() => scheduler.schedule(request('alice', 'three'), { signal: new AbortController().signal })).toThrow('budget exhausted');
+    await scheduler.close();
+  });
+
+  it('forgets attempt identities after their budget window so long sessions keep working', async () => {
+    let time = 1;
+    const scheduler = createChatScheduler({ policy: { ...policy, maxRecordedAttempts: 2 }, now: () => time,
+      observe() {}, open: async () => ({ reset() {}, setAdapters() {}, close() {}, run: async () => 'ok' }) });
+    const signal = new AbortController().signal;
+    await scheduler.schedule(request('alice', 'a'), { signal });
+    await scheduler.schedule(request('bob', 'b'), { signal });
+    expect(() => scheduler.schedule(request('carol', 'c'), { signal })).toThrow('journal is full');
+    expect(() => scheduler.schedule(request('alice', 'a'), { signal })).toThrow('Attempt already scheduled');
+    time += policy.budgetWindowMs;
+    await scheduler.schedule(request('carol', 'c'), { signal });
+    await scheduler.close();
+  });
 });
 
 it('prepares once, queues requests behind preparation, and closes the prepared session', async () => {
