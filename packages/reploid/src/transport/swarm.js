@@ -1251,14 +1251,12 @@ const WebRTCSwarm = {
         while (retiredPeerStates.size > 64) retiredPeerStates.delete(retiredPeerStates.keys().next().value);
         if (!preserveIntroduction) introductions?.retirePeer(remotePeerId, peer.exchange?.attemptId);
         peer.restart?.settle(false);
-        try {
-          for (const channel of peer.paths?.values() || []) channel.close();
-          peer.paths?.clear();
-          if (peer.dataChannel) peer.dataChannel.close();
-          if (peer.connection) peer.connection.close();
-        } catch (e) {
-          // Ignore cleanup errors
-        }
+        // Close each resource on its own: one channel that throws must not leave the RTCPeerConnection open.
+        const closeQuietly = resource => { try { resource?.close(); } catch { /* already closed or failed */ } };
+        for (const channel of peer.paths?.values() || []) closeQuietly(channel);
+        peer.paths?.clear();
+        closeQuietly(peer.dataChannel);
+        closeQuietly(peer.connection);
         EventBus.emit('swarm:peer-disconnected', { peerId: remotePeerId, attemptId: peer.attemptId });
       }
       _pendingIceCandidates.delete(remotePeerId);

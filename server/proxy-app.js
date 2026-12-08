@@ -401,7 +401,8 @@ app.use((req, res, next) => {
     }
     res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, X-Reploid-Client-Id, Idempotency-Key');
-    res.header('Access-Control-Allow-Credentials', 'true');
+    // A wildcard CORS_ORIGINS answers any page, so it must never also allow that page's credentials.
+    if (!CORS_ORIGINS.includes('*')) res.header('Access-Control-Allow-Credentials', 'true');
     if (req.method === 'OPTIONS') {
       return res.sendStatus(200);
     }

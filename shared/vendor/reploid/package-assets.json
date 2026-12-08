@@ -2194,8 +2194,8 @@
     },
     {
       "path": "transport/swarm.js",
-      "bytes": 79975,
-      "sha256": "2d6802f6944af3fb381436092f0acc448d3b2b8b9e2756c1716d9212279ed403"
+      "bytes": 80085,
+      "sha256": "37267f7609c92c4c46c18e9e7989e282544abdfce6e004f15f911054eef1792f"
     },
     {
       "path": "transport/tool-offer-channel.d.ts",
