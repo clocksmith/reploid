@@ -3,6 +3,9 @@ import defaults from './policy.json' with { type: 'json' };
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
+/** The default scheduler policy, for hosts that adjust one limit (e.g. the owner's own chats on their GPU). */
+export const CHAT_SCHEDULER_POLICY = Object.freeze(structuredClone(defaults));
+
 export function createChatScheduler({ open, observe, policy = defaults, now = Date.now }) {
   assert(typeof open === 'function' && typeof observe === 'function', 'Scheduler execution and observation ports required');
   for (const name of ['maxQueuedRequests', 'maxRecordedAttempts', 'maxRequestsPerParticipant', 'maxOutputTokens', 'participantTokenBudget', 'budgetWindowMs']) {

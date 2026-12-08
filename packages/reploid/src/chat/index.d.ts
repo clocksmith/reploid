@@ -270,6 +270,7 @@ export interface ResidentChatSession {
   run(request: ScheduledChatRequest, controls: { signal: AbortSignal; onDelta(delta: string): void; onPhase?(phase: 'preparing' | 'thinking' | 'writing'): void }): Promise<unknown>;
   close(): void | Promise<void>;
 }
+export const CHAT_SCHEDULER_POLICY: Readonly<ChatPolicy>;
 export function createChatScheduler(options: {
   open(model: ChatModel, controls: { signal: AbortSignal }): Promise<ResidentChatSession>;
   observe(observation: Record<string, unknown>): void | Promise<void>;

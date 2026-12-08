@@ -649,13 +649,13 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 22770,
-      "sha256": "899c68d40200f29d5a505cff647178674b1886d5d5468d227fb43ce1216cec00"
+      "bytes": 22828,
+      "sha256": "02f3d808523b74bfc39c7f9c5b6b081d41bffae5a3088f82c92d24fdcd02eec4"
     },
     {
       "path": "chat/index.js",
-      "bytes": 2479,
-      "sha256": "83d5a2bac0493e20969a9f6581744e2e7fd05210c431deea32ca75370f1b0dcb"
+      "bytes": 2502,
+      "sha256": "1cd733eef8e07f0830a73faa8d0046a41f585dfc6d1d796071f9074fbbfbd33f"
     },
     {
       "path": "chat/policy.json",
@@ -699,8 +699,8 @@
     },
     {
       "path": "chat/scheduler.js",
-      "bytes": 12505,
-      "sha256": "f2978ee931d7cbd545d005722abcc785afc1d8714ac59a37d10f7df39ff2b186"
+      "bytes": 12697,
+      "sha256": "f8dedf3791f647176d094ce94ed6b3897204fdc23106e0cb7b73f8cac70f44be"
     },
     {
       "path": "chat/search-answer.js",
