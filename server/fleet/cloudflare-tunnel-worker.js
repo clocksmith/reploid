@@ -2,6 +2,7 @@ const ALLOWED_PATHS = new Map([
   ['/v1/models', 'GET'],
   ['/v1/responses', 'POST'],
   ['/v1/chat/completions', 'POST'],
+  ['/v1/messages', 'POST'],
   ['/v1/reploid/recover', 'POST']
 ]);
 
@@ -28,7 +29,7 @@ function jsonResponse(status, message, code = null, extraHeaders = {}) {
   });
 }
 
-/** HTTPS ingress Worker forwarding /v1 text API and /bridge paired-browser routes
+/** HTTPS ingress Worker forwarding the /v1 text API (models, chat completions, responses, messages, recover) and /bridge paired-browser routes
  * over a bound Cloudflare VPC tunnel to an authenticated native fleet requester on
  * 127.0.0.1:18785. Signing keys, room tokens, secret verification, origin checks
  * and disclosure gates remain on the native host. */
@@ -50,13 +51,19 @@ export default {
       return jsonResponse(405, 'Method not allowed', null, { allow: expectedMethod });
     }
     const authorization = request.headers.get('authorization') || '';
-    if (request.method !== 'OPTIONS' && (!/^Bearer\s+\S+$/u.test(authorization) || authorization.length > 4160)) {
+    // The Messages protocol sends its secret as x-api-key; the native text API accepts it on that route only.
+    const messagesRoute = url.pathname === '/v1/messages';
+    const apiKey = messagesRoute ? request.headers.get('x-api-key') || '' : '';
+    const bearerOk = /^Bearer\s+\S+$/u.test(authorization) && authorization.length <= 4160;
+    const apiKeyOk = /^\S+$/u.test(apiKey) && apiKey.length <= 4096;
+    if (request.method !== 'OPTIONS' && !bearerOk && !apiKeyOk) {
       return jsonResponse(401, 'Authentication required', 'unauthorized');
     }
     if (!env?.FLEET_API?.fetch) return jsonResponse(503, 'Fleet tunnel service unavailable');
     const headers = new Headers();
     if (authorization) headers.set('authorization', authorization);
-    for (const name of ['content-type', 'accept', ...(isBridge ? ['origin', 'access-control-request-method', 'access-control-request-headers'] : [])]) {
+    if (apiKey) headers.set('x-api-key', apiKey);
+    for (const name of ['content-type', 'accept', ...(messagesRoute ? ['anthropic-version', 'anthropic-beta'] : []), ...(isBridge ? ['origin', 'access-control-request-method', 'access-control-request-headers'] : [])]) {
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
     }

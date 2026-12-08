@@ -577,6 +577,22 @@ it('rejects unauthenticated or unknown routes at the tunnel Worker before touchi
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
+it('forwards /v1/messages through the tunnel Worker with x-api-key on that route only', async () => {
+  const seen = [];
+  const env = { FLEET_API: { fetch: vi.fn(async req => { seen.push(req); return new Response('{}', { headers: { 'content-type': 'application/json' } }); }) } };
+  const base = 'https://reploid-fleet-api.reploid.workers.dev';
+  const messages = await tunnelWorker.fetch(new Request(`${base}/v1/messages`, { method: 'POST', body: '{}',
+    headers: { 'x-api-key': token, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' } }), env);
+  expect(messages.status).toBe(200);
+  expect(new URL(seen[0].url).pathname).toBe('/v1/messages');
+  expect(seen[0].headers.get('x-api-key')).toBe(token);
+  expect(seen[0].headers.get('anthropic-version')).toBe('2023-06-01');
+  expect((await tunnelWorker.fetch(new Request(`${base}/v1/chat/completions`, { method: 'POST', body: '{}',
+    headers: { 'x-api-key': token } }), env)).status).toBe(401);
+  expect((await tunnelWorker.fetch(new Request(`${base}/v1/messages`, { method: 'POST', body: '{}' }), env)).status).toBe(401);
+  expect(env.FLEET_API.fetch).toHaveBeenCalledTimes(1);
+});
+
 it('propagates client abort and SSE stream cancellation through the tunnel Worker to the upstream VPC fetch', async () => {
   const preHeaderAbort = new AbortController();
   let preHeaderSignal;
