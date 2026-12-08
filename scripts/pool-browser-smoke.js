@@ -35,6 +35,13 @@ const requiredSelectors = {
 const { chromium, expect } = await import('@playwright/test');
 const channel = args.find(arg => arg.startsWith('--channel='))?.slice('--channel='.length);
 const browser = await chromium.launch({ ...(channel ? { channel } : {}) });
+
+// Answer requests defaults on, but shows off and disabled in a browser that cannot serve (c28b91a5e).
+const expectContributionDefault = async (toggle) => {
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-checked', await toggle.isDisabled() ? 'false' : 'true');
+};
+
 const context = await browser.newContext();
 const weightRequests = [], browserErrors = [];
 context.on('request', request => {
@@ -162,17 +169,18 @@ const checkNetworkInspector = async (routePage) => {
   await expect(computers).toHaveAttribute('aria-current', 'page');
   if (routePage.viewportSize().width <= PHONE_MAX_WIDTH) await routePage.keyboard.press('Escape');
   await expect(participants.locator('h1').first()).toHaveText('Computers');
-  // Computers owns contribution and Settings owns file sharing; both default on (opt-out).
-  await expect(participants.locator('[data-toggle-contribution]')).toBeVisible();
-  await expect(participants.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
+  // Computers owns contribution and model file sharing; both default on (opt-out).
+  await expectContributionDefault(participants.locator('[data-toggle-contribution]'));
+  const fileSharing = participants.locator('[data-toggle-device-files]');
+  await expect(fileSharing).toBeVisible();
+  await expect(fileSharing).toHaveAttribute('aria-checked', 'true');
   await navigateWorkspace(routePage, 'settings');
   const settings = routePage.locator('[data-inspector-pane="settings"]');
   await expect(settings).toBeVisible();
   await expect(participants).toHaveCount(0);
   await expect(settings.locator('h1').first()).toHaveText('Settings');
-  const fileSharing = settings.locator('[data-toggle-file-contribution]');
-  await expect(fileSharing).toBeVisible();
-  await expect(fileSharing).toHaveAttribute('aria-checked', 'true');
+  // Settings no longer repeats the file sharing switch (c28b91a5e).
+  await expect(settings.locator('[data-toggle-file-contribution], [data-toggle-device-files]')).toHaveCount(0);
   await navigateWorkspace(routePage, 'chat');
   await expect(settings).toHaveCount(0);
   await expect(routePage.locator('[data-composer-input]')).toBeVisible();
@@ -223,13 +231,11 @@ try {
   await expect(page.locator('[data-composer-input]')).toBeFocused();
   await expect(page.locator('[data-chat-approval]')).toBeHidden();
   await expect(page.locator('[data-mesh-invite]')).toBeHidden();
-  // Compute sharing in Computers and cached file sharing in Settings default on (opt-out).
+  // Compute sharing and cached file sharing, both in Computers, default on (opt-out).
   await navigateWorkspace(page, 'computers');
   const computersPane = page.locator('[data-inspector-pane="participants"]');
-  await expect(computersPane.locator('[data-toggle-contribution]')).toHaveAttribute('aria-checked', 'true');
-  await navigateWorkspace(page, 'settings');
-  const settingsPane = page.locator('[data-inspector-pane="settings"]');
-  await expect(settingsPane.locator('[data-toggle-file-contribution]')).toHaveAttribute('aria-checked', 'true');
+  await expectContributionDefault(computersPane.locator('[data-toggle-contribution]'));
+  await expect(computersPane.locator('[data-toggle-device-files]')).toHaveAttribute('aria-checked', 'true');
   await navigateWorkspace(page, 'chat');
   const draft = 'Unsent deployment check: retain this draft across reload and navigation.';
   await page.locator('[data-composer-input]').fill(draft);
