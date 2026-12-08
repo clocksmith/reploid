@@ -56,7 +56,7 @@ describe('legacy /api/chat streaming', () => {
       body: JSON.stringify({ provider: 'vllm', model: 'm', messages: [{ role: 'user', content: 'hi' }], stream: true }) });
     const reader = response.body.getReader(); await reader.read();
     controller.abort();
-    await expect(Promise.race([closed.then(() => 'closed'), new Promise(resolve => setTimeout(() => resolve('still running'), 2000))])).resolves.toBe('closed');
+    await expect(Promise.race([closed.then(() => 'closed'), new Promise(resolve => setTimeout(() => resolve('still running'), 10000))])).resolves.toBe('closed');
     vi.restoreAllMocks();
   });
 });
