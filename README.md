@@ -1,5 +1,7 @@
 # Reploid
 
+Reploid lets computers share GPU capacity to run open LLMs, in the same space as Petals and exo for distributed inference: a request can run on another participant's computer, or one model can be split across peers, from a browser, CLI or HTTP API.
+
 Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
 
 Reploid turns participating computers into shared inference capacity. The [public route table](docs/product-specification.md#5-contribution-and-execution) distinguishes local solo, remote solo, local + peer split, and remote-only split. A physically checked remote-solo route lets the requester ask without downloading weights. One exact remote-only 2B route has been demonstrated publicly; split routes are not generally qualified. Serving computers can read the input they execute. [Quick start](docs/QUICK-START.md) · [Who can read what](docs/wire-visibility.md)
