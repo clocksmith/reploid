@@ -667,7 +667,13 @@ export const createProviderContributionSession = (ports) => {
     },
     async dispose({ preserveResumeIntent = true } = {}) {
       lifecycleGeneration += 1;
+      const wasServing = workerRunning || workerStarting;
       await stopPeerProvider();
+      // Like stopWorker: work this contribution started must not keep the GPU after its owner is gone.
+      // Only when it was serving, and only an existing runtime; disposing never creates one.
+      if (wasServing) {
+        await window.REPLOID_DOPPLER_RUNTIME?.cancelActiveWork?.({ reason: 'provider_disposed' }).catch(() => null);
+      }
       workerStarting = false;
       workerRunning = false;
       workerStartPromise = null;

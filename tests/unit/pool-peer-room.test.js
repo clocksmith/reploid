@@ -7,6 +7,7 @@ import {
   sha256Hex
 } from '../../shared/pool/inference-receipt.js';
 import { buildLaunchProviderModel, LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
+import { P2P_PAYLOAD_TYPES } from '../../apps/poolday/pool/p2p-payload.js';
 import { createProviderClient } from '../../apps/poolday/pool/provider-client.js';
 import { createRequesterClient } from '../../apps/poolday/pool/requester-client.js';
 import {
@@ -941,6 +942,83 @@ describe('pool peer room', () => {
       blocking.releaseNext();
       await providerNode.stop();
     }
+  });
+
+  it('executes one input per session even when the requester repeats its prompt frame', async () => {
+    installFakeBroadcastChannel();
+    const roomId = 'repeated-prompt-frame';
+    const requesterClient = await createRoomRequesterClient('requester_repeated_prompt');
+    const blocking = createBlockingRuntime();
+    const providerClient = await createRoomProviderClient({ providerId: 'provider_repeated_prompt', runtime: blocking.runtime });
+    const transports = createFakeTransportFactories();
+    // A requester (buggy or hostile) that sends every input frame twice.
+    const requesterTransportFactory = (options) => {
+      const transport = transports.requesterTransportFactory(options);
+      const send = transport.send.bind(transport);
+      transport.send = (payload) => {
+        send(payload);
+        if (payload?.type === P2P_PAYLOAD_TYPES.PROMPT || payload?.type === P2P_PAYLOAD_TYPES.INPUT) send(payload);
+      };
+      return transport;
+    };
+    const activity = [];
+    const providerNode = createPeerProviderNode({
+      roomId,
+      providerClient,
+      providerTransportFactory: transports.providerTransportFactory,
+      advertIntervalMs: 100000,
+      maxActiveSessions: 2,
+      onActivity: (event) => activity.push(event)
+    });
+    await providerNode.start({
+      models: [runtimeModel()],
+      availability: { acceptedPolicies: ['fastest_receipt'], maxConcurrentJobs: 2 }
+    });
+    try {
+      const job = runPeerJob({
+        roomId, requesterClient, requesterTransportFactory, prompt: 'once only',
+        modelRequirements: runtimeModel(), discoveryWindowMs: 1000, receiptWindowMs: 2000
+      });
+      await expect.poll(() => activity.some((event) => event.status === 'peer_input_duplicate_ignored')).toBe(true);
+      expect(blocking.prompts).toHaveLength(1);
+      blocking.releaseNext();
+      const result = await job;
+      expect(result.receiptHash).toMatch(/^sha256:/);
+      expect(blocking.prompts).toHaveLength(1);
+      expect(activity.filter((event) => event.status === 'peer_receipt_sent')).toHaveLength(1);
+    } finally {
+      blocking.releaseNext();
+      await providerNode.stop();
+    }
+  });
+
+  it('opens nothing for a run request that arrives while the provider is stopping', async () => {
+    installFakeBroadcastChannel();
+    const roomId = 'run-request-during-stop';
+    const requesterClient = await createRoomRequesterClient('requester_during_stop');
+    const providerClient = await createRoomProviderClient({ providerId: 'provider_during_stop', runtime: createBlockingRuntime().runtime });
+    const transports = createFakeTransportFactories();
+    let releaseRtc;
+    const rtcGate = new Promise((resolve) => { releaseRtc = resolve; });
+    const opened = [];
+    const providerNode = createPeerProviderNode({
+      roomId,
+      providerClient,
+      rtcConfigProvider: () => rtcGate,
+      providerTransportFactory: (options) => { opened.push(options.signaling.sessionId); return transports.providerTransportFactory(options); },
+      advertIntervalMs: 100000,
+      onActivity: () => {}
+    });
+    await providerNode.start({ models: [runtimeModel()], availability: { acceptedPolicies: ['fastest_receipt'], maxConcurrentJobs: 1 } });
+    const job = runPeerJob({
+      roomId, requesterClient, requesterTransportFactory: transports.requesterTransportFactory, prompt: 'too late',
+      modelRequirements: runtimeModel(), discoveryWindowMs: 1000, sessionAcceptWindowMs: 300, receiptWindowMs: 300
+    }).catch((error) => error);
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 100));
+    await providerNode.stop();
+    releaseRtc(null);
+    await job;
+    expect(opened).toEqual([]);
   });
 
   it('reports observed contributors when none match the requested model', async () => {

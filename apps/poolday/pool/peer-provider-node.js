@@ -34,6 +34,8 @@ export function createPeerProviderNode({
   let drainingQueue = false;
   const pendingInputExecutions = [];
   const activeExecutionSessions = new Set();
+  // Session IDs whose run request is still being set up; reserved before the first await.
+  const openingSessions = new Set();
 
   const maxActiveSessionCount = () => Math.max(
     1,
@@ -353,13 +355,22 @@ export function createPeerProviderNode({
     if (stopped) return;
     const body = message.body || {};
     if (!body.intent || !body.sessionId) return;
-    if ([...activeTransports].some((entry) => entry.sessionId === body.sessionId)) return;
-    if (activeTransports.size >= maxOpenSessionCount()) {
+    if (openingSessions.has(body.sessionId) || [...activeTransports].some((entry) => entry.sessionId === body.sessionId)) return;
+    if (activeTransports.size + openingSessions.size >= maxOpenSessionCount()) {
       if (typeof onActivity === 'function') {
         onActivity({ status: 'peer_session_rejected', reason: 'provider_queue_full', sessionId: body.sessionId });
       }
       return;
     }
+    openingSessions.add(body.sessionId);
+    try {
+      await openRunSession(body);
+    } finally {
+      openingSessions.delete(body.sessionId);
+    }
+  };
+
+  const openRunSession = async (body) => {
     const advertisedProviderId = advert?.body?.providerId || advert?.fromPeerId || null;
     if (advertisedProviderId) {
       if (body.providerId && body.providerId !== advertisedProviderId) return;
@@ -386,6 +397,8 @@ export function createPeerProviderNode({
     }
     if (body.assignmentId && body.assignmentId !== assignment.assignmentId) return;
     if (body.providerId && body.providerId !== assignment.providerId) return;
+    // stop() may have run during the awaits above; it never sees resources opened after it.
+    if (stopped) return;
     const signaling = createRoomSignaling({
       roomId: resolvedRoomId,
       sessionId: body.sessionId,
@@ -396,9 +409,17 @@ export function createPeerProviderNode({
       sharedChannel: channel,
       roomBusFactory
     });
-    const rtcConfig = typeof rtcConfigProvider === 'function'
-      ? await rtcConfigProvider()
-      : null;
+    let rtcConfig = null;
+    try {
+      rtcConfig = typeof rtcConfigProvider === 'function' ? await rtcConfigProvider() : null;
+    } catch (error) {
+      signaling.close?.();
+      throw error;
+    }
+    if (stopped) {
+      signaling.close?.();
+      return;
+    }
     let activeEntry = null;
     let transport = null;
     transport = providerTransportFactory({
@@ -414,6 +435,14 @@ export function createPeerProviderNode({
       },
       onMessage(payload) {
         if (payload?.type === P2P_PAYLOAD_TYPES.PROMPT || payload?.type === P2P_PAYLOAD_TYPES.INPUT) {
+          // One session carries one input. A repeated frame must not start a second execution and receipt.
+          if (!activeEntry || activeEntry.inputReceived) {
+            if (typeof onActivity === 'function') {
+              onActivity({ status: 'peer_input_duplicate_ignored', sessionId: activeEntry?.sessionId || body.sessionId });
+            }
+            return;
+          }
+          activeEntry.inputReceived = true;
           void handleInputPayload({ assignment, activeEntry, transport, signaling, payload }).catch((error) => {
             try {
               transport.send(createP2PPayload({
@@ -452,7 +481,8 @@ export function createPeerProviderNode({
       transport,
       signaling,
       settleTimer: null,
-      closing: false
+      closing: false,
+      inputReceived: false
     };
     activeTransports.add(activeEntry);
     if (typeof onActivity === 'function') onActivity({ status: 'peer_session_opening', assignment });
