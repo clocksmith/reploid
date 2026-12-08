@@ -61,7 +61,8 @@
         } catch { /* storage may be restricted */ }
       };
       const path = location.pathname.replace(/\/+$/, '') || '/';
-      if (['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/improve', '/examples', '/experiments'].includes(path)) {
+      if (['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/models', '/improve', '/examples', '/experiments'].includes(path)
+        || path.startsWith('/models/')) {
         window.__applyReploidTheme();
       }
       // Zero and X bring their own design system (RD): zero/boot.js and kernel/boot.js link it.
@@ -82,8 +83,8 @@
       type="module"
     >
       const pathname = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
-      // Keep in step with PRODUCT_ROUTES (ui/pool-home/constants.js), server/proxy-static.js and the firebase.json
-      // rewrites; tests/unit/pool-home-nav.test.js fails when they differ.
+      // Keep in step with server/proxy-static.js, the firebase.json rewrites and the UI router
+      // (apps/poolday-ui/src/features/shell/domain/routes.ts); tests/unit/product-route-tables.test.js fails when they differ.
       const productPaths = new Set([
         '/',
         '/compute',
@@ -93,11 +94,13 @@
         '/history',
         '/network',
         '/work',
+        '/models',
         '/improve',
         '/examples',
         '/experiments'
       ]);
-      const productRoute = productPaths.has(pathname);
+      // /models/<modelId> is the model directory page for one model.
+      const productRoute = productPaths.has(pathname) || /^\/models\/[^/]+$/.test(pathname);
       // Keep this synchronous boot list aligned with styles/poolday/layers.json.
       const pooldayStylesheets = ["tokens.css", "primitives/base.css", "primitives/surfaces.css", "primitives/controls.css", "primitives/choices.css", "primitives/layout.css", "primitives/text.css", "primitives/optical.css", "primitives/workspace.css", "primitives/messages.css", "primitives/range.css", "primitives/prism.css"];
       const ensurePooldayStylesheet = () => {
