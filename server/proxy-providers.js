@@ -241,6 +241,9 @@ app.post('/api/huggingface/models/:model(*)', requireServerAccess, async (req, r
 app.post('/api/chat', admitAnonymousInference, async (req, res) => {
   const requestId = Math.random().toString(36).substring(7);
   const admission = req.publicInferenceAdmission;
+  // A client that leaves stops the upstream request, so no provider tokens are spent for nobody.
+  const disconnect = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) disconnect.abort(new Error('Client disconnected')); });
   console.log(`[API Chat ${requestId}] Accepted anonymous ${admission.policy.provider}/${admission.policy.model} request (${admission.inputTokens} input tokens, ${admission.outputTokens} output-token cap)`);
 
   try {
@@ -267,6 +270,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
         console.log(`[API Chat ${requestId}] Calling Gemini API: ${geminiUrl}`);
         response = await fetch(geminiUrl, {
+          signal: disconnect.signal,
           method: 'POST',
           headers: getGeminiHeaders(),
           body: JSON.stringify({
@@ -310,6 +314,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         const openAiBody = { model, messages, max_tokens: admission.outputTokens };
         if (shouldStream) openAiBody.stream = true;
         response = await fetch('https://api.openai.com/v1/chat/completions', {
+          signal: disconnect.signal,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -356,6 +361,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         if (shouldStream) anthropicBody.stream = true;
 
         response = await fetch('https://api.anthropic.com/v1/messages', {
+          signal: disconnect.signal,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -398,6 +404,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         const groqBody = { model, messages, max_tokens: admission.outputTokens };
         if (shouldStream) groqBody.stream = true;
         response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          signal: disconnect.signal,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -436,6 +443,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         const vllmBody = { model, messages, max_tokens: admission.outputTokens };
         if (shouldStream) vllmBody.stream = true;
         response = await fetch(vllmUrl, {
+          signal: disconnect.signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(vllmBody)
@@ -472,7 +480,7 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
 
         // Unload any running models that aren't the requested one
         try {
-          const psResponse = await fetch(`${LOCAL_MODEL_ENDPOINT}/api/ps`);
+          const psResponse = await fetch(`${LOCAL_MODEL_ENDPOINT}/api/ps`, { signal: disconnect.signal });
           if (psResponse.ok) {
             const psData = await psResponse.json();
             if (psData.models && psData.models.length > 0) {
@@ -515,12 +523,12 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
                 stream: shouldStream,
                 options: { num_predict: admission.outputTokens }
               }),
-              signal: controller.signal
+              signal: AbortSignal.any([controller.signal, disconnect.signal])
             });
             clearTimeout(timeout);
           } catch (fetchError) {
             clearTimeout(timeout);
-            if (fetchError.name === 'AbortError') {
+            if (fetchError.name === 'AbortError' && !disconnect.signal.aborted) {
               throw new Error(`Ollama request timed out after 120 seconds. Large models like ${model} may take longer than expected. Try a smaller model or check Ollama server logs.`);
             }
             throw fetchError;
@@ -590,13 +598,21 @@ app.post('/api/chat', admitAnonymousInference, async (req, res) => {
         return res.status(400).json({ error: `Unsupported provider: ${provider}` });
     }
   } catch (error) {
+    if (disconnect.signal.aborted) {
+      console.log(`[API Chat ${requestId}] Client disconnected; upstream request stopped`);
+      return;
+    }
     console.error(`[API Chat ${requestId}] EXCEPTION:`, error);
-    console.error(`[API Chat ${requestId}] Stack trace:`, error.stack);
-    res.status(500).json({
-      error: 'Failed to process chat request',
-      details: error.message,
-      requestId: requestId
-    });
+    // Once a stream has started the status line is gone: end the stream with an error event instead.
+    // Upstream error text stays in the server log; the client gets the request id to quote.
+    if (res.headersSent) {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ error: 'The model stream failed', requestId })}\n\n`);
+        res.end();
+      }
+      return;
+    }
+    res.status(500).json({ error: 'Failed to process chat request', requestId });
   }
 });
 }
