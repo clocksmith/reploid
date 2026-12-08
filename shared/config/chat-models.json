@@ -7227,6 +7227,127 @@
     }
   },
   {
+    "id": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+    "name": "Qwen 4 35B A3B",
+    "family": "Qwen",
+    "usageTier": "large",
+    "identity": "sha256:552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
+    "provider": "doppler",
+    "contextLength": 8192,
+    "quantization": "q4k",
+    "size": "Q4K · 61 GB",
+    "adapters": [],
+    "executionModes": [
+      "whole-model"
+    ],
+    "generation": {
+      "maxTokens": 4096,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1,
+      "repetitionPenalty": 1,
+      "repetitionPenaltyWindow": 1,
+      "maxSeqLen": 8192,
+      "useChatTemplate": true
+    },
+    "loadOptions": {
+      "runtimeConfig": {
+        "shared": {
+          "bufferPool": {
+            "budget": {
+              "maxTotalBytes": 25769803776,
+              "highWatermarkRatio": 0.94,
+              "emergencyTrimTargetRatio": 0.9,
+              "hardFailOnBudgetExceeded": true
+            }
+          },
+          "debug": {
+            "logLevel": {
+              "defaultLogLevel": "warn"
+            },
+            "trace": {
+              "enabled": false
+            },
+            "profiler": {
+              "enabled": false
+            }
+          }
+        },
+        "loading": {
+          "expertPreparation": {
+            "mode": "on-demand"
+          },
+          "expertCache": {
+            "qwen35Pager": {
+              "enabled": false
+            },
+            "qwen35Routed": {
+              "enabled": true,
+              "cacheBytes": 4294967296,
+              "stagingBytes": 16777216,
+              "readConcurrency": 2,
+              "routeChunkTokens": 256,
+              "gpuBudgetBytes": 25769803776,
+              "reserveBytes": 4294967296
+            }
+          }
+        },
+        "inference": {
+          "session": {
+            "prefillTokenChunkSize": 512,
+            "kvcache": {
+              "maxSeqLen": 8192
+            },
+            "decodeLoop": {
+              "disableCommandBatching": true
+            }
+          },
+          "moe": {
+            "routing": {
+              "activeExpertSelection": "topk-route"
+            }
+          },
+          "kernelPathPolicy": {
+            "mode": "capability-aware",
+            "sourceScope": [
+              "model",
+              "manifest",
+              "config"
+            ],
+            "onIncompatible": "remap"
+          }
+        }
+      }
+    },
+    "source": {
+      "files": [
+        {
+          "path": "manifest.json",
+          "role": "model-manifest",
+          "sizeBytes": 623604,
+          "hashAlgorithm": "sha256",
+          "hash": "552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
+          "url": "/config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json"
+        },
+        {
+          "path": "tokenizer.json",
+          "role": "tokenizer",
+          "sizeBytes": 13305274,
+          "hashAlgorithm": "sha256",
+          "hash": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "path": "qwen4-35b-q4k-pieces.json",
+          "role": "model-piece-index",
+          "sizeBytes": 492357,
+          "hashAlgorithm": "sha256",
+          "hash": "eaf68df1449882b292b56e0eae51f7c63d244f6a2d8da0307dcc5e736cb2f5db",
+          "url": "/config/model-pieces/qwen4-35b-q4k-pieces.json"
+        }
+      ]
+    }
+  },
+  {
     "id": "qwen-3-8-flash-next-177b-text-source-q40-hq80-af32",
     "name": "Qwen 3.8 Flash-Next",
     "family": "Qwen",

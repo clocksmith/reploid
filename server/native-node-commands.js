@@ -34,6 +34,7 @@ export const shortNames = {
   'qwen-3-8-27b-text-q4k-ef16-af32': '27b',
   'inkling-2-mini-text-bf16-af32': 'inkling',
   'qwen-3-6-35b-a3b-text-source-q40-hq6k-af32': '35b',
+  'qwen-4-35b-a3b-text-q4k-ehf16-af32': 'qwen4',
   'qwen-3-8-flash-next-177b-text-source-q40-hq80-af32': 'flash',
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
