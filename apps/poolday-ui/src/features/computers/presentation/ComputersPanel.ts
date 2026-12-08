@@ -1,4 +1,4 @@
-import type { Scope } from '@reploid/poolday-dom';
+import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
 import { Stack, createNotice, type ControlHandle } from '@reploid/poolday-ui';
 import type { ComputersFilter, ComputersServices } from '../domain/services';
 import { createFleetAccount } from './FleetAccount';
@@ -35,6 +35,7 @@ function createPanelHandles(
       onError,
     }),
     yourComputers: createYourComputers(scope, { view, services: props.services }),
+    yourComputersSlot: createSlot(),
     fleetAccount: createFleetAccount(scope, { view: view.fleet, services: props.services }),
     networkNotice: createNotice({
       data: { 'data-network-message': true },
@@ -64,6 +65,11 @@ function syncPanelHandles(
     onError,
   });
   handles.yourComputers.update({ view, services: props.services });
+  const showYourComputers =
+    Boolean(props.services.technicalDetails?.getState()) ||
+    Boolean(view.ownerPairing?.paired) ||
+    Boolean(view.privateComputers.available && view.privateComputers.connected);
+  setChildren(handles.yourComputersSlot, showYourComputers ? handles.yourComputers.element : null);
   handles.fleetAccount.update({ view: view.fleet, services: props.services });
   handles.networkNotice.update({
     data: { 'data-network-message': true },
@@ -109,6 +115,7 @@ export function createComputersPanel(
       subscribedServices = next.services;
       subScope = scope.child();
       subScope.subscribe(next.services.subscribe, syncView);
+      if (next.services.technicalDetails) subScope.subscribe(next.services.technicalDetails.subscribe, syncView);
       void next.services.device.checkGraphics?.();
     }
     syncView();
@@ -122,7 +129,7 @@ export function createComputersPanel(
     children: [
       handles.thisComputer.element,
       handles.publicNetwork.element,
-      handles.yourComputers.element,
+      handles.yourComputersSlot,
       handles.fleetAccount.element,
       handles.networkNotice.element,
       handles.errorNotice.element,

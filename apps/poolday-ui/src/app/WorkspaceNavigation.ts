@@ -1,4 +1,3 @@
-import { navigationAppsMenu } from './NavigationApps';
 import {
   createSlot,
   setAttr,
@@ -7,7 +6,6 @@ import {
 } from '@reploid/poolday-dom';
 import {
   BarButton,
-  Button,
   createIconButton,
   createWorkspaceBar,
   Wordmark,
@@ -82,14 +80,14 @@ export function createWorkspaceNavigation(
   let builtPhone: boolean | null = null;
 
   const brand = Wordmark({ size: 'sm' });
-  const apps = navigationAppsMenu(scope, host);
+  void host;
   const toBarProps = (props: WorkspaceNavigationProps) => ({
     label: t.destinations,
     compactLabel: props.phone ? t.menu : undefined,
     data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
     brand,
     lead: [chatLink!, computersLink!],
-    children: [apps, settingsLink!],
+    children: [settingsLink!],
   });
 
   const buildLinks = (props: WorkspaceNavigationProps) => {
@@ -173,20 +171,12 @@ export function createPhoneHeader(
   const backSlot = createSlot();
   setChildren(backSlot, initialProps.current !== 'chat' ? backButton.element : null);
   const brand = Wordmark({ size: 'sm' });
-  const docsLink = Button({
-    variant: 'quiet',
-    icon: 'docs',
-    label: t.docs,
-    href: '/docs',
-    data: { 'data-open-docs': true },
-  });
 
   const nav = WorkspaceHeader({
     label: t.destinations,
     covered: initialProps.open,
     data: { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true },
     start: [menuButton.element, backSlot, brand],
-    end: docsLink,
   });
 
   return {
@@ -215,6 +205,8 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps, 
   update(next: DrawerDestinationsProps): void;
 } {
   let current = initialProps;
+  void scope;
+  void host;
   const computersLink = BarButton({
     icon: 'peers',
     label: t.computers,
@@ -222,13 +214,6 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps, 
     onPress: () => current.press('computers'),
     current: initialProps.current === 'computers',
     data: { 'data-workspace-view': 'computers', 'data-inspector-section': 'participants' },
-  });
-  const modelsLink = BarButton({
-    icon: 'model',
-    label: t.models,
-    href: '/models',
-    onPress: () => window.location.assign('/models'),
-    data: { 'data-open-models': true },
   });
   const settingsLink = BarButton({
     icon: 'settings',
@@ -238,9 +223,16 @@ export function createDrawerDestinations(initialProps: DrawerDestinationsProps, 
     current: initialProps.current === 'settings',
     data: { 'data-workspace-view': 'settings', 'data-inspector-section': 'settings' },
   });
+  const docsLink = BarButton({
+    icon: 'docs',
+    label: t.docs,
+    href: '/docs',
+    onPress: () => window.location.assign('/docs'),
+    data: { 'data-open-docs': true },
+  });
 
   return {
-    elements: [computersLink, modelsLink, navigationAppsMenu(scope, host), settingsLink],
+    elements: [computersLink, settingsLink, docsLink],
     update(next) {
       current = next;
       updateDestinationAnchor(computersLink, 'computers', next.current, next.hrefOf);

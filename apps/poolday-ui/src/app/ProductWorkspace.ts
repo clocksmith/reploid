@@ -6,7 +6,6 @@ import {
   type Scope,
 } from '@reploid/poolday-dom';
 import {
-  Button,
   createButton,
   createDrawer,
   createNotice,
@@ -130,24 +129,10 @@ type PageManagerDeps = {
 };
 
 function createChatHeaderRow(threadsButton: ReturnType<typeof createButton>) {
-  const modelsLink = Button({
-    variant: 'quiet',
-    icon: 'model',
-    label: t.models,
-    href: '/models',
-    data: { 'data-open-models': true },
-  });
-  const docsLink = Button({
-    variant: 'quiet',
-    icon: 'docs',
-    label: t.docs,
-    href: '/docs',
-    data: { 'data-open-docs': true },
-  });
   return Row({
     justify: 'between',
     gap: 'sm',
-    children: [threadsButton.element, Row({ gap: 'xs', children: [modelsLink, docsLink] })],
+    children: [threadsButton.element],
   });
 }
 

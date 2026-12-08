@@ -512,7 +512,6 @@ function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onTog
     progressSlot: createSlot(),
     retryStopBtn: createButton({ label: t.device.retryStop, data: { 'data-retry-contribution-stop': true } }),
     pauseAllBtn: createButton({ variant: 'quiet', label: t.device.pauseAll, data: { 'data-device-pause-all': true } }),
-    chatLink: createButton({ variant: 'quiet', href: '/', label: 'Open chat' }),
     actionsSlot: createSlot(),
     usageScopeText, usageErrorNotice, weightSupplySlot, production, limitsText, limitsSlot,
     specializedBodySlot, toolsList, toolsSlot, disclosureBody,
@@ -530,7 +529,8 @@ function syncDeviceSwitchesAndSummary(
   if (device.sharingSummary) { h.sharingSummaryText.update({ variant: 'small', data: { 'data-tab-sharing-summary': true }, children: device.sharingSummary }); setChildren(h.sharingSummarySlot, h.sharingSummaryText.element); }
   else setChildren(h.sharingSummarySlot);
   h.deviceFacts.update(device);
-  h.answerToggle.update({ title: services.choices.answerRequests.label, help: services.choices.answerRequests.help, status: [device.computeLabel, device.graphics].filter(Boolean).join(' · '), checked: device.computeOn, disabled: device.computeDisabled, onChange: (on) => void services.device.setCompute(on), controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } });
+  const computeUnavailable = device.computeDisabled || Boolean(device.unavailable) || /unavailable in this browser/i.test(device.computeLabel || '');
+  h.answerToggle.update({ title: services.choices.answerRequests.label, help: services.choices.answerRequests.help, status: [device.computeLabel, device.graphics].filter(Boolean).join(' · '), checked: computeUnavailable ? false : device.computeOn, disabled: computeUnavailable, onChange: (on) => void services.device.setCompute(on), controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } });
   h.filesToggle.update({ title: services.choices.shareModelFiles.label, help: services.choices.shareModelFiles.help, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled, onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } });
   if (device.automaticDownloads !== null) {
     h.autoToggle.update({ title: services.choices.automaticDownloads.label, help: services.choices.automaticDownloads.help, checked: device.automaticDownloads, onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } });
@@ -542,10 +542,10 @@ function syncDeviceSwitchesAndSummary(
   h.disclosureText.update({ variant: 'caption', muted: true, data: { 'data-contribution-disclosure': true }, children: device.disclosure });
   if (device.progress) { h.progressText.update({ variant: 'small', data: { 'data-contribution-progress': true }, children: device.progress }); setChildren(h.progressSlot, h.progressText.element); }
   else setChildren(h.progressSlot);
-  if (device.retryStop || device.pauseAll || device.showChatLink) {
+  if (device.retryStop || device.pauseAll) {
     h.retryStopBtn.update({ label: t.device.retryStop, onPress: device.retryStopDisabled ? undefined : () => void services.device.retryStop(), data: { 'data-retry-contribution-stop': true } });
     h.pauseAllBtn.update({ variant: 'quiet', label: t.device.pauseAll, onPress: () => void services.device.pauseAll(), data: { 'data-device-pause-all': true } });
-    setChildren(h.actionsSlot, Row({ children: [device.retryStop ? h.retryStopBtn.element : null, device.pauseAll ? h.pauseAllBtn.element : null, device.showChatLink ? h.chatLink.element : null] }));
+    setChildren(h.actionsSlot, Row({ children: [device.retryStop ? h.retryStopBtn.element : null, device.pauseAll ? h.pauseAllBtn.element : null] }));
   } else setChildren(h.actionsSlot);
 }
 

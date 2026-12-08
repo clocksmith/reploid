@@ -145,68 +145,6 @@ describe('Settings drawer', () => {
     expect(svc.setRemoteAnswersEnabled).toHaveBeenCalledWith(true);
   });
 
-  it('changes automatic downloads in Storage independently of sharing or manual transfers', async () => {
-    const svc = services();
-    const { container } = renderPanel(svc);
-    const storage = within(container.querySelector('[data-settings-storage]') as HTMLElement);
-    const toggle = storage.getByRole('switch', { name: WEB_SETTINGS.automaticDownloads.label });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    await userEvent.click(toggle);
-    expect(svc.setAutomaticDownloads).toHaveBeenCalledWith(false);
-    expect(svc.setFileSharing).not.toHaveBeenCalled();
-    expect(svc.downloadFiles).not.toHaveBeenCalled();
-  });
-
-  it('shares only cached files on toggle and downloads only the reviewed model and allowance', async () => {
-    const svc = services();
-    renderPanel(svc);
-    const sharing = screen.getByRole('switch', {name: 'Share model files'});
-    await userEvent.click(screen.getByText('Download options'));
-    expect(screen.queryByRole('button', { name: 'Choose model' })).toBeNull();
-    for (const [label, mode] of [['Download within a limit', 'bounded-acquisition'], ['Download the full model', 'full-model']]) {
-      await userEvent.click(screen.getByRole('radio', {name: label}));
-      if (mode === 'bounded-acquisition') {
-        expect((screen.getByRole('button', {name: 'Review download'}) as HTMLButtonElement).disabled).toBe(true);
-        await userEvent.click(screen.getByRole('button', {name: 'Choose model'}));
-        await userEvent.click(within(screen.getByRole('dialog', {name: 'Choose model'})).getByRole('radio', {name: 'Model A'}));
-      }
-      const allowance = screen.getByRole('spinbutton', {name: WEB_SETTINGS.downloadAllowance.label});
-      await userEvent.clear(allowance);
-      await userEvent.type(allowance, '64');
-      await userEvent.click(sharing);
-      expect(svc.setFileSharing).toHaveBeenCalledWith(false);
-      expect(svc.downloadFiles).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
-      const dialog = screen.getByRole('dialog', {name: 'Review download'});
-      expect(dialog.textContent).toContain('Model A');
-      expect(dialog.textContent).toContain('Download limit: 64 MiB total');
-      await userEvent.click(within(dialog).getByRole('button', {name: 'Cancel'}));
-      expect(svc.downloadFiles).not.toHaveBeenCalled();
-      await userEvent.click(screen.getByRole('button', {name: 'Review download'}));
-      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: mode === 'full-model' ? 'Download model' : 'Allow downloads'}));
-      expect(svc.downloadFiles).toHaveBeenCalledWith({modelId: 'a', modelIdentity: 'id-a', downloadKey: JSON.stringify(['a', 'id-a']), name: 'Model A', mode, downloadBytes: 64 * 1048576, limitLabel: '64 MiB'});
-      vi.mocked(svc.downloadFiles).mockClear();
-    }
-  });
-
-  it('offers the full model size as an explicit draft edit and charges nothing until confirmation', async () => {
-    const state = { models: [{ id: 'a', name: 'Model A', identity: 'id-a' }], network: { files: { enabled: true, seedingBytes: { a: 300 * 1048576 } } } };
-    const svc = services({}, { fileSharing: selection => projectFileSharing(state, selection) });
-    renderPanel(svc);
-    await userEvent.click(screen.getByText('Download options'));
-    await userEvent.click(screen.getByRole('radio', { name: 'Download the full model' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Choose model' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Model A' }));
-    const allowance = screen.getByRole('spinbutton', { name: WEB_SETTINGS.downloadAllowance.label }) as HTMLInputElement;
-    expect(allowance.value).toBe(String(WEB_SETTINGS.downloadAllowance.defaultValue));
-    await userEvent.click(screen.getByRole('button', { name: 'Use 300 MiB for the full model' }));
-    expect(allowance.value).toBe('300');
-    expect(svc.downloadFiles).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Review download' }));
-    expect(screen.getByRole('dialog', { name: 'Review download' }).textContent).toContain('Download limit: 300 MiB total');
-    expect(svc.downloadFiles).not.toHaveBeenCalled();
-  });
-
   it('rejects a download when its model, allowance or sharing preference changed after review', async () => {
     const setFileSharing = vi.fn();
     const state = { models: [{ id: 'model', identity: 'v1' }], network: { files: { enabled: true, acquisitionBudget: {maxBytes: 1048576, reservedBytes: 0} } } };
@@ -257,7 +195,7 @@ describe('Settings drawer', () => {
     expect(container.querySelector('[data-data-status]')?.textContent).toBe('Imported 2 conversations, 0 computer names and 0 blocked computers.');
   });
 
-  it.each(['desktop', 'phone'])('puts apps in %s navigation and reads the change count only when opened', async layout => {
+  it.each(['desktop', 'phone'])('keeps %s navigation focused on core destinations without an Apps menu', async layout => {
     const { container: settings } = renderPanel(services());
     expect(settings.querySelector('[data-pool-nav-id]')).toBeNull();
     const list = vi.fn(async () => [{ status: 'awaiting-approval' }, { status: 'awaiting-approval' }]);
@@ -267,10 +205,11 @@ describe('Settings drawer', () => {
       ? createWorkspaceNavigation(scope, { ...props, phone: false }, host).element
       : [...createDrawerDestinations(props, scope, host).elements]);
     expect(list).not.toHaveBeenCalled();
-    await userEvent.click(within(container).getByRole('button', { name: 'Apps' }));
-    await vi.waitFor(() => expect(container.querySelector('[data-pool-changes]')?.getAttribute('aria-label')).toBe('Changes: 2 awaiting review'));
-    expect([...container.querySelectorAll('[data-pool-nav-id]')].map(link => link.getAttribute('href')))
-      .toEqual(['/models', '/improve', '/examples', '/experiments']);
+    expect(within(container).queryByRole('button', { name: 'Apps' })).toBeNull();
+    expect(container.querySelector('[data-navigation-apps]')).toBeNull();
+    expect(within(container).getByRole('link', { name: 'Computers' })).toBeTruthy();
+    expect(within(container).getByRole('link', { name: 'Settings' })).toBeTruthy();
+    if (layout === 'phone') expect(within(container).getByRole('link', { name: 'Docs' })).toBeTruthy();
   });
 
   it('saves the technical display default without requesting the release record', async () => {

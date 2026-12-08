@@ -127,7 +127,8 @@ function createAdvancedSection(scope: Scope, initialProps: SettingsPanelProps) {
     items: [['Bundled engine', `Doppler ${engine.version}`], ['Package integrity', engine.integrity]],
   }) }) : null;
   const buildLine = createBuildLine(scope);
-  const advancedBody = Stack({ gap: 'md', data: { 'data-settings-advanced-body': true }, children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, engineDetails, buildLine.element] });
+  const docsLink = createButton({ variant: 'quiet', icon: 'docs', label: strings.workspace.docs, href: '/docs', data: { 'data-open-docs': true } });
+  const advancedBody = Stack({ gap: 'md', data: { 'data-settings-advanced-body': true }, children: [remoteSlot, networkErrorSlot, webSearchSlot, browserSearchSlot, engineDetails, Row({ gap: 'sm', children: [docsLink.element] }), buildLine.element] });
   const disclosure = createDisclosure({ quiet: true, open: advanced, onToggle: (next) => { advanced = next; sync(); }, summary: t.advancedSummary, data: { 'data-settings-advanced': true }, children: advancedBody });
   const section = Section({ title: t.advanced, children: List({ children: disclosure.element }) });
 
