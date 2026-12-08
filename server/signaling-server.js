@@ -124,6 +124,8 @@ class SignalingServer extends EventEmitter {
       localOnly: options.localOnly !== false,
       allowedOrigins: Array.isArray(options.allowedOrigins) ? [...options.allowedOrigins] : [],
       accessToken: typeof options.accessToken === 'string' && options.accessToken ? options.accessToken : null,
+      // An emptied room keeps its token hash this long, so nobody else can claim its name in the meantime.
+      roomCapabilityRetentionMs: ensurePositiveInteger(options.roomCapabilityRetentionMs, 24 * 60 * 60 * 1000),
       logger: options.logger || console
     };
 
@@ -140,6 +142,8 @@ class SignalingServer extends EventEmitter {
 
     this.rooms = new Map();
     this.roomCapabilities = new Map();
+    // roomId -> when its last member left; the capability is forgotten only after the retention period.
+    this.vacatedRooms = new Map();
     this.peers = new Map();
     this.connectionMeta = new WeakMap();
     this.heartbeatMonitor = null;
@@ -431,6 +435,25 @@ class SignalingServer extends EventEmitter {
     return { valid: true };
   }
 
+  vacateRoom(roomId) {
+    this.rooms.delete(roomId);
+    this.vacatedRooms.delete(roomId); // keep insertion order equal to vacate order
+    this.vacatedRooms.set(roomId, Date.now());
+    this.pruneRoomCapabilities();
+  }
+
+  // Forget the token of a room that has stayed empty past retention. Over the bound, the longest-empty go first;
+  // a room with members is never forgotten.
+  pruneRoomCapabilities(now = Date.now()) {
+    const limit = this.options.maxRooms * 4;
+    for (const [roomId, vacatedAt] of this.vacatedRooms) {
+      const expired = now - vacatedAt >= this.options.roomCapabilityRetentionMs;
+      if (!expired && this.vacatedRooms.size <= limit) break;
+      this.vacatedRooms.delete(roomId);
+      if (!this.rooms.has(roomId)) this.roomCapabilities.delete(roomId);
+    }
+  }
+
   isPublicRoom(roomId) { return roomId === (this.bootstrap?.publicRoomId || meshPolicy.publicRoomId); }
 
   handleJoin(ws, message, meta) {
@@ -446,10 +469,7 @@ class SignalingServer extends EventEmitter {
       const priorRoom = this.rooms.get(meta.roomId);
       if (priorRoom) {
         priorRoom.delete(peerId);
-        if (priorRoom.size === 0) {
-          this.rooms.delete(meta.roomId);
-          this.roomCapabilities.delete(meta.roomId);
-        }
+        if (priorRoom.size === 0) this.vacateRoom(meta.roomId);
       }
     }
 
@@ -457,6 +477,7 @@ class SignalingServer extends EventEmitter {
     if (!this.roomCapabilities.has(roomId)) {
       this.roomCapabilities.set(roomId, roomCapabilityHash(token));
     }
+    this.vacatedRooms.delete(roomId);
     const peers = this.isPublicRoom(roomId) ? publicNeighborSample(peerId, room) : Array.from(room).filter(id => id !== peerId);
     room.add(peerId);
     this.rooms.set(roomId, room);
@@ -691,8 +712,7 @@ class SignalingServer extends EventEmitter {
     if (room) {
       room.delete(peerId);
       if (room.size === 0) {
-        this.rooms.delete(targetRoomId);
-        this.roomCapabilities.delete(targetRoomId);
+        this.vacateRoom(targetRoomId);
       } else {
         this.broadcastToRoom(targetRoomId, {
           type: 'peer-left',
@@ -773,6 +793,7 @@ class SignalingServer extends EventEmitter {
     this.stopHeartbeatMonitor();
     this.heartbeatMonitor = setInterval(() => {
       const now = Date.now();
+      this.pruneRoomCapabilities(now);
       const staleThreshold = now - this.options.peerTimeout;
 
       const stalePeers = [];

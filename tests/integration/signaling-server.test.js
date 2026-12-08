@@ -247,6 +247,39 @@ describe('SignalingServer', () => {
     })).resolves.toBe(403);
   });
 
+  it('keeps a private room bound to its capability after every member leaves', async () => {
+    await bootServer();
+    const roomId = 'reploid-swarm-emptied-room';
+    const open = () => new Promise((resolve) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/signaling`, { perMessageDeflate: false });
+      socket.once('open', () => resolve(socket));
+    });
+    const owner = await open();
+    owner.send(JSON.stringify({ type: 'join', peerId: 'peer_owner', roomId, token: ROOM_CAPABILITY }));
+    await waitForMessage(owner, (message) => message.type === 'joined');
+    owner.close();
+    await new Promise((resolve) => {
+      const check = setInterval(() => { if (!signalingServer.rooms.has(roomId)) { clearInterval(check); resolve(); } }, 10);
+    });
+
+    const intruder = await open();
+    intruder.send(JSON.stringify({ type: 'join', peerId: 'peer_intruder', roomId, token: 'different-capability-9a7612441ff64439b42d' }));
+    await expect(waitForMessage(intruder, (message) => message.type === 'error'))
+      .resolves.toMatchObject({ error: 'Unauthorized room access' });
+    intruder.close();
+
+    const returning = await open();
+    returning.send(JSON.stringify({ type: 'join', peerId: 'peer_owner', roomId, token: ROOM_CAPABILITY }));
+    await waitForMessage(returning, (message) => message.type === 'joined');
+    returning.close();
+
+    // After the retention period an emptied room's name is free again.
+    signalingServer.vacatedRooms.set(roomId, 0);
+    signalingServer.rooms.delete(roomId);
+    signalingServer.pruneRoomCapabilities();
+    expect(signalingServer.roomCapabilities.has(roomId)).toBe(false);
+  });
+
   it('binds a room to its first capability and never replaces an existing peer ID', async () => {
     await bootServer();
     const roomId = 'reploid-swarm-private-room';
