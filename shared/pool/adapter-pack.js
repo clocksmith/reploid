@@ -2,7 +2,7 @@
  * @fileoverview Immutable governed-adapter identity used by Poolday.
  */
 
-import { hashJson } from '../vendor/reploid/artifacts/signatures.js';
+import { hashJson, sha256Hex } from '../vendor/reploid/artifacts/signatures.js';
 import { validateArtifactOrigin } from './artifact-origin.js';
 
 export const ADAPTER_PACK_SCHEMA = 'reploid.pool.adapter-pack/v2';
@@ -38,6 +38,114 @@ export async function sealAdapterPack(pack = {}) {
     ...identity,
     packHash: await hashJson(adapterPackHashInput(identity))
   });
+}
+
+/**
+ * Converts a human-promoted adapter registry entry (plus verified adapter bytes
+ * or precomputed distribution chunks and immutable primary origin) into a sealed,
+ * validated AdapterPack v2 ready for createSignedAdapterPublication().
+ * Works directly on Reploid + Doppler evaluation receipts without requiring Gamma.
+ */
+export async function buildPromotedAdapterPack({
+  packId,
+  version = '1.0.0',
+  promotedEntry = {},
+  adapterBytes = null,
+  chunkSizeBytes = 1024 * 1024,
+  baseModel,
+  runtime = { name: 'doppler', minimumVersion: '0.2.13', allowedSurfaces: ['browser-webgpu', 'node-webgpu'] },
+  distribution = {},
+  evidence = {},
+  weightsPath = 'adapter_model.safetensors',
+} = {}) {
+  const promotionState = promotedEntry.promotion?.state || promotedEntry.status;
+  const humanRequired = promotedEntry.promotion?.humanRequired ?? true;
+  if (promotionState !== 'promoted') {
+    throw new Error(`Cannot build pack: adapter entry status must be "promoted", got "${promotionState || 'unknown'}"`);
+  }
+  if (humanRequired !== true) {
+    throw new Error('Cannot build pack: promotion must require human approval');
+  }
+
+  let bytesLength = Number(promotedEntry.adapter?.bytes ?? promotedEntry.bytes ?? 0);
+  let adapterSha256 = normalizedHash(promotedEntry.adapter?.sha256 || promotedEntry.sha256);
+  let chunks = Array.isArray(distribution.chunks) ? distribution.chunks : null;
+
+  if (adapterBytes) {
+    const raw = adapterBytes instanceof Uint8Array ? adapterBytes : new Uint8Array(adapterBytes);
+    bytesLength = raw.byteLength;
+    adapterSha256 = normalizedHash(await sha256Hex(raw));
+    if (!chunks) {
+      chunks = [];
+      const step = Math.max(1, Number(chunkSizeBytes) || 1024 * 1024);
+      for (let offset = 0, index = 0; offset < raw.byteLength; offset += step, index += 1) {
+        const slice = raw.subarray(offset, Math.min(raw.byteLength, offset + step));
+        chunks.push({ index, bytes: slice.byteLength, sha256: normalizedHash(await sha256Hex(slice)) });
+      }
+    }
+  }
+
+  const adapter = {
+    id: String(promotedEntry.adapter?.id || promotedEntry.adapterId || promotedEntry.id || '').trim(),
+    sha256: adapterSha256,
+    bytes: bytesLength,
+    format: promotedEntry.adapter?.format || promotedEntry.format || 'peft_safetensors',
+    rank: Number(promotedEntry.adapter?.rank ?? promotedEntry.rank),
+    alpha: Number(promotedEntry.adapter?.alpha ?? promotedEntry.alpha),
+    targetModules: [...(promotedEntry.adapter?.targetModules || promotedEntry.targetModules || [])],
+  };
+
+  const selectionHash = normalizedHash(
+    evidence.selectionReceiptHash
+    || evidence.gammaSelectionReceiptHash
+    || promotedEntry.evidence?.selectionReceiptHash
+    || promotedEntry.evidence?.gammaSelectionReceiptHash
+  );
+
+  const normalizedEvidence = {
+    dopplerIdentityReceiptHash: normalizedHash(evidence.dopplerIdentityReceiptHash || promotedEntry.evidence?.dopplerIdentityReceiptHash),
+    dopplerParityReceiptHash: normalizedHash(evidence.dopplerParityReceiptHash || promotedEntry.evidence?.dopplerParityReceiptHash),
+    gammaSelectionReceiptHash: selectionHash,
+    humanPromotionReceiptHash: normalizedHash(evidence.humanPromotionReceiptHash || promotedEntry.evidence?.humanPromotionReceiptHash),
+  };
+
+  const resolvedBase = baseModel || promotedEntry.baseModel || {};
+  const pack = await sealAdapterPack({
+    packId: String(packId || `${adapter.id}@${version}`).trim(),
+    version: String(version).trim(),
+    adapter,
+    baseModel: structuredClone(resolvedBase),
+    runtime: structuredClone(runtime),
+    runtimeManifest: {
+      id: adapter.id,
+      baseModel: resolvedBase.modelId,
+      rank: adapter.rank,
+      alpha: adapter.alpha,
+      targetModules: [...adapter.targetModules],
+      checksum: adapter.sha256,
+      checksumAlgorithm: 'sha256',
+      weightsSize: adapter.bytes,
+      weightsPath: String(weightsPath).trim(),
+    },
+    evidence: normalizedEvidence,
+    promotion: {
+      state: 'promoted',
+      humanRequired: true,
+      approvedAt: promotedEntry.promotion?.approvedAt || new Date().toISOString(),
+    },
+    distribution: {
+      visibility: distribution.visibility || 'private',
+      primaryOrigin: structuredClone(distribution.primaryOrigin),
+      preservationMirrors: structuredClone(distribution.preservationMirrors || []),
+      chunks: structuredClone(chunks || []),
+    },
+  });
+
+  const verification = await verifyAdapterPack(pack, { requirePromoted: true });
+  if (!verification.ok) {
+    throw new Error(`Promoted adapter pack failed validation: ${verification.reasons.join('; ')}`);
+  }
+  return pack;
 }
 
 export function validateAdapterPack(pack = {}, { requirePromoted = true } = {}) {
@@ -272,6 +380,7 @@ export default {
   ADAPTER_PACK_SCHEMA,
   ADAPTER_REQUIREMENT_SCHEMA,
   sealAdapterPack,
+  buildPromotedAdapterPack,
   validateAdapterPack,
   verifyAdapterPack,
   adapterRequirementFromPack,
