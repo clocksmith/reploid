@@ -3021,7 +3021,7 @@
     {
       "path": "self/host/chat-execution.js",
       "owner": "self",
-      "sha256": "sha256:a686609aeae7863e4b1334ff60823fddced254eea4cc86633c3c3aa15523c332",
+      "sha256": "sha256:5b2a176fc52d4fd14f0ffa0e55c1a7a201ab502fe9f314ac60f41def76402aba",
       "imports": [
         "../config/chat-execution-policy.json",
         "../config/doppler-local-models.js",
@@ -3030,7 +3030,6 @@
         "../providers/work-generation-completion.js",
         "../providers/work-resident-provider.js",
         "../vendor/reploid/chat/index.js",
-        "../vendor/reploid/chat/policy.json",
         "../vendor/reploid/mesh/generation-settings.js",
         "../vendor/reploid/mesh/provider-hardware.js",
         "./partition-release.js",
@@ -5544,7 +5543,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:7a9bbdbc387e9004cc73f23cca96371eea4f26c02b679b9073f31f5ee04fe760",
+      "sha256": "sha256:044ab8ff21b934633be853a3561eed5599100a06c94b4d40c4ae93c98793692d",
       "imports": []
     },
     {
@@ -19162,7 +19161,7 @@
     {
       "path": "vendor/reploid/chat/index.js",
       "owner": "vendor",
-      "sha256": "sha256:83d5a2bac0493e20969a9f6581744e2e7fd05210c431deea32ca75370f1b0dcb",
+      "sha256": "sha256:1cd733eef8e07f0830a73faa8d0046a41f585dfc6d1d796071f9074fbbfbd33f",
       "imports": [
         "./execution-offers.js",
         "./execution-policy.js",
@@ -19200,7 +19199,7 @@
     {
       "path": "vendor/reploid/chat/scheduler.js",
       "owner": "vendor",
-      "sha256": "sha256:f2978ee931d7cbd545d005722abcc785afc1d8714ac59a37d10f7df39ff2b186",
+      "sha256": "sha256:f8dedf3791f647176d094ce94ed6b3897204fdc23106e0cb7b73f8cac70f44be",
       "imports": [
         "./policy.json"
       ]
