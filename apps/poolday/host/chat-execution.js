@@ -10,6 +10,7 @@ import { requirePeerAnswerText } from './work-peer-result.js';
 import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };
+import { captureFailedRun } from '../../../shared/pool/failure-capture.js';
 
 // This scheduler runs the device owner's own chats on their own GPU. The participant token budget exists to
 // share a contributed computer fairly between strangers, so it does not apply to the owner here.
@@ -42,7 +43,7 @@ function chatResult({ threadId, attemptId }, result, placement) {
       timing: result.timing ?? null, hardware: publicProviderHardware(result.hardware) } };
 }
 
-export function createChatExecution({ localExecution = true, service, swarm, partitions, scheduler, models, getModels, profile, earning = null, fleet = null, resolveLocalSource, isCached = () => false, onChange = () => {}, policy = executionPolicy }) {
+export function createChatExecution({ localExecution = true, service, swarm, partitions, scheduler, models, getModels, profile, earning = null, fleet = null, resolveLocalSource, isCached = () => false, onChange = () => {}, onFailureCapture = null, policy = executionPolicy }) {
   const limits = structuredClone(policy);
   assert(limits && Object.keys(limits).length === 2
     && Number.isSafeInteger(limits.defaultOutputTokens) && limits.defaultOutputTokens > 0
@@ -50,6 +51,39 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   'Invalid chat execution token policy');
   Object.freeze(limits);
   let local = null, residentOf = null;
+  const capturedFailures = [];
+  const MAX_CAPTURED_FAILURES = 64;
+
+  const recordLocalFailure = async (request, error) => {
+    try {
+      const model = request?.model;
+      if (!model?.id) return;
+      const lastUser = [...(request.messages || [])].reverse().find((m) => m?.role === 'user');
+      const promptText = typeof lastUser?.content === 'string'
+        ? lastUser.content
+        : JSON.stringify(request.messages || []);
+      const failureCase = await captureFailedRun({
+        runId: String(request.attemptId || request.threadId || `attempt-${Date.now()}`),
+        modelIdentity: {
+          modelId: model.id,
+          identity: model.identity || null,
+          adapters: (model.adapters || []).map((a) => ({ id: a.id || null, identity: a.identity || null })),
+        },
+        prompt: promptText,
+        failureCause: error instanceof Error ? error.message : String(error),
+        expectedOutcome: { status: 'completed', duplicateSideEffects: 0 },
+        budget: {
+          maxTokens: Number(request.maxOutputTokens ?? limits.defaultOutputTokens),
+          timeoutMs: 30000,
+        },
+      });
+      capturedFailures.push(failureCase);
+      if (capturedFailures.length > MAX_CAPTURED_FAILURES) capturedFailures.shift();
+      if (typeof onFailureCapture === 'function') await onFailureCapture(failureCase);
+    } catch {
+      // Never mask or alter the primary execution error.
+    }
+  };
   // The same routing execute() applies: partitions always leave this device; local scope or a ready local copy stays.
   const runsHere = (model, sharingScope, location = 'auto') => localExecution && !model.partition && location !== 'network'
     && (location === 'local' || sharingScope === 'local' || isCached(model) || (local?.ready && local.modelIdentity === model.identity));
@@ -82,7 +116,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   });
 
   // Reuse the existing network provider. No simulated production responses.
-  const execute = async (request, controls) => {
+  const executeInner = async (request, controls) => {
     request = structuredClone(request);
     request.privacy = assertAvailableExecutionPolicy(requestExecutionPolicy(request));
     controls.signal?.throwIfAborted();
@@ -196,6 +230,15 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     return chatResult(request, result, execution);
   };
 
+  const execute = async (request, controls) => {
+    try {
+      return await executeInner(request, controls);
+    } catch (error) {
+      await recordLocalFailure(request, error);
+      throw error;
+    }
+  };
+
   /**
    * The route `execute` would take for this request, described without sending anything: the inference API's
    * resolveRoute port. It follows the same branches as `execute`, which still enforces each of them.
@@ -262,6 +305,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     async unloadLocal() { assert(!scheduler, 'A borrowed scheduler cannot be unloaded here'); await sessionScheduler.unload(); local = null; onChange(); },
     getLocalState: () => local ? structuredClone(local) : null,
     getState: () => structuredClone(sessionScheduler.getState()),
+    getCapturedFailures: () => capturedFailures.map((c) => structuredClone(c)),
     close() {
       // Injected schedulers are borrowed and may serve other conversation owners.
       closing ??= Promise.resolve().then(() => scheduler ? undefined : sessionScheduler.close()).catch(error => {

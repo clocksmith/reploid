@@ -10,6 +10,7 @@ import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatScheduler } from '../../packages/reploid/src/chat/scheduler.js';
+import { FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../shared/pool/failure-capture.js';
 
 const LOCAL_POLICY = createExecutionPolicy();
 const options = () => ({ service: {}, models: [], getModels: () => [], profile: {} });
@@ -153,4 +154,39 @@ it('does not cap the device owner\'s own local chat with the contributor token b
       { signal: new AbortController().signal });
   }
   await scheduler.close();
+});
+
+it('captures failed executions locally without approving export and preserves the original error', async () => {
+  const model = { id: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', identity: 'sha256:' + 'c'.repeat(64), provider: 'doppler', adapters: [] };
+  const captured = [];
+  createScheduler.mockReturnValue({
+    schedule: vi.fn().mockRejectedValue(new Error('peer connection dropped mid-decode')),
+    close: vi.fn(),
+  });
+  const execution = createChatExecution({
+    ...options(),
+    models: [model],
+    getModels: () => [model],
+    onFailureCapture: (fc) => { captured.push(fc); },
+  });
+  const request = {
+    participantId: 'local',
+    threadId: 'thread-fail-1',
+    attemptId: 'attempt-fail-1',
+    model,
+    messages: [{ role: 'user', content: 'Resume deploy without duplicating release' }],
+    permissions: { executionLocation: 'local', sharingScope: 'local' },
+    privacy: LOCAL_POLICY,
+  };
+  await expect(execution.execute(request, { signal: new AbortController().signal, onState() {}, onDelta() {} }))
+    .rejects.toThrow('peer connection dropped mid-decode');
+  expect(captured).toHaveLength(1);
+  expect(execution.getCapturedFailures()).toHaveLength(1);
+  expect(captured[0].schema).toBe(FAILURE_CASE_SCHEMA);
+  expect(captured[0].runId).toBe('attempt-fail-1');
+  expect(captured[0].modelIdentity.modelId).toBe(model.id);
+  expect(captured[0].failureCause).toBe('peer connection dropped mid-decode');
+  expect(captured[0].exportPolicy.localOnly).toBe(true);
+  expect(captured[0].exportPolicy.approved).toBe(false);
+  await expect(serializeFailureForExport(captured[0])).rejects.toThrow('Export blocked');
 });
