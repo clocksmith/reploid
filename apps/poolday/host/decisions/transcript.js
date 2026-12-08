@@ -116,7 +116,9 @@ function projectMeasurements(thread, attempt, state) {
   const execution = attempt?.execution, timing = execution?.timing;
   const tokens = timing?.generatedTokenCount ?? execution?.completion?.generatedTokenCount;
   const view = projectExecutionActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
-  const [privacy, privacyDetail] = answerPrivacy(execution, state);
+  // The receipt is written when the answer settles; until then the slot stays empty rather than reading as a failure.
+  const pending = !execution?.receipt && ['approval', 'queued', 'executing', 'cancelling'].includes(attempt?.status);
+  const [privacy, privacyDetail] = pending ? ['', null] : answerPrivacy(execution, state);
   const counted = Number.isSafeInteger(tokens) && tokens >= 0, timed = Number.isFinite(timing?.totalMs) && timing.totalMs > 0;
   return [
     { metric: 'privacy', icon: 'privacy', text: privacy, title: privacyDetail },
@@ -305,6 +307,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
     retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,
     copy: !!message.content,
-    error: attempt?.error && failed ? attempt.error : null
+    // A stop the person asked for is not an error to copy; the partial answer keeps its own Copy.
+    error: attempt?.error && failed && attempt.error !== 'Response stopped' ? attempt.error : null
   });
 }

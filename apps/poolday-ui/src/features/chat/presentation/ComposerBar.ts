@@ -338,6 +338,20 @@ const SEND_LABELS: Record<'dispatch' | 'queue' | 'choose' | 'none', string> = {
   none: t.send,
 };
 
+// Send and Stop share one slot. Swapping them detaches the pressed button, so carry keyboard focus across.
+function swapAction(h: ReturnType<typeof createComposerHandles>, next: HTMLButtonElement): void {
+  if (h.actionEl === next) return;
+  const hadFocus = h.actionEl.contains(h.actionEl.ownerDocument.activeElement);
+  h.actionEl.replaceWith(next);
+  h.actionEl = next;
+  if (!hadFocus) return;
+  // After Stop the draft is usually empty and Send disabled (unfocusable): continue in the message box instead.
+  const field = next.closest<HTMLElement>('[data-composer-field]');
+  const input = field?.querySelector<HTMLElement>('textarea, [data-composer-input]');
+  if (next.disabled && input) input.focus();
+  else next.focus();
+}
+
 function updateSendStopAction(
   h: ReturnType<typeof createComposerHandles>,
   composer: ComposerView,
@@ -352,13 +366,11 @@ function updateSendStopAction(
       onPress: () => getCommands().stop(),
       data: { 'data-composer-stop': true },
     });
-    if (h.actionEl !== h.stopBtn.element) {
-      h.actionEl.replaceWith(h.stopBtn.element);
-      h.actionEl = h.stopBtn.element;
-    }
+    swapAction(h, h.stopBtn.element);
     return;
   }
-  const sendMode = composer.send.disabled ? 'none' : composer.send.mode;
+  // Send needs text (submitDraft sends nothing without it), so an empty box shows Send as unavailable.
+  const sendMode = composer.send.disabled || !composer.draft.trim() ? 'none' : composer.send.mode;
   h.sendBtn.update({
     variant: sendMode === 'dispatch' ? 'primary' : 'quiet',
     label: SEND_LABELS[sendMode],
@@ -367,10 +379,7 @@ function updateSendStopAction(
     onPress: sendMode === 'none' ? undefined : () => getCommands().send(),
     data: { 'data-composer-send': true, 'data-send-mode': sendMode },
   });
-  if (h.actionEl !== h.sendBtn.element) {
-    h.actionEl.replaceWith(h.sendBtn.element);
-    h.actionEl = h.sendBtn.element;
-  }
+  swapAction(h, h.sendBtn.element);
 }
 
 function updateComposerToolbar(
