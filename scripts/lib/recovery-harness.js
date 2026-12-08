@@ -396,18 +396,41 @@ export function evaluateAdapterPromotion(baseArm, adapterArm, { maxLatencyRatio 
   };
 }
 
+function isPassingReceipt(r, targetModelId, requiredBudget = null) {
+  if (!r || r.schema !== RECEIPT_SCHEMA || r.winner?.modelId !== targetModelId) return false;
+  const w = r.winner;
+  if (!(w.verifiedCompletions > 0)) return false;
+  if (w.totalScenarios != null && w.verifiedCompletions < w.totalScenarios) return false;
+  if ((w.budgetBreaches ?? 0) > 0) return false;
+  if (w.duplicateSideEffects !== 0) return false;
+  if (requiredBudget && r.budget) {
+    if (requiredBudget.maxTokens != null && r.budget.maxTokens > requiredBudget.maxTokens) return false;
+    if (requiredBudget.timeoutMs != null && r.budget.timeoutMs > requiredBudget.timeoutMs) return false;
+  }
+  return true;
+}
+
 /**
  * Verifies cross-GPU qualification and separate independent vs. split serving gates.
- * No fleet default is eligible until Jupiter head-to-head, a second GPU class, and
- * independent serving are all proven with matching pinned model identity.
+ * Only passing receipts (full verified completions, 0 duplicate side effects, 0 budget breaches)
+ * count toward qualification. A second GPU must pass within the same (or tighter) budget as
+ * the Jupiter head-to-head receipt unless an explicit requiredBudget is supplied.
  */
-export function verifyCrossGpuAndServingGates(receipts, targetModelId) {
-  const matching = receipts.filter((r) => r.schema === RECEIPT_SCHEMA && r.winner?.modelId === targetModelId);
-  const gpus = new Set(matching.map((r) => `${r.host}:${r.gpu}`));
-  const hasJupiter = matching.some((r) => String(r.host || '').toLowerCase() === 'jupiter' && r.servingMode === 'independent');
-  const distinctGpuClasses = new Set(matching.map((r) => String(r.gpu || '').toLowerCase()).filter(Boolean));
-  const independentProven = matching.some((r) => r.servingMode === 'independent' && r.winner.verifiedCompletions > 0 && r.winner.duplicateSideEffects === 0);
-  const splitProven = matching.some((r) => r.servingMode === 'split' && r.winner.verifiedCompletions > 0 && r.winner.duplicateSideEffects === 0);
+export function verifyCrossGpuAndServingGates(receipts, targetModelId, { requiredBudget = null } = {}) {
+  const jupiterPassing = receipts.filter(
+    (r) => String(r.host || '').toLowerCase() === 'jupiter'
+      && r.servingMode === 'independent'
+      && isPassingReceipt(r, targetModelId, requiredBudget),
+  );
+  const hasJupiter = jupiterPassing.length > 0;
+  const effectiveBudget = requiredBudget || (hasJupiter ? jupiterPassing[0].budget || null : null);
+  const passing = receipts.filter((r) => isPassingReceipt(r, targetModelId, effectiveBudget));
+  const independentPassing = passing.filter((r) => r.servingMode === 'independent');
+  const splitPassing = passing.filter((r) => r.servingMode === 'split');
+  const gpus = new Set(independentPassing.map((r) => `${r.host}:${r.gpu}`));
+  const distinctGpuClasses = new Set(independentPassing.map((r) => String(r.gpu || '').toLowerCase()).filter(Boolean));
+  const independentProven = independentPassing.length > 0;
+  const splitProven = splitPassing.length > 0;
   const secondGpuQualified = hasJupiter && distinctGpuClasses.size >= 2;
   return {
     modelId: targetModelId,

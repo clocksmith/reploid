@@ -166,5 +166,28 @@ describe('ExternalActionLedger and fault-replay qualification harness', () => {
       'qwen-4-35b-a3b-text-q4k-ehf16-af32',
     );
     expect(withSplit.splitInferenceProven).toBe(true);
+
+    // A 0/5 timeout receipt or looser-budget diagnostic receipt on the second GPU must NOT pass qualification.
+    const jupiterStrict = { ...jupiterIndependent, budget: { maxTokens: 256, timeoutMs: 30000 } };
+    const orinTimeout = {
+      schema: RECEIPT_SCHEMA,
+      host: 'orin',
+      gpu: 'NVIDIA Jetson AGX Orin (nvgpu)',
+      servingMode: 'independent',
+      budget: { maxTokens: 256, timeoutMs: 30000 },
+      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 0, duplicateSideEffects: 0, budgetBreaches: 5 },
+    };
+    const orinRelaxed = {
+      schema: RECEIPT_SCHEMA,
+      host: 'orin',
+      gpu: 'NVIDIA Jetson AGX Orin (nvgpu)',
+      servingMode: 'independent',
+      budget: { maxTokens: 256, timeoutMs: 90000 },
+      winner: { modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', totalScenarios: 5, verifiedCompletions: 5, duplicateSideEffects: 0, budgetBreaches: 0 },
+    };
+    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinTimeout], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').fleetDefaultEligible).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32').secondGpuQualified).toBe(false);
+    expect(verifyCrossGpuAndServingGates([jupiterStrict, orinRelaxed], 'qwen-4-35b-a3b-text-q4k-ehf16-af32', { requiredBudget: { maxTokens: 256, timeoutMs: 90000 } }).secondGpuQualified).toBe(true);
   });
 });

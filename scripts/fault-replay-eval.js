@@ -155,8 +155,10 @@ async function main() {
         ? {
             armId: rankedArms[0].armId,
             modelId: rankedArms[0].modelId,
+            totalScenarios: rankedArms[0].totalScenarios,
             verifiedCompletions: rankedArms[0].verifiedCompletions,
             duplicateSideEffects: rankedArms[0].duplicateSideEffects,
+            budgetBreaches: rankedArms[0].budgetBreaches,
             medianLatencyMs: rankedArms[0].medianLatencyMs,
           }
         : null,
