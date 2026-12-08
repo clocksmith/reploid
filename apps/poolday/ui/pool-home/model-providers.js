@@ -25,7 +25,7 @@ export function projectModelProviders(state, selected) {
   const rows = [];
   if (whole) for (const peer of peers) {
     if (peer.executionType !== 'whole-model' || peer.modelId !== whole.id || peer.modelIdentity !== whole.identity
-      || JSON.stringify(adapters(whole)) !== JSON.stringify([...(peer.adapterIdentities || [])].sort())) continue;
+      || !adapters(whole).every(id => peer.adapterIdentities?.includes(id))) continue;
     const admitted = whole.providerIds?.includes(peer.id);
     rows.push({ id: peer.id, selectionId: modelKey(whole), type: 'Whole model',
       status: admitted ? peer.status : peer.phase === 'ready' ? 'Unavailable' : peer.status,

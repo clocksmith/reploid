@@ -8,6 +8,13 @@ export const adapterSet = value => {
   }
   return [...value];
 };
+/** Up to 32 distinct adapter digests advertised by one provider. */
+export const advertisedAdapterSet = value => {
+  if (!Array.isArray(value) || value.length > 32 || value.some(id => !isDigest(id)) || new Set(value).size !== value.length) {
+    throw new Error('Invalid advertised adapter set');
+  }
+  return [...value];
+};
 /** Only currently loaded, verified cached or governed fetchable adapters qualify a whole-model provider. */
 export const adapterCost = (peer, identity) => {
   if (!identity || peer.activeAdapterIdentity === identity) return 0;

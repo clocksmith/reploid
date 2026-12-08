@@ -369,13 +369,13 @@
     },
     {
       "path": "vendor/reploid/mesh/whole-model/advertisement.js",
-      "bytes": 10467,
-      "sha256": "bde4b2d8aa436b6c9377a56477db7749b61ebae63222d07c2175ffafdda9aaea"
+      "bytes": 10499,
+      "sha256": "f58ba7227ac6e1a0749d3472228352eaea39a8cb7f61123cb9ed0b048b26d120"
     },
     {
       "path": "vendor/reploid/mesh/whole-model/bindings.js",
-      "bytes": 1944,
-      "sha256": "36d49a4e70ea692b29a6488b41d1681296db4065c3437fae6a4a921f5bf1cc47"
+      "bytes": 2270,
+      "sha256": "82f056a4225d6e100e2e7746779d31cf10a7d63f56143872a7358da4d2ea1e6e"
     },
     {
       "path": "vendor/reploid/mesh/whole-model/queue.js",

@@ -5170,7 +5170,7 @@
     {
       "path": "ui/pool-home/model-providers.js",
       "owner": "ui",
-      "sha256": "sha256:313c2e99961e30c6c688e3ba913fd08efc51901156acf7d71414fa4c58fe4e6b",
+      "sha256": "sha256:4d0f60b876de038b200d6c314288a32971a07650dc65ce11ef7ff7c3c97442e6",
       "imports": [
         "../../host/decisions/model-state.js",
         "./computer-labels.js",
@@ -5543,7 +5543,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:9d0a716a95669497d1dc48572bc65b6d6b45860effb79463611bc361a11731bf",
+      "sha256": "sha256:e7cf74d0c6eb3230877cf8e45f615d5e65831437b39e77cc1352b7b9e18477ad",
       "imports": []
     },
     {
@@ -5679,15 +5679,15 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-LIFHEKEU.js",
+      "path": "ui/react/chunks/chunk-L6DC64TO.js",
       "owner": "ui",
-      "sha256": "sha256:d021aa72a281356492fdb9de60c7af0ecce98ca8f42bceb70abe6bc121ff1445",
+      "sha256": "sha256:3fb4a514e9bf6266981ab30ac2fa2d68bb938ebbf116c6cbecfe8287cc0fd72e",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-MCXHLF6Q.js",
+      "path": "ui/react/chunks/chunk-LIFHEKEU.js",
       "owner": "ui",
-      "sha256": "sha256:c159d387c03fe985b205758f0bf13ef8d8f247bdb31c3bd1e37f831908403282",
+      "sha256": "sha256:d021aa72a281356492fdb9de60c7af0ecce98ca8f42bceb70abe6bc121ff1445",
       "imports": []
     },
     {
@@ -5817,9 +5817,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ModelsRoute-HBPVJ66V.js",
+      "path": "ui/react/chunks/ModelsRoute-NVB2NYGN.js",
       "owner": "ui",
-      "sha256": "sha256:6a244d67367eb2d8beb785db8611c7e0903bc46a0ceeeb98fb1c9bf6962ed55e",
+      "sha256": "sha256:d074646fa6a28c95cc858593540a5312ca708e7791a0afb268c600f807ca9cdd",
       "imports": []
     },
     {
@@ -20196,7 +20196,7 @@
     {
       "path": "vendor/reploid/mesh/whole-model/advertisement.js",
       "owner": "vendor",
-      "sha256": "sha256:bde4b2d8aa436b6c9377a56477db7749b61ebae63222d07c2175ffafdda9aaea",
+      "sha256": "sha256:f58ba7227ac6e1a0749d3472228352eaea39a8cb7f61123cb9ed0b048b26d120",
       "imports": [
         "../../chat/execution-offers.js",
         "../../config/index.js",
@@ -20213,7 +20213,7 @@
     {
       "path": "vendor/reploid/mesh/whole-model/bindings.js",
       "owner": "vendor",
-      "sha256": "sha256:36d49a4e70ea692b29a6488b41d1681296db4065c3437fae6a4a921f5bf1cc47",
+      "sha256": "sha256:82f056a4225d6e100e2e7746779d31cf10a7d63f56143872a7358da4d2ea1e6e",
       "imports": [
         "../../contracts/identifiers.js"
       ]

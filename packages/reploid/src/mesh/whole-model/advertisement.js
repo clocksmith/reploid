@@ -12,7 +12,7 @@ import { publicPreparationProgress } from '../preparation-progress.js';
 import { publicProviderHardware } from '../provider-hardware.js';
 import { DELIVERY_PROTOCOL, DELIVERY_PROTOCOLS, PATH_DELIVERY_PROTOCOL, advertisedDeliveryProtocol } from '../request-delivery.js';
 import { createPeerAdvertisement } from '../swarm-coordination.js';
-import { adapterAvailability, adapterSet } from './bindings.js';
+import { adapterAvailability, adapterSet, advertisedAdapterSet } from './bindings.js';
 
 export const PEER_ADVERTISEMENT = 'reploid:peer-advertisement';
 /** Version of the signed settlement records a provider advertises it produces (settlement/charge.js). */
@@ -92,7 +92,7 @@ export function readAdvertisement(value) {
   delete payload.participantId;
   delete payload.identityVerified;
   try {
-    adapterSet(payload.adapterIdentities || []);
+    advertisedAdapterSet(payload.adapterIdentities || []);
     if (payload.adapterAvailability !== undefined) adapterAvailability(payload.adapterAvailability);
     if (payload.activeAdapterIdentity !== undefined) adapterSet([payload.activeAdapterIdentity]);
     if (payload.executionOffers !== undefined) payload.executionOffers = validateExecutionOffers(payload.executionOffers);

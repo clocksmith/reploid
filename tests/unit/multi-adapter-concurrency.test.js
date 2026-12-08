@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { participantOptions } from '../../server/native-participant-options.js';
 import { selectModelAdapters, selectPreparedAdapters } from '../../packages/reploid/src/adapters/model-adapter.js';
 import { createResidentExecution } from '../../packages/reploid/src/adapters/resident-execution.js';
+import { readAdvertisement } from '../../packages/reploid/src/mesh/whole-model/advertisement.js';
 import { openScopedModelProvider } from '../../shared/infrastructure/scoped-model-provider.js';
 import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 
@@ -36,6 +37,16 @@ describe('repeatable --adapter and concurrent isolation', () => {
       options: participantOptions,
     });
     expect(parsed.values.adapter).toEqual(['adapter-a', 'adapter-b']);
+  });
+
+  it('accepts multi-adapter advertisements while rejecting duplicates and invalid digests', () => {
+    const valid = readAdvertisement({
+      updatedAt: 1, readiness: 'ready', model: BASE_ID, modelIdentity: BASE_IDENTITY,
+      adapterIdentities: [ID_A, ID_B], hardware: { vendor: 'amd', architecture: 'rdna-3', device: 'test-gpu', description: 'test' },
+    });
+    expect(valid?.payload.adapterIdentities).toEqual([ID_A, ID_B]);
+    expect(readAdvertisement({ updatedAt: 1, adapterIdentities: [ID_A, ID_A] })).toBeNull();
+    expect(readAdvertisement({ updatedAt: 1, adapterIdentities: ['not-a-digest'] })).toBeNull();
   });
 
   it('allows multiple distinct prepared adapters while limiting each request to one', () => {
