@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createNativeGpuHost, ensureWindowsVulkanLoader, nativeGpuBackends, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
+import { createNativeGpuHost, ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
 import { dopplerGpuDeclarations, manifestGpuNeeds, modelGpuNeeds, remapAllowed } from '../../server/native-gpu-features.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 
@@ -21,6 +21,7 @@ const adapter = (name, features) => ({ info: { description: name }, features: ne
 function provider(adapters) {
   const created = [];
   const create = args => {
+    created.args = [...(created.args ?? []), args];
     const backend = args[0].slice('backend='.length), gpu = { backend, requestAdapter: async () => adapters[backend] ?? null };
     created.push(gpu); return gpu;
   };
@@ -165,4 +166,11 @@ it('reads required features from Doppler\'s kernel registry and its remap from t
   const large = await modelGpuNeeds({ model: catalog.find(model => model.id === 'qwen-3-8-27b-text-q4k-ef16-af32'), mode: 'partition' });
   expect(large).toMatchObject({ required: ['shader-f16', 'subgroups'], remappable: [] });
   expect(await modelGpuNeeds({ model: { id: 'unknown', identity: 'sha256:' + '0'.repeat(64), source: { files: [] } } })).toBeNull();
+});
+
+it('asks Dawn for f16 on NVIDIA Vulkan drivers it blocks (Jetson Orin) and passes no toggle elsewhere', async () => {
+  expect(nativeGpuCreateArgs('vulkan')).toEqual(['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']);
+  expect(nativeGpuCreateArgs('metal')).toEqual(['backend=metal']);
+  const { fake } = await open({ vulkan: adapter('NVIDIA Tegra Orin', ['shader-f16', 'subgroups']) }, { platform: 'linux' });
+  expect(fake.created.args).toEqual([['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']]);
 });

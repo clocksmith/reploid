@@ -6,7 +6,7 @@ import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json
 import dopplerPin from '../shared/config/doppler-package.json' with { type: 'json' };
 import { installedPackageDirectory } from './native-shader-cache.js';
 import { existsSync } from 'node:fs';
-import { describeNativeGpuTries, nativeGpuBackends, requestNativeAdapter, selectNativeGpuBackend, windowsVulkanLoader } from './native-gpu-host.js';
+import { describeNativeGpuTries, nativeGpuBackends, nativeGpuCreateArgs, requestNativeAdapter, selectNativeGpuBackend, windowsVulkanLoader } from './native-gpu-host.js';
 import { modelGpuNeeds } from './native-gpu-features.js';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
 
@@ -32,7 +32,7 @@ export async function inspectNativeAdapter({ model = null, platform = process.pl
   const needs = model ? await resolveNeeds({ model, mode: 'whole-model' }).catch(() => null) : null;
   const loader = platform === 'win32' ? windowsVulkanLoader() : null;
   const selection = await selectNativeGpuBackend({ backends: nativeGpuBackends(platform), needs,
-    probe: async backend => ({ adapter: await requestNativeAdapter(create(['backend=' + backend])) }) }).catch(error => {
+    probe: async backend => ({ adapter: await requestNativeAdapter(create(nativeGpuCreateArgs(backend))) }) }).catch(error => {
     const tried = describeNativeGpuTries(error.tried ?? []);
     throw Error(`no adapter found (${tried}); check the GPU driver and the optional webgpu package${vulkanHint(error.tried, loader)}`);
   });

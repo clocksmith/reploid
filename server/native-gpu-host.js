@@ -96,6 +96,10 @@ export async function ensureWindowsVulkanLoader(options = {}) {
   } catch (error) { return { state: 'failed', ...loader, error: error.message }; }
 }
 
+// Dawn withholds shader-f16 on NVIDIA Vulkan drivers older than 615.71 unless this toggle is set; Jetson Orin
+// ships 540.4 with shaderFloat16 and 16-bit storage, and without it every f16 path widens to f32 (Doppler 374db14d4).
+export const nativeGpuCreateArgs = name => ['backend=' + name, ...(name === 'vulkan' ? ['enable-dawn-features=vulkan_enable_f16_on_nvidia'] : [])];
+
 /** The standalone host owns the Node provider and the only device in this process. Final close follows resident
  * settlement; stopping contribution alone keeps the provider reusable. No private Doppler imports are needed.
  * `open({ model, mode, manifestBytes })` picks the backend once, for the first model it opens: the first candidate
@@ -204,7 +208,7 @@ export function createNativeGpuHost(loadProvider, { backend = null, backends = n
           probe: async name => {
             const prepared = await prepareBackend(name);
             if (prepared) loaders[name] = prepared;
-            const gpu = provider.create(['backend=' + name]);
+            const gpu = provider.create(nativeGpuCreateArgs(name));
             return { gpu, adapter: await requestNativeAdapter(gpu) };
           } }).catch(error => { error.loaders = loaders; throw error; });
         const report = { chosen: selection.chosen, remap: selection.remap, unmet: selection.unmet, tried: selection.tried, needs,
