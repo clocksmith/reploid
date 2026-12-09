@@ -855,7 +855,7 @@
     {
       "path": "contracts/doppler-partitions.provenance.json",
       "bytes": 1807,
-      "sha256": "ea785757b977f27e78705888e06ce91bddd59aab2b52368a9d09fafb070c319e"
+      "sha256": "80577a66be0f6469d22d13f294a7b33583c8cb42374a929ad206a98569735ba5"
     },
     {
       "path": "contracts/error.d.ts",

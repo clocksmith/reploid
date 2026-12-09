@@ -1,7 +1,7 @@
 {
   "name": "reploid",
   "private": true,
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "Shared AI inference across participating computers, with browser-native agents and governed improvement",
   "main": "server/proxy.js",
   "type": "module",
@@ -155,7 +155,7 @@
     "acorn": "^8.15.0",
     "blake3-wasm": "2.1.5",
     "bs58": "4.0.1",
-    "dopplerx": "file:deploy/artifacts/dopplerx-0.2.13.tgz",
+    "dopplerx": "file:deploy/artifacts/dopplerx-0.2.14.tgz",
     "dotenv": "^16.3.1",
     "express": "^4.22.2",
     "jose": "6.2.12",
