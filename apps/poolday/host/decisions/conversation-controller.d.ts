@@ -16,6 +16,8 @@ export type AcquisitionPhase = 'downloading' | 'failed' | 'cancelled' | 'complet
 
 export type Availability = 'ready' | 'waiting' | 'unavailable';
 export type NextAction = 'join' | 'cancel-download' | 'cancel-queued' | 'review-shared' | 'network-opt-in' | 'download-local' | 'retry';
+/** The next actions that get a conversation answered again; after a failed turn that turn carries them. */
+export type RecoveryAction = Extract<NextAction, 'review-shared' | 'network-opt-in' | 'download-local' | 'retry'>;
 export type FocusTarget = 'composer' | 'answer-on' | 'sheet' | 'sheet-commit' | 'privacy' | 'download' | 'threads';
 /** A destination the composer offers when the chosen one cannot answer, and the "Answer on" sheet applies. */
 export type RouteAlternativeKey = 'device' | 'desktop' | 'contributors';
@@ -232,6 +234,11 @@ export type MessageView = {
   readonly previousAttempts: ReadonlyArray<string>;
   readonly sources: ReadonlyArray<{ readonly number: number; readonly title: string; readonly url: string; readonly anchor: string }>;
   readonly retry: { readonly attemptId: string; readonly disabled: boolean; readonly longAnswer?: true } | null;
+  /**
+   * On the turn whose Retry cannot run now: why the conversation cannot be answered (`note`) and the way on
+   * (`action`, with its label; "network-opt-in" uses the screen's own label). The composer then repeats neither.
+   */
+  readonly recovery?: { readonly note: string; readonly action: { readonly kind: RecoveryAction; readonly label: string; readonly pending: boolean } | null } | null;
   readonly copy: boolean;
   readonly creditSummary?: string | null;
   readonly error: string | null;

@@ -125,6 +125,9 @@ function projectAdapterDetails(state, model) {
 
 // The context preview waits this long after the last keystroke, so typing is never slowed by counting.
 const CONTEXT_PREVIEW_DELAY_MS = 200;
+// The composer actions that get a conversation answered again. After a failed turn they belong to that turn.
+const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-local', 'retry']);
+const NO_ANSWERING_COMPUTER = 'No computer can answer this conversation right now.';
 const CARRY_EXCERPT = 280;
 /** The draft a reviewed carry-forward starts a new thread with: the chosen messages, labelled, then what was typed. */
 /**
@@ -793,11 +796,17 @@ export function createConversationController(session, {
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
+    // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
+    const unavailableReason = statusText;
+    let searchNote = '';
     if (!busy && !files.length && searchDestination() && !thread?.closed && !state.storageError
       && session.canOfferAutomaticSearch?.({ model: selectedModel, content: draftText.trim() || 'Search',
         route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
       const recipient = composerSearchRecipient({ webSearch, search, browserSearch, route: searchRouteNow() });
-      if (recipient) statusText = [statusText, `If the model searches, ${recipient} receives this message.`].filter(Boolean).join(' ');
+      if (recipient) {
+        searchNote = `If the model searches, ${recipient} receives this message.`;
+        statusText = [statusText, searchNote].filter(Boolean).join(' ');
+      }
     }
     const audienceFacts = { computation: privacy.computation,
       local: privacy.recipients.kind === 'none' && !usable || location === 'local' || execution.usable && execution.source === 'local' && !blocked,
@@ -858,7 +867,28 @@ export function createConversationController(session, {
       ['download-local', !busy && canAcquire && !thread?.closed],
       ['retry', !busy && !usable && !preparing && location !== 'local' && phase === 'paused' && !thread?.closed]
     ];
-    const nextAction = nextActions.find(([, eligible]) => eligible)?.[0] ?? null;
+    const offeredAction = nextActions.find(([, eligible]) => eligible)?.[0] ?? null;
+    // One recovery surface. While the latest turn failed and Retry cannot run, that turn's row states why and
+    // carries the way on; the composer then repeats neither. A held or expired Send, an invite and a running
+    // download keep the composer's own status, which is about them.
+    const nextLabels = {
+      join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
+      reviewShared: shared ? `Review ${modelVariantLabel(shared)} instead` : '',
+      downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
+      retry: 'Reconnect',
+      retryPending: !!retryPending
+    };
+    // "Choose where this runs" is the screen's own label, so that action carries none.
+    const recoveryLabel = { 'review-shared': nextLabels.reviewShared, 'download-local': nextLabels.downloadLocal, retry: nextLabels.retry }[offeredAction] ?? '';
+    const recovery = !busy && !held() && !expiredShown && !(invite && !inviteJoined) && !acquiring && !acquisitionText
+      && (offeredAction === null || RECOVERY_ACTIONS.has(offeredAction))
+      ? { note: unavailableReason || NO_ANSWERING_COMPUTER,
+        action: offeredAction ? { kind: offeredAction, label: recoveryLabel, pending: offeredAction === 'retry' && nextLabels.retryPending } : null }
+      : null;
+    const messageRows = transcript.update(thread, { usable: usable && !thread?.closed, busy, state, getSources: session.getDocumentSources, recovery });
+    const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
+    const nextAction = recoveryInTranscript ? null : offeredAction;
+    if (recoveryInTranscript) { statusText = searchNote; statusHidden = !searchNote; }
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
     const { contextView, completedTurns } = projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel });
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
@@ -889,13 +919,7 @@ export function createConversationController(session, {
       acquisition: { text: acquisitionText, progress },
       nextAction,
       optionalAction,
-      nextLabels: {
-        join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
-        reviewShared: shared ? `Review ${modelVariantLabel(shared)} instead` : '',
-        downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
-        retry: 'Reconnect',
-        retryPending: !!retryPending
-      },
+      nextLabels,
       disclosure: thread?.closed ? '' : disclosure,
       consent: buildPreSendConsent({ state, selectedModel, execution, disclosure, blocked, usable, threadClosed: !!thread?.closed }),
       routeAlternatives: held() ? [] : routeAlternatives({ current: currentRoute(state), model: requestedModel, desktop: pairedDesktop(state), busy,
@@ -907,7 +931,6 @@ export function createConversationController(session, {
       answerLimit,
       context: contextView
     };
-    const messageRows = transcript.update(thread, { usable: usable && !thread?.closed, busy, state, getSources: session.getDocumentSources });
     return Object.freeze({
       selectedId: state.selectedId, threadClosed: !!thread?.closed, busy, hasMessages: !!thread?.messages.length,
       composer,

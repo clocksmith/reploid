@@ -21,10 +21,11 @@ import {
 } from '@reploid/poolday-ui';
 import type { ConversationCommands, MessageView } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
+import { nextActionProps, type NextActionCommands } from './nextAction';
 
 const COPY_CODE = { copy: t.copyCode, copied: t.copied };
 
-export type MessageActions = Pick<ConversationCommands, 'retryAttempt' | 'copyMessage' | 'copyError'> & {
+export type MessageActions = Pick<ConversationCommands, 'retryAttempt' | 'copyMessage' | 'copyError'> & NextActionCommands & {
   readonly inspect: (attemptId: string) => void;
 };
 
@@ -154,6 +155,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     prose: lazy(() => createProse(scope, { markdown: '', label: t.modelOutput, copyLabels: COPY_CODE })),
     targetsMapFor,
     systemText: lazy(() => createText(scope, { variant: 'small', data: { 'data-system-status': true }, children: '' })),
+    recoveryNote: lazy(() => createText(scope, { variant: 'small', data: { 'data-recovery-note': true }, children: '' })),
     toolText: lazy(() => createText(scope, { variant: 'small', muted: true, children: '' })),
     prevAttempts: lazy(() => createDisclosure({ quiet: true, summary: '', data: { 'data-previous-attempts': true }, children: [] })),
     activityBtn: lazy(() => createButton({ variant: 'quiet', label: '', data: { 'data-execution-trigger': true } })),
@@ -171,6 +173,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
       return box.disclosure.element;
     },
     retryBtn: lazy(() => createButton({ icon: 'retry', label: t.retry })),
+    recoveryBtn: lazy(() => createButton({ variant: 'quiet', label: '' })),
     copyMsgBtn: lazy(() => createCopyButton(scope, { label: t.copyResponse, onCopy: () => getCurrent().actions.copyMessage(getCurrent().message.id), data: { 'data-copy-message': true } })),
     copyErrBtn: lazy(() => createCopyButton(scope, { label: t.copyError, onCopy: () => getCurrent().actions.copyError(getCurrent().message.attemptId ?? ''), data: { 'data-copy-error': '' } })),
   };
@@ -234,6 +237,11 @@ function updateBodyNodes(
       children: `System · ${message.systemText}`,
     });
     nodes.push(systemText.element);
+  }
+  if (message.recovery?.note) {
+    const recoveryNote = h.recoveryNote();
+    recoveryNote.update({ variant: 'small', data: { 'data-recovery-note': true }, children: message.recovery.note });
+    nodes.push(recoveryNote.element);
   }
   if (message.toolActivity) {
     const toolText = h.toolText();
@@ -321,7 +329,9 @@ function updateFooterNodes(
   }
   const sourcesNode = h.updateSources(message.sources);
   if (sourcesNode) nodes.push(sourcesNode);
-  if (message.retry) {
+  // One way on per failed turn: Retry while it can run, otherwise the action that makes an answer possible.
+  // A Retry that cannot run is not drawn; the turn's recovery note says why.
+  if (message.retry && !message.retry.disabled) {
     const retry = message.retry;
     const retryBtn = h.retryBtn();
     retryBtn.update({
@@ -329,12 +339,15 @@ function updateFooterNodes(
       label: retry.longAnswer ? t.retryLongAnswer : t.retry,
       accessibleLabel: retry.longAnswer ? t.retryLongAnswer : t.retryResponse,
       title: retry.longAnswer ? t.retryLongAnswerTitle : t.retryTitle,
-      onPress: retry.disabled
-        ? undefined
-        : () => actions.retryAttempt(retry.attemptId, retry.longAnswer ? { longAnswer: true } : undefined),
+      onPress: () => actions.retryAttempt(retry.attemptId, retry.longAnswer ? { longAnswer: true } : undefined),
       data: { 'data-retry-attempt': retry.attemptId },
     });
     nodes.push(retryBtn.element);
+  } else if (message.recovery?.action) {
+    const { kind, label, pending } = message.recovery.action;
+    const recoveryBtn = h.recoveryBtn();
+    recoveryBtn.update(nextActionProps(kind, { join: '', reviewShared: label, downloadLocal: label, retry: label, retryPending: pending }, () => actions));
+    nodes.push(recoveryBtn.element);
   }
   if (message.copy) {
     const copyMsgBtn = h.copyMsgBtn();

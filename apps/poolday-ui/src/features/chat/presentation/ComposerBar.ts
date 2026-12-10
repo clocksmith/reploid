@@ -19,10 +19,9 @@ import {
   Toolbar,
   type ControlHandle,
 } from '@reploid/poolday-ui';
-import type { ComposerView, ConversationCommands, NextAction } from '../domain/conversation';
+import type { ComposerView, ConversationCommands } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
-
-type ButtonProps = Parameters<typeof createButton>[0];
+import { nextActionProps } from './nextAction';
 
 export type ComposerBarProps = {
   /** Send and Stop share one fixed composer slot. */
@@ -34,30 +33,6 @@ export type ComposerBarProps = {
 };
 
 type FileEntry = { readonly name: string; readonly index: number };
-
-function toNextActionProps(
-  action: NextAction,
-  composer: ComposerView,
-  getCommands: () => ConversationCommands,
-): ButtonProps {
-  const labels = composer.nextLabels;
-  switch (action) {
-    case 'join':
-      return { variant: 'primary', label: labels.join, onPress: () => getCommands().joinHost(), data: { 'data-join-host': true } };
-    case 'cancel-download':
-      return { variant: 'quiet', label: t.cancelDownload, onPress: () => getCommands().cancelDownload(), data: { 'data-cancel-download': true } };
-    case 'cancel-queued':
-      return { variant: 'quiet', label: t.cancel, onPress: () => getCommands().cancelQueuedSend(), data: { 'data-cancel-queued-send': true } };
-    case 'review-shared':
-      return { variant: 'quiet', label: labels.reviewShared, onPress: () => getCommands().reviewSharedModel(), data: { 'data-review-shared-model': true } };
-    case 'network-opt-in':
-      return { variant: 'quiet', label: t.chooseWhere, hasPopup: 'dialog', onPress: () => getCommands().reviewNetworkExecution(), data: { 'data-review-network-execution': true } };
-    case 'download-local':
-      return { variant: 'quiet', label: labels.downloadLocal, hasPopup: 'dialog', onPress: () => getCommands().downloadLocal(), data: { 'data-download-local': true } };
-    case 'retry':
-      return { variant: 'quiet', label: labels.retry, onPress: labels.retryPending ? undefined : () => getCommands().retryConnection(), data: { 'data-retry-connection': true } };
-  }
-}
 
 function createContextHandles(contextId: string, contextDetailId: string, getCurrent: () => ComposerBarProps) {
   const carryBtn = createButton({
@@ -280,7 +255,7 @@ function updateStatusNotice(
 ): DomChild | null {
   if (!statusTextValue && !composer.nextAction) return null;
   if (composer.nextAction) {
-    h.nextActionBtn.update(toNextActionProps(composer.nextAction, composer, getCommands));
+    h.nextActionBtn.update(nextActionProps(composer.nextAction, composer.nextLabels, getCommands));
   }
   if (statusTextValue) {
     h.statusText.update({

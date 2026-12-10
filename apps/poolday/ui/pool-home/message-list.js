@@ -21,8 +21,12 @@ function heldNote(attempt) {
     ? ` ${credit.heldCredits.toLocaleString()} service credits stay held until this answer is settled; Computers, Service credits shows the outcome.` : '';
 }
 
-/** Why an attempt did not finish, as the transcript states it. */
-export function failureLabel(attempt) {
+/**
+ * Why an attempt did not finish, as the transcript states it. Guidance that names Retry is added only with
+ * `retryReady`, which the transcript sets on the one row whose Retry can run now; a row whose Retry cannot run
+ * carries its own recovery note instead, and an earlier attempt states the failure alone.
+ */
+export function failureLabel(attempt, { retryReady = false } = {}) {
   // The paired host's ledger refused before any hold or disclosure (server/fleet/credits.js).
   const error = attempt.error || '';
   const short = error.match(/not enough service credits\. This answer can cost up to (\d+) and (\d+) can be spent now/);
@@ -32,10 +36,10 @@ export function failureLabel(attempt) {
   const detail = attempt.status === 'failed'
     ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)
     : null;
-  return (detail ?? failureReason(attempt)) + heldNote(attempt);
+  return (detail ?? failureReason(attempt, retryReady)) + heldNote(attempt);
 }
 
-function failureReason(attempt) {
+function failureReason(attempt, retryReady) {
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
     const search = attempt.searchPermission?.searchProvider === BROWSER_TAB_SEARCH_PROVIDER ? 'Wikipedia search' : 'Web search';
@@ -51,12 +55,13 @@ function failureReason(attempt) {
   if (attempt.error === 'The model reached its answer limit before producing visible text.') {
     return 'The model ran out of room before writing an answer. Try a shorter prompt or choose another model.';
   }
-  if (attempt.error === 'The model returned no visible answer.') return 'The model did not write an answer. Retry or choose another model.';
+  if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
   if (attempt.status === 'cancelled') return 'Stopped. Your partial answer is saved.';
   if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
     // A lost computer ends the attempt. Its partial text is kept but was never signed, and nothing is resent.
-    return 'Interrupted. That computer went away before finishing, so any text above is unverified. Nothing was resent. Retry to ask again, or change where this conversation runs.';
+    // This browser saw only that the reply stopped (the computer may have left, or only the connection to it), so no cause is named.
+    return `Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.${retryReady ? ' Retry to ask again.' : ''}`;
   }
   if (/memory|allocation|resource.*exhaust|budget/i.test(attempt.error || '')) return 'This answer exceeded the available resources.';
   if (/quoted terms were not accepted/i.test(attempt.error || '')) return 'Not sent. The quote is above your spending limit, or no limit is set (Settings, Credits).';

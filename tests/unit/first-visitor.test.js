@@ -197,6 +197,56 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
   expect(offered()).toBe(false);
 });
 
+// One recovery surface (docs/critical-user-journeys.md, recovery): the failed turn says what happened and carries the
+// one way on. The composer repeats neither, and nothing changes the model or its readers until the person chooses.
+it('gives a failed turn Retry while it can run, otherwise the reason and the way on, and never both', () => {
+  const [requested, other] = CANONICAL_CHAT_MODELS;
+  const f = fixture({ viewState: { chosenModel: requested } });
+  const serving = { availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] };
+  const thread = { id: 't', model: requested, grants: [], privacy: openPolicy, permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+    messages: [{ id: 'm1', role: 'user', content: 'Explain this' }, { id: 'm2', role: 'assistant', attemptId: 'a1', content: 'Half an answer' }],
+    attempts: [{ id: 'a1', status: 'failed', error: 'Contributor disconnected' }] };
+  const publish = models => f.publish({ ...observedDiscovery, threads: [thread], selectedId: 't', activeThread: thread, models });
+  const row = () => f.view.snapshot().messages.at(-1), composer = () => f.view.composer();
+  const stopped = 'Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.';
+
+  // A computer still serves the model: Retry runs, the note says so, and the composer has nothing to add.
+  publish([{ ...requested, ...serving }, other]);
+  expect(row()).toMatchObject({ systemText: `${stopped} Retry to ask again.`, retry: { attemptId: 'a1', disabled: false }, recovery: null });
+  expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
+
+  // No computer serves it and nothing else is ready: the turn states why, and no step is offered that cannot work.
+  publish([{ ...requested, availability: 'unavailable' }, other]);
+  expect(row().systemText).toBe(stopped);
+  expect(row().retry).toMatchObject({ disabled: true });
+  expect(row().recovery).toEqual({ note: `No eligible computer found for ${requested.name}.`, action: null });
+  expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
+
+  // Another model is ready on a shared computer: the turn offers it. Nothing is switched or sent by the offer.
+  publish([{ ...requested, availability: 'unavailable' }, { ...other, ...serving }]);
+  expect(row().recovery).toEqual({ note: `No eligible computer found for ${requested.name}.`,
+    action: { kind: 'review-shared', label: `Review ${other.name} instead`, pending: false } });
+  expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
+  expect(composer().chip.selectionId).toBe(requested.id);
+  f.c.reviewSharedModel();
+  expect(f.view.sheet().selectedKey).toBe(other.id);
+  expect(composer().chip.selectionId).toBe(requested.id);
+  f.c.closeSheet();
+
+  // The model's computer returns: Retry is the way on again and the recovery is gone.
+  publish([{ ...requested, ...serving }, other]);
+  expect(row()).toMatchObject({ retry: { disabled: false }, recovery: null });
+});
+
+it('keeps the recovery in the composer when no failed turn is waiting for it', () => {
+  const [requested, other] = CANONICAL_CHAT_MODELS;
+  const f = fixture({ viewState: { chosenModel: requested } });
+  f.publish({ ...observedDiscovery, models: [{ ...requested, availability: 'unavailable' },
+    { ...other, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] }] });
+  expect(f.view.snapshot().messages).toEqual([]);
+  expect(f.view.composer()).toMatchObject({ nextAction: 'review-shared', status: { text: `No eligible computer found for ${requested.name}.` } });
+});
+
 it('names the pre-send destination as the selected model moves between local and public execution', () => {
   const f = fixture(), [model] = f.state().models;
   const source = () => f.view.composer().chip.source, note = () => f.view.composer().disclosure;

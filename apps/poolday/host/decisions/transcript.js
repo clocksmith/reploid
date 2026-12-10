@@ -152,9 +152,17 @@ function collectCollapsedAttempts(thread, attempts) {
     .map(message => message.attemptId));
 }
 
-function buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson) {
+function buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery = null) {
   return [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence,
-    earlierSignature, retryable, usable, message.role, docsJson].join('\u0000');
+    earlierSignature, retryable, usable, message.role, docsJson, recoverySignature(retryable, usable, recovery)].join('\u0000');
+}
+
+// The recovery a row carries: only where Retry is offered and cannot run now.
+const carriesRecovery = (retryable, usable, recovery) => retryable && !usable && !!recovery;
+function recoverySignature(retryable, usable, recovery) {
+  if (!carriesRecovery(retryable, usable, recovery)) return '';
+  const action = recovery.action;
+  return [recovery.note, action?.kind ?? '', action?.label ?? '', action?.pending === true].join('\u0001');
 }
 
 function hasSameArrayEnds(items, count, first, prevLast) {
@@ -218,8 +226,12 @@ function tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources,
 export function createTranscript({ onProject = null } = {}) {
   let threadId = null, cache = new Map(), last = null;
   return {
-    /** Records for `thread`'s messages; `usable` and `busy` decide whether Retry is offered and enabled. */
-    update(thread, { usable, busy, state, getSources = null }) {
+    /**
+     * Records for `thread`'s messages; `usable` and `busy` decide whether Retry is offered and enabled.
+     * `recovery` is why the conversation cannot be answered now and the way on (`{ note, action }`); the row whose
+     * Retry cannot run carries it, so the failed turn is the one place that says what to do next.
+     */
+    update(thread, { usable, busy, state, getSources = null, recovery = null }) {
       if (thread?.id !== threadId) { threadId = thread?.id ?? null; cache = new Map(); last = null; }
       if (!thread) return [];
       const fastRows = tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject });
@@ -241,12 +253,12 @@ export function createTranscript({ onProject = null } = {}) {
         const retryable = message.role === 'assistant' && canRetryAttempt(thread, attempt?.id, { busy });
         const earlierSignature = earlier.map(attemptSignature).join('|');
         const docsJson = message.role === 'assistant' ? JSON.stringify(documentTargets) : '';
-        const signature = buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson);
+        const signature = buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery);
         const previous = cache.get(id);
         let row;
         if (previous?.signature === signature) { next.set(id, previous); row = previous.row; }
         else {
-          row = projectRow({ thread, message, id, attempt, earlier, retryable, usable, state, getSources, documentTargets });
+          row = projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery, state, getSources, documentTargets });
           onProject?.(id);
           next.set(id, { signature, row });
         }
@@ -271,7 +283,7 @@ export function createTranscript({ onProject = null } = {}) {
   };
 }
 
-function projectRow({ thread, message, id, attempt, earlier, retryable, usable, state, getSources, documentTargets = [] }) {
+function projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery = null, state, getSources, documentTargets = [] }) {
   const user = message.role === 'user';
   const source = user ? getSources?.(message.content) : null;
   const targets = [];
@@ -286,7 +298,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   const toolRow = user ? null : attempt?.toolCall?.activity;
   const toolActivity = toolRow ? { id: toolRow.activityId, summary: toolActivitySummary(toolRow),
     reused: attempt.recovery?.kind === 'synthesis-from-sources' } : null;
-  let systemText = failed ? failureLabel(attempt) : '';
+  let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable }) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
   const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
@@ -306,6 +318,9 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
     retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,
+    // Why Retry cannot run and the way on, in place of a Retry that would do nothing.
+    recovery: carriesRecovery(retryable, usable, recovery)
+      ? Object.freeze({ note: recovery.note, action: recovery.action ? Object.freeze({ ...recovery.action }) : null }) : null,
     copy: !!message.content,
     // A stop the person asked for is not an error to copy; the partial answer keeps its own Copy.
     error: attempt?.error && failed && attempt.error !== 'Response stopped' ? attempt.error : null

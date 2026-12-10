@@ -12,18 +12,31 @@ const actions: MessageActions = {
   copyMessage: vi.fn(async () => undefined),
   copyError: vi.fn(async () => undefined),
   inspect: vi.fn(),
+  joinHost: vi.fn(),
+  cancelDownload: vi.fn(),
+  cancelQueuedSend: vi.fn(),
+  reviewSharedModel: vi.fn(),
+  reviewNetworkExecution: vi.fn(),
+  downloadLocal: vi.fn(async () => undefined),
+  retryConnection: vi.fn(),
 };
+
+type Recovery = NonNullable<MessageView['recovery']>;
 
 function projectAssistant({
   status,
   phase = null,
   content = '',
   error = null,
+  usable = true,
+  recovery = null,
 }: {
   status: string;
   phase?: 'preparing' | 'thinking' | 'writing' | null;
   content?: string;
   error?: string | null;
+  usable?: boolean;
+  recovery?: Recovery | null;
 }): MessageView {
   const attempt = {
     id: 'attempt-1',
@@ -50,7 +63,8 @@ function projectAssistant({
   };
   const transcript = createTranscript();
   const rows = transcript.update(thread, {
-    usable: true,
+    usable,
+    recovery,
     busy: !['completed', 'failed', 'cancelled', 'interrupted'].includes(status),
     state: { participantId: 'local-user', models: [thread.model], network: { consumer: { peers: [] } } },
   });
@@ -118,5 +132,44 @@ describe('Poolday observed generation phase', () => {
     expect(container.querySelector('[data-tool-status]')).toBeNull();
     expect(container.querySelector('[data-generation-phase]')).toBeNull();
     expect(container.querySelector('.pool-dot-pulse')).toBeNull();
+  });
+});
+
+describe('Poolday failed turn recovery', () => {
+  const lost = { status: 'failed', content: 'Half an answer', error: 'Contributor disconnected' };
+  const stopped = 'System · Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.';
+
+  it('offers Retry, and says so, only while Retry can run', () => {
+    const message = projectAssistant(lost);
+    const { container } = render((scope) => createMessage(scope, { message, actions }).element);
+    expect(container.querySelector('[data-system-status]')?.textContent).toBe(`${stopped} Retry to ask again.`);
+    expect(container.querySelector('[data-retry-attempt]')).not.toBeNull();
+    expect(container.querySelector('[data-recovery-note]')).toBeNull();
+    expect(container.querySelector('[data-review-shared-model]')).toBeNull();
+  });
+
+  it('replaces a Retry that cannot run with the reason and the one way on', () => {
+    const reviewSharedModel = vi.fn();
+    const message = projectAssistant({ ...lost, usable: false, recovery: {
+      note: 'No eligible computer found for Qwen Flash.',
+      action: { kind: 'review-shared', label: 'Review Qwen Small instead', pending: false },
+    } });
+    const { container } = render((scope) => createMessage(scope, { message, actions: { ...actions, reviewSharedModel } }).element);
+    // The note never tells the person to press a button that is not there.
+    expect(container.querySelector('[data-system-status]')?.textContent).toBe(stopped);
+    expect(container.querySelector('[data-recovery-note]')?.textContent).toBe('No eligible computer found for Qwen Flash.');
+    expect(container.querySelector('[data-retry-attempt]')).toBeNull();
+    const way = screen.getByRole('button', { name: 'Review Qwen Small instead' });
+    way.click();
+    expect(reviewSharedModel).toHaveBeenCalledTimes(1);
+    expect(actions.retryAttempt).not.toHaveBeenCalled();
+  });
+
+  it('states the reason alone when nothing can be done yet', () => {
+    const message = projectAssistant({ ...lost, usable: false, recovery: { note: 'Finding computers…', action: null } });
+    const { container } = render((scope) => createMessage(scope, { message, actions }).element);
+    expect(container.querySelector('[data-recovery-note]')?.textContent).toBe('Finding computers…');
+    expect(container.querySelector('[data-retry-attempt]')).toBeNull();
+    expect(container.querySelector('[data-review-shared-model], [data-retry-connection], [data-download-local], [data-review-network-execution]')).toBeNull();
   });
 });

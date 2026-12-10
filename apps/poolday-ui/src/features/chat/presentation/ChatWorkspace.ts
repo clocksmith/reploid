@@ -98,6 +98,14 @@ function createTranscriptWithMessages(
     copyMessage: (messageId) => getCurrent().port.copyMessage(messageId),
     copyError: (attemptId) => getCurrent().port.copyError(attemptId),
     inspect: (attemptId) => getCurrent().onOpenDetails?.(attemptId),
+    // A failed turn whose Retry cannot run offers the composer's next action in its place.
+    joinHost: () => getCurrent().port.joinHost(),
+    cancelDownload: () => getCurrent().port.cancelDownload(),
+    cancelQueuedSend: () => getCurrent().port.cancelQueuedSend(),
+    reviewSharedModel: () => getCurrent().port.reviewSharedModel(),
+    reviewNetworkExecution: () => getCurrent().port.reviewNetworkExecution(),
+    downloadLocal: () => getCurrent().port.downloadLocal(),
+    retryConnection: () => getCurrent().port.retryConnection(),
   };
   const transcript = createTranscript(scope, {
     label: t.messages,

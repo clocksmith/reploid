@@ -548,7 +548,7 @@ function start() {
   later(20, () => line(row, 'Generating · 1 computer', true));
   if (kind === 'ok') { later(80, () => { body.textContent = 'Hi'; }); later(160, () => finish(row, 'Complete')); }
   if (kind === 'slow') { later(40, () => { body.textContent = '  '; }); later(400, () => { body.textContent = 'Late'; }); later(450, () => finish(row, 'Complete')); }
-  if (kind === 'drop') { later(60, () => { body.textContent = 'Half'; }); later(120, () => finish(row, 'Interrupted', 'Interrupted. That computer went away before finishing, so any text above is unverified.')); }
+  if (kind === 'drop') { later(60, () => { body.textContent = 'Half'; }); later(120, () => finish(row, 'Interrupted', 'Interrupted. The reply stopped before it finished, so any text above is unverified.')); }
   if (kind === 'empty') later(60, () => finish(row, 'Complete'));
   if (kind === 'fail') later(60, () => finish(row, 'Failed', 'This answer could not finish.'));
   if (kind === 'hang') later(60, () => { body.textContent = 'Start'; });
