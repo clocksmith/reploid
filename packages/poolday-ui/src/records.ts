@@ -107,6 +107,7 @@ export function createFilePicker(
   let hasMounted = false;
   let prevChild: DomChild;
   const slot = createSlot();
+  slot.className = 'pool-file-picker';
   const input = el('input', {
     type: 'file',
     hidden: true,

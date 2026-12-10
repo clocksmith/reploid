@@ -300,7 +300,7 @@
 .pool-home .pool-section-note { margin: 0; padding-inline: var(--pool-size-16); color: var(--pool-color-muted); font-size: var(--pool-text-xs); line-height: var(--pool-leading-snug); }
 .pool-home .pool-group {
   display: grid;
-  gap: var(--pool-param-gap, 0);
+  gap: 0;
   min-inline-size: 0;
   margin: 0;
   padding: 0 var(--pool-size-16);
@@ -309,12 +309,20 @@
   background: var(--pool-color-group);
   list-style: none;
 }
+/* A group spaces its rows only when it names a gap itself: the gap parameter of the stack around it is inherited, and
+   read here it set a different rhythm on every screen. */
+.pool-home .pool-group[class*='pool-gap-'] { gap: var(--pool-param-gap); }
 .pool-home .pool-group > * { min-inline-size: 0; }
 .pool-home .pool-group > :not([hidden]) ~ :not([hidden]) { border-block-start: var(--pool-border-hairline) solid var(--pool-color-line); }
 .pool-home .pool-group > :is(p, form, .pool-stack, .pool-segmented, .pool-row) { margin: 0; padding-block: var(--pool-size-12); }
 .pool-home .pool-group > .pool-segmented { inline-size: 100%; max-inline-size: none; margin-block: var(--pool-size-12); padding-block: var(--pool-size-4); }
 .pool-home .pool-group > :is(.pool-option, .pool-action-row),
-.pool-home .pool-group > .pool-detail-sheet > .pool-action-row { padding-inline: 0; border-radius: 0; }
+.pool-home .pool-group > :is(.pool-detail-sheet, .pool-file-picker) > .pool-action-row,
+.pool-home .pool-group .pool-row-static { padding-inline: 0; border-radius: 0; }
+/* A file chooser takes no box of its own, so the hairline above its row is drawn on the row. */
+.pool-home .pool-group > :not([hidden]) ~ .pool-file-picker > .pool-action-row { border-block-start: var(--pool-border-hairline) solid var(--pool-color-line); }
+/* A quiet button that starts a row carries no visible box: its label, not its padding, starts on the group's edge. */
+.pool-home .pool-group .pool-row > .pool-button.btn-ghost:first-child { margin-inline-start: calc(-1 * var(--pool-size-16)); }
 .pool-home .pool-detail-sheet { display: grid; min-inline-size: 0; }
 .pool-home .pool-group .pool-segmented[role='radiogroup'] { inline-size: 100%; }
 

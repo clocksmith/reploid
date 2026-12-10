@@ -188,7 +188,7 @@ export function createSettingsPanel(
   const preferences = createToggle(toggleProps());
   const syncPreference = () => preferences.update(toggleProps());
   if (props.services.technicalDetails) scope.subscribe(props.services.technicalDetails.subscribe, syncPreference);
-  const appearanceSection = createAppearanceSection(scope, props.appearance, props.services.choices.appearance, [preferences.element, saveError]);
+  const appearanceSection = createAppearanceSection(scope, props.appearance, props.services.choices.appearance, [List({ children: preferences.element }), saveError]);
   const advancedSection = createAdvancedSection(scope, props);
   const routingSection = createRoutingSection(props.services, () => advancedSection.openNetwork());
   const storageSection = createStorageSection(scope, { services: props.services });

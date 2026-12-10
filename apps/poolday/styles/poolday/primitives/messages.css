@@ -152,6 +152,9 @@
   .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
   .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
   .pool-home .pool-message-footer > [data-copy-message] { margin-inline-start: auto; }
+  /* A failed turn carries a recovery action and two copies: the measurements take their own line, so the actions
+     share one instead of leaving a copy alone on a third. */
+  .pool-home .pool-message-footer:has(> [data-copy-error]) > .pool-readouts { flex-basis: 100%; }
   .pool-home .pool-toolbar > .pool-button:not(.pool-icon) { padding-inline: var(--pool-size-8); gap: var(--pool-size-4); }
   .pool-home [data-composer-status-row] .pool-well {
     padding: var(--pool-size-8);

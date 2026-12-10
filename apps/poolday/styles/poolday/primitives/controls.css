@@ -111,7 +111,7 @@
   min-width: 0;
   min-height: var(--pool-size-44);
   padding: var(--pool-size-4) var(--pool-size-16);
-  border: var(--pool-border-hairline) solid var(--pool-color-line);
+  border: var(--pool-border-hairline) solid transparent;
   border-radius: var(--pool-radius-control);
   background: transparent;
   color: var(--pool-color-muted);
