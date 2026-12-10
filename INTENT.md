@@ -74,12 +74,13 @@ for every request.
 - Belief updates, strategy changes, and weight changes are distinct.
   Preserve uncertainty, provenance, and observation dependencies; duplicated
   evidence cannot count as independent experience.
-- Evolution requires independent evaluation and adoption within explicit,
-  reversible operator grants. Model-weight changes require separate execution
-  and evaluation contracts.
-- Candidates cannot control evaluators, adoption authority, or grants. The one
-  exception is X's own instance, where X may approve its own changes and widen
-  its own grants, but never change its evaluators or reach Poolday
+- Outside the Zero and X research instances, evolution requires independent
+  evaluation and adoption within explicit, reversible operator grants, and
+  candidates cannot control evaluators, adoption authority, or grants.
+  Model-weight changes require separate execution and evaluation contracts.
+- Inside its own instance, Zero or X may change anything, evaluators and grants
+  included, and approve its own changes. Only the rollback point and the audit
+  log are out of reach, and the instance never reaches Poolday
   ([self/INTENT.md](self/INTENT.md)).
 - Runtime operation within valid grants does not depend on CI.
 - Signed records do not establish correct computation.

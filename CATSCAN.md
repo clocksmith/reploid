@@ -30,7 +30,7 @@ Outputs: [README](README.md) navigation, [component index](docs/component-index.
 - Storage, whole requests, partitions and agent subtasks retain distinct contracts.
 - Placement preserves semantics, expert selection and disclosure grants.
 - Problem-solving and improvement keep separate authority/lifecycles.
-- Candidates cannot alter evaluators or erase failures. Outside X's own instance they also cannot escalate permissions or self-approve; inside it, X may do both ([self/INTENT.md](self/INTENT.md)).
+- Outside the Zero and X instances, candidates cannot alter evaluators or grants, erase failures, escalate permissions or self-approve. Inside its own instance, Zero or X may change anything except the rollback point and audit log ([self/INTENT.md](self/INTENT.md)).
 - Independent evaluation gates reversible adoption; weight changes require separate execution/evaluation contracts.
 - Bayesian adaptation preserves uncertainty, provenance and observation dependencies.
 - Permissions/budgets precede ranking; granted runtime operation remains CI-independent.

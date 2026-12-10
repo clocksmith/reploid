@@ -49,11 +49,12 @@ only the chosen source closure when the operator awakens it:
 - `substrate`: worker/runtime infrastructure.
 - `full`: optimization and swarm tools.
 
-From `reflection` up, X can approve its own candidates and widen its own grants
-inside its instance; that is the point of the research. It cannot change its
-evaluator or reach Poolday's data ([self/INTENT.md](../self/INTENT.md)). Host
-shell/git dependencies remain unavailable to lab tools; VFS writes and tool loading
-remain capability-scoped.
+Inside its own instance, Zero or X may change anything, evaluators and grants
+included, and approve its own changes; that is the point of the research. For X,
+the promotion tools arrive at `reflection`. Only the rollback point and the audit
+log are out of reach, and neither surface may reach Poolday's data
+([self/INTENT.md](../self/INTENT.md)). Host shell/git dependencies remain
+unavailable to lab tools.
 Zero has no upgrade selector. X uses its own instance-scoped selection and does
 not inherit old Zero settings or another instance's global upgrade preference.
 X's technical baseline level remains `spark`; fresh Zero's capsule configuration

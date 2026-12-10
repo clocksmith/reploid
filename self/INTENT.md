@@ -25,16 +25,18 @@ separate from the public exchange's product commitments ([GOALS.md](../GOALS.md#
   [host/boot-x.js](host/boot-x.js) and loads extra modules only for higher
   upgrades. The narrow adapter in [zero-extension.json](../docs/x/zero-extension.json)
   may only shrink (`npm run verify:x-extension`).
-- **Self-directed evolution inside the instance:** X may approve its own
-  candidate changes and widen its own grants; recursive self-improvement is the
-  point of this research (owner decision, 2026-12-10). Changes stay reversible,
-  and candidates cannot modify the evaluators that judge them or erase failures.
-  Recursive improvement claims require causal A-to-B-to-C transfer evidence, not
-  activity or self-reproduction.
-- **The instance is the boundary:** That authority ends at X's own instance.
-  `/x` boots from Poolday's entry page on `replo.id` and shares its browser
-  storage, so X must not read or change Poolday's data, keys, credits or
-  exchange state.
+- **Self-directed evolution inside the instance:** Zero and X may change
+  anything in their own instance, including tools, policies, evaluators and
+  grants, and may approve those changes themselves; recursive self-improvement
+  is the point of this research (owner decision, 2026-12-10). Only the rollback
+  point (the Genesis snapshot) and the audit log stay out of reach, so every
+  change can be undone and inspected. Because the instance can rewrite its own
+  evaluators, its own pass marks are not evidence: recursive improvement claims
+  require causal A-to-B-to-C transfer evidence, not activity or self-reproduction.
+- **The instance is the boundary:** That authority ends at the instance.
+  `/zero` and `/x` boot from Poolday's entry page on `replo.id` and share its
+  browser storage, so neither may read or change Poolday's data, keys, credits
+  or exchange state.
 - **Clear surface identity:** Every route resolves to one declared surface and
   authority profile, with recovery state kept distinct from mutable state.
 
