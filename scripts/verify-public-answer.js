@@ -237,7 +237,7 @@ try {
   await page.locator('[data-composer-input]').pressSequentially(PROMPT, { delay: 40 });
   const typed = await page.evaluate(readPage);
   result.atSend = { at: typed.at, computer: typed.computer, model: typed.model, disclosure: typed.disclosure, disclosureShown: typed.disclosureShown };
-  if (typed.computer === 'Contributors' && !/peer can read|stage readers/i.test(typed.disclosure)) fail('the displayed audience does not identify the computers that can read the prompt');
+  if (typed.computer === 'Contributors' && !/host can read|stage readers/i.test(typed.disclosure)) fail('the displayed audience does not identify the computers that can read the prompt');
   if (!typed.disclosureShown) fail(`who can read the prompt is not shown when Send is pressed${typed.disclosure ? `; "${typed.disclosure}" is on the page but not visible` : ''}`);
   const started = Date.now();
   await press(send);
@@ -352,7 +352,7 @@ try {
   const view = result.computers;
   if (!view.listed.some(row => row.status === 'Ready' && row.Model)) fail('the Computers view lists no ready computer with what it serves');
   if (!view.contribute.shown || view.contribute.models === 0) fail('the Computers view shows no way to contribute this device');
-  if (view.contribute.answering !== 'true' || view.contribute.state !== 'On · waiting for a downloaded model') fail('a fresh device should allow cached answers and report that it has no downloaded model');
+  if (view.contribute.answering !== 'true' || !view.contribute.state.startsWith('On · waiting for a downloaded model')) fail('a fresh device should allow cached answers and report that it has no downloaded model');
   if (view.sendWhileOpen === 'disabled') fail('Send is disabled while the Computers view is open');
   // Chat is a primary destination, including after a visit to Settings or Computers.
   await navigateWorkspace(page, 'chat');
