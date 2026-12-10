@@ -730,8 +730,11 @@ and waits for bounded outstanding redirect requests. Only search-engine redirect
 use the browser session. Source pages go through the existing DNS-guarded public
 fetcher without browser cookies. Individual extraction failures remain recorded.
 
-The browser application waits for a browser-Google contributor for new searches;
-it does not automatically fall back to the unreliable legacy Bing RSS service. Each attempt binds its exact contributor, service and version;
+The browser application uses a browser-Google contributor when one offers search,
+and otherwise a contributor's Bing search (`--web-search`). Google usually asks an
+automated browser for human verification, which suspends that offer until someone
+resolves it in the contributor window; the Bing service needs no browser. The page
+names the service in use before Send. Each attempt binds its exact contributor, service and version;
 there is no silent mid-request switch. A new Send or Retry authorizes the query
 under the existing settings without adding a popup. Search quality and continued
 availability still depend on the external search engine and source sites.

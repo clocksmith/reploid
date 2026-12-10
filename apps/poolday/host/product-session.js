@@ -89,6 +89,10 @@ async function failProductOpening(closeOwners, getEntries, error) {
   throw error;
 }
 
+/** The contributor search services this page uses, in order of preference. A browser with no saved choice starts
+ * with web search on through whichever one is offered. */
+const CONTRIBUTOR_SEARCH_SERVICES = Object.freeze(['google-browser', 'bing']);
+
 export function createProductSession({ storage, networkOptions, swarmNetworkOptions, operationNetwork = null,
   canonical = null, ordered = null, eventTarget = window, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {},
   historyPorts = {}, earning = null, participantIdentity = null, webAccess = null, webContribution = null, getCircleOwnerRequest,
@@ -132,7 +136,10 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     return operationNetwork;
   };
   // The person's MCP search server, used only for sends made while web search is on (Settings).
-  const webSearch = createWebSearch({ storage, eventTarget });
+  // Web search starts on through a search contributor: the query leaves this device for that contributor and the
+  // search service, which the composer names before Send. A saved off, or a search server the person adds, wins.
+  let defaultSearchProvider = () => '';
+  const webSearch = createWebSearch({ storage, eventTarget, defaultBuiltInProvider: () => defaultSearchProvider() });
   const deviceSearch = createDeviceSearch({ source: webSearch.provider, enabled: () => webSearch.enabled(),
     server: () => webSearch.state().recipient });
   // A host may supply an attached browser (`webAccess`: { access, server, enabled, searchProvider?, failure?,
@@ -144,7 +151,9 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     ...(webAccess.failure ? { failure: webAccess.failure } : {}),
     enabled: () => typeof webAccess.enabled === 'function' && webAccess.enabled() === true && !webSearch.state().url,
     server: () => webAccess.server }) : null;
-  const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.() });
+  // Google in a contributor's dedicated browser when one offers it, otherwise a contributor's Bing search.
+  const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.(), service: CONTRIBUTOR_SEARCH_SERVICES });
+  defaultSearchProvider = () => contributorSearch.provider.searchProvider;
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
     available: () => contributorSearch.qualified() || search.available(),

@@ -208,16 +208,16 @@ test('real Poolday chat session runs unified web_search exchange, distinguishes 
   expect(await page.evaluate(() => window.searchJourney.session.getState().activeThread.attempts.at(-1).toolCall))
     .toMatchObject({ name: 'web_search', origin: 'model', transport: 'text', status: 'completed' });
 
-  // 2. Model-proposed unapproved query is refused before searching.
+  // 2. A model-reworded automatic query is not sent: the search uses the person's own message.
   await page.evaluate(() => { window.searchJourney.log.length = 0; window.searchJourney.setMode('unapproved'); });
   await expect(page.locator('[data-search-toggle]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
   await page.locator('[data-composer-send]').click();
-  await expect(page.locator('[data-message-role="assistant"] [data-system-status]').last())
-    .toContainText('the query differs from the one allowed for this answer');
-  expect(await page.evaluate(() => window.searchJourney.log)).toEqual(['model:call']);
+  await expect.poll(() => page.evaluate(() => window.searchJourney.session.getState().activeThread.attempts.at(-1).toolCall?.status)).toBe('completed');
+  expect(await page.evaluate(() => window.searchJourney.log.filter(entry => entry.startsWith('search:'))))
+    .toEqual(['search:When was the Eiffel Tower completed?']);
   expect(await page.evaluate(() => window.searchJourney.session.getState().activeThread.attempts.at(-1).toolCall))
-    .toMatchObject({ origin: 'model', proposedQuery: 'unapproved rewritten query', status: 'denied' });
+    .toMatchObject({ origin: 'model', proposedQuery: 'unapproved rewritten query', query: 'When was the Eiffel Tower completed?', status: 'completed' });
   expect(errors).toEqual([]);
 });
 

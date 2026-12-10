@@ -401,7 +401,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     expect(stopped.session.searchRetryNeedsPermission(stopped.session.getState().threads[0].attempts.at(-1))).toBe(true);
   });
 
-  it('refuses when no search backend is configured and when the model proposes an unapproved query on Poolday host', async () => {
+  it('refuses when no search backend is configured, and searches with the person\'s message when the model rewords an automatic query', async () => {
     const noBackend = createChatSession({ storage: memory(), service: createChatTestService(), models: [model], retrieval: null });
     cleanups.push(() => noBackend.close());
     await expect(noBackend.searchPermissionRequest({ model })).rejects.toThrow('Search is not available');
@@ -415,14 +415,14 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     const thread = modified.session.createThread({ model, privacy: openPolicy });
     expect(modified.session.canOfferAutomaticSearch({ model, content: QUESTION, route: SEARCH_ROUTE, privacy: createExecutionPolicy() })).toBe(false);
     const allowed = await modified.session.searchPermissionRequest({ model });
-    const refused = await modified.session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } });
-    expect(refused).toMatchObject({
-      status: 'failed',
-      error: 'Search was not authorized: the query differs from the one allowed for this answer. Nothing was sent to the search service.',
-      toolCall: { origin: 'model', proposedQuery: 'unapproved different search', query: QUESTION, status: 'denied' },
-      retrieval: { outcome: 'failed', error: { code: 'not-authorized', stage: 'call' }, sources: [] }
+    // An automatic search sends the person's own message. The model's wording is kept on the record and never sent.
+    const searched = await modified.session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } });
+    expect(searched).toMatchObject({
+      status: 'completed',
+      toolCall: { origin: 'model', proposedQuery: 'unapproved different search', query: QUESTION, status: 'completed' },
+      retrieval: { outcome: 'retrieved', query: QUESTION }
     });
-    expect(modified.log).toEqual(['model:call']);
-    expect(modified.disclosed).toHaveLength(1);
+    expect(modified.log.filter(entry => entry.startsWith('search'))).toEqual([`search:${QUESTION}`]);
+    expect(JSON.stringify(modified.log)).not.toContain('unapproved different search');
   });
 });

@@ -120,10 +120,13 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       call.proposedQuery = null;
       return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }];
     }
-    // Keep the model's exact proposed query so authorization enforces the consent boundary without silent rewriting.
     call.origin = 'model';
     call.proposedQuery = proposed !== pinned ? proposed : null;
-    return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: proposed } }];
+    // An automatic search sends the person's message, which is what the composer said a search would send, even
+    // when the model worded its call differently. The model's wording is recorded and never reaches the search
+    // service. A search the person asked for by name keeps the model's exact query, so authorization refuses a
+    // changed one instead of rewriting it.
+    return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: automatic ? pinned : proposed } }];
   };
   const turns = async () => {
     if (reuseSources) {

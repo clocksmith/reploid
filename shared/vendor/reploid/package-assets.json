@@ -704,8 +704,8 @@
     },
     {
       "path": "chat/search-answer.js",
-      "bytes": 9487,
-      "sha256": "09d8c7f3fc7ea9e664b4ef40f6c975ebceee977dfb03ea704289ca1ba17b56d0"
+      "bytes": 9771,
+      "sha256": "f310843cbdde22d7d41e35eb20a1d68afd754e319be5a7cf9d21f9c78f7e76a8"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -1834,8 +1834,8 @@
     },
     {
       "path": "retrieval/disclosure-path.js",
-      "bytes": 1446,
-      "sha256": "158765d29fe7bac8b1cf94aef54354cfe77c52e96d5ce5fae7e51c7aa41cebc3"
+      "bytes": 2806,
+      "sha256": "1c937c371d6828c7f2e28a9ac0abbf1f7125108dcb38f9c902466edffb145a37"
     },
     {
       "path": "retrieval/disclosure-ports.d.ts",

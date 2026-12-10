@@ -226,3 +226,38 @@ it('keeps search off for malformed and unbound legacy records and supports a tab
   tab.setEnabled(true);
   expect(tab.state()).toMatchObject({ url: 'https://mcp.example', enabled: true });
 });
+
+describe('default built-in search', () => {
+  const provider = 'contributor-google-browser';
+  it('starts on for a browser with no saved choice, without writing anything', () => {
+    const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: provider });
+    expect(search.state()).toMatchObject({ enabled: true, requested: true, url: '', builtInProvider: provider, consentId: `default:${provider}` });
+    expect(storage.getItem(WEB_SEARCH_STORAGE_KEY)).toBeNull();
+    expect(createWebSearch({ storage }).state()).toMatchObject({ enabled: false, builtInProvider: '' });
+  });
+
+  it('follows the service offered now while no choice is saved', () => {
+    let offered = 'contributor-bing';
+    const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: () => offered });
+    expect(search.state()).toMatchObject({ enabled: true, builtInProvider: 'contributor-bing', consentId: 'default:contributor-bing' });
+    offered = provider;
+    expect(search.state()).toMatchObject({ enabled: true, builtInProvider: provider, consentId: `default:${provider}` });
+    search.setEnabled(false); offered = 'contributor-bing';
+    expect(search.state()).toMatchObject({ enabled: false, builtInProvider: '' });
+  });
+
+  it('keeps a saved off, across a reload', () => {
+    const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: provider });
+    search.setEnabled(false);
+    expect(search.state()).toMatchObject({ enabled: false, builtInProvider: '' });
+    expect(JSON.parse(storage.getItem(WEB_SEARCH_STORAGE_KEY))).toMatchObject({ enabled: false });
+    expect(createWebSearch({ storage, defaultBuiltInProvider: provider }).state()).toMatchObject({ enabled: false, builtInProvider: '' });
+  });
+
+  it('gives way to a search server the person adds, which starts off', () => {
+    const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: provider });
+    search.configure({ url: 'https://search.example/mcp' });
+    expect(search.state()).toMatchObject({ enabled: false, url: 'https://search.example/mcp', builtInProvider: '' });
+    expect(createWebSearch({ storage, defaultBuiltInProvider: provider }).state()).toMatchObject({ enabled: false, builtInProvider: '' });
+  });
+});

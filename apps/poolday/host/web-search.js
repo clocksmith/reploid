@@ -14,7 +14,7 @@ const QUERY_ARGUMENTS = ['query', 'q', 'search', 'search_query', 'searchQuery', 
 const COUNT_ARGUMENTS = ['numResults', 'num_results', 'count', 'max_results', 'maxResults', 'limit', 'n'];
 const EXCERPT_FIELDS = ['text', 'content', 'snippet', 'description', 'summary', 'highlights', 'excerpt', 'body'];
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-const empty = Object.freeze({ enabled: WEB_SETTINGS.webSearch.defaultValue, url: WEB_SETTINGS.searchServer.defaultValue,
+const empty = Object.freeze({ enabled: false, url: WEB_SETTINGS.searchServer.defaultValue,
   token: '', tool: WEB_SETTINGS.searchTool.defaultValue, enabledAt: null, builtInProvider: '', credentialId: '', consentId: '' });
 
 async function sha256(text) {
@@ -84,11 +84,22 @@ function parseTextResults(text) {
     excerpt: clean(text.slice(link.index + link[0].length, links[index + 1]?.index ?? text.length)) || clean(link[1]) }));
 }
 
-export function createWebSearch({ storage = globalThis.localStorage, eventTarget, fetch, now = Date.now } = {}) {
+/** `defaultBuiltInProvider` is the built-in search a browser with no saved choice starts with, on: a name, or a
+ * function giving the current one (a contributor's service can change). It is a default, not a stored permission:
+ * nothing is written until the person changes the switch, and a saved off stays off.
+ * The built-in route still has to be offered and named before any query is sent (product-session.js). */
+export function createWebSearch({ storage = globalThis.localStorage, eventTarget, fetch, now = Date.now, defaultBuiltInProvider = '' } = {}) {
   let settings = { ...empty }, client = null, status = { state: 'idle', message: '' };
-  let lastStored, closed = false, readFailed = false, writeFailed = false;
+  let lastStored, closed = false, readFailed = false, writeFailed = false, defaulted = false;
   const listeners = new Set();
-  const snapshot = () => ({ ...settings, token: settings.token ? '••••' : '', hasToken: Boolean(settings.token),
+  const defaultProvider = () => { const name = typeof defaultBuiltInProvider === 'function' ? defaultBuiltInProvider() : defaultBuiltInProvider; return typeof name === 'string' ? name : ''; };
+  // While no choice is saved, the default follows the provider offered now.
+  const followDefault = () => {
+    const name = defaulted ? defaultProvider() : '';
+    if (defaulted && settings.builtInProvider !== name) settings = { ...empty, enabled: Boolean(name), builtInProvider: name, consentId: name ? `default:${name}` : '' };
+    return settings;
+  };
+  const snapshot = () => ({ ...followDefault(), token: settings.token ? '••••' : '', hasToken: Boolean(settings.token),
     storageUnavailable: readFailed, requested: settings.enabled, enabled: !readFailed && settings.enabled && (!settings.credentialId || !!settings.token),
     needsToken: !!settings.credentialId && !settings.token, recipient: host(settings.url), status: { ...status } });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
@@ -112,6 +123,13 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     readFailed = false;
     if (raw === lastStored) { if (recovered) notify(); return; }
     lastStored = raw;
+    defaulted = raw === null && Boolean(defaultBuiltInProvider);
+    if (defaulted) {
+      settings = { ...empty }; followDefault();
+      client = null; status = { state: 'idle', message: '' };
+      notify();
+      return;
+    }
     let saved;
     try { saved = JSON.parse(raw || '{}'); } catch { saved = null; }
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
@@ -154,6 +172,7 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
   };
   const save = next => {
     const previous = settings;
+    defaulted = false;
     settings = { ...empty, ...next };
     try { persist(); } catch {
       writeFailed = true;
@@ -230,7 +249,7 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     },
     setEnabled(enabled, { builtInProvider = '' } = {}) {
       assert(!closed, 'Search session closed');
-      refresh();
+      refresh(); followDefault();
       assert(!enabled || !readFailed, 'Browser storage is unavailable.');
       assert(!enabled || settings.url || builtInProvider, 'Add an MCP server URL first');
       assert(!enabled || !snapshot().needsToken, 'Enter the access token for this tab');

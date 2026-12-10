@@ -4,6 +4,8 @@ import { createPublicWebWorker } from '../../server/public-web-worker.js';
 import { createContributorSearch } from '../../apps/poolday/host/contributor-search.js';
 import { createRetrieval } from '../../packages/reploid/src/retrieval/index.js';
 import { createSearchPermission, searchPermissionWording, validateSearchPermission } from '../../packages/reploid/src/chat/search-permission.js';
+import { bindAuxiliaryDisclosure, createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
+import { contributorSearchPath } from '../../packages/reploid/src/retrieval/disclosure-path.js';
 
 const owned = [];
 afterEach(async () => { await Promise.all(owned.splice(0).map(owner => owner.close())); });
@@ -119,6 +121,60 @@ it('waits for the selected browser service after reload instead of silently usin
   const service = createContributorSearch({ network: () => ({ getOffers: () => offers }) });
   expect(service.available()).toBe(false);
   offers.push({ service: 'google-browser', version: '1', participantId: 'browser' });
-  expect(service.available()).toBe(true); expect(service.qualified()).toBe(false); expect(service.provider.searchPeer).toBe('browser');
-  offers = [offers[0]]; expect(service.available()).toBe(false);
+  expect(service.available()).toBe(true); expect(service.qualified()).toBe(true); expect(service.provider.searchPeer).toBe('browser');
+  offers = [offers[0]]; expect(service.available()).toBe(false); expect(service.qualified()).toBe(false);
+});
+
+const hop = recipient => ({ recipient, placement: 'remote', disclosure: 'plaintext' });
+
+it('names the contributor and the installed search service as the recipients of a query, and the page site for a read', () => {
+  const search = { operation: 'search', id: 'reploid.contributor-search/p/google-browser/1', version: '1' };
+  expect(contributorSearchPath(search, { contributor: 'p', service: 'google-browser' }))
+    .toEqual({ schema: 'reploid.auxiliary-path/v1', id: search.id, version: '1', hops: [hop('p'), hop('https://www.google.com')] });
+  expect(contributorSearchPath({ ...search, id: 'bing' }, { contributor: 'p', service: 'bing' }).hops[1]).toEqual(hop('https://www.bing.com'));
+  const extract = { operation: 'extract', id: 'reploid.contributor-page-extract', version: '1', resourceOrigin: 'https://example.org' };
+  expect(contributorSearchPath(extract, { contributor: 'p', service: 'bing' }).hops).toEqual([hop('p'), hop('https://example.org')]);
+  expect(() => contributorSearchPath(search, { contributor: 'p', service: 'advertised-elsewhere' })).toThrow('unknown contributor search service');
+  expect(() => contributorSearchPath(search, { contributor: '', service: 'bing' })).toThrow('identified search contributor');
+  expect(() => contributorSearchPath({ ...extract, resourceOrigin: 'http://example.org' }, { contributor: 'p', service: 'bing' })).toThrow('HTTPS');
+  expect(() => contributorSearchPath({ ...search, operation: 'check' }, { contributor: 'p', service: 'bing' })).toThrow('unsupported');
+});
+
+it('retrieves only after every recipient of the search and of each page read is bound to the answer policy', async () => {
+  const ports = workerPorts(), { a } = pair(createPublicWebWorker({ ...ports, service: 'google-browser' }));
+  await vi.waitFor(() => expect(a.getOffers()).toHaveLength(1));
+  const service = createContributorSearch({ network: () => a }), contributor = a.getOffers()[0].participantId;
+  expect(service.qualified()).toBe(true);
+  const bound = [], open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  const retrieval = createRetrieval(service);
+  const record = await retrieval.retrieve(retrieval.pending(retrieval.request({}, 'When did the tower open?'), Date.now()), null,
+    { beforeDisclosure: async (detail, path) => { const binding = await bindAuxiliaryDisclosure(open, detail, path); bound.push(binding.path); return binding; } });
+  expect(record.outcome).toBe('retrieved');
+  expect(bound.map(path => [path.operation, path.complete, path.hops.map(item => item.recipient)])).toEqual([
+    ['search', true, [contributor, 'https://www.google.com']],
+    ['extract', true, [contributor, 'https://example.org']],
+  ]);
+});
+
+it('sends nothing when the answer policy does not name the search contributor', async () => {
+  const ports = workerPorts(), { a } = pair(createPublicWebWorker({ ...ports, service: 'google-browser' }));
+  await vi.waitFor(() => expect(a.getOffers()).toHaveLength(1));
+  const service = createContributorSearch({ network: () => a }), retrieval = createRetrieval(service);
+  const named = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['someone-else'] } });
+  const record = await retrieval.retrieve(retrieval.pending(retrieval.request({}, 'Question'), Date.now()), null,
+    { beforeDisclosure: (detail, path) => bindAuxiliaryDisclosure(named, detail, path) });
+  expect(record.outcome).toBe('failed');
+  expect(ports.searchFetch).not.toHaveBeenCalled(); expect(ports.pageFetch).not.toHaveBeenCalled();
+});
+
+it('uses the first preferred service a contributor offers and names that one service everywhere', () => {
+  let offers = [{ service: 'bing', version: '1', participantId: 'rss' }];
+  const service = createContributorSearch({ network: () => ({ getOffers: () => offers }), service: ['google-browser', 'bing'] });
+  expect(service.qualified()).toBe(true);
+  expect(service.provider.searchProvider).toBe('contributor-bing'); expect(service.provider.searchPeer).toBe('rss');
+  expect(service.provider.describeDisclosure({ operation: 'search', id: service.provider.id, version: '1' }).hops.map(item => item.recipient)).toEqual(['rss', 'https://www.bing.com']);
+  offers = [...offers, { service: 'google-browser', version: '1', participantId: 'browser' }];
+  expect(service.provider.searchProvider).toBe('contributor-google-browser'); expect(service.provider.searchPeer).toBe('browser');
+  expect(service.provider.describeDisclosure({ operation: 'search', id: service.provider.id, version: '1' }).hops.map(item => item.recipient)).toEqual(['browser', 'https://www.google.com']);
+  offers = []; expect(service.qualified()).toBe(false); expect(service.provider.searchProvider).toBe('contributor-google-browser');
 });
