@@ -3487,6 +3487,14 @@
       ]
     },
     {
+      "path": "self/host/decisions/ready-models.js",
+      "owner": "self",
+      "sha256": "sha256:74c5109b8e8677d0e48202264e7f3bc62987e002788b21aaf82cc1462fbb6e96",
+      "imports": [
+        "./model-state.js"
+      ]
+    },
+    {
       "path": "self/host/decisions/records.js",
       "owner": "self",
       "sha256": "sha256:637e309a6d8f4fbcabca0f176f65794b1efe397eee215326857bf5d8379b7363",
@@ -4131,6 +4139,14 @@
         "../instance.js",
         "../vendor/reploid/retrieval/disclosure-path.js",
         "./mcp-client.js"
+      ]
+    },
+    {
+      "path": "self/host/webmcp-tools.js",
+      "owner": "self",
+      "sha256": "sha256:f6adbfabf358f2202268211b413cbd8d7692bf924494d40042ef2ef25553ec01",
+      "imports": [
+        "./decisions/ready-models.js"
       ]
     },
     {
@@ -5552,7 +5568,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:d96c60f4e93c530e9bf7692c56717e944758d09096ea64aead5c6d6cd15916da",
+      "sha256": "sha256:13494e545df5de52ace12823eb40273ac33045cb376de7e5d9cd41f3fe04b349",
       "imports": []
     },
     {

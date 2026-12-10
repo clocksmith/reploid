@@ -3,6 +3,7 @@
 // owns sessions, execution, admission and settlement; nothing here decides any of them.
 import * as hostOpening from '../../../../../poolday/host/open-product-host.js';
 import { createProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
+import * as webmcpTools from '../../../../../poolday/host/webmcp-tools.js';
 import type { HandoverPort, HandoverState, HostHandle } from '../domain/host';
 
 type Handover = { readonly subscribe: (listener: (state: HandoverState) => void) => () => void; readonly request: () => unknown; readonly close?: () => void };
@@ -13,6 +14,11 @@ type ProductHost = {
   readonly connectOperations?: (network: unknown) => unknown;
   readonly runtime?: { readonly attachHandle: (handle: unknown, model: unknown, info: unknown) => unknown };
   readonly historyHandover?: Handover | null;
+  readonly chat?: { readonly getState: () => unknown };
+};
+
+const { registerReadyModelsTool } = webmcpTools as unknown as {
+  readonly registerReadyModelsTool: (session: ProductHost['chat']) => () => void;
 };
 
 const { openProductHost, resolveOrderedParticipation } = hostOpening as unknown as {
@@ -63,6 +69,8 @@ export function adoptHost(host: ProductHost, earning: Promise<unknown> = Promise
   };
   window.addEventListener('pagehide', onPageHide);
   window.addEventListener('pageshow', onPageShow);
+  // A browser agent can ask which models are ready, for as long as this host is open. Nothing else is offered.
+  const removeReadyModelsTool = registerReadyModelsTool(host.chat);
   let closing: Promise<void> | null = null;
   let handoverClosed = false;
   const handover = handoverPort(host.historyHandover);
@@ -81,6 +89,7 @@ export function adoptHost(host: ProductHost, earning: Promise<unknown> = Promise
       if (closing) return closing;
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
+      removeReadyModelsTool();
       if (globals.REPLOID_POOL_CONNECT_OPERATIONS === connectOperations) delete globals.REPLOID_POOL_CONNECT_OPERATIONS;
       if (globals.REPLOID_POOL_ATTACH_DOPPLER_HANDLE === attachHandle) delete globals.REPLOID_POOL_ATTACH_DOPPLER_HANDLE;
       closing = Promise.resolve(host.close()).then(() => undefined);

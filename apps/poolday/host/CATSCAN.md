@@ -21,7 +21,7 @@ Subtree.
 
 Inputs: [catalog](../../../shared/config/chat-models.json), [runtime](../pool/CATSCAN.md).
 
-Outputs: [product session](product-session.js), [conversations](chat-session.js), screen decisions ([decisions/](decisions/conversation-controller.js)).
+Outputs: [product session](product-session.js), [conversations](chat-session.js), screen decisions ([decisions/](decisions/conversation-controller.js)). One read-only [WebMCP tool](webmcp-tools.js), `list_ready_models`.
 
 ## Invariants
 - Disconnect prevents rejoin. Discovery grants no authority; operator config assigns stages/`auto`.
@@ -32,6 +32,7 @@ Outputs: [product session](product-session.js), [conversations](chat-session.js)
 - Browser contributors retain profile signing slots via Web Locks; copied tabs get distinct slots and fresh session IDs without migrating keys or claiming hardware uniqueness.
 - Discovery and cached contribution default on. Share cached files only. Auto-download requires opt-in for one bounded acquisition without eligible supply.
 - Doppler storage verifies files; resident leases settle adapter application/evidence/removal/cancellation.
+- A browser agent is offered `list_ready_models` only: whole models ready on the public network or stored here, without computers, private pools, routes or conversations. No tool sends a prompt.
 - Extension search needs attachment, the extension's allowance and the Settings switch; a lost attachment fails that search and no route takes over.
 - Candidates cannot read protected tests or self-activate; attempts pin rollback sources; objective edits require reevaluation.
 

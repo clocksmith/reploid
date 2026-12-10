@@ -19,7 +19,7 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 428,
+    "apps/poolday": 430,
     "self": 468,
     "shared": 2659
   },
@@ -2684,6 +2684,12 @@
       "basis": "Reached only from product entries."
     },
     {
+      "served": "host/decisions/ready-models.js",
+      "source": "apps/poolday/host/decisions/ready-models.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
       "served": "host/decisions/records.js",
       "source": "apps/poolday/host/decisions/records.js",
       "owner": "apps/poolday",
@@ -3058,6 +3064,12 @@
     {
       "served": "host/web-search.js",
       "source": "apps/poolday/host/web-search.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/webmcp-tools.js",
+      "source": "apps/poolday/host/webmcp-tools.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
     },

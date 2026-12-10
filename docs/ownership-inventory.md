@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 428 |
+| apps/poolday | 430 |
 | self | 468 |
 | shared | 2659 |
-| total | 3555 |
+| total | 3557 |
 
 1 files still live outside their owner's root; the Source column shows where.
 
@@ -488,6 +488,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/decisions/projected-store.js` | `apps/poolday/host/decisions/projected-store.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/prompt-disclosure.d.ts` | `apps/poolday/host/decisions/prompt-disclosure.d.ts` | apps/poolday | Describes host/decisions/prompt-disclosure.js. Reached only from product entries. |
 | `host/decisions/prompt-disclosure.js` | `apps/poolday/host/decisions/prompt-disclosure.js` | apps/poolday | Reached only from product entries. |
+| `host/decisions/ready-models.js` | `apps/poolday/host/decisions/ready-models.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/records.js` | `apps/poolday/host/decisions/records.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/remote-approval.js` | `apps/poolday/host/decisions/remote-approval.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/research-forms.js` | `apps/poolday/host/decisions/research-forms.js` | apps/poolday | Reached only from product entries. |
@@ -551,6 +552,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/web-access.d.ts` | `apps/poolday/host/web-access.d.ts` | apps/poolday | Describes host/web-access.js. Reached only from product entries. |
 | `host/web-access.js` | `apps/poolday/host/web-access.js` | apps/poolday | Reached only from product entries. |
 | `host/web-search.js` | `apps/poolday/host/web-search.js` | apps/poolday | Reached only from product entries. |
+| `host/webmcp-tools.js` | `apps/poolday/host/webmcp-tools.js` | apps/poolday | Reached only from product entries. |
 | `host/weight-supply-host.js` | `apps/poolday/host/weight-supply-host.js` | apps/poolday | Reached only from product entries. |
 | `host/work-capability-discovery.js` | `apps/poolday/host/work-capability-discovery.js` | apps/poolday | Reached only from product entries. |
 | `host/work-evolution.js` | `apps/poolday/host/work-evolution.js` | apps/poolday | Reached only from product entries. |
