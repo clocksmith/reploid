@@ -184,11 +184,21 @@ describe('Computers decisions', () => {
     const view = projectComputers(state);
     expect(view.peers.map((row: { id: string }) => row.id)).toEqual(['peer-ready', 'peer-idle']);
     expect(view.readiness).toBe('1 computer ready');
-    expect(view.connection.label).toBe('Discovery connected');
+    // The switch states readiness, not the transport; the line under it adds nothing the switch already says.
+    expect(view.connection).toMatchObject({ label: 'Ready on 1 computer', state: 'connected', statesReadiness: true });
+    expect(view.readinessDetail).toBe('');
+    const none = projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peers: [peer('peer-idle', 'unknown', '')] } } });
+    expect(none.connection.label).toBe('No computers ready');
+    expect(projectComputers({ ...state, discoveryPhase: 'searching', network: { consumer: { connectionState: 'connected', peers: [] } } }).connection.label).toBe('Finding computers…');
+    // Off the plain connected state the switch names the transport, and the count stays on the line below.
+    const retrying = projectComputers({ models: [], network: { introductionState: 'retrying', consumer: { connectionState: 'connected', peers: [peer('peer-ready', 'ready')] } } });
+    expect(retrying.connection).toMatchObject({ label: 'Reconnecting…', state: 'retrying', statesReadiness: false });
+    expect(retrying.readinessDetail).toBe('1 computer ready');
     const narrowed = projectComputers(state, { filter: { providerIds: ['peer-ready'], label: 'Qwen 3.5 0.8B' } });
     expect(narrowed.filterLabel).toBe('Computers for Qwen 3.5 0.8B');
     expect(narrowed.peers.map((row: { id: string }) => row.id)).toEqual(['peer-ready']);
     expect(projectComputers(state, { filter: { providerIds: [], label: 'X' } }).empty).toBe('No computer offers this model right now. Show all computers to choose another.');
+    expect(projectComputers(state, { filter: { providerIds: [], label: 'X' } }).connection.label).toBe('No computers ready for this model');
   });
 });
 
@@ -229,7 +239,7 @@ describe('Computers pane', () => {
     await userEvent.click(toggle);
     expect(fixture.chat.connect).toHaveBeenCalledOnce();
     act(() => fixture.set({ network: { consumer: { connectionState: 'connected', peers: [peer('peer-a', 'ready')] } } }));
-    expect(await screen.findByText('1 computer ready')).toBeTruthy();
+    expect(await screen.findByText('Ready on 1 computer')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Public network' }).getAttribute('aria-checked')).toBe('true');
     await userEvent.click(screen.getByRole('switch', { name: 'Public network' }));
     expect(fixture.chat.disconnect).toHaveBeenCalledOnce();

@@ -414,7 +414,7 @@ function createPublicNetworkHandles(
     status: props.view.connection.label,
     checked: props.view.connection.on,
     onChange: () => void getServices().network.toggleConnection(),
-    data: { 'data-mesh-connect': true, 'data-connection-label': props.view.connection.label },
+    data: { 'data-mesh-connect': true, 'data-connection-label': props.view.connection.label, 'data-connection-state': props.view.connection.state },
   });
   const detailLine = createStatusLine({ data: { 'data-connection-detail': true }, children: '' });
   const filterText = createText(scope, { variant: 'small', children: '' });
@@ -446,14 +446,14 @@ function syncPublicNetworkHandles(
     icon: 'peers', title: services.choices.publicNetwork.label, help: services.choices.publicNetwork.help,
     status: view.connection.label, checked: view.connection.on,
     onChange: () => void services.network.toggleConnection(),
-    data: { 'data-mesh-connect': true, 'data-connection-label': view.connection.label },
+    data: { 'data-mesh-connect': true, 'data-connection-label': view.connection.label, 'data-connection-state': view.connection.state },
   });
   if (view.connection.detail) h.detailLine.update({ data: { 'data-connection-detail': true }, children: view.connection.detail });
   if (view.filterLabel) {
     h.filterText.update({ variant: 'small', children: view.filterLabel });
     h.showAllBtn.update({ variant: 'quiet', label: t.network.showAll, onPress: onClearFilter, data: { 'data-clear-roster-filter': true } });
   }
-  if (view.peers.length > 0) h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readiness });
+  if (view.peers.length > 0 && view.readinessDetail) h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readinessDetail });
   h.roster.update({ ...props, showQuiet });
   if (view.quiet) h.quietBtn.update({ variant: 'quiet', label: showQuiet ? view.quiet.hide : view.quiet.show, expanded: showQuiet, onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
   h.list.update({
@@ -461,7 +461,7 @@ function syncPublicNetworkHandles(
       h.connectionToggle.element,
       view.connection.detail ? h.detailLine.element : null,
       view.filterLabel ? h.filterRow : null,
-      view.peers.length > 0 ? h.readinessText.element : null,
+      view.peers.length > 0 && view.readinessDetail ? h.readinessText.element : null,
       h.roster.element,
       view.quiet ? h.quietRow : null,
       view.peers.length > 0 ? h.usageHelpDisclosure : null,

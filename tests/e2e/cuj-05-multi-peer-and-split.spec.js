@@ -631,7 +631,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
         await expect(contributor.locator('[data-mesh-connect] [role=switch]')).not.toBeChecked();
         await contributor.locator('[data-mesh-connect] [role=switch]').click();
         await expect.poll(() => observations[0].participantId, { timeout: 30000 }).not.toBe(previous);
-        await expect(contributor.locator('[data-connection-label]')).toHaveText('Discovery connected', { timeout: 30000 });
+        await expect(contributor.locator('[data-connection-state="connected"]')).toBeVisible({ timeout: 30000 });
         reconnects++;
       }
       await contributor.locator('[data-workspace-view=chat]').click();

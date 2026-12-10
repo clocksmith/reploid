@@ -206,9 +206,16 @@ export type WeightSupplyView = {
 };
 
 export type ComputersView = {
-  readonly connection: { readonly on: boolean; readonly label: string; readonly detail: string; readonly privateScope: boolean };
+  /**
+   * The public network's switch. While `state` is "connected" the label states readiness ("Ready on 2 computers",
+   * "No computers ready", "Finding computers…") and `statesReadiness` is true; the transport's state is in `state`.
+   */
+  readonly connection: { readonly on: boolean; readonly label: string; readonly detail: string; readonly privateScope: boolean;
+    readonly state: 'connecting' | 'awaiting-introduction' | 'retrying' | 'connected' | 'interrupted' | 'disconnected'; readonly statesReadiness: boolean };
   readonly filterLabel: string;
   readonly readiness: string;
+  /** The line the pane shows under the switch: `readiness` without what the switch's label already states. */
+  readonly readinessDetail: string;
   readonly peers: ReadonlyArray<PeerView>;
   readonly localPeer?: PeerView;
   readonly empty: string;

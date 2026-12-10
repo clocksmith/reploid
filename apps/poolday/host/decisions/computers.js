@@ -108,21 +108,30 @@ export function projectPrivateComputers(fleet) {
   };
 }
 
-function connectionView(network, peers) {
+/**
+ * The public network's switch. While discovery is plainly connected its label states readiness, which is what a
+ * person needs ("Ready on 2 computers", "No computers ready", "Finding computers…"); the transport's own state
+ * stays in `state` for diagnostics and tests, and is worded only when it needs attention.
+ */
+function connectionView(network, { ready = 0, forModel = false, searching = false } = {}) {
   const discoveryState = network.introductionState ?? network.consumer?.connectionState;
   const active = network.connecting || ['connected', 'connecting', 'retrying', 'awaiting-introduction'].includes(discoveryState);
   const surviving = !active && network.consumer?.connectionState === 'connected';
   const privateScope = network.discoveryScope === 'private';
-  const label = network.connecting || discoveryState === 'connecting' ? 'Connecting…'
-    : discoveryState === 'awaiting-introduction' ? privateScope ? 'Needs an invitation' : 'Discovering computers…'
-      : discoveryState === 'retrying' ? 'Reconnecting…' : active ? 'Discovery connected' : surviving ? 'Discovery interrupted' : 'Disconnected';
-  const detail = network.connecting || discoveryState === 'connecting' ? 'Connection requested. Waiting for network discovery.'
-    : discoveryState === 'awaiting-introduction' ? privateScope ? 'Open an invitation from another computer to continue.' : ''
-      : discoveryState === 'retrying' ? 'Discovery interrupted. Retrying; existing computer connections may still work.'
-        : surviving ? 'Existing peer connections may still work. Retry discovery to find other computers.'
-          : active ? ''
+  const state = network.connecting || discoveryState === 'connecting' ? 'connecting'
+    : discoveryState === 'awaiting-introduction' ? 'awaiting-introduction'
+      : discoveryState === 'retrying' ? 'retrying' : active ? 'connected' : surviving ? 'interrupted' : 'disconnected';
+  const readiness = ready > 0 ? `Ready on ${plural(ready, 'computer')}`
+    : searching ? 'Finding computers…' : `No computers ready${forModel ? ' for this model' : ''}`;
+  const label = { connecting: 'Connecting…', 'awaiting-introduction': privateScope ? 'Needs an invitation' : 'Finding computers…',
+    retrying: 'Reconnecting…', connected: readiness, interrupted: 'Discovery interrupted', disconnected: 'Disconnected' }[state];
+  const detail = state === 'connecting' ? 'Connection requested. Waiting for network discovery.'
+    : state === 'awaiting-introduction' ? privateScope ? 'Open an invitation from another computer to continue.' : ''
+      : state === 'retrying' ? 'Discovery interrupted. Retrying; existing computer connections may still work.'
+        : state === 'interrupted' ? 'Existing peer connections may still work. Retry discovery to find other computers.'
+          : state === 'connected' ? ''
             : 'Connect to discover computers. Model readiness is reported separately.';
-  return { on: typeof network.paused === 'boolean' ? !network.paused : !!active || surviving, label,
+  return { on: typeof network.paused === 'boolean' ? !network.paused : !!active || surviving, label, state, statesReadiness: state === 'connected',
     detail: !active && !surviving && network.paused === false ? 'Waiting to reconnect.' : detail, privateScope };
 }
 
@@ -575,7 +584,6 @@ export function projectDiagnostic(view) {
  */
 export function projectComputers(state, { filter = null, names, selected = null } = {}) {
   const network = state.network || {};
-  const allPeers = projectNetworkPeers(state);
   // A filter names a model ({ model }: its current providers) or the computers Answer on counted ({ providerIds, label }).
   const current = filter?.model && (state.models || []).find(row => !row.partition && !row.fleet
     && modelKey(row) === modelKey(filter.model) && sameModelVariant(row, filter.model));
@@ -584,10 +592,15 @@ export function projectComputers(state, { filter = null, names, selected = null 
   const phase = state => peers.filter(peer => peer.phase === state).length;
   const quiet = peers.filter(peer => peer.quiet).length;
   const device = deviceView(state, network);
+  const ready = phase('ready') + phase('executing');
+  const connection = connectionView(network, { ready, forModel: !!filter, searching: state.discoveryPhase === 'searching' });
   return {
-    connection: connectionView(network, allPeers),
+    connection,
     filterLabel: filter ? 'Computers for ' + (filter.model ? modelVariantLabel(filter.model) : filter.label) : '',
-    readiness: [`${plural(phase('ready') + phase('executing'), 'computer')} ready`, phase('executing') ? `${phase('executing')} working` : '',
+    readiness: [`${plural(ready, 'computer')} ready`, phase('executing') ? `${phase('executing')} working` : '',
+      phase('failed') ? `${phase('failed')} unavailable` : ''].filter(Boolean).join(' · '),
+    // The line under the switch. While connected the switch already gives the ready count, so this adds only the rest.
+    readinessDetail: [connection.statesReadiness ? '' : `${plural(ready, 'computer')} ready`, phase('executing') ? `${phase('executing')} working` : '',
       phase('failed') ? `${phase('failed')} unavailable` : ''].filter(Boolean).join(' · '),
     peers,
     localPeer: localRosterRow(state, network, device),
