@@ -77,7 +77,10 @@ for every request.
 - Evolution requires independent evaluation and adoption within explicit,
   reversible operator grants. Model-weight changes require separate execution
   and evaluation contracts.
-- Candidates cannot control evaluators, adoption authority, or grants.
+- Candidates cannot control evaluators, adoption authority, or grants. The one
+  exception is X's own instance, where X may approve its own changes and widen
+  its own grants, but never change its evaluators or reach Poolday
+  ([self/INTENT.md](self/INTENT.md)).
 - Runtime operation within valid grants does not depend on CI.
 - Signed records do not establish correct computation.
 

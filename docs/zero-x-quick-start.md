@@ -49,9 +49,11 @@ only the chosen source closure when the operator awakens it:
 - `substrate`: worker/runtime infrastructure.
 - `full`: optimization and swarm tools.
 
-These options add capabilities, not authority. Host shell/git dependencies remain
-unavailable to lab tools; VFS writes and tool loading remain capability-scoped.
-A model cannot approve its own candidate, change its evaluator or escalate grants.
+From `reflection` up, X can approve its own candidates and widen its own grants
+inside its instance; that is the point of the research. It cannot change its
+evaluator or reach Poolday's data ([self/INTENT.md](../self/INTENT.md)). Host
+shell/git dependencies remain unavailable to lab tools; VFS writes and tool loading
+remain capability-scoped.
 Zero has no upgrade selector. X uses its own instance-scoped selection and does
 not inherit old Zero settings or another instance's global upgrade preference.
 X's technical baseline level remains `spark`; fresh Zero's capsule configuration
