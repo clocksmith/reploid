@@ -194,6 +194,11 @@ describe('Computers decisions', () => {
     const retrying = projectComputers({ models: [], network: { introductionState: 'retrying', consumer: { connectionState: 'connected', peers: [peer('peer-ready', 'ready')] } } });
     expect(retrying.connection).toMatchObject({ label: 'Reconnecting…', state: 'retrying', statesReadiness: false });
     expect(retrying.readinessDetail).toBe('1 computer ready');
+    // An invite error left from before discovery came up is not shown beside a switch that reports ready computers.
+    const stale = { error: 'Invite could not be read' };
+    expect(projectComputers({ ...state, network: { ...state.network, ...stale } }).networkIssue).toBe('');
+    expect(projectComputers({ models: [], network: { ...stale, consumer: { connectionState: 'disconnected', peers: [] } } }).networkIssue)
+      .toBe('Public discovery could not connect. Retry the connection.');
     const narrowed = projectComputers(state, { filter: { providerIds: ['peer-ready'], label: 'Qwen 3.5 0.8B' } });
     expect(narrowed.filterLabel).toBe('Computers for Qwen 3.5 0.8B');
     expect(narrowed.peers.map((row: { id: string }) => row.id)).toEqual(['peer-ready']);

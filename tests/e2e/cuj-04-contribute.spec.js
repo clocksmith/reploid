@@ -331,7 +331,8 @@ test('a browser that cannot run models says so on the Answer requests switch at 
   const device = pane(page).locator('[data-this-computer]');
   await expect(device).toContainText('Not answering: unavailable in this browser');
   await expect(device.locator('[data-device-unavailable]')).toHaveText(issue);
-  await expect(device.locator('[data-compute-sharing-row]')).toContainText('On · unavailable in this browser');
+  // The switch is drawn off, so its line gives the reason once and never says "On".
+  await expect(device.locator('[data-compute-sharing-row]')).not.toContainText('On ·');
   await device.locator('[data-production-device] > summary').click();
   await expect(device.locator('[data-production-model="small"]')).toBeDisabled();
   await expect(device.locator('[data-production-model="small"]')).toContainText('Unavailable in this browser');

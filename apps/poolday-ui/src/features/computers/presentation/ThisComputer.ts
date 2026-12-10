@@ -530,7 +530,13 @@ function syncDeviceSwitchesAndSummary(
   else setChildren(h.sharingSummarySlot);
   h.deviceFacts.update(device);
   const computeUnavailable = device.computeDisabled || Boolean(device.unavailable) || /unavailable in this browser/i.test(device.computeLabel || '');
-  h.answerToggle.update({ title: services.choices.answerRequests.label, help: services.choices.answerRequests.help, status: [device.computeLabel, device.graphics].filter(Boolean).join(' · '), checked: computeUnavailable ? false : device.computeOn, disabled: computeUnavailable, onChange: (on) => void services.device.setCompute(on), controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } });
+  // The switch is drawn off while this browser cannot answer, and the line above already says "Not answering:
+  // unavailable…". Its own line gives the reason once, not "On · unavailable…" beside a switch that is off.
+  const unavailableLabel = computeUnavailable ? /^On · (unavailable .+)$/i.exec(device.computeLabel || '')?.[1] : undefined;
+  const computeStatus = unavailableLabel
+    ? device.graphics || unavailableLabel.charAt(0).toUpperCase() + unavailableLabel.slice(1)
+    : [device.computeLabel, device.graphics].filter(Boolean).join(' · ');
+  h.answerToggle.update({ title: services.choices.answerRequests.label, help: services.choices.answerRequests.help, status: computeStatus, checked: computeUnavailable ? false : device.computeOn, disabled: computeUnavailable, onChange: (on) => void services.device.setCompute(on), controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } });
   h.filesToggle.update({ title: services.choices.shareModelFiles.label, help: services.choices.shareModelFiles.help, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled, onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } });
   if (device.automaticDownloads !== null) {
     h.autoToggle.update({ title: services.choices.automaticDownloads.label, help: services.choices.automaticDownloads.help, checked: device.automaticDownloads, onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } });

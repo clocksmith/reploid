@@ -607,7 +607,9 @@ export function projectComputers(state, { filter = null, names, selected = null 
     empty: peers.length ? '' : filter ? 'No computer offers this model right now. Show all computers to choose another.'
       : 'No computers are connected yet. They appear here as they join.',
     quiet: quiet ? { show: `Show ${plural(quiet, 'other')} (connecting or idle)`, hide: `Hide ${plural(quiet, 'other')}` } : null,
-    networkIssue: network.discoveryScope !== 'private' && /invit/i.test(network.error || '') ? 'Public discovery could not connect. Retry the connection.' : network.error || '',
+    // An error kept from before discovery came up is not shown beside a switch that reports a working connection.
+    networkIssue: network.discoveryScope !== 'private' && /invit/i.test(network.error || '')
+      ? (connection.statesReadiness ? '' : 'Public discovery could not connect. Retry the connection.') : network.error || '',
     privateComputers: projectPrivateComputers(state.privateComputers),
     ownerPairing: state.ownerPairing ? { status: ownerPairingStatus(state.ownerPairing), paired: !!state.ownerPairing.paired, busy: state.ownerPairing.status === 'pairing',
       hostLabel: state.ownerPairing.hostLabel || null, online: state.ownerPairing.status === 'online', error: state.ownerPairing.error || '' } : null,
