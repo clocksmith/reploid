@@ -11,7 +11,7 @@ import { formatHostDisclosure } from '../../server/circles/admission.js';
 import { presetDisclosure } from '../../apps/poolday/ui/pool-home/privacy-controls.js';
 import { ownDevicesChoice, protectionChoices, routeChoices } from '../../apps/poolday/ui/pool-home/choice-availability.js';
 import { SPLIT_DISPLAY, splitReadersLine } from '../../shared/vendor/reploid/inference/protections.js';
-import { DISCLOSURE_WORDING, promptDisclosure } from '../../apps/poolday/host/decisions/prompt-disclosure.js';
+import { DISCLOSURE_WORDING, promptDisclosure, promptExposure } from '../../apps/poolday/host/decisions/prompt-disclosure.js';
 import { routeAlternatives } from '../../apps/poolday/ui/pool-home/route-alternatives.js';
 import { describeAnswerChoice } from '../../apps/poolday/ui/pool-home/conversation-model-picker.js';
 
@@ -197,4 +197,19 @@ it('states who can read it in the composer\'s route alternatives', () => {
       "device": "Stays on this device.",
     }
   `);
+});
+
+it('labels the composer control by exposure and draws a shield only while the prompt stays on this device', () => {
+  const cases = [
+    [{ local: true }, 'Runs on this device', 'device'],
+    [{}, 'Host can read', 'readers'],
+    [{ usable: false }, 'Host can read', 'readers'],
+    [{ operator: 'Studio' }, 'Paired reader', 'readers'],
+    [{ named: true }, 'Named readers', 'readers'],
+    [{ stages: true }, 'Stage readers', 'readers']
+  ];
+  for (const [facts, label, exposure] of cases) {
+    expect(promptDisclosure({ site: 'audience', ...facts })).toBe(label);
+    expect(promptExposure(facts)).toBe(exposure);
+  }
 });

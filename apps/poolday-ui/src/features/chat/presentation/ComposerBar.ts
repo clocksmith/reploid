@@ -386,7 +386,8 @@ function updateComposerToolbar(
     variant: 'quiet',
     label: composer.privacy.caption,
     accessibleLabel: `${composer.privacy.label}. ${composer.disclosure}`,
-    icon: 'privacy',
+    // A shield only while the prompt stays on this device; an eye when another computer can read it.
+    icon: composer.privacy.exposure === 'device' ? 'privacy' : 'exposed',
     hasPopup: 'dialog',
     onPress: composer.privacy.disabled ? undefined : () => getCommands().openPrivacy(),
     data: { 'data-open-privacy': true, 'data-composer-audience': true },

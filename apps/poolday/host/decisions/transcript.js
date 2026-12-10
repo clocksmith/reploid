@@ -118,10 +118,12 @@ function projectMeasurements(thread, attempt, state) {
   const view = projectExecutionActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
   // The receipt is written when the answer settles; until then the slot stays empty rather than reading as a failure.
   const pending = !execution?.receipt && ['approval', 'queued', 'executing', 'cancelling'].includes(attempt?.status);
-  const [privacy, privacyDetail] = pending ? ['', null] : answerPrivacy(execution, state);
+  const [privacy, privacyDetail, exposure] = pending ? ['', null, 'device'] : answerPrivacy(execution, state);
+  // A shield only where the receipt shows the content stayed on this device; an eye where another computer read it.
+  const privacyIcon = { device: 'privacy', readers: 'exposed', unrecorded: 'help' }[exposure];
   const counted = Number.isSafeInteger(tokens) && tokens >= 0, timed = Number.isFinite(timing?.totalMs) && timing.totalMs > 0;
   return [
-    { metric: 'privacy', icon: 'privacy', text: privacy, title: privacyDetail },
+    { metric: 'privacy', icon: privacyIcon, text: privacy, title: privacyDetail },
     { metric: 'activity', icon: 'activity', text: view.averageSpeed === null ? '' : `${view.averageSpeed.toFixed(1)} tok/s`,
       title: view.averageSpeed === null ? null : 'Generation average including prompt processing; excludes queue and model loading' },
     { metric: 'tokens', icon: 'tokens', text: counted ? `${tokens} ${tokens === 1 ? 'token' : 'tokens'}` : '', title: counted ? `${tokens} generated tokens` : null },

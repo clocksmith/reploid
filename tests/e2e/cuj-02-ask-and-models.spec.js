@@ -62,6 +62,7 @@ async function mount(page, { available = true, attachment = null } = {}) {
       }
     };
     const arrive = () => { available = true; listeners.forEach(fn => fn()); };
+    const leave = () => { available = false; listeners.forEach(fn => fn()); };
     // Script discovery and execution. The real swarm owns this browser's contribution preferences.
     const swarm = createWorkSwarm({ storage: localStorage });
     const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {} }, storage: localStorage });
@@ -74,7 +75,7 @@ async function mount(page, { available = true, attachment = null } = {}) {
     // The scripted route is the conversation's model, as if chosen in Answer on.
     mountPoolday(root, { host: { chat: session, async close() { await session.close(); await swarm.close(); } },
       viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
-    window.journey = { session, jobs, arrive };
+    window.journey = { session, jobs, arrive, leave };
   }, { available, partition: fixturePartition, attachment });
 }
 // Stop is the composer's, or the answer's own while that answer is in view.
@@ -167,6 +168,26 @@ test('scripted contributor loss: explicit retry keeps the partial response separ
   await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(2);
   await expect(page.locator('[data-message-role="assistant"]').first()).toContainText('Partial before departure.');
   // The retry is its own answer; the failed one keeps its partial text and its note.
+  await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('Complete replacement answer.');
+});
+
+test('scripted contributor loss with no computer left: the failed turn says why and offers no Retry that cannot run', async ({ page }) => {
+  await mount(page); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
+  await page.evaluate(() => { window.journey.leave(); window.journey.jobs.get(window.journey.session.getState().selectedId).fail(); });
+  const turn = page.locator('[data-message-role="assistant"]');
+  await expect(turn).toContainText('Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.');
+  await expect(turn).not.toContainText('Retry to ask again');
+  await expect(turn.locator('[data-recovery-note]')).toBeVisible();
+  await expect(page.locator('[data-retry-attempt]')).toHaveCount(0);
+  await page.screenshot({ path: process.env.REPLOID_E2E_SHOTS ? `${process.env.REPLOID_E2E_SHOTS}/failed-turn-off.png` : undefined });
+  // The computer returns: Retry is the one way on, and the reason is gone.
+  await page.evaluate(() => window.journey.arrive());
+  await expect(page.locator('[data-retry-attempt]')).toBeVisible();
+  await expect(turn.locator('[data-recovery-note]')).toHaveCount(0);
+  await expect(turn).toContainText('Nothing was resent. Retry to ask again.');
+  await page.screenshot({ path: process.env.REPLOID_E2E_SHOTS ? `${process.env.REPLOID_E2E_SHOTS}/failed-turn-ready.png` : undefined });
+  await page.locator('[data-retry-attempt]').click();
+  await approve(page); await emit(page, 'Complete replacement answer.');
   await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('Complete replacement answer.');
 });
 
@@ -396,7 +417,7 @@ test('first visit at 390px: no idle status strip, late offer and typed draft fal
   await page.evaluate(() => window.fixture.serve([0]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${first.name}, Ready`);
   const audience = page.locator('[data-composer-audience]');
-  await expect(audience).toHaveText('Peer can read');
+  await expect(audience).toHaveText('Host can read');
   expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.evaluate(() => window.fixture.serve([1]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${second.name}, Ready`);

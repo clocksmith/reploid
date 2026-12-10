@@ -132,5 +132,9 @@ it('shows who could read an answer and only what this browser checked, from the 
   expect(answerPrivacy({ receipt: remote }, state)[1]).toMatch(/^Protection: Standard\. Readable by Studio · Workstation\. Exposed: model identity, timing, message sizes\./);
   expect(answerPrivacy({ receipt: { ...remote, schema: 'reploid.execution-receipt/v1' } }, state)[0]).toBe('Disclosure unrecorded');
   expect(answerPrivacy({ receipt: { ...remote, route: null } }, state)[0]).toBe('Disclosure unrecorded');
+  // Who read it, for the icon beside the line: a shield only where the content stayed on this device.
+  expect(answerPrivacy({ receipt: local.executionReceipt }, {})[2]).toBe('device');
+  expect(answerPrivacy({ receipt: remote }, state)[2]).toBe('readers');
+  expect(answerPrivacy({ receipt: { ...remote, route: null } }, state)[2]).toBe('unrecorded');
   expect(local.executionReceipt).toMatchObject({ routeKind: 'local', issuedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) });
 });

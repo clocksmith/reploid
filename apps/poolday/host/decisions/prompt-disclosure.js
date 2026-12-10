@@ -41,7 +41,7 @@ const BLOCKED_SHEET = 'Nothing leaves this device unless you choose Use contribu
 const WORDING = Object.freeze({
   'unavailable-mode': { composer: 'The required computation mode is unavailable.', audience: 'Unavailable' },
   local: {
-    composer: NOTHING_LEAVES, audience: 'Device only', sheet: NOTHING_LEAVES,
+    composer: NOTHING_LEAVES, audience: 'Runs on this device', sheet: NOTHING_LEAVES,
     route: 'This device runs the whole model. Nothing leaves it.',
     'own-devices': 'This device runs it; nothing leaves it.',
     alternative: 'Stays on this device.',
@@ -67,10 +67,10 @@ const WORDING = Object.freeze({
   named: { audience: 'Named readers', composer: 'Named computers can read your prompt.' },
   stages: { audience: 'Stage readers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
   'stages-edges': { 'split-note': SPLIT_DISPLAY['requester-edges'].line },
-  'could-read': { audience: 'Peer can read', composer: 'A network provider could read your prompt.' },
+  'could-read': { audience: 'Host can read', composer: 'A network provider could read your prompt.' },
   pool: { sheet: 'The answering computer in your private pool can read your prompt.' },
   answering: {
-    composer: ANSWERING, audience: 'Peer can read', sheet: ANSWERING,
+    composer: ANSWERING, audience: 'Host can read', sheet: ANSWERING,
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,
@@ -92,6 +92,15 @@ export function disclosureCase({ computation = 'plaintext', local = false, deskt
   if (stages) return edges ? 'stages-edges' : 'stages';
   if (!usable) return 'could-read';
   return pool ? 'pool' : 'answering';
+}
+
+/**
+ * Whether the prompt stays on this device ('device') or another computer can read it ('readers'), for the icon a
+ * control shows beside the wording. A shield is drawn only for 'device': nothing else here establishes protection.
+ */
+export function promptExposure(facts) {
+  const name = disclosureCase(facts);
+  return name === 'local' || name === 'unavailable-mode' ? 'device' : 'readers';
 }
 
 /**

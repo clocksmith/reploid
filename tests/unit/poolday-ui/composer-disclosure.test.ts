@@ -55,7 +55,7 @@ describe('ComposerBar prompt disclosure', () => {
     expect(row.querySelectorAll('button')).toHaveLength(1);
     expect(document.querySelector('[data-optional-download]')).toBeNull();
     expect(document.querySelector('[data-open-model]')?.textContent).toBe('Gemma 27B');
-    expect(document.querySelector('[data-open-privacy]')?.textContent).toBe('Device only');
+    expect(document.querySelector('[data-open-privacy]')?.textContent).toBe('Runs on this device');
     expect(disclosure()).toBeNull();
   });
 

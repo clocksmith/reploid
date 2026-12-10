@@ -59,7 +59,8 @@ export type ComposerView = {
     /** The selection the composer would send with now. */
     readonly selectionId: string | null;
   };
-  readonly privacy: { readonly label: string; readonly caption: string; readonly disabled: boolean };
+  /** `exposure`: the prompt stays on this device, or another computer can read it; the pill's icon follows it. */
+  readonly privacy: { readonly label: string; readonly caption: string; readonly exposure: 'device' | 'readers'; readonly disabled: boolean };
   readonly status: { readonly text: string };
   readonly acquisition: { readonly text: string; readonly progress: { readonly value: number | null; readonly max: number | null } | null };
   readonly nextAction: NextAction | null;
@@ -196,7 +197,7 @@ export type ThreadRowView = {
   readonly context: { readonly percent: number; readonly text: string } | null;
 };
 
-export type Measurement = { readonly metric: string; readonly icon: 'privacy' | 'activity' | 'tokens' | 'clock'; readonly text: string; readonly title: string | null };
+export type Measurement = { readonly metric: string; readonly icon: 'privacy' | 'exposed' | 'help' | 'activity' | 'tokens' | 'clock'; readonly text: string; readonly title: string | null };
 
 export type MessageView = {
   readonly id: string;

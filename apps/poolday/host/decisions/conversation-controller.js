@@ -29,7 +29,7 @@ import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-
 import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
-import { promptDisclosure } from './prompt-disclosure.js';
+import { promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
@@ -914,7 +914,8 @@ export function createConversationController(session, {
         activity: execution.status === 'ready' && !blocked && !settling ? 'ready' : 'idle', executionSource: execution.source
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your devices" when it runs only there).
-      privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }), disabled: privacyDisabled },
+      privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }),
+        exposure: promptExposure(audienceFacts), disabled: privacyDisabled },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },
       nextAction,

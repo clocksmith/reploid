@@ -99,7 +99,7 @@ describe('conversation controller', () => {
     expect(composer.chip.source).toBe('Contributors');
     expect(composer.chip.availability).toBe('unavailable');
     expect(composer.placeholder).toBe('Message…');
-    expect(composer.privacy.caption).toBe('Peer can read');
+    expect(composer.privacy).toMatchObject({ caption: 'Host can read', exposure: 'readers' });
     expect(composer.send.disabled).toBe(true);
     controller.dispose();
   });
@@ -225,12 +225,12 @@ describe('conversation controller', () => {
     expect(privacy.protections.filter(row => row.disabled).map(row => row.value)).toEqual(['secret-sharing', 'homomorphic', 'attested']);
     expect(privacy.ownDevicesOption.disabled).toBe(true);
     controller.pickRoute('auto');
-    expect(controller.getSnapshot().composer.privacy.caption).toBe('Device only');
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Runs on this device', exposure: 'device' });
     controller.applyPrivacy();
     await tick();
     privacy = controller.getSnapshot().privacy;
     expect(privacy.open).toBe(false);
-    expect(controller.getSnapshot().composer.privacy.caption).toBe('Peer can read');
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Host can read', exposure: 'readers' });
     controller.openPrivacy();
     controller.pickProtection('homomorphic');
     controller.applyPrivacy();

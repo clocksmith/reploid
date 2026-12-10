@@ -75,7 +75,7 @@ export function answerPrivacy(execution, state) {
   const route = receipt?.route;
   if (receipt?.schema !== 'reploid.execution-receipt/v2' || !route || !Array.isArray(route.participants)
     || !route.participants.every(id => typeof id === 'string' && id.length)) {
-    return ['Disclosure unrecorded', 'This answer has no supported execution receipt.'];
+    return ['Disclosure unrecorded', 'This answer has no supported execution receipt.', 'unrecorded'];
   }
   const local = route.shape === 'local';
   const names = local ? ['This device'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id));
@@ -87,5 +87,5 @@ export function answerPrivacy(execution, state) {
   return [summary, [protection ? `Protection: ${protection}` : null, `Readable by ${names.join(' · ')}`,
     exposed.length ? `Exposed: ${exposed.join(', ')}` : null,
     `Checked here: ${checked.join(', ') || 'nothing'}`,
-    'Not checked: recipient conduct, erasure, correct computation'].filter(Boolean).join('. ') + '.'];
+    'Not checked: recipient conduct, erasure, correct computation'].filter(Boolean).join('. ') + '.', local ? 'device' : 'readers'];
 }

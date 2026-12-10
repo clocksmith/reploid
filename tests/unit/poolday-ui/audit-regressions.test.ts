@@ -139,7 +139,7 @@ describe('Poolday design-system audit regressions', () => {
       nextLabels: { join: 'Join', reviewShared: 'Review', downloadLocal: 'Download', retry: 'Reconnect', retryPending: false },
       answerOnLabel: 'Answer on',
       chip: { ...localComposer.chip, visible: false, label: '', source: '', name: '', availability: 'ready', executionSource: 'network', activity: 'idle' },
-      privacy: { caption: 'Standard', label: 'Who can read it', disabled: false },
+      privacy: { caption: 'Standard', label: 'Who can read it', exposure: 'readers', disabled: false },
       disclosure: 'The answering computer can read your prompt.',
       stop: { visible: false },
       send: { visible: true, disabled: true, mode: 'none' },
