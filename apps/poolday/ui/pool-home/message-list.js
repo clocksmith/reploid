@@ -47,14 +47,23 @@ export function preAnswerRefusal(attempt, hasOutput = false) {
   return null;
 }
 
-function failureReason(attempt, retryReady, hasOutput) {
+function earlyFailureReason(attempt, retry, hasOutput) {
   if (attempt.status === 'cancelled') {
     return hasOutput ? 'Stopped. Your partial answer is saved.' : 'Stopped before any answer appeared.';
   }
-  const retry = retryReady ? ' Retry to ask again.' : '';
   const refusal = preAnswerRefusal(attempt, hasOutput);
   if (refusal === 'busy') return 'The answering computer was busy. No reply started.' + retry;
   if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.' + retry;
+  return null;
+}
+function disconnectedCopy(hasOutput, retry) {
+  return (hasOutput ? 'Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.'
+    : 'Lost the connection to the answering computer. No answer appeared. Nothing was resent.') + retry;
+}
+function failureReason(attempt, retryReady, hasOutput) {
+  const retry = retryReady ? ' Retry to ask again.' : '';
+  const early = earlyFailureReason(attempt, retry, hasOutput);
+  if (early) return early;
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
     const search = attempt.searchPermission?.searchProvider === BROWSER_TAB_SEARCH_PROVIDER ? 'Wikipedia search' : 'Web search';
@@ -73,10 +82,8 @@ function failureReason(attempt, retryReady, hasOutput) {
   if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
   if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
-    if (!hasOutput) return 'Lost the connection to the answering computer. No answer appeared. Nothing was resent.' + retry;
-    // A lost computer ends the attempt. Its partial text is kept but was never signed, and nothing is resent.
-    // This browser saw only that the reply stopped (the computer may have left, or only the connection to it), so no cause is named.
-    return `Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.${retryReady ? ' Retry to ask again.' : ''}`;
+    // The visible record, not the current host roster, decides whether there is partial text.
+    return disconnectedCopy(hasOutput, retry);
   }
   if (/memory|allocation|resource.*exhaust|budget/i.test(attempt.error || '')) return 'This answer exceeded the available resources.';
   if (/quoted terms were not accepted/i.test(attempt.error || '')) return 'Not sent. The quote is above your spending limit, or no limit is set (Settings, Credits).';
