@@ -237,7 +237,7 @@ try {
   await page.locator('[data-composer-input]').pressSequentially(PROMPT, { delay: 40 });
   const typed = await page.evaluate(readPage);
   result.atSend = { at: typed.at, computer: typed.computer, model: typed.model, disclosure: typed.disclosure, disclosureShown: typed.disclosureShown };
-  if (typed.computer === 'Contributors' && !/host can read|stage readers/i.test(typed.disclosure)) fail('the displayed audience does not identify the computers that can read the prompt');
+  if (typed.computer === 'Contributors' && !/computer can read|stage readers/i.test(typed.disclosure)) fail('the displayed audience does not identify the computers that can read the prompt');
   if (!typed.disclosureShown) fail(`who can read the prompt is not shown when Send is pressed${typed.disclosure ? `; "${typed.disclosure}" is on the page but not visible` : ''}`);
   const started = Date.now();
   await press(send);
