@@ -43,9 +43,8 @@ action. Research intent and publication do not appear in generic Pack
 execution. Share compute shows the eligible Pack, current limits, input
 handling, stopping condition, sharing state, and one Start sharing action;
 readiness and debug events stay under Advanced details. Recent jobs leads with
-the job ledger and contains only execution evidence. Research Room-1 owns the
-scientific workflow on `/room-1`. `/ask`, `/network`, `/compute`, `/records`
-and `/room-1` are their own non-primary routes; `/history` and `/work` are the
+the job ledger and contains only execution evidence. `/ask`, `/network`,
+`/compute` and `/records` are their own non-primary routes; `/history` and `/work` are the
 only compatibility aliases (`POOLDAY_ROUTE_ALIASES` in
 [`constants.js`](../../apps/poolday/ui/pool-home/constants.js)).
 
@@ -96,7 +95,6 @@ holds one primary route, Changes (`/improve`); every other route definition is
 - [x] Home does not render topology or room-governance detail before the primary task
 - [x] Primary navigation routes contain only Changes; other destinations are non-primary routes or Settings shortcuts (`tests/unit/pool-home-nav.test.js`)
 - [x] Generic Pack execution excludes Research Room fields
-- [x] Research Room-1 has a separate non-primary route
 - [x] Sharing limits and failure state are visible before or beside Start sharing
 - [x] Share compute uses one Start/Stop sharing control
 

@@ -64,7 +64,7 @@ const POOLDAY_MODULE_FILES = [
   'pool/peer-room.js',
   'pool/retry-policy.js'
 ];
-const LAYOUT_ROUTES = ['/', '/ask', '/compute', '/records', '/room-1'];
+const LAYOUT_ROUTES = ['/', '/ask', '/compute', '/records'];
 const SCREENSHOT_ROUTES = LAYOUT_ROUTES;
 // The Poolday shell (apps/poolday-ui) frames every route in one @reploid/poolday-ui Workspace: the
 // conversation workspace at / and a page of its own, marked with its name, everywhere else. Its

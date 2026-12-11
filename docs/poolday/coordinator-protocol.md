@@ -5,7 +5,7 @@ and the coordinator exchanging signed jobs, receipts, audits and reputation
 events. Its user journeys were
 [retired on 2026-11-26](../critical-user-journeys.md#archived-poolday-coordinator-lanes).
 The code stays in `apps/poolday/pool/`, `server/pool/` and `shared/pool/` and is
-reached from the specialist routes (`/ask`, `/compute`, `/records`, `/room-1`).
+reached from the specialist routes (`/ask`, `/compute`, `/records`).
 It is not the conversation workspace at `/`, and it is not `/zero` or `/x`.
 
 Relay delivery, envelope fields and fault handling are in the

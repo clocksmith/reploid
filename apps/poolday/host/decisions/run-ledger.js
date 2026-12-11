@@ -1,7 +1,6 @@
 /**
  * The room's saved answers and peer events, written as the vanilla record ledger wrote them, without the
- * page refreshes: one store and one persistence per room, so Records and Room-1 read what Ask and
- * Compute saved.
+ * page refreshes: one store and one persistence per room, so Records reads what Ask and Compute saved.
  */
 import { getPeerRoomId } from '../product-context.js';
 import { POOLDAY_RECEIPT_LEDGER_LIMIT } from '../../ui/pool-home/constants.js';

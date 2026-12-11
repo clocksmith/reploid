@@ -50,9 +50,6 @@
     "/records": {
       "destination": "/index.html"
     },
-    "/room-1": {
-      "destination": "/index.html"
-    },
     "/history": {
       "destination": "/index.html"
     },

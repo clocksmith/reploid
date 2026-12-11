@@ -1677,9 +1677,7 @@ const waitForRestoredProviderListening = async (page) => {
   }).toBe('ready');
 };
 
-const submitActualSequence = async (page, sequence, policyId = 'fastest_receipt', {
-  publishResearch = policyId === 'ring_quorum_receipt'
-} = {}) => {
+const submitActualSequence = async (page, sequence, policyId = 'fastest_receipt') => {
   await expect(page.locator('#pool-run-submit')).toBeVisible();
   const policy = page.locator('#pool-run-policy');
   await expect(policy).toBeAttached();
@@ -1692,22 +1690,12 @@ const submitActualSequence = async (page, sequence, policyId = 'fastest_receipt'
   await expect(policy).toHaveValue(policyId);
   const publicSequence = page.locator('#pool-run-sequence-public');
   if (!(await publicSequence.isChecked())) await publicSequence.check();
-  const publicEvidence = page.locator('#pool-run-research-public');
-  if (await publicEvidence.count()) {
-    if (publishResearch && !(await publicEvidence.isChecked())) await publicEvidence.check();
-    if (!publishResearch && await publicEvidence.isChecked()) await publicEvidence.uncheck();
-    await page.locator('#pool-run-intent-kind').selectOption('question');
-    await page.locator('#pool-run-intent-label').fill('Public ESM-2 qualification sequence');
-    await page.locator('#pool-run-intent-text').fill('Produce receipt-backed embedding evidence for the declared public protein sequence.');
-  } else if (publishResearch) {
-    throw new Error('Research publication requires the Research Room-1 requester route');
-  }
   await page.locator('#pool-run-prompt').fill(sequence);
   await page.locator('#pool-run-submit').click();
 };
 
-const runActualSequence = async (page, sequence, policyId = 'fastest_receipt', options = {}) => {
-  await submitActualSequence(page, sequence, policyId, options);
+const runActualSequence = async (page, sequence, policyId = 'fastest_receipt') => {
+  await submitActualSequence(page, sequence, policyId);
   try {
     return await waitForActualResult({
       page,
@@ -2513,18 +2501,7 @@ test.describe('Run and Contribute actual browser inference', () => {
       expect(secondProvider.identity?.roleId).toMatch(/^provider_/);
       expect(secondProvider.identity?.roleId).not.toBe(firstProvider.identity?.roleId);
 
-      const runPage = await openPoolPage(nodes.requesterContext, baseURL, '/room-1', roomId, 'ring-requester');
-      const publicationResponses = [];
-      runPage.on('response', (response) => {
-        if (new URL(response.url()).pathname !== '/pool/research/records'
-          || response.request().method() !== 'POST') return;
-        publicationResponses.push(response.text().then((text) => {
-          let body;
-          try { body = JSON.parse(text); } catch { body = { error: text.slice(0, 1000) }; }
-          return { status: response.status(), recordHash: body.record?.recordHash || null,
-            error: body.error || null, reasons: body.reasons || null };
-        }));
-      });
+      const runPage = await openPoolPage(nodes.requesterContext, baseURL, '/ask', roomId, 'ring-requester');
       const result = await runActualSequence(
         runPage,
         PUBLIC_PROTEIN_SEQUENCE,
@@ -2549,22 +2526,9 @@ test.describe('Run and Contribute actual browser inference', () => {
         || payload?.body?.providerId
       ))).size).toBe(2);
       expect(result.requesterAcceptance?.accepted).toBe(true);
-      expect(result.researchSubmissionHash).toMatch(/^sha256:/);
-      expect(result.researchResultHash).toMatch(/^sha256:/);
+      expect(result.researchSubmissionHash).toBeUndefined();
+      expect(result.researchResultHash).toBeUndefined();
       expect(result.embeddingPublicationConsent).toBe(true);
-      if (RELAY_MODE === 'server') {
-        const publications = await Promise.all(publicationResponses);
-        await testInfo.attach('poolday-research-publication.json', {
-          body: Buffer.from(JSON.stringify(publications, null, 2)), contentType: 'application/json'
-        });
-        expect(result.researchPublication, JSON.stringify(publications)).toBe('coordinator_synced');
-        const published = await runPage.request.get(new URL(
-          `/pool/research/records/${encodeURIComponent(result.researchResultHash)}`,
-          runPage.url()
-        ).toString());
-        expect(published.ok()).toBe(true);
-        expect((await published.json()).record?.recordHash).toBe(result.researchResultHash);
-      }
       await attachRelayReceipt(testInfo, 'protein-ring-2', roomId, result);
     } finally {
       await nodes.close();

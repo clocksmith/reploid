@@ -135,8 +135,7 @@ and X instances may produce or evaluate a passport through adapters when
 separately authorized; their profile names do not establish evaluator independence.
 External users must not need either surface. Poolday supplies optional peer
 collaboration and execution with workflow-specific evidence admission; it does
-not acquire generic change-control authority. Room-1 remains the separately
-scoped scientific proof of contradiction-preserving decision memory.
+not acquire generic change-control authority.
 
 ## Non-goals
 

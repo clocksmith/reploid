@@ -59,7 +59,7 @@ The route modules above are authoritative; this table is a summary. Current fami
 | Local model control | `/api/ollama/models` | Local runtime discovery. |
 | VFS compatibility | `/api/vfs/status`, `/api/vfs/backup`, `/api/vfs/restore` (`proxy-storage.js:28-55`) | Explicit server-side backup/restore; not the browser VFS authority. |
 | WebSocket stats | `/api/signaling/stats`, `/api/agent-bridge/stats` (`proxy-app.js:564,577`) | Read-only operational projections. |
-| Product routes | `/`, `/work`, `/network`, `/improve`, `/examples`, `/experiments`, `/ask`, `/compute`, `/records`, `/room-1`, `/history` (`proxy-static.js:22`) | Poolday/Reploid product entry. |
+| Product routes | `/`, `/work`, `/network`, `/improve`, `/examples`, `/experiments`, `/ask`, `/compute`, `/records`, `/history` (`proxy-static.js:22`) | Poolday/Reploid product entry. |
 | Change Passport | `/passports` (`proxy-static.js:23`) | Change Passport entry. |
 | Lab routes | `/zero`, `/x` (`proxy-static.js:24`) | Separate Zero and X surfaces. |
 

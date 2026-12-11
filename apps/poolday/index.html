@@ -61,7 +61,7 @@
         } catch { /* storage may be restricted */ }
       };
       const path = location.pathname.replace(/\/+$/, '') || '/';
-      if (['/', '/compute', '/ask', '/records', '/room-1', '/history', '/network', '/work', '/models', '/improve', '/examples', '/experiments'].includes(path)
+      if (['/', '/compute', '/ask', '/records', '/history', '/network', '/work', '/models', '/improve', '/examples', '/experiments'].includes(path)
         || path.startsWith('/models/')) {
         window.__applyReploidTheme();
       }
@@ -90,7 +90,6 @@
         '/compute',
         '/ask',
         '/records',
-        '/room-1',
         '/history',
         '/network',
         '/work',

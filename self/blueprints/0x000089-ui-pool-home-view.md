@@ -40,7 +40,6 @@ renders escaped state and emits controls that those modules bind.
   and projects startup failures in the primary surface.
 - Recent jobs leads with the job ledger. Advanced details contain execution
   receipts, comparison evidence, peer identities, retries, and recovery only.
-- Research Room-1 is a separate non-primary route for scientific governance.
 - Navigation is one compact horizontal shell: the brand link, the execution
   ribbon and a Settings menu. `POOLDAY_NAV_ROUTES` in
   [`constants.js`](../../apps/poolday/ui/pool-home/constants.js) holds one
@@ -60,8 +59,6 @@ renders escaped state and emits controls that those modules bind.
 - [x] Navigation routes and shell placement have DOM tests (`tests/unit/pool-home-nav.test.js`)
 - [x] Narrow mobile routes remain free of horizontal clipping
 - [x] Home exposes one Pack, one input, peer disclosure, and one Run action
-- [x] Research Room-1 is absent from Recent jobs markup
-- [x] Research Room-1 remains reachable as a separate non-primary route
 - [x] The VFS and blueprint registries cover both view-state artifacts
 
 *Last updated: August 2026*

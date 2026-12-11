@@ -13,10 +13,12 @@ assignment-bound execution evidence. Independent agreement proves
 reproducibility within a declared contract. None proves biological truth or
 honest hardware execution.
 
-## Implemented Research Room subset
+## Implemented subset
 
-The current `poolday.governed_research_cycle/v1` projection implements a
-strict subset of this target contract:
+The Research Room-1 page (`/room-1`) that showed this projection in the browser
+was removed on 2026-12-11; the projection, record contracts and coordinator
+validation below remain. The current `poolday.governed_research_cycle/v1`
+projection implements a strict subset of this target contract:
 
 - signed sequence and question anchors with deterministic clarity gaps;
 - exact receipt-backed result provenance and reproduction checks bound to
@@ -47,8 +49,7 @@ strict subset of this target contract:
   direct checkpoint revocation;
 - monotonic child lineage that retains every parent archive input and rejects
   an unchanged child input set;
-- browser-local persistence, coordinator validation, reload recovery, and one
-  checkpoint control inside the Research Room history disclosure;
+- coordinator validation of submitted records;
 - bounded exact-sequence retrieval across public rooms with browser-side
   signature and room-link revalidation, source version and declared-license
   metadata, and provisional current-room attachment without inherited acceptance;
@@ -205,8 +206,8 @@ claim. The current ranking policy is
 `poolday.signed_candidate_action_heuristic/v1`: it deterministically retains
 its version, parameters, input hashes, cost assumptions, calibration-evidence
 set, raw value components, and all six raw cost components. It preserves
-rejected actions and shows the selected candidate and approval state in the
-primary Research Room and signed Discovery Contract checkpoint. The heuristic
+rejected actions and records the selected candidate and approval state in the
+signed Discovery Contract checkpoint. The heuristic
 is not calibrated information gain and neither selection nor approval executes
 or allocates the action.
 
@@ -359,7 +360,7 @@ consensus do not establish improvement.
 
 | Surface | Authority |
 | --- | --- |
-| Research Room-1 (`/room-1`, a specialist route; `/` is the conversation workspace) | Own admitted records, contract projections, action allocation, replication state, closure checkpoints, and active scientific policy. |
+| Poolday research records (`apps/poolday/pool/`, coordinator `/pool/research/*`; no product page since `/room-1` was removed) | Own admitted records, contract projections, action allocation, replication state, closure checkpoints, and active scientific policy. |
 | Zero `/zero` | Produce candidate decompositions, tools, estimators, and action-selection methods. It cannot activate them in Poolday. |
 | X `/x` | Stage and evaluate candidate methods and policies in Shadow. It cannot use its own candidate as the sole evaluator. |
 

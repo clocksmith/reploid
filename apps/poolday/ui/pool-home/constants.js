@@ -81,15 +81,6 @@ export const POOLDAY_ROUTE_DEFINITIONS = Object.freeze([
     title: 'Recent jobs',
     body: 'Results and unfinished jobs.',
     primary: false
-  }),
-  createPooldayRoute({
-    id: 'room-1',
-    path: '/room-1',
-    label: 'Research Room-1',
-    eyebrow: 'Research evidence',
-    title: 'Research Room-1',
-    body: 'Review public protein research.',
-    primary: false
   })
 ]);
 

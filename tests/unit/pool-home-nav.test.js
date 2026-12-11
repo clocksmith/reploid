@@ -39,8 +39,7 @@ describe('poolday home navigation', () => {
       'compute',
       'improve',
       'examples',
-      'records',
-      'room-1'
+      'records'
     ]);
     expect(POOLDAY_NAV_ROUTES).toEqual([
       { id: 'improve', path: '/improve', label: 'Changes' }
@@ -54,7 +53,6 @@ describe('poolday home navigation', () => {
       '/improve': 'improve',
       '/examples': 'examples',
       '/records': 'records',
-      '/room-1': 'room-1',
       '/history': 'records',
       '/work': 'home'
     });

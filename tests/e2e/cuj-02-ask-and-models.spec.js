@@ -709,7 +709,7 @@ test('long transcript keeps the reading anchor while an answer streams on a phon
 
 
 const NARROW = [320, 390];
-const PAGES = ['/', '/network', '/work', '/ask', '/compute', '/records', '/room-1', '/improve', '/examples', '/experiments'];
+const PAGES = ['/', '/network', '/work', '/ask', '/compute', '/records', '/improve', '/examples', '/experiments'];
 const DRAWERS = [
   { view: 'threads', bar: '[data-toggle-thread-rail]' },
   { view: 'conversation', bar: '[data-workspace-view="conversation"]' },

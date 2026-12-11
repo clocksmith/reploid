@@ -1,4 +1,4 @@
-// Stages Recent jobs and Research Room-1 for the design page over in-memory browser storage, so each specimen runs the
+// Stages Recent jobs for the design page over in-memory browser storage, so each specimen runs the
 // shipped page on its host model without touching this profile's ledgers.
 type MemoryStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -12,7 +12,6 @@ export function memoryStorage(seed: Readonly<Record<string, unknown>> = {}): Mem
 }
 
 export const RECORDS_ROOM = 'design-records';
-export const ROOM_ROOM = 'design-room';
 
 /** One saved answer receipt and one remembered open record, for the timeline with records. */
 export const recordsSeed = {

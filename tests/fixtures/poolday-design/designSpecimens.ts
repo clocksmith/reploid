@@ -47,11 +47,7 @@ import { createImproveServices } from '../../../apps/poolday-ui/src/features/imp
 import { ImprovePage } from '../../../apps/poolday-ui/src/features/improve/presentation/ImprovePage';
 import { createRecordsServices } from '../../../apps/poolday-ui/src/features/records/infrastructure/hostRecords';
 import { RecordsPage } from '../../../apps/poolday-ui/src/features/records/presentation/RecordsPage';
-import { createRoomServices } from '../../../apps/poolday-ui/src/features/rooms/infrastructure/hostRooms';
-import { RoomPage } from '../../../apps/poolday-ui/src/features/rooms/presentation/RoomPage';
-import { ResearchWorkspace } from '../../../apps/poolday-ui/src/features/rooms/presentation/ResearchWorkspace';
-import { AdjudicationCanvas, RoomEvidence, RoomProposals, RoomTimeline } from '../../../apps/poolday-ui/src/features/rooms/presentation/RoomEvidence';
-import { memoryStorage, RECORDS_ROOM, recordsSeed, ROOM_ROOM } from './recordFixtures';
+import { memoryStorage, RECORDS_ROOM, recordsSeed } from './recordFixtures';
 
 type Setup = (port: ConversationPort, demo: DemoChat) => void;
 type LiveOptions = { readonly options?: Parameters<typeof createDemoChat>[0]; readonly setup?: Setup };
@@ -153,32 +149,6 @@ function liveRecords(scope: Scope, seeded = false): Child {
   });
   scope.onCleanup(() => services.dispose());
   return RecordsPage({ services }, scope);
-}
-
-function liveRoom(scope: Scope): Child {
-  const services = createRoomServices({ storage: memoryStorage(), getRoomId: () => ROOM_ROOM, hydrate: false });
-  scope.onCleanup(() => services.dispose());
-  return RoomPage({ services }, scope);
-}
-
-/** One part of Research Room-1 over the same staged, empty room. */
-function liveRoomPart(scope: Scope, part: 'workspace' | 'evidence' | 'proposals' | 'canvas' | 'timeline'): Child {
-  const services = createRoomServices({ storage: memoryStorage(), getRoomId: () => ROOM_ROOM, hydrate: false });
-  scope.onCleanup(() => services.dispose());
-  const view = services.getSnapshot();
-  if (part === 'workspace') return ResearchWorkspace({ view, services }, scope);
-  if (part === 'evidence') return RoomEvidence({ view, services });
-  if (part === 'proposals') return RoomProposals({ view });
-  // The empty room has no canvas; this stages one disputed question over it.
-  if (part === 'canvas') {
-    const canvas = {
-      accepted: [{ title: 'Signal peptide annotation', detail: 'research prior evidence · sha256:4a1c...' }],
-      disputed: [{ title: 'Two results disagree', detail: 'Independent execution or review required.' }],
-      missing: [],
-    };
-    return AdjudicationCanvas({ view: { ...view, room: { ...view.room, canvas } } });
-  }
-  return RoomTimeline({ view });
 }
 
 export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
@@ -292,12 +262,6 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
       { id: 'records', label: 'A saved answer', render: (scope) => liveRecords(scope, true) },
     ],
   },
-  { name: 'RoomPage', states: [{ id: 'empty', label: 'No question yet', render: (scope) => liveRoom(scope) }] },
-  { name: 'ResearchWorkspace', states: [{ id: 'empty', label: 'No signed evidence yet', render: (scope) => liveRoomPart(scope, 'workspace') }] },
-  { name: 'RoomEvidence', states: [{ id: 'empty', label: 'No question yet', render: (scope) => liveRoomPart(scope, 'evidence') }] },
-  { name: 'RoomProposals', states: [{ id: 'empty', label: 'No proposals yet', render: (scope) => liveRoomPart(scope, 'proposals') }] },
-  { name: 'AdjudicationCanvas', states: [{ id: 'empty', label: 'A disputed question', render: (scope) => liveRoomPart(scope, 'canvas') }] },
-  { name: 'RoomTimeline', states: [{ id: 'empty', label: 'Room created', render: (scope) => liveRoomPart(scope, 'timeline') }] },
   {
     name: 'AskPage',
     states: [

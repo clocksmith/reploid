@@ -1,7 +1,7 @@
 # Poolday specialist-route documents
 
 This folder covers the older hosted coordinator and the research lane on the
-specialist routes (`/ask`, `/compute`, `/records`, `/room-1`, `/examples`,
+specialist routes (`/ask`, `/compute`, `/records`, `/examples`,
 `/experiments`). It does not describe the conversation product at `/`, which the
 [glossary](../glossary.md#1-overview) defines along with the name Poolday, and
 which the [product specification](../product-specification.md) governs. The
@@ -20,7 +20,7 @@ the code remains and is still served on the specialist routes.
 | [complete-pack-jobs.md](complete-pack-jobs.md) | Complete Pack jobs to one peer, including base model plus one signed adapter |
 | [document-search.md](document-search.md) | Local document search and reviewed public tasks |
 | [biological-sequence-lane.md](biological-sequence-lane.md) | Protein sequence workloads in the coordinator lane |
-| [discovery-contract.md](discovery-contract.md) | Research Room Discovery Contract and its implemented subset |
+| [discovery-contract.md](discovery-contract.md) | Discovery Contract and its implemented subset (its `/room-1` page was removed 2026-12-11) |
 | [../archive/room-1-pilot-charter.md](../archive/room-1-pilot-charter.md) | Archived Room-1 protein annotation adjudication pilot charter (inactive) |
 | [receipt-backed-retrieval.md](receipt-backed-retrieval.md) | Retrieval and embedding direction for the research lane |
 | [product-intent.md](product-intent.md) | Compatibility links only |

@@ -17,7 +17,7 @@ if (!baseUrl) {
 // The separate distributed test proves acquisition, generation and recovery.
 const routes = args.includes('--quick')
   ? ['/', '/network', '/ask']
-  : ['/', '/work', '/network', '/improve', '/examples', '/ask', '/compute', '/records', '/room-1', '/history'];
+  : ['/', '/work', '/network', '/improve', '/examples', '/ask', '/compute', '/records', '/history'];
 const requiredSelectors = {
   '/': '[data-composer-area]',
   '/work': '[data-composer-area]',
@@ -28,7 +28,6 @@ const requiredSelectors = {
   '/ask': '[data-pool-run-prompt]',
   '/compute': '[data-pool-provider-worker-toggle]',
   '/records': '[data-pool-record-ledger]',
-  '/room-1': '[data-pool-room-1-request]',
   '/history': '[data-pool-record-ledger]'
 };
 

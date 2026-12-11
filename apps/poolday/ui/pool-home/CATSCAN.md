@@ -12,7 +12,7 @@ Owns framework-free projections, wording and browser-local stores read by the [h
 This tree.
 
 ## Contracts
-Inputs: [conversation state](../../../../packages/reploid/src/chat/CATSCAN.md), [host](../../host/CATSCAN.md), [runtime](../../pool/CATSCAN.md), [room projection](room-projection.js).
+Inputs: [conversation state](../../../../packages/reploid/src/chat/CATSCAN.md), [host](../../host/CATSCAN.md), [runtime](../../pool/CATSCAN.md).
 Outputs: records and labels for the React screens, through the host decisions.
 
 ## Invariants
@@ -21,7 +21,7 @@ Outputs: records and labels for the React screens, through the host decisions.
 - Labels and projections feed the Poolday UI screens (apps/poolday-ui); decoration never signals execution.
 - Distinguish public, paired private and local capacity. Show progress and cancellation for downloads.
 - Discovery, cached files and viewing grant nothing. Compute, file, training and remote disclosures keep separate permissions and local opt-outs.
-- Discovery, contribution and bounded automatic downloads default on with independent opt-outs. Preserve training consent, bounded rounds, unadopted results, provenance, budgets, adapter compatibility and separate Room-1 administration.
+- Discovery, contribution and bounded automatic downloads default on with independent opt-outs. Preserve training consent, bounded rounds, unadopted results, provenance, budgets and adapter compatibility.
 
 ## Acceptance
 Evidence: [routes](../../../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), [UI](../../../../tests/unit/production-surface.test.ts), [CSS](../../../../scripts/verify-poolday-css-layers.js), desktop/mobile checks. Qualification separate.

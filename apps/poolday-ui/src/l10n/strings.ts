@@ -32,7 +32,6 @@ export const strings = {
       improve: 'Improve',
       examples: 'Examples',
       records: 'Recent jobs',
-      'room-1': 'Research Room-1',
       experiments: 'Experiments',
     } as Record<string, string>,
   },

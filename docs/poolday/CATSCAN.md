@@ -31,7 +31,7 @@ Outputs: [public product contract](../product-specification.md), [bounded claims
 - Mechanism changes require independent evaluation and authorized adoption; weight changes require separate evaluation. Granted adaptation/adoption are CI-independent.
 - Pack identity and qualification differ from availability and successful execution.
 - Work, Network and Improve are connected activities.
-- Recent jobs remains execution-only; Room-1 administration stays separate.
+- Recent jobs remains execution-only.
 
 ## Acceptance
 

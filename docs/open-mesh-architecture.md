@@ -876,8 +876,8 @@ resources and human intervention. Numerical fidelity and factual answer quality
 are separate. A signed receipt proves identity/integrity, not honest GPU execution,
 hardware attestation or correctness.
 
-Research Room-1 remains an optional scientific workflow with its own
-[Discovery Contract](poolday/discovery-contract.md), archived [pilot charter](archive/room-1-pilot-charter.md),
+The Research Room-1 page (`/room-1`) was removed on 2026-12-11. The research record
+contracts that remain keep their own [Discovery Contract](poolday/discovery-contract.md), archived [pilot charter](archive/room-1-pilot-charter.md),
 [biological sequence restrictions](poolday/biological-sequence-lane.md) and
 [claims/nonclaims](poolday/claims-and-nonclaims.md). Public-protein-only and related safety
 restrictions apply to those catalogs/protocols; they do not redefine every network

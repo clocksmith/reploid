@@ -40,7 +40,7 @@ its defects for completeness and builds on that fix.
 | Import data dialog | Settings, Your data |
 | Rename thread dialog | thread row |
 | Owner pairing dialog | a `#pair=` link |
-| Settings menu | the 7⁷ menu on Examples, Experiments, Changes, Records and Room-1 |
+| Settings menu | the 7⁷ menu on Examples, Experiments, Changes and Records |
 
 ## Choice controls
 
