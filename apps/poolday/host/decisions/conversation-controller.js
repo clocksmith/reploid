@@ -617,7 +617,10 @@ export function createConversationController(session, {
     const keep = { local: 'No downloaded models.',
       shared: discovering ? 'Finding computers…' : 'No shared models.' };
     const sections = projectModelChoices(models, { value: modelKey(pickerModel), grouped: true, preferNetwork: false, variants: true, compact: true,
-      location: side === 'local' ? 'local' : 'auto', readinessLocation: side, describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
+      location: side === 'local' ? 'local' : 'auto',
+      // Discovery of public capacity does not make it ready on an invite or a restricted reader route.
+      readinessLocation: side === 'network' && (block || pressed === 'desktop') ? null : side,
+      describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
       discovering });
     const detailModel = selected || pickerModel;
     const disclosure = promptDisclosure({ site: 'sheet', local: pickerLocation === 'local',

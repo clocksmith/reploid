@@ -77,7 +77,7 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
         key: entry.key, value: entry.value, ids: entry.ids,
         family: modelFamilyLabel(model), usageTier: model.usageTier,
         title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
-        readyNow: modelExecutionState(model, readinessLocation).status === 'ready',
+        readyNow: readinessLocation !== null && modelExecutionState(model, readinessLocation).status === 'ready',
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,
         facts: compact ? '' : described.facts ?? modelFacts(model),
         note: compact ? '' : described.note || '',

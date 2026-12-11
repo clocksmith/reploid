@@ -73,6 +73,7 @@ function failureReason(attempt, retryReady, hasOutput) {
   if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
   if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
+    if (!hasOutput) return 'Lost the connection to the answering computer. No answer appeared. Nothing was resent.' + retry;
     // A lost computer ends the attempt. Its partial text is kept but was never signed, and nothing is resent.
     // This browser saw only that the reply stopped (the computer may have left, or only the connection to it), so no cause is named.
     return `Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.${retryReady ? ' Retry to ask again.' : ''}`;

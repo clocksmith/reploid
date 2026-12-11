@@ -24,5 +24,5 @@ export function modelFamilyGroups(
     folded: ready.length > 0 || populated.length > 1,
     open: (!ready.length && (usageGroups.has(key) || (selected === null && index === 0))) || rows.some(row => row.value === selected),
   }));
-  return ready.length ? [{ id: 'ready', label: 'Ready now', options: ready, folded: false, open: true }, ...families] : families;
+  return ready.length ? [{ id: 'ready', label: t.sheet.readyModels, options: ready, folded: false, open: true }, ...families] : families;
 }

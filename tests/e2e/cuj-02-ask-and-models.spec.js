@@ -277,14 +277,19 @@ async function installTwoContributors(page, initial = [0, 1]) {
     const { mountPoolday } = await import('/ui/react/app.js');
     const { plaintextExecutionRoute, bindExecutionRoute } = await import('/vendor/reploid/chat/execution-policy.js');
     const models = CANONICAL_CHAT_MODELS.slice(0, 2), asked = [];
-    let serving = initial.map(index => models[index]);
+    let serving = initial.map(index => models[index]), refusal = null;
+    const busy = new Set();
     const peerFor = model => 'peer:' + (model === models[0] ? 'a' : 'b').repeat(24);
     const swarm = { getState: () => ({ sharing: false, introductionState: 'connected', consumer: { connectionState: 'connected',
       peers: serving.map(model => ({ peerId: peerFor(model), model: model.id, modelIdentity: model.identity, readiness: 'ready',
-        hasInference: true, availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 })),
+        hasInference: true, availableSlots: busy.has(model.id) ? 0 : 1, identityProtocol: 1, admissionProtocol: 2 })),
       connections: serving.map(model => ({ id: peerFor(model), phase: 'connected', channelState: 'open' })) } }),
     async connect() {}, hasProvider: () => serving.length > 0,
     async generate(messages, controls) {
+      if (controls.modelId === refusal) {
+        refusal = null; busy.add(controls.modelId); session.refreshNetwork();
+        throw Error('Provider is busy');
+      }
       const peer = peerFor(models.find(model => model.id === controls.modelId));
       const request = { model: { id: controls.modelId, identity: controls.modelIdentity }, privacy: controls.privacy };
       const privacyBinding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients: [peer] }));
@@ -300,7 +305,7 @@ async function installTwoContributors(page, initial = [0, 1]) {
     document.body.replaceChildren(root);
     // A first visitor's view, with the browser storage the page uses for its "Answer on" choice.
     const dispose = mountPoolday(root, { host: { chat: session, close: () => session.close() } });
-    window.fixture = { session, asked, models, serve(indices) {
+    window.fixture = { session, asked, models, refuseNext(modelId) { refusal = modelId; }, serve(indices) {
       serving = indices.map(index => models[index]); session.refreshNetwork();
     }, async close() { dispose(); await session.close(); } };
   }, initial);
@@ -321,6 +326,39 @@ async function localOnly(page, baseURL) {
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.routeWebSocket('**/*', socket => socket.close());
 }
+
+test('an admission refusal shows one capacity recovery without silently changing model or sending', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await localOnly(page, baseURL);
+  await page.goto('/'); await installTwoContributors(page);
+  const [first, other] = await page.evaluate(() => window.fixture.models.map(({ id, name }) => ({ id, name })));
+  const audience = page.locator('[data-composer-audience] > span:last-child');
+  const expectDisclosureFits = async () => {
+    await expect(audience).toHaveText('Host can read');
+    expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  };
+  await expectDisclosureFits();
+  const chip = page.locator('[data-open-model]');
+  await expect(chip).toHaveAttribute('aria-label', new RegExp(first.name + ', Ready$'));
+  await page.evaluate(id => window.fixture.refuseNext(id), first.id);
+  await page.locator('[data-composer-input]').fill('A question that should not be resent');
+  await page.locator('[data-composer-send]').click();
+  const turn = page.locator('[data-message-role=assistant]').last();
+  await expect(turn).toContainText('The answering computer was busy. No reply started.');
+  await expect(turn).not.toContainText('Interrupted');
+  await expect(turn.locator('[data-retry-attempt]')).toHaveCount(0);
+  await expect(page.locator('[data-open-model]')).toHaveAttribute('data-availability', 'busy');
+  await expectDisclosureFits();
+  // The action opens options with disclosure. It neither applies the model nor resends.
+  await turn.getByRole('button', { name: 'See ' + other.name + ' options' }).click();
+  await expect(page.locator('[data-sheet-disclosure]')).toContainText('can read your prompt');
+  await expect(chip).toHaveAttribute('data-composer-model-name', first.name);
+  await expect(page.locator('[data-next-model]')).toContainText('Ready now');
+  expect(await page.evaluate(() => window.fixture.asked)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(chip).toHaveAttribute('data-composer-model-name', first.name);
+  await page.evaluate(() => window.fixture.close());
+});
 
 test('New thread and the next visit keep the model and computer chosen in Answer on', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
