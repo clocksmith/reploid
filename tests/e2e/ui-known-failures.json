@@ -1,0 +1,25 @@
+{
+  "note": "Known UI suite failures. Remove an entry in the commit that fixes it.",
+  "failures": [
+    "cuj-01-first-visit-and-mesh.spec.js › @ui workspace-navigation › main page displays REPLOID vector branding and links to the Developer Guide (/docs)",
+    "cuj-01-first-visit-and-mesh.spec.js › @ui workspace-navigation › workspace navigation, keyboard and history at 1280px",
+    "cuj-01-first-visit-and-mesh.spec.js › @ui workspace-navigation › workspace navigation, keyboard and history at 1440px",
+    "cuj-02-ask-and-models.spec.js › @ui conversation-acceptance › scripted first visit: late capacity preserves draft, Send authorizes before output",
+    "cuj-02-ask-and-models.spec.js › @ui scroll-keyboard-mobile › ui-keyboard-viewport › keyboard and focus › every control in the workspace and its drawers shows a focus ring when tabbed to",
+    "cuj-03-recovery-and-history.spec.js › @ui poolday-react-settings › Settings and Computers share a profile choice across open tabs without downloading model bytes",
+    "cuj-03-recovery-and-history.spec.js › @ui poolday-react-settings › dark 390px Settings: controls fit the page and keyboard navigation preserves the destination",
+    "cuj-03-recovery-and-history.spec.js › @ui poolday-react-settings › file-sharing download choices require explicit confirmation from Settings",
+    "cuj-03-recovery-and-history.spec.js › @ui poolday-react-settings › light 1440px Settings: controls fit the page and keyboard navigation preserves the destination",
+    "cuj-03-recovery-and-history.spec.js › @ui poolday-react-settings › light 320px Settings: controls fit the page and keyboard navigation preserves the destination",
+    "cuj-04-contribute.spec.js › @ui poolday-react-computers › Computers page at 1280px: pairing, network and contribution controls",
+    "cuj-04-contribute.spec.js › @ui poolday-react-computers › Computers page at 390px: pairing, network and contribution controls",
+    "cuj-04-contribute.spec.js › @ui poolday-react-computers › choosing a model to share at 1280px opens its review on the Computers page",
+    "cuj-04-contribute.spec.js › @ui poolday-react-computers › choosing a model to share at 320px opens its review on the Computers page",
+    "cuj-04-contribute.spec.js › @ui poolday-react-computers › choosing a model to share at 390px opens its review on the Computers page",
+    "cuj-07-credits-and-settlement.spec.js › @ui self-serve-credit-journey › an account that cannot cover the quote sees why before Send and nothing is charged",
+    "cuj-07-credits-and-settlement.spec.js › @ui self-serve-credit-journey › desktop-1280x800: flagship zero-weights paid adapter flow with keyboard navigation, mid-request disconnect failover, explicit re-approval, and offline receipt verification",
+    "cuj-07-credits-and-settlement.spec.js › @ui self-serve-credit-journey › desktop: clean profile defaults, join host/model config, credited whole-model answer, and reload opt-outs",
+    "cuj-07-credits-and-settlement.spec.js › @ui self-serve-credit-journey › mobile: clean profile defaults, join host/model config, credited whole-model answer, and reload opt-outs",
+    "cuj-07-credits-and-settlement.spec.js › @ui self-serve-credit-journey › narrow-390x844: flagship zero-weights paid adapter flow with keyboard navigation, mid-request disconnect failover, explicit re-approval, and offline receipt verification"
+  ]
+}
