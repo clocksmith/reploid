@@ -3318,7 +3318,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:cfdea363fc5c846dbef6e0f8e9b5c5de8540dc8d312a63ec56f4769745dcfb3b",
+      "sha256": "sha256:76788db6af83ce2ea90070dc8c01a185245e9d07e74f97303ce92a67064fbf8d",
       "imports": [
         "../../config/chat-prompts.json",
         "../../config/web-settings.js",
@@ -3432,7 +3432,7 @@
     {
       "path": "self/host/decisions/model-choices.js",
       "owner": "self",
-      "sha256": "sha256:724106ed7eb985ef5c54c32b7b11b5995b0a183f19ac990984f28506e8660b2d",
+      "sha256": "sha256:466e9246d2801d12827eafe3ac74cf2e201d49ec78a3630ccf066f8a65fbf25e",
       "imports": [
         "../../ui/components/model-select.js",
         "./model-state.js"
@@ -3620,7 +3620,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:f57c8a206cef9e62fedebccc55862dea71ccb2efc7905bd35d7d15f73991edab",
+      "sha256": "sha256:0538eaa3d9daf7229039830107e2f898586754c4297eef34eb369f2bc798bcb7",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../config/chat-execution-policy.json",
@@ -5128,7 +5128,7 @@
     {
       "path": "ui/pool-home/conversation-model-picker.js",
       "owner": "ui",
-      "sha256": "sha256:f8e0ea6bcc66f3f803ff0964c2189e47d11abe11f7b3337a963cad5e926443cd",
+      "sha256": "sha256:ffd01d2a7aa38913fdf54a6d366c27b539aea1ebbbf1ad29d3be28ca27437a05",
       "imports": [
         "../../host/decisions/byte-size.js",
         "../../host/decisions/model-state.js",
@@ -5169,7 +5169,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:2dde80b2a671a3ab76dd5e8bda4afb8f37e9996f2b5c3931833dde2e38cae6e1",
+      "sha256": "sha256:0c4fc566f3bfd702b80af15d81c829fd8fe0d461830682d8e3c0e6b9fd888697",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../vendor/reploid/chat/index.js"
@@ -5568,7 +5568,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ab8279359c3f629a9705f71eae044eace9eb0646c28d2a40a199e01c5a1a2a48",
+      "sha256": "sha256:afe465b247a6ddd787d84bfc8af9a13e9447f1f6f5406227a6fdfe0f0f1d4be1",
       "imports": []
     },
     {

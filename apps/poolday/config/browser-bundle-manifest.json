@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 716773,
-      "sha256": "sha256:3d18c822af1259c72261141dbcae4ac3707f3c770b641f54ed7c5660a426ebf1"
+      "sha256": "sha256:f0526049c3cfb229fd33412bd3c6e99e15f64fd17cbb1af41a6bc5f3c93cb2b1"
     },
     {
       "path": "config/module-registry.json",
@@ -2075,8 +2075,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 104456,
-      "sha256": "sha256:cfdea363fc5c846dbef6e0f8e9b5c5de8540dc8d312a63ec56f4769745dcfb3b"
+      "byteLength": 106123,
+      "sha256": "sha256:76788db6af83ce2ea90070dc8c01a185245e9d07e74f97303ce92a67064fbf8d"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2110,8 +2110,8 @@
     },
     {
       "path": "host/decisions/model-choices.js",
-      "byteLength": 5953,
-      "sha256": "sha256:724106ed7eb985ef5c54c32b7b11b5995b0a183f19ac990984f28506e8660b2d"
+      "byteLength": 6255,
+      "sha256": "sha256:466e9246d2801d12827eafe3ac74cf2e201d49ec78a3630ccf066f8a65fbf25e"
     },
     {
       "path": "host/decisions/model-state.js",
@@ -2195,8 +2195,8 @@
     },
     {
       "path": "host/decisions/transcript.js",
-      "byteLength": 22719,
-      "sha256": "sha256:f57c8a206cef9e62fedebccc55862dea71ccb2efc7905bd35d7d15f73991edab"
+      "byteLength": 23267,
+      "sha256": "sha256:0538eaa3d9daf7229039830107e2f898586754c4297eef34eb369f2bc798bcb7"
     },
     {
       "path": "host/device-capability.js",
@@ -2576,7 +2576,7 @@
     {
       "path": "index.html",
       "byteLength": 13286,
-      "sha256": "sha256:add60f6faba776374549a4ab6c448001c7d0a18366123cd259ab8a2e117bcd22"
+      "sha256": "sha256:b2f8eb15c63df89b2a47796fda56ddfc377ed0aab98978b1b396c4c4b0cdbc86"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2836,7 +2836,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:e5b0811c5a40edb233aad25731679ea1eefcc57a271a29a53b27d619e026c919"
+      "sha256": "sha256:d1b4d8b58de06419166503b5560e7dcf86b52e706db3bd53e34f01ad1896f96c"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3720,8 +3720,8 @@
     },
     {
       "path": "styles/poolday/primitives/messages.css",
-      "byteLength": 12052,
-      "sha256": "sha256:17cfaba81b98ad6fafa423c3ecb2bb0d476a82d24d6289ea9ec856d4b1d06d56"
+      "byteLength": 12397,
+      "sha256": "sha256:42acfd877a44884c2754522a2315d0641e1add660ae50eb3360d39e7ca3fc275"
     },
     {
       "path": "styles/poolday/primitives/optical.css",
@@ -4180,8 +4180,8 @@
     },
     {
       "path": "ui/pool-home/conversation-model-picker.js",
-      "byteLength": 8884,
-      "sha256": "sha256:f8e0ea6bcc66f3f803ff0964c2189e47d11abe11f7b3337a963cad5e926443cd"
+      "byteLength": 8889,
+      "sha256": "sha256:ffd01d2a7aa38913fdf54a6d366c27b539aea1ebbbf1ad29d3be28ca27437a05"
     },
     {
       "path": "ui/pool-home/execution-activity.js",
@@ -4205,8 +4205,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 5734,
-      "sha256": "sha256:2dde80b2a671a3ab76dd5e8bda4afb8f37e9996f2b5c3931833dde2e38cae6e1"
+      "byteLength": 6742,
+      "sha256": "sha256:0c4fc566f3bfd702b80af15d81c829fd8fe0d461830682d8e3c0e6b9fd888697"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4435,8 +4435,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1262980,
-      "sha256": "sha256:ab8279359c3f629a9705f71eae044eace9eb0646c28d2a40a199e01c5a1a2a48"
+      "byteLength": 1264843,
+      "sha256": "sha256:afe465b247a6ddd787d84bfc8af9a13e9447f1f6f5406227a6fdfe0f0f1d4be1"
     },
     {
       "path": "ui/react/chunks/AskRoute-7LWM4LGO.js",
@@ -13549,5 +13549,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:1bc91988c21814fdff05daac31ea18229d8fd60d1ab303d8782dafafc741d822"
+  "bundleHash": "sha256:668a07b0f445bd62bb25ff84dc011f78cca1ac4095b64fed33ccdaab42ea85bf"
 }
