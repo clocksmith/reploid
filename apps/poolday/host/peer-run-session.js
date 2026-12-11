@@ -52,7 +52,7 @@ export function createPeerRunSession({ identityNamespace }) {
         embeddingDimensions: execution.output.embeddingDim,
         receiptHash: execution.receipt.receiptDigest,
         localExecution: execution,
-        claimBoundary: 'Verified Capsule execution on this device; no independent contributor comparison.'
+        claimBoundary: 'Verified Capsule execution on this computer; no independent contributor comparison.'
       };
     } finally {
       window.removeEventListener('pagehide', cancel);

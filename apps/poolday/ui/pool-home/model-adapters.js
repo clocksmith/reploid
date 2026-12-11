@@ -43,7 +43,7 @@ export function describeModelChoice(state) {
     }
     const network = model.networkAvailability ?? model.availability;
     return { status: networkAvailabilityLabel(model, network)
-      || (model.localReady ? 'Ready on this device' : 'No computer serves it now'),
+      || (model.localReady ? 'Ready on this computer' : 'No computer serves it now'),
     facts: ['Adapter', adapter.manifest?.version ? `v${adapter.manifest.version}` : 'version not declared'].join(' · '),
     note: adapterEvidence(state, adapter).text };
   };

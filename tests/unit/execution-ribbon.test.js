@@ -35,7 +35,7 @@ describe('Execution ribbon evidence projection', () => {
   it('identifies a requester that also executes instead of depicting a separate machine', () => {
     const view = projectExecutionRibbon(snapshot({ ...split, requesterId: 'executor-A' }));
     expect(view.requesterExecutes).toBe(true);
-    expect(view.executors[0].label).toBe('This device');
+    expect(view.executors[0].label).toBe('This computer');
   });
   it('does not silently sum incomplete measurements as zero', () => {
     const view = projectExecutionRibbon(snapshot({ ...split, steps: [{ transferMs: 4 }, {}] }));

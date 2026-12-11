@@ -254,7 +254,7 @@ export async function verifyTrapSet(envelope, { publisherKeys, circuit, maxToler
 
 /**
  * Start a trap request for one session: a fresh 256-bit nonce and a one-time X25519 key. The request names only the
- * circuit, the prompt length, the generated count and the number of traps; `secret` stays on this device.
+ * circuit, the prompt length, the generated count and the number of traps; `secret` stays on this computer.
  */
 export async function createTrapRequest({ circuit, promptLength, generate, count }) {
   const pair = await globalThis.crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);

@@ -47,7 +47,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       const decision = query === pinned ? await authorize(query, call.origin) : 'the query differs from the one allowed for this answer';
       signal.throwIfAborted();
       if (decision === true) return true;
-      refusal = typeof decision === 'string' ? decision : 'this device did not allow it';
+      refusal = typeof decision === 'string' ? decision : 'this computer did not allow it';
       return false;
     },
     search: reuseSources ? () => { throw new Error('Synthesis recovery cannot execute a second search'); } : search

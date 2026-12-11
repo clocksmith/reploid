@@ -84,7 +84,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       // Never mask or alter the primary execution error.
     }
   };
-  // The same routing execute() applies: partitions always leave this device; local scope or a ready local copy stays.
+  // The same routing execute() applies: partitions always leave this computer; local scope or a ready local copy stays.
   const runsHere = (model, sharingScope, location = 'auto') => localExecution && !model.partition && location !== 'network'
     && (location === 'local' || sharingScope === 'local' || isCached(model) || (local?.ready && local.modelIdentity === model.identity));
   const resolveAdapter = createWorkAdapterResolver({ models });
@@ -138,9 +138,9 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       'Network execution requires an explicit network execution policy');
     assert(!(model.partition && (request.permissions?.executionLocation === 'local' || request.permissions?.sharingScope === 'local')), 'This model requires network execution');
     assert(localExecution || (request.privacy.placement !== 'local-only' && request.permissions?.executionLocation !== 'local'
-      && request.permissions?.sharingScope !== 'local'), 'This deployment answers on network computers only. Nothing was run on this device.');
+      && request.permissions?.sharingScope !== 'local'), 'This deployment answers on network computers only. Nothing was run on this computer.');
     assert(model.provider === 'doppler', 'Chat requires a Doppler participant');
-    // Only this device's scheduler applies a per-request limit here. Elsewhere it would be dropped without notice.
+    // Only this computer's scheduler applies a per-request limit here. Elsewhere it would be dropped without notice.
     const staysHere = !model.fleet && !model.partition && (request.privacy.placement === 'local-only'
       || runsHere(model, request.permissions?.sharingScope, request.permissions?.executionLocation));
     assert(request.maxOutputTokens === undefined || staysHere, 'This route cannot apply an output limit. Nothing was sent.');
@@ -274,7 +274,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   };
 
   /**
-   * The context a request would use on this device, measured by the loaded session with its chat template: prompt
+   * The context a request would use on this computer, measured by the loaded session with its chat template: prompt
    * tokens, the session's sequence limit and the output budget execute() would reserve. Null unless this request
    * would run here on a ready session of exactly this model; nothing is queued, sent or loaded.
    */
@@ -297,9 +297,9 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     execute,
     resolveRoute,
     measureLocal,
-    /** The output limit this deployment applies on this device, for a context preview of a remote route. */
+    /** The output limit this deployment applies on this computer, for a context preview of a remote route. */
     outputPolicy: () => ({ ...limits }),
-    /** The disclosure a request for this model would make, or null when it runs on this device. */
+    /** The disclosure a request for this model would make, or null when it runs on this computer. */
     remoteDisclosure: (model, sharingScope, location) => model.fleet ? 'public' : runsHere(model, sharingScope, location) ? null : remoteDisclosureKind(model),
     prepareLocal: model => sessionScheduler.prepare(model),
     async unloadLocal() { assert(!scheduler, 'A borrowed scheduler cannot be unloaded here'); await sessionScheduler.unload(); local = null; onChange(); },

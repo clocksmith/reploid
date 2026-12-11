@@ -239,8 +239,8 @@
     },
     {
       "path": "vendor/reploid/chat/execution-policy.js",
-      "bytes": 27877,
-      "sha256": "78a47e02287562776a98f6d3603b91ddb52ec09f4db2c39da7bab92c07901597"
+      "bytes": 27883,
+      "sha256": "4dba68b0d545d32dc71a018f66e929d7476d24f6833323e761ac435aef6958a1"
     },
     {
       "path": "vendor/reploid/config/defaults.json",
@@ -329,8 +329,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 105961,
-      "sha256": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9"
+      "bytes": 105963,
+      "sha256": "89fb0064be6c101c05ff4549b4d106965c10832914170422c14f8ca0d269b19e"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -409,8 +409,8 @@
     },
     {
       "path": "vendor/reploid/settlement/records.js",
-      "bytes": 21514,
-      "sha256": "4b25fb77a5c97f4096a8907c6f724d9622c164af2c32e8dfa3e837f553c0d39c"
+      "bytes": 21516,
+      "sha256": "ded8841945a7053909e68466dc8f0b1f5fcc7444d65e691dbdddfb4157c10746"
     },
     {
       "path": "vendor/reploid/settlement/terms.js",

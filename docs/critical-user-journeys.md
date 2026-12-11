@@ -32,8 +32,9 @@ journeys whose criteria define it, and it passes when every one of those passes.
    available on the mesh. The visitor can change the model or request settings, but neither is
    a prerequisite for sending. Do not infer a privacy preference or budget. The answer appears
    in the conversation, where the visitor can continue chatting.
-3. **Use the mesh → contribute.** Serving requests, sharing available model files and automatic
-   model downloads are on by default. People can see what their device actually offers, turn
+3. **Use the mesh → contribute.** Serving requests, sharing available model files, automatic
+   model downloads and helping peers connect are on by default, and the Computers page says
+   so before the switches (owner decision 2026-12-11). People can see what their device actually offers, turn
    each activity off independently, and keep those choices when they return.
 4. **Inspect the mesh.** When curious or troubleshooting, a visitor can see which devices are
    ready and what each offers. This is optional; it never gates Ask.
@@ -677,7 +678,7 @@ it on every path, including retries, reconnects and changed placements.
   2. Settings explain the network-answers setting (on by default): what is sent and who receives it. With it on, the first Send records the contributor permission that covers the request and later Sends it covers reuse it, with no permission screen; each attempt's record cites the permission and names its recipients.
   3. Execution uses exactly the authorized recipients, model and inputs; a changed placement, disclosure kind, sharing scope or model needs renewed permission before disclosure.
   4. Nothing leaves the device without a stored permission that covers it, and none is recorded while network answers are off.
-  5. Choosing this device (Device only) is shown beside Send as "Runs on this device", with a shield; a route another computer can read shows "Host can read" with an eye. With no local model ready the draft is kept and the next step is shown, and no prompt traffic leaves the device to any peer or relay; with a local model ready the answer is produced on the device.
+  5. Choosing this device (Device only) is shown beside Send as "Runs on this device", with a shield; a route another computer can read shows "Computer can read" with an eye. With no local model ready the draft is kept and the next step is shown, and no prompt traffic leaves the device to any peer or relay; with a local model ready the answer is produced on the device.
 - **Evidence status:** not shown. Criteria 1–4: source integration ([ordered grant tests](../tests/unit/ordered-partition-grants.test.js)). Criterion 1 has historical deployed evidence: visible above the message field on `9aa668035` in the public-answer walk (deployed retest on current `main` remains open). Criterion 5 (device only, from the public runner): not shown the public runner has no passing run.
 
 ## Network acceptance scenarios

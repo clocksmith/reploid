@@ -334,7 +334,7 @@ test('an admission refusal shows one capacity recovery without silently changing
   const [first, other] = await page.evaluate(() => window.fixture.models.map(({ id, name }) => ({ id, name })));
   const audience = page.locator('[data-composer-audience] > span:last-child');
   const expectDisclosureFits = async () => {
-    await expect(audience).toHaveText('Host can read');
+    await expect(audience).toHaveText('Computer can read');
     expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   };
   await expectDisclosureFits();
@@ -464,7 +464,7 @@ test('first visit at 390px: no idle status strip, late offer and typed draft fal
   await page.evaluate(() => window.fixture.serve([0]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${first.name}, Ready`);
   const audience = page.locator('[data-composer-audience]');
-  await expect(audience).toHaveText('Host can read');
+  await expect(audience).toHaveText('Computer can read');
   expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.evaluate(() => window.fixture.serve([1]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${second.name}, Ready`);
@@ -492,13 +492,13 @@ test('a ready contributor wins over cached local weights, and an explicit local 
   const [local, remote] = await page.evaluate(() => window.fixture.models.map(({ name }) => name));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${remote}, Ready`);
   await page.evaluate(() => window.fixture.serve([]));
-  await expect(chip).toHaveAttribute('aria-label', new RegExp(`Answer on This device · ${local}`));
+  await expect(chip).toHaveAttribute('aria-label', new RegExp(`Answer on This computer · ${local}`));
   await page.evaluate(() => window.fixture.serve([1]));
   await expect(chip).toHaveAttribute('aria-label', `Answer on Contributors · ${remote}, Ready`);
   await chip.click();
   await page.locator('[data-execution-choice=local]').click();
   await page.locator('[data-model-picker-close]').click();
-  await expect(chip).toHaveAttribute('aria-label', new RegExp(`Answer on This device · ${local}`));
+  await expect(chip).toHaveAttribute('aria-label', new RegExp(`Answer on This computer · ${local}`));
   await expect(page.locator('[data-model-dialog]')).toBeHidden();
   expect(await page.evaluate(() => window.fixture.asked)).toEqual([]);
   await page.evaluate(() => window.fixture.close());
@@ -1108,7 +1108,7 @@ test('"Who can read it?" answers first, offers one audience control and keeps th
   await expect(dialog.getByRole('radio')).toHaveCount(3);
   await expect(dialog.locator('[data-privacy-route][value=split-local-edges]')).toHaveCount(0);
   await dialog.locator('[data-privacy-route][value=local]').check();
-  await expect(dialog.locator('[data-privacy-answer]')).toHaveText('Nothing leaves this device.');
+  await expect(dialog.locator('[data-privacy-answer]')).toHaveText('Nothing leaves this computer.');
   await dialog.locator('[data-privacy-route][value=auto]').check();
   await expect(dialog.locator('[data-privacy-answer]')).toHaveText(/can read|could read/);
 });
@@ -1148,7 +1148,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await page.clock.fastForward(8_000);
         await expect(page.locator('[data-composer-send]')).toHaveAttribute('data-send-mode', 'dispatch');
         await expectNoPrivateName(page);
-        // One route: every indicator names contributors; nothing implies this device or the paired desktop.
+        // One route: every indicator names contributors; nothing implies this computer or the paired desktop.
         await expect(page.locator('[data-composer-model-source]')).toHaveAttribute('data-composer-model-source', 'Contributors');
         await expect(page.locator('[data-composer-input]')).toHaveAttribute('placeholder', 'Message…');
         await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
@@ -1197,7 +1197,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expectNoPrivateName(page);
       });
 
-      test('thread restricted to your devices: blocked with recovery, never sent to a contributor', async ({ page }) => {
+      test('thread restricted to your computers: blocked with recovery, never sent to a contributor', async ({ page }) => {
         await mount(page, { contributors: true });
         await page.evaluate(async host => {
           const { createExecutionPolicy } = await import('/vendor/reploid/chat/execution-policy.js');
@@ -1228,7 +1228,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await expect(send).toHaveAttribute('data-send-mode', 'queue');
         await expect(send).toHaveAttribute('aria-label', 'Send when a computer is found');
         const disclosure = page.locator('[data-composer-audience] > span:last-child');
-        await expect(disclosure).toHaveText('Host can read');
+        await expect(disclosure).toHaveText('Computer can read');
         expect(await disclosure.evaluate(text => text.scrollWidth <= text.clientWidth + 1)).toBe(true);
         await send.click();
         await expect(page.locator('[data-model-status]')).toHaveText('Finding computers…');

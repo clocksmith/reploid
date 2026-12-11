@@ -377,7 +377,7 @@ describe('fields', () => {
 
 describe('choices', () => {
   const options = [
-    { value: 'local', title: 'This device', status: 'Ready' },
+    { value: 'local', title: 'This computer', status: 'Ready' },
     { value: 'desktop', title: 'Your desktop', status: 'Offline', disabled: true, fix: { label: 'Connect', onPress: vi.fn() } },
     { value: 'network', title: 'Contributors', status: 'Ready' },
   ] as const;
@@ -415,17 +415,17 @@ describe('choices', () => {
     const group = screen.getByRole('radiogroup', { name: 'Computer' });
     const radios = within(group).getAllByRole('radio');
     expect(radios.filter((radio) => (radio as HTMLInputElement).checked)).toHaveLength(1);
-    expect(screen.getByRole('radio', { name: 'This device' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'This computer' }).getAttribute('aria-describedby')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Your desktop' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'Connect' }).className).toContain('pool-option-fix');
     await userEvent.click(screen.getByText('Contributors'));
     expect(screen.getByRole('radio', { name: 'Contributors' })).toHaveProperty('checked', true);
-    expect(screen.getByRole('radio', { name: 'This device' })).toHaveProperty('checked', false);
+    expect(screen.getByRole('radio', { name: 'This computer' })).toHaveProperty('checked', false);
   });
 
   it('moves the choice with arrow keys and keeps one tab stop', async () => {
     render(mountSingleChoice('segmented'));
-    const local = screen.getByRole('radio', { name: 'This device' });
+    const local = screen.getByRole('radio', { name: 'This computer' });
     await userEvent.tab();
     expect(document.activeElement).toBe(local);
     await userEvent.keyboard('{ArrowRight}');
@@ -642,7 +642,7 @@ describe('dialog and sheet', () => {
       open,
       onClose: () => setOpen(false),
       closeLabel: 'Close',
-      footerStatus: 'Not on this device yet.',
+      footerStatus: 'Not on this computer yet.',
       footer,
       children: body,
     });
@@ -723,7 +723,7 @@ describe('dialog and sheet', () => {
     const { container } = render((scope) => mountHost(scope, false).nodes);
     await userEvent.click(screen.getByRole('button', { name: 'Open' }));
     const footer = container.querySelector('.pool-dialog-footer') as HTMLElement;
-    expect(footer.firstElementChild?.textContent).toBe('Not on this device yet.');
+    expect(footer.firstElementChild?.textContent).toBe('Not on this computer yet.');
     expect(footer.lastElementChild?.textContent).toBe('Download');
   });
 
@@ -1008,16 +1008,16 @@ describe('conversation', () => {
     const onPress = vi.fn();
     render(
       SelectorButton({
-        label: 'Answer on This device · Qwen, Ready',
+        label: 'Answer on This computer · Qwen, Ready',
         status: 'ready',
-        parts: [{ text: 'This device', data: { 'data-source': true } }, { text: 'Qwen' }],
+        parts: [{ text: 'This computer', data: { 'data-source': true } }, { text: 'Qwen' }],
         onPress,
       }),
     );
-    const button = screen.getByRole('button', { name: 'Answer on This device · Qwen, Ready' });
+    const button = screen.getByRole('button', { name: 'Answer on This computer · Qwen, Ready' });
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');
     expect(button.querySelector('[data-availability]')?.getAttribute('data-availability')).toBe('ready');
-    expect(button.querySelector('[data-source]')?.textContent).toBe('This device');
+    expect(button.querySelector('[data-source]')?.textContent).toBe('This computer');
     await userEvent.click(button);
     expect(onPress).toHaveBeenCalledOnce();
   });
@@ -1186,7 +1186,7 @@ describe('grouped choices', () => {
       },
       onCommit,
       groups: [
-        { id: 'local', label: 'On this device', options: [{ value: 'a', title: 'Model A', status: 'On this device' }] },
+        { id: 'local', label: 'On this computer', options: [{ value: 'a', title: 'Model A', status: 'On this computer' }] },
         {
           id: 'shared',
           label: 'Public network',

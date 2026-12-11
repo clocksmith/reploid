@@ -64,7 +64,7 @@ const matchesModelSelection = (model, key, pinned) => modelKey(model) === key
 const findModelSelection = (models, key, pinned) => models?.find(model => matchesModelSelection(model, key, pinned));
 const selectable = model => selectableStatus(model.availability);
 /**
- * How Ask names this device's paired desktop. The desktop's own name (its pairing `hostLabel`) is private to its owner
+ * How Ask names this computer's paired desktop. The desktop's own name (its pairing `hostLabel`) is private to its owner
  * and stays in device management (decisions/computers.js); Ask, its disclosures and its route offers say only this.
  */
 export const OWN_DESKTOP = 'your desktop';
@@ -355,7 +355,7 @@ export function createConversationController(session, {
   model: state.activeThread?.model ?? choice.model ?? null,
   location: state.activeThread?.permissions?.executionLocation ?? executionLocation });
   /**
-   * The request may go only to this device's paired desktop (a thread or draft restricted to your devices), and that
+   * The request may go only to this computer's paired desktop (a thread or draft restricted to your computers), and that
    * desktop is not online: nothing can answer, and no other computer is ever used in its place.
    */
   const ownDesktopOffline = state => {
@@ -646,7 +646,7 @@ export function createConversationController(session, {
       : reportedOutputTokenUsage(computer === 'desktop' && locked
         ? peers.find(peer => peer.peerId === locked.id)?.contribution : null);
     const computers = [
-      { choice: 'local', title: 'This device' },
+      { choice: 'local', title: 'This computer' },
       ...(locked ? [{ choice: 'desktop', title: locked.guest ? locked.label : OWN_DESKTOP_TITLE }] : []),
       ...(locked?.guest ? [] : [{ choice: 'network', title: 'Contributors' }])
     ].map(row => ({ ...row, status: computerState(row.choice), outputTokens: computerTokens(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
@@ -806,7 +806,7 @@ export function createConversationController(session, {
     const exhausted = phase === 'observed' || phase === 'interrupted' || phase === 'paused';
     const publicCanAnswer = freshVisitor && (modelExecutionState(selectedModel, 'network').usable
       || catalogModels.some(publicAnswers));
-    // A manual download remains available if automatic preparation hasn't acquired a model for this device.
+    // A manual download remains available if automatic preparation hasn't acquired a model for this computer.
     const localEligible = !!session.downloadLocalModel && !state.localDownloadIssue && !usable && !localPreparing && !busyAcquisition(state)
       && !requestedModel?.fleet && !requestedModel?.localStored && isDownloadableBaseModel(requestedModel) && !publicCanAnswer && !blocked;
     const canAcquire = localEligible && location === 'local' && (phase === 'observed' || !freshVisitor || exhausted);
@@ -835,7 +835,7 @@ export function createConversationController(session, {
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
       else if (location === 'local') statusText = requestedModel?.localLoadError || localBindingLimitMessage(state.localModel?.error, requestedModel?.name) || state.localModel?.error || state.localDownloadIssue
-        || (publicCanAnswer ? 'Not on this device. A public computer can answer.' : 'Model not downloaded yet.');
+        || (publicCanAnswer ? 'Not on this computer. A public computer can answer.' : 'Model not downloaded yet.');
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
@@ -864,10 +864,10 @@ export function createConversationController(session, {
     if (expiredShown) statusText = 'No computer answered in 30 seconds. Nothing was sent.';
     if (held()) statusText = usable && !ready ? 'Waiting for capacity.'
       : waitsForAnyModel(state) ? 'Finding computers…' : `Waiting for a computer running ${modelVariantLabel(selectedModel)}…`;
-    if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this device.';
+    if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this computer.';
     if (acquisition?.automatic && acquisition.phase === 'complete' && expired && expired.intentId !== dismissedExpiry
       && freshVisitor && !held() && draftText.trim() && usable && execution.source === 'local')
-      statusText = 'Model ready here. Send your draft to use this device.';
+      statusText = 'Model ready here. Send your draft to use this computer.';
     const detailModel = sheet.open ? sheetModel : requestedModel;
     const answerLimit = describeAnswerLimits(state, detailModel, catalogModels);
     const activeModel = selectedModel || pinnedModel || models.find(model => modelKey(model) === current)
@@ -877,7 +877,7 @@ export function createConversationController(session, {
     const lockedHost = lockedDestination(state), destination = currentRoute(state);
     const runsHereNow = destination === 'device' || location === 'local' || execution.usable && execution.source === 'local' && !blocked;
     const findingFirst = settling || (freshVisitor || waitsForAnyModel(state)) && !(thread?.model || choice.model) && phase === 'searching' && !execution.usable;
-    const computerName = runsHereNow ? 'This device' : destination === 'desktop' ? (lockedHost?.guest ? lockedHost.label : OWN_DESKTOP_TITLE)
+    const computerName = runsHereNow ? 'This computer' : destination === 'desktop' ? (lockedHost?.guest ? lockedHost.label : OWN_DESKTOP_TITLE)
       : destination === 'named' ? 'Named computers' : selectedModel?.fleet ? execution.label : 'Contributors';
     const route = Object.freeze({
       destination: runsHereNow ? 'device' : destination === 'desktop' ? (lockedHost?.guest ? 'invited' : 'desktop') : destination,
@@ -951,7 +951,7 @@ export function createConversationController(session, {
         availability, label: modelDigest ? `Answer on ${modelDigest}, ${availabilityText}` : findingFirst ? 'Answer on, Finding computers' : 'Answer on',
         activity: execution.status === 'ready' && !blocked && !settling ? 'ready' : 'idle', executionSource: execution.source
       },
-      // The chip beside "Answer on" always names the thread's protection (and "Your devices" when it runs only there).
+      // The chip beside "Answer on" always names the thread's protection (and "Your computers" when it runs only there).
       privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }),
         exposure: promptExposure(audienceFacts), disabled: privacyDisabled },
       status: { text: statusHidden ? '' : statusText },
@@ -1273,7 +1273,7 @@ export function createConversationController(session, {
     pickerModelImplied = true;
     commitPickerChoice();
   };
-  // A confirmed chat download selects that exact artifact and this device, without sending the draft.
+  // A confirmed chat download selects that exact artifact and this computer, without sending the draft.
   // A later navigation or model choice takes precedence over a download finishing in the background.
   const reviewLocalDownload = (model, { keepSheet = false } = {}) => {
     const state = sessionState;
@@ -1448,7 +1448,7 @@ export function createConversationController(session, {
     // The reviewed download.
     selectDownloadModel: downloads.selectModel,
     setDownloadSharing: downloads.setSharing,
-    /** Computers' Start sharing: the same reviewed download, sharing this device's compute with the model. */
+    /** Computers' Start sharing: the same reviewed download, sharing this computer's compute with the model. */
     startSharing(modelId) { downloads.open(modelId ?? null, null, 'contribute'); },
     /** The context prompt a new thread starts with; a sent thread keeps its own (Conversation details). */
     setDraftContext(selection) { contextPrompt = selection; viewState.contextPrompt = selection; notify(); },

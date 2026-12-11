@@ -26,7 +26,7 @@ function fixture(execute, extra = {}) {
 }
 
 describe('execution supply classification', () => {
-  it('classifies this device, mesh peers and partition stages from their records', () => {
+  it('classifies this computer, mesh peers and partition stages from their records', () => {
     expect(classifyExecutionSupply(LOCAL, { localIds: [me] })).toMatchObject({ supply: 'local', placement: 'local-webgpu',
       participants: [{ participantId: me, supply: 'local', role: 'whole-request' }] });
     expect(classifyExecutionSupply(PEER, { localIds: [me] })).toMatchObject({ supply: 'mesh', classes: ['mesh'],
@@ -38,7 +38,7 @@ describe('execution supply classification', () => {
     expect(classifyExecutionSupply(null)).toEqual({ supply: 'none', classes: [], placement: null, participants: [] });
   });
 
-  it('marks a route with a stage on this device as mixed, using the route record\'s own requester binding', () => {
+  it('marks a route with a stage on this computer as mixed, using the route record\'s own requester binding', () => {
     const route = classifyExecutionSupply(ordered([me, peer, other]));
     expect(route).toMatchObject({ supply: 'mixed', classes: ['local', 'mesh'] });
     expect(route.participants.map(row => row.supply)).toEqual(['local', 'mesh', 'mesh']);

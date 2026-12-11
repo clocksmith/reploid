@@ -27,7 +27,7 @@ export async function withDevice(service, signal, operation, onProgress = () => 
     else {
       queue.waiting.push(waiter);
       signal.addEventListener('abort', abort, { once: true });
-      try { onProgress('Waiting for this device'); }
+      try { onProgress('Waiting for this computer'); }
       catch (error) { remove(error); }
     }
   });

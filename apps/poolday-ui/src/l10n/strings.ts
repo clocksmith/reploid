@@ -119,7 +119,7 @@ export const strings = {
       TokenSwatch: 'A live preview of one token in the current theme.',
       CodeBlock: 'A stored record or an error shown verbatim, monospaced on an inset well.',
       ShareBar: 'Recorded shares of one whole as a proportional bar, stated in words for assistive technology.',
-      FilePicker: 'Chooses files from this device through whatever control the place needs.',
+      FilePicker: 'Chooses files from this computer through whatever control the place needs.',
       StatusDot: 'Availability as a dot beside a name: filled when ready, pulsing while waiting, hollow when unavailable.',
       Readout: 'Measurements beneath an answer: an icon and a short value, with what it measures read on focus.',
       Toolbar: 'One row of controls inside a field; they keep one line and the last sits at the end.',

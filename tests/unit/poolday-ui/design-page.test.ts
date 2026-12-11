@@ -183,7 +183,7 @@ describe('compositions', () => {
     expect(send).toHaveBeenCalledOnce();
     const toolbar = document.querySelector('[data-composer-toolbar]');
     expect(toolbar?.lastElementChild).toBe(screen.getByRole('button', { name: 'Send' }));
-    expect(screen.getByRole('button', { name: /^Answer on This device/ }).getAttribute('aria-haspopup')).toBe('dialog');
+    expect(screen.getByRole('button', { name: /^Answer on This computer/ }).getAttribute('aria-haspopup')).toBe('dialog');
     handle.update({ composer: fixtures.composerRunning, commands: commands({ send, stop }), focusSignal: 0, answerOnFocus: 0 });
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     expect(toolbar?.lastElementChild).toBe(screen.getByRole('button', { name: 'Stop' }));

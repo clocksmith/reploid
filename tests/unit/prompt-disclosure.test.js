@@ -63,9 +63,9 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
   expect(table).toMatchInlineSnapshot(`
     {
       "blocked": {
-        "composer": "Nothing leaves this device.",
-        "outcome": "Only your devices can read this chat. Switch to Contributors to let another computer answer.",
-        "sheet": "Nothing leaves this device unless you choose Use contributors.",
+        "composer": "Nothing leaves this computer.",
+        "outcome": "Only your computers can read this chat. Switch to Contributors to let another computer answer.",
+        "sheet": "Nothing leaves this computer unless you choose Use contributors.",
       },
       "desktop": {
         "composer": "Sending to your desktop. Its operator can read your prompt.",
@@ -73,7 +73,7 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
         "sheet": "Sending to your desktop. Its operator can read your prompt.",
       },
       "finding": {
-        "composer": "A network provider could read your prompt.",
+        "composer": "A computer on the network could read your prompt.",
         "outcome": "Finding computers…",
         "sheet": "The answering computer can read your prompt.",
       },
@@ -83,9 +83,9 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
         "sheet": "Sending to Ada’s laptop. Its operator can read your prompt.",
       },
       "local": {
-        "composer": "Nothing leaves this device.",
+        "composer": "Nothing leaves this computer.",
         "outcome": "",
-        "sheet": "Nothing leaves this device.",
+        "sheet": "Nothing leaves this computer.",
       },
       "named": {
         "composer": "Named computers can read your prompt.",
@@ -108,12 +108,12 @@ it('states who can read the prompt in the composer and the "Answer on" sheet, ca
         "sheet": "Computers on this route can read the input for their own stages.",
       },
       "stored": {
-        "composer": "Nothing leaves this device.",
+        "composer": "Nothing leaves this computer.",
         "outcome": "",
-        "sheet": "Nothing leaves this device.",
+        "sheet": "Nothing leaves this computer.",
       },
       "unusable": {
-        "composer": "A network provider could read your prompt.",
+        "composer": "A computer on the network could read your prompt.",
         "outcome": "No contributor serves this model now.",
         "sheet": "The answering computer can read your prompt.",
       },
@@ -133,11 +133,11 @@ it('states who can read it in "Who can read it?": the Standard row, the notes, t
     splitEdgesNote: SPLIT_DISPLAY['requester-edges'].line,
   }).toMatchInlineSnapshot(`
     {
-      "localRoute": "This device runs the whole model. Nothing leaves it.",
-      "ownDevicesNote": "Only this device runs the model. Nothing leaves it.",
-      "ownDevicesOnLocalRoute": "Unavailable: This device runs it; nothing leaves it.",
-      "ownDevicesWithDesktopNote": "Only this device and Studio can read your prompt. Relays can see timing and message sizes.",
-      "splitEdgesNote": "Your devices handle the prompt and answer. Other computers see intermediate data that may reveal both.",
+      "localRoute": "This computer runs the whole model. Nothing leaves it.",
+      "ownDevicesNote": "Only this computer runs the model. Nothing leaves it.",
+      "ownDevicesOnLocalRoute": "Unavailable: This computer runs it; nothing leaves it.",
+      "ownDevicesWithDesktopNote": "Only this computer and Studio can read your prompt. Relays can see timing and message sizes.",
+      "splitEdgesNote": "Your computers handle the prompt and answer. Other computers see intermediate data that may reveal both.",
       "splitNote": "2 computers can read your message.",
       "standardNote": "The answering computer can read your prompt. Relays can see model identity, timing and message sizes.",
       "standardRow": "Computers that process your request can read the data they receive.",
@@ -157,8 +157,8 @@ it('states who can read it in the sheet outcome sentence', () => {
       { block: 'guest', locked: { label: 'Ada’s laptop' } }).issue,
   }).toMatchInlineSnapshot(`
     {
-      "blockedContributors": "Only your devices can read this chat. Switch to Contributors to let another computer answer.",
-      "blockedPool": "Only your devices can read this chat. Switch to your private pool to let it answer.",
+      "blockedContributors": "Only your computers can read this chat. Switch to Contributors to let another computer answer.",
+      "blockedPool": "Only your computers can read this chat. Switch to your private pool to let it answer.",
       "guestOtherModel": "Only Ada’s laptop may read your messages. Choose a model it runs.",
       "onContributorsFromThisDevice": "Available from contributors. The answering computer reads your messages.",
       "onPoolFromThisDevice": "Available from your private computers. The answering computer reads your messages.",
@@ -186,24 +186,24 @@ it('draws every wording from promptDisclosure, one table of cases by site', () =
 
 it('states who can read it in the composer\'s route alternatives', () => {
   const desktop = { label: 'Studio', status: 'online' };
-  // Stored here but not served: from Contributors, this device and the desktop are offered.
+  // Stored here but not served: from Contributors, this computer and the desktop are offered.
   const here = routeAlternatives({ current: 'contributors', model: { ...stored(SMALL) }, desktop });
-  // Served but not stored: from this device, a public computer is offered.
+  // Served but not stored: from this computer, a public computer is offered.
   const there = routeAlternatives({ current: 'device', model: served(MEDIUM), desktop: null });
   expect(Object.fromEntries([...here, ...there].map(offer => [offer.key, offer.reads]))).toMatchInlineSnapshot(`
     {
       "contributors": "The operator of the computer that answers can read this conversation.",
       "desktop": "The operator of Studio can read this conversation.",
-      "device": "Stays on this device.",
+      "device": "Stays on this computer.",
     }
   `);
 });
 
-it('labels the composer control by exposure and draws a shield only while the prompt stays on this device', () => {
+it('labels the composer control by exposure and draws a shield only while the prompt stays on this computer', () => {
   const cases = [
-    [{ local: true }, 'Runs on this device', 'device'],
-    [{}, 'Host can read', 'readers'],
-    [{ usable: false }, 'Host can read', 'readers'],
+    [{ local: true }, 'Runs on this computer', 'device'],
+    [{}, 'Computer can read', 'readers'],
+    [{ usable: false }, 'Computer can read', 'readers'],
     [{ operator: 'Studio' }, 'Paired reader', 'readers'],
     [{ named: true }, 'Named readers', 'readers'],
     [{ stages: true }, 'Stage readers', 'readers']

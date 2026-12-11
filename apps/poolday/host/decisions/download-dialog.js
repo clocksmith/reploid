@@ -1,5 +1,5 @@
 /**
- * The reviewed download: the dialog that shows a model's size and this device's fit before anything is stored, and
+ * The reviewed download: the dialog that shows a model's size and this computer's fit before anything is stored, and
  * the sharing choices that apply with it. It is the conversation controller's (conversation-controller.js), moved
  * here whole: `mode` is 'local' (store it to answer here) or 'contribute' (Computers' Start sharing: answer public
  * requests). The button and explanation name what confirming does: answering requests (compute), sharing model
@@ -13,19 +13,19 @@ import { modelDownloadKey, modelKey } from './model-state.js';
 import { adapterOptionLabel, modelFamilyLabel } from './model-choices.js';
 
 const confirmLabel = (mode, sharingValues, cached) => {
-  if (mode === 'local') return cached ? 'Use on this device' : 'Download and use';
+  if (mode === 'local') return cached ? 'Use on this computer' : 'Download and use';
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
   if (compute) return cached ? 'Start sharing' : 'Download & share';
   if (files && !compute) return cached ? 'Share model files' : 'Download and share model files';
   return cached ? 'Apply settings' : 'Download model';
 };
 const downloadExplanation = (mode, sharingValues, cached) => {
-  if (mode === 'local') return 'Use this model for your next answer on this device. Sharing settings apply separately to downloaded models.';
+  if (mode === 'local') return 'Use this model for your next answer on this computer. Sharing settings apply separately to downloaded models.';
   const compute = sharingValues.includes('compute'), files = sharingValues.includes('files');
   if (compute) return cached ? 'Answer public requests while this page is open. Pause anytime.' : 'Download a model to answer public requests while this page is open. Pause anytime.';
-  if (files) return cached ? 'Share this model’s files with other computers while this page is open. This device does not answer requests. Pause anytime.'
-    : 'Download this model and share its files with other computers while this page is open. This device does not answer requests. Pause anytime.';
-  return cached ? 'This device shares nothing for this model.' : 'Download this model without sharing it. This device does not answer requests or share files.';
+  if (files) return cached ? 'Share this model’s files with other computers while this page is open. This computer does not answer requests. Pause anytime.'
+    : 'Download this model and share its files with other computers while this page is open. This computer does not answer requests. Pause anytime.';
+  return cached ? 'This computer shares nothing for this model.' : 'Download this model without sharing it. This computer does not answer requests or share files.';
 };
 // The session's network switches: compute (current and earlier name) and file sharing.
 const computeOn = network => !!(network.computeEnabled ?? network.sharing);

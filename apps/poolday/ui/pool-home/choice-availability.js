@@ -58,12 +58,12 @@ const ROUTE_LINES = {
   auto: 'Any route the chosen protection allows. The computers that can read it are shown before anything is sent.'
 };
 
-/** "Only your devices": a participants choice, not a route. It needs a paired desktop and a network route. */
+/** "Only your computers": a participants choice, not a route. It needs a paired desktop and a network route. */
 export function ownDevicesChoice({ desktop = null, route = 'auto', editable = true, checked = false } = {}) {
   const reason = route === 'local' ? promptDisclosure({ site: 'own-devices', local: true }) : !desktop ? 'Pair a desktop in Computers to add it.' : null;
   return { value: 'own-devices', title: PARTICIPANTS_DISPLAY['own-devices'].label, checked: checked && !reason,
     disabled: !!reason || !editable,
-    status: reason ? `Unavailable: ${reason}` : !editable ? LOCKED : `This device and ${desktop} process your request. No other computer can.` };
+    status: reason ? `Unavailable: ${reason}` : !editable ? LOCKED : `This computer and ${desktop} process your request. No other computer can.` };
 }
 
 /**
@@ -119,8 +119,8 @@ export function webSearchAvailability({ url = '', builtInAvailable = false } = {
 }
 
 /**
- * The model a new conversation starts with on this device: one stored here (the default first), else the default
- * or first model this device can download. Never a model that only the network runs, so the computer and the model
+ * The model a new conversation starts with on this computer: one stored here (the default first), else the default
+ * or first model this computer can download. Never a model that only the network runs, so the computer and the model
  * a fresh visitor sees always agree. Returns null when nothing can run here; the caller keeps its own fallback.
  */
 export function startingLocalModel(models = [], { defaultModel = null, canDownloadHere = () => false } = {}) {

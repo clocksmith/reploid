@@ -3,7 +3,7 @@
  * The host's model-file cache (apps/poolday/host/work-model-files.js) as weight supply's ports: one shared inventory
  * over the custody exchange (the cached-model path sets only its own files), the piece store in the same cache with
  * weight-supply pieces kept from eviction, the pinned piece indexes read from this site and verified, served-transfer
- * forwarding, and demand announced while this device's own load fetches a weights file. Browser storage is the
+ * forwarding, and demand announced while this computer's own load fetches a weights file. Browser storage is the
  * in-memory stand-in in tests/fixtures/browser-model-storage.js.
  */
 import { readFileSync } from 'node:fs';
@@ -102,7 +102,7 @@ it('one inventory: weight supply\'s pieces stay shared when the cached-model pat
   await files.close();
 });
 
-it('announces the pieces of a weights file as demand while this device\'s own load fetches it, then withdraws them', async () => {
+it('announces the pieces of a weights file as demand while this computer\'s own load fetches it, then withdraws them', async () => {
   const shard = index.files[0];
   const shardBytes = new Uint8Array(1024).fill(3), hash = (await sha256Hex(shardBytes)).slice(7);
   const url = new URL(shard.path, MODEL.source.baseUrl).href;

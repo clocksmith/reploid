@@ -11,7 +11,7 @@ const KEY = 'reploid.earning-local-subject:v1';
  * @param {string} options.baseUrl the earning service base (…/v1)
  * @param {string} options.providerId the service's local test provider id
  * @param {Function} [options.fetch]
- * @param {object} [options.storage] Web Storage area remembering the typed name on this device
+ * @param {object} [options.storage] Web Storage area remembering the typed name on this computer
  */
 export function createLocalTestSignIn({ baseUrl, providerId, fetch = globalThis.fetch, storage = globalThis.localStorage } = {}) {
   if (typeof baseUrl !== 'string' || typeof providerId !== 'string' || !providerId) throw new TypeError('Local sign-in needs the service base and provider id');
@@ -32,7 +32,7 @@ export function createLocalTestSignIn({ baseUrl, providerId, fetch = globalThis.
       set(subject ? { phase: 'signed_in', subject, message: '' } : { phase: 'signed_out', subject: null });
       return snapshot();
     },
-    /** Remember the typed name on this device; the next signIn() asks the service for its assertion. */
+    /** Remember the typed name on this computer; the next signIn() asks the service for its assertion. */
     async useSubject(value) {
       const subject = String(value ?? '').trim().toLowerCase();
       if (!SUBJECT.test(subject)) throw new Error('Use a short name of lowercase letters, digits, dots, dashes or underscores.');
@@ -43,7 +43,7 @@ export function createLocalTestSignIn({ baseUrl, providerId, fetch = globalThis.
     async signIn({ providerId: requested = providerId } = {}) {
       if (requested !== providerId) throw new Error(`This sign-in serves ${providerId}, not ${requested}`);
       const subject = stored();
-      if (!subject) throw Object.assign(new Error('Sign in on this device first.'), { code: 'sign_in_required' });
+      if (!subject) throw Object.assign(new Error('Sign in on this computer first.'), { code: 'sign_in_required' });
       const response = await fetch(`${base}/sign-in/${encodeURIComponent(providerId)}/assertions`, {
         method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ subject })
       });

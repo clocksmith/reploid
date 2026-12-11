@@ -73,7 +73,7 @@ route availability, the page's ports) or from a static list.
 | 20 | Computers | Show all computers / Show N others | disclosure | quiet buttons that change the list | same | Yes |
 | 21 | Computers | Copy private invitation | action | quiet button | same | Yes |
 | 22 | Computers | Answer requests | on/off | switch centred on a three-line block (title, paragraph, status) | toggle row; explanation as a caption below | Yes |
-| 23 | Computers | Help peers connect | on/off | switch hidden inside a "Connection assistance" disclosure | toggle row | Yes |
+| 23 | Computers | Help computers connect | on/off | switch hidden inside a "Connection assistance" disclosure | toggle row | Yes |
 | 24 | Computers | Model to share (production) | action | tile buttons in a wrapping row; the reason a model cannot be shared only in a tooltip | action rows with the reason on the row | Partly: disabled models gave no visible reason |
 | 25 | Computers | Change model | navigation | quiet button opening a dialog | same | Yes |
 | 26 | Computers | Specialized model jobs: model | one of many | `select` | same (long list) | Yes |

@@ -80,7 +80,7 @@ export function projectExecutionRibbon(state) {
   const ordered = execution?.identity?.schema === 'reploid.partition-attempt/v2'
     && execution.identity.route?.schema === 'reploid.partition-route/v1' && Array.isArray(execution.identity.route.stages)
     ? execution.identity.route : null;
-  const requester = (ordered ? execution.identity.requesterId : execution?.requesterId) || state.participantId || 'This device';
+  const requester = (ordered ? execution.identity.requesterId : execution?.requesterId) || state.participantId || 'This computer';
   const local = execution?.placement === 'local-webgpu';
   const split = !!ordered || execution?.placement === 'two-device-layer-partition';
   // Selected/discovered models are not proof of placement. Use this attempt's receipt only.
@@ -91,7 +91,7 @@ export function projectExecutionRibbon(state) {
   // A whole-model answer saves its executor's reported GPU; distributed stages save none.
   const recorded = hardwareText(!split && ids.length === 1 ? execution?.hardware : null);
   const recordedGpu = attempt?.status === 'completed' ? recorded ? `Recorded GPU · ${recorded}` : 'GPU not recorded' : null;
-  const executors = ids.map((id, i) => ({ id, label: execution?.privateDelegation?.computers?.[id] || (id === requester ? 'This device' : computerLabel(state, id)), recordedGpu,
+  const executors = ids.map((id, i) => ({ id, label: execution?.privateDelegation?.computers?.[id] || (id === requester ? 'This computer' : computerLabel(state, id)), recordedGpu,
     layers: ordered ? `Stage ${i + 1} of ${ids.length}` : split ? layer === null ? 'Not reported' : i === 0 ? `0–${layer - 1}` : `${layer} onward` : 'Whole model',
     contribution: ordered ? i === 0 ? 'Initial layers; relays output' : i === ids.length - 1 ? 'Final layers; produces output' : 'Intermediate layers'
       : split ? i === 0 ? 'Initial layers; relays output' : 'Final layers; produces output' : 'Whole-model execution',

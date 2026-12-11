@@ -35,7 +35,7 @@ const SESSION_TTL_MS = 25 * 60 * 1000;
 /**
  * The disclosure for a protected route. It states only what holds. Keeping content from every remote party is the
  * route's TARGET, not an established property: the parameters were never estimated and the protocol is unreviewed, so
- * the readers beyond this device are "unknown", never an empty list. On an insecure development parameter set there is
+ * the readers beyond this computer are "unknown", never an empty list. On an insecure development parameter set there is
  * no protection, and the evaluator counts as a reader of everything.
  */
 export function protectedDisclosure(route) {
@@ -250,7 +250,7 @@ export function protectedEvidence({ plan, admitted, evidence, error }) {
         status: plan.disclosure.extensions.homomorphic.status.protection,
         // Reported by the local key holder, not checked by this client.
         keyHolderReports: admitted ? { keyEpoch: evidence?.keyEpoch ?? null, secretKeySent: false } : null,
-        // What left this device, all of it public evaluation keys or fresh ciphertexts.
+        // What left this computer, all of it public evaluation keys or fresh ciphertexts.
         uploaded: details?.uploaded ?? null
       } }
     },

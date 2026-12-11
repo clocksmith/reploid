@@ -50,7 +50,7 @@ it('separates downloaded local files from ready capacity and keeps unknown GPU d
   const local = { ...model, localCached: true };
   const snapshot = state([local], []);
   snapshot.localModel = { modelIdentity: 'different', hardware: { description: 'Wrong GPU' } };
-  expect(projectModelProviders(snapshot, local)).toMatchObject([{ type: 'This device', status: 'Downloaded · preparation required',
+  expect(projectModelProviders(snapshot, local)).toMatchObject([{ type: 'This computer', status: 'Downloaded · preparation required',
     participants: [{ hardware: 'GPU not reported' }] }]);
 });
 

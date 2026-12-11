@@ -374,7 +374,7 @@ describe.each(['memory', 'firestore'])('settlement from signed evidence (%s stor
       { item: 'acknowledgment', problem: 'paired_signer_not_registered' }] });
     // The first attempt's receipt does not count for the second attempt, nor for the second reservation.
     expect(reasons(await post(c0.client, { ...secondBundle, receipts: [bundle.receipts[0]], acknowledged: null }))).toEqual(['receipt:0:receipt_binding_mismatch']);
-    // Named under the second reservation, the first attempt is no attempt of it this device took part in.
+    // Named under the second reservation, the first attempt is no attempt of it this computer took part in.
     expect((await post(c0.client, { ...bundle, reservationId: secondBundle.reservationId })).code).toBe('reservation_not_found');
     // A device that took no part in the attempt learns nothing about the reservation.
     const outsider = await h.contributor('outsider');

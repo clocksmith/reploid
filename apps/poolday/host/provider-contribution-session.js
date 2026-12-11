@@ -362,7 +362,7 @@ export const createProviderContributionSession = (ports) => {
       entry.modelId === getSelectedModelId()
     ));
     if (!selectedEligibility?.eligible) {
-      const error = new Error(selectedEligibility?.reasons?.join('; ') || 'This device did not qualify for the selected model');
+      const error = new Error(selectedEligibility?.reasons?.join('; ') || 'This computer did not qualify for the selected model');
       error.code = 'device_capability_model_ineligible';
       error.payload = {
         capabilityProfile,

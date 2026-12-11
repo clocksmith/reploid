@@ -45,7 +45,7 @@ export const POOLDAY_ROUTE_DEFINITIONS = Object.freeze([
     label: 'Network',
     eyebrow: POOLDAY_PROTOCOL,
     title: 'Network',
-    body: 'Choose what this device provides. Inspect compatible models, sharing limits, and peer jobs.'
+    body: 'Choose what this computer provides. Inspect compatible models, sharing limits, and peer jobs.'
   }),
   createPooldayRoute({
     id: 'compute',

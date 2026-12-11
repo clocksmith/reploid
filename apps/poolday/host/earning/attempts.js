@@ -6,12 +6,12 @@
  * acceptance, that same acceptance. The host's spending port accepts or
  * declines the disclosed terms; the conversation's one-time remote permission
  * stays separate and is never asked again here. After the conversation's own
- * disclosure check, and before any input leaves this device, the attempt binds
+ * disclosure check, and before any input leaves this computer, the attempt binds
  * to the reservation with the exact route recipients; a refused binding sends
  * nothing. The route's own records become the attempt report, stored before it
  * is sent; the service's declared rules decide outcome and charge.
  *
- * When the accepted terms offer evidence settlement, this device signs the
+ * When the accepted terms offer evidence settlement, this computer signs the
  * attempt's charge binding before dispatch and acknowledges each output whose
  * final-stage receipt commits to exactly the deltas it received; the report
  * carries the latest acknowledgment with its receipt.
@@ -56,7 +56,7 @@ export function createEarningAttempts({ client, quoteRequest, authorizeSpending,
     attempts: [], lastAttemptId: null, status: 'open', retryable: false, ...extra });
 
   /**
-   * Funded Community Access for this answer: the pool's own quote and reservation, which this device binds
+   * Funded Community Access for this answer: the pool's own quote and reservation, which this computer binds
    * and reports on. Nothing is sent unless the request is admitted; a queued request waits within its queue.
    */
   async function admitPooled(request) {
@@ -152,7 +152,7 @@ export function createEarningAttempts({ client, quoteRequest, authorizeSpending,
         const recipients = Array.isArray(preview?.input?.recipients) ? preview.input.recipients : null;
         if (!recipients?.length || signal.aborted) return false;
         if (thread.evidence) {
-          // The charge binding is signed before binding; a route this device cannot bind sends nothing.
+          // The charge binding is signed before binding; a route this computer cannot bind sends nothing.
           try {
             acknowledgments = await openOutputAcknowledgments({ signer: client.evidenceSigner, reservationId: thread.reservationId, now,
               identity: { schema: ROUTE_ATTEMPT_SCHEMA, threadId, attemptId, requesterId: client.participantId,
@@ -188,7 +188,7 @@ export function createEarningAttempts({ client, quoteRequest, authorizeSpending,
       }
     };
     if (!controls.onActivity) delete wrapped.onActivity;
-    // This device's latest acknowledgment and the receipt it acknowledged travel with its report.
+    // This computer's latest acknowledgment and the receipt it acknowledged travel with its report.
     const evidenceOf = () => {
       const bundle = acknowledgments?.evidence();
       return bundle?.acknowledged ? { evidence: bundle } : {};

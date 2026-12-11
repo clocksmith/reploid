@@ -62,7 +62,7 @@ export function validateSecretSharedRoute(route) {
  * The disclosure for a secret-shared route. It states only what holds: each operator receives one fresh random share
  * of each value it computes on, which alone reveals nothing about the content; the stated assumption is that a stage's
  * two operators do not combine their shares. Every share holder is a participant even though it cannot read the value.
- * This device recombines every intermediate result and evaluates every nonlinear step itself.
+ * This computer recombines every intermediate result and evaluates every nonlinear step itself.
  */
 export function secretSharedDisclosure(route) {
   const stages = route.secretShared.stages;

@@ -95,8 +95,8 @@ for await (const event of session.stream([{ role: 'user', content: prompt }], {
 
 | Scope | Where prompt runs | Disclosure rule |
 | --- | --- | --- |
-| This device | Local browser WebGPU | Messages and attached text stay on this device |
-| Your devices | Paired personal hosts | Disclosed only to your explicitly paired owner devices |
+| This computer | Local browser WebGPU | Messages and attached text stay on this computer |
+| Your computers | Paired personal hosts | Disclosed only to your explicitly paired owner devices |
 | Shared computer | Public mesh contributor | Disclosed to verified eligible executors after Send consent |
 
 Turning off **Network answers** in Settings stops new remote disclosures while leaving local execution unaffected. Pressing **Stop** cancels the identified attempt cleanly and preserves partial text separately from any subsequent **Retry** attempt.`,

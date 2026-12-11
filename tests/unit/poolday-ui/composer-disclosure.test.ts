@@ -17,7 +17,7 @@ const remoteRoutes: ReadonlyArray<readonly [route: string, view: ComposerView]> 
     status: { text: 'This answer costs at most 48 service credits.' }, disclosure: 'The answering computer can read your prompt.' }],
   ['a split route', { ...localComposer, chip: contributors, status: { text: '' }, disclosure: 'Computers on this route can read the input for their own stages.' }],
 ];
-const localRoute: ComposerView = { ...localComposer, disclosure: 'Nothing leaves this device.' };
+const localRoute: ComposerView = { ...localComposer, disclosure: 'Nothing leaves this computer.' };
 
 const mount = (view: ComposerView) =>
   render((scope) => ComposerBar({ composer: view, commands, focusSignal: 0, answerOnFocus: 0 }, scope));
@@ -33,7 +33,7 @@ describe('ComposerBar prompt disclosure', () => {
     });
   }
 
-  it('omits the composer disclosure line when running locally on this device', () => {
+  it('omits the composer disclosure line when running locally on this computer', () => {
     mount({ ...localRoute, status: { text: '' } });
     expect(disclosure()).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Message' }).getAttribute('aria-describedby')).toBeNull();
@@ -55,7 +55,7 @@ describe('ComposerBar prompt disclosure', () => {
     expect(row.querySelectorAll('button')).toHaveLength(1);
     expect(document.querySelector('[data-optional-download]')).toBeNull();
     expect(document.querySelector('[data-open-model]')?.textContent).toBe('Gemma 27B');
-    expect(document.querySelector('[data-open-privacy]')?.textContent).toBe('Runs on this device');
+    expect(document.querySelector('[data-open-privacy]')?.textContent).toBe('Runs on this computer');
     expect(disclosure()).toBeNull();
   });
 

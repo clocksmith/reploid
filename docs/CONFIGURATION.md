@@ -350,7 +350,7 @@ The conversation host uses its existing identity. Public-room contacts require
 valid endpoint signatures. Private-room contacts additionally prove the existing
 room capability with `createRoomIntroductionAdmission`; the token is never sent
 in an introduction. Neither proof authorizes inference or file disclosure.
-“Help peers connect” grants one-hop forwarding separately from compute and files,
+“Help computers connect” grants one-hop forwarding separately from compute and files,
 starts disabled, and can be revoked. Established direct channels survive loss of
 signaling; socket-relayed routes do not. Explicit disconnect closes both.
 

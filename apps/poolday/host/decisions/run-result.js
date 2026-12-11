@@ -61,14 +61,14 @@ export const missingProviderRecovery = ({ roomId, model, localAllowed, inviteUrl
   message: `No contributor in "${roomId}" is currently advertising ${modelLabelOf(model)}.${localAllowed ? ' Run here without sharing compute, or keep searching.' : ' The selected checks require a matching contributor; local execution cannot replace them.'}`,
   actions: [
     { id: 'retry_network', label: 'Keep searching', primary: true },
-    ...(localAllowed ? [{ id: 'offer_local_provider', label: 'Run on this device' }] : []),
+    ...(localAllowed ? [{ id: 'offer_local_provider', label: 'Run on this computer' }] : []),
     { id: 'invite_contributor', label: 'Invite a contributor', href: inviteUrl }
   ]
 });
 
 export const localConsentRecovery = ({ model, inviteUrl }) => ({
   kind: 'local_provider_consent',
-  title: 'Run on this device?',
+  title: 'Run on this computer?',
   message: `${modelLabelOf(model)} may need to download before this browser can answer the preserved request.`,
   details: [
     'Uses WebGPU and browser storage after a capability check.',
@@ -100,7 +100,7 @@ export const interruptedRecovery = ({ roomId, model, ttlMs }) => ({
 /** Which contributor tabs were selected, matched, flagged or excluded, under which policy. */
 export function projectContributionLayer(value = {}) {
   if (value.transport === 'local_capsule') {
-    return { local: true, summary: [['Execution', 'This device'], ['Sharing', 'Unchanged']], note: 'Signed model and local execution receipt verified. No independent contributor comparison.',
+    return { local: true, summary: [['Execution', 'This computer'], ['Sharing', 'Unchanged']], note: 'Signed model and local execution receipt verified. No independent contributor comparison.',
       route: null, rejected: [], rows: [] };
   }
   const payloads = Array.isArray(value.receiptPayloads) ? value.receiptPayloads : [];

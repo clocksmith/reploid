@@ -84,7 +84,7 @@ export type PeerView = {
 export type DeviceView = {
   /** What this computer answers with now and, separately, whose files it shares. */
   readonly summary: string;
-  /** The models stored on this device: an asset, not an offer. */
+  /** The models stored on this computer: an asset, not an offer. */
   readonly downloaded: string;
   /** Why this browser cannot answer or store models, while a contribution switch is on. */
   readonly unavailable: string;

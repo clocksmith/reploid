@@ -39,7 +39,7 @@ it('falls back to the existing choice when no featured model is ready', () => {
   expect(pick([busy(small), busy(qwen4)])).toBe(selectAvailableChatModel([busy(small), busy(qwen4)], profile.chatModelPreference, 'network')?.id);
   // An adapter variant or split route of a featured model is not an unqualified first choice.
   expect(pick([ready(small), { ...ready(inkling), adapters: [{ identity: 'x' }] }, { ...ready(qwen4), partition: { planId: 'p' } }])).toBe(small.id);
-  // On this device, only a featured model loaded here counts.
+  // On this computer, only a featured model loaded here counts.
   expect(pick([{ ...small, localCached: true }, ready(inkling)], 'local')).toBe(small.id);
   expect(pick([{ ...small, localCached: true }, { ...inkling, localReady: true }], 'local')).toBe(inkling.id);
 });

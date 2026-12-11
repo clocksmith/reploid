@@ -62,13 +62,13 @@ export const catalogModelForFile = (file, models = LOCAL_DOPPLER_MODELS) => mode
 
 /** `onServed` receives each transfer a requester confirmed as completed and verified (exchange.js observeServed). */
 export function createWorkModelFiles({ getTransport, getIdentity = () => null, onChange = () => {}, onServed = () => {}, fetchImpl = globalThis.fetch, allowOrigin = true, metadataOrigin = null, authorizeFilePeer = null }) {
-  // One inventory for everything this device shares: the cached-model path below and weight supply (weight-supply-host.js).
+  // One inventory for everything this computer shares: the cached-model path below and weight supply (weight-supply-host.js).
   let sharedInventory = null, governedSupply = null;
   const governedFiles = new Map();
   let cachedOffers = [];
   // Pieces weight supply holds: never evicted to make room for another file.
   const weightPinned = new Set();
-  // Pieces this device is loading for itself, announced to peers as demand while the load runs.
+  // Pieces this computer is loading for itself, announced to peers as demand while the load runs.
   const demanded = new Map();
   let exchange = null, checkpoints = null, attaching = null, closed = false, preparing = false, stopping = false;
   let directory = null, tooling = null, storageFactory = null, lastFile = null, error = '', progress = null;
@@ -302,7 +302,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     } finally { clearTimeout(timer); }
   };
   const read = (file, controls) => own(readOwned(file, controls));
-  // This device's demand (reploid.weight-demand/1 as peers read it, exchange.js announceDemand): the pieces its own
+  // This computer's demand (reploid.weight-demand/1 as peers read it, exchange.js announceDemand): the pieces its own
   // loads are fetching, counted per concurrent load and withdrawn when the last one finishes.
   const announceDemand = (files, delta) => {
     if (!files.length) return;
@@ -314,7 +314,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     try { exchange?.announceDemand([...demanded.values()].slice(0, policy.maxInventoryFiles).map(row => row.file)); }
     catch (cause) { error = cause.message; }
   };
-  // The pinned pieces of a weights file, from its model's piece index when this device already holds it.
+  // The pinned pieces of a weights file, from its model's piece index when this computer already holds it.
   const piecesOf = async file => {
     try {
       const model = catalogModelForFile(file), descriptor = model?.source?.files.find(item => item.role === 'model-piece-index');
@@ -388,7 +388,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     assert(existing || !cacheOnly, 'Verified cached model file unavailable');
     const peer = !originOnly && offeredPeerFile(exchange, file);
     onProgress?.({ stage: 'acquiring', path: file.path, message: `${existing ? 'Reusing' : peer ? 'Receiving from peers:' : 'Downloading'} ${file.path}` });
-    // A weights file fetched for this device's own load: its pieces are announced to peers as demand meanwhile.
+    // A weights file fetched for this computer's own load: its pieces are announced to peers as demand meanwhile.
     const loading = !existing && file.role === 'model-weights' ? await piecesOf(file) : [];
     announceDemand(loading, 1);
     let bytes;

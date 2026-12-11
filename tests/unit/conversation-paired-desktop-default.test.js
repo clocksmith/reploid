@@ -67,7 +67,7 @@ describe('Paired desktop default', () => {
       expect(JSON.stringify(controller.getSnapshot())).not.toContain('Mars');
     });
 
-    it('blocks a conversation restricted to your devices, names the desktop generically and never offers Send to a contributor', () => {
+    it('blocks a conversation restricted to your computers, names the desktop generically and never offers Send to a contributor', () => {
       const [model] = CANONICAL_CHAT_MODELS;
       const { viewState } = setup(offline(), { peers: served(model), state: { discoveryPhase: 'observed', peerDiscoveryTimedOut: true } });
       viewState.privacyTouched = true;
@@ -90,7 +90,7 @@ describe('Paired desktop default', () => {
       expect(composer().draft).toBe('Only for my desktop');
     });
 
-    it('keeps a thread restricted to your devices blocked while the desktop is offline, and never switches it', async () => {
+    it('keeps a thread restricted to your computers blocked while the desktop is offline, and never switches it', async () => {
       const [model] = CANONICAL_CHAT_MODELS;
       setup(offline(), { peers: served(model), state: { discoveryPhase: 'observed', peerDiscoveryTimedOut: true } });
       const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: [host] }, computation: 'plaintext' });

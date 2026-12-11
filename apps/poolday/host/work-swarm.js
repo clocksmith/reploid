@@ -46,7 +46,7 @@ const PRODUCER_COMPUTE_CHOICE = WEB_SETTINGS.answerRequests.storageKey, PRODUCER
 
 /** Storage key of this browser's readiness records. Its value is a reploid.capacity-utilization-input/v1
  * document (bounded, latest copy per span or admission) that scripts/capacity-utilization.js reads as is;
- * `exportReadiness()` returns the same document. Records stay on this device. */
+ * `exportReadiness()` returns the same document. Records stay on this computer. */
 export const READINESS_RECORDS_KEY = 'REPLOID_READINESS_RECORDS';
 
 /** `participantIdentity` (async () => signing identity | null) supplies the persistent identity this host
@@ -158,7 +158,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   };
   let modelFiles = null, partitionMesh = null, consumerIdentity = null, partitionRequester = null;
   const partitionListeners = new Set();
-  // A route through a computer blocked on this device is neither offered nor used for this user's requests.
+  // A route through a computer blocked on this computer is neither offered nor used for this user's requests.
   const routeBlocked = model => {
     const blocked = new Set(getBlockedComputers() || []);
     if (!blocked.size || !model?.partition) return false;
@@ -173,7 +173,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     subscribe(listener) { partitionListeners.add(listener); listener(this.getModels()); return () => partitionListeners.delete(listener); },
     generate(request, controls) {
       if (!partitionMesh) throw new Error('Partition discovery is unavailable');
-      if (routeBlocked(request?.model)) throw new Error('A computer on this route is blocked on this device. Nothing was sent.');
+      if (routeBlocked(request?.model)) throw new Error('A computer on this route is blocked on this computer. Nothing was sent.');
       return partitionMesh.generate(request, controls);
     }
   });
@@ -754,7 +754,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     /** The owner's approval of a recommended offer under the storage cap the UI passes. */
     approveWeightSupply: async ({ offerId, storageCapBytes, modelIdentities = [] }) => (await weightSupplyReady({ serving: true })).approve({ offerId, storageCapBytes, modelIdentities }),
     refreshWeightSupply: async () => (await weightSupplyReady()).refresh(),
-    /** Pauses all serving from this device (approved pieces and cached-model files); consuming is untouched. */
+    /** Pauses all serving from this computer (approved pieces and cached-model files); consuming is untouched. */
     pauseWeightSupply: async () => (await weightSupplyReady()).pause(),
     resumeWeightSupply: async () => (await weightSupplyReady({ serving: true })).resume(),
     async stopFiles({ persist = true } = {}) {
@@ -777,7 +777,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     createPartitionNetwork: openPartitionNetwork,
     async share(modelId, approved, adapters = [], { mode = ordered?.stage || canonical ? 'partition' : 'whole-model', cacheOnly = false, requireComputeEnabled = false } = {}) {
       if (!['partition', 'whole-model'].includes(mode)) throw new Error('Unknown contribution mode');
-      // An assigned stage or canonical participation owns this device's compute. Ordered participation
+      // An assigned stage or canonical participation owns this computer's compute. Ordered participation
       // without a stage only lets this browser request ordered routes; it may still share a whole model.
       if ((ordered?.stage || canonical) && mode !== 'partition') throw new Error('Configured stages require partition contribution');
       if (approved !== true) throw new Error('Approve public prompt execution before sharing');
@@ -794,7 +794,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       const base = LOCAL_DOPPLER_MODELS.find(item => item.id === modelId);
       if (!base) throw new Error('Select an available local model');
       contributionKey = requestKey;
-      // A piece index describes available artifacts; it does not assign this device a stage.
+      // A piece index describes available artifacts; it does not assign this computer a stage.
       if (mode === 'partition') {
         if (!navigator.gpu) throw new Error('This browser does not support WebGPU');
         const version = generation, epoch = contributionEpoch;
@@ -922,7 +922,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     },
     async close() { closed = true; releaseCheck.stop(); eventTarget?.removeEventListener?.('storage', syncSettings); await disconnect({ automatic: true }); await cachedSharing; }
   });
-  // A second tab may change an opt-out while this device is serving. Read the owner's
+  // A second tab may change an opt-out while this computer is serving. Read the owner's
   // latest value and settle local work without writing the event back to storage.
   function syncSettings(event) {
     if (closed) return;

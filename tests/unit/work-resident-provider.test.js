@@ -354,7 +354,7 @@ it('rejects requests whose prompt plus output budget exceed maxSeqLen without cl
   });
   await f.owner.prepare();
   expect(f.owner.getState().contextCache?.maxBytes).toBe(100000000);
-  // The context preview measures with the same chat-template count and limit, on this device, without generating.
+  // The context preview measures with the same chat-template count and limit, on this computer, without generating.
   const measured = await f.owner.measurePrompt([{ role: 'user', content: 'full envelope', tokenCount: 1645 }]);
   expect(measured).toEqual({ promptTokens: 1645, maxSeqLen: 2048, useChatTemplate: true, defaultOutputTokens: 512 });
   expect(projectContextBudget({ messages: [], model: { name: 'Fixture' }, route: 'local',

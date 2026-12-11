@@ -108,7 +108,7 @@ retained local records; they are not a mesh-wide audited total.
 
 | Term | Meaning |
 | --- | --- |
-| Computer | A physical device. A name or signing key alone does not prove unique hardware. |
+| Computer | A physical device, and the only word the product's visible copy uses for the machine that answers (owner decision 2026-12-11). A name or signing key alone does not prove unique hardware. |
 | Participant | A software instance using an identity on the network. One computer can run several. |
 | Host | The browser or native process supplying policy, credentials, storage and runtime access to the library. |
 | Requester / supplier | Roles: request work / offer capacity or files. A computer can do both. |

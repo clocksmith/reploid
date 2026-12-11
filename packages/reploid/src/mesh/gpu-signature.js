@@ -36,7 +36,7 @@ export async function captureGpuSignature(device = null, { consent = false, sign
   if (consent !== true) throw new Error('GPU signature collection requires explicit consent');
   signal?.throwIfAborted();
   if (!device && !gpu?.requestAdapter) return { status: 'unavailable', reason: 'webgpu-unavailable' };
-  if (device && active.has(device)) throw new Error('GPU signature measurement is already running on this device');
+  if (device && active.has(device)) throw new Error('GPU signature measurement is already running on this computer');
   const started = performance.now(), buffers = [];
   const owned = !device;
   let timer, cancel, finished = false, hardware = null;

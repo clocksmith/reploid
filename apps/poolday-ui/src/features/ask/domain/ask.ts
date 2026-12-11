@@ -51,7 +51,7 @@ export type AskSnapshot = {
   readonly policies: ReadonlyArray<Choice>;
   readonly workload: string;
   readonly facts: ReadonlyArray<Fact>;
-  /** False while this device is set to contribute only: request controls are off. */
+  /** False while this computer is set to contribute only: request controls are off. */
   readonly canRequest: boolean;
   readonly identity: { readonly label: string; readonly protection: string | null; readonly title: string };
   readonly room: { readonly id: string; readonly relay: string; readonly recordsHref: string };

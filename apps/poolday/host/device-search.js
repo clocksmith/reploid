@@ -1,5 +1,5 @@
-/** Device-side search for search-backed answers. The person's own search tool runs the query from this device and
- * this device fetches the result pages, so no Reploid server receives the query or the pages. The search tool is the
+/** Device-side search for search-backed answers. The person's own search tool runs the query from this computer and
+ * this computer fetches the result pages, so no Reploid server receives the query or the pages. The search tool is the
  * MCP web search the person named and turned on in Settings (web-search.js); turning it on is its one-time
  * configuration consent, and changing the server turns it off. Each answer also needs the per-answer search
  * permission for DEVICE_SEARCH_PROVIDER (the owner-approved wording in search-permission.json), which names the
@@ -26,7 +26,7 @@ const assert = (ok, message) => { if (!ok) throw new Error(message); };
 const failure = (code, detail = null) => Object.assign(new Error(detail ? `Page fetch failed (${code}): ${detail}` : `Page fetch failed (${code})`), { code });
 const mimeOf = value => String(value || '').split(';')[0].trim().toLowerCase();
 
-/** The URL when this device may fetch it: http(s), no embedded credentials, within the length limit, and neither an IP
+/** The URL when this computer may fetch it: http(s), no embedded credentials, within the length limit, and neither an IP
  * literal nor a local or single-label name. Otherwise null. */
 export function devicePageUrl(value, policy = PAGE_FETCH_POLICY) {
   let url;
@@ -69,7 +69,7 @@ async function readBounded(response, maxBytes, signal) {
 /**
  * `access`: one WebAccess implementation for both search and page reading, pinned to `accessServer`.
  * Legacy `source` and `fetch` compose the provider implementation. The host binds the disclosed server;
- * a browser on a different operator's device requires its own matching disclosure, never this device's grant.
+ * a browser on a different operator's device requires its own matching disclosure, never this computer's grant.
  * `enabled()`: whether the configuration consent is in force.
  * `searchProvider`: the search service the per-answer permission names (its wording is in search-permission.json).
  * `failure()`: the host's typed reason access is gone (a lost attachment), or null; it fails the retrieval whole.
@@ -96,7 +96,7 @@ export function createDeviceSearch({ access, accessServer, source, enabled = () 
     version: '1', searchProvider, costBearer: 'requester', supply: 'device',
     /** The host of the search server the person set up; each per-answer permission names it. */
     get searchServer() { return server() || null; },
-    // The answer key stays on this device: the search tool receives only the query.
+    // The answer key stays on this computer: the search tool receives only the query.
     async describeDisclosure(detail) {
       requireAccess();
       const selected = access ?? source;

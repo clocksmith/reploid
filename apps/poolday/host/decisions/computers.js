@@ -291,8 +291,8 @@ function peerRows(state, filter, names, selected) {
       // Every connection of this computer, its own first: a block covers each, a name is saved for the first.
       members: [own, ...members.filter(member => member !== own)].map(member => ({ id: member.id, identity: identityOf(member.id) })),
       localName: ownIdentity ? names?.[ownIdentity] ?? '' : '',
-      blockNote: !blocked ? 'Stops your requests on this device. It can still see the network.'
-        : identity && state.blockedComputers?.has(identity) ? 'Blocked on this device. It can still see the network.'
+      blockNote: !blocked ? 'Stops your requests on this computer. It can still see the network.'
+        : identity && state.blockedComputers?.has(identity) ? 'Blocked on this computer. It can still see the network.'
           : 'This connection only. An unverified computer may reconnect unblocked.',
       connection: [
         ['Connection', CONNECTION_PATH_LABELS[peer.connectionPath] || 'Not observed'],
@@ -355,7 +355,7 @@ function localRosterRow(state, network, device) {
 }
 
 /** Where local models cannot be stored or run: the short form of state.localDownloadIssue, whose sentence the pane shows once. */
-const unavailablePlace = state => state.zeroRequesterWeights ? 'on this device' : 'in this browser';
+const unavailablePlace = state => state.zeroRequesterWeights ? 'on this computer' : 'in this browser';
 
 const needsModelUpdate = network => network.sharing && ['replaced', 'different', 'removed'].includes(network.modelRelease);
 
@@ -377,7 +377,7 @@ function servingSummary(network, { computeOn, filesOn, computeLabel, blocked, sh
   const phase = network.contribution?.phase, served = sharedName || 'the selected model';
   const fileModel = network.files?.model?.name || network.files?.model?.id || '';
   const serving = { loading: `${preparationStatus(network.contribution?.progress).status} · ${served}`, executing: `Answering a request with ${served}`, ready: `Ready to answer with ${served}` };
-  const answering = needsModelUpdate(network) ? 'Your device needs an update to keep answering with this model' : phase === 'loading' || network.sharing ? serving[phase] || `${computeLabel} · ${served}`
+  const answering = needsModelUpdate(network) ? 'Your computer needs an update to keep answering with this model' : phase === 'loading' || network.sharing ? serving[phase] || `${computeLabel} · ${served}`
     : computeOn ? 'Not answering' + (blocked ? `: ${blocked}` : ' yet') : '';
   const files = !sharingFiles ? '' : answering && fileModel && fileModel === sharedName ? 'sharing its files' : `sharing ${fileModel || 'model'} files`;
   // "Paused" only once an offer this browser chose stands paused.
@@ -469,7 +469,7 @@ function deviceView(state, network) {
 
 const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleString() : '—';
 
-/** Whole models (and catalog adapters) this device could share: stored here, or downloadable from their origin. */
+/** Whole models (and catalog adapters) this computer could share: stored here, or downloadable from their origin. */
 export const shareableModels = state => (state.models || []).filter(model => !model.partition && model.provider === 'doppler' && model.source
   && (model.localReady || model.localCached || hasBrowserModelOrigin(model)));
 
@@ -500,7 +500,7 @@ const activeWork = (last, network) => last.phase === 'executing' ? 'Working on a
   : needsModelUpdate(network) ? 'Needs update to answer with the current model.'
   : network?.sharing ? 'Waiting for requests' : 'Sharing model files only. This computer is not answering requests.';
 
-/** One shareable model's line: how it would be chosen, who serves it, and what this device holds of it. */
+/** One shareable model's line: how it would be chosen, who serves it, and what this computer holds of it. */
 function shareableStatus(model, selection) {
   const whole = !model.adapters?.length, { observed, unavailable } = selection, suggested = modelKey(model) === selection.suggestion;
   return [whole && model.id === selection.automaticId ? 'Automatic choice' : '',
@@ -568,7 +568,7 @@ export function projectDiagnostic(view) {
     baseline: view.baselineAt ? `Baseline saved: ${view.baselineAt}`
       : view.baselineStored ? 'Saved baseline could not be validated. Clear it or replace it after a new check.' : 'No baseline saved.',
     hardware: hardware ? `Reported GPU for this check: ${hardware}` : '',
-    result: view.operation === 'gpu' ? 'Measuring this device…'
+    result: view.operation === 'gpu' ? 'Measuring this computer…'
       : view.latest?.status === 'unavailable' ? `GPU check unavailable: ${view.latest.reason}`
         : view.baselineFromCurrent ? 'Baseline saved from this measurement. Run another check to compare.'
           : view.latest?.status === 'measured' ? comparison.distance !== null
@@ -579,7 +579,7 @@ export function projectDiagnostic(view) {
 }
 
 /**
- * The whole pane from one labelled chat state. `filter` is { model } from Answer on's computer count; `names` are this device's local computer names;
+ * The whole pane from one labelled chat state. `filter` is { model } from Answer on's computer count; `names` are this computer's local computer names;
  * `selected` is the selection the composer would send with, which each roster row is judged against.
  */
 export function projectComputers(state, { filter = null, names, selected = null } = {}) {

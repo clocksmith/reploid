@@ -216,7 +216,7 @@ export function createPairingLinkDialog(
 }
 
 /**
- * A desktop's pairing link opened on this device: one action, Connect, then Approve on your desktop, then the
+ * A desktop's pairing link opened on this computer: one action, Connect, then Approve on your desktop, then the
  * result. The link is taken out of the address bar once it is used or dismissed, so a reload cannot reuse it.
  */
 export function PairingLinkDialog(props: PairingLinkDialogProps, scope: Scope): HTMLDivElement {

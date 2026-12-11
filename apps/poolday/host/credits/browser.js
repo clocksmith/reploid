@@ -10,7 +10,7 @@
  * product without earning, exactly as before. Supabase sign-in is used when
  * the service offers it; the local test flow only when the page itself is on
  * a loopback address. Nothing here authors prices, outcomes or rewards; the
- * spending limit is the person's own standing decision on this device, and a
+ * spending limit is the person's own standing decision on this computer, and a
  * quote above it (or with no limit set) is declined before anything is sent.
  * When the service offers Community Access and the account's available
  * credits cannot cover a quote, the answer asks for Community Access instead.
@@ -99,7 +99,7 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
     catch (error) { if (error.code === 'checkout_not_found') store.remove(CHECKOUT_KEY); return null; }
   }
 
-  /** After the provider signs out, this device's service session ends too; an unreachable service lets it expire. */
+  /** After the provider signs out, this computer's service session ends too; an unreachable service lets it expire. */
   async function endStoredSession() {
     const session = await client.storage.get('session');
     if (!session) return;
@@ -115,7 +115,7 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
     refreshing = (async () => {
       const provider = signIn.state().phase;
       if (provider !== 'signed_in') {
-        // Only a provider that has signed out ends this device's session; one still loading or sending a link keeps it.
+        // Only a provider that has signed out ends this computer's session; one still loading or sending a link keeps it.
         if (provider === 'signed_out') await endStoredSession();
         set({ phase: 'signed_out', accountId: null, deviceId: null, balance: null, journal: [], checkout: null, lastQuote: null });
         return snapshot();
@@ -165,7 +165,7 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
         return null;
       }
     },
-    /** The person's standing per-answer limit on this device; empty clears it. */
+    /** The person's standing per-answer limit on this computer; empty clears it. */
     setSpendingLimit(value) {
       const text = String(value ?? '').trim();
       const limit = resolveWebSetting('spendingLimit', Number(text)).requested;
@@ -205,7 +205,7 @@ export function createEarningAccount({ client, signIn, service, storage, origin,
       set({ lastQuote: quoteRecord(quote, { accepted: true, funding: 'community_access' }) });
       return true;
     },
-    /** Sign out of the provider on this device; refresh() then ends the service session. */
+    /** Sign out of the provider on this computer; refresh() then ends the service session. */
     async signOut() {
       await signIn.signOut();
       return refresh();
@@ -245,7 +245,7 @@ export async function openBrowserEarning({ location = globalThis.location, stora
   const account = createEarningAccount({ client, signIn, service, storage, origin, fetch, ...(navigate ? { navigate } : {}) });
   const attempts = createEarningAttempts({ client, quoteRequest, authorizeSpending: account.authorizeSpending, chargeCeiling: account.chargeCeiling,
     ...(service.communityAccess === true ? { communityAccess: { decide: account.useCommunityAccess } } : {}) });
-  // Pending reports and claims from an earlier visit resend once this device is signed in again.
+  // Pending reports and claims from an earlier visit resend once this computer is signed in again.
   let reconciled = false;
   account.subscribe(state => {
     if (state.phase !== 'ready' || reconciled) return;

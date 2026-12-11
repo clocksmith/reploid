@@ -177,6 +177,13 @@ Contributors understand what they offer, what it costs and how to stop. Applicat
 developers can compose the browser library without inheriting a particular
 interface or credential system.
 
+**Whose screen it is.** Every first-load screen and every default is written for
+the first-time asker: someone with no setup who wants an answer. Contributors,
+operators and developers come after, and their features stay out of the asker's
+path. Operator and developer surfaces live in a separate operator area; the one
+exception is the Docs link in the phone menu, which stays (owner decision
+2026-12-11).
+
 ## Desired outcomes
 
 1. **Capacity beyond one device.** Participation provides an otherwise unavailable

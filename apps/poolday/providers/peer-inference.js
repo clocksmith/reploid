@@ -6,7 +6,7 @@
  * `generateOnPeer` is the internal peer binding: one whole request to one Reploid peer over the text swarm. Only
  * inference execute ports call it (the one below, and the conversation port in host/chat-execution.js).
  *
- * Boundary: Work's local steps (this device's Doppler runtime) and injected non-Doppler cloud adapters are not
+ * Boundary: Work's local steps (this computer's Doppler runtime) and injected non-Doppler cloud adapters are not
  * Reploid peer inference. They keep their own paths in work-network-provider.js and never pass through here.
  */
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/inference/index.js';

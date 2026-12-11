@@ -80,7 +80,7 @@ export const BROWSER_SEARCH_ROUTE = 'browser-search';
 export const CONTRIBUTOR_SEARCH_ROUTE = 'contributor-search';
 
 // A deployment can require that requesters load no model weights: answers then run only on other computers.
-const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, so no model is stored or run on this device.';
+const ZERO_WEIGHT_NOTICE = 'This deployment answers on network computers only, so no model is stored or run on this computer.';
 const networkOnlyGraphics = Object.freeze({ status: 'unavailable', message: ZERO_WEIGHT_NOTICE });
 
 async function closeRetryableOwners(owners, settled) {
@@ -353,7 +353,7 @@ export function createChatSession({
     const { model, permissions } = thread;
     const disclosure = execution.remoteDisclosure(model, permissions?.sharingScope, permissions?.executionLocation);
     if (!disclosure || askBeforeRemote && !remoteAccess.enabled()) return;
-    assert(remoteAccess.enabled(), 'Network answers are off. Turn them on in Settings or choose this device.');
+    assert(remoteAccess.enabled(), 'Network answers are off. Turn them on in Settings or choose this computer.');
     const known = findCatalogModel(model, getCatalogModels());
     assert(known, 'Choose a catalog model before allowing remote contributors');
     const need = remotePermissionNeed({ networkId: currentNetwork(), sharingScope: permissions.sharingScope, disclosure, model });
@@ -715,7 +715,7 @@ export function createChatSession({
       if (model === undefined) model = state.defaultModels[location] || state.defaultModel;
       assert(model, 'Model required to create thread');
       assert(['auto', 'local', 'network'].includes(executionLocation), 'Invalid execution location');
-      // Refused at selection, not at the first answer: this device would have to run the model.
+      // Refused at selection, not at the first answer: this computer would have to run the model.
       assert(!zeroRequesterWeights || location !== 'local', ZERO_WEIGHT_NOTICE);
       assert(executionLocation !== 'local' || !model.partition, 'This model requires network execution');
       return workspace.createThread({
@@ -787,7 +787,7 @@ export function createChatSession({
     /**
      * How much of the model's context Send would use for this draft, before anything is sent. The messages are the
      * ones Send would dispatch; a ready local session of this exact model counts them with its chat template, and
-     * otherwise the count is a labelled estimate. Nothing leaves this device, so no recipient sees a draft.
+     * otherwise the count is a labelled estimate. Nothing leaves this computer, so no recipient sees a draft.
      */
     async previewContext({ threadId = null, content = '', attachments = [], model = null, contextPrompt, sharingScope = 'mesh',
       executionLocation = 'auto', privacy = null, searched = false } = {}, { signal } = {}) {
@@ -823,7 +823,7 @@ export function createChatSession({
       assert(route, 'Search is not available');
       assert(model, 'Choose a model first');
       assert(remoteAccess.enabled() || !execution.remoteDisclosure(model, sharingScope, executionLocation),
-        'Network answers are off. Turn them on in Settings or choose this device.');
+        'Network answers are off. Turn them on in Settings or choose this computer.');
       const networkId = currentNetwork();
       const { searchProvider, searchServer = null, searchPeer = null } = route.provider;
       const recipients = await listedContributors(model, sharingScope, executionLocation, signal);

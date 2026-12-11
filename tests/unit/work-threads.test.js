@@ -125,7 +125,7 @@ it('enforces local-only and unavailable work backends before any remote data por
   const options = { model: DEFAULT_WORK_MODELS[0], service, swarm, controls: {}, signal: new AbortController().signal };
   await expect(createWorkNetworkProvider({ ...options, privacy: createExecutionPolicy() }).generate([{ content: 'secret' }])).rejects.toThrow('cannot execute');
   expect(swarm.connect).not.toHaveBeenCalled(); expect(swarm.generate).not.toHaveBeenCalled();
-  // A homomorphic policy is refused by the inference API with its stable code, never answered on this device.
+  // A homomorphic policy is refused by the inference API with its stable code, never answered on this computer.
   const confidential = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['approved-provider'] },
     computation: 'cryptographic', protocol: 'unsupported', keyContext: 'key', leakage: ['model-id', 'timing', 'length', 'access-patterns'] });
   await expect(createWorkNetworkProvider({ ...options, privacy: confidential }).generate([{ role: 'user', content: 'secret' }]))

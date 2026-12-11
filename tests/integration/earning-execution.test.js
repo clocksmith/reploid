@@ -617,7 +617,7 @@ describe.each(['memory', 'firestore'])('earning with actual execution and delive
         const challenge = (await http(base, 'POST', '/devices/challenges', { token: session.token })).body;
         return http(base, 'POST', `/devices/${c0.session.deviceId}/sessions`, { token: session.token, key, body: { sessionBinding: await createSessionBinding({ identity, challenge }) } });
       };
-      // Another account cannot bind this device; another key cannot sign for it; a bound session cannot rebind.
+      // Another account cannot bind this computer; another key cannot sign for it; a bound session cannot rebind.
       expect((await bind(await signIn('someone-else'), c0.identity, 'b1')).body.error).toBe('device_not_found');
       expect((await bind(await signIn(c0.subject), await newIdentity('Ed25519'), 'b2')).body.error).toBe('session_binding_invalid');
       expect((await bind(renewed, c0.identity, 'b3')).body.error).toBe('session_already_bound');

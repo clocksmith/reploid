@@ -10,7 +10,7 @@ type SvgShape =
 const PATHS = {
   menu: [['path', 'M4 6h16M4 12h16M4 18h16']],
   privacy: [['path', 'm12 3 8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z']],
-  // Readable by another computer. The shield (`privacy`) is kept for content that stays on this device.
+  // Readable by another computer. The shield (`privacy`) is kept for content that stays on this computer.
   exposed: [
     ['path', 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z'],
     ['circle', 12, 12, 3],

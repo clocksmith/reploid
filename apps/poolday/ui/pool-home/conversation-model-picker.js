@@ -23,10 +23,10 @@ export function localFitText(model, info, { cached = false, sizeBytes = info?.si
   const size = Number.isFinite(sizeBytes) ? formatByteSize(sizeBytes) : 'size checked before download';
   const space = Number.isFinite(info?.freeBytes) ? ` · ${formatByteSize(info.freeBytes)} browser storage available` : '';
   const insufficient = !cached && Number.isFinite(info?.freeBytes) && Number.isFinite(sizeBytes) && info.freeBytes < sizeBytes;
-  const fit = insufficient ? 'Remaining browser storage is smaller than a fresh download.' : model.localLoadError ? model.localLoadError : model.localReady ? 'Model is loaded on this device.'
+  const fit = insufficient ? 'Remaining browser storage is smaller than a fresh download.' : model.localLoadError ? model.localLoadError : model.localReady ? 'Model is loaded on this computer.'
     : 'Fit unknown. Available GPU memory is not reported.';
   const memory = Number.isFinite(info?.gpuBytes) ? `Estimated GPU memory ${formatByteSize(info.gpuBytes)}. ` : 'Working memory estimate unavailable for this model. ';
-  return `${cached ? 'Stored on this device' : 'Download: ' + size}${space}. ${memory}${fit} Usable context depends on the workload and available memory.`;
+  return `${cached ? 'Stored on this computer' : 'Download: ' + size}${space}. ${memory}${fit} Usable context depends on the workload and available memory.`;
 }
 
 const runsHere = model => modelExecutionState(model, 'local').usable;
@@ -35,7 +35,7 @@ const sheetSide = location => location === 'local' ? 'local' : 'network';
 
 /**
  * Why contributors may not answer without an explicit preset change ([confidential execution](../../../../docs/confidential-execution.md)):
- *  - 'own-devices': "Only your devices" is the preset (chosen in "Who can read it", or stored on this thread);
+ *  - 'own-devices': "Only your computers" is the preset (chosen in "Who can read it", or stored on this thread);
  *  - 'guest': an invite link names the one computer that may read prompts.
  * `null` means the current preset already allows the answering computer to read the prompt.
  */
@@ -47,8 +47,8 @@ export function contributorBlock({ guest = false, activeThread = false, privacy 
 }
 
 /** The computer a model tap implies. A model that runs only on contributors moves the sheet to Contributors,
- * and a private-pool model to its pool (it never runs on this device), if the preset allows it; one that runs
- * only here moves it to this device. A paired desktop stays as chosen. */
+ * and a private-pool model to its pool (it never runs on this computer), if the preset allows it; one that runs
+ * only here moves it to this computer. A paired desktop stays as chosen. */
 export function locationForModel(model, location, { block = null, choice = null } = {}) {
   if (!model || choice === 'desktop') return sheetSide(location);
   if (model.fleet) return block ? sheetSide(location) : 'network';
@@ -90,30 +90,30 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   const acquiring = model && state.acquisition?.modelId === model.id ? state.acquisition : null;
   const desktop = side !== 'local' && choice === 'desktop' && locked ? locked.label : null;
   const remote = model?.fleet ? 'your private computers' : 'contributors';
-  const label = side === 'local' ? `${sending ? 'Send' : 'Answer'} on this device`
+  const label = side === 'local' ? `${sending ? 'Send' : 'Answer'} on this computer`
     : desktop ? `${sending ? 'Send to' : 'Answer on'} ${desktop}` : sending ? `Send to ${remote}` : `Answer with ${remote}`;
   const useRemote = model?.fleet ? 'Use private computers' : 'Use contributors';
   const ready = { issue: null, action: 'commit', label };
   const stuck = text => ({ issue: text, action: null, label: ready.label });
   const fix = (text, action, label) => ({ issue: text, action, label });
   if (!model) return stuck('No models available.');
-  if (acquiring?.phase === 'downloading') return stuck(acquiring.progress?.message || 'Downloading to this device…');
+  if (acquiring?.phase === 'downloading') return stuck(acquiring.progress?.message || 'Downloading to this computer…');
   const downloadLabel = `Download ${model.name || model.id}`;
   if (side === 'local') {
     if (here) return ready;
     if (model.localLoadError) return stuck(model.localLoadError);
-    // On this device, the runnable route for a model that is not stored is its download; the network comes only by choice.
-    if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'Download required on this device.', 'download', downloadLabel);
+    // On this computer, the runnable route for a model that is not stored is its download; the network comes only by choice.
+    if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'Download required on this computer.', 'download', downloadLabel);
     if ((there || model.fleet) && block !== 'guest') {
       return block ? fix(blockText(model), 'use-contributors', useRemote)
         : fix(`Available from ${model.fleet ? 'your private computers' : 'contributors'}. ${promptDisclosure({ site: 'outcome' })}`, 'use-contributors', useRemote);
     }
-    return stuck(state.localDownloadIssue || 'Choose a model marked Ready or On this device.');
+    return stuck(state.localDownloadIssue || 'Choose a model marked Ready or On this computer.');
   }
   if (block === 'guest') return there || choice === 'desktop' ? ready : stuck(promptDisclosure({ site: 'outcome', operator: locked?.label || 'the inviting computer' }));
   if (block && there) return fix(blockText(model), 'use-contributors', useRemote);
   if (there || choice === 'desktop') return ready;
-  if (here) return fix('It is on this device.', 'use-device', 'Use this device');
+  if (here) return fix('It is on this computer.', 'use-device', 'Use this computer');
   if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model.');
   if (searching) return stuck('Finding computers…');
   if (!block && alternative) return fix('No contributor serves this model now.',

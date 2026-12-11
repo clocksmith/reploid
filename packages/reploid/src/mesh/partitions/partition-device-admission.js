@@ -11,7 +11,7 @@ const unavailable = () => Object.assign(new Error(failureMessages.CAPACITY_UNAVA
  *
  * With `queue`, an attempt that does not fit waits instead of failing. Waiting is bounded in
  * length, per requester and in time; each bound fails with CAPACITY_UNAVAILABLE. Grants go to the
- * route owner (coordinator) with the fewest attempts admitted on this device, then the one served
+ * route owner (coordinator) with the fewest attempts admitted on this computer, then the one served
  * least recently, then first come, first served, with no overtaking by smaller requests. */
 export function createDeviceAdmission({ maxBytes, maxConcurrentAttempts, queue = null }) {
   assert(positive(maxBytes) && positive(maxConcurrentAttempts), 'Explicit device admission budget required');

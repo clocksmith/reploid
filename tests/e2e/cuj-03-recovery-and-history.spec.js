@@ -682,7 +682,7 @@ for (const width of [390, 1280]) {
     await mountRecordedConversation(page, true);
     await page.locator('[data-execution-trigger]').first().click();
     const pane = page.locator('[data-inspector-pane="conversation"]');
-    await expect(pane.locator('[data-inspector-route]')).toHaveText('FailedThis device');
+    await expect(pane.locator('[data-inspector-route]')).toHaveText('FailedThis computer');
     await expect(pane.locator('[data-inspected-activity]')).toHaveText('Attempt total12.36 s');
     await expect(pane.locator('[data-inspector-context-detail]')).toHaveCount(0);
     await expect(pane.getByText('GPU storage buffer limit', { exact: true })).toBeHidden();
@@ -777,14 +777,14 @@ test('a saved Pause all holds across a reload on the real host', async ({ page, 
   await expect(answer).not.toBeChecked();
   await expect(files).not.toBeChecked();
   await expect(pause).toHaveCount(0);
-  await expect(device.locator('p').first()).toHaveText('Paused');
+  await expect(device.getByText('Paused', { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => [localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'), localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE')]))
     .toEqual(['false', 'false']);
   await page.reload();
   await expect(answer).not.toBeChecked();
   await expect(files).not.toBeChecked();
   await expect(pause).toHaveCount(0);
-  await expect(device.locator('p').first()).toHaveText('Paused');
+  await expect(device.getByText('Paused', { exact: true }).first()).toBeVisible();
 });
 
 test('appearance follows the saved choice across open tabs, and setting help opens by keyboard', async ({ page, context, baseURL }) => {

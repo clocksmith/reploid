@@ -98,7 +98,7 @@ describe('credits account', () => {
     const signIn = Object.assign(store({ phase: 'signed_out', email: null, message: '' }), {
       start: vi.fn(async () => undefined),
       // The host's sign-in (host/supabase-sign-in.js) states where the link went; the pane shows its message.
-      requestLink: vi.fn(async () => signIn.set({ phase: 'signed_out', message: 'Check your email for a sign-in link. Open it on this device.' })),
+      requestLink: vi.fn(async () => signIn.set({ phase: 'signed_out', message: 'Check your email for a sign-in link. Open it on this computer.' })),
       signOut: vi.fn(),
     });
     const account = Object.assign(store({ phase: 'signed_out', balance: null, journal: [], topUps: [], checkout: null, spendingLimit: null, lastQuote: null, message: '' }),
@@ -111,7 +111,7 @@ describe('credits account', () => {
     await userEvent.type(query('[data-account-sign-in-email]'), 'person@example.test');
     await userEvent.click(query('[data-account-sign-in-send]'));
     expect(signIn.requestLink).toHaveBeenCalledWith('person@example.test');
-    await waitFor(() => expect(query('[data-account-sign-in-status]').textContent).toBe('Check your email for a sign-in link. Open it on this device.'));
+    await waitFor(() => expect(query('[data-account-sign-in-status]').textContent).toBe('Check your email for a sign-in link. Open it on this computer.'));
     expect(query('[data-account-signed-in]')).toBeNull();
   });
 });

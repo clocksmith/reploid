@@ -13,7 +13,7 @@ import { projectReadyModels } from './decisions/ready-models.js';
 export const READY_MODELS_TOOL = 'list_ready_models';
 
 const DESCRIPTION = 'Lists the AI models this replo.id page can send a request to right now: models a public '
-  + 'computer reports ready, and models stored on this device. Read-only. Takes no input. Returns JSON '
+  + 'computer reports ready, and models stored on this computer. Read-only. Takes no input. Returns JSON '
   + '{ discovery, models: [{ id, name, where }] }; "where" holds "public-network", "this-device" or both. '
   + 'While discovery is "searching" the list can still grow.';
 

@@ -45,7 +45,7 @@ const receipt = (local: boolean) => ({
 export type DemoChat = ReturnType<typeof createDemoChat>;
 
 /**
- * A fresh session. `stored: false` leaves nothing on this device. `answerDelayMs` paces each synthetic answer; with `searching`, discovery is still running and
+ * A fresh session. `stored: false` leaves nothing on this computer. `answerDelayMs` paces each synthetic answer; with `searching`, discovery is still running and
  * no contributor serves a model until `contributorsArrive()`. `threads` seeds that many earlier conversations.
  */
 export function createDemoChat({ answerDelayMs = 600, searching = false, stored = true, threads: seeded = 0 }: { readonly answerDelayMs?: number; readonly searching?: boolean; readonly stored?: boolean; readonly threads?: number } = {}) {
@@ -55,7 +55,7 @@ export function createDemoChat({ answerDelayMs = 600, searching = false, stored 
   let discoveryPhase = searching ? 'searching' : 'observed';
   let acquisition: Record<string, unknown> | null = null;
   const drafts = new Map<string | null, Draft>();
-  // `stored: false` is a first visit: nothing is on this device yet.
+  // `stored: false` is a first visit: nothing is on this computer yet.
   const models: Model[] = CATALOG.map((model) => ({
     ...model,
     ...(searching ? { networkAvailability: 'unavailable', reachableProviderIds: [] } : {}),

@@ -151,7 +151,7 @@ export function createFilePicker(
 }
 
 /**
- * Chooses files from this device. `children` renders the control that opens the chooser (a Button or a ListItem
+ * Chooses files from this computer. `children` renders the control that opens the chooser (a Button or a ListItem
  * given `open` as its action), so the chooser takes whatever look the place needs; `label` names the chooser itself.
  */
 export function FilePicker(props: FilePickerProps): HTMLDivElement {

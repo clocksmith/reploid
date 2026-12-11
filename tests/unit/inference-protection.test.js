@@ -148,7 +148,7 @@ describe('disclosure', () => {
     const reviewed = { state: 'reviewed', by: 'Example Lab', at: '2026-11-25T00:00:00.000Z', reference: 'https://example.org/review' };
     expect(() => assertDisclosureComplete({ ...plan.disclosure, review: reviewed })).not.toThrow();
     expect(() => assertDisclosureComplete({ ...plan.disclosure, review: { ...reviewed, at: 1795000000000 } })).toThrow();
-    expect(describeDisclosure(plan.disclosure)).toMatch(/^Your prompt: read by this device and the computer that answers \(peer:b\)\./);
+    expect(describeDisclosure(plan.disclosure)).toMatch(/^Your prompt: read by this computer and the computer that answers \(peer:b\)\./);
   });
 });
 

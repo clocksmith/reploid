@@ -124,7 +124,7 @@ export function createComputerPreferences({ storage = globalThis.localStorage, s
       try { reload(); } catch (cause) { error = cause.message; }
       return [...saved.blocked];
     },
-    /** A local preference. It changes only which computers this device sends its own requests to. */
+    /** A local preference. It changes only which computers this computer sends its own requests to. */
     block(connectionId, { participantId = null } = {}) {
       return run('block', async signal => {
         if (!computerId(connectionId)) throw new Error('This computer cannot be blocked');

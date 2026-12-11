@@ -15,7 +15,7 @@ export function modelExecutionState(model, location = 'auto') {
   const status = source === 'local' ? model?.partition ? 'unavailable' : model?.localReady ? 'ready' : local ? 'cached' : 'unavailable'
     : model?.networkAvailability ?? (local ? 'unavailable' : model?.availability ?? 'unavailable');
   return { source, status, usable: usableStatus(status),
-    label: !usableStatus(status) ? preparingStatus(status) ? 'Loading' : 'Unavailable' : source === 'local' ? 'This device' : model?.fleet ? 'Private computers' : model?.partition && servingStatus(status) ? 'Public network · Split model' : 'Public network' };
+    label: !usableStatus(status) ? preparingStatus(status) ? 'Loading' : 'Unavailable' : source === 'local' ? 'This computer' : model?.fleet ? 'Private computers' : model?.partition && servingStatus(status) ? 'Public network · Split model' : 'Public network' };
 }
 
 /** Catalog facts shown beside a choice: declared weights and advertised context, nothing inferred. */
@@ -29,7 +29,7 @@ export function modelChoiceGroups(models, { preferNetwork = true, location = 'au
   const privateModels = [], shared = [], local = [], downloads = [], unavailable = [];
   for (const model of models) {
     if (model.fleet) privateModels.push(model);
-    // On this device, a stored or downloadable model is listed as such even when the network also shares it.
+    // On this computer, a stored or downloadable model is listed as such even when the network also shares it.
     else if (location === 'local' && (storedHere(model) || model.localStored)) local.push(model);
     else if (location === 'local' && isDownloadableBaseModel(model)) downloads.push(model);
     else if (isSharedModelChoice(model)) shared.push(model);
@@ -42,9 +42,9 @@ export function modelChoiceGroups(models, { preferNetwork = true, location = 'au
   shared.sort((a, b) => rank(a) - rank(b));
   const groups = [
     { id: 'shared', label: 'Public network', models: shared },
-    { id: 'local', label: 'On this device', models: local },
+    { id: 'local', label: 'On this computer', models: local },
     { id: 'private', label: 'Your private computers', models: privateModels },
-    { id: 'download', label: 'Download to this device', models: downloads },
+    { id: 'download', label: 'Download to this computer', models: downloads },
     { id: location === 'network' ? 'network-unavailable' : 'unavailable', label: location === 'network' ? 'Unavailable on network' : 'Unavailable', models: unavailable }
   ];
   const ordered = location === 'local' ? [groups[1], groups[3], groups[0], groups[2], groups[4]]
@@ -100,7 +100,7 @@ export function modelFamilies(entries) {
 }
 export const ownGroup = (model, preferNetwork, location) => modelChoiceGroups([model], { preferNetwork, location })[0]?.id;
 
-export const availabilityLabel = model => ({ ready: 'Ready', cached: 'On this device', busy: model.capacityUnknown ? 'Capacity not reported' : 'Busy', loading: 'Preparing', preparing: 'Preparing', unavailable: 'Unavailable' }[model.availability] || '');
+export const availabilityLabel = model => ({ ready: 'Ready', cached: 'On this computer', busy: model.capacityUnknown ? 'Capacity not reported' : 'Busy', loading: 'Preparing', preparing: 'Preparing', unavailable: 'Unavailable' }[model.availability] || '');
 /** How many computers advertise this whole model now. A distributed route has no single serving computer, so it reports none. */
 export const modelServingComputers = model => model?.partition ? 0 : new Set(model?.providerIds || []).size;
 export const computerCountLabel = count => `${count} ${count === 1 ? 'computer' : 'computers'}`;

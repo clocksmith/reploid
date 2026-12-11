@@ -116,7 +116,7 @@ function liveSettings(scope: Scope): Child {
   return SettingsPanel({ services, appearance }, scope);
 }
 
-/** A pairing link opened on this device, as the Computers adapter reads it from the address. */
+/** A pairing link opened on this computer, as the Computers adapter reads it from the address. */
 function livePairingLink(scope: Scope): Child {
   const base = createComputersServices({ host: { chat: createDemoChat().chat }, earning: Promise.resolve(null) });
   scope.onCleanup(() => base.dispose());
@@ -155,7 +155,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
   {
     name: 'ComposerBar',
     states: [
-      { id: 'ready', label: 'Ready on this device', render: (scope) => ComposerBar({ composer: fixtures.composer, commands: still, focusSignal: 0, answerOnFocus: 0 }, scope) },
+      { id: 'ready', label: 'Ready on this computer', render: (scope) => ComposerBar({ composer: fixtures.composer, commands: still, focusSignal: 0, answerOnFocus: 0 }, scope) },
       { id: 'finding', label: 'Finding computers', render: (scope) => ComposerBar({ composer: fixtures.composerFinding, commands: still, focusSignal: 0, answerOnFocus: 0 }, scope) },
       { id: 'queued', label: 'Send waits for a computer', render: (scope) => ComposerBar({ composer: fixtures.composerQueued, commands: still, focusSignal: 0, answerOnFocus: 0 }, scope) },
       { id: 'download', label: 'Downloading', render: (scope) => ComposerBar({ composer: fixtures.composerDownloading, commands: still, focusSignal: 0, answerOnFocus: 0 }, scope) },
@@ -166,7 +166,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
   {
     name: 'AnswerOnSheet',
     states: [
-      { id: 'device', label: 'This device', render: (scope) => liveSheet(scope, { setup: (port) => port.openSheet() }) },
+      { id: 'device', label: 'This computer', render: (scope) => liveSheet(scope, { setup: (port) => port.openSheet() }) },
       { id: 'contributors', label: 'Contributors', render: (scope) => liveSheet(scope, { setup: (port) => { port.openSheet(); port.pickComputer('network'); } }) },
       { id: 'searching', label: 'Finding computers', render: (scope) => liveSheet(scope, { options: { searching: true }, setup: (port) => { port.openSheet(); port.pickComputer('network'); } }) },
     ],
@@ -174,7 +174,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
   {
     name: 'PrivacyDialog',
     states: [
-      { id: 'device', label: 'Only your devices', render: (scope) => livePrivacy(scope, { setup: (port) => port.openPrivacy() }) },
+      { id: 'device', label: 'Only your computers', render: (scope) => livePrivacy(scope, { setup: (port) => port.openPrivacy() }) },
       { id: 'fixed', label: 'Fixed requirements', render: (scope) => PrivacyDialog({ presentation: 'inline', privacy: fixtures.privacyFixed, commands: still }, scope) },
     ],
   },

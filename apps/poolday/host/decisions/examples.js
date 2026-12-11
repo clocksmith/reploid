@@ -241,7 +241,7 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
     if (!prepared) { pendingRequest = null; pendingError = null; }
     const knownProvider = Boolean(prepared?.knownProviderAdverts?.length);
     let submitMsg = 'Preparing signed request';
-    if (knownProvider) submitMsg = 'Starting the preserved request on this device';
+    if (knownProvider) submitMsg = 'Starting the preserved request on this computer';
     else if (prepared) submitMsg = 'Checking the network again';
     setVisual('submitting', 'prompt', submitMsg);
     notify();
@@ -254,7 +254,7 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
         modelId: request.selectedModel.modelId });
       notify();
       const result = await session().run(request, {
-        onLocalExecution: () => { setVisual('running', 'infer', 'Preparing this device: verifying and loading the selected model'); notify(); },
+        onLocalExecution: () => { setVisual('running', 'infer', 'Preparing this computer: verifying and loading the selected model'); notify(); },
         onActivity(activity = {}) {
           if (!acceptActivity || activityGeneration !== generation) return;
           setVisual('running', activity.phase || '', RUN_ACTIVITY_COPY[activity.status] || 'Running on the network'); notify();
@@ -270,7 +270,7 @@ export function createExamplesRun({ storage = null, sessionStorageAvailable = tr
         policyId: result.policyId || request.policyId, outputKind: result.outputKind || null, sequenceResultHash: result.sequenceResultHash || null,
         embeddingDimensions: result.embeddingDimensions || null }, result.receiptHash);
       state.result = result;
-      setVisual('complete', 'answer', result.transport === 'local_capsule' ? 'Completed on this device' : 'Protein embedding verified');
+      setVisual('complete', 'answer', result.transport === 'local_capsule' ? 'Completed on this computer' : 'Protein embedding verified');
       pendingRequest = null;
       clearPendingRequestRecovery();
     } catch (error) {
@@ -349,8 +349,8 @@ export function projectDocumentSearch(state, { shareConsent = false } = {}) {
   const taskClass = sharing?.taskClass || 'local-only';
   let shareStatus = 'Connect a compatible computer to share a task.';
   if (sharing?.phase === 'remote') shareStatus = 'Waiting for the other computer.';
-  else if (sharing?.phase === 'combining') shareStatus = 'Finishing your answer on this device.';
-  else if (sharing?.taskClass === 'local-only') shareStatus = 'This task stays on this device.';
+  else if (sharing?.phase === 'combining') shareStatus = 'Finishing your answer on this computer.';
+  else if (sharing?.taskClass === 'local-only') shareStatus = 'This task stays on this computer.';
   else if (sharing?.taskClass === 'derived-remote' && sharing?.available) shareStatus = 'Write only the information you approve for sharing. Source files stay here.';
   else if (sharing?.available) shareStatus = 'Only the task below is shared. Your question and files stay here.';
   const result = state.result;
@@ -373,7 +373,7 @@ export function projectDocumentSearch(state, { shareConsent = false } = {}) {
     preview: sharing?.preview ? {
       id: sharing.preview.id,
       recipient: `Recipient: ${participantLabel(sharing.preview.providerId)} · ${sharing.preview.modelId}`,
-      scope: 'Only this approved task leaves your device. Source documents stay here.',
+      scope: 'Only this approved task leaves your computer. Source documents stay here.',
       input: sharing.preview.text,
       technical: safeJsonStringify(sharing.preview) || ''
     } : null,

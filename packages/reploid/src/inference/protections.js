@@ -15,25 +15,25 @@ export const PROTECTION_DISPLAY = freeze({
   plaintext: { label: 'Standard',
     line: 'Computers that process your request can read the data they receive.' },
   'secret-sharing': { label: 'Secret sharing',
-    line: 'Each peer gets one share. Two peers on the same stage can combine their shares to read intermediate data. Your device recombines the intermediate results.' },
+    line: 'Each peer gets one share. Two peers on the same stage can combine their shares to read intermediate data. Your computer recombines the intermediate results.' },
   homomorphic: { label: 'Compute on encrypted data',
-    line: 'Your device keeps the key. Remote computers compute on encrypted values.' },
+    line: 'Your computer keeps the key. Remote computers compute on encrypted values.' },
   attested: { label: 'Verified hardware',
     line: 'Approved software can read your data inside protected hardware. You\'re trusting that hardware and software.' }
 });
 
 /** "Where it runs": the `execution.route` values. Not a protection. */
 export const ROUTE_DISPLAY = freeze({
-  local: { label: 'This device' },
+  local: { label: 'This computer' },
   remote: { label: 'One computer' },
   split: { label: 'Several computers' },
-  'split-local-edges': { label: 'Several computers, your devices at both ends' },
+  'split-local-edges': { label: 'Several computers, your computers at both ends' },
   auto: { label: 'Let it choose' }
 });
 
-/** A participants choice, not a route: plaintext on `remote` or `split`, named to this device's paired devices. */
+/** A participants choice, not a route: plaintext on `remote` or `split`, named to this computer's paired devices. */
 export const PARTICIPANTS_DISPLAY = freeze({
-  'own-devices': { label: 'Only your devices', line: 'Only devices you paired with this one can process your request.' }
+  'own-devices': { label: 'Only your computers', line: 'Only devices you paired with this one can process your request.' }
 });
 
 /**
@@ -41,14 +41,14 @@ export const PARTICIPANTS_DISPLAY = freeze({
  * keep their own line. A protected split has its own disclosure, never this warning.
  */
 export const SPLIT_DISPLAY = freeze({
-  'requester-edges': { line: 'Your devices handle the prompt and answer. Other computers see intermediate data that may reveal both.' }
+  'requester-edges': { line: 'Your computers handle the prompt and answer. Other computers see intermediate data that may reveal both.' }
 });
 export const splitReadersLine = count => `${count} ${count === 1 ? 'computer' : 'computers'} can read your message.`;
 
 /** Display text for reader roles. The API carries only the codes. */
 export const READER_ROLE_DISPLAY = freeze({
-  'requester-device': 'this device',
-  'requester-edge-device': 'your devices at both ends',
+  'requester-device': 'this computer',
+  'requester-edge-device': 'your computers at both ends',
   'answering-computer': 'the computer that answers',
   'stage-operator': 'the computers that run each stage',
   'share-holder': 'peers that each hold one share',
@@ -65,12 +65,12 @@ export const ASSUMPTION_DISPLAY = freeze({
   'edge-devices-bound-to-requester': 'Both edge devices are bound to you; the binding is checked before release, their conduct is not.',
   'activations-may-reveal-content': 'Intermediate data is plaintext model state and may reveal the prompt and the answer.',
   'share-holders-do-not-collude': 'Two peers on the same stage do not combine their shares.',
-  'requester-recombines-intermediates': 'Your device recombines the intermediate results.',
+  'requester-recombines-intermediates': 'Your computer recombines the intermediate results.',
   'semi-honest-operators': 'Peers follow the protocol and return correct results; nothing here checks them.',
   'not-independently-reviewed': 'Not independently reviewed.',
   'parameters-not-estimated': 'The parameters have not been security-estimated.',
   'insecure-development-parameters': 'Insecure development parameters: the evaluator can read everything it receives.',
-  'requester-key-holder-unchecked': 'Your device\'s key holder alone holds the secret key; this client does not check it.',
+  'requester-key-holder-unchecked': 'Your computer\'s key holder alone holds the secret key; this client does not check it.',
   'traps-detect-blind-tampering-only': 'Known-answer checks detect only blind tampering.',
   'trap-oracle-does-not-collude': 'The trap oracle does not collude with the evaluator.',
   'hardware-vendor-trusted': 'You trust the hardware vendor and the approved software.'
@@ -95,7 +95,7 @@ export function describeDisclosure(disclosure) {
   return [...lines, ...(disclosure.trustAssumptions ?? []).map(code => ASSUMPTION_DISPLAY[code] ?? code)].join(' ');
 }
 
-/** How many distinct computers other than this device can read the prompt, for the plaintext split line. */
+/** How many distinct computers other than this computer can read the prompt, for the plaintext split line. */
 export function promptReaderCount(disclosure) {
   const readers = disclosure?.prompt?.readers;
   if (!Array.isArray(readers)) return null;

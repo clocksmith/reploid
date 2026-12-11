@@ -190,7 +190,7 @@ export function createBrowserSearch({ extensionId, runtime = globalThis.chrome?.
   }
   const enabled = () => !closed && snapshot().enabled;
 
-  /** Who receives one search or page read: the extension on this device, then the search service or the page's site. */
+  /** Who receives one search or page read: the extension on this computer, then the search service or the page's site. */
   function describeDisclosure({ operation, id, version, resourceOrigin }) {
     assert(enabled(), 'Browser search is off or its extension changed');
     assert(operation === 'search' || operation === 'extract', 'Unsupported browser search operation');

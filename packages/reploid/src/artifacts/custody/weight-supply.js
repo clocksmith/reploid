@@ -1,5 +1,5 @@
 /**
- * @fileoverview This device's weight supply: the empty-cache Contribute journey over the custody exchange.
+ * @fileoverview This computer's weight supply: the empty-cache Contribute journey over the custody exchange.
  *
  * `recommendWeightSupply` is read-only: from the mesh's own data (other computers' weight-supply offers and the
  * consumers' load and request demand) it returns the compatible models cached here or, for an empty cache, at most
@@ -8,7 +8,7 @@
  * fetches the offered pieces from verified sources; each piece is shared the moment it verifies. `refreshWeightSupply`
  * may replace held pieces with more useful ones inside the approved cap, recording every replacement. Served bytes
  * count only transfers the consumer confirmed as completed and verified (exchange.js `observeServed`). Pausing stops
- * serving and fetching and keeps verified pieces; it never touches this device's own consumption. A weight supplier
+ * serving and fetching and keeps verified pieces; it never touches this computer's own consumption. A weight supplier
  * never runs inference or reads prompts. Records: contracts/weight-supply.js.
  */
 import { operationRoles, weightSupplyOffer } from '../../contracts/computer-records.js';
@@ -156,7 +156,7 @@ export function createWeightSupply({ identity, connectionId, exchange, models, s
   return Object.freeze({
     /**
      * Read-only. `deviceLimits`: { freeStorageBytes?, maxDownloadBytes?, maxPieceBytes?, modelIdentities? } where
-     * `modelIdentities` lists the pinned models this device is compatible with (all when absent).
+     * `modelIdentities` lists the pinned models this computer is compatible with (all when absent).
      */
     async recommendWeightSupply({ storageCapBytes, deviceLimits = {} }) {
       if (!Number.isSafeInteger(storageCapBytes) || storageCapBytes < 0) throw new TypeError('storageCapBytes must be a byte count');
@@ -248,7 +248,7 @@ export function createWeightSupply({ identity, connectionId, exchange, models, s
       return structuredClone(replacement);
     },
 
-    /** Stops serving and fetching; verified pieces stay. This device's own consumption is untouched. */
+    /** Stops serving and fetching; verified pieces stay. This computer's own consumption is untouched. */
     pauseWeightSupply() {
       if (paused) return;
       paused = true; controller.abort(new Error('Weight supply paused')); controller = new AbortController();

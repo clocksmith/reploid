@@ -36,9 +36,9 @@ describe('protection display names in the docs', () => {
     for (const code of ASSUMPTIONS) expect(doc).toContain(`| \`${code}\` | ${ASSUMPTION_DISPLAY[code]} |`);
   });
 
-  it('states that protections are not ranked, that auto can widen readers, and that only your devices is a participants choice', () => {
+  it('states that protections are not ranked, that auto can widen readers, and that only your computers is a participants choice', () => {
     expect(doc).toMatch(/protections are not ranked/);
     expect(doc).toMatch(/"never weaker protection" does not mean "never\s+more readers"/);
-    expect(doc).toMatch(/\*\*Only your devices\*\* is a participants choice, not a route/);
+    expect(doc).toMatch(/\*\*Only your computers\*\* is a participants choice, not a route/);
   });
 });

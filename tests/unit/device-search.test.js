@@ -69,7 +69,7 @@ const cleanups = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); });
 
 describe('device-side retrieval', () => {
-  it('fetches pages on this device and passes the retrieval and citation pipeline with the shared extraction', async () => {
+  it('fetches pages on this computer and passes the retrieval and citation pipeline with the shared extraction', async () => {
     const { server, browser, device } = deviceRoute();
     const { retrieval, record } = await retrieved(device, { answer: 'attempt-1' });
     expect(record).toMatchObject({ outcome: 'retrieved', provider: { id: 'reploid.device-search/mcp-web-search:search.example.net' },
@@ -93,7 +93,7 @@ describe('device-side retrieval', () => {
     // The requester bears this route; it has no configured price, so its costs stay unknown.
     expect(record.costs).toMatchObject({ retrieval: { bearer: 'requester', search: { service: DEVICE_SEARCH_PROVIDER, requests: 1, costMicroUsd: null },
       extraction: { attempted: 2, documents: 2, failed: 0, costMicroUsd: null }, costMicroUsd: null }, fallback: { path: 'none', costMicroUsd: 0 }, totalMicroUsd: null });
-    // The answer key stays on this device: neither the search tool nor any page receives it.
+    // The answer key stays on this computer: neither the search tool nor any page receives it.
     expect(server.calls.join('\n')).not.toContain('attempt-1');
     expect(JSON.stringify(browser.requests)).not.toContain('attempt-1');
   });
@@ -133,7 +133,7 @@ describe('device-side retrieval', () => {
 describe('authorization', () => {
   it('needs its Settings consent and a per-answer permission naming the chosen search server', async () => {
     const shown = searchPermissionWording(DEVICE_SEARCH_PROVIDER);
-    expect(shown.text).toContain('to the search server you set up in Settings, fetch the result pages on this device without your sign-ins');
+    expect(shown.text).toContain('to the search server you set up in Settings, fetch the result pages on this computer without your sign-ins');
     const base = { id: 'g', networkId: 'mesh', threadId: 't', searchProvider: DEVICE_SEARCH_PROVIDER, query: QUESTION, recipients: [], wording: shown, grantedAt: AT };
     expect(() => createSearchPermission(base)).toThrow('Invalid search permission');
     expect(createSearchPermission({ ...base, searchServer: 'search.example.net' })).toMatchObject({ searchServer: 'search.example.net' });

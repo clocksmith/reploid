@@ -44,7 +44,7 @@ export function validateSearchPermission(input) {
 }
 
 /** A grant for one answer. `wording` must match the governing policy; source distinguishes Send from dialog consent;
- * `recipients` are the execution contributors listed with it (empty when the answer runs on this device);
+ * `recipients` are the execution contributors listed with it (empty when the answer runs on this computer);
  * `searchServer` is the host of the person-chosen search server shown with it, null for fixed services. */
 export function createSearchPermission({ id, networkId, threadId, searchProvider, searchServer = null, searchPeer = null, query, recipients, wording, source, grantedAt }) {
   if (!sameWording(wording, searchPermissionWording(searchProvider))) throw new Error('The shown search permission wording is not the approved text');

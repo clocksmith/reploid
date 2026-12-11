@@ -9,7 +9,7 @@ export const SERVING_STATUSES = Object.freeze(['ready', 'busy']);
 /** Statuses a request can be sent on: serving, or stored here and loaded on Send. */
 export const USABLE_STATUSES = Object.freeze([...SERVING_STATUSES, 'cached']);
 /**
- * Stored on this device, so a request for it can stay here: loaded, downloaded, or reported cached. A split route
+ * Stored on this computer, so a request for it can stay here: loaded, downloaded, or reported cached. A split route
  * and a private pool's model never run here, whatever their flags: the session sends them on
  * (host/chat-execution.js, `staysHere` and the private-pool branch of execute).
  */
@@ -87,7 +87,7 @@ const reachableOn = (open, peer) => {
  */
 function providerExclusion(peer, model, open, known, now) {
   const out = (stage, reason) => ({ stage, reason });
-  // A computer blocked on this device is never chosen, so it is not counted as capacity either.
+  // A computer blocked on this computer is never chosen, so it is not counted as capacity either.
   if (peer.blocked === true) return out('incompatible', 'blocked');
   if (peer.unresponsive === true) return out('incompatible', 'unresponsive');
   if (peer.identityProtocol !== 1 || peer.admissionProtocol !== 2) return out('incompatible', 'protocol');

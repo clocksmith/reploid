@@ -573,7 +573,7 @@ it('defaults cached compute and files to opt-out and records explicit opt-out ch
   await swarm.close();
 });
 
-it('reports this device\'s two offers and connection assistance as the canonical records, each paused on its own', async () => {
+it('reports this computer\'s two offers and connection assistance as the canonical records, each paused on its own', async () => {
   const swarm = fixture();
   expect(swarm.getState()).toMatchObject({ connectionAssistance: { schema: 'reploid.connection-assistance/1', enabled: true } });
   await swarm.stopFiles();

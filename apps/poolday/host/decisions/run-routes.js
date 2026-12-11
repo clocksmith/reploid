@@ -1,6 +1,6 @@
 /**
  * What the Ask and Compute pages share: the enabled models and verification policies as choices,
- * the model's pack facts, this device's participation identity and mode, and the sharing limits.
+ * the model's pack facts, this computer's participation identity and mode, and the sharing limits.
  * The same reading the vanilla route controls rendered (ui/pool-home/route-controls.js,
  * participation-state-view.js), without markup.
  */
@@ -41,7 +41,7 @@ export const participationIdentity = createPoolIdentity('requester', { localOnly
 export const canRequestWith = preferences => preferences.mode === PARTICIPATION_MODES.request || preferences.mode === PARTICIPATION_MODES.both;
 export const canContributeWith = preferences => preferences.mode === PARTICIPATION_MODES.contribute || preferences.mode === PARTICIPATION_MODES.both;
 
-/** This device's identity as the participation line shows it: a short fingerprint and how its key is protected. */
+/** This computer's identity as the participation line shows it: a short fingerprint and how its key is protected. */
 export async function readDeviceIdentity() {
   try {
     const identity = await participationIdentity.getDeviceIdentity();

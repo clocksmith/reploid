@@ -20,7 +20,7 @@ export function projectModelProviders(state, selected) {
   const variants = (state.models || []).filter(model => sameModelVariant(model, selected));
   const whole = variants.find(model => !model.partition);
   const peers = projectNetworkPeers(state);
-  const person = (id, role, hardware) => ({ id, label: id === state.participantId ? 'This device' : computerLabel(state, id),
+  const person = (id, role, hardware) => ({ id, label: id === state.participantId ? 'This computer' : computerLabel(state, id),
     role, hardware: hardwareLabel(hardware) });
   const rows = [];
   if (whole) for (const peer of peers) {
@@ -44,9 +44,9 @@ export function projectModelProviders(state, selected) {
         return person(id, `Stage ${index + 1} of ${ids.length}`, peer?.hardware);
       }) });
   }
-  if (whole?.localReady || whole?.localCached) rows.push({ id: 'local', selectionId: modelKey(whole), type: 'This device',
+  if (whole?.localReady || whole?.localCached) rows.push({ id: 'local', selectionId: modelKey(whole), type: 'This computer',
     status: whole.localReady ? 'Ready' : 'Downloaded · preparation required',
-    participants: [{ id: 'local', label: 'This device', role: 'Whole model',
+    participants: [{ id: 'local', label: 'This computer', role: 'Whole model',
       hardware: hardwareLabel(state.localModel?.modelIdentity === whole.identity ? state.localModel.hardware : null) }] });
   return rows;
 }

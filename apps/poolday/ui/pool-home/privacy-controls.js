@@ -10,9 +10,9 @@ import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
  * "Who can read it?" Two separate choices, each a set of inference API requirements the thread sends on every request:
  *  - protection (`execution.protection`): how data is processed. This browser runs plaintext only; every other
  *    protection is listed, not ranked, and disabled with its reason. It is never stored as a weaker one.
- *  - where it runs (`execution.route`): this device, one computer, several computers, several computers with your devices
+ *  - where it runs (`execution.route`): this computer, one computer, several computers, several computers with your computers
  *    at both ends, or let it choose. Each route this chat cannot use is disabled with its reason.
- *  - only your devices: a participants choice, not a route (plaintext named to the desktop this device paired with).
+ *  - only your computers: a participants choice, not a route (plaintext named to the desktop this computer paired with).
  */
 export const EXECUTION_PRESETS = Object.freeze(['standard', 'own-devices']);
 const METADATA_WORDS = { 'model-id': 'model identity', timing: 'timing', length: 'message sizes', 'access-patterns': 'access patterns' };
@@ -20,7 +20,7 @@ const words = items => items.map(item => METADATA_WORDS[item] || item);
 
 const requirementsOf = policy => { try { return executionRequirementsFor(policy); } catch { return null; } };
 
-/** The placement preset a stored plaintext policy stands for, given this device's own paired desktop (if any). */
+/** The placement preset a stored plaintext policy stands for, given this computer's own paired desktop (if any). */
 export function presetForPolicy(policy, ownDevices = []) {
   const requirements = requirementsOf(policy);
   if (!requirements || requirements.protection !== 'plaintext') return null;
@@ -38,7 +38,7 @@ export function policyForPreset(preset, current, ownDevices = []) {
     : createExecutionPolicy();
 }
 
-/** What else can be seen, stated before Send. `desktop` is this device's paired desktop label, if one is paired. */
+/** What else can be seen, stated before Send. `desktop` is this computer's paired desktop label, if one is paired. */
 export function presetDisclosure(preset, { desktop = null } = {}) {
   if (preset === 'standard') return promptDisclosure({ site: 'preset' });
   return desktop ? promptDisclosure({ site: 'preset', desktop }) : promptDisclosure({ site: 'preset', local: true });
@@ -56,17 +56,17 @@ const ownDevicesOf = context => context?.desktop?.id ? [context.desktop.id] : []
 /** The route this conversation sends now: from its policy, its model and its execution location. */
 export const conversationRoute = (privacy, context = {}) => executionRouteFor({ privacy, model: context.model ?? null, executionLocation: context.location ?? 'auto' });
 
-/** The composer chip: the thread's protection label, plus "Your devices" when it runs only on them. */
+/** The composer chip: the thread's protection label, plus "Your computers" when it runs only on them. */
 export function namedPrivacyPreset(privacy, context = {}) {
   let preset = null, requirements = null;
   try { requirements = executionRequirementsFor(validateExecutionPolicy(privacy)); preset = presetForPolicy(privacy, ownDevicesOf(context)); }
   catch { /* An unsupported policy is named as such, never as a preset it is not. */ }
   const protection = protectionLabel(requirements?.protection);
-  const label = !protection ? 'Fixed requirements' : preset === 'own-devices' ? `${protection} · Your devices` : protection;
+  const label = !protection ? 'Fixed requirements' : preset === 'own-devices' ? `${protection} · Your computers` : protection;
   return { preset, protection: requirements?.protection ?? null, label };
 }
 
-const CHECKED_WORDS = { 'content-recipients': 'recipients before sending', 'content-stayed-on-requester-device': 'content stayed on this device',
+const CHECKED_WORDS = { 'content-recipients': 'recipients before sending', 'content-stayed-on-requester-device': 'content stayed on this computer',
   'model-identity': 'model identity', 'adapter-identities': 'adapters', 'stream-matches-answer': 'streamed text' };
 
 /** Summary and detail of an answer's execution receipt: its protection, who could read it, and only what this browser checked. */
@@ -78,7 +78,7 @@ export function answerPrivacy(execution, state) {
     return ['Disclosure unrecorded', 'This answer has no supported execution receipt.', 'unrecorded'];
   }
   const local = route.shape === 'local';
-  const names = local ? ['This device'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id));
+  const names = local ? ['This computer'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id));
   const summary = `Readable by ${names.length > 1 ? `${names.length} computers` : names[0]}`;
   const checked = [...(receipt.evidence?.privacy?.checks || []), ...(receipt.evidence?.integrity?.checks || [])]
     .map(item => CHECKED_WORDS[item.claim] || item.claim);

@@ -70,9 +70,9 @@ describe('Conversation workspace', () => {
   it('edits inference privacy from the composer without sending, changing the draft or losing edits on refresh', async () => {
     const id = session.createThread({ sharingScope: 'mesh' });
     c().setDraft('Keep this question');
-    // The chip names the thread's protection: a new local conversation is Standard protection on your devices only.
-    expect(composer().privacy.label).toBe('Who can read it: Standard · Your devices');
-    expect(composer().privacy.caption).toBe('Runs on this device');
+    // The chip names the thread's protection: a new local conversation is Standard protection on your computers only.
+    expect(composer().privacy.label).toBe('Who can read it: Standard · Your computers');
+    expect(composer().privacy.caption).toBe('Runs on this computer');
     // Opening it from under an open Answer on sheet closes the sheet first.
     const advanced = () => { c().openSheet(); expect(sheet().open).toBe(true); c().openPrivacy(); expect(sheet().open).toBe(false); };
     advanced();
@@ -85,12 +85,12 @@ describe('Conversation workspace', () => {
       expect(row.disabled).toBe(true);
       expect(row.status).toMatch(/\. Unavailable: \S/);
     }
-    // Where it runs: the applicable routes; a local conversation runs on this device, where "Only your devices" does not apply.
+    // Where it runs: the applicable routes; a local conversation runs on this computer, where "Only your computers" does not apply.
     expect(dialog.routes.map(row => row.value)).toEqual(['local', 'remote', 'auto']);
     expect(dialog.route).toBe('local');
     expect(dialog.ownDevicesOption.disabled).toBe(true);
     expect(dialog.preset).toBe('own-devices');
-    expect(dialog.answer).toBe('Nothing leaves this device.');
+    expect(dialog.answer).toBe('Nothing leaves this computer.');
     c().pickRoute('auto');
     await session.renameThread(id, 'Refresh the workspace');
     expect(view.snapshot().privacy.route).toBe('auto');
@@ -105,7 +105,7 @@ describe('Conversation workspace', () => {
     expect(composer().chip.source).toBe('Contributors');
     // Standard on approved computers: the chip shows "Standard".
     expect(composer().privacy.label).toBe('Who can read it: Standard');
-    expect(composer().privacy.caption).toBe('Host can read');
+    expect(composer().privacy.caption).toBe('Computer can read');
     expect(composer().draft).toBe('Keep this question');
     expect(session.getState().activeThread.messages).toHaveLength(0);
   });
@@ -241,14 +241,14 @@ describe('Conversation workspace', () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it('remembers This device as the computer for the next visit', () => {
+  it('remembers This computer as the computer for the next visit', () => {
     const model = CANONICAL_CHAT_MODELS[1];
     session.setCachedModels([model]);
     const saved = new Map([['reploid.answer-choice.v1', JSON.stringify({ selectionId: model.id, identity: model.identity, route: 'device' })]]);
     open(session, { fresh: true, viewState: {}, storage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) } });
     expect(selected()).toBe(model.id);
-    expect(composer().chip.source).toBe('This device');
-    expect(composer().disclosure).toBe('Nothing leaves this device.');
+    expect(composer().chip.source).toBe('This computer');
+    expect(composer().disclosure).toBe('Nothing leaves this computer.');
   });
 
   it('updates an untouched open picker with discovered capacity but keeps a staged explicit choice', async () => {
@@ -308,7 +308,7 @@ describe('Conversation workspace', () => {
     c().openSheet(); c().pickModel(small.id, { browsing: true }); c().pickComputer('local');
     if (sheet().open) c().runSheetAction();
     await vi.waitFor(() => expect(selected()).toBe(small.id));
-    expect(digest()).toContain('This device');
+    expect(digest()).toContain('This computer');
     expect(service.calls).toHaveLength(0);
   });
 
@@ -342,13 +342,13 @@ describe('Conversation workspace', () => {
     c().pickComputer('network');
     expect(checked()).toBe('network');
     // No contributor has it yet, but it is stored here: the fix is named instead of a dead button.
-    expect(sheet().outcome.label).toBe('Use this device');
-    expect(sheet().outcome.issue).toMatch(/It is on this device/);
+    expect(sheet().outcome.label).toBe('Use this computer');
+    expect(sheet().outcome.issue).toMatch(/It is on this computer/);
     peers = [peerFor(model, { peerId: 'shared' })];
     session.refreshNetwork();
     c().pickComputer('network');
     expect(session.getState().activeThread.permissions.sharingScope).toBe('local');
-    expect(digest()).toContain('This device');
+    expect(digest()).toContain('This computer');
     c().runSheetAction();
     await vi.waitFor(() => expect(session.getState().activeThread.permissions.executionLocation).toBe('network'));
     expect(session.getState().activeThread.id).toBe(id);
@@ -705,9 +705,9 @@ describe('Conversation workspace', () => {
     c().pickModel(large.id, { browsing: true });
     expect(checked()).toBe('local');
     // The preset is explained beside the model, and widening it is a separate, named action.
-    expect(sheet().outcome.issue).toMatch(/^Only your devices can read this chat/);
+    expect(sheet().outcome.issue).toMatch(/^Only your computers can read this chat/);
     expect(sheet().outcome.label).toBe('Use contributors');
-    expect(sheet().disclosure).toBe('Nothing leaves this device.');
+    expect(sheet().disclosure).toBe('Nothing leaves this computer.');
     // A Contributors tap under the preset applies nothing either; it keeps the explanation and the offer.
     c().pickComputer('network');
     expect(sheet().disclosure).toMatch(/unless you choose Use contributors/);
@@ -720,14 +720,14 @@ describe('Conversation workspace', () => {
     const model = { ...CANONICAL_CHAT_MODELS[1], localCached: true, availability: 'cached', networkAvailability: 'ready' };
     const state = { ...session.getState(), models: [model], defaultModel: model };
     open({ ...session, getState: () => state, subscribe(fn) { fn(state); return () => {}; } });
-    expect(digest()).toContain('This device');
+    expect(digest()).toContain('This computer');
     await chooseShared(model.id);
     expect(digest()).toContain('Contributors');
     expect(composer().chip.label).toContain('Contributors');
     expect(service.calls).toHaveLength(0);
   });
 
-  it('never pairs this device with a shared-only model: a tap moves the computer, a preset needs Use contributors', async () => {
+  it('never pairs this computer with a shared-only model: a tap moves the computer, a preset needs Use contributors', async () => {
     const stored = { ...CANONICAL_CHAT_MODELS[0], localCached: true, availability: 'cached', networkAvailability: 'unavailable' };
     const shared = { ...CANONICAL_CHAT_MODELS[1], availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] };
     const state = { ...session.getState(), models: [stored, shared], defaultModel: shared, discoveryPhase: 'observed', peerDiscoveryTimedOut: true, localDownloadIssue: null };
@@ -741,7 +741,7 @@ describe('Conversation workspace', () => {
     c().pickComputer('local');
     expect(checked()).toBe('local');
     expect(sheet().selectedKey).toBe(stored.id);
-    expect(sheet().outcome.label).toBe('Answer on this device');
+    expect(sheet().outcome.label).toBe('Answer on this computer');
     c().pickModel(shared.id, { browsing: true });
     expect(checked()).toBe('network');
     expect(sheet().open).toBe(true);
@@ -752,7 +752,7 @@ describe('Conversation workspace', () => {
     expect(viewState.privacy.recipients.kind).toBe('open');
     expect(digest()).toContain('Contributors');
 
-    // Under "Only your devices" a shared model this device can download stays on this device, offered as its download;
+    // Under "Only your computers" a shared model this computer can download stays on this computer, offered as its download;
     // tapping Contributors explains the preset, and Use contributors is the explicit preset change.
     viewState = { privacy: createExecutionPolicy(), privacyPreset: 'own-devices' }; bind(viewState);
     c().openSheet();
@@ -761,7 +761,7 @@ describe('Conversation workspace', () => {
     expect(sheet().outcome.label).toBe(`Download ${shared.name}`);
     expect(viewState.privacy.placement).toBe('local-only');
     c().pickComputer('network');
-    expect(sheet().outcome.issue).toMatch(/^Only your devices can read this chat/);
+    expect(sheet().outcome.issue).toMatch(/^Only your computers can read this chat/);
     expect(sheet().outcome.label).toBe('Use contributors');
     c().runSheetAction();
     await vi.waitFor(() => expect(sheet().open).toBe(false));

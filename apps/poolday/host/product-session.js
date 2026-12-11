@@ -136,7 +136,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     return operationNetwork;
   };
   // The person's MCP search server, used only for sends made while web search is on (Settings).
-  // Web search starts on through a search contributor: the query leaves this device for that contributor and the
+  // Web search starts on through a search contributor: the query leaves this computer for that contributor and the
   // search service, which the composer names before Send. A saved off, or a search server the person adds, wins.
   let defaultSearchProvider = () => '';
   const webSearch = createWebSearch({ storage, eventTarget, defaultBuiltInProvider: () => defaultSearchProvider() });

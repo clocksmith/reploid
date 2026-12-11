@@ -2,7 +2,7 @@
 /**
  * One shared-file inventory over the custody exchange's single offer list (artifacts/custody/shared-inventory.js):
  * the cached-model path and weight supply each set only their own files, the exchange offers their union, a file
- * both hold stays offered while either holds it, and pausing stops all serving from this device.
+ * both hold stays offered while either holds it, and pausing stops all serving from this computer.
  */
 import { describe, expect, it } from 'vitest';
 import { SHARED_FILE_SOURCES, createSharedFileInventory } from '../../packages/reploid/src/artifacts/custody/shared-inventory.js';

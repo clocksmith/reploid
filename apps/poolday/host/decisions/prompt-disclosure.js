@@ -18,8 +18,8 @@ import { PROTECTION_DISPLAY, SPLIT_DISPLAY, splitReadersLine } from '../../../..
  * - `invite`: the notice of a host invite link;
  * - `protection`: the Standard row of "Who can read it?";
  * - `preset`: the note under "Who can read it?";
- * - `route`: the This device row of "Where it runs";
- * - `own-devices`: why "Only your devices" is off on This device;
+ * - `route`: the This computer row of "Where it runs";
+ * - `own-devices`: why "Only your computers" is off on This computer;
  * - `split-note`: the note of a route in stages in "Who can read it?";
  * - `alternative`: an offer of another route beside the composer, when the chosen one cannot answer.
  */
@@ -31,24 +31,24 @@ const sentence = items => items.length < 2 ? items.join('') : `${items.slice(0, 
 const NETWORK_METADATA = EXECUTION_BACKENDS['doppler-plaintext/v1'].metadata.filter(item => item !== 'access-patterns')
   .map(item => METADATA_WORDS[item] || item);
 
-const NOTHING_LEAVES = 'Nothing leaves this device.';
+const NOTHING_LEAVES = 'Nothing leaves this computer.';
 const ANSWERING = 'The answering computer can read your prompt.';
 const STAGES = 'Computers on this route can read the input for their own stages.';
 const sendingTo = ({ operator }) => `Sending to ${operator}. Its operator can read your prompt.`;
-const BLOCKED_SHEET = 'Nothing leaves this device unless you choose Use contributors.';
+const BLOCKED_SHEET = 'Nothing leaves this computer unless you choose Use contributors.';
 
 /** Each case's wording, by site. A function receives the facts the site passed. */
 const WORDING = Object.freeze({
   'unavailable-mode': { composer: 'The required computation mode is unavailable.', audience: 'Unavailable' },
   local: {
-    composer: NOTHING_LEAVES, audience: 'Runs on this device', sheet: NOTHING_LEAVES,
-    route: 'This device runs the whole model. Nothing leaves it.',
-    'own-devices': 'This device runs it; nothing leaves it.',
-    alternative: 'Stays on this device.',
-    preset: 'Only this device runs the model. Nothing leaves it.'
+    composer: NOTHING_LEAVES, audience: 'Runs on this computer', sheet: NOTHING_LEAVES,
+    route: 'This computer runs the whole model. Nothing leaves it.',
+    'own-devices': 'This computer runs it; nothing leaves it.',
+    alternative: 'Stays on this computer.',
+    preset: 'Only this computer runs the model. Nothing leaves it.'
   },
   'own-devices': {
-    preset: ({ desktop }) => `Only this device and ${desktop} can read your prompt. Relays can see timing and message sizes.`
+    preset: ({ desktop }) => `Only this computer and ${desktop} can read your prompt. Relays can see timing and message sizes.`
   },
   operator: {
     composer: sendingTo, audience: 'Paired reader', sheet: sendingTo,
@@ -58,19 +58,19 @@ const WORDING = Object.freeze({
   },
   blocked: {
     sheet: BLOCKED_SHEET,
-    outcome: 'Only your devices can read this chat. Switch to Contributors to let another computer answer.'
+    outcome: 'Only your computers can read this chat. Switch to Contributors to let another computer answer.'
   },
   'blocked-pool': {
     sheet: BLOCKED_SHEET,
-    outcome: 'Only your devices can read this chat. Switch to your private pool to let it answer.'
+    outcome: 'Only your computers can read this chat. Switch to your private pool to let it answer.'
   },
   named: { audience: 'Named readers', composer: 'Named computers can read your prompt.' },
   stages: { audience: 'Stage readers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
   'stages-edges': { 'split-note': SPLIT_DISPLAY['requester-edges'].line },
-  'could-read': { audience: 'Host can read', composer: 'A network provider could read your prompt.' },
+  'could-read': { audience: 'Computer can read', composer: 'A computer on the network could read your prompt.' },
   pool: { sheet: 'The answering computer in your private pool can read your prompt.' },
   answering: {
-    composer: ANSWERING, audience: 'Host can read', sheet: ANSWERING,
+    composer: ANSWERING, audience: 'Computer can read', sheet: ANSWERING,
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,
@@ -95,7 +95,7 @@ export function disclosureCase({ computation = 'plaintext', local = false, deskt
 }
 
 /**
- * Whether the prompt stays on this device ('device') or another computer can read it ('readers'), for the icon a
+ * Whether the prompt stays on this computer ('device') or another computer can read it ('readers'), for the icon a
  * control shows beside the wording. A shield is drawn only for 'device': nothing else here establishes protection.
  */
 export function promptExposure(facts) {

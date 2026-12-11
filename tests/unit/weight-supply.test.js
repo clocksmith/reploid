@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * This device's weight supply (artifacts/custody/weight-supply.js) over real custody exchanges in an in-process
+ * This computer's weight supply (artifacts/custody/weight-supply.js) over real custody exchanges in an in-process
  * private room: the read-only recommendation, the signed approval, per-piece readiness, served bytes only from
  * confirmed transfers, pausing, and replacement inside the approved cap. Policy numbers come from
  * contracts/weight-supply-policy.json; tests that need other numbers pass a policy built from it.
@@ -136,7 +136,7 @@ describe('approveWeightSupply and reporting', () => {
     } finally { await f.close(); }
   });
 
-  it('pausing stops serving and fetching, keeps verified pieces, and never stops this device consuming', async () => {
+  it('pausing stops serving and fetching, keeps verified pieces, and never stops this computer consuming', async () => {
     const f = await setup({ count: 2 });
     try {
       const { offer } = await f.supply.recommendWeightSupply({ storageCapBytes: 1 << 20 });

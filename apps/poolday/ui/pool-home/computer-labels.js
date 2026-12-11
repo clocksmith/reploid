@@ -9,7 +9,7 @@ export function setComputerNames(session, names) {
   sessions.get(session).names = new Map(Object.entries(names));
 }
 
-/** The ids blocked on this device (computer preferences): verified signing identities or connection ids. */
+/** The ids blocked on this computer (computer preferences): verified signing identities or connection ids. */
 export function setBlockedComputers(session, ids) {
   if (!sessions.has(session)) sessions.set(session, createRegistry());
   sessions.get(session).blocked = new Set(ids);

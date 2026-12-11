@@ -13,7 +13,7 @@ export function modelSupplyText(model, { observed = false } = {}) {
 }
 
 /**
- * A suggestion for a producer: a model no visible computer serves, preferring one already on this device so that
+ * A suggestion for a producer: a model no visible computer serves, preferring one already on this computer so that
  * accepting costs no download. It needs finished discovery, since an unfinished search has not shown a gap. Demand
  * is not measured, so it is not claimed. A suggestion starts nothing; the producer still reviews and chooses.
  */

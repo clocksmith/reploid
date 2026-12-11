@@ -129,17 +129,17 @@ describe('the protein-sequence run', () => {
     await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'No matching browser is ready' })).toBeTruthy());
     expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('No matching provider is currently available');
     expect(screen.getByRole('link', { name: 'Invite a contributor' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Run on this device' }));
-    expect(screen.getByRole('heading', { name: 'Run on this device?' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Run on this computer' }));
+    expect(screen.getByRole('heading', { name: 'Run on this computer?' })).toBeTruthy();
     expect(session.run).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'No matching browser is ready' })).toBeTruthy();
     session.run.mockResolvedValueOnce({ status: 'completed', transport: 'local_capsule', receiptHash: 'sha256:local', outputText: 'local' });
-    await userEvent.click(screen.getByRole('button', { name: 'Run on this device' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Run on this computer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Download and run here' }));
     await vi.waitFor(() => expect(surface().dataset.runState).toBe('complete'));
     expect(session.run.mock.calls[1][0]).toMatchObject({ localExecution: true, sequence: 'MAPLA' });
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Completed on this device');
+    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Completed on this computer');
   });
 
   it('asks what to do with a request preserved before a reload, and never resends it on its own', async () => {

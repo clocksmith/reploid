@@ -92,7 +92,7 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
       if (support.checkGpu && !await untilAborted(support.checkGpu(), controller.signal)) throw Error('No WebGPU adapter is available. Reconnect to network capacity or try another browser.');
       controller.signal.throwIfAborted();
       const validateSize = (size, maximum) => {
-        if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this device’s approved storage limit. Choose a smaller model.');
+        if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this computer’s approved storage limit. Choose a smaller model.');
       };
       if (!automatic) validateSize(sizeBytes, policy.maxStoredBytes);
       const run = async lock => {
@@ -124,7 +124,7 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
       };
       await support.locks.request('reploid:model-acquisition', { ifAvailable: true }, run);
       controller.signal.throwIfAborted();
-      publish({ phase: 'complete', progress: { message: 'Model stored. Send prepares it on this device.' } });
+      publish({ phase: 'complete', progress: { message: 'Model stored. Send prepares it on this computer.' } });
       return { id: model.id, identity: model.identity };
     }).catch(cause => {
       const message = controller.signal.aborted ? controller.signal.reason?.message : cause?.message;

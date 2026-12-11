@@ -47,13 +47,13 @@ async function send(text: string) {
 }
 
 describe('ChatWorkspace', () => {
-  it('sends a draft on this device when chosen and shows the answer with its measurements', async () => {
+  it('sends a draft on this computer when chosen and shows the answer with its measurements', async () => {
     const demo = mount();
     const picker = await openSheet();
-    await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
+    await userEvent.click(within(picker).getByRole('radio', { name: 'This computer' }));
     await closeSheet();
-    await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on This device · Qwen 3.5 2B, Ready'));
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this device');
+    await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on This computer · Qwen 3.5 2B, Ready'));
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this computer');
     await send('Explain ocean tides.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'local-webgpu' } }]);
@@ -65,7 +65,7 @@ describe('ChatWorkspace', () => {
   it('defaults to a ready contributor and says who can read the prompt', async () => {
     const demo = mount();
     await waitFor(() => expect(answerOn().getAttribute('aria-label')).toBe('Answer on Contributors · Qwen 3.5 2B, Ready'));
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Host can read');
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Computer can read');
     expect(document.querySelector('[data-composer-selected-model]')?.textContent).toBe('Qwen 3.5 2B');
     expect((await openSheet()).querySelector('[data-sheet-disclosure]')?.textContent).toBe('The answering computer can read your prompt.');
     await closeSheet();
@@ -77,7 +77,7 @@ describe('ChatWorkspace', () => {
   it('reviews a download directly on picking an undownloaded local model: size shows before download', async () => {
     const demo = mount();
     const picker = await openSheet();
-    await userEvent.click(within(picker).getByRole('radio', { name: 'This device' }));
+    await userEvent.click(within(picker).getByRole('radio', { name: 'This computer' }));
     await userEvent.click(within(picker).getByRole('radio', { name: 'Qwen 3.5 0.8B' }));
     const dialog = document.querySelector('[data-model-dialog]') as HTMLElement;
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
@@ -95,7 +95,7 @@ describe('ChatWorkspace', () => {
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
     await userEvent.click(within(dialog).getByRole('switch', { name: /Device only/ }));
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this device');
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this computer');
   });
 
   it('keeps the chosen model and computer when a new thread starts', async () => {

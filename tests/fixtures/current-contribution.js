@@ -91,7 +91,7 @@ export async function seedModelFiles(page, modelId, allowanceMiB) {
   await confirmFileDownload(page);
 }
 
-/** Wait for this device's compute contribution to reach Ready, failing on any reported problem. */
+/** Wait for this computer's compute contribution to reach Ready, failing on any reported problem. */
 export async function waitContributionReady(page, { timeout = 600000, log = null } = {}) {
   let last = '';
   await expect.poll(async () => {

@@ -46,7 +46,7 @@ it('names the public computer and model a first visitor would send to, and asks 
   expect(f.view.sheet().title).toBe('Answer on');
   expect(f.view.checkedComputer()).toBe('network');
   expect(f.view.sheet().outcome.label).toBe('Answer with contributors');
-  // This device stays one tap away, as a download the visitor reviews.
+  // This computer stays one tap away, as a download the visitor reviews.
   f.c.pickComputer('local');
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('local'));
   expect(f.view.sheet().outcome.label).toBe(`Download ${model.name}`);
@@ -124,7 +124,7 @@ it('names no model before discovery settles, then the smallest one a contributor
   const f = fixture({ fresh: true });
   const [small, medium] = CANONICAL_CHAT_MODELS;
   const chip = () => [f.view.composer().chip.source, f.view.composer().chip.name];
-  // Nothing can answer yet: no "This device · 2B" that may not run anywhere.
+  // Nothing can answer yet: no "This computer · 2B" that may not run anywhere.
   expect(chip()).toEqual(['', 'Finding computers…']);
   expect(f.view.composer().chip.label).toBe('Answer on, Finding computers');
   const served = model => ({ ...model, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] });
@@ -137,10 +137,10 @@ it('starts a first visitor on a model contributors serve, on their computers', (
   const [first, second] = CANONICAL_CHAT_MODELS;
   f.publish({ ...observedDiscovery, models: [first, second] });
   const starting = f.view.composer().chip.selectionId;
-  // Discovery settled on the first advertisement, for the model this device would not start with.
+  // Discovery settled on the first advertisement, for the model this computer would not start with.
   f.publish({ models: [first, second].map(model => (model.selectionId || model.id) === starting ? model
     : { ...model, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] }) });
-  // A model contributors serve and this device could download is where a first visitor starts.
+  // A model contributors serve and this computer could download is where a first visitor starts.
   const served = [first, second].find(model => (model.selectionId || model.id) !== starting);
   expect(f.view.composer().chip.selectionId).toBe(served.selectionId || served.id);
   expect(f.view.composer().chip.source).toBe('Contributors');
@@ -272,15 +272,15 @@ it('keeps the recovery in the composer when no failed turn is waiting for it', (
 it('names the pre-send destination as the selected model moves between local and public execution', () => {
   const f = fixture(), [model] = f.state().models;
   const source = () => f.view.composer().chip.source, note = () => f.view.composer().disclosure;
-  expect(note()).toContain('A network provider could read your prompt');
+  expect(note()).toContain('A computer on the network could read your prompt');
   // One selector, named for what it does.
   expect(f.view.composer().chip.label).toMatch(/^Answer on /);
   expect(f.view.composer().chip.label).toContain(model.name);
   f.publish({ ...observedDiscovery, models: [{
     ...model, localCached: true, availability: 'cached', networkAvailability: 'unavailable'
   }] });
-  expect(source()).toMatch(/this device/i);
-  expect(note()).toBe('Nothing leaves this device.');
+  expect(source()).toMatch(/this computer/i);
+  expect(note()).toBe('Nothing leaves this computer.');
   f.publish({ models: [{
     ...model, localCached: false, availability: 'ready', networkAvailability: 'ready',
     providerIds: ['public-peer'], reachableProviderIds: ['public-peer']

@@ -62,7 +62,7 @@ it('sends a first visitor\'s question to the model the composer names, with no s
   // Before Send: the computer, the model and who can read it are stated, and nothing asks the visitor to choose.
   expect([chip(f).source, chip(f).name, chip(f).availability]).toEqual(['Contributors', MEDIUM.name, 'ready']);
   expect(f.view.composer().disclosure).toBe('The answering computer can read your prompt.');
-  expect(f.view.composer().privacy.caption).toBe('Host can read');
+  expect(f.view.composer().privacy.caption).toBe('Computer can read');
   expect(f.view.composer().status.text).not.toMatch(/credit|cost/i);
   expect(f.view.composer().nextAction).toBeNull();
   f.view.send('First question');
@@ -106,7 +106,7 @@ it('keeps a first visitor on contributors when nobody can answer, says nothing w
   await vi.advanceTimersByTimeAsync(30_000);
   vi.useRealTimers();
   expect(f.created).toHaveLength(0);
-  // The route stays the one the composer named; it does not turn into this device.
+  // The route stays the one the composer named; it does not turn into this computer.
   expect(chip(f).source).toBe('Contributors');
   expect(f.view.composer().status.text).toBe('No computer answered in 30 seconds. Nothing was sent.');
   expect(f.view.composer().route).toMatchObject({ destination: 'contributors', status: 'unavailable', send: 'none' });
@@ -134,7 +134,7 @@ it('keeps a held public Send separate from local preparation and offers the pres
   await vi.advanceTimersByTimeAsync(30_000);
   expect(f.view.composer().route.destination).toBe('device');
   expect(f.view.composer().draft).toBe(question);
-  expect(f.view.composer().status.text).toContain('Send your draft to use this device');
+  expect(f.view.composer().status.text).toContain('Send your draft to use this computer');
   f.c.send();
   await vi.waitFor(() => expect(f.sent).toHaveLength(1));
   expect(f.created[0]).toMatchObject({ model: { identity: SMALL.identity }, privacy: { placement: 'local-only' } });
@@ -256,11 +256,11 @@ it('prefers a ready contributor over cached weights and falls back locally witho
   stored.publish({ ...observed, models: [{ ...SMALL, availability: 'cached', localCached: true }, served(MEDIUM)] });
   expect([chip(stored).source, chip(stored).selectionId]).toEqual(['Contributors', key(MEDIUM)]);
   stored.publish({ models: [{ ...SMALL, availability: 'cached', localCached: true }, MEDIUM] });
-  expect([chip(stored).source, chip(stored).selectionId]).toEqual(['This device', key(SMALL)]);
-  expect(stored.view.composer().disclosure).toBe('Nothing leaves this device.');
+  expect([chip(stored).source, chip(stored).selectionId]).toEqual(['This computer', key(SMALL)]);
+  expect(stored.view.composer().disclosure).toBe('Nothing leaves this computer.');
   const off = fixture();
   off.publish({ ...observed, remoteAnswersEnabled: false, models: [{ ...SMALL, availability: 'cached', localCached: true }, served(MEDIUM)] });
-  expect(chip(off).source).toBe('This device');
+  expect(chip(off).source).toBe('This computer');
 });
 
 it('keeps a picked model when nothing serves it: says so, sends nothing, and offers the other model only as a choice', async () => {
@@ -530,7 +530,7 @@ it('keeps finding computers, and keeps a held Send, when a split route or a priv
 });
 
 it('lists a model nobody serves yet as Finding computers in the "Answer on" sheet until the discovery wait is over', () => {
-  // A model this device can neither store nor download: only a computer serving it can answer.
+  // A model this computer can neither store nor download: only a computer serving it can answer.
   const LARGE = { ...MEDIUM, id: 'large', name: 'Large', identity: 'sha256:' + 'b'.repeat(64), source: null,
     availability: 'unavailable', networkAvailability: 'unavailable', providerIds: [], reachableProviderIds: [] };
   const f = fixture();

@@ -5,7 +5,7 @@ export type DisclosureCase = 'unavailable-mode' | 'local' | 'own-devices' | 'ope
 export type DisclosureFacts = {
   readonly computation?: string;
   readonly local?: boolean;
-  /** The paired desktop that, with this device, is the only reader ("Only your devices"). */
+  /** The paired desktop that, with this computer, is the only reader ("Only your computers"). */
   readonly desktop?: string | null;
   /** The one named computer whose operator can read the prompt. */
   readonly operator?: string | null;

@@ -43,7 +43,7 @@ async function allowOpenNetwork(page) {
   await expect(policy).toBeHidden();
 }
 
-test('fresh public route stays on contributors, keeps quiet during interrupted discovery, and keeps this device a choice', async ({ page, baseURL }, info) => {
+test('fresh public route stays on contributors, keeps quiet during interrupted discovery, and keeps this computer a choice', async ({ page, baseURL }, info) => {
   await localOnly(page, baseURL);
   // The disconnected public route has no manual retry or error panel.
   const message = page.locator('[data-model-status]');
@@ -54,7 +54,7 @@ test('fresh public route stays on contributors, keeps quiet during interrupted d
   await expect(page.locator('[data-review-shared-model]')).toBeHidden();
   const download = page.locator('[data-download-local]');
   await expect(download).toBeHidden();
-  // This device stays one choice away, with its reviewed download.
+  // This computer stays one choice away, with its reviewed download.
   await chooseComputer(page, 'local');
   await expect(page.locator('[data-prompt-disclosure]')).toHaveCount(0);
   if (await page.evaluate(() => !!navigator.gpu && !!navigator.storage?.getDirectory && !!navigator.locks)) {
@@ -365,7 +365,7 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
 
     await navigateWorkspace(page, 'computers');
     await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
-    // This device's contribution switches come first and are reachable without opening anything.
+    // This computer's contribution switches come first and are reachable without opening anything.
     await expect(page.locator('[data-toggle-contribution]')).toBeInViewport();
     const pairing = page.locator('[data-owner-pairing]');
     await pairing.locator(':scope > summary').click();
@@ -438,8 +438,8 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
       const box = await drawer.boundingBox();
       return box && [box.x, box.y, box.width, box.height].map(Math.round);
     }).toEqual([0, 0, width, height]);
-    await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveText(['Computers', 'Models', 'Settings']);
-    await expect(drawer.getByRole('link', { name: 'Models', exact: true })).toHaveAttribute('href', '/models');
+    await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveText(['Computers', 'Settings', 'Docs']);
+    await expect(drawer.getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('href', '/docs');
     expect(await drawer.evaluate(node => {
       const nodes = ['[data-new-thread]', '[data-thread-list]', '[data-show-archived]', '.pool-drawer-footer'].map(selector => node.querySelector(selector));
       return nodes.every((item, index) => !index || !!(nodes[index - 1].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING));

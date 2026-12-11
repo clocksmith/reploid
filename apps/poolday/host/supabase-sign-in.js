@@ -1,6 +1,6 @@
 /** Supabase email magic-link sign-in, the provider behind the earning client's `signIn` port.
  * The service publishes the project's public settings (GET <baseUrl>/sign-in/supabase). The person
- * asks for a link; Supabase emails it; opening it on this device returns here and supabase-js
+ * asks for a link; Supabase emails it; opening it on this computer returns here and supabase-js
  * completes its PKCE exchange. signIn() then asks the service for a single-use state, writes it into
  * the Supabase user's metadata and refreshes the session, so the new access token carries it, and
  * returns { accessToken, state } for POST <baseUrl>/accounts/sign-in. The email address goes only to
@@ -95,7 +95,7 @@ export function createSupabaseSignIn({ baseUrl, providerId = 'supabase', fetch =
       set({ phase: 'sending', message: 'Sending link…' });
       const { error } = await client.auth.signInWithOtp({ email: address, options: { emailRedirectTo: `${location.origin}${location.pathname}`, shouldCreateUser: true } });
       if (error) { set({ phase: 'signed_out', message: error.message }); throw new Error(error.message); }
-      set({ phase: 'link_sent', message: 'Check your email for a sign-in link. Open it on this device.' });
+      set({ phase: 'link_sent', message: 'Check your email for a sign-in link. Open it on this computer.' });
     },
 
     /** The earning client's port: a fresh assertion bound to a single-use state from the service. */
@@ -113,7 +113,7 @@ export function createSupabaseSignIn({ baseUrl, providerId = 'supabase', fetch =
       return { accessToken, state: issued.state };
     },
 
-    /** End the Supabase session on this device; a Reploid session ends through its own route. */
+    /** End the Supabase session on this computer; a Reploid session ends through its own route. */
     async signOut() {
       const { client } = await open();
       const { error } = await client.auth.signOut({ scope: 'local' });

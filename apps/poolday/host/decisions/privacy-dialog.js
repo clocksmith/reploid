@@ -1,5 +1,5 @@
 /**
- * "Who can read it?": the protection, where it runs and whether only your devices may run it, staged until Apply,
+ * "Who can read it?": the protection, where it runs and whether only your computers may run it, staged until Apply,
  * then stored on the thread (or on the draft for a new one). Moved here from the conversation controller
  * (conversation-controller.js), which composes it. The session stores the policy; this only stages the choice.
  */
@@ -17,7 +17,7 @@ const stageCount = model => new Set(model?.partition?.route?.stages?.map(stage =
   ?? [model?.partition?.participantA, model?.partition?.participantB].filter(Boolean)).size;
 const option = ({ value, title, status, disabled }) => ({ value, title, status, disabled });
 const routeDescriptions = {
-  local: 'Run the model on this device.',
+  local: 'Run the model on this computer.',
   remote: 'Run the whole model on one other computer.',
   split: 'Run the model in stages on different computers.',
   auto: 'Choose a route within your privacy settings.'
@@ -34,7 +34,7 @@ function availableRoutes(state, model, editable, value) {
 
 const ownDevicesFor = ({ context, route, editable, checked }) => {
   if (route === 'split') return {
-    value: 'own-devices', title: 'Only your devices', checked, disabled: !editable || !checked,
+    value: 'own-devices', title: 'Only your computers', checked, disabled: !editable || !checked,
     status: 'This route uses other computers.'
   };
   const desktop = context.desktop?.label ?? null;
@@ -49,12 +49,12 @@ const deviceOnlyFor = (routes, editable) => {
     value: 'device-only',
     title: 'Device only',
     disabled: !editable || !available,
-    status: available ? 'Nothing leaves this device.' : (localRoute?.status || 'Unavailable on this device.')
+    status: available ? 'Nothing leaves this computer.' : (localRoute?.status || 'Unavailable on this computer.')
   };
 };
 const noteFor = (preset, { desktop }) => {
   if (preset === 'own-devices') return desktop
-    ? 'Only your devices can read it. Relays may see timing and message sizes.'
+    ? 'Only your computers can read it. Relays may see timing and message sizes.'
     : '';
   return 'Relays may see model identity, timing and message sizes.';
 };
@@ -87,7 +87,7 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
             : 'This route is unavailable. Nothing was changed.');
         }
         const own = ownDevicesFor({ context, route, editable: true, checked: dialog.ownDevices });
-        if (route === 'split' && own.checked) throw new Error('Turn off Only your devices to use this split. Nothing was changed.');
+        if (route === 'split' && own.checked) throw new Error('Turn off Only your computers to use this split. Nothing was changed.');
         const preset = route === 'local' || own.checked ? 'own-devices' : 'standard';
         const devices = route === 'local' ? [] : ownDevicesOf(context);
         const stored = explicitPrivacy(state);

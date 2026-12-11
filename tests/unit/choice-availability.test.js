@@ -33,8 +33,8 @@ describe('Poolday choices are derived from what can work now', () => {
     expect(byValue(staged, 'local').disabled).toBe(true);
     expect(byValue(staged, 'remote').disabled).toBe(true);
     expect(byValue(routeChoices({ canRunHere: false }), 'local').status).toMatch(/network computers only/);
-    // Only your devices: not a route; it needs a paired desktop and a network route.
-    expect(ownDevicesChoice({ desktop: 'Studio' })).toMatchObject({ title: 'Only your devices', disabled: false, status: expect.stringContaining('This device and Studio process') });
+    // Only your computers: not a route; it needs a paired desktop and a network route.
+    expect(ownDevicesChoice({ desktop: 'Studio' })).toMatchObject({ title: 'Only your computers', disabled: false, status: expect.stringContaining('This computer and Studio process') });
     expect(ownDevicesChoice().status).toMatch(/Pair a desktop/);
     expect(ownDevicesChoice({ desktop: 'Studio', route: 'local', checked: true })).toMatchObject({ disabled: true, checked: false });
     // A conversation whose requirements these choices cannot express is read-only: every option says so.
@@ -84,7 +84,7 @@ describe('Poolday choices are derived from what can work now', () => {
     expect(webSearchAvailability()).toMatchObject({ disabled: true, reason: expect.stringMatching(/No search service/), fix: { action: 'open-search-server' } });
   });
 
-  it('starts this device on a stored model, else a downloadable one, never a network-only model', () => {
+  it('starts this computer on a stored model, else a downloadable one, never a network-only model', () => {
     const shared = { id: 'shared', networkAvailability: 'ready' };
     const small = { id: 'small', source: { baseUrl: 'x' } }, large = { id: 'large', source: { baseUrl: 'x' } };
     const stored = { id: 'stored', localCached: true };

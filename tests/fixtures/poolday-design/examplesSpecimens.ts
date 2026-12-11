@@ -23,7 +23,7 @@ const specimenRun = (state: 'ready' | 'answered' | 'no-provider'): RunServices =
     embedding: null,
     output: 'No matching provider is currently available\n\nThe request is preserved. Choose a recovery option below.',
     recovery: { kind: 'provider_missing', title: 'No matching browser is ready', message: 'No contributor in "public" is currently advertising ESM-2 35M (Protein). Run here without sharing compute, or keep searching.',
-      details: [], actions: [{ id: 'retry_network', label: 'Keep searching', primary: true, href: null }, { id: 'offer_local_provider', label: 'Run on this device', primary: false, href: null }] },
+      details: [], actions: [{ id: 'retry_network', label: 'Keep searching', primary: true, href: null }, { id: 'offer_local_provider', label: 'Run on this computer', primary: false, href: null }] },
     contributors: { local: false, summary: [['Shared', '0 contributor tabs'], ['Match', 'not accepted'], ['Policy', 'One peer']], note: 'Contributor evidence appears after matching tabs answer.', route: null, excluded: [], rows: [] },
     raw: '{\n  "status": "error"\n}',
   };
@@ -52,7 +52,7 @@ const specimenDocuments = (): DocumentServices => {
   const snapshot: DocumentSnapshot = {
     workflow: 'documents', configured: true, busy: false, status: 'Ready', modelStatus: 'Models selected', modelsChosen: true, trusted: true, setupOpen: false,
     corpus: 'fruit.md · sea.txt', query: 'apple', rerank: false, answerRequested: true, rerankAvailable: true, answerAvailable: true, submitDisabled: false, cancelVisible: false,
-    taskClass: 'local-only', shareStatus: 'This task stays on this device.', shareTask: '', shareConsent: false, reviewDisabled: true, taskDisabled: true, preview: null, sendDisabled: true,
+    taskClass: 'local-only', shareStatus: 'This task stays on this computer.', shareTask: '', shareConsent: false, reviewDisabled: true, taskDisabled: true, preview: null, sendDisabled: true,
     answer: 'Apple trees grow fruit. [1]',
     matches: [{ title: 'fruit.md · characters 1–28', text: 'Apple trees grow fruit here.' }, { title: 'sea.txt · characters 1–23', text: 'Whales live in the sea.' }],
     evidence: '{\n  "execution": "local"\n}',

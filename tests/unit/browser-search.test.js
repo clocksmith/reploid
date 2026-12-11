@@ -1,4 +1,4 @@
-// Search through the browser extension: a model on this device calls web_search, the page-side attachment
+// Search through the browser extension: a model on this computer calls web_search, the page-side attachment
 // (apps/poolday/host/browser-search.js) asks the extension's bridge (extensions/web-search/bridge.js) over a port, the
 // extension searches and reads the pages, and the shared retrieval pipeline returns cited passages to the model.
 // Both shipped sides run here against each other. Injected: the port pair standing in for chrome.runtime.connect,
@@ -120,7 +120,7 @@ async function attach(ext = extension(), { storage = memoryStorage(), allow = tr
 const browserRoute = browser => createDeviceSearch({ access: browser.access, accessServer: browser.server, searchProvider: browser.searchProvider,
   failure: browser.failure, enabled: browser.enabled, server: () => browser.server, now: () => AT });
 
-/** A model on this device. Offered web_search it names the tool with the latest message; given sources it answers
+/** A model on this computer. Offered web_search it names the tool with the latest message; given sources it answers
  * with citations. `turns` records what each turn was shown. */
 function localModel({ turns = [], onTurn = () => {} } = {}) {
   return { turns,
@@ -156,7 +156,7 @@ async function conversation({ ext = extension(), hosted = false, allow = true, e
     [BROWSER_SEARCH_ROUTE]: { provider: route.provider, extractor: route.extractor, permission: 'search-answer', available: route.qualified } } } });
   cleanups.push(() => session.close());
   const send = async () => {
-    // The model runs on this device; the conversation's privacy names the one site search may reach.
+    // The model runs on this computer; the conversation's privacy names the one site search may reach.
     const thread = session.createThread({ model, privacy: searchPolicy, executionLocation: 'local' });
     const allowed = await session.searchPermissionRequest({ model, sharingScope: 'local', route: BROWSER_SEARCH_ROUTE });
     return session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } });
@@ -184,7 +184,7 @@ describe('route selection', () => {
       wording: searchPermissionWording(BROWSER_SEARCH_PROVIDER) });
     expect(request.wording.text).toContain('through the search extension in this browser');
     expect(f.route.provider.id).toBe(`reploid.device-search/browser-extension:${EXTENSION}`);
-    // Each hop is named: the extension on this device, then the search service or the page's own site.
+    // Each hop is named: the extension on this computer, then the search service or the page's own site.
     const hops = recipient => [{ recipient: `chrome-extension://${EXTENSION}`, placement: 'local', disclosure: 'plaintext' }, { recipient, placement: 'remote', disclosure: 'plaintext' }];
     expect((await f.route.provider.describeDisclosure({ operation: 'search' })).hops).toEqual(hops(SERVICE));
     expect(f.route.extractor.describeDisclosure({ operation: 'extract', id: f.route.extractor.id, version: '1', resourceOrigin: 'https://pages.example.org' }).hops)
@@ -256,7 +256,7 @@ describe('the composer', () => {
   });
 });
 
-describe('a model on this device searches through the extension', () => {
+describe('a model on this computer searches through the extension', () => {
   it('returns the pages the extension read to the same model as cited passages', async () => {
     const f = await conversation();
     const attempt = await f.send();
@@ -363,7 +363,7 @@ describe('without authorization nothing is searched and nothing reaches the netw
     const revoked = await conversation({ onTurn: kind => { if (kind === 'call') revoke(); } });
     revoke = () => revoked.ext.revoke();
     expect(await revoked.send()).toMatchObject({ status: 'failed', toolCall: { status: 'denied' }, retrieval: { outcome: 'failed', error: { code: 'not-authorized' }, sources: [] },
-      error: 'Search was not authorized: this device did not allow it. Nothing was sent to the search service.' });
+      error: 'Search was not authorized: this computer did not allow it. Nothing was sent to the search service.' });
     expect(revoked.ext.network).toEqual([]);
     expect(revoked.other).toEqual({ hosted: [], mcp: [] });
   });

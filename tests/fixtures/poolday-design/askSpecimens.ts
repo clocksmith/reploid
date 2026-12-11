@@ -31,7 +31,7 @@ const SPECIMEN_RESULTS: Record<AskSpecimen, unknown> = {
     status: 'error', statusLabel: 'No provider', error: 'No matching provider is currently available', reason: 'peer_provider_not_found',
     action: 'The request is preserved. Choose a recovery option below.',
     recovery: { kind: 'provider_missing', title: 'No matching browser is ready', message: 'No contributor in "reploid-default" is currently advertising ESM-2 35M (Protein). Run here without sharing compute, or keep searching.',
-      actions: [{ id: 'retry_network', label: 'Keep searching', primary: true }, { id: 'offer_local_provider', label: 'Run on this device' }, { id: 'invite_contributor', label: 'Invite a contributor', href: '/compute?room=reploid-default' }] }
+      actions: [{ id: 'retry_network', label: 'Keep searching', primary: true }, { id: 'offer_local_provider', label: 'Run on this computer' }, { id: 'invite_contributor', label: 'Invite a contributor', href: '/compute?room=reploid-default' }] }
   }
 };
 const SPECIMEN_RUN: Record<AskSpecimen, AskSnapshot['run']> = {

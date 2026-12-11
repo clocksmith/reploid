@@ -87,11 +87,11 @@ describe('Run a model', () => {
     expect(recovery().dataset.poolRunRecoveryKind).toBe('provider_missing');
     expect(document.querySelector('[data-pool-run-result-stream]')).toBeNull();
     expect(document.querySelector('[data-pool-run-recovery-action="invite_contributor"]')?.getAttribute('href')).toContain('room=');
-    await userEvent.click(within(recovery()).getByRole('button', { name: 'Run on this device' }));
+    await userEvent.click(within(recovery()).getByRole('button', { name: 'Run on this computer' }));
     expect(recovery().dataset.poolRunRecoveryKind).toBe('local_provider_consent');
     expect(session.run).toHaveBeenCalledTimes(1);
     await userEvent.click(within(recovery()).getByRole('button', { name: 'Download and run here' }));
-    await vi.waitFor(() => expect(status()).toBe('Completed on this device'));
+    await vi.waitFor(() => expect(status()).toBe('Completed on this computer'));
     expect(session.run.mock.calls[1][0]).toMatchObject({ localExecution: true, sequence: 'MAPLALLLLGLVAGA' });
   });
 

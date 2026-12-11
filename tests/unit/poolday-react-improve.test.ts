@@ -80,7 +80,7 @@ describe('Changes page', () => {
     const consent = screen.getByRole('switch', { name: 'Allow model preparation and training' });
     expect(consent.getAttribute('aria-checked')).toBe('false');
     await user.click(consent);
-    const local = screen.getByRole('button', { name: 'Train on this device' });
+    const local = screen.getByRole('button', { name: 'Train on this computer' });
     await user.click(local);
     expect(run.mock.lastCall?.[0]).toMatchObject({ consent: true, peers: [], resume: false, retainCheckpoint: true });
     expect(resume()?.getAttribute('aria-checked')).toBe('false');

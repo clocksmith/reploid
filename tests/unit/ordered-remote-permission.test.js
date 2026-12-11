@@ -61,7 +61,7 @@ it('nothing leaves before permission: no input, token context, activation, reser
   expect(await completion).toMatchObject({ status: 'cancelled', error: 'Disclosure declined', authorization: null, execution: null });
   await settle();
   expect(dispatch(f)).toEqual(before);
-  // Only periodic discovery continues after the hold (ready, describe, this device's capability); nothing on the input channel.
+  // Only periodic discovery continues after the hold (ready, describe, this computer's capability); nothing on the input channel.
   const after = sentBy(f, REQUESTER).slice(framesAtHold);
   expect(after.filter(row => row.label !== 'reploid-partitions-control')).toEqual([]);
   const kind = row => { const frame = JSON.parse(row.data); return frame.type === 'request' ? frame.metadata.operation : frame.type; };

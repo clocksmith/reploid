@@ -205,7 +205,7 @@ describe('workspace: a search-backed answer is one web_search exchange', () => {
     let allow = false;
     const f = workspace({ authorizeTool: () => allow });
     const refused = await f.send();
-    expect(refused).toMatchObject({ status: 'failed', error: 'Search was not authorized: this device did not allow it. Nothing was sent to the search service.',
+    expect(refused).toMatchObject({ status: 'failed', error: 'Search was not authorized: this computer did not allow it. Nothing was sent to the search service.',
       toolCall: { status: 'denied', origin: 'model' },
       retrieval: { outcome: 'failed', error: { code: 'not-authorized', stage: 'call' }, sources: [], context: null,
         costs: { retrieval: { search: { requests: 0, costMicroUsd: 0 } } } } });
@@ -386,7 +386,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     const allowed = await withdrawn.session.searchPermissionRequest({ model });
     const refused = await withdrawn.session.send(thread, QUESTION, [], { search: allowed });
     expect(refused).toMatchObject({ status: 'failed', toolCall: { status: 'denied' }, retrieval: { outcome: 'failed', error: { code: 'not-authorized' } },
-      error: 'Search was not authorized: this device did not allow it. Nothing was sent to the search service.' });
+      error: 'Search was not authorized: this computer did not allow it. Nothing was sent to the search service.' });
     expect(withdrawn.log).toEqual(['model:call']);
 
     const entered = Promise.withResolvers(), gate = Promise.withResolvers();

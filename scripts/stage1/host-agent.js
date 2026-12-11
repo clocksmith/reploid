@@ -213,7 +213,7 @@ export function createSessionOperations(ports) {
       return { modelId: model.id, modelIdentity: model.identity, runtime: whole.served.runtime };
     },
     /**
-     * One whole-model answer for `consumer`, measured and signed by this device; the buyer countersigns it. The
+     * One whole-model answer for `consumer`, measured and signed by this computer; the buyer countersigns it. The
      * generation runs under this request's own signal: `abort-whole`, `close`, the end of input or `timeoutMs` stops it.
      */
     async 'serve-whole'({ requestId, consumer, messages, settings, timeoutMs = null }) {

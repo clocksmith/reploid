@@ -139,7 +139,7 @@ describe('the inference API over the authenticated mesh', () => {
       expect(plan).toMatchObject({ protection: 'plaintext', routeKind: 'remote', maxCharge: { kind: 'free' } });
       expect(plan.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       expect(plan.disclosure.metadata.items).toEqual(['model-id', 'timing', 'length', 'access-patterns']);
-      // Every section names its readers: this device and the remote executor, never an empty list.
+      // Every section names its readers: this computer and the remote executor, never an empty list.
       for (const section of ['prompt', 'intermediate', 'answer']) {
         expect(plan.disclosure[section].readers[0]).toEqual({ role: 'requester-device' });
         expect(plan.disclosure[section].readers).toHaveLength(2);

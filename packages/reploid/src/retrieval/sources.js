@@ -37,7 +37,7 @@ export const RETRIEVAL_ACCESS_LOST = 'access-lost';
 const failureOf = error => error instanceof RetrievalError ? error
   : new RetrievalError(error?.code === RETRIEVAL_ACCESS_LOST ? RETRIEVAL_ACCESS_LOST : 'provider-error', error);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-/** Where a provider's retrieval runs: an operator's server route, or this device. Recorded with the provider. */
+/** Where a provider's retrieval runs: an operator's server route, or this computer. Recorded with the provider. */
 export const RETRIEVAL_SUPPLIES = Object.freeze(['server', 'device', 'contributor']);
 const copy = value => structuredClone(value);
 const port = value => value && typeof value.id === 'string' && value.id && typeof value.version === 'string' && value.version;

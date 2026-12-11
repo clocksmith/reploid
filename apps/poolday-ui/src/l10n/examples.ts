@@ -74,7 +74,7 @@ export const examples = {
   policy: {
     heading: 'Compare two policy versions on device',
     intro: 'Runs locally in this tab. Conflicting versions show both passages; unsupported questions abstain.',
-    readyStatus: 'Ready to compare both versions on this device.',
+    readyStatus: 'Ready to compare both versions on this computer.',
     presetLoaded: 'Loaded sample',
     loadedPrefix: 'Loaded file',
     v1Label: 'Version 1',
@@ -85,7 +85,7 @@ export const examples = {
     emptyPane: 'Paste or choose a document above.',
     questionLabel: 'Question',
     enterQuestion: 'Enter a question to compare both versions.',
-    submit: 'Answer on this device',
+    submit: 'Answer on this computer',
     answerHeading: 'On-device answer',
     citationsHint: 'Click a citation to highlight and scroll to its exact passage:',
     abstainNotice: 'No sentence in either version supports an answer, so the comparison abstained.',

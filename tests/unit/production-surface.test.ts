@@ -276,7 +276,7 @@ it('blocks local model actions when the host reports missing browser support', a
   expect(onStartSharing).not.toHaveBeenCalled(); expect(session.getModelDownload).not.toHaveBeenCalled();
 });
 
-it('controls compute and model files for this device under Computers, reading the same file state Settings shows', async () => {
+it('controls compute and model files for this computer under Computers, reading the same file state Settings shows', async () => {
   mount(sessionOf({ models: [], network: { localOffers: localOffers({ files: true, filesReadiness: 'ready' }),
     files: { enabled: true, sharing: true, suppliedBytes: 10, verifiedFiles: [{ artifactId: 'file' }] } } }));
   await openDevice();

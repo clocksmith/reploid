@@ -2,7 +2,7 @@
  * What the person wants from an automatically chosen computer. It only orders computers that have already met
  * the conversation's privacy and recipient rules: it cannot add one, and it never changes who may read a prompt.
  *
- * Evidence is what this device saw its own answers do. Nothing here is advertised by a peer, so a computer cannot
+ * Evidence is what this computer saw its own answers do. Nothing here is advertised by a peer, so a computer cannot
  * rank itself up. Speed is compared only for the model being asked for, since one computer runs different models at
  * different rates. No offer carries a price, so there is no cost preference to choose yet.
  */

@@ -25,7 +25,7 @@ it('projects all assigned stages, including retained routes with no discovery pe
   expect(view.nodes.every(node => node.speed === null && node.share === null)).toBe(true);
   expect(view.planId).toBe('ordered-plan');
   state.activeThread.attempts[0].execution.identity.requesterId = 'stage-2';
-  expect(projectExecutionActivity(state).nodes[2].label).toBe('This device');
+  expect(projectExecutionActivity(state).nodes[2].label).toBe('This computer');
 });
 
 it('requires complete stage timing coverage in bounded summaries and preserves unknown measurements', () => {

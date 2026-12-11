@@ -16,7 +16,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const EXECUTION_MODE_LABELS = {
   'whole-model': 'Whole model',
   partition: 'Split across peers',
-  local: 'On this device',
+  local: 'On this computer',
 };
 
 const AVAILABILITY_TONES = {

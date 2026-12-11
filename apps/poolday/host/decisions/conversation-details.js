@@ -51,7 +51,7 @@ function projectExecutionFacts(view) {
   if (transfer.length) facts.push(['Activation transfer', transfer.join(' · ')]);
   const notes = [];
   if (view.split) notes.push('Output returns through the first executor. Step times include runtime and transport overhead; they are not GPU-only measurements.');
-  if (!view.requesterExecutes && view.executors.length) notes.push('Receiving the answer does not require model weights on this device.');
+  if (!view.requesterExecutes && view.executors.length) notes.push('Receiving the answer does not require model weights on this computer.');
   if (view.execution?.serviceCredit) notes.push(`Service credits: ${serviceCreditOutcomeText(view.execution.serviceCredit)}`);
   return {
     error: view.attempt?.error || null,

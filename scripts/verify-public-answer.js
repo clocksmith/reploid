@@ -351,7 +351,7 @@ try {
   });
   const view = result.computers;
   if (!view.listed.some(row => row.status === 'Ready' && row.Model)) fail('the Computers view lists no ready computer with what it serves');
-  if (!view.contribute.shown || view.contribute.models === 0) fail('the Computers view shows no way to contribute this device');
+  if (!view.contribute.shown || view.contribute.models === 0) fail('the Computers view shows no way to contribute this computer');
   if (view.contribute.answering !== 'true' || !view.contribute.state.startsWith('On · waiting for a downloaded model')) fail('a fresh device should allow cached answers and report that it has no downloaded model');
   if (view.sendWhileOpen === 'disabled') fail('Send is disabled while the Computers view is open');
   // Chat is a primary destination, including after a visit to Settings or Computers.

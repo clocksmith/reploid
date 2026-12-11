@@ -57,7 +57,7 @@ describe('Supabase magic-link sign-in in the browser', () => {
       flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: SUPABASE_AUTH_STORAGE_KEY, storage: null
     } }]);
     expect(supabase.calls[1]).toEqual(['signInWithOtp', { email: 'person@example.test', options: { emailRedirectTo: 'https://reploid.test/app', shouldCreateUser: true } }]);
-    expect(signIn.state()).toMatchObject({ phase: 'link_sent', message: 'Check your email for a sign-in link. Open it on this device.' });
+    expect(signIn.state()).toMatchObject({ phase: 'link_sent', message: 'Check your email for a sign-in link. Open it on this computer.' });
     expect(service.requests).toEqual([['GET', `${BASE}/sign-in/supabase`]]);
     // Without a completed link there is no assertion, and no state is requested.
     await expect(signIn.signIn({ providerId: 'supabase' })).rejects.toMatchObject({ code: 'sign_in_required' });

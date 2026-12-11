@@ -41,13 +41,13 @@ type Execution =
 type-checked, so runtime validation refuses anything outside this union with
 `EXECUTION_REQUEST_INVALID`, and the error names the routes that protection
 allows (for example `protection secret-sharing takes route split, auto`). A
-`local` request has no `participants` field: this device has no participants.
+`local` request has no `participants` field: this computer has no participants.
 
 The routes:
 
 | `route` | Meaning |
 | --- | --- |
-| `local` | This device runs the whole model. Plaintext only. |
+| `local` | This computer runs the whole model. Plaintext only. |
 | `remote` | One other computer runs the whole model. |
 | `split` | Several computers run the model in stages, with any eligible computers at the edges. |
 | `split-local-edges` | Several computers, with two devices bound to the requester holding the first and last stage. Plaintext only; both edges must be bound to the requester, otherwise the request is refused. |
@@ -112,8 +112,8 @@ strength. A protection this route cannot use is shown disabled with its reason.
 | Label | `protection` | Line |
 | --- | --- | --- |
 | Standard | `plaintext` | Computers that process your request can read the data they receive. |
-| Secret sharing | `secret-sharing` | Each peer gets one share. Two peers on the same stage can combine their shares to read intermediate data. Your device recombines the intermediate results. |
-| Compute on encrypted data | `homomorphic` | Your device keeps the key. Remote computers compute on encrypted values. |
+| Secret sharing | `secret-sharing` | Each peer gets one share. Two peers on the same stage can combine their shares to read intermediate data. Your computer recombines the intermediate results. |
+| Compute on encrypted data | `homomorphic` | Your computer keeps the key. Remote computers compute on encrypted values. |
 | Verified hardware | `attested` | Approved software can read your data inside protected hardware. You're trusting that hardware and software. |
 
 Secret sharing protects a request only against **non-colluding operators**: the
@@ -130,36 +130,36 @@ measurement (`listCapabilities` returns one only when the host has it).
 
 | Label | `route` |
 | --- | --- |
-| This device | `local` |
+| This computer | `local` |
 | One computer | `remote` |
 | Several computers | `split` |
-| Several computers, your devices at both ends | `split-local-edges` |
+| Several computers, your computers at both ends | `split-local-edges` |
 | Let it choose | `auto` |
 
 A route the current protection or model cannot use is shown disabled with its
 reason.
 
-**Only your devices** is a participants choice, not a route: `protection:
+**Only your computers** is a participants choice, not a route: `protection:
 "plaintext"` with `route: "remote"` or `"split"` and `participants: named`
 limited to the devices paired with this one. Your paired desktop counts as
 yours because you approved its single-use pairing code on that desktop
 ([owner pairing](../apps/poolday/host/owner-pairing.js)). Reploid does not
 otherwise verify who owns a computer. A host that invited you as a guest is
-never counted as one of your devices, and open discovery is never permission to
+never counted as one of your computers, and open discovery is never permission to
 disclose.
 
 **Any plaintext split** shows how many computers can read the message, counted
 from the plan's prompt readers, for example "3 computers can read your
 message." A plaintext split with requester-held edges keeps its own line instead:
-"Your devices handle the prompt and answer. Other computers see intermediate data that may reveal both."
+"Your computers handle the prompt and answer. Other computers see intermediate data that may reveal both."
 A protected split states its own disclosure, never that warning.
 
 The "Answer on" sheet keeps its computer and model consistent with these
 choices. Choosing a model that only contributors run moves the sheet to
 Contributors and states who can read the prompt before anything applies; a
-private-pool model, which never runs on this device, chooses its pool and applies
+private-pool model, which never runs on this computer, chooses its pool and applies
 at once, and its route binds only the enrolled computers it names. Under
-"Only your devices" the sheet does not move: it explains the choice beside the
+"Only your computers" the sheet does not move: it explains the choice beside the
 model and offers "Use contributors", which changes it only when pressed. An
 invite link keeps its host as the only computer that may read prompts.
 
@@ -219,7 +219,7 @@ lists every route that protection allows, each `available`, `unavailable` or
     { "protection": "plaintext", "status": "available", "reason": "a remote route resolved for this model and these constraints", "code": null,
       "checked": ["host-configuration", "requirements", "route-resolution", "disclosure", "charge-ceiling"], "checkedAt": "2026-11-25T17:10:00.000Z",
       "routes": [
-        { "route": "local", "status": "unavailable", "reason": "This device has no route for this model. Nothing was sent.", "code": "EXECUTION_ROUTE_UNAVAILABLE",
+        { "route": "local", "status": "unavailable", "reason": "This computer has no route for this model. Nothing was sent.", "code": "EXECUTION_ROUTE_UNAVAILABLE",
           "checked": ["host-configuration", "requirements", "route-resolution"], "checkedAt": "2026-11-25T17:10:00.000Z" },
         { "route": "remote", "status": "available", "reason": "a remote route resolved for this model and these constraints", "code": null,
           "checked": ["host-configuration", "requirements", "route-resolution", "disclosure", "charge-ceiling"], "checkedAt": "2026-11-25T17:10:00.000Z",
@@ -333,7 +333,7 @@ places no credit hold and no charge. It returns an expiring plan:
   releases refuse a plaintext policy that omits any of them). Coordinators,
   credit ledgers and relays can see the other three. The protected backend
   computes data-independently and does not list `access-patterns`. A local
-  route exposes nothing beyond this device.
+  route exposes nothing beyond this computer.
 
 **Reader roles** are fixed codes. A reader is `{ role, ids?, selection?,
 stages?, when? }`; `when` makes it conditional. The display text comes from
@@ -341,8 +341,8 @@ stages?, when? }`; `when` makes it conditional. The display text comes from
 
 | `role` | Display text | Used for |
 | --- | --- | --- |
-| `requester-device` | this device | Every route |
-| `requester-edge-device` | your devices at both ends | `split-local-edges`: prompt and answer |
+| `requester-device` | this computer | Every route |
+| `requester-edge-device` | your computers at both ends | `split-local-edges`: prompt and answer |
 | `answering-computer` | the computer that answers | `remote` (named, or `any-eligible` with no ids) |
 | `stage-operator` | the computers that run each stage | `split`; the middle stages of `split-local-edges` |
 | `share-holder` | peers that each hold one share | Secret sharing |
@@ -373,12 +373,12 @@ as an empty list meaning "nobody".
 | `edge-devices-bound-to-requester` | Both edge devices are bound to you; the binding is checked before release, their conduct is not. |
 | `activations-may-reveal-content` | Intermediate data is plaintext model state and may reveal the prompt and the answer. |
 | `share-holders-do-not-collude` | Two peers on the same stage do not combine their shares. |
-| `requester-recombines-intermediates` | Your device recombines the intermediate results. |
+| `requester-recombines-intermediates` | Your computer recombines the intermediate results. |
 | `semi-honest-operators` | Peers follow the protocol and return correct results; nothing here checks them. |
 | `not-independently-reviewed` | Not independently reviewed. |
 | `parameters-not-estimated` | The parameters have not been security-estimated. |
 | `insecure-development-parameters` | Insecure development parameters: the evaluator can read everything it receives. |
-| `requester-key-holder-unchecked` | Your device's key holder alone holds the secret key; this client does not check it. |
+| `requester-key-holder-unchecked` | Your computer's key holder alone holds the secret key; this client does not check it. |
 | `traps-detect-blind-tampering-only` | Known-answer checks detect only blind tampering. |
 | `trap-oracle-does-not-collude` | The trap oracle does not collude with the evaluator. |
 | `hardware-vendor-trusted` | You trust the hardware vendor and the approved software. |
@@ -645,11 +645,11 @@ which prepares and runs it through `reploid/inference`:
 The refusals are the API's: a policy for any protection this host has not
 enabled (`homomorphic`, `secret-sharing`, and always `attested`) is
 `CONFIDENTIAL_EXECUTION_UNAVAILABLE` before anything is sent, and is never run on
-this device instead. A Work thread with such a policy is refused before it is
+this computer instead. A Work thread with such a policy is refused before it is
 saved. A second recipient proposed after the first approval is
 `EXECUTION_PLAN_CHANGED`, and nothing more is sent.
 
-**Not Reploid peer inference.** Work's local steps, which run on this device's
+**Not Reploid peer inference.** Work's local steps, which run on this computer's
 Doppler runtime, and non-Doppler cloud adapters injected by other hosts keep their own
 paths in [`work-network-provider.js`](../apps/poolday/providers/work-network-provider.js).
 They carry no execution receipt. Work's RequestPeerJob tool runs signed Pack
@@ -667,12 +667,12 @@ conversation port in `host/chat-execution.js`.
   keep, copy or misuse what it reads, and it sees the access patterns of the
   content it reads. Signaling, relays and credit ledgers can
   see timing, sizes, model identity and participant identities.
-- **Plaintext, named (including "Only your devices"):** the same, with
+- **Plaintext, named (including "Only your computers"):** the same, with
   readers limited to the named participants. A provider outside the list
   receives nothing, even if it is the only one ready. With your paired desktop
-  as the only participant, no computer outside your devices reads the content.
+  as the only participant, no computer outside your computers reads the content.
   The desktop's own software and anyone with control of it can.
-- **Plaintext, `local`:** nothing leaves this device. Software on the device can
+- **Plaintext, `local`:** nothing leaves this computer. Software on the device can
   read the content.
 - **Plaintext `split`:** every stage operator reads the prompt and the answer;
   the plan counts them, and the chat shows that count before Send.
@@ -697,7 +697,7 @@ conversation port in `host/chat-execution.js`.
 - **Compute on encrypted data (`homomorphic`):** intended to keep content from
   every remote party, including under collusion of all of them
   (`collusion: "all-remote"`). Not established: its disclosure lists the readers
-  beyond this device as `"unknown"`. The research protected route, now
+  beyond this computer as `"unknown"`. The research protected route, now
   [paused research](research/homomorphic-execution.md), is the candidate; its
   threat model is stated there. Off by default.
 - **Verified hardware (`attested`):** approved software would read the data
@@ -781,7 +781,7 @@ ordinary mesh computers today:
   (`requester-edge-device`, assumption `edge-devices-bound-to-requester`) and
   the middle stages as readers of intermediate state (`stage-operator`,
   assumption `activations-may-reveal-content`). Its
-  line in the dialog: "Your devices handle the prompt and answer. Other
+  line in the dialog: "Your computers handle the prompt and answer. Other
   computers see intermediate data that may reveal both." The receipt records the
   edge binding check and lists `activation-inversion-resistance` as not
   verified.

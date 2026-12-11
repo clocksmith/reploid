@@ -1,5 +1,5 @@
 /**
- * The shared model checks every view and decision reads: a catalog entry's key, whether it is stored on this device,
+ * The shared model checks every view and decision reads: a catalog entry's key, whether it is stored on this computer,
  * and which availability statuses count as serving, usable, preparing or selectable. Different questions keep
  * different names; none of them decides execution, which stays with the session (host/chat-execution.js).
  * The checks the session's own projections use live in chat-view.js, which must stay import-free
@@ -47,5 +47,5 @@ export const sharedModelChoice = model => servingStatus(model.networkAvailabilit
 /** A storage binding limit is not a failed download or a shortage of browser disk space. */
 export const localBindingLimitMessage = (error, modelName = 'This model') =>
   /exceeds (?:device )?maxStorageBufferBindingSize/i.test(String(error ?? ''))
-    ? `${modelName} exceeds this device’s GPU limit. Choose another model or computer.`
+    ? `${modelName} exceeds this computer’s GPU limit. Choose another model or computer.`
     : null;

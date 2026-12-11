@@ -61,7 +61,7 @@ export function createWorkPeerOffers({ storage, evolution, roomId, getTransport,
         validateOffer: async envelope => {
           const offer = await evolution.inspectOffer(envelope.text);
           if (offer.targetId !== envelope.targetId || await evolution.describeContract(offer.targetId) !== envelope.targetContract) {
-            throw new Error('Target contract does not match this device');
+            throw new Error('Target contract does not match this computer');
           }
         },
         send: (remote, type, payload) => transport.sendToPeer(remote, type, payload)

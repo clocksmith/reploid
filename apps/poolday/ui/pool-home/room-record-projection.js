@@ -38,7 +38,7 @@ export const formatContributionModel = (modelId) => {
 
 const receiptRecordKind = (row = {}) => {
   const record = row.record || {};
-  if (record.transport === 'local_capsule') return 'Completed on this device';
+  if (record.transport === 'local_capsule') return 'Completed on this computer';
   return record.requesterAcceptance || record.agreement
     ? 'Answer completed'
     : 'Contribution made';

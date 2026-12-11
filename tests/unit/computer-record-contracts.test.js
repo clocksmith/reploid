@@ -5,7 +5,7 @@
  * (apps/poolday/host), the native hosts and CLI (server/computer-records.js) and the fleet HTTP service contract
  * (server/fleet/contract.js, which writes the ledger's computer directory). The same fixtures also run through the
  * surfaces' routing (provider choice, catalog admission, the CLI roster), the request outcome's operation roles and
- * the device pane's reading of this device's offers.
+ * the device pane's reading of this computer's offers.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

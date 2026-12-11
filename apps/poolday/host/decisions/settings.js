@@ -73,7 +73,7 @@ export function projectFileSharing(state, selection = {}) {
     fullMiB !== null && `Full model: ${formatByteSize(seeding)}. Cached files are reused.`,
     budget && `Download allowance used: ${formatByteSize(budget.reservedBytes)} of ${formatByteSize(budget.maxBytes, { exact: true })}`
   ].filter(Boolean).join(' · ');
-  const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this device.'
+  const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this computer.'
     : downloading ? 'A file transfer is active.'
     : !enabled ? 'Turn on Share model files to download for sharing.'
     : network.paused ? 'Turn on Public network in Computers to download for sharing.'
@@ -86,7 +86,7 @@ export function projectFileSharing(state, selection = {}) {
   return {
     enabled,
     toggleDisabled: !!network.files?.stopping || !!state.zeroRequesterWeights && !enabled,
-    status: state.zeroRequesterWeights ? 'Model files are unavailable on this device.' : fileSharingStatus(network),
+    status: state.zeroRequesterWeights ? 'Model files are unavailable on this computer.' : fileSharingStatus(network),
     progress: network.files?.progress?.message || '',
     models: availableModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
     modelId,

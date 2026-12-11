@@ -1,7 +1,7 @@
 /**
  * How much of a model's context the next Send would use, before it is sent. Pure: the session supplies the messages
  * Send would dispatch (chat/workspace.js composeSendMessages), the catalog entry, and an exact local measurement when
- * this device's loaded session would answer. Everything else is a labelled estimate; the answering computer still
+ * this computer's loaded session would answer. Everything else is a labelled estimate; the answering computer still
  * makes the final check and nothing here is ever sent anywhere.
  */
 import chatBudget from '../../../../shared/config/chat-execution-policy.json' with { type: 'json' };
@@ -79,7 +79,7 @@ function fitState(prompt, output, limit, shrinks) {
 }
 
 function basisSentence({ basis, name, calibrated, route }) {
-  if (basis === 'exact') return `Counted on this device with ${name}'s chat template.`;
+  if (basis === 'exact') return `Counted on this computer with ${name}'s chat template.`;
   const source = calibrated ? "Estimated from this conversation's last measured answer" : 'Estimated from message length';
   if (route === 'local') return `${source}${calibrated ? '' : ' until the model is loaded'}.`;
   return `${source}; the computer that answers makes the final check.`;

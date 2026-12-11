@@ -11,7 +11,7 @@ export type DiscoveryPhase = 'searching' | 'observed' | 'interrupted' | 'paused'
 /** An attempt's status as the thread list labels it. */
 export type AttemptStatus = 'queued' | 'loading' | 'executing' | 'approval' | 'completed' | 'cancelled' | 'cancelling' | 'failed'
   | 'interrupted' | 'disconnected' | 'reconnecting' | 'retrying';
-/** The reviewed download of a model to this device. */
+/** The reviewed download of a model to this computer. */
 export type AcquisitionPhase = 'downloading' | 'failed' | 'cancelled' | 'completed';
 
 export type Availability = 'ready' | 'busy' | 'waiting' | 'unavailable';
@@ -21,7 +21,7 @@ export type RecoveryAction = Extract<NextAction, 'review-shared' | 'network-opt-
 export type FocusTarget = 'composer' | 'answer-on' | 'sheet' | 'sheet-commit' | 'privacy' | 'download' | 'threads';
 /** A destination the composer offers when the chosen one cannot answer, and the "Answer on" sheet applies. */
 export type RouteAlternativeKey = 'device' | 'desktop' | 'contributors';
-/** What the sheet's primary button does: commit the choice, review the download, or move to the network or this device. */
+/** What the sheet's primary button does: commit the choice, review the download, or move to the network or this computer. */
 export type OutcomeAction = 'commit' | 'download' | 'use-contributors' | 'use-device';
 export type ComputerChoice = 'local' | 'desktop' | 'network';
 /** "Where it runs" in "Who can read it?": an execution route, or let it choose. */
@@ -32,7 +32,7 @@ export type PrivacyPreset = 'standard' | 'own-devices';
 export type SendMode = 'dispatch' | 'queue' | 'choose' | 'none';
 /**
  * The one resolved Ask route the composer's placeholder, chip, disclosure, status, next action and Send read: where the
- * request goes (`desktop` is this device's paired desktop, `invited` a host invite's computer), the name shown for it,
+ * request goes (`desktop` is this computer's paired desktop, `invited` a host invite's computer), the name shown for it,
  * whether it is restricted to your own desktop, and whether it can go now.
  */
 export type AskRoute = {
@@ -68,12 +68,12 @@ export type ComposerView = {
     readonly executionSource: string;
     readonly selectionId: string | null;
   };
-  /** `exposure`: the prompt stays on this device, or another computer can read it; the pill's icon follows it. */
+  /** `exposure`: the prompt stays on this computer, or another computer can read it; the pill's icon follows it. */
   readonly privacy: { readonly label: string; readonly caption: string; readonly exposure: 'device' | 'readers'; readonly disabled: boolean };
   readonly status: { readonly text: string };
   readonly acquisition: { readonly text: string; readonly progress: { readonly value: number | null; readonly max: number | null } | null };
   readonly nextAction: NextAction | null;
-  /** A recovery offered beside the next action, never in its place: the reviewed download to this device. */
+  /** A recovery offered beside the next action, never in its place: the reviewed download to this computer. */
   readonly optionalAction: 'download-local' | null;
   readonly nextLabels: { readonly join: string; readonly reviewShared: string; readonly downloadLocal: string; readonly retry: string; readonly retryPending: boolean };
   readonly disclosure: string;
@@ -88,7 +88,7 @@ export type ComposerView = {
   readonly startingPrompt: { readonly text: string; readonly texts: readonly string[]; readonly inert: boolean } | null;
   readonly error: string;
   readonly answerLimit: string;
-  /** How much of the model's context Send would use now; null until counted. 'exact' was counted on this device. */
+  /** How much of the model's context Send would use now; null until counted. 'exact' was counted on this computer. */
   readonly context: {
     readonly text: string;
     readonly detail: string;
@@ -386,7 +386,7 @@ export function pickStartingPrompts(prompts: ReadonlyArray<unknown>, random?: ()
 export function creditCapText(model: { readonly creditCap?: { readonly maximum?: number; readonly spendable?: number; readonly adapterPublisherName?: string; readonly adapterFee?: { readonly amount?: number; readonly publisherId?: string } } } | null | undefined): string;
 export const ATTACHMENT_HELP: string;
 export const ATTACHMENT_ACCEPT: string;
-/** How Ask names this device's paired desktop; its own name stays in device management. */
+/** How Ask names this computer's paired desktop; its own name stays in device management. */
 export const OWN_DESKTOP: string;
 /** Relative time of the last activity: now, minutes, hours or days. */
 export function relativeTime(timestamp: number, now: number): string;

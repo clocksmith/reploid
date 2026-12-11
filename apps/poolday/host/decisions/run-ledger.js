@@ -62,7 +62,7 @@ export function recordPeerLedgerEvents(events = []) {
   if (changed) persistence.persistPeerEvents(getPeerRoomId());
 }
 
-/** The newest answer this room accepted (or ran and verified on this device), for "Showing last saved answer". */
+/** The newest answer this room accepted (or ran and verified on this computer), for "Showing last saved answer". */
 export function latestAcceptedReceipt() {
   persistence.ensureReceiptsLoaded(getPeerRoomId());
   return ledgerStore.receipts.find(candidate => candidate?.record?.agreement?.accepted === true

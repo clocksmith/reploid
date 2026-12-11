@@ -209,7 +209,7 @@ describe.each(['memory', 'firestore'])('account identity (%s store)', (kind) => 
       expect(bound).toMatchObject({ deviceId: registration.deviceId, registrationId: registration.registrationId, sessionBound: true });
       expect(await bind({ sessionBinding: await createSessionBinding({ identity: device, challenge }) }, 'b:genuine')).toEqual(bound);
       expect((await accounts.authorizeDevice(later.token)).deviceId).toBe(registration.deviceId);
-      // The challenge is spent, a bound session cannot rebind, and another account's session cannot bind this device.
+      // The challenge is spent, a bound session cannot rebind, and another account's session cannot bind this computer.
       await rejectsWith(bind({ sessionBinding: await createSessionBinding({ identity: device, challenge }) }, 'b:again'), 'challenge_used');
       const bob = (await signIn('bob')).session;
       const bobChallenge = await accounts.createRegistrationChallenge({ sessionToken: bob.token });

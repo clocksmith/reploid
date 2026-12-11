@@ -7,7 +7,7 @@
     },
     "device-mcp": {
       "version": "2026-10-15",
-      "text": "Allow Reploid to send this search query from this device to the search server you set up in Settings, fetch the result pages on this device without your sign-ins, and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded."
+      "text": "Allow Reploid to send this search query from this computer to the search server you set up in Settings, fetch the result pages on this computer without your sign-ins, and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded."
     },
     "device-browser-extension": {
       "version": "placeholder-2026-12-05",

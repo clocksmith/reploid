@@ -13,7 +13,7 @@ const searchKey = 'reploid.web-search:v1';
 
 const choices = {
   appearance: {
-    label: 'Appearance', help: 'System follows your device. Changes apply immediately.',
+    label: 'Appearance', help: 'System follows your computer. Changes apply immediately.',
     location: 'settings.appearance', owner: 'theme', scope: 'browser', storageKey: 'reploid.appearance.v1',
     type: 'enum', options: ['system', 'light', 'dark'], defaultValue: 'system'
   },
@@ -40,7 +40,7 @@ const choices = {
     type: 'boolean', defaultValue: true
   },
   answerRequests: {
-    label: 'Answer requests', help: 'Use a model already on this device to answer for others while Reploid is open.',
+    label: 'Answer requests', help: 'Use a model already on this computer to answer for others while Reploid is open.',
     location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_COMPUTE_CHOICE',
     type: 'boolean', defaultValue: true
   },
@@ -55,7 +55,7 @@ const choices = {
     type: 'boolean', defaultValue: true, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
   },
   helpPeersConnect: {
-    label: 'Help peers connect', help: 'Introduce reachable computers to each other while connected.',
+    label: 'Help computers connect', help: 'Introduce reachable computers to each other while connected.',
     location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_INTRODUCTIONS_ENABLED',
     type: 'boolean', defaultValue: true
   },

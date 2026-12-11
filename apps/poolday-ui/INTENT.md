@@ -15,6 +15,23 @@ can send a prompt to a disclosed route without opening Computers or downloading
 weights locally, and can inspect or pause their own device's file/compute offers
 separately.
 
+## Who it is for
+
+Owner decisions of 2026-12-11:
+
+1. **The first-time asker comes first.** First-load screens and defaults are
+   written for someone with no setup who wants an answer. Contributor, operator
+   and developer features stay out of that path.
+2. **Operator and developer surfaces live in a separate operator area**, not
+   inside Chat, Computers or Settings. The specialist routes retired on
+   2026-11-26 are removed. The Docs link stays in the phone menu.
+3. **One word for the machine that answers: "computer".** Visible copy does not
+   call it a device, host, contributor, peer, provider or participant. A person
+   who offers a computer may still be called a contributor.
+4. **Helping peers connect is on by default**, with serving, sharing files and
+   automatic downloads, and the Computers page states the defaults before the
+   switches.
+
 ## Invariants that must survive redesigns
 
 - **No silent prompt loss or thread cross-contamination:** Every Send either
@@ -40,3 +57,4 @@ separately.
 
 - Public journeys: [journeys.json](../../skills/public-journeys/journeys.json) and [scoreboard.md](../../reports/public-journeys/scoreboard.md).
 - Automated checks: [chat-workspace.test.ts](../../tests/unit/poolday-ui/chat-workspace.test.ts), [cuj-01-first-visit-and-mesh.spec.js](../../tests/e2e/cuj-01-first-visit-and-mesh.spec.js), and [check-poolday-ui-boundaries.mjs](../../scripts/check-poolday-ui-boundaries.mjs).
+- Wording: [visitor-wording.test.ts](../../tests/unit/poolday-ui/visitor-wording.test.ts) fails on any word but "computer" for the answering machine in the copy a first-time asker meets. It does not yet cover copy built in `apps/poolday/ui/pool-home` or the rest of `apps/poolday/host`.

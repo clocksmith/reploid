@@ -1,4 +1,4 @@
-// The shared model checks: a model's key, whether it is stored on this device, and which availability statuses
+// The shared model checks: a model's key, whether it is stored on this computer, and which availability statuses
 // count as serving, usable, preparing or selectable. Each test reads the check through the places that use it, so
 // the places agree with the composer's routing reading (model-select.js modelExecutionState).
 import { afterEach, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ it('never reads a private pool model as stored here, as the session never runs o
   // The session sends a private pool's model to the pool (chat-execution.js); the composer's reading now agrees.
   expect(modelExecutionState(pooled, 'auto').source).toBe('network');
   // The first-visit check and the local starting model already left it out.
-  expect(composerFor([pooled, { ...MEDIUM }]).disclosure).toBe('A network provider could read your prompt.');
+  expect(composerFor([pooled, { ...MEDIUM }]).disclosure).toBe('A computer on the network could read your prompt.');
   expect(startingLocalModel([pooled])).toBe(null);
   expect(canDownloadModelHere({ ...pooled, localCached: false, availability: 'unavailable', source: { baseUrl: 'https://x/' } }, {}, true)).toBe(false);
 });
@@ -51,11 +51,11 @@ it('never reads a private pool model as stored here, as the session never runs o
 it('reads a model marked cached only by its availability as stored here, as the routing reads it', () => {
   const cached = { ...SMALL, availability: 'cached' };
   expect(modelExecutionState(cached, 'local').status).toBe('cached');
-  // The session's starting choice on this device reads it the same way (the session sets both flags together).
+  // The session's starting choice on this computer reads it the same way (the session sets both flags together).
   expect(selectAvailableChatModel([cached], [], 'local')).toBe(cached);
 });
 
-it('never lists a split route under On this device, as the routing never runs one here', () => {
+it('never lists a split route under On this computer, as the routing never runs one here', () => {
   const split = { ...MEDIUM, selectionId: `${MEDIUM.id}/split`, partition: { planId: 'p' }, localCached: true, networkAvailability: 'unavailable' };
   expect(modelExecutionState(split, 'auto').source).toBe('network');
   expect(modelChoiceGroups([split], { location: 'auto' }).map(group => group.id)).toEqual(['unavailable']);

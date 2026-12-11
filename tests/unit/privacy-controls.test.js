@@ -42,24 +42,24 @@ it('lists four protections with their shared lines, the applicable routes, and k
     expect(row.status.slice(PROTECTION_DISPLAY[row.value].line.length)).toMatch(/^ Unavailable: \S.+\.$/);
   }
   expect(view().protections.find(row => row.value === 'attested').status).toContain('No attested route is enabled');
-  // No bare "Private" or "Confidential" labels, and no "Your devices or the network".
-  expect(JSON.stringify(view())).not.toMatch(/\b(Private|Confidential)\b|Your devices or the network/);
+  // No bare "Private" or "Confidential" labels, and no "Your computers or the network".
+  expect(JSON.stringify(view())).not.toMatch(/\b(Private|Confidential)\b|Your computers or the network/);
   expect(view().routes.map(row => row.value)).toEqual(['local', 'remote', 'auto']);
   expect(view().routes.map(row => row.title)).toEqual(['local', 'remote', 'auto'].map(name => ROUTE_DISPLAY[name].label));
   expect(view().routes.every(row => !row.disabled)).toBe(true);
   expect(view().route).toBe('auto');
   expect(view().splitNote).toBe('');
-  // Only your devices: a participants choice beside the route, needing the paired desktop.
+  // Only your computers: a participants choice beside the route, needing the paired desktop.
   expect(view().ownDevicesOption.disabled).toBe(false);
   expect(view().ownDevicesOption.status).toBe('Include your paired desktop.');
   // Only the checked choice's exposure statement is shown.
   expect(view().preset).toBe('standard');
   expect(view().note).toBe('Relays may see model identity, timing and message sizes.');
-  // This device: a local-only route; the participants choice does not apply.
+  // This computer: a local-only route; the participants choice does not apply.
   controller.pickRoute('local');
   expect(view().ownDevicesOption.disabled).toBe(true);
-  expect(view().answer).toBe('Nothing leaves this device.');
-  // Only your devices with one computer: plaintext, the paired desktop the one named participant, route remote.
+  expect(view().answer).toBe('Nothing leaves this computer.');
+  // Only your computers with one computer: plaintext, the paired desktop the one named participant, route remote.
   controller.pickRoute('remote'); controller.setOwnDevices(true);
   controller.applyPrivacy();
   await vi.waitFor(() => expect(view().open).toBe(false));
@@ -106,7 +106,7 @@ it('offers the model picker instead of a dead split row when a released split is
 
 it('names the thread protection on the composer chip', () => {
   expect(namedPrivacyPreset(open, {})).toMatchObject({ preset: 'standard', protection: 'plaintext', label: 'Standard' });
-  expect(namedPrivacyPreset(createExecutionPolicy(), {}).label).toBe('Standard · Your devices');
+  expect(namedPrivacyPreset(createExecutionPolicy(), {}).label).toBe('Standard · Your computers');
   expect(namedPrivacyPreset({ ...open, retention: 'ephemeral' }, {}).label).toBe('Fixed requirements');
 });
 
@@ -119,9 +119,9 @@ it('shows who could read an answer and only what this browser checked, from the 
   const plan = await inference.prepare({ model: { id: 'm', identity }, execution: { protection: 'plaintext', route: 'local', allowMetadata: [] } });
   const local = await (await inference.run({ planId: plan.id, requestId: 'local-1', input: { messages: [{ role: 'user', content: 'q' }] } })).result;
   const [summary, detail] = answerPrivacy({ receipt: local.executionReceipt }, {});
-  expect(summary).toBe('Readable by This device');
-  expect(detail).toMatch(/^Protection: Standard\. Readable by This device\./);
-  expect(detail).toContain('Checked here: content stayed on this device, model identity, adapters, streamed text');
+  expect(summary).toBe('Readable by This computer');
+  expect(detail).toMatch(/^Protection: Standard\. Readable by This computer\./);
+  expect(detail).toContain('Checked here: content stayed on this computer, model identity, adapters, streamed text');
   expect(detail).toContain('Not checked: recipient conduct, erasure, correct computation');
   expect(detail).not.toContain('Exposed');
   const remote = structuredClone(local.executionReceipt);
@@ -132,7 +132,7 @@ it('shows who could read an answer and only what this browser checked, from the 
   expect(answerPrivacy({ receipt: remote }, state)[1]).toMatch(/^Protection: Standard\. Readable by Studio · Workstation\. Exposed: model identity, timing, message sizes\./);
   expect(answerPrivacy({ receipt: { ...remote, schema: 'reploid.execution-receipt/v1' } }, state)[0]).toBe('Disclosure unrecorded');
   expect(answerPrivacy({ receipt: { ...remote, route: null } }, state)[0]).toBe('Disclosure unrecorded');
-  // Who read it, for the icon beside the line: a shield only where the content stayed on this device.
+  // Who read it, for the icon beside the line: a shield only where the content stayed on this computer.
   expect(answerPrivacy({ receipt: local.executionReceipt }, {})[2]).toBe('device');
   expect(answerPrivacy({ receipt: remote }, state)[2]).toBe('readers');
   expect(answerPrivacy({ receipt: { ...remote, route: null } }, state)[2]).toBe('unrecorded');

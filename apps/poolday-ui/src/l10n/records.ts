@@ -6,7 +6,7 @@ export const records = {
   emptyFacet: 'No records of this type yet.',
   recordSummary: (time: string, title: string) => `${time} · ${title}`,
   documents: 'Local document searches',
-  documentsNote: 'Saved in this tab. Documents stay on this device.',
+  documentsNote: 'Saved in this tab. Documents stay on this computer.',
   advanced: 'Advanced details',
   activity: 'Peer activity and retries',
   activityLabel: 'Room activity',

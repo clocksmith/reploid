@@ -510,7 +510,7 @@ export async function runBurst({ url, prompts, sessions, rounds, model = null, g
 const MOCK_PAGE = `<!doctype html><meta charset="utf-8"><title>mock</title>
 <button data-new-thread>New thread</button>
 <div data-message-stream></div>
-<dialog data-model-picker><button data-model-picker-close>Close</button><button data-execution-choice="local">This device</button><button data-execution-choice="network">Contributors</button>
+<dialog data-model-picker><button data-model-picker-close>Close</button><button data-execution-choice="local">This computer</button><button data-execution-choice="network">Contributors</button>
 <div data-choice-group="shared"><div data-model-choice="small"><input id="m-small" type="radio" name="model" value="small" aria-labelledby="t-small"><label for="m-small"><span id="t-small">Small Model</span> Ready</label></div>
 <div data-model-choice="small/adapter"><input id="m-adapter" type="radio" name="model" value="small/adapter" aria-labelledby="t-adapter"><label for="m-adapter"><span id="t-adapter">Big Model</span> No computer serves it now</label></div>
 <div data-model-choice="big"><input id="m-big" type="radio" name="model" value="big" aria-labelledby="t-big"><label for="m-big"><span id="t-big">Big Model</span> Ready</label></div></div>

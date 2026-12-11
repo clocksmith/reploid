@@ -58,11 +58,11 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(details).toContainText('Adapters ready for inference');
     await details.getByRole('button', { name: 'Close' }).click();
 
-    // This computer: the contribution switches and the models this device could share.
+    // This computer: the contribution switches and the models this computer could share.
     await panel.locator('[data-production-device] > summary').click();
     await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
     await expect(panel.getByRole('switch', { name: 'Share model files' })).toBeChecked();
-    await expect(panel.getByRole('switch', { name: 'Help peers connect' })).toBeVisible();
+    await expect(panel.getByRole('switch', { name: 'Help computers connect' })).toBeVisible();
     await expect(panel.locator('[data-device-usage-scope]')).toContainText('Last 200 requests.');
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -127,7 +127,7 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 
     await watchBox(panel);
     await page.waitForTimeout(2500);
     await panel.locator('[data-production-device] > summary').click();
-    await panel.getByRole('switch', { name: 'Help peers connect' }).focus();
+    await panel.getByRole('switch', { name: 'Help computers connect' }).focus();
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => { const watch = window.__poolBoxWatch; watch.running = false; return watch.worst; })).toBe(0);
     expect(await misalignedRows(panel)).toEqual([]);

@@ -85,7 +85,7 @@ export function createComputeController({ acquirePeerAdapter, href = () => globa
   let status = 'Idle', notice = null, result = null, stopping = false;
   let worker = { running: false, starting: false };
   let modelId = DEFAULT_MODEL_ID;
-  let identity = { label: 'Identity', protection: null, title: 'This device signs its network roles' };
+  let identity = { label: 'Identity', protection: null, title: 'This computer signs its network roles' };
   let passkeyStatus = '', passkeyBusy = false;
   let snapshot = null;
   const project = () => {
@@ -171,7 +171,7 @@ export function createComputeController({ acquirePeerAdapter, href = () => globa
     },
     async enrollPasskey() {
       passkeyBusy = true; passkeyStatus = 'Waiting for passkey'; notify();
-      try { await participationIdentity.enrollPasskey(); passkeyStatus = 'Passkey bound to this device identity.'; }
+      try { await participationIdentity.enrollPasskey(); passkeyStatus = 'Passkey bound to this computer identity.'; }
       catch (error) { passkeyStatus = String(error?.message || error?.error || error || 'Unknown error'); }
       finally { passkeyBusy = false; await refreshIdentity(); }
     },

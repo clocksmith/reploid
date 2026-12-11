@@ -96,7 +96,7 @@ export type PeerView = {
 export type DeviceView = {
   /** What this computer answers with now and, separately, whose files it shares. */
   readonly summary: string;
-  /** The models stored on this device: an asset, not an offer. */
+  /** The models stored on this computer: an asset, not an offer. */
   readonly downloaded: string;
   /** Why this browser cannot answer or store models, while a contribution switch is on. */
   readonly unavailable: string;
@@ -118,7 +118,7 @@ export type DeviceView = {
   readonly filesLabel: string;
   readonly filesDisabled: boolean;
   readonly automaticDownloads: boolean | null;
-  /** What this device offers, as the roster states it for other computers. */
+  /** What this computer offers, as the roster states it for other computers. */
   readonly offers: string;
   /** Something is on, so Pause all has an effect. */
   readonly pauseAll: boolean;
@@ -280,7 +280,7 @@ export type ComputersServices = {
   readonly device: {
     readonly checkGraphics?: () => Promise<unknown> | undefined;
     readonly setCompute: (on: boolean) => Promise<unknown>;
-    /** Model files from this device's cache, the same switch as Settings' Share model files. */
+    /** Model files from this computer's cache, the same switch as Settings' Share model files. */
     readonly setFiles: (on: boolean) => Promise<unknown>;
     /** Automatically download a compatible model when no computer can answer. */
     readonly setAutomaticDownloads: (on: boolean) => Promise<unknown>;

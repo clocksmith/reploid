@@ -282,7 +282,7 @@ describe('Contributor execution without permission popups', () => {
 
   it('local execution runs with network answers off and no permission prompt', async () => {
     const { session } = openSession({ partitions: null }), view = mount(session);
-    // Send runs here only with a model on this device; jsdom has no WebGPU to prepare one, so it is already stored.
+    // Send runs here only with a model on this computer; jsdom has no WebGPU to prepare one, so it is already stored.
     session.setCachedModels([CANONICAL_CHAT_MODELS[1]]);
     session.setRemoteAnswersEnabled(false); session.createThread({ sharingScope: 'local' });
     view.submit('Stay here');

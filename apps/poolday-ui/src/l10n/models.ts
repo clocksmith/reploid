@@ -1,7 +1,7 @@
 /** Visible labels for the permanent model directory and per-model pages (/models and /models/:id). */
 export const modelsStrings = {
   title: 'Models',
-  description: 'Permanent model pages with exact checkpoint identity, live provider status, disclosure, and measured evidence.',
+  description: 'Permanent model pages with exact checkpoint identity, which computers serve it now, disclosure, and measured evidence.',
   catalogSection: 'Catalog checkpoints',
   readySection: 'Ready now',
   unavailableSection: 'Not currently served',
@@ -30,10 +30,10 @@ export const modelsStrings = {
     expectedLatency: 'Expected latency',
     qualityEvidence: 'Quality evidence',
     availability: 'Availability',
-    localCache: 'This device',
-    providers: 'Live providers',
+    localCache: 'This computer',
+    providers: 'Computers serving it now',
   },
-  cachedHere: 'Stored on this device',
+  cachedHere: 'Stored on this computer',
   notCachedHere: 'Not downloaded here (asks remotely unless you download)',
   noProviders: 'None ready right now',
   adaptersSection: 'Compatible adapters',

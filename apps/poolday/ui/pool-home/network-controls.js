@@ -112,9 +112,9 @@ export function projectNetworkPeers(state) {
       phase, state: observedState, attemptId: connection?.attemptId || null,
       authenticated: peer.identityVerified === true || connection?.authenticated === true || !!capability?.available, modelIdentity: modelIdentity || null, connectionPhase: 'connected', connectionPath: connectionPath(connection), partitionIndex: index, status, detail, progress });
   }
-  // Blocked on this device: the requester never chooses it, so it counts as neither ready nor working.
+  // Blocked on this computer: the requester never chooses it, so it counts as neither ready nor working.
   const blocked = state.blockedComputers, identities = state.computerIdentities;
   const isBlocked = id => advertisements.get(id)?.blocked === true || !!blocked?.size && (blocked.has(id) || blocked.has(identities?.get(id)));
   return [...peers.values()].map(peer => isBlocked(peer.id) ? { ...peer, blocked: true, phase: 'blocked', state: 'blocked',
-    status: 'Blocked', detail: 'Blocked on this device. Your requests are not sent to it.', progress: null } : peer);
+    status: 'Blocked', detail: 'Blocked on this computer. Your requests are not sent to it.', progress: null } : peer);
 }

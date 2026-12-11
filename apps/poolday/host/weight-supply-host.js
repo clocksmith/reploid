@@ -1,6 +1,6 @@
 /**
  * @fileoverview The browser host's weight supply: one library service (artifacts/custody/weight-supply.js) per
- * session over this device's one shared-file inventory (artifacts/custody/shared-inventory.js), its saved state, and
+ * session over this computer's one shared-file inventory (artifacts/custody/shared-inventory.js), its saved state, and
  * the projection the UI renders.
  *
  * Joining never opts in: a fresh profile has no saved state, so `start` builds nothing and the device offers nothing.
@@ -9,7 +9,7 @@
  * refresh, pause, resume.
  *
  * One inventory: the cached-model path ("Share model files") and weight supply each set only their own files in the
- * shared inventory, and each file lists its sources. Pausing weight supply pauses all serving from this device.
+ * shared inventory, and each file lists its sources. Pausing weight supply pauses all serving from this computer.
  * Weight supply never deletes the bytes of a piece the cached-model path holds.
  *
  * Saved state (reploid.weight-supply-state/1: the signed approval, held pieces, replacement and served-transfer
@@ -92,7 +92,7 @@ export function createHostWeightSupply({ identity, connectionId, exchange, inven
       if (!saved) { restore = { ...restore, checkedAt: now() }; onChange(); return restore; }
       const supply = await ensure();
       restore = { ...await supply.restoreWeightSupply(paused ? { ...saved, paused: true } : saved), checkedAt: now() };
-      // A supply paused before the reload keeps every file on this device unserved.
+      // A supply paused before the reload keeps every file on this computer unserved.
       if (supply.getWeightSupplyReport().paused) await inventory.pause();
       changed();
       return restore;
@@ -113,7 +113,7 @@ export function createHostWeightSupply({ identity, connectionId, exchange, inven
       return approval;
     },
     refresh: async () => (service ? service.refreshWeightSupply() : null),
-    /** Pauses all serving from this device; fetching under the approval stops; verified pieces stay. */
+    /** Pauses all serving from this computer; fetching under the approval stops; verified pieces stay. */
     async pause() {
       if (service) service.pauseWeightSupply();
       await inventory.pause();
@@ -133,7 +133,7 @@ export function createHostWeightSupply({ identity, connectionId, exchange, inven
     flush: () => writing,
 
     /**
-     * This device's weight-supply offer (reploid.offer/1), or null: the service's offer under an approval, listing the
+     * This computer's weight-supply offer (reploid.offer/1), or null: the service's offer under an approval, listing the
      * shared inventory, or the cached-model path's offer when the person chose file sharing (`cached`: { chosen,
      * enabled, readiness, modelIdentities, maxStorageBytes }).
      */
@@ -169,7 +169,7 @@ export function createHostWeightSupply({ identity, connectionId, exchange, inven
         // OWNER: label for the approval: its storage cap, the models it covers and when it was approved and expires.
         approval: approval && { approvalId: approval.approvalId, storageCapBytes: approval.storageCapBytes, modelIdentities: approval.modelIdentities,
           approvedAt: approval.approvedAt, expiresAt: approval.expiresAt },
-        // OWNER: label for paused (all serving from this device is paused).
+        // OWNER: label for paused (all serving from this computer is paused).
         paused: current?.paused === true || shared.paused,
         // OWNER: label per piece state (queued, acquiring, verified, failed) and per source (cached-model, weight-supply).
         pieces: (current?.pieces ?? []).map(piece => ({ ...piece, sources: sources.get(piece.pieceId.slice(7)) ?? [] })),

@@ -140,7 +140,7 @@ describe('signed attempt evidence over the ordered route\'s channels', () => {
       await expect(n.client.generate({ ...n.request, charge: { ...acknowledgments.charge, count: 1 } }, { onOutput: () => null }))
         .rejects.toThrow('Invalid partition entry input');
       await expect(n.client.generate({ ...n.request, charge: acknowledgments.charge }, {})).rejects.toThrow('acknowledgment port');
-      // A receipt whose chain does not match the deltas this device received is never acknowledged, nor anything after it.
+      // A receipt whose chain does not match the deltas this computer received is never acknowledged, nor anything after it.
       const tampered = [];
       await n.client.generate({ ...n.request, charge: acknowledgments.charge }, {
         onOutput: async (record) => { const pair = await acknowledgments.observe({ ...record, delta: `${record.delta}!` }); tampered.push(pair); return pair; }

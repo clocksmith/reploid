@@ -2,7 +2,7 @@
  * Place Work's whole text requests without changing model identity or disclosure grants.
  *
  * Boundary: only the Doppler network branch is Reploid peer inference, and it runs through `reploid/inference`
- * (peer-inference.js) with its refusals and execution receipt. Local steps on this device's Doppler runtime and
+ * (peer-inference.js) with its refusals and execution receipt. Local steps on this computer's Doppler runtime and
  * peer execution use separate paths below.
  */
 import { validateExecutionPolicy, assertAvailableExecutionPolicy, executionRequirementsFor } from '../../../shared/vendor/reploid/chat/execution-policy.js';
@@ -25,18 +25,18 @@ export function createWorkNetworkProvider(options) {
     async generate(messages, onUpdate, { signal: stepSignal, contextId } = {}) {
       const combined = AbortSignal.any([signal, ...(stepSignal ? [stepSignal] : [])]);
       combined.throwIfAborted();
-      // Peer inference: prepared and run through reploid/inference. A protected request never runs on this device.
+      // Peer inference: prepared and run through reploid/inference. A protected request never runs on this computer.
       if (protectedRequest || swarm?.generate && privacy?.placement === 'network-allowed' && privacy.recipients.kind !== 'none') {
         return peers.generate({ model, privacy, messages, approve: controls?.approve, record: controls?.record,
           signal: combined, onPartial: onUpdate, contextId, onProgress });
       }
-      // Not peer inference: this device's Doppler runtime.
+      // Not peer inference: this computer's Doppler runtime.
       if (typeof service.isSupported === 'function' && !service.isSupported({ models: [model] })) {
-        throw new Error('This device cannot execute this model');
+        throw new Error('This computer cannot execute this model');
       }
       return withWorkDevice(service, combined, async () => {
         const releaseStorage = await retainModelStorage({ signal: combined });
-        onProgress?.('Executing on this device');
+        onProgress?.('Executing on this computer');
         try {
           const provider = await openWorkProvider({ ...options, signal: combined });
           const result = await provider.generate(messages, onUpdate, { signal: combined });

@@ -38,7 +38,7 @@ export function createAskController({ local = globalThis.localStorage, session =
   let pendingRequest = null, pendingErrorResult = null, result = null, copyStatus = '';
   let form = { prompt: 'MAPLALLLLGLVAGA', modelId: DEFAULT_MODEL_ID, policyId: FASTEST_RECEIPT_POLICY_ID, sequencePublic: readSequencePublicConsent(local) };
   let run = { state: 'idle', phase: '', message: RUN_STATE_COPY.idle };
-  let identity = { label: 'Identity', protection: null, title: 'This device signs its network roles' };
+  let identity = { label: 'Identity', protection: null, title: 'This computer signs its network roles' };
   let snapshot = null;
   const project = () => {
     const preferences = readParticipationPreferences();
@@ -131,7 +131,7 @@ export function createAskController({ local = globalThis.localStorage, session =
     if (!prepared) { pendingRequest = null; pendingErrorResult = null; }
     const knownProvider = Boolean(prepared?.knownProviderAdverts?.length);
     let submitStatus = 'Preparing signed request';
-    if (knownProvider) submitStatus = 'Starting the preserved request on this device';
+    if (knownProvider) submitStatus = 'Starting the preserved request on this computer';
     else if (prepared) submitStatus = 'Checking the network again';
     setRun('submitting', 'prompt', submitStatus);
     try {
@@ -142,7 +142,7 @@ export function createAskController({ local = globalThis.localStorage, session =
       setResult(describeSelectedRun({ status: knownProvider ? 'starting_known_provider' : 'finding_peer_provider', policyId: request.policyId,
         modelId: request.selectedModel.modelId, adapterPackHash: request.adapterPackHash }));
       const value = await runSession.run(request, {
-        onLocalExecution: () => setRun('running', 'infer', 'Preparing this device: verifying and loading the selected model'),
+        onLocalExecution: () => setRun('running', 'infer', 'Preparing this computer: verifying and loading the selected model'),
         onActivity(activity = {}) {
           if (acceptActivity && generation === runActivityGeneration) setRun('running', activity.phase || '', RUN_ACTIVITY_COPY[activity.status] || 'Running on the network');
         }
@@ -156,7 +156,7 @@ export function createAskController({ local = globalThis.localStorage, session =
         policyId: value.policyId || request.policyId, outputKind: value.outputKind || null, sequenceResultHash: value.sequenceResultHash || null,
         embeddingDimensions: value.embeddingDimensions || null }, value.receiptHash);
       setResult(value);
-      setRun('complete', 'answer', value.transport === 'local_capsule' ? 'Completed on this device' : 'Protein embedding verified');
+      setRun('complete', 'answer', value.transport === 'local_capsule' ? 'Completed on this computer' : 'Protein embedding verified');
       pendingRequest = null; clearPending();
     } catch (error) {
       acceptActivity = false;
@@ -212,7 +212,7 @@ export function createAskController({ local = globalThis.localStorage, session =
       }
       notify();
     },
-    /** A recovery card's action: retry, run on this device (after its consent step), go back or discard. */
+    /** A recovery card's action: retry, run on this computer (after its consent step), go back or discard. */
     recover(actionId) {
       if ((actionId === 'retry_network' || actionId === 'retry_interrupted_request') && pendingRequest) { void submit(pendingRequest); return; }
       if (actionId === 'discard_interrupted_request') {

@@ -126,7 +126,7 @@ function projectMeasurements(thread, attempt, state) {
   // The receipt is written when the answer settles; until then the slot stays empty rather than reading as a failure.
   const pending = !execution?.receipt && ['approval', 'queued', 'executing', 'cancelling'].includes(attempt?.status);
   const [privacy, privacyDetail, exposure] = pending ? ['', null, 'device'] : answerPrivacy(execution, state);
-  // A shield only where the receipt shows the content stayed on this device; an eye where another computer read it.
+  // A shield only where the receipt shows the content stayed on this computer; an eye where another computer read it.
   const privacyIcon = { device: 'privacy', readers: 'exposed', unrecorded: 'help' }[exposure];
   const counted = Number.isSafeInteger(tokens) && tokens >= 0, timed = Number.isFinite(timing?.totalMs) && timing.totalMs > 0;
   return [

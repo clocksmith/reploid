@@ -1,5 +1,5 @@
 // The player identity is a signing key created in this browser. Its private half cannot be
-// exported and never leaves this device; clearing this site's data starts a new player.
+// exported and never leaves this computer; clearing this site's data starts a new player.
 const keyDatabase = 'reploid-daily', keyStoreName = 'device-key', keyName = 'player';
 function encode(buffer) {
   return btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');

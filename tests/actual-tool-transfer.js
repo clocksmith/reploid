@@ -68,11 +68,11 @@ try {
   check(report.beforeApproval.candidate.origin.kind).toBe('peer-transfer');
   check(report.beforeApproval.candidate.origin.transport.recipient).toBe(recipientId);
   await recipient.locator('[data-candidate-adopt]').click();
-  await check(recipient.locator('[data-work-candidates]')).toContainText('Adopted on this device');
+  await check(recipient.locator('[data-work-candidates]')).toContainText('Adopted on this computer');
   report.subsequentInput = { text: '```json\n{"subsequent":{"values":[19,false,null],"name":"retained"}}\n```' };
   report.output = await recipient.evaluate(input => window.receivingEvolution.run('FormatJson', input), report.subsequentInput);
   check(JSON.parse(report.output)).toEqual({ subsequent: { values: [19, false, null], name: 'retained' } });
-  await recipient.reload(); await check(recipient.locator('[data-work-candidates]')).toContainText('Adopted on this device');
+  await recipient.reload(); await check(recipient.locator('[data-work-candidates]')).toContainText('Adopted on this computer');
   await recipient.locator('[data-candidate-rollback]').click(); await check(recipient.locator('[data-work-candidates]')).toContainText('Reverted');
   report.restored = await recipient.evaluate(async () => {
     const { createWorkEvolution } = await import('/host/work-evolution.js');

@@ -103,7 +103,7 @@ describe('createHostWeightSupply', () => {
       f.inventory.set('cached-model', []);
       expect(f.inventory.isServing(shared)).toBe(true);
       f.inventory.set('cached-model', [cachedOnly, shared]);
-      // Pausing weight supply pauses all serving from this device, the cached-model files included.
+      // Pausing weight supply pauses all serving from this computer, the cached-model files included.
       await f.host.pause();
       expect(f.peer.exchange.getState().sharing).toBe(false);
       expect(f.inventory.isServing(cachedOnly)).toBe(false);
@@ -148,7 +148,7 @@ describe('createHostWeightSupply', () => {
     } finally { await f.close(); }
   });
 
-  it('a paused supply stays paused after a reload, so nothing on this device is served', async () => {
+  it('a paused supply stays paused after a reload, so nothing on this computer is served', async () => {
     const records = createMemoryWeightSupplyRecords();
     const f = await setup({ count: 2, records });
     try {

@@ -13,7 +13,7 @@ export function routeAlternatives({ current, model, desktop = null, busy = false
   const desktopOnline = desktop?.status === 'online';
   if (current === 'device' ? local : current === 'contributors' ? network : desktopOnline) return [];
   const offers = [];
-  if (current !== 'device' && local) offers.push({ key: 'device', title: 'Run on this device', reads: promptDisclosure({ site: 'alternative', local: true }) });
+  if (current !== 'device' && local) offers.push({ key: 'device', title: 'Run on this computer', reads: promptDisclosure({ site: 'alternative', local: true }) });
   if (current !== 'desktop' && desktopOnline) {
     offers.push({ key: 'desktop', title: `Use ${desktop.label}`, reads: promptDisclosure({ site: 'alternative', operator: desktop.label }) });
   }

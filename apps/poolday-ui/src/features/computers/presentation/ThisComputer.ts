@@ -629,13 +629,14 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
           gap: 'sm',
           children: [
             h.sharingSummarySlot,
+            h.disclosureText.element,
             h.deviceList.element,
             List({
               children: Stack({
                 gap: 'sm',
                 children: [
                   h.summaryFacts.element,
-                  Stack({ gap: 'xs', children: [h.downloadedText.element, h.disclosureText.element] }),
+                  h.downloadedText.element,
                   h.progressSlot,
                   h.actionsSlot,
                 ],

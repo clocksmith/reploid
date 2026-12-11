@@ -24,7 +24,7 @@ export type PrivacyPreset = 'standard' | 'own-devices';
 export type SendMode = 'dispatch' | 'queue' | 'choose' | 'none';
 /**
  * The one resolved Ask route the composer's placeholder, chip, disclosure, status, next action and Send read: where the
- * request goes (`desktop` is this device's paired desktop, `invited` a host invite's computer), the name shown for it,
+ * request goes (`desktop` is this computer's paired desktop, `invited` a host invite's computer), the name shown for it,
  * whether it is restricted to your own desktop, and whether it can go now.
  */
 export type AskRoute = {
@@ -59,12 +59,12 @@ export type ComposerView = {
     /** The selection the composer would send with now. */
     readonly selectionId: string | null;
   };
-  /** `exposure`: the prompt stays on this device, or another computer can read it; the pill's icon follows it. */
+  /** `exposure`: the prompt stays on this computer, or another computer can read it; the pill's icon follows it. */
   readonly privacy: { readonly label: string; readonly caption: string; readonly exposure: 'device' | 'readers'; readonly disabled: boolean };
   readonly status: { readonly text: string };
   readonly acquisition: { readonly text: string; readonly progress: { readonly value: number | null; readonly max: number | null } | null };
   readonly nextAction: NextAction | null;
-  /** An optional recovery in Answer on, separate from the next action: the reviewed download to this device. */
+  /** An optional recovery in Answer on, separate from the next action: the reviewed download to this computer. */
   readonly optionalAction: 'download-local' | null;
   readonly nextLabels: { readonly join: string; readonly reviewShared: string; readonly downloadLocal: string; readonly retry: string; readonly retryPending: boolean };
   readonly disclosure: string;
@@ -79,7 +79,7 @@ export type ComposerView = {
   readonly startingPrompt: { readonly text: string; readonly texts: readonly string[]; readonly inert: boolean } | null;
   readonly error: string;
   readonly answerLimit: string;
-  /** How much of the model's context Send would use now; null until counted. 'exact' was counted on this device. */
+  /** How much of the model's context Send would use now; null until counted. 'exact' was counted on this computer. */
   readonly context: {
     readonly text: string;
     readonly detail: string;
@@ -145,7 +145,7 @@ export type SheetView =
 
 export type PrivacyOption<T extends string = string> = { readonly value: T; readonly title: string; readonly status: string; readonly disabled: boolean };
 
-/** "Who can read it?": the protection, where it runs and whether only your devices may run it, staged until Apply. */
+/** "Who can read it?": the protection, where it runs and whether only your computers may run it, staged until Apply. */
 export type PrivacyView = {
   readonly open: boolean;
   readonly editable: boolean;

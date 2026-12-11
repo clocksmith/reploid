@@ -2,7 +2,7 @@
 /**
  * The browser host's swarm (apps/poolday/host/work-swarm.js) wired to weight supply: on connect it builds this
  * session's weight supply over the model-file cache's ports (here a real custody exchange in an in-process room),
- * reloads saved state, and reports this device's weight-supply offer in getState().localOffers from it. Joining a
+ * reloads saved state, and reports this computer's weight-supply offer in getState().localOffers from it. Joining a
  * fresh profile offers nothing and computes nothing; a recommendation is computed only when asked.
  */
 import { beforeEach, expect, it, vi } from 'vitest';

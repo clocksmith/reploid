@@ -15,7 +15,7 @@ const catalog = [
 ];
 
 describe('projectReadyModels', () => {
-  it('lists only whole models that are ready on the public network or stored on this device', () => {
+  it('lists only whole models that are ready on the public network or stored on this computer', () => {
     expect(projectReadyModels({ models: catalog, discoveryPhase: 'observed' })).toEqual({
       discovery: 'observed',
       models: [

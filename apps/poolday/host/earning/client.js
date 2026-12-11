@@ -84,8 +84,8 @@ export function createEarningClient({ config = null, identity, host, signIn, sto
   }
 
   /**
-   * A stored session acting as this device, or a new sign-in whose session
-   * this device binds: by registering, or, once registered, by binding the
+   * A stored session acting as this computer, or a new sign-in whose session
+   * this computer binds: by registering, or, once registered, by binding the
    * new session to its registration.
    */
   async function ensureSession() {
@@ -167,7 +167,7 @@ export function createEarningClient({ config = null, identity, host, signIn, sto
   return Object.freeze({
     config: settings,
     participantId: identity.peerId,
-    // Signs this device's attempt charge bindings and output acknowledgments with its registered identity.
+    // Signs this computer's attempt charge bindings and output acknowledgments with its registered identity.
     evidenceSigner: createAttemptEvidenceSigner({ identity }),
     ensureSession,
     send,

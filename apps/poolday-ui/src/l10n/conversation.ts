@@ -20,7 +20,7 @@ export const conversation = {
   modelDownload: 'Model download',
   cancelDownload: 'Cancel download',
   chooseWhere: 'Choose where this runs',
-  settingsReset: 'Reset to this device. Send a new message to use updated settings.',
+  settingsReset: 'Reset to this computer. Send a new message to use updated settings.',
   alternativesHeading: 'Other ways to answer',
   copyMessage: 'Copy message',
   copyResponse: 'Copy response',
@@ -87,7 +87,7 @@ export const conversation = {
   },
   download: {
     model: 'Model',
-    sharing: 'Sharing on this device',
+    sharing: 'Sharing on this computer',
     retry: 'Retry',
   },
   remote: {

@@ -12,7 +12,7 @@ describe('routes offered when the chosen tier cannot answer', () => {
   it('offers only routes that exist, each saying who could read the request', () => {
     const offers = routeAlternatives({ current: 'desktop', model: model(true, true), desktop: offline });
     expect(offers.map(offer => offer.key)).toEqual(['device', 'contributors']);
-    expect(offers[0].reads).toBe('Stays on this device.');
+    expect(offers[0].reads).toBe('Stays on this computer.');
     expect(offers[1].reads).toMatch(/operator .* can read this conversation/);
   });
 

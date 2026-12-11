@@ -109,7 +109,7 @@ function createChoiceSpecimen(scope: Scope): HTMLElement {
   const mode = createSignal<'active' | 'archived'>('active');
 
   const computerOptions = [
-    { value: 'device' as const, title: 'This device', status: 'Ready' },
+    { value: 'device' as const, title: 'This computer', status: 'Ready' },
     { value: 'desktop' as const, title: 'Your desktop', status: 'Offline', disabled: true, fix: { label: 'Connect', onPress: () => undefined } },
     { value: 'contributors' as const, title: 'Contributors', status: 'Finding computers…' },
   ];
@@ -254,7 +254,7 @@ function createNavigatorSpecimen(scope: Scope): HTMLElement {
   const current = createSignal('threads');
   const items = [
     { id: 'threads', label: 'Threads' },
-    { id: 'computers', label: 'Computers', children: [{ id: 'this-device', label: 'This device' }] },
+    { id: 'computers', label: 'Computers', children: [{ id: 'this-device', label: 'This computer' }] },
     { id: 'settings', label: 'Settings' },
   ];
   const nav = createNavigator({ current: current.get(), onSelect: (id) => current.set(id), items });
@@ -269,7 +269,7 @@ function createDialogSpecimen(scope: Scope, sheet: boolean): HTMLElement {
   const body = () => Text({ variant: 'small', children: sheet ? 'Rows arriving while it is open never move the footer.' : 'Archive this thread? Its history stays readable.' });
   const footer = () => [
     Button({ variant: 'quiet', label: 'Cancel', onPress: () => open.set(false) }),
-    Button({ variant: 'primary', label: sheet ? 'Use this device' : 'Archive', onPress: () => open.set(false) }),
+    Button({ variant: 'primary', label: sheet ? 'Use this computer' : 'Archive', onPress: () => open.set(false) }),
   ];
 
   const inlineShell = createShell(scope, {
@@ -279,7 +279,7 @@ function createDialogSpecimen(scope: Scope, sheet: boolean): HTMLElement {
     closeLabel: 'Close',
     presentation: 'inline',
     footer: footer(),
-    footerStatus: sheet ? 'Not on this device yet.' : undefined,
+    footerStatus: sheet ? 'Not on this computer yet.' : undefined,
     children: body(),
   });
   const modalShell = createShell(scope, {
@@ -406,7 +406,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
   Readout: () =>
     Readout({
       items: [
-        { icon: 'privacy', text: 'Readable by This device', title: 'Readable by This device. Checked here: content stayed on this device.' },
+        { icon: 'privacy', text: 'Readable by This computer', title: 'Readable by This computer. Checked here: content stayed on this computer.' },
         { icon: 'activity', text: '41.2 tok/s', title: 'Generation average including prompt processing; excludes queue and model loading' },
         { icon: 'tokens', text: '128 tokens', title: '128 generated tokens' },
         { icon: 'clock', text: '3.1 s', title: 'Generation time including prompt processing' },
@@ -417,7 +417,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
       label: 'Composer controls',
       children: [
         IconButton({ label: 'Attach text files', icon: 'attach', onPress: () => undefined }),
-        Button({ variant: 'quiet', icon: 'privacy', label: 'Your devices', onPress: () => undefined }),
+        Button({ variant: 'quiet', icon: 'privacy', label: 'Your computers', onPress: () => undefined }),
         IconButton({ variant: 'primary', label: 'Send', icon: 'send', onPress: () => undefined }),
       ],
     }),
@@ -425,7 +425,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
     Stack({
       gap: 'sm',
       children: [
-        SelectorButton({ label: 'Answer on This device · Qwen 3.5 2B, Ready', status: 'ready', parts: [{ text: 'This device' }, { text: 'Qwen 3.5 2B' }], onPress: () => undefined }),
+        SelectorButton({ label: 'Answer on This computer · Qwen 3.5 2B, Ready', status: 'ready', parts: [{ text: 'This computer' }, { text: 'Qwen 3.5 2B' }], onPress: () => undefined }),
         SelectorButton({ label: 'Answer on, Finding computers', status: 'waiting', parts: [{ text: 'Finding computers…' }], onPress: () => undefined }),
       ],
     }),
@@ -441,7 +441,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
         MessageRow({ role: 'user', children: MessageText({ label: 'Your message', children: 'Explain ocean tides in two sentences.' }) }),
         MessageRow({
           role: 'assistant',
-          footer: Text({ as: 'span', variant: 'caption', children: 'This device · 3.1 s' }),
+          footer: Text({ as: 'span', variant: 'caption', children: 'This computer · 3.1 s' }),
           children: Prose({ markdown: "The Moon's gravity pulls the oceans into a bulge, and the Earth turns beneath it." }, scope),
         }),
         MessageRow({ role: 'assistant', author: 'Thinking…' }),
@@ -547,7 +547,7 @@ const CORE_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
   Wordmark: () => Wordmark(),
   Prism: (scope) => Prism({}, scope),
   VisuallyHidden: () => Text({ variant: 'small', children: ['Visible text', VisuallyHidden({ children: ', with words only a screen reader hears' })] }),
-  Facts: () => Facts({ items: [['Answered on', 'This device'], ['Model', 'Qwen 3.5 2B'], ['Time', '1.4 s']] }),
+  Facts: () => Facts({ items: [['Answered on', 'This computer'], ['Model', 'Qwen 3.5 2B'], ['Time', '1.4 s']] }),
   Stats: () => Stats({ label: 'Recorded output tokens', items: [['Tokens supplied', '12,480'], ['Tokens consumed', '3,072']] }),
   Icon: () => Row({ gap: 'md', children: ICON_NAMES.map((name) => Icon({ name })) }),
   Badge: () =>
@@ -675,20 +675,20 @@ const CONTROL_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
       ],
     }),
   List: () => List({ children: [ListItem({ title: 'First', status: 'Rows share one grid' }), ListItem({ title: 'Second', status: '' })] }),
-  Section: () => Section({ title: 'Computer', note: 'The answering computer can read your prompt.', children: List({ children: ListItem({ title: 'This device', status: 'Ready' }) }) }),
+  Section: () => Section({ title: 'Computer', note: 'The answering computer can read your prompt.', children: List({ children: ListItem({ title: 'This computer', status: 'Ready' }) }) }),
   Disclosure: () =>
     Stack({
       gap: 'sm',
       children: [
         Disclosure({ summary: 'Model details', children: Text({ variant: 'small', muted: true, children: '2.1 GB · Q4K · 32K context' }) }),
-        List({ children: Disclosure({ quiet: true, summary: 'Receipt', status: 'This device · 1.4 s', children: Facts({ items: [['Answered on', 'This device']] }) }) }),
+        List({ children: Disclosure({ quiet: true, summary: 'Receipt', status: 'This computer · 1.4 s', children: Facts({ items: [['Answered on', 'This computer']] }) }) }),
       ],
     }),
   Notice: () =>
     Stack({
       gap: 'sm',
       children: [
-        Notice({ children: 'Reset to this device. Send a new message to use updated settings.' }),
+        Notice({ children: 'Reset to this computer. Send a new message to use updated settings.' }),
         Notice({ tone: 'pending', children: 'Finding computers…' }),
         Notice({ tone: 'error', action: Button({ variant: 'quiet', label: 'Retry', onPress: () => undefined }), children: 'The contributor disconnected before answering.' }),
       ],
@@ -698,7 +698,7 @@ const CONTROL_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
   Dialog: (scope) => createDialogSpecimen(scope, false),
   Sheet: (scope) => createDialogSpecimen(scope, true),
   CodeBlock: () => CodeBlock({ children: '{\n  "kind": "permission",\n  "recipient": "peer:a1b2"\n}' }),
-  ShareBar: () => ShareBar({ label: 'Recorded step time share: This device 62%, Desktop 38%', shares: [0.62, 0.38] }),
+  ShareBar: () => ShareBar({ label: 'Recorded step time share: This computer 62%, Desktop 38%', shares: [0.62, 0.38] }),
   DataTable: () =>
     DataTable({
       label: 'Study results',

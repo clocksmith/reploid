@@ -117,7 +117,7 @@ export function createResidentPartition(options: Omit<OrderedResidentAllocation,
   ordered: { runtime: Pick<import('./partition-route-execution.js').OrderedExecutionRuntime,
     'hashLayerPartitionPlan' | 'hashPartitionGeneration' | 'getPartitionActivationContract'>;
     stage: import('./partition-contract.js').PartitionRouteStage };
-  /** Launch 3, opt-in: one budget shared by every resident on this device. */
+  /** Launch 3, opt-in: one budget shared by every resident on this computer. */
   device?: import('./partition-device-admission.js').DeviceAdmission | null; attemptBytes?: number;
   /** Signs cumulative receipts for attempts reserved with the requester's charge binding; kept on admission records as `evidence`. */
   onEvidence?: ((bundle: import('../../settlement/index.js').AttemptEvidenceBundle) => Promise<unknown>) | null;

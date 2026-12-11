@@ -198,7 +198,7 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
 
   const provider = Object.freeze({
     get id() { return `mcp-web-search:${host(settings.url) || 'unset'}`; },
-    // The query leaves this device for the person's own search server.
+    // The query leaves this computer for the person's own search server.
     // A queued search can detect reconfiguration even when the server hostname stays the same.
     get version() { refresh(); return settings.consentId ? `1.${settings.consentId}` : '1'; },
     supply: 'device',

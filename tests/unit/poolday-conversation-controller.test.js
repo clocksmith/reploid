@@ -91,7 +91,7 @@ describe('conversation controller', () => {
     const fixture = fixtureSession();
     const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
     const { composer } = controller.getSnapshot();
-    // One resolved route: every indicator names contributors, and none implies this device is ready.
+    // One resolved route: every indicator names contributors, and none implies this computer is ready.
     expect(composer.route).toMatchObject({ destination: 'contributors', status: 'unavailable', send: 'none' });
     expect(composer.status.text).toBe('');
     expect(composer.nextAction).toBeNull();
@@ -99,7 +99,7 @@ describe('conversation controller', () => {
     expect(composer.chip.source).toBe('Contributors');
     expect(composer.chip.availability).toBe('unavailable');
     expect(composer.placeholder).toBe('Message…');
-    expect(composer.privacy).toMatchObject({ caption: 'Host can read', exposure: 'readers' });
+    expect(composer.privacy).toMatchObject({ caption: 'Computer can read', exposure: 'readers' });
     expect(composer.send.disabled).toBe(true);
     controller.dispose();
   });
@@ -225,12 +225,12 @@ describe('conversation controller', () => {
     expect(privacy.protections.filter(row => row.disabled).map(row => row.value)).toEqual(['secret-sharing', 'homomorphic', 'attested']);
     expect(privacy.ownDevicesOption.disabled).toBe(true);
     controller.pickRoute('auto');
-    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Runs on this device', exposure: 'device' });
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Runs on this computer', exposure: 'device' });
     controller.applyPrivacy();
     await tick();
     privacy = controller.getSnapshot().privacy;
     expect(privacy.open).toBe(false);
-    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Host can read', exposure: 'readers' });
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Computer can read', exposure: 'readers' });
     controller.openPrivacy();
     controller.pickProtection('homomorphic');
     controller.applyPrivacy();

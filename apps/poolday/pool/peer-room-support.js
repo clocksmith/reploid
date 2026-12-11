@@ -246,7 +246,7 @@ export const createPeerAcceptanceError = ({
       .filter((session) => !acceptedSessions.includes(session))
       .map((session) => session.assignment?.providerId)
       .filter(Boolean),
-    action: 'The contributor stopped responding after discovery. Search again, run on this device, or invite another contributor.'
+    action: 'The contributor stopped responding after discovery. Search again, run on this computer, or invite another contributor.'
   };
   return error;
 };
@@ -287,7 +287,7 @@ export const createPeerReceiptAgreementError = ({
     failedProviderIds: providerFailures.map((failure) => failure.providerId).filter(Boolean),
     providerFailures,
     action: providerUnavailable
-      ? 'The selected contributor stopped responding before a signed receipt arrived. Search again, run on this device, or invite another contributor.'
+      ? 'The selected contributor stopped responding before a signed receipt arrived. Search again, run on this computer, or invite another contributor.'
       : 'The returned receipts did not satisfy the selected agreement policy. Retry with compatible contributors or inspect the provider evidence.'
   };
   return error;

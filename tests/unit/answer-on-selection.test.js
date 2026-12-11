@@ -15,7 +15,7 @@ const local = createExecutionPolicy();
 const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
 describe('Answer on selection', () => {
-  it('blocks contributors only under an Only your devices preset or an invite, never for an unchosen draft', () => {
+  it('blocks contributors only under an Only your computers preset or an invite, never for an unchosen draft', () => {
     expect(contributorBlock({ privacy: local })).toBeNull();
     expect(contributorBlock({ privacy: local, preset: 'own-devices' })).toBe('own-devices');
     expect(contributorBlock({ privacy: open, preset: 'standard' })).toBeNull();
@@ -37,7 +37,7 @@ describe('Answer on selection', () => {
     expect(locationForModel(shared, 'network', { choice: 'desktop' })).toBe('network');
   });
 
-  it('moves to the private pool for a private-pool model, which never runs on this device, unless the preset forbids it', () => {
+  it('moves to the private pool for a private-pool model, which never runs on this computer, unless the preset forbids it', () => {
     expect(locationForModel(pooled, 'local')).toBe('network');
     expect(locationForModel(pooled, 'network')).toBe('network');
     expect(locationForModel(pooled, 'local', { block: 'own-devices' })).toBe('local');
@@ -61,26 +61,26 @@ describe('Answer on selection', () => {
   it('never leaves a dead button: every stuck choice names its reason and the action that fixes it', () => {
     const state = { discoveryPhase: 'observed' };
     const ready = describeAnswerChoice(stored, 'local', { state });
-    expect(ready).toEqual({ issue: null, action: 'commit', label: 'Answer on this device' });
+    expect(ready).toEqual({ issue: null, action: 'commit', label: 'Answer on this computer' });
     expect(describeAnswerChoice(shared, 'network', { state }).label).toBe('Answer with contributors');
     expect(describeAnswerChoice(shared, 'network', { state, sending: true }).label).toBe('Send to contributors');
 
-    // The owner's state: this device pressed with a public-network model.
+    // The owner's state: this computer pressed with a public-network model.
     const contradiction = describeAnswerChoice(shared, 'local', { state });
     expect(contradiction).toMatchObject({ action: 'use-contributors', label: 'Use contributors' });
     expect(contradiction.issue).toMatch(/Available from contributors.*reads your messages/);
-    // Under Only your devices the same choice explains the preset and offers the change explicitly.
+    // Under Only your computers the same choice explains the preset and offers the change explicitly.
     const preset = describeAnswerChoice(shared, 'local', { state, block: 'own-devices' });
     expect(preset).toMatchObject({ action: 'use-contributors', label: 'Use contributors' });
-    expect(preset.issue).toMatch(/^Only your devices can read this chat/);
+    expect(preset.issue).toMatch(/^Only your computers can read this chat/);
     expect(describeAnswerChoice(shared, 'network', { state, block: 'own-devices' }).action).toBe('use-contributors');
 
     // The download action names the model it downloads.
     expect(describeAnswerChoice(download, 'local', { state, canDownload: true })).toMatchObject({ action: 'download', label: `Download ${download.name || download.id}` });
     expect(describeAnswerChoice(download, 'network', { state, canDownload: true })).toMatchObject({ action: 'download', label: `Download ${download.name || download.id}` });
-    // On this device a downloadable model's runnable route is its download, even when contributors also share it.
+    // On this computer a downloadable model's runnable route is its download, even when contributors also share it.
     expect(describeAnswerChoice({ ...download, networkAvailability: 'ready', providerIds: ['peer'] }, 'local', { state, canDownload: true, block: 'own-devices' }).action).toBe('download');
-    expect(describeAnswerChoice(stored, 'network', { state })).toMatchObject({ action: 'use-device', label: 'Use this device' });
+    expect(describeAnswerChoice(stored, 'network', { state })).toMatchObject({ action: 'use-device', label: 'Use this computer' });
     expect(describeAnswerChoice(missing, 'local', { state }).issue).toMatch(/Choose a model marked Ready/);
     expect(describeAnswerChoice(missing, 'network', { state: { discoveryPhase: 'searching' } }).issue).toMatch(/^Finding computers/);
     // While searching, a network choice does not imply a local download.

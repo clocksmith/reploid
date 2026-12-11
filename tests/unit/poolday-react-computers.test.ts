@@ -143,7 +143,7 @@ describe('Computers decisions', () => {
     });
   });
 
-  it('shows opt-out preferences independently of whether this device has an offer', () => {
+  it('shows opt-out preferences independently of whether this computer has an offer', () => {
     const device = (network: Record<string, unknown>) => projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peers: [] }, ...network } }).device;
     expect(device({ computeEnabled: true, files: { enabled: true }, localOffers: [] }))
       .toMatchObject({ computeOn: true, filesOn: true, pauseAll: true, offers: 'Nothing' });
@@ -168,7 +168,7 @@ describe('Computers decisions', () => {
     expect(rows.ready.inference).toEqual({ kind: 'inference', offered: true, readiness: 'ready', available: true, freeSlots: null });
   });
 
-  it('states what every computer offers, with readiness for each, this device included', () => {
+  it('states what every computer offers, with readiness for each, this computer included', () => {
     const view = projectComputers({ models: [], network: { consumer: { connectionState: 'connected',
       peers: [peer('peer-ready', 'ready'), peer('peer-files', 'unknown', ''), peer('peer-idle', 'unknown', '')] },
     files: { enabled: true, sharing: true, offers: sharingFiles(['peer-ready', 'peer-files']) }, localOffers: localOffers({ files: true, filesReadiness: 'ready' }) } });
@@ -296,11 +296,11 @@ describe('Computers pane', () => {
     await userEvent.click(screen.getByText('Activity'));
     await userEvent.click(screen.getByRole('switch', { name: 'Answer requests' }));
     expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(true);
-    await userEvent.click(screen.getByRole('switch', { name: 'Help peers connect' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Help computers connect' }));
     expect(fixture.chat.setIntroductionAssistance).toHaveBeenCalledWith(true);
   });
 
-  it('controls model files and compute for this device in one place, and pauses both at once', async () => {
+  it('controls model files and compute for this computer in one place, and pauses both at once', async () => {
     const fixture = fixtureHost({ network: { consumer: { connectionState: 'connected', peers: [] }, files: { enabled: false } } });
     mountPanel(fixture.host);
     await userEvent.click(screen.getByText('Activity'));

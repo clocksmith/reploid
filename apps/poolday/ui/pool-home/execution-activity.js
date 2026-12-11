@@ -26,11 +26,11 @@ export function projectExecutionActivity(state) {
 }
 
 // Provisional labels for the attempt's recorded supply provenance (reploid.answer-provenance/v1).
-const SUPPLY_LABELS = { local: 'This device', mesh: 'Mesh', hosted: 'Hosted', unknown: 'Executor not verified' };
+const SUPPLY_LABELS = { local: 'This computer', mesh: 'Mesh', hosted: 'Hosted', unknown: 'Executor not verified' };
 const supplyLabel = part => part?.supply === 'mixed' ? `Mixed: ${part.classes.map(name => SUPPLY_LABELS[name]).join(' + ')}`
   : SUPPLY_LABELS[part?.supply] ?? null;
 export const supplyCaption = (view, supply) => view.execution?.privateDelegation && view.nodes.length
-  ? (view.split ? 'split across ' : '') + view.nodes.map(node => node.label).join(' + ') : view.local || supply.answer === 'This device' ? 'This device'
+  ? (view.split ? 'split across ' : '') + view.nodes.map(node => node.label).join(' + ') : view.local || supply.answer === 'This computer' ? 'This computer'
   : supply.answer === 'Hosted' || view.attempt?.execution?.provider === 'hosted' ? 'Hosted'
   : supply.answer === 'Executor not verified' ? 'Executor not verified'
   : view.nodes.length || supply.answer === 'Mesh' || supply.answer?.startsWith('Mixed:') || view.attempt?.execution?.provider === 'peer' || view.attempt?.execution?.placement ? 'Shared computer' : '';

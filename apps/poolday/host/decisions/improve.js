@@ -9,7 +9,7 @@
 import { deriveOutcomeTags } from '../work-session.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
 
-const CANDIDATE_STATE = { evaluating: 'Testing', 'awaiting-approval': 'Tested · approval needed', adopted: 'Adopted on this device',
+const CANDIDATE_STATE = { evaluating: 'Testing', 'awaiting-approval': 'Tested · approval needed', adopted: 'Adopted on this computer',
   rejected: 'Not adopted', 'rolled-back': 'Reverted', failed: 'Test failed', cancelled: 'Testing stopped' };
 const candidateState = item => CANDIDATE_STATE[item.status] || item.status;
 const capitalize = value => String(value || '').replace(/^./, character => character.toUpperCase());
@@ -134,7 +134,7 @@ export function createImproveController({ work = null, evolution = null, swarm =
         receive: { checked: offers?.accepting === true, disabled: !swarmState?.consumer || !offers },
         fileDisabled: offer.evaluating || busy,
         preview: offer.pending ? { target: offer.pending.offer.targetId, reason: offer.pending.offer.reason, code: offer.pending.offer.code,
-          source: offer.pending.provenance ? 'From Peer ' + offer.pending.provenance.sender.slice(0, 8) + ' · not evaluated on this device' : 'Imported file · not evaluated on this device',
+          source: offer.pending.provenance ? 'From Peer ' + offer.pending.provenance.sender.slice(0, 8) + ' · not evaluated on this computer' : 'Imported file · not evaluated on this computer',
           evaluateDisabled: offer.evaluating || busy } : null,
         inbox: (offers?.inbox || []).filter(record => record.status === 'received' && !record.dismissed)
           .map(record => ({ id: record.transferId, text: record.envelope.targetId + ' offered by Peer ' + record.sender.slice(0, 8) })),
@@ -303,7 +303,7 @@ export function createImproveController({ work = null, evolution = null, swarm =
       if (!pending || offer.evaluating) return;
       try {
         requireIdle('Wait for the task to finish before exchanging tools');
-        offer = { ...offer, evaluating: true }; experimentStatus = 'Testing the imported candidate on this device...'; notify();
+        offer = { ...offer, evaluating: true }; experimentStatus = 'Testing the imported candidate on this computer...'; notify();
         const candidate = await evolution.importOffer(pending.text, { baselineGeneration: pending.offer.baselineGeneration, provenance: pending.provenance });
         offer = { ...offer, pending: null };
         experimentStatus = candidate.status === 'awaiting-approval' ? 'Local tests passed. Review the candidate before choosing Use this version.'
