@@ -181,6 +181,15 @@
           ]
         },
         {
+          "source": "/operator",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
           "source": "/ask",
           "headers": [
             {
@@ -297,6 +306,10 @@
         },
         {
           "source": "/experiments",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/operator",
           "destination": "/index.html"
         },
         {
