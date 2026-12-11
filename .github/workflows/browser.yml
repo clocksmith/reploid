@@ -1,0 +1,56 @@
+name: Browser
+
+# The UI suite (npm run test:e2e:ui: headless Chromium, GPU disabled, scripted executor, no model)
+# against the committed known-failure list. Owner, 2026-12-11: keep the known failures visible in a
+# separate browser job, tell them apart from new regressions, and have real browser journeys pass
+# before a UI change counts as ready to deploy. Not on every push (the suite takes about 8-10 min):
+# run it by hand before a Hosting deploy; it also runs nightly so the list stays visible.
+# Fails only on a failure that is not in tests/e2e/ui-known-failures.json.
+
+on:
+  workflow_dispatch:
+    inputs:
+      write_baseline:
+        description: Replace the known-failure list with this run's failures (uploaded as an artifact to commit)
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 9 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --omit=optional --no-audit --no-fund
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Run the UI suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ui-report.json
+        run: npx playwright test --config tests/playwright.ui.config.js --reporter=list,json || true
+      - name: Compare with the known-failure list
+        if: ${{ !inputs.write_baseline }}
+        run: node scripts/check-ui-baseline.mjs ui-report.json
+      - name: Write the known-failure list
+        if: ${{ inputs.write_baseline }}
+        run: node scripts/check-ui-baseline.mjs ui-report.json --write
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-report
+          path: |
+            ui-report.json
+            tests/e2e/ui-known-failures.json
+          if-no-files-found: ignore
