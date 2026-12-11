@@ -41,6 +41,11 @@ Owner decisions of 2026-12-11:
    their callers have moved and the same checks still pass. This replaces the
    removal in item 2; `/room-1` is already removed.
 
+7. **No search note in the composer.** The line naming where a web search sends
+   the message is removed from the composer ("jsut remove this altogehter").
+   Settings still names the search service. This narrows "Explicit pre-send
+   disclosure" below: it covers the answering route, not the search recipient.
+
 ## Invariants that must survive redesigns
 
 - **No silent prompt loss or thread cross-contamination:** Every Send either

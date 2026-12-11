@@ -243,13 +243,14 @@ describe('the composer', () => {
       searchPermissionRequest: async () => ({ route: BROWSER_SEARCH_ROUTE, searchServer: 'en.wikipedia.org' }) }, { browserSearch: f.browser });
     cleanups.push(() => view.dispose());
     view.controller.setDraft('Hello');
-    expect(view.composer().status.text).toContain(`Search sends this message to ${BROWSER_SEARCH_COPY.composerRecipient('en.wikipedia.org')}.`);
+    // The composer carries no search note (owner, 2026-12-11: "jsut remove this altogehter"); Settings names the recipient.
+    expect(view.composer().status.text).not.toMatch(/search/i);
     view.send('Hello');
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('thread', 'Hello', [],
       { search: { mode: 'auto', query: 'Hello', route: BROWSER_SEARCH_ROUTE, searchServer: 'en.wikipedia.org', source: 'send' } }));
     // Detached: the notice goes and the next Send is an ordinary one, with no search of any kind.
     f.ext.drop();
-    expect(view.composer().status.text).not.toContain('If the model searches');
+    expect(view.composer().status.text).not.toMatch(/search/i);
     view.send('Again');
     await vi.waitFor(() => expect(send).toHaveBeenLastCalledWith('thread', 'Again', []));
     expect(f.ext.network).toEqual([]);

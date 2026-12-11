@@ -34,17 +34,6 @@ import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparin
 import { createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
 
-const composerSearchRecipient = ({ webSearch, search, browserSearch, route }) => {
-  const personal = webSearch?.enabled() ? webSearch.state() : null;
-  const browser = browserSearch?.state();
-  return webSearchRecipient({
-    personalRecipient: personal?.url ? personal.recipient : null,
-    route,
-    provider: search?.state?.().provider,
-    browserService: browser?.service?.host ?? null,
-    browserMode: browser?.mode ?? null,
-  });
-};
 import { createThreadList } from './threads.js';
 import { createPrivacyDialog } from './privacy-dialog.js';
 import { createRemoteApproval, remotePermissionView } from './remote-approval.js';
@@ -843,16 +832,6 @@ export function createConversationController(session, {
     }
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
     const unavailableReason = statusText;
-    let searchNote = '';
-    if (!busy && !files.length && searchDestination() && !thread?.closed && !state.storageError
-      && session.canOfferAutomaticSearch?.({ model: selectedModel, content: draftText.trim() || 'Search',
-        route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
-      const recipient = composerSearchRecipient({ webSearch, search, browserSearch, route: searchRouteNow() });
-      if (recipient) {
-        searchNote = `Search sends this message to ${recipient}.`;
-        statusText = [statusText, searchNote].filter(Boolean).join(' ');
-      }
-    }
     const audienceFacts = { computation: privacy.computation,
       local: privacy.recipients.kind === 'none' && !usable || location === 'local' || execution.usable && execution.source === 'local' && !blocked,
       operator: pairedOperator(state), named: privacy.recipients.kind === 'named', stages: !!selectedModel?.partition,
@@ -926,7 +905,7 @@ export function createConversationController(session, {
     const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery });
     const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
     const nextAction = recoveryInTranscript ? null : offeredAction;
-    if (recoveryInTranscript) { statusText = searchNote; statusHidden = !searchNote; }
+    if (recoveryInTranscript) { statusText = ''; statusHidden = true; }
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
     const { contextView, completedTurns } = projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel });
     const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
