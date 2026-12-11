@@ -15,7 +15,8 @@ permissions:
 
 concurrency:
   group: smoke-${{ github.ref }}
-  cancel-in-progress: true
+  # Finish the running check; only the newest waiting push runs next. Busy main pushes kept cancelling every run.
+  cancel-in-progress: false
 
 jobs:
   smoke:
