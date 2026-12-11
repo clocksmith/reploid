@@ -15,7 +15,7 @@ const port = process.env.REPLOID_UI_E2E_PORT || '8031';
 const baseURL = `http://localhost:${port}`;
 const workers = process.env.REPLOID_UI_E2E_WORKERS
   ? Number(process.env.REPLOID_UI_E2E_WORKERS)
-  : (process.env.CI ? 2 : 3);
+  : (process.env.CI ? 4 : 3);
 
 export default defineConfig({
   testDir: './e2e',
@@ -33,10 +33,12 @@ export default defineConfig({
   outputDir: '../test-results/ui',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // No retries: on main the failures repeat, so a retry only doubles their cost.
+  retries: 0,
   workers,
   reporter: [['list']],
-  timeout: 120000,
+  // The slowest passing test takes about 20 s on CI (2026-12-11); a stuck test fails at 45 s, not 2 min.
+  timeout: 45000,
   expect: { timeout: 15000 },
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [{ name: 'chromium-no-gpu', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--disable-gpu'] } } }],
