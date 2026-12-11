@@ -22,11 +22,33 @@ export const storedHere = model => !!model && !model.partition && !model.fleet
  */
 export const servesPublicAnswers = model => !model.fleet && !model.partition && SERVING_STATUSES.includes(model.networkAvailability);
 
-export function selectAvailableChatModel(models, preference, location = 'auto') {
+/**
+ * A model's place among the featured families (shared/config/work-profile.json `featuredChatModelFamilies`), or -1.
+ * A family is a model id prefix, so every precision build of it (`inkling-2-mini-text-bf16-af32`, a later `-af16`)
+ * counts as the same featured model.
+ */
+export function featuredRank(model, families = []) {
+  const id = model?.id;
+  return typeof id === 'string' ? families.findIndex(family => id === family || id.startsWith(family + '-')) : -1;
+}
+
+/**
+ * The model a request nobody chose a model for goes to. A ready featured model comes first: a whole base model (no
+ * adapter, no split route) of the earliest featured family that is ready at `location`. With none ready, the
+ * preference order and availability decide as before. A model the person picked never comes through here.
+ */
+export function selectAvailableChatModel(models, preference, location = 'auto', featured = []) {
   // Application preference, not a quality claim or a priority advertised by peers.
   const rank = model => { const index = preference.indexOf(model.id); return index < 0 ? preference.length : index; };
   const candidates = models.slice().sort((a, b) => rank(a) - rank(b)
     || Number(!!a.adapters?.length) - Number(!!b.adapters?.length) || Number(!!a.partition) - Number(!!b.partition));
+  const readyAt = model => location === 'network' ? model.networkAvailability === 'ready'
+    : location === 'local' ? storedHere(model) && !!model.localReady
+    : !!model.localReady || model.networkAvailability === 'ready';
+  const readyFeatured = candidates.filter(model => !model.adapters?.length && !model.partition
+    && featuredRank(model, featured) >= 0 && readyAt(model))
+    .sort((a, b) => featuredRank(a, featured) - featuredRank(b, featured))[0];
+  if (readyFeatured) return readyFeatured;
   const availability = model => location === 'network' ? model.networkAvailability ?? model.availability
     : location === 'local' ? !storedHere(model) ? 'unavailable' : model.localReady ? 'ready' : 'cached'
     : model.localReady || model.networkAvailability === 'ready' ? 'ready' : model.availability;

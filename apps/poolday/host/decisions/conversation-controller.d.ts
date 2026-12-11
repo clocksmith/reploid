@@ -106,6 +106,8 @@ export type ModelRow = {
   readonly value: string;
   readonly family?: string; readonly usageTier?: string | undefined;
   readonly readyNow?: boolean;
+  /** One of the featured model families (shared/config/work-profile.json); listed first. */
+  readonly featured?: boolean;
   readonly adapterOptions?: ReadonlyArray<{ readonly value: string; readonly title: string; readonly status: string }>;
   readonly title: string;
   readonly status: string;

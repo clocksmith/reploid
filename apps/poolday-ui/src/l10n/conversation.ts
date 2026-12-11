@@ -63,6 +63,7 @@ export const conversation = {
     adapter: 'Adapter',
     threadNote: 'Changing models starts a new thread.',
     readyModels: 'Ready now',
+    featuredModels: { label: 'Featured models', note: 'First choices' },
     usage: {
       demo: { label: 'Small models', note: 'Demos and chat' },
       medium: { label: 'Medium models', note: 'Chat and agents' },

@@ -191,6 +191,21 @@ describe('ChatWorkspace', () => {
     ]);
   });
 
+  it('lists featured models that are not ready in an open group after Ready now, ahead of the size drawers', () => {
+    const groups = modelFamilyGroups([
+      { value: 'small', title: 'Small', usageTier: 'demo' },
+      { value: 'qwen4', title: 'Qwen 4', usageTier: 'large', featured: true, readyNow: true },
+      { value: 'inkling', title: 'Inkling', usageTier: 'large', featured: true },
+      { value: 'large', title: 'Large', usageTier: 'large' },
+    ], null);
+    expect(groups.map(group => [group.id, group.folded, group.open, group.options.map(option => option.value)])).toEqual([
+      ['ready', false, true, ['qwen4']],
+      ['featured', false, true, ['inkling']],
+      ['family:demo', true, false, ['small']],
+      ['family:large', true, false, ['large']],
+    ]);
+  });
+
   it('default-expands the Small, Medium, and Large model drawers while keeping them foldable', () => {
     const groups = modelFamilyGroups([
       { value: 's1', title: 'Small 1', usageTier: 'demo' },

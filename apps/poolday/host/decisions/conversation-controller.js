@@ -30,7 +30,7 @@ import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice }
 import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
 import { promptDisclosure, promptExposure } from './prompt-disclosure.js';
-import { modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
+import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
 
@@ -400,9 +400,12 @@ export function createConversationController(session, {
     return selectableStatus(modelExecutionState(model, effectiveLocation(state)).status);
   };
   const preferenceOrder = workProfile.chatModelPreference || [];
+  // Featured families rank ahead of the preference order, as in selectAvailableChatModel.
   const preferenceRank = model => {
+    const featured = featuredChatModelRank(model);
+    if (featured >= 0) return featured;
     const index = preferenceOrder.indexOf(model?.id);
-    return index < 0 ? preferenceOrder.length : index;
+    return FEATURED_CHAT_MODEL_FAMILIES.length + (index < 0 ? preferenceOrder.length : index);
   };
   const topPreferredReady = state => {
     const candidates = (state.models || []).filter(model => !model.fleet && !model.partition && !model.adapters?.length);
@@ -720,7 +723,7 @@ export function createConversationController(session, {
     const servedDownload = models.find(model => modelExecutionState(model, 'network').usable && downloadable(model));
     const localStart = !pinnedModel && location === 'local'
       ? startingLocalModel(models, { defaultModel: servedDownload || defaultModel, canDownloadHere: downloadable }) : null;
-    const bestPublic = publicAuto ? selectAvailableChatModel(whole.filter(publicAnswers), preferenceOrder, 'network') : null;
+    const bestPublic = publicAuto ? selectAvailableChatModel(whole.filter(publicAnswers), preferenceOrder, 'network', FEATURED_CHAT_MODEL_FAMILIES) : null;
     const current = modelKey(pinnedModel) || modelKey(bestPublic) || modelKey(localStart)
       || modelKey(whole.find(model => modelKey(model) === modelKey(defaultModel) && selectable(model)))
       || modelKey(whole.find(selectable))

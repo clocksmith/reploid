@@ -5,9 +5,19 @@
  * The checks the session's own projections use live in chat-view.js, which must stay import-free
  * (scripts/verify-layers.js); they are re-exported here so every other reader has one place to import from.
  */
-import { SERVING_STATUSES, USABLE_STATUSES, servesPublicAnswers, storedHere } from '../chat-view.js';
+import { SERVING_STATUSES, USABLE_STATUSES, featuredRank, servesPublicAnswers, storedHere } from '../chat-view.js';
+import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
 
 export { SERVING_STATUSES, USABLE_STATUSES, servesPublicAnswers, storedHere };
+
+/**
+ * The featured model families, first choices for a request nobody chose a model for and listed first in the picker.
+ * Owner, 2026-12-11: "Inkling 2 Mini and Qwen 4 35B-A3B should be Reploid's featured first choices."
+ */
+export const FEATURED_CHAT_MODEL_FAMILIES = Object.freeze([...(workProfile.featuredChatModelFamilies || [])]);
+/** A model's place among the featured families, or -1 when it is not featured. */
+export const featuredChatModelRank = model => featuredRank(model, FEATURED_CHAT_MODEL_FAMILIES);
+export const isFeaturedChatModel = model => featuredChatModelRank(model) >= 0;
 
 /** A catalog entry's selection: its route (`selectionId`) when it has one, else the model id. */
 export const modelKey = model => model?.selectionId || model?.id;

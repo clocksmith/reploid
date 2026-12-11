@@ -51,6 +51,7 @@ function answerModelGroups(
       family: row.family,
       usageTier: row.usageTier,
       readyNow: row.readyNow,
+      featured: row.featured,
       value: row.value,
       title: row.title,
       status: row.status,

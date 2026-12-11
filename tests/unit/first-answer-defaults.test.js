@@ -27,7 +27,7 @@ function fixture({ storage = null, session: reuse = null, draft = null } = {}) {
   if (!reuse) cleanups.push(() => session.close());
   const derive = state => {
     const defaultModels = Object.fromEntries(['auto', 'local', 'network'].map(location =>
-      [location, selectAvailableChatModel(state.models, profile.chatModelPreference, location)]));
+      [location, selectAvailableChatModel(state.models, profile.chatModelPreference, location, profile.featuredChatModelFamilies)]));
     return { ...state, defaultModels, defaultModel: defaultModels.auto || state.models.find(model => model.id === profile.defaultModelId) || state.models[0] || null };
   };
   let state = derive({ ...session.getState(), localDownloadIssue: null, peerDiscoveryTimedOut: false, discoveryPhase: 'searching',
@@ -485,6 +485,29 @@ it('chooses the automatic model by the session\'s preference order, not by catal
   f.view.send('To the preferred model');
   await vi.waitFor(() => expect(f.sent).toHaveLength(1));
   expect(key(f.created[0].model)).toBe(chip(f).selectionId);
+});
+
+it('sends a visitor who chose nothing to a ready featured model, and a pick still wins', async () => {
+  // Owner, 2026-12-11: Inkling 2 Mini and Qwen 4 35B-A3B are the featured first choices.
+  const INKLING = { ...MEDIUM, id: 'inkling-2-mini-text-bf16-af32', name: 'Inkling 2 Mini', identity: 'sha256:' + 'a'.repeat(64) };
+  const QWEN4 = { ...MEDIUM, id: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', name: 'Qwen 4 35B A3B', identity: 'sha256:' + 'b'.repeat(64) };
+  const storage = memoryStorage(), f = fixture({ storage });
+  f.publish({ ...observed, models: [served(SMALL), INKLING, served(QWEN4)] });
+  expect([chip(f).selectionId, chip(f).availability]).toEqual([key(QWEN4), 'ready']);
+  f.publish({ models: [served(SMALL), served(INKLING), served(QWEN4)] });
+  expect(chip(f).selectionId).toBe(key(INKLING));
+  // With no featured model ready, the preference order decides as before.
+  f.publish({ models: [served(SMALL), INKLING, { ...served(QWEN4), availability: 'busy', networkAvailability: 'busy' }] });
+  expect(chip(f).selectionId).toBe(key(SMALL));
+  // An explicit pick of a non-featured model wins over a ready featured one.
+  f.publish({ models: [served(SMALL), served(INKLING), served(QWEN4)] });
+  f.c.openSheet();
+  f.c.pickModel(key(SMALL));
+  await vi.waitFor(() => expect(f.view.sheet().open).toBe(false));
+  expect(chip(f).selectionId).toBe(key(SMALL));
+  f.view.send('To the model I picked');
+  await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+  expect(key(f.created[0].model)).toBe(key(SMALL));
 });
 
 it('keeps finding computers, and keeps a held Send, when a split route or a private pool is seen before any public computer', async () => {

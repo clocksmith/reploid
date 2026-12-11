@@ -6,7 +6,7 @@ import {
   modelVariants, modelFamilies, modelChoiceGroups, modelVariantLabel, modelSelectionLabel, modelFacts, modelServingComputers, modelExecutionState,
   choiceStatus, availabilityLabel, computerCountLabel, ownGroup
 } from '../../ui/components/model-select.js';
-import { modelKey } from './model-state.js';
+import { featuredChatModelRank, modelKey } from './model-state.js';
 
 
 const FINDING = 'Finding computers…';
@@ -14,6 +14,8 @@ const unavailableSection = section => /unavailable$/.test(section.id);
 
 const readyForLocation = (model, readinessLocation, defaultLocation) => readinessLocation !== null
   && modelExecutionState(model, readinessLocation ?? defaultLocation).status === 'ready';
+
+const featuredOrder = model => { const rank = featuredChatModelRank(model); return rank < 0 ? Number.MAX_SAFE_INTEGER : rank; };
 
 export const modelFamilyLabel = model => model.family || 'Other models';
 
@@ -55,8 +57,10 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
   const families = variants ? modelFamilies(entries)
     : entries.map(entry => ({ base: entry, adapters: [], members: [entry], lead: entry.model }));
   const byLead = new Map(families.map(family => [family.lead, family]));
-  const listed = grouped ? modelChoiceGroups(families.map(family => family.lead), { preferNetwork, location, keep: Object.keys(keep) })
-    : [{ id: 'all', label: '', models: families.map(family => family.lead) }];
+  // Featured models lead their section; the rest keep catalog order (a stable sort).
+  const leads = families.map(family => family.lead).sort((a, b) => featuredOrder(a) - featuredOrder(b));
+  const listed = grouped ? modelChoiceGroups(leads, { preferNetwork, location, keep: Object.keys(keep) })
+    : [{ id: 'all', label: '', models: leads }];
   const searching = grouped && discovering && location !== 'local';
   const { sections, finding } = searching ? stillFinding(listed) : { sections: listed, finding: new Set() };
   function adapterChoice(member) {
@@ -78,7 +82,7 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
       const count = statusGroup === 'shared' && !model.fleet ? modelServingComputers(model) : 0;
       return {
         key: entry.key, value: entry.value, ids: entry.ids,
-        family: modelFamilyLabel(model), usageTier: model.usageTier,
+        family: modelFamilyLabel(model), usageTier: model.usageTier, featured: featuredChatModelRank(model) >= 0,
         title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
         readyNow: readyForLocation(model, readinessLocation, location),
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,

@@ -30,3 +30,8 @@ export function sharedModelChoice(model: ModelLike): boolean;
 
 /** A short recovery hint for device binding limits; other errors are not rewritten. */
 export function localBindingLimitMessage(error: unknown, modelName?: string): string | null;
+/** The featured model families (shared/config/work-profile.json `featuredChatModelFamilies`): model id prefixes. */
+export const FEATURED_CHAT_MODEL_FAMILIES: ReadonlyArray<string>;
+/** A model's place among the featured families, or -1 when it is not featured. */
+export function featuredChatModelRank(model: ModelLike | null | undefined): number;
+export function isFeaturedChatModel(model: ModelLike | null | undefined): boolean;

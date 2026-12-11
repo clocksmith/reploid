@@ -114,6 +114,10 @@
     "maxStepReceipts": 48
   },
   "defaultModelId": "qwen-3-5-2b-q4k-ef16-af32",
+  "featuredChatModelFamilies": [
+    "inkling-2-mini",
+    "qwen-4-35b-a3b"
+  ],
   "chatModelPreference": [
     "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
     "qwen-3-5-2b-q4k-ef16-af32",

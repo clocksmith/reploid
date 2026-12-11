@@ -519,7 +519,7 @@ export function createChatSession({
     const catalog = getCatalogModels(network);
     const preferred = candidates => candidates.find(model => model.id === profile.defaultModelId) || candidates[0];
     const defaultModels = Object.fromEntries(['auto', 'local', 'network'].map(location =>
-      [location, selectAvailableChatModel(catalog, profile.chatModelPreference, location)]));
+      [location, selectAvailableChatModel(catalog, profile.chatModelPreference, location, profile.featuredChatModelFamilies)]));
     // Conversations and the execution records they hold are already frozen; only the rest is copied and frozen here.
     return Object.freeze({ threads, activeThread, placements: Object.freeze(projectChatPlacements(threads)), ...readonlyView({
       ...workspaceState,
