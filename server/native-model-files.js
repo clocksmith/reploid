@@ -49,6 +49,8 @@ const verify = async (file, bytes) => {
   }
   assert(actual === file.hash, 'Native artifact integrity mismatch: ' + file.path);
 };
+// One supply inventory spans up to maxInventoryPages advertisement pages (artifacts/custody/exchange.js).
+const maxOfferedFiles = policy.maxInventoryFiles * (policy.maxInventoryPages ?? 1);
 const pieceFile = piece => ({ path: `piece-${piece.identity.slice(7)}.bin`, role: 'model-weights',
   hashAlgorithm: 'sha256', hash: piece.identity.slice(7), sizeBytes: piece.size });
 
@@ -280,7 +282,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           put: async (id, bytes) => {
             const file = pieceFile(descriptors.get(id)); await cache.put(file, bytes, { signal }); retained.set(key(file), file);
             if (!closed && suppliedModel === model.identity) {
-              if (offeredFiles.has(key(file)) || offeredFiles.size < policy.maxInventoryFiles) {
+              if (offeredFiles.has(key(file)) || offeredFiles.size < maxOfferedFiles) {
                 offeredFiles.set(key(file), file); exchange.offer([...offeredFiles.values()]);
               }
             }
@@ -468,10 +470,10 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         }
         // Large verified indexes can contain thousands of pieces. One verified shard offer
         // lets existing requesters acquire each of its pieces through their pinned range.
-        const compact = offered.length + data.index.files.reduce((sum, file) => sum + file.pieces.length, 0) > policy.maxInventoryFiles;
+        const compact = offered.length + data.index.files.reduce((sum, file) => sum + file.pieces.length, 0) > maxOfferedFiles;
         const shards = new Map(data.manifest.shards.map(shard => [shard.filename, shard]));
         files: for (const file of data.index.files) {
-          if (offered.length >= policy.maxInventoryFiles) break;
+          if (offered.length >= maxOfferedFiles) break;
           signal.throwIfAborted();
           const shard = compact && shards.get(file.path);
           if (shard && shard.size <= policy.maxArtifactBytes) {
@@ -486,7 +488,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
             }
           }
           for (const piece of file.pieces) {
-            if (offered.length >= policy.maxInventoryFiles) break files;
+            if (offered.length >= maxOfferedFiles) break files;
             signal.throwIfAborted();
             const descriptor = pieceFile(piece);
             const cached = await cache.get(descriptor);

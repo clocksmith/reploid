@@ -21,6 +21,11 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   for (const name of ['maxTransfers', 'maxPeers', 'maxAcquisitionAttempts', 'maxInventoryFiles', 'maxSupplyBytes', 'maxArtifactBytes', 'grantMs']) {
     if (!Number.isSafeInteger(policy[name]) || policy[name] <= 0) throw new Error('Invalid custody policy: ' + name);
   }
+  // An inventory travels as pages of at most maxInventoryFiles entries, the per-message bound every peer enforces.
+  // The first page is the legacy offer; a peer that predates paging keeps it and ignores the continuation pages.
+  const maxPages = policy.maxInventoryPages ?? 1;
+  if (!Number.isSafeInteger(maxPages) || maxPages <= 0) throw new Error('Invalid custody policy: maxInventoryPages');
+  const pageFiles = policy.maxInventoryFiles, maxOffered = pageFiles * maxPages;
   const adapterLimit = policy.maxAdapterBytes ?? policy.maxArtifactBytes;
   if (!Number.isSafeInteger(adapterLimit) || adapterLimit <= 0) throw new Error('Invalid custody policy: maxAdapterBytes');
   // Legacy peers understand the ordinary grant for small adapters. A larger grant is restricted to an exact adapter offer.
@@ -34,7 +39,9 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   };
   const peers = new Map(), pending = new Map(), suppliers = new Map(), channels = new Map(), channelWaiters = new Map();
   const offerWaiters = new Set(), outstandingBytes = new Map(), issued = new Map(), demand = new Map();
-  let ownDemand = [], servedBytes = 0, servedTransfers = 0;
+  // Per peer, the paged inventory still arriving: { epoch, pages, received }.
+  const paging = new Map();
+  let ownDemand = [], servedBytes = 0, servedTransfers = 0, offerEpoch = 0;
   // The other party's computer, only when the host verified the certificate bound to its grant key.
   const verifiedParticipant = async certificate => {
     if (!certificate || !ports.verifyPeerCertificate) return null;
@@ -63,7 +70,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   const live = () => { lifetime.signal.throwIfAborted(); };
   const connected = () => {
     const ids = new Set(transport.getConnectedPeers().map(peer => peer.id));
-    for (const peer of peers.keys()) if (!ids.has(peer)) peers.delete(peer);
+    for (const peer of peers.keys()) if (!ids.has(peer)) { peers.delete(peer); paging.delete(peer); }
     return ids;
   };
   const notify = () => ports.onChange?.();
@@ -90,9 +97,14 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   // Optional host admission: it withholds new supply and its advertisement; granted transfers continue.
   const admitted = (active, advertise) => !ports.admitSupply || ports.admitSupply({ active, advertise }) === true;
   const announce = peer => {
-    const payload = { artifacts: supply && admitted(0, true) ? offered : [] };
-    if (peer) transport.sendToPeer(peer, 'reploid:custody-offer', payload);
-    else transport.broadcast('reploid:custody-offer', payload);
+    const artifacts = supply && admitted(0, true) ? offered : [];
+    const pages = Math.max(1, Math.ceil(artifacts.length / pageFiles)), epoch = ++offerEpoch;
+    const send = payload => peer ? transport.sendToPeer(peer, 'reploid:custody-offer', payload) : transport.broadcast('reploid:custody-offer', payload);
+    // Continuation pages carry `files`, not `artifacts`: a legacy peer drops them and keeps the first page.
+    send({ artifacts: artifacts.slice(0, pageFiles), ...(pages > 1 ? { inventory: { epoch, pages } } : {}) });
+    for (let page = 1; page < pages; page++) {
+      send({ inventory: { epoch, page, pages }, files: artifacts.slice(page * pageFiles, (page + 1) * pageFiles) });
+    }
   };
   const install = (peer, channel) => {
     if (closed || channels.has(peer) || channels.size >= policy.maxPeers || !connected().has(peer)) { channel.close(); return; }
@@ -151,12 +163,30 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   };
   const stopSupply = () => { revokeSupply(); announce(); notify(); return Promise.allSettled([...supplyOperations]); };
   const unsub = transport.onDataChannel('reploid-custody', install);
+  const continued = (peer, message) => {
+    const page = paging.get(peer), inventory = message?.inventory;
+    if (!page || !peers.has(peer) || !Array.isArray(message.files) || message.files.length > pageFiles || !message.files.every(valid)
+      || inventory?.epoch !== page.epoch || inventory.pages !== page.pages || inventory.page !== page.received) return false;
+    if (++page.received === page.pages) paging.delete(peer);
+    peers.set(peer, peers.get(peer).concat(structuredClone(message.files)));
+    return true;
+  };
   transport.onMessage('reploid:custody-offer', (peer, message) => {
-    if (closed || !Array.isArray(message?.artifacts) || message.artifacts.length > policy.maxInventoryFiles
-      || !message.artifacts.every(valid)) return;
+    if (closed) return;
+    if (!Array.isArray(message?.artifacts)) {
+      if (!connected().has(peer) || !continued(peer, message)) return;
+      notify();
+      for (const wake of offerWaiters) wake();
+      return;
+    }
+    if (message.artifacts.length > pageFiles || !message.artifacts.every(valid)) return;
     if (!connected().has(peer) || !peers.has(peer) && peers.size >= policy.maxPeers) return;
     const first = !peers.has(peer);
     peers.set(peer, structuredClone(message.artifacts));
+    // A first page opens a fresh inventory; pages beyond this side's bound are never assembled.
+    const { epoch, pages } = message.inventory ?? {};
+    if (Number.isSafeInteger(epoch) && Number.isSafeInteger(pages) && pages > 1 && pages <= maxPages) paging.set(peer, { epoch, pages, received: 1 });
+    else paging.delete(peer);
     if (first) { announce(peer); if (ownDemand.length) transport.sendToPeer(peer, 'reploid:custody-demand', { files: ownDemand }); }
     notify();
     for (const wake of offerWaiters) wake();
@@ -468,7 +498,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       return null;
     },
     offer(artifacts, { revoke = true } = {}) {
-      if (!Array.isArray(artifacts) || artifacts.length > policy.maxInventoryFiles || !artifacts.every(valid)) throw new Error('Invalid file inventory');
+      if (!Array.isArray(artifacts) || artifacts.length > maxOffered || !artifacts.every(valid)) throw new Error('Invalid file inventory');
       live();
       reserved = budgetState().reservedBytes;
       const replacement = structuredClone(artifacts);

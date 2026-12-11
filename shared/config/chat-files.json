@@ -14,6 +14,7 @@
   "maxAcquisitionAttempts": 4,
   "originIdleTimeoutMs": 30000,
   "maxInventoryFiles": 1024,
+  "maxInventoryPages": 4,
   "maxReceipts": 32,
   "grantMs": 1800000,
   "channel": {

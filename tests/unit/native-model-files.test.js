@@ -8,6 +8,7 @@ import { createNativeArtifactCache, createNativeModelFiles } from '../../server/
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import policy from '../../shared/config/chat-files.json' with { type: 'json' };
+import library from '../../shared/config/reploid-library.json' with { type: 'json' };
 import { createBlake3Hasher } from 'dopplerx/tooling/storage';
 import { channels } from '../helpers/memory-peer-network.js';
 const roots = [], hosts = [];
@@ -47,8 +48,30 @@ async function fixture(count = 2, { certify = null, hostOptions = () => ({}), di
   return { owners, model, chunks, directories, cacheDirectories, writes, network,
     async share() { for (const host of owners.slice(1)) await host.share(model, true); await new Promise(resolve => setTimeout(resolve, 10)); } };
 }
+const maxOffered = policy.maxInventoryFiles * policy.maxInventoryPages;
+it('offers every verified piece of an index larger than one advertisement page and serves the last one', async () => {
+  const chunks = Array.from({ length: policy.maxInventoryFiles + 500 }, (_, i) => {
+    const bytes = Buffer.alloc(4); bytes.writeUInt32LE(i); return bytes;
+  });
+  const f = await fixture(2, { chunks, hostOptions: () => ({ maxSupplyBytes: 16 * 2 ** 30 }) });
+  await f.share();
+  const offers = f.writes.filter(row => row.from === 1 && row.type === 'reploid:custody-offer').map(row => row.message);
+  // Each message stays within the per-message bound; the first page is what a pre-paging consumer keeps.
+  expect(offers.every(message => (message.artifacts ?? message.files).length <= policy.maxInventoryFiles)).toBe(true);
+  // A full page of piece descriptors fits the native transport's message limit (with room for 8-digit sizes).
+  expect(Math.max(...offers.map(message => JSON.stringify(message).length)) + 8 * policy.maxInventoryFiles).toBeLessThan(library.profile.config.webrtc.maxMessageBytes);
+  const pieces = new Set(offers.flatMap(message => message.artifacts ?? message.files).filter(file => file.path.startsWith('piece-')).map(file => file.hash));
+  expect(pieces.size).toBe(chunks.length);
+  expect(f.owners[1].getState().offeredFileCount).toBe(chunks.length + 2);
+  const source = await f.owners[0].preparePartitionSource(f.model);
+  try {
+    const last = chunks.length - 1;
+    expect(new Uint8Array(await source.storage.loadShardRange(0, last * 4, 4))).toEqual(new Uint8Array(chunks[last]));
+    expect(source.getReceipt().custody.suppliers).toEqual({ 1: { pieces: 1, bytes: 4 } });
+  } finally { await source.storage.close(); }
+}, 60_000);
 it.each(['sha256', 'blake3'])('offers a large %s piece index as verified shards and serves a selected piece over custody', async hashAlgorithm => {
-  const chunks = Array.from({ length: 1025 }, (_, i) => {
+  const chunks = Array.from({ length: maxOffered + 1 }, (_, i) => {
     const bytes = Buffer.alloc(4); bytes.writeUInt32LE(i); return bytes;
   });
   const f = await fixture(2, { chunks, hashAlgorithm, hostOptions: () => ({ maxSupplyBytes: 16 * 2 ** 30 }) });
@@ -58,13 +81,13 @@ it.each(['sha256', 'blake3'])('offers a large %s piece index as verified shards 
   expect(offers.some(file => file.path.startsWith('piece-'))).toBe(false);
   const source = await f.owners[0].preparePartitionSource(f.model);
   try {
-    expect(new Uint8Array(await source.storage.loadShardRange(0, 4096, 4))).toEqual(new Uint8Array(chunks[1024]));
+    expect(new Uint8Array(await source.storage.loadShardRange(0, maxOffered * 4, 4))).toEqual(new Uint8Array(chunks[maxOffered]));
     expect(source.getReceipt().custody.suppliers).toEqual({ 1: { pieces: 1, bytes: 4 } });
   } finally { await source.storage.close(); }
 });
 
 it('verifies compact shard ranges independently against the approved index', async () => {
-  const chunks = Array.from({ length: 1025 }, (_, i) => {
+  const chunks = Array.from({ length: maxOffered + 1 }, (_, i) => {
     const bytes = Buffer.alloc(4); bytes.writeUInt32LE(i); return bytes;
   });
   const f = await fixture(2, { chunks });
@@ -73,8 +96,8 @@ it('verifies compact shard ranges independently against the approved index', asy
   try { await handle.write(Buffer.alloc(4, 255), 0, 4, 0); } finally { await handle.close(); }
   const source = await f.owners[0].preparePartitionSource(f.model);
   try {
-    const valid = await source.storage.loadShardRange(0, 4096, 4);
-    expect(new Uint8Array(valid)).toEqual(new Uint8Array(chunks[1024]));
+    const valid = await source.storage.loadShardRange(0, maxOffered * 4, 4);
+    expect(new Uint8Array(valid)).toEqual(new Uint8Array(chunks[maxOffered]));
     await expect(source.storage.loadShardRange(0, 0, 4)).rejects.toThrow();
     expect(source.getReceipt().custody.transferredBytes).toBe(4);
   } finally { await source.storage.close(); }

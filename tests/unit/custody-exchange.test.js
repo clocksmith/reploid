@@ -11,12 +11,12 @@ import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifact
 import { verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/signatures.js';
 import { channels } from '../helpers/memory-peer-network.js';
 
-async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '' } = {}) {
+async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '', inventory = {} } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
   const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], opened = [], owners = [], receipts = [], requests = [], deliveries = [];
   const file = { path: 'shard.bin', role: 'model-weights', sizeBytes: 5, hash: (await sha256Hex(bytes)).slice(7), hashAlgorithm: 'sha256' };
-  const policy = { maxTransfers: 2, maxPeers, maxAcquisitionAttempts: 4, maxSupplyBytes, maxArtifactBytes: 20, maxInventoryFiles: 128, grantMs: 5000,
+  const policy = { maxTransfers: 2, maxPeers, maxAcquisitionAttempts: 4, maxSupplyBytes, maxArtifactBytes: 20, maxInventoryFiles: 128, grantMs: 5000, ...inventory,
     channel: { maxFrameBytes: 128, maxControlBytes: 4096, maxChunkBytes: 2,
       maxBufferedBytes: 8192, maxPendingRequests: 2, maxTransferBytes: 1048576, timeoutMs } };
   const reads = vi.fn(async () => bytes.slice());
@@ -636,5 +636,63 @@ describe('identity certificates beside custody grants', () => {
       expect(requesterRecord.certificates).toEqual({ requester: null, supplier: null });
       expect(supplierRecord.certificates).toEqual({ requester: null, supplier: null });
     } finally { g.close(); }
+  });
+});
+
+describe('paged file inventory', () => {
+  const filler = n => Array.from({ length: n }, (_, i) => ({ path: `piece-${i}.bin`, role: 'model-weights',
+    hashAlgorithm: 'sha256', hash: i.toString(16).padStart(64, '0'), sizeBytes: 5 }));
+
+  it('makes every entry of an inventory larger than one page discoverable and fetchable', async () => {
+    const offers = [];
+    const f = await fixture({ inventory: { maxInventoryFiles: 4, maxInventoryPages: 3 },
+      sendResult: (from, _, type, payload) => { if (from === 1 && type === 'reploid:custody-offer') offers.push(payload); return true; } });
+    const [a, b] = f.owners, inventory = [...filler(9), f.file];
+    try {
+      b.offer(inventory);
+      await vi.waitFor(() => expect(inventory.every(file => a.has(file))).toBe(true));
+      expect(a.getState().offers[0].scope.files).toHaveLength(10);
+      // Each message stays within the per-message bound; only the first carries the legacy `artifacts` member.
+      const sent = offers.slice(-3);
+      expect(sent.map(payload => (payload.artifacts ?? payload.files).length)).toEqual([4, 4, 2]);
+      expect(sent.filter(payload => 'artifacts' in payload)).toHaveLength(1);
+      // The last entry arrives on the third page and is fetched from that supplier.
+      expect(Array.from(await a.acquire(f.file, { signal: new AbortController().signal }))).toEqual(Array.from(f.bytes));
+      // A replacement inventory starts over at its first page.
+      b.offer([f.file]);
+      await vi.waitFor(() => expect(a.has(inventory[0])).toBe(false));
+      expect(a.has(f.file)).toBe(true);
+      expect(() => b.offer(filler(13))).toThrow('Invalid file inventory');
+    } finally { await f.close(); }
+  });
+
+  it('keeps the first page for a consumer that predates paging, and still parses a legacy single offer', async () => {
+    const f = await fixture({ inventory: { maxInventoryFiles: 4 } }), [legacy] = f.owners;
+    const handler = f.stores[0].get('reploid:custody-offer'), [first, second] = [filler(4), [...filler(5).slice(4), f.file]];
+    try {
+      // What a paging supplier sends: a legacy-shaped first page, then a continuation without `artifacts`.
+      handler('1', { artifacts: first, inventory: { epoch: 1, pages: 2 } });
+      handler('1', { inventory: { epoch: 1, page: 1, pages: 2 }, files: second });
+      expect(first.every(file => legacy.has(file))).toBe(true);
+      expect(legacy.has(f.file)).toBe(false);
+      expect(legacy.getState().offers[0].scope.files).toHaveLength(4);
+      // An old supplier's plain offer replaces it.
+      handler('1', { artifacts: [f.file] });
+      expect(legacy.has(f.file) && !legacy.has(first[0])).toBe(true);
+    } finally { await f.close(); }
+  });
+
+  it('ignores continuation pages from another epoch or out of order', async () => {
+    const f = await fixture({ inventory: { maxInventoryFiles: 2, maxInventoryPages: 3 } }), [a] = f.owners;
+    const handler = f.stores[0].get('reploid:custody-offer'), files = filler(6);
+    try {
+      handler('1', { artifacts: files.slice(0, 2), inventory: { epoch: 7, pages: 3 } });
+      handler('1', { inventory: { epoch: 6, page: 1, pages: 3 }, files: files.slice(2, 4) });
+      handler('1', { inventory: { epoch: 7, page: 2, pages: 3 }, files: files.slice(4) });
+      expect(files.filter(file => a.has(file))).toHaveLength(2);
+      handler('1', { inventory: { epoch: 7, page: 1, pages: 3 }, files: files.slice(2, 4) });
+      handler('1', { inventory: { epoch: 7, page: 2, pages: 3 }, files: files.slice(4) });
+      expect(files.every(file => a.has(file))).toBe(true);
+    } finally { await f.close(); }
   });
 });

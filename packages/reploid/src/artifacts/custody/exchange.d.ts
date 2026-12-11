@@ -11,7 +11,9 @@ export interface CustodyChannelLimits {
 }
 export interface CustodyExchangePolicy {
   maxTransfers: number; maxPeers: number; maxAcquisitionAttempts: number;
-  maxInventoryFiles: number; maxSupplyBytes: number; maxArtifactBytes: number; maxAdapterBytes?: number;
+  maxInventoryFiles: number;
+  /** Pages of at most maxInventoryFiles entries one inventory may span (default 1). */
+  maxInventoryPages?: number; maxSupplyBytes: number; maxArtifactBytes: number; maxAdapterBytes?: number;
   grantMs: number; channel: CustodyChannelLimits;
 }
 type Supplier = Awaited<ReturnType<typeof createPeerPackSupplier>>;
