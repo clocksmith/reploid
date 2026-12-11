@@ -19,7 +19,7 @@ const roster = {
     row({ participantId: 'peer:fc575b5b02039c2f3cbdeb4c', state: 'connected', reploidVersion: null }),
   ],
 };
-const askStderr = 'Sending to peer:9a720808645433e5e67878b2, peer:d801587a94d835354900cadd in reploid-swarm-public. Your prompt: read by this device and the computers that run each stage (peer:9a720808645433e5e67878b2, peer:d801587a94d835354900cadd).\n'
+const askStderr = 'Sending to peer:9a720808645433e5e67878b2, peer:d801587a94d835354900cadd in reploid-swarm-public. Your prompt: read by this computer and the computers that run each stage (peer:9a720808645433e5e67878b2, peer:d801587a94d835354900cadd).\n'
   + 'Native participant identity verification failed b3f22c79 This operation was aborted\n';
 const [inkling, , split] = CONFIG.routes;
 
