@@ -223,10 +223,10 @@ export const computers = {
     save: 'Save baseline',
     clear: 'Clear baseline',
   },
-  // Placeholder copy for the operator page, pending the owner's wording (decision 2026-12-11 set the page, not its words).
+  // Title and description are the owner's words (2026-12-11).
   operator: {
     title: 'Operator tools',
-    description: 'For people who run computers for others. Nothing here is needed to ask or to share this computer.',
+    description: 'Run specialized model jobs and check statements offline.',
     statementTitle: 'Check a statement offline',
     jobsUnavailable: 'This computer cannot share specialized jobs.',
   },

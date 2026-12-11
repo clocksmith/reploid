@@ -23,8 +23,7 @@ Owner decisions of 2026-12-11:
    written for someone with no setup who wants an answer. Contributor, operator
    and developer features stay out of that path.
 2. **Operator and developer surfaces live in a separate operator area**, not
-   inside Chat, Computers or Settings. The specialist routes retired on
-   2026-11-26 are removed. The Docs link stays in the phone menu. The area is
+   inside Chat, Computers or Settings. The Docs link stays in the phone menu. The area is
    `/operator`; it holds specialized model jobs and the offline statement check.
    Pairing a computer and connecting the native program are still under Computers.
 3. **One word for the machine that answers: "computer".** Visible copy does not
@@ -33,6 +32,14 @@ Owner decisions of 2026-12-11:
 4. **Helping peers connect is on by default**, with serving, sharing files and
    automatic downloads, and the Computers page states the defaults before the
    switches.
+
+5. **The first screen says what this is**, above the empty composer: "Chat with
+   open models running on computers in the Reploid network." The computer that
+   will answer and who can read the prompt stay visible where the person sends.
+6. **The specialist routes stay** (`/ask`, `/compute` and the others the
+   multi-computer and deploy checks use), out of first-time navigation, until
+   their callers have moved and the same checks still pass. This replaces the
+   removal in item 2; `/room-1` is already removed.
 
 ## Invariants that must survive redesigns
 

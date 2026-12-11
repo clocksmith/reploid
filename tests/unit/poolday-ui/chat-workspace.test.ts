@@ -120,6 +120,12 @@ describe('ChatWorkspace', () => {
     expect(starters.closest('[data-chat-transcript]')).not.toBeNull();
     expect(starters.closest('[data-composer-area]')).toBeNull();
     expect(transcript().contains(starters)).toBe(false);
+    // The first screen says what this is, above the starters and outside the announced log.
+    const intro = document.querySelector('[data-chat-intro]') as HTMLElement;
+    expect(intro.textContent).toBe('Chat with open models running on computers in the Reploid network.');
+    expect(intro.hidden).toBe(false);
+    expect(intro.compareDocumentPosition(starters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(transcript().contains(intro)).toBe(false);
     await userEvent.click(document.querySelectorAll('[data-starting-prompt]')[0] as HTMLElement);
     expect((composer() as HTMLTextAreaElement).value).toMatch(/^(Suggest|Pick|Recommend) 3 /);
   });

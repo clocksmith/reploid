@@ -6,6 +6,7 @@ export const conversation = {
   close: 'Close',
   cancel: 'Cancel',
   messages: 'Messages',
+  intro: 'Chat with open models running on computers in the Reploid network.',
   message: 'Message',
   you: 'You',
   yourMessage: 'Your message',

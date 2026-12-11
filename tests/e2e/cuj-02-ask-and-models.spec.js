@@ -722,6 +722,20 @@ async function open(page, path) {
   await page.locator('[data-route-page], [data-chat-workspace]').first().waitFor();
 }
 
+for (const width of [390, 1440]) {
+  test(`the empty first screen says what this is above the composer at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, '/');
+    const intro = page.locator('[data-chat-intro]');
+    await expect(intro).toBeVisible();
+    await expect(intro).toHaveText('Chat with open models running on computers in the Reploid network.');
+    const [introBox, composerBox] = [await intro.boundingBox(), await page.locator('[data-composer-area]').boundingBox()];
+    expect(introBox.y + introBox.height).toBeLessThanOrEqual(composerBox.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`first-screen-${width}.png`) });
+  });
+}
+
 test('operator tools have their own page, and Computers does not show them', async ({ page }) => {
   await open(page, '/operator');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Operator tools');

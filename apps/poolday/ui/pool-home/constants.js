@@ -22,7 +22,7 @@ export const POOLDAY_ROUTE_DEFINITIONS = Object.freeze([
   }),
   createPooldayRoute({
     id: 'operator', path: '/operator', label: 'Operator tools', primary: false,
-    title: 'Operator tools', eyebrow: 'Operators', body: 'For people who run computers for others.'
+    title: 'Operator tools', eyebrow: 'Operators', body: 'Run specialized model jobs and check statements offline.'
   }),
   createPooldayRoute({
     id: 'home',

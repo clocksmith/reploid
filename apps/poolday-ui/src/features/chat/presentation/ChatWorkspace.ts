@@ -12,6 +12,8 @@ import {
   createStoreBinding,
   createTranscript,
   Row,
+  Stack,
+  Text,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import type { ConversationPort, ConversationSnapshot, MessageView } from '../domain/conversation';
@@ -66,7 +68,10 @@ function createStarters(scope: Scope | undefined, getPort: () => ConversationPor
     },
   );
   scope?.onCleanup(() => list.dispose());
-  return { row, list };
+  // What this is, in the owner's words, above the empty composer; it leaves once the conversation has a message.
+  const intro = Text({ variant: 'small', muted: true, data: { 'data-chat-intro': true }, children: t.intro });
+  const footer = Stack({ gap: 'sm', children: [intro, row] });
+  return { row, list, intro, footer };
 }
 
 function createWorkspaceDialogs(scope: Scope | undefined, port: ConversationPort, snapshot: ConversationSnapshot) {
@@ -205,14 +210,16 @@ function updateWorkspaceView(
   const { port } = props;
   const { focus } = snapshot;
   const starter = snapshot.composer.startingPrompt;
+  const empty = snapshot.messages.length === 0;
   h.syncStarters(starter);
+  h.starters.intro.hidden = !empty;
   h.messagesList.update(snapshot.messages);
   h.transcript.update({
     label: t.messages,
     conversation: snapshot.selectedId,
     logData: { 'data-message-stream': true },
     data: { 'data-chat-transcript': true },
-    footer: starter ? h.starters.row : undefined,
+    footer: empty || starter ? h.starters.footer : undefined,
     children: h.emptyChildren,
   });
   h.errorNotice.update({ tone: 'error', data: { 'data-chat-error': true }, children: snapshot.composer.error || null });
