@@ -117,7 +117,7 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   if (preparingStatus(model.networkAvailability)) return stuck('A contributor is preparing this model.');
   if (searching) return stuck('Finding computers…');
   if (!block && alternative) return fix('No contributor serves this model now.',
-    'use-available', `Review ${alternative.name || alternative.id}`);
+    'use-available', `See ${alternative.name || alternative.id} options`);
   if (downloadable) return fix(acquiring?.phase === 'failed' ? acquiring.error : 'No contributor serves this model now.', 'download', downloadLabel);
   return stuck('Choose a model marked Ready.');
 }

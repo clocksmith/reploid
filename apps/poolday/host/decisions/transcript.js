@@ -14,7 +14,7 @@ import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '.
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
 import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
-import { failureLabel } from '../../ui/pool-home/message-list.js';
+import { failureLabel, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
 import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
 
@@ -73,7 +73,7 @@ function attemptSignature(attempt) {
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
-function projectActivity(state) {
+function projectActivity(state, refusal) {
   const view = projectExecutionActivity(state), supply = projectSupplyLabel(view.attempt);
   const retrieval = view.attempt?.retrieval, progress = retrieval?.progress;
   // While the model is being asked to call search ('call'), its own phase is the activity; nothing is searching yet.
@@ -91,7 +91,8 @@ function projectActivity(state) {
   // A reconnecting attempt says so instead of its last generation phase; its text so far stays.
   const phase = ['reconnecting', 'retrying'].includes(view.status) ? null : observedPhaseOf(view.active, view.status, view.execution, Boolean(toolStatus || queueLabel));
   const phaseLabel = phase ? PHASE_LABELS[phase] : null;
-  const statusText = phaseLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel);
+  const refusalLabel = refusal === 'busy' ? 'Computer was busy' : refusal === 'unavailable' ? 'Could not start' : '';
+  const statusText = refusalLabel || phaseLabel || (view.status === 'executing' ? 'Generating' : view.statusLabel);
   const summary = [toolStatus || queueLabel || statusText,
     ...(view.nodes.length ? [`${view.computerCount} computer${view.computerCount === 1 ? '' : 's'}`] : []),
     ...(view.split ? ['Partitioned'] : []), ...(supply.answer ? [supply.answer] : [])].join(' · ');
@@ -100,7 +101,7 @@ function projectActivity(state) {
   const readable = [view.model || (supplyText ? answeredModel(state, view.thread, view.attempt).name : ''), supplyText].filter(Boolean).join(' · ');
   const activeText = toolStatus || queueLabel || privateActivityText(view, phaseLabel) || statusText;
   const history = (view.attempt.activityHistory ?? []).filter(event => Object.hasOwn(ACTIVITY_LABELS, event.kind))
-    .map(event => ({ text: ACTIVITY_LABELS[event.kind], elapsedMs: event.elapsedMs }));
+    .map(event => ({ text: event.kind === 'failed' && refusalLabel ? refusalLabel : ACTIVITY_LABELS[event.kind], elapsedMs: event.elapsedMs }));
   return {
     history, durationMs: !view.active && Number.isFinite(view.attempt.finishedAt) && Number.isFinite(view.attempt.createdAt)
       ? Math.max(0, view.attempt.finishedAt - view.attempt.createdAt) : null,
@@ -300,9 +301,11 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   const toolRow = user ? null : attempt?.toolCall?.activity;
   const toolActivity = toolRow ? { id: toolRow.activityId, summary: toolActivitySummary(toolRow),
     reused: attempt.recovery?.kind === 'synthesis-from-sources' } : null;
-  let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable }) : '';
+  const hasOutput = Boolean(message.content?.trim());
+  const refusal = failed ? preAnswerRefusal(attempt, hasOutput) : null;
+  let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable, hasOutput }) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
-  const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } });
+  const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } }, refusal);
   const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
   const fallbackStatus = observedPhase ? `${PHASE_LABELS[observedPhase]}…` : AUTHOR_STATUS[attempt?.status] || '';
   const authorStatus = user || message.content || activity || systemText ? '' : fallbackStatus;

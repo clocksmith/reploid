@@ -597,7 +597,8 @@ export function createConversationController(session, {
       if (computer === 'desktop') return { online: 'Ready', pairing: 'Connecting…', joining: 'Connecting…', connecting: 'Connecting…', offline: 'Offline', invited: 'Tap Join' }[locked?.status] || 'Not connected';
       if (computer === 'local') return runsHere(selected) ? 'Ready' : selected && canDownloadModelHere(selected, state, canDownload) ? 'Download required' : 'No local model';
       if (block === 'own-devices') return 'Off for this thread';
-      if (runsOnNetwork(selected)) return 'Ready';
+      if (runsOnNetwork(selected)) return modelExecutionState(selected, 'network').status === 'busy'
+        ? selected.capacityUnknown ? 'Capacity not reported' : 'Busy' : 'Ready';
       if (discovering) return 'Finding computers…';
       return (state.models || []).some(runsOnNetwork) ? 'Model unavailable' : 'None available';
     };
@@ -616,7 +617,7 @@ export function createConversationController(session, {
     const keep = { local: 'No downloaded models.',
       shared: discovering ? 'Finding computers…' : 'No shared models.' };
     const sections = projectModelChoices(models, { value: modelKey(pickerModel), grouped: true, preferNetwork: false, variants: true, compact: true,
-      location: side === 'local' ? 'local' : 'auto', describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
+      location: side === 'local' ? 'local' : 'auto', readinessLocation: side, describe: describeModelChoice(state), keep, inspectable: true, disabled: changingModel,
       discovering });
     const detailModel = selected || pickerModel;
     const disclosure = promptDisclosure({ site: 'sheet', local: pickerLocation === 'local',
@@ -777,7 +778,10 @@ export function createConversationController(session, {
     const privacy = explicitPrivacy(state);
     const privacyDisabled = busy || !!thread?.closed;
     const named = namedPrivacyPreset(privacy, presetContext(state));
-    const shared = !busy && !usable && !preparing && !thread?.closed && !acquiring ? recoverySharedModel(state, current, location, privacy) : null;
+    const atCapacity = usable && execution.source === 'network' && execution.status === 'busy';
+    const canRetryNow = usable && !atCapacity && !thread?.closed;
+    const shared = !busy && (!usable || atCapacity) && !preparing && !thread?.closed && !acquiring
+      ? recoverySharedModel(state, current, location, privacy) : null;
     let statusText = '';
     if (!busy) {
       if (state.history?.mode === 'refused' && historyHandover) statusText = '';
@@ -785,7 +789,7 @@ export function createConversationController(session, {
       else if (settling) statusText = 'Finding computers…';
       else if (usable) {
         if (execution.source === 'network') statusText = execution.status === 'busy'
-          ? (selectedModel.capacityUnknown ? 'Capacity not reported.' : 'Waiting for capacity.') : creditCapText(selectedModel);
+          ? (selectedModel.capacityUnknown ? 'Capacity not reported.' : 'The computers running this model are busy.') : creditCapText(selectedModel);
       } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
@@ -839,14 +843,17 @@ export function createConversationController(session, {
     const findingFirst = settling || (freshVisitor || waitsForAnyModel(state)) && !(thread?.model || choice.model) && phase === 'searching' && !execution.usable;
     const computerName = runsHereNow ? 'This device' : destination === 'desktop' ? (lockedHost?.guest ? lockedHost.label : OWN_DESKTOP_TITLE)
       : destination === 'named' ? 'Named computers' : selectedModel?.fleet ? execution.label : 'Contributors';
-    const availability = blocked ? 'unavailable' : settling ? 'waiting' : execution.usable ? 'ready' : preparing || phase === 'searching' ? 'waiting' : 'unavailable';
+    const availability = blocked ? 'unavailable' : settling ? 'waiting' : atCapacity ? 'busy'
+      : execution.usable ? 'ready' : preparing || phase === 'searching' ? 'waiting' : 'unavailable';
     const route = Object.freeze({
       destination: runsHereNow ? 'device' : destination === 'desktop' ? (lockedHost?.guest ? 'invited' : 'desktop') : destination,
       computer: computerName, restricted: destination === 'desktop' && !lockedHost?.guest,
-      status: held() ? 'queued' : blocked ? 'blocked' : usable && !settling ? 'ready' : availability === 'waiting' ? 'waiting' : 'unavailable',
+      status: held() ? 'queued' : blocked ? 'blocked' : atCapacity || availability === 'waiting' ? 'waiting'
+        : usable ? 'ready' : 'unavailable',
       send: busy || thread?.closed ? 'none' : sendDisabled ? 'none' : sendMode
     });
-    const availabilityText = { ready: 'Ready', waiting: preparing ? 'Loading' : 'Finding computers', unavailable: 'Unavailable' }[availability];
+    const availabilityText = { ready: 'Ready', busy: selectedModel?.capacityUnknown ? 'Capacity not reported' : 'Busy',
+      waiting: preparing ? 'Loading' : 'Finding computers', unavailable: 'Unavailable' }[availability];
     const modelDigest = findingFirst ? '' : activeModel ? `${computerName} · ${modelVariantLabel(activeModel)}` : '';
     // An invite link offers one action: join that computer. Until it is joined, nothing can be sent anywhere.
     const joiningHost = !!invite && guest?.status === 'joining';
@@ -873,7 +880,7 @@ export function createConversationController(session, {
     // download keep the composer's own status, which is about them.
     const nextLabels = {
       join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
-      reviewShared: shared ? `Review ${modelVariantLabel(shared)} instead` : '',
+      reviewShared: shared ? `See ${modelVariantLabel(shared)} options` : '',
       downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
       retry: 'Reconnect',
       retryPending: !!retryPending
@@ -885,7 +892,7 @@ export function createConversationController(session, {
       ? { note: unavailableReason || NO_ANSWERING_COMPUTER,
         action: offeredAction ? { kind: offeredAction, label: recoveryLabel, pending: offeredAction === 'retry' && nextLabels.retryPending } : null }
       : null;
-    const messageRows = transcript.update(thread, { usable: usable && !thread?.closed, busy, state, getSources: session.getDocumentSources, recovery });
+    const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery });
     const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
     const nextAction = recoveryInTranscript ? null : offeredAction;
     if (recoveryInTranscript) { statusText = searchNote; statusHidden = !searchNote; }

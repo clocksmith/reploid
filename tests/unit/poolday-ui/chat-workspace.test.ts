@@ -177,6 +177,20 @@ describe('ChatWorkspace', () => {
     expect(within(list).getByRole('button', { name: /^Lisbon weekend/ })).toBeTruthy();
   });
 
+  it('puts ready models of every size in the first open group', () => {
+    const groups = modelFamilyGroups([
+      { value: 'busy-small', title: 'Busy', usageTier: 'demo', readyNow: false },
+      { value: 'ready-medium', title: 'Medium', usageTier: 'medium', readyNow: true },
+      { value: 'ready-large', title: 'Large', usageTier: 'large', readyNow: true },
+      { value: 'off-large', title: 'Offline', usageTier: 'large', readyNow: false },
+    ], 'busy-small');
+    expect(groups.map(group => [group.id, group.open, group.options.map(option => option.value)])).toEqual([
+      ['ready', true, ['ready-medium', 'ready-large']],
+      ['family:demo', true, ['busy-small']],
+      ['family:large', false, ['off-large']],
+    ]);
+  });
+
   it('default-expands the Small, Medium, and Large model drawers while keeping them foldable', () => {
     const groups = modelFamilyGroups([
       { value: 's1', title: 'Small 1', usageTier: 'demo' },

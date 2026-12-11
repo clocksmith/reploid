@@ -3,7 +3,7 @@
  * owns its adapter choices. Selection and execution stay with the caller.
  */
 import {
-  modelVariants, modelFamilies, modelChoiceGroups, modelVariantLabel, modelSelectionLabel, modelFacts, modelServingComputers,
+  modelVariants, modelFamilies, modelChoiceGroups, modelVariantLabel, modelSelectionLabel, modelFacts, modelServingComputers, modelExecutionState,
   choiceStatus, availabilityLabel, computerCountLabel, ownGroup
 } from '../../ui/components/model-select.js';
 import { modelKey } from './model-state.js';
@@ -46,7 +46,7 @@ function stillFinding(sections) {
  * changes only how the row reads; what can be chosen and sent is unchanged.
  */
 export function projectModelChoices(models, { value = null, grouped = false, preferNetwork = true, variants = false, describe = null,
-  compact = false, location = 'auto', keep = {}, inspectable = false, disabled = false, discovering = false } = {}) {
+  compact = false, location = 'auto', readinessLocation = location, keep = {}, inspectable = false, disabled = false, discovering = false } = {}) {
   const entries = variants ? modelVariants(models, { value, preferNetwork })
     : models.map(model => ({ key: modelKey(model), model, ids: [modelKey(model)], value: modelKey(model) }));
   const families = variants ? modelFamilies(entries)
@@ -77,6 +77,7 @@ export function projectModelChoices(models, { value = null, grouped = false, pre
         key: entry.key, value: entry.value, ids: entry.ids,
         family: modelFamilyLabel(model), usageTier: model.usageTier,
         title: hasAdapters ? model.name : variants ? modelVariantLabel(model) : modelSelectionLabel(model),
+        readyNow: modelExecutionState(model, readinessLocation).status === 'ready',
         status: inspectable && count ? `${status} · ${computerCountLabel(count)}` : status,
         facts: compact ? '' : described.facts ?? modelFacts(model),
         note: compact ? '' : described.note || '',

@@ -1211,6 +1211,16 @@ describe('Conversation workspace', () => {
     expect(failureLabel({ status: 'failed', error })).toBe(label);
   });
 
+  it('distinguishes early refusal and stopped answers by their retained text', () => {
+    expect(failureLabel({ status: 'failed', error: 'Provider is busy' })).toBe('The answering computer was busy. No reply started.');
+    expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }))
+      .toBe('The selected computer couldn’t take this request. No reply started.');
+    expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }, { hasOutput: true }))
+      .toContain('Interrupted.');
+    expect(failureLabel({ status: 'cancelled' })).toBe('Stopped before any answer appeared.');
+    expect(failureLabel({ status: 'cancelled' }, { hasOutput: true })).toBe('Stopped. Your partial answer is saved.');
+  });
+
   it('labels a truncated answer, preserving its partial text and retry', async () => {
     const openModel = service.open;
     service.open = async options => ({

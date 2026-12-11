@@ -50,6 +50,7 @@ function answerModelGroups(
     rows.map((row) => ({
       family: row.family,
       usageTier: row.usageTier,
+      readyNow: row.readyNow,
       value: row.value,
       title: row.title,
       status: row.status,

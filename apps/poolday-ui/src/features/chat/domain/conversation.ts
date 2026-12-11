@@ -4,7 +4,7 @@
  * (apps/poolday/host/decisions/conversation-controller.js) produces it with the host's decisions; the screens render
  * it and call the commands below. Nothing here executes, admits or settles work.
  */
-export type Availability = 'ready' | 'waiting' | 'unavailable';
+export type Availability = 'ready' | 'busy' | 'waiting' | 'unavailable';
 export type GenerationPhase = 'preparing' | 'thinking' | 'writing';
 export type NextAction = 'join' | 'cancel-download' | 'cancel-queued' | 'review-shared' | 'network-opt-in' | 'download-local' | 'retry';
 /** The next actions that get a conversation answered again; after a failed turn that turn carries them. */
@@ -96,6 +96,7 @@ export type ModelRow = {
   readonly key: string;
   readonly value: string;
   readonly family?: string; readonly usageTier?: string | undefined;
+  readonly readyNow?: boolean;
   readonly adapterOptions?: ReadonlyArray<{ readonly value: string; readonly title: string; readonly status: string }>;
   readonly title: string;
   readonly status: string;

@@ -186,6 +186,9 @@
 /* In the composer's toolbar, labelled controls keep one line; the selector takes what is left and truncates. */
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) { flex: 0 1 auto; min-inline-size: var(--pool-size-44); white-space: nowrap; }
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Reader disclosure keeps its text before the model label consumes the spare width. */
+.pool-home .pool-toolbar > .pool-button[data-composer-audience] { flex-shrink: 0; max-inline-size: 60%; white-space: normal; }
+.pool-home .pool-toolbar > .pool-button[data-composer-audience] > span:last-child { overflow: visible; overflow-wrap: anywhere; }
 .pool-home .pool-toolbar > .pool-icon { flex: none; }
 .pool-home .pool-thinking {
   color: var(--pool-color-muted);

@@ -186,7 +186,7 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
   expect(offered()).toBe(false);
   publish({ reachableProviderIds: ['peer'] });
   expect(offered()).toBe(true);
-  expect(f.view.composer().nextLabels.reviewShared).toBe(`Review ${other.name} instead`);
+  expect(f.view.composer().nextLabels.reviewShared).toBe(`See ${other.name} options`);
   expect(f.view.composer().chip.selectionId).toBe(requested.id);
   // Reviewing opens Answer on with that model staged on contributors.
   f.c.reviewSharedModel();
@@ -199,6 +199,28 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
 
 // One recovery surface (docs/critical-user-journeys.md, recovery): the failed turn says what happened and carries the
 // one way on. The composer repeats neither, and nothing changes the model or its readers until the person chooses.
+it('keeps a capacity refusal distinct from interruption and only offers executable recovery', () => {
+  const [requested, other] = CANONICAL_CHAT_MODELS;
+  const f = fixture({ viewState: { chosenModel: requested } });
+  const thread = { id: 't', model: requested, grants: [], privacy: openPolicy, permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+    messages: [{ id: 'm1', role: 'user', content: 'Explain this' }, { id: 'm2', role: 'assistant', attemptId: 'a1', content: '' }],
+    attempts: [{ id: 'a1', status: 'failed', error: 'Provider is busy' }] };
+  const serving = { providerIds: ['peer'], reachableProviderIds: ['peer'] };
+  f.publish({ ...observedDiscovery, threads: [thread], selectedId: 't', activeThread: thread,
+    models: [{ ...requested, ...serving, availability: 'busy', networkAvailability: 'busy' },
+      { ...other, ...serving, availability: 'ready', networkAvailability: 'ready' }] });
+  expect(f.view.snapshot().messages.at(-1)).toMatchObject({
+    systemText: 'The answering computer was busy. No reply started.',
+    retry: { disabled: true },
+    recovery: { note: 'The computers running this model are busy.', action: { kind: 'review-shared' } },
+  });
+  expect(f.view.composer()).toMatchObject({
+    chip: { availability: 'busy' }, route: { status: 'waiting' }, status: { text: '' }, nextAction: null,
+  });
+  f.c.openSheet();
+  expect(f.view.sheet().computers.find(row => row.choice === 'network').status).toBe('Busy');
+});
+
 it('gives a failed turn Retry while it can run, otherwise the reason and the way on, and never both', () => {
   const [requested, other] = CANONICAL_CHAT_MODELS;
   const f = fixture({ viewState: { chosenModel: requested } });
@@ -225,7 +247,7 @@ it('gives a failed turn Retry while it can run, otherwise the reason and the way
   // Another model is ready on a shared computer: the turn offers it. Nothing is switched or sent by the offer.
   publish([{ ...requested, availability: 'unavailable' }, { ...other, ...serving }]);
   expect(row().recovery).toEqual({ note: `No eligible computer found for ${requested.name}.`,
-    action: { kind: 'review-shared', label: `Review ${other.name} instead`, pending: false } });
+    action: { kind: 'review-shared', label: `See ${other.name} options`, pending: false } });
   expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
   expect(composer().chip.selectionId).toBe(requested.id);
   f.c.reviewSharedModel();

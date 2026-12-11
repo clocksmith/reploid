@@ -159,6 +159,15 @@ test('scripted multitasking: Stop is isolated; completed answer and draft surviv
   await select(page, first); await expect(page.locator('[data-message-role="assistant"]')).toContainText('Stopped. Your partial answer is saved.');
 });
 
+test('stopping before visible output does not claim a saved partial answer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mount(page); await send(page, 'Stop before output'); await approve(page);
+  await stop(page).click();
+  const turn = page.locator('[data-message-role="assistant"]');
+  await expect(turn).toContainText('Stopped before any answer appeared.');
+  await expect(turn).not.toContainText('Your partial answer is saved');
+});
+
 test('scripted contributor loss: explicit retry keeps the partial response separate', async ({ page }) => {
   await mount(page); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
   await page.evaluate(() => window.journey.jobs.get(window.journey.session.getState().selectedId).fail());

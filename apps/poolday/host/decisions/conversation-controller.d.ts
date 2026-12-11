@@ -14,7 +14,7 @@ export type AttemptStatus = 'queued' | 'loading' | 'executing' | 'approval' | 'c
 /** The reviewed download of a model to this device. */
 export type AcquisitionPhase = 'downloading' | 'failed' | 'cancelled' | 'completed';
 
-export type Availability = 'ready' | 'waiting' | 'unavailable';
+export type Availability = 'ready' | 'busy' | 'waiting' | 'unavailable';
 export type NextAction = 'join' | 'cancel-download' | 'cancel-queued' | 'review-shared' | 'network-opt-in' | 'download-local' | 'retry';
 /** The next actions that get a conversation answered again; after a failed turn that turn carries them. */
 export type RecoveryAction = Extract<NextAction, 'review-shared' | 'network-opt-in' | 'download-local' | 'retry'>;
@@ -105,6 +105,7 @@ export type ModelRow = {
   readonly key: string;
   readonly value: string;
   readonly family?: string; readonly usageTier?: string | undefined;
+  readonly readyNow?: boolean;
   readonly adapterOptions?: ReadonlyArray<{ readonly value: string; readonly title: string; readonly status: string }>;
   readonly title: string;
   readonly status: string;

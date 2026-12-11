@@ -26,7 +26,7 @@ function heldNote(attempt) {
  * `retryReady`, which the transcript sets on the one row whose Retry can run now; a row whose Retry cannot run
  * carries its own recovery note instead, and an earlier attempt states the failure alone.
  */
-export function failureLabel(attempt, { retryReady = false } = {}) {
+export function failureLabel(attempt, { retryReady = false, hasOutput = false } = {}) {
   // The paired host's ledger refused before any hold or disclosure (server/fleet/credits.js).
   const error = attempt.error || '';
   const short = error.match(/not enough service credits\. This answer can cost up to (\d+) and (\d+) can be spent now/);
@@ -36,10 +36,25 @@ export function failureLabel(attempt, { retryReady = false } = {}) {
   const detail = attempt.status === 'failed'
     ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)
     : null;
-  return (detail ?? failureReason(attempt, retryReady)) + heldNote(attempt);
+  return (detail ?? failureReason(attempt, retryReady, hasOutput)) + heldNote(attempt);
 }
 
-function failureReason(attempt, retryReady) {
+/** Explicit admission failures are not proof that an answer started. */
+export function preAnswerRefusal(attempt, hasOutput = false) {
+  if (hasOutput || attempt?.status !== 'failed') return null;
+  if (attempt.error === 'Provider is busy') return 'busy';
+  if (attempt.error === 'Selected contributor is no longer ready; retry requires new placement') return 'unavailable';
+  return null;
+}
+
+function failureReason(attempt, retryReady, hasOutput) {
+  if (attempt.status === 'cancelled') {
+    return hasOutput ? 'Stopped. Your partial answer is saved.' : 'Stopped before any answer appeared.';
+  }
+  const retry = retryReady ? ' Retry to ask again.' : '';
+  const refusal = preAnswerRefusal(attempt, hasOutput);
+  if (refusal === 'busy') return 'The answering computer was busy. No reply started.' + retry;
+  if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.' + retry;
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
     const search = attempt.searchPermission?.searchProvider === BROWSER_TAB_SEARCH_PROVIDER ? 'Wikipedia search' : 'Web search';
@@ -57,7 +72,6 @@ function failureReason(attempt, retryReady) {
   }
   if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
-  if (attempt.status === 'cancelled') return 'Stopped. Your partial answer is saved.';
   if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
     // A lost computer ends the attempt. Its partial text is kept but was never signed, and nothing is resent.
     // This browser saw only that the reply stopped (the computer may have left, or only the connection to it), so no cause is named.
