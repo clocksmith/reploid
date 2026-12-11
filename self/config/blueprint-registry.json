@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T19:04:57.850Z",
+  "generatedAt": "2026-12-11T18:18:19.064Z",
   "features": [
     {
       "id": "0x000002",
@@ -1293,22 +1293,6 @@
         "pool/peer-room.js",
         "pool/research-cycle.js",
         "pool/sdk.js"
-      ]
-    },
-    {
-      "id": "0x0000A9",
-      "name": "ui-pool-home-research-store",
-      "status": "active",
-      "blueprints": [
-        {
-          "id": "0x0000A9",
-          "path": "blueprints/0x0000A9-ui-pool-home-research-store.md"
-        }
-      ],
-      "files": [
-        "ui/pool-home/research-panels.js",
-        "ui/pool-home/research-store.js",
-        "ui/pool-home/room-projection.js"
       ]
     },
     {

@@ -208,15 +208,6 @@
           ]
         },
         {
-          "source": "/room-1",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache, no-store, must-revalidate"
-            }
-          ]
-        },
-        {
           "source": "/history",
           "headers": [
             {
@@ -318,10 +309,6 @@
         },
         {
           "source": "/records",
-          "destination": "/index.html"
-        },
-        {
-          "source": "/room-1",
           "destination": "/index.html"
         },
         {
