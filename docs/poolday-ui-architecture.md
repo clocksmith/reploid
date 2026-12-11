@@ -61,6 +61,50 @@ Features never import each other; the composition layer joins them.
 
 The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-design-system).
 
+## Conversation UX contract
+
+The [Poolday workspace intent](../apps/poolday-ui/INTENT.md) sets the product outcome:
+type and send on the first visit, without learning how the mesh works. This section is
+the interaction contract for the composer, model picker, transcript and Activity; the
+[critical journeys](critical-user-journeys.md#requester) own release acceptance. Apply
+these rules before considering a new component, token, preference or layout.
+
+| Rule | Required behavior | What a regression check must show |
+| --- | --- | --- |
+| One source of truth | The conversation controller projects current eligibility for the selected model and route, and separately projects the recorded attempt state. The composer, picker, transcript and Activity render those facts; a view must not infer readiness from discovery, a connected peer, or the existence of a model. A historical attempt does not change when current capacity does. | The same model and route cannot be ready and busy in the same snapshot. A previous busy attempt stays busy in history after capacity returns; the present composer can then be ready. |
+| Explain the actual state | Distinguish finding a computer, waiting in an admitted queue, no eligible computer, all eligible computers busy, preparing, streaming, completed, interrupted and stopped. A refusal before generation is not an interrupted answer. A live queued request is not a failure. Keep peer/protocol and timing details in Activity, not in the primary recovery text. | With a supported model but no free slot, there is no interrupted-answer copy. Losing an executing peer does not look like successful completion, and undisclosed or unknown remote cleanup is never presented as confirmed. |
+| Make the next action obvious | Give the current task one visually primary action using shared controls: Send for a draft, Stop for an active attempt, or one eligible recovery action after failure. Do not place stale instructions next to an unavailable control. Use a verb describing the next click: choosing another model is not retrying the failed prompt. Preserve the draft and prior attempt. | Busy, unavailable and connection-loss fixtures each show one actionable primary recovery or a truthful reason no action is enabled. Opening a model chooser sends nothing; a retry is an explicit new attempt. |
+| Show ready choices first | In the model picker, order by eligibility for the selected route: ready choices first, then not-ready choices with their reason. Keep model size and catalog details subordinate to availability. A previously chosen but unavailable model stays identifiable and is never silently replaced. | A ready large model is reachable before unavailable small models. An explicit unavailable pick remains selected across discovery changes and does not dispatch to a different model. |
+| Disclose before sending | Keep the selected model, execution destination and who can read the prompt available before dispatch. Apply the [public-page disclosure rule](critical-user-journeys.md#rules-that-follow-from-them): consequence-bearing text must be visible and untruncated at phone widths, not conveyed solely by an icon, tooltip or colour. Route, model, or recipient changes are never a hidden retry; changed recipients require fresh permission. | Opening an alternative, cancelling it or merely selecting a model does not resend. A retry that changes readers requires visible disclosure and a deliberate confirmation before any dispatch. |
+| Stop is truthful | A stopped attempt with no retained output says it stopped before a reply was shown. Tell users a partial answer is saved only if it exists and is retained. Distinguish local stop from pending or unknown remote cleanup; late output must not change the stopped result. | Stop a queued attempt and a streaming attempt. The former shows no saved-answer claim, the latter keeps exactly the published prefix, and neither displays late output or disturbs another chat. |
+
+### Review gate for UX changes
+
+- Change behavior at its owner: state projection in the host/controller, wording in the
+  owning localization layer, and presentation using the existing component catalog. Remove
+  redundant copy and controls before adding a new surface. Use the shared hierarchy and
+  tokens; do not fix a journey with page CSS, a one-off fork of a primitive, or a new icon
+  that contradicts its text. Use the existing [primitive procedure](#adding-a-primitive)
+  only if no shared primitive expresses the interaction.
+- For a behavior change, add or strengthen a deterministic assertion at the state owner and
+  a browser journey assertion when the visible interaction changes. In
+  [the requester browser journey](../tests/e2e/cuj-02-ask-and-models.spec.js), cover the
+  changed first-use or recovery path at 320/390 px and desktop. Check accessible names,
+  keyboard operation, focus return, and no clipping or horizontal overflow where the
+  changed controls appear. Keep the acceptance checks in
+  [REQ-03](critical-user-journeys.md#req-03--start-with-another-supported-model),
+  [REQ-06](critical-user-journeys.md#req-06--stop-one-response),
+  [REQ-07](critical-user-journeys.md#req-07--reconnect-or-retry-an-interrupted-answer) and
+  [CHECK-01](critical-user-journeys.md#check-01--control-disclosure-to-contributors) in view.
+- Record the compared build or revision, viewport, fixture versus live execution, screenshots
+  of the changed states, and what was not exercised. Emulated phone width is not a
+  physical-phone pass; a recorded journey or screenshot is not an automated assertion.
+- An exception or changed rule needs an explicit owner decision recorded in this contract
+  and the corresponding journey or checked policy in the same change: scope, reason,
+  replacement acceptance evidence, and the condition for removing a temporary exception.
+  No unrecorded route-specific exceptions, weakening a test to fit a patch, or treating
+  an unchecked state as a pass.
+
 ## What the checks enforce
 
 `scripts/check-poolday-ui-boundaries.mjs` parses every file and rejects:

@@ -33,6 +33,8 @@ separately.
   they do not own admission, settlement, or direct Doppler execution.
 - **Honest state labels:** Pending, failed, cancelled, and unverified-cleanup
   outcomes stay visible rather than being smoothed into apparent success.
+  The [conversation UX contract](../../docs/poolday-ui-architecture.md#conversation-ux-contract)
+  defines the visible state, recovery and evidence rules shared by the requester views.
 
 ## Verification
 

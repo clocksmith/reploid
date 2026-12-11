@@ -6,7 +6,7 @@ Parent: [Reploid](../../CATSCAN.md)
 Every replo.id screen ([routes](src/features/shell/domain/routes.ts)): the conversation workspace on `/`, `/network` and `/work`, and the specialist pages.
 
 ## Authority
-- Owns React screens and navigation: Chat and Threads ([chat](src/features/chat)), the conversation details drawer, Computers and Settings pages, and first-visit, loading and failure states ([app](src/app)).
+- Owns the imperative DOM screens and navigation: Chat and Threads ([chat](src/features/chat)), the conversation details drawer, Computers and Settings pages, and first-visit, loading and failure states ([app](src/app)).
 - Framework-free [host decisions](../poolday/host/decisions/conversation-controller.js) decide; the [host](../poolday/host/CATSCAN.md) and [conversation library](../../packages/reploid/src/chat/CATSCAN.md) own execution, admission and settlement.
 - Components come only from `@reploid/poolday-ui` ([contract](../../docs/poolday-ui-architecture.md)).
 
