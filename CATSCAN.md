@@ -44,6 +44,7 @@ Outputs: [README](README.md) navigation, [component index](docs/component-index.
 - Compare strongest feasible local and equivalent centralized resources, counting
   communication, evaluation, verification, failures, human intervention.
 - Evidence: [validator tests](tests/unit/catscan.test.js).
+- Live network: [scripts/network-check.js](scripts/network-check.js) asks the public room's agreed routes every 15 min from Suby and alerts on failure; it observes, never restarts.
 
 ## Non-goals
 
