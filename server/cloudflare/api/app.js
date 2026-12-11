@@ -39,7 +39,7 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
   app.disable('x-powered-by');
 
   mountLandingAttribution(app, { crossOrigin: true });
-  installJsonBodyMiddleware(app, { poolBackendOnly: true, poolJsonLimit: env.POOL_JSON_LIMIT || '512kb', poolResearchJsonLimit: env.POOL_RESEARCH_JSON_LIMIT || '1mb' });
+  installJsonBodyMiddleware(app, { poolBackendOnly: true, poolJsonLimit: env.POOL_JSON_LIMIT || '512kb' });
 
   const requireFirebaseAccess = async (req, res, next) => {
     const token = bearerToken(req);

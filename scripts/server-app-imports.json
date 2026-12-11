@@ -26,9 +26,6 @@
     "server/pool/routes/peer-rooms.js -> apps/poolday/pool/peer-protocol.js",
     "server/pool/routes/providers.js -> apps/poolday/pool/adapter-publication.js",
     "server/pool/routes/providers.js -> apps/poolday/pool/identity-claims.js",
-    "server/pool/routes/research.js -> apps/poolday/pool/discovery-contract.js",
-    "server/pool/routes/research.js -> apps/poolday/pool/evidence-network.js",
-    "server/pool/routes/research.js -> apps/poolday/pool/protein-uncertainty-campaign.js",
     "server/pool/services/acceptance-settlement.js -> apps/poolday/pool/reputation.js",
     "server/text-api.js -> apps/poolday/host/partition-release.js",
     "server/whole-model-requester.js -> apps/poolday/host/chat-view.js"

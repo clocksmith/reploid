@@ -24,7 +24,6 @@ export const POOL_STORE_OPERATIONS = Object.freeze([
   'saveAssignmentReveal', 'getAssignmentReveal', 'listRevealsForJob',
   'appendPoolEvent', 'listPoolEventsForJob', 'listPoolEventsForProvider', 'appendReputationEvent',
   'appendPeerRoomMessage', 'listPeerRoomMessages', 'listPeerRooms',
-  'saveResearchRecord', 'getResearchRecord', 'listResearchRecords',
   'saveAdapterPublication', 'getAdapterPublication', 'listAdapterPublications', 'revokeAdapterPublication',
   'saveAdapterCanaryPublication', 'getAdapterCanaryPublication', 'listAdapterCanaryPublications',
   'appendLedger', 'listLedger', 'getReputation', 'updateReputation',

@@ -16,8 +16,10 @@ honest hardware execution.
 ## Implemented subset
 
 The Research Room-1 page (`/room-1`) that showed this projection in the browser
-was removed on 2026-12-11; the projection, record contracts and coordinator
-validation below remain. The current `poolday.governed_research_cycle/v1`
+was removed on 2026-12-11, and the coordinator `/pool/research/*` routes and
+their SDK methods were removed after it; the projection and record contracts
+below remain as library code. Records already stored in the coordinator's
+`research_records` collection are left in place. The current `poolday.governed_research_cycle/v1`
 projection implements a strict subset of this target contract:
 
 - signed sequence and question anchors with deterministic clarity gaps;
@@ -49,7 +51,6 @@ projection implements a strict subset of this target contract:
   direct checkpoint revocation;
 - monotonic child lineage that retains every parent archive input and rejects
   an unchanged child input set;
-- coordinator validation of submitted records;
 - bounded exact-sequence retrieval across public rooms with browser-side
   signature and room-link revalidation, source version and declared-license
   metadata, and provisional current-room attachment without inherited acceptance;
@@ -360,7 +361,7 @@ consensus do not establish improvement.
 
 | Surface | Authority |
 | --- | --- |
-| Poolday research records (`apps/poolday/pool/`, coordinator `/pool/research/*`; no product page since `/room-1` was removed) | Own admitted records, contract projections, action allocation, replication state, closure checkpoints, and active scientific policy. |
+| Poolday research records (`apps/poolday/pool/`; no product page or coordinator route since `/room-1` was removed) | Own admitted records, contract projections, action allocation, replication state, closure checkpoints, and active scientific policy. |
 | Zero `/zero` | Produce candidate decompositions, tools, estimators, and action-selection methods. It cannot activate them in Poolday. |
 | X `/x` | Stage and evaluate candidate methods and policies in Shadow. It cannot use its own candidate as the sole evaluator. |
 

@@ -9,7 +9,7 @@ const fromPage = (path, init = {}) => api(path, { ...init, headers: { Origin: 'h
 const admin = (path, init = {}) => api(path, { ...init, headers: { Authorization: 'Bearer migration-test-token', ...(init.headers || {}) } });
 
 it('serves the public discovery routes with the live config hash, and CORS for the page only', async () => {
-  for (const path of ['/pool/policies', '/pool/config', '/pool/status', '/pool/research/campaign-queue', '/pool/peer/rooms/reploid-default/summary']) {
+  for (const path of ['/pool/policies', '/pool/config', '/pool/status', '/pool/peer/rooms/reploid-default/summary']) {
     const response = await fromPage(path);
     expect(response.status, path).toBe(200);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://replo.id');

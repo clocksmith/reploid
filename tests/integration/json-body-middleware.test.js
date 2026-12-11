@@ -27,31 +27,24 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map(server => new Promise(resolve => server.close(resolve))));
 });
 
-describe('hosted JSON ingress and research record admission', () => {
-  it('delivers a quorum-sized request to signature validation while retaining the general Pool limit', async () => {
-    const base = await start({
-      poolJsonLimit: production.runtimeEnv.POOL_JSON_LIMIT,
-      poolResearchJsonLimit: production.runtimeEnv.POOL_RESEARCH_JSON_LIMIT
-    });
-    const body = JSON.stringify({ record: { evidence: 'x'.repeat(620_000) } });
-    const research = await post(`${base}/pool/research/records`, body);
-    expect(research.status).toBe(400);
-    expect((await research.json()).error).toBe('invalid research record');
+describe('hosted JSON ingress', () => {
+  it('applies the production general Pool limit to Pool and other routes', async () => {
+    const base = await start({ poolJsonLimit: production.runtimeEnv.POOL_JSON_LIMIT });
+    const body = JSON.stringify({ evidence: 'x'.repeat(620_000) });
+    expect((await post(`${base}/pool/jobs`, body)).status).toBe(413);
     expect((await post(`${base}/other`, body)).status).toBe(413);
+    expect((await post(`${base}/other`, '{"small":true}')).status).toBe(200);
   });
 
-  it('retains the research record bound and bounds the whole HTTP envelope', async () => {
-    const base = await start();
-    const tooLarge = await post(`${base}/pool/research/records`, JSON.stringify({ record: { evidence: 'x'.repeat(1_000_000) } }));
-    expect(tooLarge.status).toBe(413);
-    expect((await tooLarge.json()).error).toBe('research record exceeds the maximum size');
-    const envelope = await post(`${base}/pool/research/records`, JSON.stringify({ padding: 'x'.repeat(1_100_000), record: {} }));
-    expect(envelope.status).toBe(413);
+  it('removes the former research-record ingress exception', async () => {
+    const base = await start({ poolJsonLimit: '64kb' });
+    expect((await post(`${base}/pool/research/records`, JSON.stringify({ record: 'x'.repeat(100_000) }))).status).toBe(413);
+    expect((await post(`${base}/pool/research/records`, JSON.stringify({ record: {} }))).status).toBe(404);
   });
 
   it('preserves explicit ingress limits and exact GitHub webhook bytes', async () => {
     const base = await start({ poolJsonLimit: '64kb' });
-    expect((await post(`${base}/pool/research/records`, JSON.stringify({ record: 'x'.repeat(100_000) }))).status).toBe(413);
+    expect((await post(`${base}/other`, JSON.stringify({ padding: 'x'.repeat(100_000) }))).status).toBe(413);
     const body = '{ "event": "push", "number": 1 }';
     const webhook = await post(`${base}/change-control/github/webhooks`, body);
     expect(webhook.status).toBe(200);

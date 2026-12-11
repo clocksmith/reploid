@@ -40,7 +40,6 @@ import { registerJobRoutes } from './routes/jobs.js';
 import { registerPeerRoomRoutes, relayPageResponse } from './routes/peer-rooms.js';
 import { registerProviderRoutes } from './routes/providers.js';
 import { registerReceiptRoutes } from './routes/receipts.js';
-import { registerResearchRoutes } from './routes/research.js';
 
 
 
@@ -90,7 +89,6 @@ export function createPoolRouter({
 
   registerPoolMetadataRoutes(router, { turnEnv, store, authOptions, allowCanaryCreation });
 
-  registerResearchRoutes(router, { store, asyncRoute, requireBoundRole });
 
   registerAdapterRoutes(router, {
     store,

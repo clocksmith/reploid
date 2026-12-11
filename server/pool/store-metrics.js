@@ -8,7 +8,7 @@ function countBy(values, field) {
   return counts;
 }
 
-export function poolStoreMetrics({ providers, jobs, assignments, receipts, researchRecords, reputations,
+export function poolStoreMetrics({ providers, jobs, assignments, receipts, reputations,
   adapterPublications, adapterCanaryPublications, commitments, reveals, poolEvents, pointsEvents, auditChallenges }) {
   return {
     providers: providers.length,
@@ -18,8 +18,6 @@ export function poolStoreMetrics({ providers, jobs, assignments, receipts, resea
     assignments: assignments.length,
     assignmentStatus: countBy(assignments, 'status'),
     receipts: receipts.length,
-    researchRecords: researchRecords.length,
-    researchRecordKinds: countBy(researchRecords, 'kind'),
     adapterPublications,
     adapterCanaryPublications,
     commitments,

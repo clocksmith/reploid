@@ -213,32 +213,6 @@ export function createPoolSdk(options = {}) {
     getReceipt(receiptHash) {
       return request(`/receipts/${encodeURIComponent(receiptHash)}`);
     },
-    publishResearchRecord(record) {
-      return request('/research/records', { method: 'POST', body: { record } });
-    },
-    listResearchRecords(roomId, { kind = null, limit = null } = {}) {
-      const query = new URLSearchParams();
-      if (kind) query.set('kind', kind);
-      if (limit) query.set('limit', String(limit));
-      const suffix = query.toString() ? `?${query.toString()}` : '';
-      return request(`/research/rooms/${encodeURIComponent(roomId)}/records${suffix}`);
-    },
-    listSequenceResearchEvidence(sequenceHash, { currentRoomId = null, limit = null } = {}) {
-      const query = new URLSearchParams();
-      if (currentRoomId) query.set('currentRoomId', currentRoomId);
-      if (limit) query.set('limit', String(limit));
-      const suffix = query.toString() ? `?${query.toString()}` : '';
-      return request(`/research/sequences/${encodeURIComponent(sequenceHash)}/evidence${suffix}`);
-    },
-    listProteinUncertaintyCampaignQueue({ limit = null } = {}) {
-      const query = new URLSearchParams();
-      if (limit) query.set('limit', String(limit));
-      const suffix = query.toString() ? `?${query.toString()}` : '';
-      return request(`/research/campaign-queue${suffix}`);
-    },
-    getResearchRecord(recordHash) {
-      return request(`/research/records/${encodeURIComponent(recordHash)}`);
-    },
     registerProvider(registration) {
       return request('/providers/register', { method: 'POST', body: registration });
     },

@@ -108,14 +108,11 @@ describe('Pool coordinator store on SQLite matches the memory store', () => {
     await store.saveReceipt('r', { verifierDecision: { accepted: true } });
     await store.createAuditChallenge({ auditId: 'audit' });
     await store.appendLedger({ userId: 'worker' });
-    await store.saveResearchRecord({ recordHash: 'record1', kind: 'observation' });
-    await store.saveResearchRecord({ recordHash: 'record2' });
     await store.saveAdapterPublication({ packHash: 'pack' });
 
     expect(await store.getMetrics()).toEqual({
       providers: 1, providerStatus: { busy: 1 }, jobs: 1, jobStatus: { queued: 1 },
       assignments: 1, assignmentStatus: { assigned: 1 }, receipts: 1, verifierAcceptedReceipts: 1,
-      researchRecords: 2, researchRecordKinds: { observation: 1, unknown: 1 },
       adapterPublications: 1, adapterCanaryPublications: 0, commitments: 1, reveals: 0,
       poolEvents: 0, pointsEvents: 1, auditChallenges: 1, routingBlockedProviders: 0,
       generatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/)
@@ -159,12 +156,8 @@ describe('Pool coordinator store on SQLite matches the memory store', () => {
     expect(JSON.stringify(rooms)).toContain('room_a');
   });
 
-  it('keeps the first immutable research record and the same rate-limit window', async () => {
+  it('keeps the same rate-limit window', async () => {
     const { store } = sqliteStore();
-    const record = { recordHash: 'sha256:'.padEnd(71, 'a'), roomId: 'reploid-default', kind: 'note', body: 'first' };
-    await store.saveResearchRecord(record);
-    await store.saveResearchRecord({ ...record, body: 'second' }).catch(() => null);
-    expect((await store.getResearchRecord(record.recordHash)).body).toBe('first');
     const inputs = { key: 'k', maxRequests: 2, bucketMs: 5000, now: 1000 };
     expect(await store.consumeRateLimit(inputs)).toMatchObject({ allowed: true, count: 1 });
     expect(await store.consumeRateLimit(inputs)).toMatchObject({ allowed: true, count: 2 });

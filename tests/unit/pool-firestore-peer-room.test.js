@@ -157,28 +157,6 @@ describe('Firestore-backed peer-room relay', () => {
     await expect(exerciseAssignmentRead(firestore)).resolves.toEqual(expected);
   });
 
-  it('preserves the first immutable research record and refuses a non-transactional Firestore adapter', async () => {
-    const fake = createQueryableFirestore();
-    const store = createFirestorePoolStore({ firestore: fake.firestore });
-    const first = {
-      recordHash: 'sha256:research-record',
-      roomId: 'research-room',
-      kind: 'research_submission',
-      signature: 'first-signature'
-    };
-    const conflicting = { ...first, signature: 'later-signature', extra: 'must-not-overwrite' };
-
-    expect(await store.saveResearchRecord(first)).toEqual(first);
-    expect(await store.saveResearchRecord(conflicting)).toEqual(first);
-    expect(await store.getResearchRecord(first.recordHash)).toEqual(first);
-
-    const withoutTransactions = { ...fake.firestore };
-    delete withoutTransactions.runTransaction;
-    await expect(
-      createFirestorePoolStore({ firestore: withoutTransactions }).saveResearchRecord(first)
-    ).rejects.toThrow('Firestore transactions are required for immutable research-record publication');
-  });
-
   it('applies the same expired-assignment agreement decision in both adapters', async () => {
     const fake = createQueryableFirestore();
     const stores = [createPoolStore(), createFirestorePoolStore({ firestore: fake.firestore })];

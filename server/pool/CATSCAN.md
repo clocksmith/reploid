@@ -31,12 +31,10 @@ Outputs: [validated records and projections](firebase-store.js).
 - Existing v1 identities remain v1; peer/forecast retain explicit v1.
 - Deploy matching v2 server before browser. Retain v1 compatibility; verification
   rejection never triggers downgrade.
-- Discovery publication requires exact checkpoint replay of current room state.
 
 ## Acceptance
 Identity, immutability and policy boundaries hold.
-Evidence: [research](../../tests/unit/pool-research-routes.test.js),
-[authentication](../../tests/unit/pool-firebase-auth.test.js),
+Evidence: [authentication](../../tests/unit/pool-firebase-auth.test.js),
 [settlement](../../tests/unit/pool-acceptance-settlement.test.js),
 [versioned replay](../../tests/unit/pool-acceptance-v2.test.js).
 

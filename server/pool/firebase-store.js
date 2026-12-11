@@ -53,7 +53,6 @@ const COLLECTIONS = Object.freeze({
   auditChallenges: 'audit_challenges',
   adapterPublications: 'adapter_publications',
   adapterCanaryPublications: 'adapter_canary_publications',
-  researchRecords: 'research_records',
   rateLimits: 'rate_limits'
 });
 
@@ -624,36 +623,6 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         .sort((left, right) => Number(right.lastMessageAt || 0) - Number(left.lastMessageAt || 0))
         .slice(0, Number(limit || 50));
     },
-    async saveResearchRecord(record = {}) {
-      if (!record.recordHash) throw new Error('research recordHash is required');
-      // Research records are immutable evidence. A read followed by a plain
-      // set could overwrite the first accepted record when concurrent browser
-      // publications race on the same content address. Firestore retries this
-      // transaction against the current document before committing its write.
-      if (typeof firestore.runTransaction !== 'function') {
-        throw new Error('Firestore transactions are required for immutable research-record publication');
-      }
-      const recordRef = doc(COLLECTIONS.researchRecords, record.recordHash);
-      return firestore.runTransaction(async (transaction) => {
-        const existing = await transaction.get(recordRef);
-        if (existing.exists) return existing.data();
-        const saved = stripUndefined(record);
-        transaction.set(recordRef, saved, { merge: false });
-        return saved;
-      });
-    },
-    async getResearchRecord(recordHash) {
-      return readDoc(COLLECTIONS.researchRecords, recordHash);
-    },
-    async listResearchRecords({ roomId = null, kind = null, limit = 1000 } = {}) {
-      const records = roomId
-        ? (await collection(COLLECTIONS.researchRecords).where('roomId', '==', roomId).get()).docs.map((entry) => entry.data())
-        : await listDocs(COLLECTIONS.researchRecords);
-      return records
-        .filter((record) => (!roomId || record.roomId === roomId) && (!kind || record.kind === kind))
-        .sort((left, right) => String(left.createdAt || '').localeCompare(String(right.createdAt || '')))
-        .slice(-Math.max(1, Math.min(1000, Number(limit || 1000))));
-    },
     async saveAdapterPublication(publication = {}) {
       const packHash = publication.packHash;
       if (!packHash) throw new Error('adapter publication packHash is required');
@@ -791,8 +760,7 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         audits,
         reputations,
         adapterPublications,
-        adapterCanaryPublications,
-        researchRecords
+        adapterCanaryPublications
       ] = await Promise.all([
         listDocs(COLLECTIONS.providers),
         listDocs(COLLECTIONS.jobs),
@@ -805,11 +773,10 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         listDocs(COLLECTIONS.auditChallenges),
         listDocs(COLLECTIONS.reputationState),
         listDocs(COLLECTIONS.adapterPublications),
-        listDocs(COLLECTIONS.adapterCanaryPublications),
-        listDocs(COLLECTIONS.researchRecords)
+        listDocs(COLLECTIONS.adapterCanaryPublications)
       ]);
       return poolStoreMetrics({
-        providers, jobs, assignments, receipts, reputations, researchRecords,
+        providers, jobs, assignments, receipts, reputations,
         adapterPublications: adapterPublications.length,
         adapterCanaryPublications: adapterCanaryPublications.length,
         commitments: commitments.length, reveals: reveals.length, poolEvents: poolEvents.length,

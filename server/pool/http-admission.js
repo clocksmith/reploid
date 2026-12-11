@@ -63,7 +63,7 @@ export const PUBLIC_AUTH_EXCEPTIONS = Object.freeze([
   { method: '*', prefix: '/peer/rooms/', authorization: 'signed-peer-protocol' },
   ...['/deployment/check', '/status', '/policies', '/config', '/adapter-canaries']
     .map(path => ({ method: 'GET', path, authorization: 'public-read' })),
-  ...['/research/', '/adapter-canaries/']
+  ...['/adapter-canaries/']
     .map(prefix => ({ method: 'GET', prefix, authorization: 'public-read' }))
 ].map(Object.freeze));
 

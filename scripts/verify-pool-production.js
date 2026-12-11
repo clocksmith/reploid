@@ -143,7 +143,7 @@ const findBundledModelBytes = (directory, relative = '') => {
 };
 
 const requiredRuntimeEnv = [
-  'NODE_ENV', 'POOL_JSON_LIMIT', 'POOL_RESEARCH_JSON_LIMIT',
+  'NODE_ENV', 'POOL_JSON_LIMIT',
   'REPLOID_POOL_MODEL_BASE_URL', 'REPLOID_DOPPLER_MODULE_URL',
   'REPLOID_DOPPLER_STORAGE_MODULE_URL', 'REPLOID_DOPPLER_KERNEL_BASE_URL'
 ];
