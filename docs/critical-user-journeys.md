@@ -483,7 +483,7 @@ by [RD-CANON/1](roadmap/rd-canon-1.md).
 - **Successful outcome:** One accepted result exists per unit; retries need not imply exactly-once execution. Inspecting results (formerly JOB-04): Completed work, failed experiments and unqualified capabilities remain distinguishable.
 - **Interruption and recovery:** Keep committed units and retry unfinished ones after contributor loss. Inspecting results (formerly JOB-04): Missing evidence is reported; a departed worker does not erase committed results.
 - **Variants:** Embedding/indexing or other qualified operations; many workers; reordered delivery. Inspecting results (formerly JOB-04): Independent job, agent subtask, evaluated change; partial completion.
-- **Acceptance evidence:** [durable job tests](../tests/unit/pool-peer-pack-job.test.js) and [independent-unit acceptance fixture](../tests/e2e/cuj-08-self-improvement.spec.js); durable job foundation (REP-1). Indexing remains deferred; generation permission does not authorize another operation. Inspecting results (formerly JOB-04): [durable job tests](../tests/unit/pool-peer-pack-job.test.js) and [independent-unit acceptance fixture](../tests/e2e/cuj-08-self-improvement.spec.js); [archived Poolday records journey](archive/poolday-critical-user-journeys.md). Those supporting surfaces do not establish ordinary chat release qualification.
+- **Acceptance evidence:** [durable job tests](../tests/unit/pool-peer-pack-job.test.js) and [independent-unit acceptance fixture](../tests/e2e/cuj-08-self-improvement.spec.js); durable job foundation (REP-1). Indexing remains deferred; generation permission does not authorize another operation. Inspecting results (formerly JOB-04): [durable job tests](../tests/unit/pool-peer-pack-job.test.js) and [independent-unit acceptance fixture](../tests/e2e/cuj-08-self-improvement.spec.js). Those supporting surfaces do not establish ordinary chat release qualification.
 - **Acceptance criteria:**
   1. Each unit has exactly one accepted result; retries need not imply exactly-once remote execution.
   2. Committed units survive contributor loss and reload; only unfinished units are retried.
@@ -870,8 +870,8 @@ their own journey catalogues, which do not qualify the journeys above:
 ## Archived: Poolday coordinator lanes
 
 The Poolday journey registry described the retired coordinator lanes. It was archived on
-2026-11-26 to [`archive/poolday-critical-user-journeys.md`](./archive/poolday-critical-user-journeys.md)
-and [`archive/poolday-critical-user-journeys.json`](./archive/poolday-critical-user-journeys.json).
+2026-11-26 and removed on 2026-12-10; git history holds the Markdown summary (last at `882fc4e32`)
+and the JSON registry (last at `4e528ef33`), including its nine coordinator-lane `openWork` items.
 What was still true and user-facing moved here:
 
 | Archived Poolday journey | Where it went |

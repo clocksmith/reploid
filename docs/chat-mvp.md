@@ -106,16 +106,24 @@ the caller explicitly supplies one; no candidate instruction is inserted here.
 
 ## Acceptance
 
-Use three independent tabs for initial integration. A starts two conversations. B obtains missing model
-files and an authorized compatible adapter from C, executes through Doppler and
-streams to A. Verify context isolation, cancellation isolation, history recovery,
-interrupted-transfer resumption and execution-peer loss. A retry starts a new
-generation unless a supported continuation contract is explicitly exercised.
+The current acceptance runs live in
+[`cuj-05-multi-peer-and-split.spec.js`](../tests/e2e/cuj-05-multi-peer-and-split.spec.js):
+`chat-cooperative-real` executes one model on discovered physical peers from selectively
+acquired pieces through the normal page, real WebRTC, signed custody and installed WebGPU;
+`chat-native-split` streams, follows up, cancels, reuses and reloads against a prepared
+native provider. Retry, reconnect and Stop isolation are in
+[`cuj-03-recovery-and-history.spec.js`](../tests/e2e/cuj-03-recovery-and-history.spec.js)
+(`context-recovery`, `search-recovery`). A retry starts a new generation unless a supported
+continuation contract is explicitly exercised.
 
-Each tab has its own participant identity and storage namespace. Tabs may share
-one browser profile, but shared IndexedDB or cached model files must not bypass
-the authorized transfer being tested. This is single-machine evidence, not
-cross-device GPU, network-failure or independent-operator qualification.
+Not yet covered by any current test as one journey: two concurrent conversations on one
+requester with context isolation, interrupted-transfer resumption, execution-peer loss
+mid-answer, adapted execution with an authorized adapter supplied by a third participant,
+and signed complete-job integration. The three-tab harness that covered the synthetic form
+of the first three (`tests/e2e/chat-three-tab.spec.js`) was removed in 12277fde1 on
+2026-11-29. Same-profile tabs are single-machine evidence, not cross-device GPU,
+network-failure or independent-operator qualification; shared IndexedDB or cached model
+files must not bypass the authorized transfer being tested.
 
 Record artifact/runtime identities, device identities, authorized recipients,
 queue/load/execution times, transferred/reused bytes, failures, retries and
@@ -148,39 +156,4 @@ public deployment gates.
 A failed numerical gate means not qualified, not unimplemented. A model can
 faithfully execute and still produce a poor answer; task quality has its own tests.
 
-## September 2026 implementation checkpoint
-
-The new `reploid/chat` library entry implements conversation lifecycle and a
-resident-device scheduling owner. The public workspace composes it with prepared
-resident contributors and the compatibility whole-request mesh. Requester and
-contributor model identities share one catalog; unavailable providers do not cause
-requester model downloads. This compatibility protocol remains distinct from
-signed complete-Pack jobs.
-
-Conversation disclosure supports explicit, persisted, revocable thread grants.
-Grants bind the mesh, conversation, verified recipient, model, adapters and public
-disclosure scope. A fresh signing-key proof binds the recipient to the current
-WebRTC certificates before reuse. Changed recipients require approval; peers
-without this proof retain exact-payload approval. Grants authorize neither
-contribution nor artifact supply.
-
-The [same-device acceptance records](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/chat-grants-2026-09-23/README.md)
-separate actual GPU conversation/grant recovery from injected browser tests and
-actual adapter custody/application. Real adapter transfer uses the existing
-custody APIs with explicit artifact grants; it is not yet selectable adapted
-execution in the public chat UI. Model weight-shard acquisition through chat,
-signed complete-job integration, full three-participant model/adapter execution
-and independent-device qualification remain required. At this September checkpoint, the bounded layer split
-was unimplemented; the current implementation is described above. Placeholder adapter hashes cannot be admitted.
-
-The three-tab harness (`tests/e2e/chat-three-tab.spec.js`, removed in 12277fde1 on
-2026-11-29) used one browser profile, real WebRTC, signed custody,
-interrupted-transfer checkpoints and cache reuse. It verified isolated conversations,
-cancellation settlement, shared scheduler residency, execution-peer disconnection,
-explicit retry and reload recovery. Its files and model responses were synthetic.
-No current test replaces it as one journey; see
-[AGENTS.md "Run and verify"](../AGENTS.md#run-and-verify) for the retained
-cancellation and authorization checks. It did not qualify Doppler
-inference, LoRA compatibility/application or the signed complete-job protocol.
-
-*Last updated: September 2026*
+*Last updated: December 2026*

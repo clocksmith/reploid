@@ -38,11 +38,21 @@ carry, the promotion gate) are owned by [`rgr-runtime-contract.md`](rgr-runtime-
 durable changes to `/self` follow [`promotion-contract.md`](promotion-contract.md). Where
 this document and those contracts differ, the contracts win.
 
-Every promotion rule below ends in operator adoption. Scores, Pareto position, anchor
-observations and peer agreement make a candidate eligible; only an explicit, reversible
-operator grant activates it. This is the repository rule that model or Arena scoring never
-grants activation permission ([`INTENT.md`](../../INTENT.md), [`AGENTS.md`](../../AGENTS.md)).
-In the formulas, `Adopt(mu_star) = 1` means that grant exists for that exact candidate.
+**Superseded in part by the instance intent (owner decision, 2026-12-10).** Inside a Zero or
+X instance, the instance "may change anything in their own instance, including tools,
+policies, evaluators and grants, and may approve those changes themselves"; only the
+Genesis snapshot ([`0x00003C`](0x00003C-genesis-snapshot-system.md)) and the audit log stay out of
+reach ([`self/INTENT.md`](../INTENT.md), [`INTENT.md`](../../INTENT.md)). Inside an instance,
+`Adopt(mu_star) = 1` may therefore be the instance's own approval, and the operator-grant
+rule below applies only outside the Zero and X research instances. Because the instance can
+rewrite its evaluators, its own pass marks are not evidence of improvement. The runtime and
+promotion contracts linked above still state the operator-grant rule; reconciling them is a
+separate intent task.
+
+Outside those instances, every promotion rule below ends in operator adoption. Scores, Pareto
+position, anchor observations and peer agreement make a candidate eligible; only an explicit,
+reversible operator grant activates it. In the formulas, `Adopt(mu_star) = 1` means that
+grant exists for that exact candidate.
 
 ---
 

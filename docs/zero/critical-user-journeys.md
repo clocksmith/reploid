@@ -30,9 +30,10 @@ tool works on held-out inputs.
 Zero does not expose `Promote`. The current self-modification proof creates and
 activates a capability-bearing `self:write` tool, which can write live mirrored
 paths and trigger reload. This is a real behavior, not merely a proposed
-architecture. The registry therefore tracks an explicit P0 authority task for
-high-impact writes instead of describing Zero as if it shared X's promotion
-gate.
+architecture. Under the instance intent ([self/INTENT.md](../../self/INTENT.md),
+owner decision 2026-12-10) Zero may approve such changes itself, so the registry's P0
+task is to keep the Genesis rollback snapshot and the audit log out of that tool's
+reach, not to add an approval gate.
 
 ## Release standard
 

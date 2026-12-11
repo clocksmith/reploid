@@ -166,7 +166,7 @@
       ],
       "openWorkIds": [
         "retain-zero-release-evidence",
-        "strengthen-zero-self-mutation-authority",
+        "protect-zero-rollback-and-audit-log",
         "evaluate-zero-goal-quality"
       ]
     },
@@ -300,14 +300,14 @@
       "acceptance": "A versioned objective set binds model, prompt, cycle receipts, final artifacts, machine checks, and human usefulness or recognizability verdicts."
     },
     {
-      "id": "strengthen-zero-self-mutation-authority",
+      "id": "protect-zero-rollback-and-audit-log",
       "state": "open",
       "priority": "P0",
       "journeyIds": [
         "apply-zero-self-modification"
       ],
-      "summary": "Define and enforce the authority boundary for a dynamically created self:write tool that can bypass X's Promote lane.",
-      "acceptance": "The runtime enforces an explicit, tested policy for high-impact live writes, preserves rollback, and cannot self-authorize mutations to the policy or its validators."
+      "summary": "Keep the Genesis rollback snapshot and the audit log out of reach of a dynamically created self:write tool, which may otherwise change and approve anything in its own instance (self/INTENT.md, owner decision 2026-12-10).",
+      "acceptance": "Tests show that a self-approved self:write tool, including one that has rewritten policy or validators, cannot modify or delete the Genesis snapshot or the audit log or write outside the Zero instance, and that rollback to Genesis still succeeds afterwards."
     },
     {
       "id": "prove-zero-inference-preflight",

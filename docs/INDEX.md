@@ -99,9 +99,6 @@ Proposed receipt retention, authorized peer replication and verifiable usage vie
 - **[Fill one stage from an enrolled supplier](./private-stage-prefill.md)** - Receiver-side stage fill with separate supply and compute
 - **[Installed Doppler incremental streaming](./capsule-streaming.md)** - Capsule operation request v2 and streamed results
 - **[Work completion acceptance](./work-acceptance.md)** - Acceptance contract for completed work, not a qualification claim
-- **[docs/archive/reploid-descriptor-peer-orchestration.md](./archive/reploid-descriptor-peer-orchestration.md)** - Archived layer-pipelining research; not the current Poolday execution contract
-- **[docs/archive/open-mesh-gap-table-2026-10-01.md](./archive/open-mesh-gap-table-2026-10-01.md)** - Archived 2026-10-01 open-mesh gap table; history, not current status
-- **[docs/archive/poolday-critical-user-journeys.md](./archive/poolday-critical-user-journeys.md)** - Archived Poolday journeys and [registry](./archive/poolday-critical-user-journeys.json) for the retired coordinator lanes
 
 ---
 

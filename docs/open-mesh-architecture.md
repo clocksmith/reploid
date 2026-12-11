@@ -146,8 +146,7 @@ See the [canonical product contract](product-specification.md) and the [network 
 
 ## 2. What exists and what is missing
 
-The dated gap table observed at the design baseline is [archived](archive/open-mesh-gap-table-2026-10-01.md);
-it is history, not current status. Journey status is in the [journey catalogue](critical-user-journeys.md) and route qualification in the [route table](product-specification.md#5-contribution-and-execution).
+The dated 2026-10-01 gap table was removed; git history holds it (last at `c3272854f`). Journey status is in the [journey catalogue](critical-user-journeys.md) and route qualification in the [route table](product-specification.md#5-contribution-and-execution).
 
 The older [system architecture](system-architecture.md) primarily describes the
 agent/VFS substrate. It does not describe the complete open mesh chat path. That
