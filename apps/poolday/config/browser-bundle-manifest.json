@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711162,
-      "sha256": "sha256:d76aee247911c658ed7ffb99b52b5179bf13e671c47c77e18c255a9f21f72658"
+      "sha256": "sha256:becbba49b87203062321e277b7c0aabc79e7170ee15eb7e4736b9116cba5720f"
     },
     {
       "path": "config/module-registry.json",
@@ -2070,8 +2070,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 106452,
-      "sha256": "sha256:09752463cc749cfda2014b191d6c9e38099cbf1f328ea0c10a4b7d53f82c96f3"
+      "byteLength": 106437,
+      "sha256": "sha256:506a580eabb0c63241a289ce95824091575ddd4fa9c3ea981c3f07adf95f7fde"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2556,7 +2556,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:09f5933d12a5b8736cd6447cbe6c31a564c1a63c2025a3f51de2987db5205277"
+      "sha256": "sha256:f4f6749a89873a2cfd654ce3044cba9599d4ef6e5fc2b36021c3919df3ef73fc"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2816,7 +2816,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:2639823fd604c335f5dd875faea24548290f85cdb8b850f4aa20857446063259"
+      "sha256": "sha256:8acd1f7284d9406612ac63e004e0fae318e830beeea7a6a350f21c08042ecb2a"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4180,8 +4180,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 6744,
-      "sha256": "sha256:4fb5e4e1aa1165a3b5f22c96c55767211be6cff83c0425cb6d7335fde9ec972d"
+      "byteLength": 6753,
+      "sha256": "sha256:30c5d1f97fe517ed9f2ad738015af61eefab43ddaf9c95d4a9f62cdf949b1f7b"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4320,8 +4320,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1196835,
-      "sha256": "sha256:5e10e40f69dfb8f84efad4984c1d78bed358eba69567dc5c1630b646cec385ad"
+      "byteLength": 1196709,
+      "sha256": "sha256:082fa3c21e5eabeb8e760a7a02a9ee10961cd6dd7c78b64ac589d3be24c2395a"
     },
     {
       "path": "ui/react/chunks/AskRoute-Z2HXQYWY.js",
@@ -13464,5 +13464,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:5ecb13b2a946d3fb4c57b18efdc40239bdb34e1d43f7244036b88ada25e0db7b"
+  "bundleHash": "sha256:31b406a7fa8bb85ff218610dae27665c412f11e0a52d835ca3276720009d1659"
 }
