@@ -2248,6 +2248,22 @@
     "sha256": "b7b4be62f67d0af80034dcb0376eedef4a9d018cb895bfaf7e427f586e33847c"
   },
   {
+    "path": "deploy/artifacts/dopplerx-0.2.12.tgz",
+    "gitBlob": "a19e16523fc75921f2239f022b8d5549cfc4d0ba",
+    "bytes": 3976088,
+    "mode": "100644",
+    "sourceCommit": "b09d8a0b04713dfd2b4fdefb4d350b6df649771a",
+    "sha256": "4292bb12ec4480e279f75c85c81b184c88c4efea2fae6d509abc48a159fd0420"
+  },
+  {
+    "path": "deploy/artifacts/dopplerx-0.2.13.tgz",
+    "gitBlob": "661e6ed897028f68b02aaaf63c7093675149ccf9",
+    "bytes": 3982015,
+    "mode": "100644",
+    "sourceCommit": "b09d8a0b04713dfd2b4fdefb4d350b6df649771a",
+    "sha256": "f0582ae7bf526a7ba3648e8807bc39a8a380eb5047f3ed28f1f999f4d3ce56b0"
+  },
+  {
     "path": "deploy/artifacts/dopplerx-0.2.2.tgz",
     "gitBlob": "c36040aa5827f003aef493c9e7fce925597dcdbd",
     "bytes": 3963241,

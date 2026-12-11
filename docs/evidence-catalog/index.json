@@ -12,14 +12,15 @@
     "8ff5a9807f15b66b180d16090db2bf5cc6e224b9",
     "9f11fcef3eb29d1321bbb38890bb797e477b9b53",
     "a736543d616f646bfb5a23998a4243f744f0fb88",
+    "b09d8a0b04713dfd2b4fdefb4d350b6df649771a",
     "bba5f1cf80204d001c38df69f9a97f88abc20096",
     "e303f6823ecc3623c1279848f6ed3edd1ccc9fd7",
     "e543183bed54dfdf2b6e6139dd4c31c8686f47bd",
     "fb06278a200e5412efa62210cdae2f0e59763e4a"
   ],
   "retention": "immutable Git history; no expiry for existing qualification evidence",
-  "fileCount": 7170,
-  "bytes": 1288645345,
+  "fileCount": 7172,
+  "bytes": 1296603448,
   "retainedInputs": [
     "artifacts/cleanup-failure-20261012/signed-preflight.js",
     "artifacts/concurrent-memory-observation-20261012/bounded-result/accounting-control.json",
@@ -115,8 +116,8 @@
     },
     {
       "path": "part-0017.json",
-      "count": 370,
-      "sha256": "7339b718f7ba60eabc9714a099111ea664d6817d0207807caef374512fccd687"
+      "count": 372,
+      "sha256": "bef17a1cc20480dae59ceb4d80bd75a9d4a1464cfc3e841feaaadd707dfe5e46"
     }
   ]
 }
