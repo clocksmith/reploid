@@ -2,7 +2,8 @@
 /**
  * Live network check for the public replo.id room. One run: `peers --json`, then one fixed prompt per inference
  * route through `ask`. Appends one JSON line per run and alerts on a route's first failure, recovery and tapered
- * reminders while a failure continues. Alerts only: it never restarts anything.
+ * reminders while a failure continues. Also reads each whole-model provider's served journal over read-only SSH and
+ * alerts when someone other than our own machines used it (metadata only). Alerts only: it never restarts anything.
  *
  *   node scripts/network-check.js [--state-dir DIR] [--env FILE] [--no-alert] [--test-alert]
  */
@@ -40,6 +41,22 @@ export const CONFIG = {
   busLane: 'reploid-network',
   smtpHost: 'smtp.gmail.com',
   smtpPort: 587,
+  usage: {
+    // Whole-model providers with a served journal. Split stages keep none, so split use (Bee + Orin) is not visible here.
+    providers: [
+      { id: 'inkling', host: 'Jupiter', ssh: '128', unit: 'reploid-inkling-jupiter' },
+      { id: 'qwen4', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin' },
+    ],
+    // Requesting peers that are our own machines. The check's own identity and our providers' ids are added at run time.
+    ownConsumers: {
+      'peer:dcc7473f3d419b8604fd733d': 'Mars default identity (~/.reploid)',
+      'peer:79ae2d0e6577d6f7f153faeb': 'Mars trial run of this check, 2026-12-11',
+    },
+    days: 2,
+    quietMinutes: 60,
+    digestMinutes: 60,
+    sshTimeoutMs: 90_000,
+  },
 };
 
 // ---------- parsing ----------
@@ -127,6 +144,95 @@ export function nextAlert(previous, status, now, config = CONFIG) {
     alert: 'reminder' };
 }
 
+// ---------- real use ----------
+
+/** Entries of one `history --served --json` run (warnings may precede the JSON line). */
+export function parseServedHistory(stdout) {
+  const line = String(stdout).split('\n').find(text => text.startsWith('{'));
+  if (!line) throw Error('no history JSON');
+  const report = JSON.parse(line);
+  if (report.schema !== 'reploid.history/v1' || !Array.isArray(report.entries)) throw Error('not a reploid.history/v1 object');
+  const entries = report.entries.filter(entry => entry.requestId).map(entry => ({
+    requestId: entry.requestId, consumer: entry.consumer ?? null, model: entry.shortModel || entry.modelId || 'unknown',
+    outcome: entry.outcome, inputTokens: entry.inputTokens ?? 0, outputTokens: entry.outputTokens ?? 0,
+    at: entry.createdAt ?? entry.finishedAt ?? null,
+  }));
+  return { entries, truncated: (report.summary?.total ?? 0) > report.entries.length, journals: report.journals ?? [] };
+}
+
+/** Splits finished entries not seen before into ours and real ones. `seen` maps requestId to entry time. */
+export function triageEntries(entries, seen, ownIds) {
+  const fresh = entries.filter(entry => entry.outcome !== 'unfinished' && !Object.hasOwn(seen, entry.requestId));
+  const own = fresh.filter(entry => ownIds.has(entry.consumer));
+  return { fresh, own, real: fresh.filter(entry => !ownIds.has(entry.consumer)) };
+}
+
+/** Remembers fresh entries and drops ids older than the read window. */
+export function rememberSeen(seen, fresh, now, days) {
+  const cutoff = now - days * 86_400_000;
+  const next = Object.fromEntries(Object.entries(seen).filter(([, at]) => at === null || at >= cutoff));
+  for (const entry of fresh) next[entry.requestId] = entry.at ?? now;
+  return next;
+}
+
+const shortPeer = id => (id ? id.replace(/^peer:/, '').slice(0, 6) : 'unknown');
+
+/** Counts per model and outcome, tokens, distinct peers (count and short ids), first and last time. Never text. */
+export function summarizeUse(entries) {
+  const models = {};
+  let inputTokens = 0, outputTokens = 0, first = null, last = null;
+  for (const entry of entries) {
+    const row = models[entry.model] ??= { requests: 0, completed: 0, failed: 0 };
+    row.requests += 1;
+    if (entry.outcome === 'completed') row.completed += 1; else row.failed += 1;
+    inputTokens += entry.inputTokens || 0;
+    outputTokens += entry.outputTokens || 0;
+    if (entry.at !== null) { first = first === null ? entry.at : Math.min(first, entry.at); last = last === null ? entry.at : Math.max(last, entry.at); }
+  }
+  const peers = [...new Set(entries.map(entry => shortPeer(entry.consumer)))].sort();
+  return { requests: entries.length, models, inputTokens, outputTokens, peers: peers.length, peerIds: peers.slice(0, 10),
+    first: first === null ? null : new Date(first).toISOString(), last: last === null ? null : new Date(last).toISOString() };
+}
+
+/**
+ * Pacing for real use. state: { lastRealAt, lastAlertAt, pending }. Emails at once on the first real use after
+ * quietMinutes without any; while use continues, at most one digest per digestMinutes. Returns the alert and its entries.
+ */
+export function nextUsageAlert(previous, realEntries, now, config = CONFIG.usage) {
+  const state = { lastRealAt: null, lastAlertAt: null, pending: [], ...previous };
+  const sorted = [...realEntries].sort((a, b) => (a.at ?? now) - (b.at ?? now));
+  let alert = null, entries = [];
+  if (sorted.length) {
+    const firstAt = sorted[0].at ?? now;
+    const quiet = state.lastRealAt === null || firstAt - state.lastRealAt >= config.quietMinutes * 60_000;
+    if (quiet) {
+      // Anything still pending from the earlier burst rides along with the new first-use alert.
+      alert = 'first'; entries = [...state.pending, ...sorted]; state.pending = []; state.lastAlertAt = now;
+    } else state.pending = [...state.pending, ...sorted];
+    state.lastRealAt = Math.max(state.lastRealAt ?? 0, ...sorted.map(entry => entry.at ?? now));
+  }
+  if (!alert && state.pending.length && (state.lastAlertAt === null || now - state.lastAlertAt >= config.digestMinutes * 60_000)) {
+    alert = 'digest'; entries = state.pending; state.pending = []; state.lastAlertAt = now;
+  }
+  state.pending = state.pending.slice(-5000);
+  return { state, alert, entries };
+}
+
+export function usageText(kind, summary, unreadable = []) {
+  const models = Object.entries(summary.models).map(([model, row]) => `  ${model}: ${row.requests} requests, ${row.completed} completed, ${row.failed} failed`);
+  const subject = kind === 'first'
+    ? `Reploid used: ${summary.requests} request${summary.requests === 1 ? '' : 's'} (first in over an hour)`
+    : `Reploid use digest: ${summary.requests} more request${summary.requests === 1 ? '' : 's'}`;
+  const body = [subject + '.', 'Per model:', ...models,
+    `Tokens: ${summary.inputTokens} in, ${summary.outputTokens} out.`,
+    `Requesting peers: ${summary.peers} (${summary.peerIds.join(', ')}${summary.peers > summary.peerIds.length ? ', ...' : ''}).`,
+    `First ${summary.first}, last ${summary.last}.`,
+    unreadable.length ? `Not read this run: ${unreadable.join(', ')}.` : null,
+    'Metadata only, from the providers\' served journals; excludes our own network check and machines. Split route use is not journaled.']
+    .filter(Boolean).join('\n');
+  return { subject, body };
+}
+
 // ---------- delivery ----------
 
 /** Reads KEY=VALUE lines (optionally quoted); missing file gives {}. */
@@ -190,9 +296,10 @@ export async function sendSmtp({ host, port, user, password, from, to, subject, 
   } finally { socket.end(); }
 }
 
-function run(command, args, { timeoutMs, cwd } = {}) {
+function run(command, args, { timeoutMs, cwd, input } = {}) {
   return new Promise(resolve => {
-    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const child = spawn(command, args, { cwd, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'], detached: true });
+    if (input !== undefined) { child.stdin.on('error', () => {}); child.stdin.end(input); }
     let stdout = '', stderr = '', timedOut = false;
     child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
@@ -294,6 +401,70 @@ async function sendAlerts(record, stateDir, env, log, enabled) {
   return sent;
 }
 
+// Runs on the provider host over SSH: finds the unit's node process, then runs its own release's read-only `history`.
+const REMOTE_HISTORY = String.raw`unit="$1"; days="$2"
+cg=$(systemctl --user show -p ControlGroup --value "$unit" 2>/dev/null)
+[ -n "$cg" ] || { echo "reploid: $unit has no control group" >&2; exit 3; }
+for pid in $(cat "/sys/fs/cgroup$cg/cgroup.procs" 2>/dev/null); do
+  mapfile -d '' args < "/proc/$pid/cmdline" 2>/dev/null || continue
+  prefix=(); identity=""; script=0
+  for ((i = 0; i < ${'$'}{#args[@]}; i++)); do
+    a="${'$'}{args[$i]}"
+    if [ "$script" = 0 ]; then if [ "$a" = server/native-node.js ]; then script=1; else prefix+=("$a"); fi; continue; fi
+    [ "$a" = --identity-file ] && identity="${'$'}{args[$((i + 1))]}"
+  done
+  [ "$script" = 1 ] && [ -n "$identity" ] || continue
+  cd "$(readlink "/proc/$pid/cwd")" || exit 4
+  exec "${'$'}{prefix[@]}" server/native-node.js history --served --json --days "$days" --limit 500 --identity-file "$identity"
+done
+echo "reploid: no native-node.js process with --identity-file in $unit" >&2; exit 5
+`;
+
+async function readProviderHistory(provider, config) {
+  const result = await run('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', provider.ssh, 'bash', '-s', '--', provider.unit, String(config.days)],
+    { input: REMOTE_HISTORY, timeoutMs: config.sshTimeoutMs });
+  if (result.code !== 0 || result.timedOut) {
+    throw Error(result.timedOut ? 'ssh timed out' : (result.stderr.trim().split('\n').filter(line => !line.startsWith('**')).pop() || `ssh exit ${result.code}`));
+  }
+  return parseServedHistory(result.stdout);
+}
+
+async function checkUsage(record, stateDir, env, log, enabled) {
+  const config = CONFIG.usage;
+  const stateFile = path.join(stateDir, 'usage-state.json');
+  const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : { providers: {} };
+  const ownIds = new Set([...Object.keys(config.ownConsumers), record.checkPeerId,
+    ...(record.peers?.providers ?? []).map(row => row.id)].filter(Boolean));
+  const now = Date.now(), real = [], unreadable = [], usage = { providers: {}, ownConsumers: ownIds.size };
+  for (const provider of config.providers) {
+    try {
+      const history = await readProviderHistory(provider, config);
+      const known = state.providers[provider.id];
+      const { fresh, own, real: found } = triageEntries(history.entries, known?.seen ?? {}, ownIds);
+      const windowReal = history.entries.filter(entry => entry.outcome !== 'unfinished' && !ownIds.has(entry.consumer)).length;
+      // The first read only learns what is already there, so a new install never mails old history.
+      if (known) real.push(...found);
+      state.providers[provider.id] = { seen: rememberSeen(known?.seen ?? {}, fresh, now, config.days), readAt: new Date(now).toISOString() };
+      usage.providers[provider.id] = { host: provider.host, entries: history.entries.length, truncated: history.truncated,
+        new: fresh.length, own: own.length, real: known ? found.length : 0, windowReal, seeded: !known };
+    } catch (error) {
+      unreadable.push(`${provider.host} (${provider.id})`);
+      usage.providers[provider.id] = { host: provider.host, error: error.message };
+      log(`usage read failed for ${provider.id}: ${error.message}`);
+    }
+  }
+  const { state: pacing, alert, entries } = nextUsageAlert(state.pacing, real, now, config);
+  state.pacing = pacing;
+  if (alert) {
+    const summary = summarizeUse(entries);
+    usage.alert = { kind: alert, summary };
+    if (enabled) usage.alert.delivered = await deliver(usageText(alert, summary, unreadable), env, log);
+  }
+  writeFileSync(stateFile + '.tmp', JSON.stringify(state, null, 2), { mode: 0o600 });
+  renameSync(stateFile + '.tmp', stateFile);
+  return usage;
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const option = name => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
@@ -310,7 +481,8 @@ async function main() {
   }
 
   // Its own identity, so the check never shares one with a provider or supplier on this computer.
-  const identityArgs = ['--identity-file', path.join(stateDir, 'participant', 'identity.json')];
+  const identityFile = path.join(stateDir, 'participant', 'identity.json');
+  const identityArgs = ['--identity-file', identityFile];
   const startedAt = Date.now();
   const record = { schema: 'reploid.network-check/v1', startedAt: new Date(startedAt).toISOString(), host: os.hostname(),
     reploidVersion: JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).version, slowMs: CONFIG.slowMs, checks: {} };
@@ -324,6 +496,8 @@ async function main() {
   record.finishedAt = new Date().toISOString();
   record.durationMs = Date.now() - startedAt;
   record.alerts = await sendAlerts(record, stateDir, env, log, !argv.includes('--no-alert'));
+  try { record.checkPeerId = JSON.parse(readFileSync(identityFile, 'utf8')).peerId; } catch { /* created by the first ask */ }
+  try { record.usage = await checkUsage(record, stateDir, env, log, !argv.includes('--no-alert')); } catch (error) { record.usageError = error.message; }
   appendFileSync(path.join(stateDir, 'results.jsonl'), JSON.stringify(record) + '\n', { mode: 0o600 });
   console.log(JSON.stringify(record));
 }

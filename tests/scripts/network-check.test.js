@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  CONFIG, classifyRoute, classifySupplier, nextAlert, parseAsk, parsePeers, readEnvFile, reminderInterval, routePresence,
+  CONFIG, classifyRoute, classifySupplier, nextAlert, nextUsageAlert, parseAsk, parsePeers, parseServedHistory, readEnvFile,
+  rememberSeen, reminderInterval, routePresence, summarizeUse, triageEntries, usageText,
 } from '../../scripts/network-check.js';
 
 // Trimmed from `node server/native-node.js peers --json` on the public room, 2026-12-11.
@@ -106,5 +107,95 @@ describe('network check alert backoff', () => {
     assert.equal(changed.alert, 'failure');
     assert.equal(changed.state.reminders, 0);
     assert.equal(Date.parse(changed.state.nextAlertAt) - (t0 + 10 * minute), 15 * minute);
+  });
+});
+
+// Trimmed from `history --served --json` on Orin, 2026-12-11 (metadata only, as the journal reports it).
+const served = (requestId, consumer, createdAt, fields = {}) => ({ requestId, provider: 'peer:7d9ae32ff457b4c1e6c716e4', consumer,
+  modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', shortModel: 'qwen4', outcome: 'completed', inputTokens: 27, outputTokens: 3,
+  timings: { totalMs: 9739 }, finishedAt: createdAt + 9000, createdAt, bodyState: 'retained', ...fields });
+const t0 = Date.parse('2026-12-11T17:00:00Z');
+const historyOut = '(node:1) ExperimentalWarning: SQLite is an experimental feature\n' + JSON.stringify({
+  schema: 'reploid.history/v1', scope: 'served', days: 2, limit: 500, journals: ['/mnt/storage/data/reploid/generation-journal.sqlite'],
+  summary: { total: 4 },
+  entries: [
+    served('r-check', 'peer:54940057f9bc247e1a4fa0d9', t0 + 3000),
+    served('r-mars', 'peer:dcc7473f3d419b8604fd733d', t0 + 2000),
+    served('r-real', 'peer:0123456789abcdef01234567', t0 + 1000, { outcome: 'failed', inputTokens: 10, outputTokens: 0 }),
+    served('r-open', 'peer:0123456789abcdef01234567', t0, { outcome: 'unfinished' }),
+  ],
+}) + '\n';
+
+describe('network check real use', () => {
+  const own = new Set(['peer:54940057f9bc247e1a4fa0d9', ...Object.keys(CONFIG.usage.ownConsumers)]);
+
+  it('parses served history after runtime warnings, without any text fields', () => {
+    const history = parseServedHistory(historyOut);
+    assert.equal(history.entries.length, 4);
+    assert.deepEqual(Object.keys(history.entries[0]).sort(), ['at', 'consumer', 'inputTokens', 'model', 'outcome', 'outputTokens', 'requestId']);
+    assert.equal(history.entries[0].model, 'qwen4');
+    assert.equal(history.truncated, false);
+    assert.throws(() => parseServedHistory('reploid: Unknown option\n'));
+    assert.throws(() => parseServedHistory('{"schema":"other"}'));
+  });
+
+  it('excludes our check and Mars, skips unfinished and already seen requests', () => {
+    const { entries } = parseServedHistory(historyOut);
+    const first = triageEntries(entries, {}, own);
+    assert.deepEqual(first.fresh.map(e => e.requestId), ['r-check', 'r-mars', 'r-real']);
+    assert.deepEqual(first.own.map(e => e.requestId), ['r-check', 'r-mars']);
+    assert.deepEqual(first.real.map(e => e.requestId), ['r-real']);
+    const seen = rememberSeen({}, first.fresh, t0 + 60_000, 2);
+    assert.equal(triageEntries(entries, seen, own).fresh.length, 0);
+    // Once finished, the open request counts exactly once.
+    const finished = entries.map(e => (e.requestId === 'r-open' ? { ...e, outcome: 'completed' } : e));
+    assert.deepEqual(triageEntries(finished, seen, own).real.map(e => e.requestId), ['r-open']);
+    assert.deepEqual(Object.keys(rememberSeen({ old: t0 - 3 * 86_400_000, ...seen }, [], t0, 2)).sort(), ['r-check', 'r-mars', 'r-real']);
+  });
+
+  it('summarizes counts, tokens and short peer ids only', () => {
+    const entries = [
+      { requestId: 'a', consumer: 'peer:0123456789abcdef01234567', model: 'qwen4', outcome: 'completed', inputTokens: 27, outputTokens: 3, at: t0 },
+      { requestId: 'b', consumer: 'peer:0123456789abcdef01234567', model: 'qwen4', outcome: 'failed', inputTokens: 10, outputTokens: 0, at: t0 + 5000 },
+      { requestId: 'c', consumer: 'peer:fedcba9876543210fedcba98', model: 'inkling', outcome: 'completed', inputTokens: 30, outputTokens: 4, at: t0 + 1000 },
+    ];
+    const summary = summarizeUse(entries);
+    assert.deepEqual(summary.models, { qwen4: { requests: 2, completed: 1, failed: 1 }, inkling: { requests: 1, completed: 1, failed: 0 } });
+    assert.equal(summary.inputTokens, 67);
+    assert.equal(summary.outputTokens, 7);
+    assert.equal(summary.peers, 2);
+    assert.deepEqual(summary.peerIds, ['012345', 'fedcba']);
+    assert.equal(summary.first, new Date(t0).toISOString());
+    assert.equal(summary.last, new Date(t0 + 5000).toISOString());
+    const text = usageText('first', summary);
+    assert.match(text.subject, /first in over an hour/);
+    assert.doesNotMatch(text.body, /0123456789abcdef/);
+  });
+
+  it('alerts at once after an hour of quiet, then at most one digest an hour', () => {
+    const minute = 60_000;
+    const use = (at, id = String(at)) => ({ requestId: id, consumer: 'peer:x', model: 'qwen4', outcome: 'completed', inputTokens: 1, outputTokens: 1, at });
+    let state;
+    const step = (now, entries) => { const next = nextUsageAlert(state, entries, now); state = next.state; return next; };
+    assert.equal(step(t0, []).alert, null);
+    const first = step(t0 + 15 * minute, [use(t0 + 10 * minute)]);
+    assert.equal(first.alert, 'first');
+    assert.equal(first.entries.length, 1);
+    // Use continues every 15 minutes: held until an hour after the first alert, then one digest.
+    assert.equal(step(t0 + 30 * minute, [use(t0 + 25 * minute)]).alert, null);
+    assert.equal(step(t0 + 45 * minute, [use(t0 + 40 * minute), use(t0 + 41 * minute)]).alert, null);
+    assert.equal(step(t0 + 60 * minute, []).alert, null);
+    const digest = step(t0 + 75 * minute, [use(t0 + 70 * minute)]);
+    assert.equal(digest.alert, 'digest');
+    assert.equal(digest.entries.length, 4);
+    // A pending tail flushes an hour later even when use stopped.
+    assert.equal(step(t0 + 90 * minute, [use(t0 + 85 * minute)]).alert, null);
+    const flush = step(t0 + 135 * minute, []);
+    assert.equal(flush.alert, 'digest');
+    assert.equal(flush.entries.length, 1);
+    assert.equal(step(t0 + 200 * minute, []).alert, null);
+    // An hour or more after the last use, the next use is a new first alert.
+    const again = step(t0 + 215 * minute, [use(t0 + 210 * minute)]);
+    assert.equal(again.alert, 'first');
   });
 });
