@@ -1227,6 +1227,9 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         const send = page.locator('[data-composer-send]');
         await expect(send).toHaveAttribute('data-send-mode', 'queue');
         await expect(send).toHaveAttribute('aria-label', 'Send when a computer is found');
+        const disclosure = page.locator('[data-composer-audience] > span:last-child');
+        await expect(disclosure).toHaveText('Host can read');
+        expect(await disclosure.evaluate(text => text.scrollWidth <= text.clientWidth + 1)).toBe(true);
         await send.click();
         await expect(page.locator('[data-model-status]')).toHaveText('Finding computers…');
         await expect(page.locator('[data-cancel-queued-send]')).toBeVisible();
