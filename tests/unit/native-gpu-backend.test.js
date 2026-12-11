@@ -168,9 +168,15 @@ it('reads required features from Doppler\'s kernel registry and its remap from t
   expect(await modelGpuNeeds({ model: { id: 'unknown', identity: 'sha256:' + '0'.repeat(64), source: { files: [] } } })).toBeNull();
 });
 
-it('asks Dawn for f16 on NVIDIA Vulkan drivers it blocks (Jetson Orin) and passes no toggle elsewhere', async () => {
-  expect(nativeGpuCreateArgs('vulkan')).toEqual(['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']);
-  expect(nativeGpuCreateArgs('metal')).toEqual(['backend=metal']);
-  const { fake } = await open({ vulkan: adapter('NVIDIA Tegra Orin', ['shader-f16', 'subgroups']) }, { platform: 'linux' });
-  expect(fake.created.args).toEqual([['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']]);
+it('asks Dawn for f16 on NVIDIA Vulkan (Jetson Orin) only when REPLOID_VULKAN_F16=on: it decoded slower there', async () => {
+  vi.stubEnv('REPLOID_VULKAN_F16', '');
+  expect(nativeGpuCreateArgs('vulkan')).toEqual(['backend=vulkan']);
+  expect(nativeGpuCreateArgs('vulkan', 'off')).toEqual(['backend=vulkan']);
+  expect(nativeGpuCreateArgs('vulkan', 'on')).toEqual(['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']);
+  expect(nativeGpuCreateArgs('metal', 'on')).toEqual(['backend=metal']);
+  expect(() => nativeGpuCreateArgs('vulkan', 'yes')).toThrow('REPLOID_VULKAN_F16 must be on or off');
+  const orin = { vulkan: adapter('NVIDIA Tegra Orin', ['shader-f16', 'subgroups']) };
+  expect((await open(orin, { platform: 'linux' })).fake.created.args).toEqual([['backend=vulkan']]);
+  vi.stubEnv('REPLOID_VULKAN_F16', 'on');
+  expect((await open(orin, { platform: 'linux' })).fake.created.args).toEqual([['backend=vulkan', 'enable-dawn-features=vulkan_enable_f16_on_nvidia']]);
 });
