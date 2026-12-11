@@ -47,22 +47,22 @@ export function preAnswerRefusal(attempt, hasOutput = false) {
   return null;
 }
 
-function earlyFailureReason(attempt, retry, hasOutput) {
+// The Retry button sits beside these lines, so none of them repeats it.
+function earlyFailureReason(attempt, hasOutput) {
   if (attempt.status === 'cancelled') {
     return hasOutput ? 'Stopped. Your partial answer is saved.' : 'Stopped before any answer appeared.';
   }
   const refusal = preAnswerRefusal(attempt, hasOutput);
-  if (refusal === 'busy') return 'The answering computer was busy. No reply started.' + retry;
-  if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.' + retry;
+  if (refusal === 'busy') return 'The answering computer was busy. No reply started.';
+  if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.';
   return null;
 }
-function disconnectedCopy(hasOutput, retry) {
-  return (hasOutput ? 'Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.'
-    : 'Lost the connection to the answering computer. No answer appeared. Nothing was resent.') + retry;
+function disconnectedCopy(hasOutput) {
+  return hasOutput ? 'Interrupted. The text above is unfinished and unverified. Nothing was resent.'
+    : 'Connection lost. No answer. Nothing was resent.';
 }
 function failureReason(attempt, retryReady, hasOutput) {
-  const retry = retryReady ? ' Retry to ask again.' : '';
-  const early = earlyFailureReason(attempt, retry, hasOutput);
+  const early = earlyFailureReason(attempt, hasOutput);
   if (early) return early;
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
@@ -70,6 +70,11 @@ function failureReason(attempt, retryReady, hasOutput) {
     const action = stage === 'search' ? search : stage === 'extraction' ? 'Reading search results' : 'Source retrieval';
     const limit = attempt.retrieval?.limits?.timeoutMs;
     return `${action} timed out${Number.isFinite(limit) ? ` after ${limit / 1000} seconds` : ''}. No model answer was generated.`;
+  }
+  // A disconnect is named as one whatever it interrupted; the retrieval branch below would quote the raw error.
+  if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
+    // The visible record, not the current host roster, decides whether there is partial text.
+    return disconnectedCopy(hasOutput);
   }
   if (attempt.retrieval?.outcome === 'failed' || /^Could not retrieve sources:/i.test(attempt.error || '')) {
     return `${attempt.error || 'Source retrieval failed.'} No model answer was generated.`;
@@ -81,10 +86,6 @@ function failureReason(attempt, retryReady, hasOutput) {
   }
   if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
-  if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
-    // The visible record, not the current host roster, decides whether there is partial text.
-    return disconnectedCopy(hasOutput, retry);
-  }
   if (/memory|allocation|resource.*exhaust|budget/i.test(attempt.error || '')) return 'This answer exceeded the available resources.';
   if (/quoted terms were not accepted/i.test(attempt.error || '')) return 'Not sent. The quote is above your spending limit, or no limit is set (Settings, Credits).';
   if (/Community Access (is not available|refused)/i.test(attempt.error || '')) return 'Not sent. Community Access cannot take this answer now.';

@@ -849,7 +849,7 @@ export function createConversationController(session, {
         route: searchRouteNow(), sharingScope: thread?.permissions?.sharingScope, executionLocation: location, privacy })) {
       const recipient = composerSearchRecipient({ webSearch, search, browserSearch, route: searchRouteNow() });
       if (recipient) {
-        searchNote = `If the model searches, this message goes to ${recipient}.`;
+        searchNote = `Search sends this message to ${recipient}.`;
         statusText = [statusText, searchNote].filter(Boolean).join(' ');
       }
     }

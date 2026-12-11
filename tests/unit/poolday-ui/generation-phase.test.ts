@@ -137,12 +137,12 @@ describe('Poolday observed generation phase', () => {
 
 describe('Poolday failed turn recovery', () => {
   const lost = { status: 'failed', content: 'Half an answer', error: 'Contributor disconnected' };
-  const stopped = 'System · Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.';
+  const stopped = 'System · Interrupted. The text above is unfinished and unverified. Nothing was resent.';
 
   it('offers Retry, and says so, only while Retry can run', () => {
     const message = projectAssistant(lost);
     const { container } = render((scope) => createMessage(scope, { message, actions }).element);
-    expect(container.querySelector('[data-system-status]')?.textContent).toBe(`${stopped} Retry to ask again.`);
+    expect(container.querySelector('[data-system-status]')?.textContent).toBe(`${stopped}`);
     expect(container.querySelector('[data-retry-attempt]')).not.toBeNull();
     expect(container.querySelector('[data-recovery-note]')).toBeNull();
     expect(container.querySelector('[data-review-shared-model]')).toBeNull();

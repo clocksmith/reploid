@@ -230,11 +230,11 @@ it('gives a failed turn Retry while it can run, otherwise the reason and the way
     attempts: [{ id: 'a1', status: 'failed', error: 'Contributor disconnected' }] };
   const publish = models => f.publish({ ...observedDiscovery, threads: [thread], selectedId: 't', activeThread: thread, models });
   const row = () => f.view.snapshot().messages.at(-1), composer = () => f.view.composer();
-  const stopped = 'Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.';
+  const stopped = 'Interrupted. The text above is unfinished and unverified. Nothing was resent.';
 
   // A computer still serves the model: Retry runs, the note says so, and the composer has nothing to add.
   publish([{ ...requested, ...serving }, other]);
-  expect(row()).toMatchObject({ systemText: `${stopped} Retry to ask again.`, retry: { attemptId: 'a1', disabled: false }, recovery: null });
+  expect(row()).toMatchObject({ systemText: `${stopped}`, retry: { attemptId: 'a1', disabled: false }, recovery: null });
   expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
 
   // No computer serves it and nothing else is ready: the turn states why, and no step is offered that cannot work.

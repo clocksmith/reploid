@@ -1218,7 +1218,10 @@ describe('Conversation workspace', () => {
     expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }, { hasOutput: true }))
       .toContain('Interrupted.');
     expect(failureLabel({ status: 'failed', error: 'Execution peer disconnected; retry requires a new attempt' }, { retryReady: true }))
-      .toBe('Lost the connection to the answering computer. No answer appeared. Nothing was resent. Retry to ask again.');
+      .toBe('Connection lost. No answer. Nothing was resent.');
+    // A disconnect while sources were being fetched once showed the raw library error (owner's phone, 2026-12-11).
+    expect(failureLabel({ status: 'failed', retrieval: { outcome: 'failed' }, error: 'Execution peer disconnected; retry requires a new attempt' }))
+      .toBe('Connection lost. No answer. Nothing was resent.');
     expect(failureLabel({ status: 'cancelled' })).toBe('Stopped before any answer appeared.');
     expect(failureLabel({ status: 'cancelled' }, { hasOutput: true })).toBe('Stopped. Your partial answer is saved.');
   });

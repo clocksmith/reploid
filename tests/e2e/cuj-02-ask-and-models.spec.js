@@ -171,7 +171,7 @@ test('stopping before visible output does not claim a saved partial answer', asy
 test('scripted contributor loss: explicit retry keeps the partial response separate', async ({ page }) => {
   await mount(page); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
   await page.evaluate(() => window.journey.jobs.get(window.journey.session.getState().selectedId).fail());
-  await expect(page.locator('[data-message-role="assistant"]')).toContainText('Nothing was resent. Retry to ask again');
+  await expect(page.locator('[data-message-role="assistant"]')).toContainText('Nothing was resent.');
   await page.locator('[data-retry-attempt]').click();
   await approve(page); await emit(page, 'Complete replacement answer.');
   await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(2);
@@ -184,7 +184,7 @@ test('scripted contributor loss with no computer left: the failed turn says why 
   await mount(page); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
   await page.evaluate(() => { window.journey.leave(); window.journey.jobs.get(window.journey.session.getState().selectedId).fail(); });
   const turn = page.locator('[data-message-role="assistant"]');
-  await expect(turn).toContainText('Interrupted. The reply stopped before it finished, so any text above is unverified. Nothing was resent.');
+  await expect(turn).toContainText('Interrupted. The text above is unfinished and unverified. Nothing was resent.');
   await expect(turn).not.toContainText('Retry to ask again');
   await expect(turn.locator('[data-recovery-note]')).toBeVisible();
   await expect(page.locator('[data-retry-attempt]')).toHaveCount(0);
@@ -193,7 +193,7 @@ test('scripted contributor loss with no computer left: the failed turn says why 
   await page.evaluate(() => window.journey.arrive());
   await expect(page.locator('[data-retry-attempt]')).toBeVisible();
   await expect(turn.locator('[data-recovery-note]')).toHaveCount(0);
-  await expect(turn).toContainText('Nothing was resent. Retry to ask again.');
+  await expect(turn).toContainText('Nothing was resent.');
   await page.screenshot({ path: process.env.REPLOID_E2E_SHOTS ? `${process.env.REPLOID_E2E_SHOTS}/failed-turn-ready.png` : undefined });
   await page.locator('[data-retry-attempt]').click();
   await approve(page); await emit(page, 'Complete replacement answer.');
