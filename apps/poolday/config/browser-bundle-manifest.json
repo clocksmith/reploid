@@ -655,8 +655,8 @@
     },
     {
       "path": "blueprints/0x00007F-recursive-gepa-ring.md",
-      "byteLength": 47723,
-      "sha256": "sha256:fbe9398130c35d248d0a9065f229b376fc51c5a537e66ceae28b69dd21a6ae09"
+      "byteLength": 48437,
+      "sha256": "sha256:ff11ab6b1801f9e64f8b9a5aaa0f86e92e19d2916d18e8cc5cf4f3542cf332d6"
     },
     {
       "path": "blueprints/0x000080-core-promotion-policy.md",
@@ -13549,5 +13549,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:7362e795259a48254ca36a57fa1dd25eec604b1a2329f7c8165c4270cec3de9f"
+  "bundleHash": "sha256:1bc91988c21814fdff05daac31ea18229d8fd60d1ab303d8782dafafc741d822"
 }
