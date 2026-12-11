@@ -21,9 +21,9 @@ Outputs: the [app entry](src/main-app.ts) (`initPoolHome`, `mountPoolday`) built
 ## Invariants
 - Layers follow [the architecture rules](../../scripts/poolday-ui-architecture.json); features never import each other.
 - Threads open at the start side, details, Computers or Settings at the end; the address records both, so Back and Forward work. Both stay open only where they fit beside the reading column. Selection never cancels work.
-- Chat opens without capacity; Send enforces readiness and disclosure. Downloads show size before approval.
+- Chat opens without capacity; Send enforces readiness and disclosure. A download the person picks shows its size before approval.
 - Independent threads retain history, permissions and attempts; failures, Stop and unsettled cleanup stay visible.
-- Computers controls participation. Settings manages storage. Discovery and cached contribution default on and respect saved choices. Downloads need approval.
+- Computers controls participation. Settings manages storage. Discovery and cached contribution default on and respect saved choices. A picked download needs approval; the automatic download, on by default ([GOALS](../../GOALS.md)), is approved through its Settings switch rather than per download.
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance

@@ -21,7 +21,9 @@ Outputs: [settlement records](../../../../docs/settlement-replay.md), signed ove
 - Schemas, signing domains, canonical encodings, refusal codes and texts never change in place.
 - An attempt is acknowledged or stopped, never both; the acknowledgment is held and sent in one synchronous step.
 - A stage signs a close or a fault, never both.
-- Depends only on artifacts and contracts; framework-free, WebCrypto only.
+- Depends only on artifacts, contracts and the data-only receiver policy
+  ([partition-receiver-policy.json](../mesh/partitions/partition-receiver-policy.json), which publishes K);
+  `scripts/verify-layers.js` enforces this list. Framework-free, WebCrypto only.
 - Independent verifiers import nothing from here.
 
 ## Acceptance

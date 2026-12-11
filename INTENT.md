@@ -60,8 +60,9 @@ for every request.
   separately. A prepared remote route requires no requester weights; a
   local + peer split loads only the requester's own shard. Contribution preparation
   remains separate.
-- Model decisions and scores inform choices but cannot grant permission or
-  bypass independent evaluation and operator adoption.
+- Model decisions and scores inform choices but cannot grant permission or,
+  outside the Zero and X research instances, bypass independent evaluation and
+  operator adoption.
 - Doppler owns model computation. Reploid owns orchestration and improvement; its
   product code, internally called Poolday (see the [glossary](docs/glossary.md)),
   owns the interface and peer infrastructure.

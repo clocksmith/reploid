@@ -41,4 +41,9 @@ contracts.
 ## Verification
 
 - Package acceptance: [library-package-acceptance.js](../../tests/library-package-acceptance.js).
-- Protocol & workspace tests: `tests/unit/` and [surface-claim-index.json](../../docs/status/surface-claim-index.json).
+  CI Smoke requires its pack, Node import and browser import side-effect checks.
+- Protocol tests (CI Smoke): [library-export-entries.test.js](../../tests/unit/library-export-entries.test.js),
+  [browser-library-config.test.js](../../tests/unit/browser-library-config.test.js),
+  [browser-library-cancellation.test.js](../../tests/unit/browser-library-cancellation.test.js),
+  [chat-session-failover.test.js](../../tests/unit/chat-session-failover.test.js) and
+  [execution-privacy-admission.test.js](../../tests/integration/execution-privacy-admission.test.js).

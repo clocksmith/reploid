@@ -27,6 +27,19 @@ Outputs: bounded responses, accounting and delivery records.
 ## Acceptance
 Evidence: [native](../tests/unit/native-participant.test.js), [custody](../tests/unit/native-model-files.test.js), [HTTP](../tests/integration/text-api.test.js), [accounting](../tests/integration/text-accounting.test.js), [recovery](../tests/unit/generation-recovery.test.js), [discovery](../tests/integration/public-swarm-server.test.js), [boundaries](../tests/unit/layer-verification.test.js). Live providers/GPUs qualify separately.
 
+## Uncharted surfaces
+Shipped code described by fact only. Purpose: not yet stated by owner.
+- [Daily](daily/http.js) (`npm run daily`, [serve-circles](daily/serve-circles.js)): `/api/today|auth/*|attempt|share` plus the `site/` pages, listening on 127.0.0.1 only. Auth: invite header, then email code, device key or host grant, held in a cookie session. Data: SQLite [store](daily/store.js) (guests, attempts, leaderboard).
+- [Circles gateway](circles/http-gate.js): `/circle/redeem|owner|challenge|admit|chat|cancel|status|demo`. Auth: an authenticated peer, with paired owner for `/circle/owner`. Data: SQLite [invites](circles/invites.js), in-memory admission leases. No server entry mounts it; only tests use it.
+- [Protected route](protected-route/evaluator-peer.js): research-only TCP [frame socket](protected-route/frame-socket.js) (default 127.0.0.1) between requester and evaluator peers. Auth: signed peer identity and advertisement; requesters refuse it unless their host enables it. Data: the key holder keeps the secret key in its own child process.
+- [External brain](external-brain.js): `/api/external-brain/*`, only with `REPLOID_EXTERNAL_BRAIN=true`. Auth: loopback socket, same-origin, `X-Reploid-External-Brain: 1`. Data: in-memory request mailbox.
+- [VFS storage](proxy-storage.js): `/api/vfs/status|backup|restore`. Auth: `requireServerAccess`. Data: JSON files in `vfs_backups/`, one per hashed access subject.
+- [Provider proxies](proxy-providers.js): `/api/gemini|local|openai|anthropic|huggingface/*` use `requireServerAccess`; `/api/chat` uses the anonymous [admission](public-inference-guard.js) (off unless `REPLOID_PUBLIC_INFERENCE_ENABLED`). Data: rate/size quotas only, no ledger records.
+- [Agent bridge](agent-bridge.js): `/agent-bridge` WebSocket; loopback only unless `REPLOID_AGENT_BRIDGE_LOCAL_ONLY=false`, which requires an access token. Data: in-memory agent registry.
+- [Landing attribution](landing-attribution.js): `POST /api/landing-attribution` from `https://replo.id`, no auth, honours GPC/DNT. Data: a log line with the hashed campaign token.
+- [proxy-app](proxy-app.js) `/api/gpu/status|logs` and `/api/ollama/models`. Auth: `requireServerAccess`. Data: GPU monitor logs read from disk; Ollama tags fetched from the local model endpoint.
+- `requireServerAccess` admits loopback callers without a token unless `REPLOID_ALLOW_UNAUTHENTICATED_LOOPBACK=false`.
+
 ## Non-goals
 Trustless compute or centralized browser evidence authority.
 

@@ -234,8 +234,10 @@ paused under the current validation boundary.
   Uncertainty and provenance are kept, and duplicated evidence does not count as
   independent experience.
 - **Self-improvement.** Improve prompts, tools, planning, placement, caching and the
-  algorithms behind them. Compare candidates with an identified baseline under
-  protected evaluation. Follow the [adoption invariants](INTENT.md#invariants) and
+  algorithms behind them. Compare candidates with an identified baseline. Inside
+  its own instance, Zero or X may change its evaluators and approve its own
+  changes; only the rollback point and audit log stay protected, so its pass
+  marks are not evidence (owner decision 2026-12-10, 28cfd0a31). Follow the [adoption invariants](INTENT.md#invariants) and
   [transfer and causal evidence requirements](INTENT.md#evidence).
 
 The research question is whether participating agents accomplish more, or better,

@@ -30,9 +30,9 @@ Outputs:
 - Secrets are referenced, never committed as configuration values.
 - Checked-in configuration is not proof that a matching revision is live.
 - Runtime/build identities remain verifiable.
-- In-memory public discovery requires one rendezvous process and unsplit revision traffic; scaling requires shared rendezvous.
+- No in-process rendezvous remains: the Cloud Run backend was retired on 2026-11-30 (a656bb0af). API paths are served by the `reploid-api` Worker and discovery by `reploid-swarm`; Hosting carries no Cloud Run or Functions rewrites ([scripts/deploy.js](../scripts/deploy.js) refuses them). [Dockerfile](Dockerfile) is the retired image, kept but unused.
 - Cloudflare discovery uses one hibernating object per namespace and bounded admission; inference executes on peers and coordinator records live in Durable Object SQLite.
-- Backend and Hosting share the exact integrity-verified Doppler package, never an unpinned replacement.
+- Hosting publishes only the integrity-verified Doppler package pinned in [doppler-package.json](../shared/config/doppler-package.json) ([packaging](../scripts/package-hosting.js) checks it), never an unpinned replacement; the API Worker's Doppler URLs name that hosted version.
 - Hosting publishes a byte-preserving runtime projection, not every retained package. Its byte descriptor and VFS manifest must describe the same selected assets.
 
 ## Acceptance

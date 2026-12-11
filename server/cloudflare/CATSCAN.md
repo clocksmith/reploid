@@ -11,6 +11,7 @@ Owns the Cloudflare adapter over the [shared signaling core](../swarm-protocol.j
 ## Scope
 This subtree; browser workspace and Firebase records remain with their existing owners.
 [`api/`](api/index.js) is the `reploid-api` Worker (the Cloud Run backend).
+[`/admin/inventory|export|import`](api/migration.js) (purpose: not yet stated by owner): exists only while the `MIGRATION_TOKEN` secret is set, else 404; requires that token; reads and writes the SQLite-held Firestore document stores.
 
 ## Contracts
 Inputs: [bootstrap policy](../../shared/config/swarm-bootstrap.json), signed Reploid device-root relay proofs, Firebase identity tokens, private namespace capabilities.

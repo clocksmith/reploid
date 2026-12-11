@@ -221,4 +221,13 @@ describe('legacy UI guard', () => {
       expect.stringContaining('compositionRules: 1'),
     ]);
   });
+
+  it('rejects hand-written controls in HTML entries except noscript fallbacks and named exceptions', () => {
+    const root = tree({
+      'apps/poolday/index.html': '<noscript><a href="/docs">Docs</a></noscript><div id="app"></div>\n',
+      'apps/poolday/document-study.html': '<form><input name="x"><button>Go</button></form>\n',
+      'apps/poolday/survey.html': '<form><input name="x"><button>Go</button></form>\n',
+    });
+    expect(legacyUiViolations(root)).toEqual([expect.stringContaining('entryControls: 2')]);
+  });
 });

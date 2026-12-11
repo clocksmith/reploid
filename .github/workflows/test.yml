@@ -47,6 +47,20 @@ jobs:
           node --test tests/scripts/quality-ratchet.test.js
           npx --no-install vitest run --config tests/vitest.config.js tests/unit/catscan.test.js
       - run: npm run verify:fleet-receipts
+      # packages/reploid/INTENT.md: importing the installed package has zero ambient side effects.
+      # Only the pack, import and side-effect checks gate CI; the harness's other checks are reported, not required.
+      - name: Installed library imports have no side effects
+        run: |
+          npx --no-install playwright install --with-deps --only-shell chromium
+          OUT=$(node tests/library-package-acceptance.js) || true
+          printf '%s\n' "$OUT"
+          REPORT=$(printf '%s\n' "$OUT" | sed -n 's/^Evidence: //p')
+          node -e "
+            const { checks } = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'));
+            const required = ['pack-and-detached-install', 'installed-node-public-imports', 'browser-launch', 'installed-browser-public-imports'];
+            const failed = required.filter(name => checks.find(check => check.name === name)?.status !== 'passed');
+            if (failed.length) { console.error('Required import checks failed: ' + failed.join(', ')); process.exit(1); }
+          " "$REPORT"
       - name: Replay four physical hosts' private settlements offline
         run: npx --no-install vitest run --config tests/vitest.config.js tests/unit/owned-fleet-preparation.test.js -t "replays the retained four-host ring"
       - name: Resolve base commit and select verification scope

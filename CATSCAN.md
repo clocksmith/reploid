@@ -26,12 +26,12 @@ Outputs: [README](README.md) navigation, [component index](docs/component-index.
 - Doppler defines/executes model computations; Reploid coordinates/evolves; Poolday connects/transfers/recovers.
 - Browser/native hosts share participant contracts; support qualifies separately.
 - Prepared peer paths require no requester weights; contribution preparation is separate.
-- Model judgments/scores never replace permission/evaluation/adoption authority.
+- Model judgments/scores never replace permission authority, nor evaluation/adoption authority outside the Zero and X instances.
 - Storage, whole requests, partitions and agent subtasks retain distinct contracts.
 - Placement preserves semantics, expert selection and disclosure grants.
 - Problem-solving and improvement keep separate authority/lifecycles.
 - Outside the Zero and X instances, candidates cannot alter evaluators or grants, erase failures, escalate permissions or self-approve. Inside its own instance, Zero or X may change anything except the rollback point and audit log ([self/INTENT.md](self/INTENT.md)).
-- Independent evaluation gates reversible adoption; weight changes require separate execution/evaluation contracts.
+- Outside the Zero and X instances, independent evaluation gates reversible adoption; weight changes require separate execution/evaluation contracts.
 - Bayesian adaptation preserves uncertainty, provenance and observation dependencies.
 - Permissions/budgets precede ranking; granted runtime operation remains CI-independent.
 - Require artifact identities, numerical tolerances, allocation budgets, cancellation
