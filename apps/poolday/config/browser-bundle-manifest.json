@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 716806,
-      "sha256": "sha256:00bd71bc4630a95820c00fc33a2cc4ce75d42f20dea3bb2e7bd7d52b46d13ea1"
+      "sha256": "sha256:83dabb648e7b1a3c61a640f2489a6cf2ec49ca9b0af7489167f0617691c5796f"
     },
     {
       "path": "config/module-registry.json",
@@ -2075,8 +2075,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 104457,
-      "sha256": "sha256:37996fae0abbf109d84eda244b97cf60d46ecc5720942a13bc992115f1cf2434"
+      "byteLength": 104456,
+      "sha256": "sha256:cfdea363fc5c846dbef6e0f8e9b5c5de8540dc8d312a63ec56f4769745dcfb3b"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2576,7 +2576,7 @@
     {
       "path": "index.html",
       "byteLength": 13286,
-      "sha256": "sha256:fe68d62b2bc8fb56800690cf2cd941ef015e9c88aa0ff37a4d8dbd371da9a7e9"
+      "sha256": "sha256:59a9f31aa1c2ec7629db66d28ce32c67d7839dc3046253ff0597ac21ecad3c60"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2836,7 +2836,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:1fe927b4c31fe3c79a98407a145ef0add3678a8eafd66d7da3e469bb85d2b05c"
+      "sha256": "sha256:47b68ee7f8dc5c9bcd38c59b2cb3c093b3ca3490e8c78ddb1ccd8f70187d6b1e"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3676,7 +3676,7 @@
     {
       "path": "sitemap.xml",
       "byteLength": 464,
-      "sha256": "sha256:0afede489772f22dd9dc8df091ccdea2ced58e17e2ddd93e554f8c44167d7e3f"
+      "sha256": "sha256:897354e81656f4c473184b357da7685afaa7df2381de72ecddd1bb59dcdbc064"
     },
     {
       "path": "styles/audit.css",
@@ -4435,8 +4435,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1262762,
-      "sha256": "sha256:a90769ea12edc0c4298d2d44674123f843a46396aa3da33de8003a96c426532b"
+      "byteLength": 1262761,
+      "sha256": "sha256:791ba9902193c8036bc141c5c526a7b0b9e06c80bb8827844a27b740409da0b6"
     },
     {
       "path": "ui/react/chunks/AskRoute-7LWM4LGO.js",
@@ -13549,5 +13549,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:307a7fed07a132158448716c335b36459dcba69e0a2149c2f8172638c475352d"
+  "bundleHash": "sha256:656f66897ba6eaa097ccf31193720c54a2918ddf0ade00d6b98b0dba880b2d45"
 }

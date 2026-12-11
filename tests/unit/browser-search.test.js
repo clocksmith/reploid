@@ -243,7 +243,7 @@ describe('the composer', () => {
       searchPermissionRequest: async () => ({ route: BROWSER_SEARCH_ROUTE, searchServer: 'en.wikipedia.org' }) }, { browserSearch: f.browser });
     cleanups.push(() => view.dispose());
     view.controller.setDraft('Hello');
-    expect(view.composer().status.text).toContain(`If the model searches, ${BROWSER_SEARCH_COPY.composerRecipient('en.wikipedia.org')} receives this message.`);
+    expect(view.composer().status.text).toContain(`If the model searches, this message goes to ${BROWSER_SEARCH_COPY.composerRecipient('en.wikipedia.org')}.`);
     view.send('Hello');
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('thread', 'Hello', [],
       { search: { mode: 'auto', query: 'Hello', route: BROWSER_SEARCH_ROUTE, searchServer: 'en.wikipedia.org', source: 'send' } }));
