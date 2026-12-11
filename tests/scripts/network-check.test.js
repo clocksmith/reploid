@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  CONFIG, classifyRequester, classifyRoute, classifySupplier, knownIdentities, localTime, meshHealth, nextAlert, nextUsageAlert,
+  CONFIG, classifyRequester, classifyRoute, classifySupplier, knownIdentities, localTime, managedProviders, meshHealth, nextAlert, nextUsageAlert,
   parseAsk, parsePeers, parseServedHistory, previewUsage, readEnvFile, rememberSeen, reminderInterval, routePresence, summarizeUse,
   triageEntries, usageText,
 } from '../../scripts/network-check.js';
@@ -211,11 +211,15 @@ const IP = /\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){7}\b|[
 describe('network check usage email', () => {
   it('classifies requesters by exact full id: fleet, monitor, unrecognized, missing', () => {
     const peers = parsePeers(roster);
-    const known = knownIdentities({ checkPeerId: 'peer:54940057f9bc247e1a4fa0d9', peers, suppliers: ['peer:ca76a1ac299f011a635556e7'] });
+    const managed = managedProviders(parseServedHistory(historyOut, CONFIG.usage.providers[1]).entries);
+    assert.deepEqual(managed, [{ id: 'peer:7d9ae32ff457b4c1e6c716e4', host: 'Orin' }]);
+    const known = knownIdentities({ checkPeerId: 'peer:54940057f9bc247e1a4fa0d9', peers, suppliers: ['peer:ca76a1ac299f011a635556e7'], managed });
     assert.equal(classifyRequester('peer:dcc7473f3d419b8604fd733d', known).kind, 'fleet');
     assert.equal(classifyRequester('peer:79ae2d0e6577d6f7f153faeb', known).kind, 'monitor');
     assert.equal(classifyRequester('peer:54940057f9bc247e1a4fa0d9', known).kind, 'monitor');
-    assert.equal(classifyRequester('peer:80cfbab80044b93e44a758c1', known).kind, 'fleet'); // lineup provider in the snapshot
+    assert.equal(classifyRequester('peer:7d9ae32ff457b4c1e6c716e4', known).kind, 'fleet'); // provider id from our Orin journal
+    // A lineup provider seen only in the public roster is not ours.
+    assert.equal(classifyRequester('peer:80cfbab80044b93e44a758c1', known).kind, 'unrecognized');
     assert.equal(classifyRequester('peer:ca76a1ac299f011a635556e7', known).kind, 'fleet'); // supplier identity file
     assert.equal(classifyRequester(null, known).kind, 'missing');
     // Same 16-character prefix as a known identity, different full id: not matched.
@@ -223,6 +227,21 @@ describe('network check usage email', () => {
     assert.equal(classifyRequester('peer:dcc7473f', known).kind, 'unrecognized');
     // Connected peers that serve no lineup route are not fleet just for being in the room.
     assert.equal(classifyRequester('peer:fc575b5b02039c2f3cbdeb4c', known).kind, 'unrecognized');
+  });
+
+  it('counts requests from an unknown public provider of a lineup model as unrecognized; a pinned identity still filters', () => {
+    const data = fixture('usage-first.json');
+    const outsider = 'peer:abcdefabcdefabcdefabcdef';
+    data.peers.rows.push({ participantId: outsider, identityVerified: true, role: 'provider', model: CONFIG.routes[0].model, serves: 'whole',
+      stage: null, state: 'ready', sharesFiles: true, reploidVersion: '0.2.14' });
+    const base = data.history.inkling.entries[0];
+    data.history.inkling.entries.push({ ...base, requestId: 'r-outsider', consumer: outsider },
+      { ...base, requestId: 'r-pinned', consumer: 'peer:dcc7473f3d419b8604fd733d' });
+    const { subject, body } = previewUsage(data);
+    assert.equal(subject, 'Reploid use: Inkling 2 Mini · 4 completed');
+    assert.match(body, /unrecognized requester \[abcdefab\]; observed public provider of Inkling 2 Mini in peers snapshot/);
+    assert.match(body, /Distinct requesters by full id: 2 unrecognized/);
+    assert.doesNotMatch(body, /dcc7473f/);
   });
 
   it('renders a short subject with model and outcome', () => {

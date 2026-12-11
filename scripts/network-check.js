@@ -49,8 +49,9 @@ export const CONFIG = {
       { id: 'qwen4', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin', route: 'whole' },
     ],
     // Known requester identities, matched by full peer id. kind: fleet (our machines) or monitor (checks and tests).
-    // At run time the check's own identity (monitor) and the providers and file suppliers in this run's peers snapshot
-    // (fleet) are added. Anyone else is an unrecognized requester; a journal row without one is missing.
+    // At run time only identities from trusted managed configuration are added: the check's own identity (monitor), Suby's
+    // supplier identity files and the provider ids in our managed hosts' served journals, read over SSH (fleet). Presence in
+    // the public peers roster is never proof of ownership: it is displayed, never used to filter. Anyone else is an unrecognized requester; a journal row without one is missing.
     knownIdentities: {
       'peer:dcc7473f3d419b8604fd733d': { kind: 'fleet', label: 'Mars default identity' },
       'peer:79ae2d0e6577d6f7f153faeb': { kind: 'monitor', label: 'Mars trial run of this check' },
@@ -170,16 +171,16 @@ export function parseServedHistory(stdout, provider = null) {
 }
 
 /**
- * Every known requester by full peer id: configured identities, the check's own identity, our file suppliers' identity
- * files, and the lineup providers in this run's peers snapshot. Returns Map(fullId -> { kind: 'fleet' | 'monitor', label }).
+ * Every known requester by full peer id, from pinned config and trusted managed sources only: the check's own identity,
+ * Suby's supplier identity files, and `managed` provider ids ({ id, host }) read from our hosts' served journals.
+ * The public peers roster is deliberately not an input. Returns Map(fullId -> { kind: 'fleet' | 'monitor', label }).
  */
-export function knownIdentities({ checkPeerId, peers, suppliers, config = CONFIG } = {}) {
+export function knownIdentities({ checkPeerId, suppliers, managed, config = CONFIG } = {}) {
   const known = new Map(Object.entries(config.usage.knownIdentities));
   const add = (id, kind, label) => { if (id && !known.has(id)) known.set(id, { kind, label }); };
   add(checkPeerId, 'monitor', 'this network check');
   for (const id of suppliers ?? []) add(id, 'fleet', 'Suby file supplier');
-  const lineup = (peers?.providers ?? []).filter(row => config.routes.some(route => route.model === row.model));
-  for (const row of lineup) add(row.id, 'fleet', `${routeLabel(row.model, config)} provider in peers snapshot`);
+  for (const item of managed ?? []) add(item.id, 'fleet', `${item.host} provider identity`);
   return known;
 }
 
@@ -205,6 +206,13 @@ export function rememberSeen(seen, fresh, now, days) {
   const next = Object.fromEntries(Object.entries(seen).filter(([, at]) => at === null || at >= cutoff));
   for (const entry of fresh) next[entry.requestId] = entry.at ?? now;
   return next;
+}
+
+/** Managed provider ids: the distinct `provider` of entries read from our own hosts' served journals. */
+export function managedProviders(entries) {
+  const seen = new Map();
+  for (const entry of entries) if (entry.providerPeer && entry.providerHost) seen.set(entry.providerPeer, entry.providerHost);
+  return [...seen].map(([id, host]) => ({ id, host }));
 }
 
 /** Display only: never used to match or count. */
@@ -324,10 +332,18 @@ function usageSubject(entries, summary, config) {
   return `Reploid use: ${models.join(', ') || 'no model'} · ${outcomes.join(' · ') || '0 requests'}`;
 }
 
-function requestLine(entry, known, ids, config) {
+/** A displayed fact about an unmatched requester, never a filter: is it in this run's public roster? */
+function rosterNote(consumer, peers, config) {
+  const row = peers?.rows.find(item => item.id === consumer);
+  if (!row) return '';
+  return row.model ? `; observed public provider of ${routeLabel(row.model, config)} in peers snapshot` : '; observed in peers snapshot';
+}
+
+function requestLine(entry, known, ids, peers, config) {
   const who = classifyRequester(entry.consumer, known);
   const provider = [entry.providerHost, ids.get(entry.providerPeer)].filter(Boolean).join(' ') || 'unknown provider';
-  const requester = REQUESTER_TEXT[who.kind](who.label) + (entry.consumer ? ` [${ids.get(entry.consumer)}]` : '');
+  const requester = REQUESTER_TEXT[who.kind](who.label) + (entry.consumer ? ` [${ids.get(entry.consumer)}]` : '')
+    + (who.kind === 'unrecognized' ? rosterNote(entry.consumer, peers, config) : '');
   return [`  ${localTime(entry.at, config.usage.timeZone)}  ${entryLabel(entry, config)}  ${entry.outcome}`,
     `    requester: ${requester}`,
     `    provider: ${provider}; route: ${entry.route === 'split' ? 'split stage' : 'whole model'}; tokens ${entry.inputTokens} in / ${entry.outputTokens} out`,
@@ -366,7 +382,7 @@ export function usageText({ kind, entries, peers = null, known = new Map(), unre
     `Window: ${localTime(summary.first, tz)} to ${localTime(summary.last, tz)}.`,
     '', 'Counts:', ...countLines(entries, summary, config),
     '', `Requests${sorted.length > shown.length ? ` (last ${shown.length} of ${sorted.length})` : ''}:`,
-    ...shown.map(entry => requestLine(entry, known, ids, config)),
+    ...shown.map(entry => requestLine(entry, known, ids, peers, config)),
     '', ...healthLines(peers, config),
     unreadable.length ? `\nNot read this run: ${unreadable.join(', ')}.` : null,
     '', 'Metadata only from the providers\' served journals: no prompt or response text. Ids are shortened for display; matching uses full ids. '
@@ -571,29 +587,44 @@ async function readProviderHistory(provider, config) {
   return parseServedHistory(result.stdout, provider);
 }
 
-async function checkUsage(record, peers, stateDir, env, log, enabled) {
-  const config = CONFIG.usage;
-  const stateFile = path.join(stateDir, 'usage-state.json');
-  const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : { providers: {} };
-  const ids = knownIdentities({ checkPeerId: record.checkPeerId, peers, suppliers: supplierIds(CONFIG.supplierIdentityGlobDir) });
-  const isOwn = entry => isOwnKind(classifyRequester(entry.consumer, ids).kind);
-  const now = Date.now(), real = [], unreadable = [], usage = { providers: {}, knownIdentities: ids.size };
+/** Reads every managed provider's served journal; unreadable hosts are named, not fatal. */
+async function readUsageHistories(config, usage, unreadable, log) {
+  const histories = {};
   for (const provider of config.providers) {
-    try {
-      const history = await readProviderHistory(provider, config);
-      const known = state.providers[provider.id];
-      const { fresh, own, real: found } = triageEntries(history.entries, known?.seen ?? {}, ids);
-      const windowReal = history.entries.filter(entry => entry.outcome !== 'unfinished' && !isOwn(entry)).length;
-      // The first read only learns what is already there, so a new install never mails old history.
-      if (known) real.push(...found);
-      state.providers[provider.id] = { seen: rememberSeen(known?.seen ?? {}, fresh, now, config.days), readAt: new Date(now).toISOString() };
-      usage.providers[provider.id] = { host: provider.host, entries: history.entries.length, truncated: history.truncated,
-        new: fresh.length, own: own.length, real: known ? found.length : 0, windowReal, seeded: !known };
-    } catch (error) {
+    try { histories[provider.id] = await readProviderHistory(provider, config); } catch (error) {
       unreadable.push(`${provider.host} (${provider.id})`);
       usage.providers[provider.id] = { host: provider.host, error: error.message };
       log(`usage read failed for ${provider.id}: ${error.message}`);
     }
+  }
+  return histories;
+}
+
+async function checkUsage(record, peers, stateDir, env, log, enabled) {
+  const config = CONFIG.usage;
+  const stateFile = path.join(stateDir, 'usage-state.json');
+  const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : { providers: {} };
+  const now = Date.now(), real = [], unreadable = [], usage = { providers: {} };
+  const histories = await readUsageHistories(config, usage, unreadable, log);
+  // Provider ids from our managed hosts' journals, remembered so one unreadable host keeps its id known.
+  const managed = { ...state.managedProviders };
+  for (const item of managedProviders(Object.values(histories).flatMap(history => history.entries))) managed[item.id] = item.host;
+  state.managedProviders = managed;
+  const ids = knownIdentities({ checkPeerId: record.checkPeerId, suppliers: supplierIds(CONFIG.supplierIdentityGlobDir),
+    managed: Object.entries(managed).map(([id, host]) => ({ id, host })) });
+  usage.knownIdentities = ids.size;
+  const isOwn = entry => isOwnKind(classifyRequester(entry.consumer, ids).kind);
+  for (const provider of config.providers) {
+    const history = histories[provider.id];
+    if (!history) continue;
+    const known = state.providers[provider.id];
+    const { fresh, own, real: found } = triageEntries(history.entries, known?.seen ?? {}, ids);
+    const windowReal = history.entries.filter(entry => entry.outcome !== 'unfinished' && !isOwn(entry)).length;
+    // The first read only learns what is already there, so a new install never mails old history.
+    if (known) real.push(...found);
+    state.providers[provider.id] = { seen: rememberSeen(known?.seen ?? {}, fresh, now, config.days), readAt: new Date(now).toISOString() };
+    usage.providers[provider.id] = { host: provider.host, entries: history.entries.length, truncated: history.truncated,
+      new: fresh.length, own: own.length, real: known ? found.length : 0, windowReal, seeded: !known };
   }
   const { state: pacing, alert, entries } = nextUsageAlert(state.pacing, real, now, config);
   state.pacing = pacing;
@@ -613,9 +644,10 @@ async function checkUsage(record, peers, stateDir, env, log, enabled) {
  */
 export function previewUsage(fixture, config = CONFIG) {
   const peers = fixture.peers ? parsePeers(fixture.peers) : null;
-  const known = knownIdentities({ checkPeerId: fixture.checkPeerId ?? null, peers, suppliers: fixture.suppliers ?? [], config });
-  const entries = config.usage.providers.flatMap(provider => (fixture.history?.[provider.id]
-    ? triageEntries(parseServedHistory(JSON.stringify(fixture.history[provider.id]), provider).entries, {}, known).real : []));
+  const read = config.usage.providers.filter(provider => fixture.history?.[provider.id])
+    .flatMap(provider => parseServedHistory(JSON.stringify(fixture.history[provider.id]), provider).entries);
+  const known = knownIdentities({ checkPeerId: fixture.checkPeerId ?? null, suppliers: fixture.suppliers ?? [], managed: managedProviders(read), config });
+  const entries = triageEntries(read, {}, known).real;
   return usageText({ kind: fixture.kind ?? 'first', entries, peers, known, unreadable: fixture.unreadable ?? [], config });
 }
 
