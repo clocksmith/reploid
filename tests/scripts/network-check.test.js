@@ -59,12 +59,52 @@ describe('network check parsing', () => {
 
 describe('network check classification', () => {
   const ok = parseAsk({ stdout: '56\n', stderr: askStderr });
-  it('classifies ok, wrong, slow and down', () => {
+  it('classifies ok, wrong and slow; a failed ask with no observation is absent, not down', () => {
     assert.equal(classifyRoute({ ask: ok, latencyMs: 5000 }).status, 'ok');
     assert.equal(classifyRoute({ ask: parseAsk({ stdout: '56.\n' }), latencyMs: 5000 }).status, 'ok');
     assert.equal(classifyRoute({ ask: parseAsk({ stdout: '54\n' }), latencyMs: 5000 }).status, 'wrong');
     assert.equal(classifyRoute({ ask: ok, latencyMs: CONFIG.slowMs + 1 }).status, 'slow');
-    assert.equal(classifyRoute({ ask: parseAsk({ stderr: 'reploid: No ready provider\n', code: 1 }), latencyMs: 45000 }).status, 'down');
+    assert.equal(classifyRoute({ ask: parseAsk({ stderr: 'reploid: No ready provider\n', code: 1 }), latencyMs: 45000 }).status, 'absent');
+  });
+
+  // Rows as `peers --json` printed them on 2026-12-11; the table shows busy as "loaded, no free slot".
+  const qwen4Row = fields => row({ participantId: 'peer:7d9ae32ff457b4c1e6c716e4', role: 'provider', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32',
+    serves: 'whole', sharesFiles: true, ...fields });
+  const splitRow = (stage, fields) => row({ participantId: `peer:d801587a94d835354900cad${stage}`, role: 'provider', model: 'qwen-3-5-2b-q4k-ef16-af32',
+    serves: 'stage', stage, state: 'stage-ready', detail: null, freeSlots: 1, ...fields });
+  const qwen4 = CONFIG.routes[1];
+  const timedOut = parseAsk({ code: -1, timedOut: true });
+  const classify = (rows, route) => {
+    const peers = parsePeers({ ...roster, rows });
+    return classifyRoute({ ask: timedOut, latencyMs: CONFIG.askTimeoutMs, presence: routePresence(peers, route), route });
+  };
+
+  it('calls a provider with no free slot busy, not down', () => {
+    const verdict = classify([qwen4Row({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], qwen4);
+    assert.equal(verdict.status, 'busy');
+    assert.match(verdict.reason, /ask failed: timed out; peers: provider loaded, no free slot/);
+  });
+
+  it('calls a route with no listed provider absent, naming the absent stage of a split', () => {
+    assert.equal(classify([], qwen4).status, 'absent');
+    const split1 = classify([splitRow(1)], split);
+    assert.equal(split1.status, 'absent');
+    assert.match(split1.reason, /stage 0 absent, not observed in this snapshot; stage 1 stage ready, no usable route/);
+    assert.equal(classifyRoute({ ask: timedOut, latencyMs: 1, presence: null, route: qwen4 }).status, 'absent');
+  });
+
+  it('calls stages ready with no usable route, loading or waiting not-ready', () => {
+    const verdict = classify([splitRow(0), splitRow(1)], split);
+    assert.equal(verdict.status, 'not-ready');
+    assert.match(verdict.reason, /stage 0 stage ready, no usable route; stage 1 stage ready, no usable route/);
+    assert.equal(classify([qwen4Row({ state: 'loading', detail: 'weights 40%' })], qwen4).status, 'not-ready');
+    assert.equal(classify([splitRow(0, { state: 'not-serving', detail: 'waiting' }), splitRow(1, { state: 'ready' })], split).status, 'not-ready');
+  });
+
+  it('calls a route down only when peers lists its provider as failed or offline', () => {
+    assert.equal(classify([qwen4Row({ state: 'not-serving', detail: 'failed' })], qwen4).status, 'down');
+    assert.equal(classify([splitRow(0, { state: 'not-serving', detail: 'failed' }), splitRow(1, { state: 'ready' })], split).status, 'down');
+    assert.equal(classify([qwen4Row({ state: 'not-serving', detail: 'failed' }), qwen4Row({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], qwen4).status, 'busy');
   });
 
   it('classifies the Suby file supplier from its own peer ids', () => {
@@ -98,6 +138,18 @@ describe('network check alert backoff', () => {
     assert.equal(alerts.at(-1), 'recovery');
     step('ok');
     assert.equal(alerts.at(-1), null);
+  });
+
+  it('waits for a third consecutive busy run before alerting, then tapers; no recovery for an unalerted busy spell', () => {
+    let state, now = Date.parse('2026-12-11T00:00:00Z');
+    const step = status => { const next = nextAlert(state, status, now); state = next.state; now += 15 * minute; return next.alert; };
+    assert.deepEqual(['busy', 'busy', 'ok'].map(step), [null, null, null]);
+    assert.deepEqual(['busy', 'busy', 'busy', 'busy', 'busy'].map(step), [null, null, 'failure', 'reminder', null]);
+    assert.equal(state.runs, 5);
+    assert.equal(step('ok'), 'recovery');
+    // A busy spell after an alerted failure still owes that failure's recovery.
+    assert.deepEqual(['down', 'busy', 'ok'].map(step), ['failure', null, 'recovery']);
+    assert.deepEqual(['absent', 'not-ready'].map(step), ['failure', 'failure']);
   });
 
   it('restarts the backoff when the failure class changes', () => {

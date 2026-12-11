@@ -38,6 +38,8 @@ export const CONFIG = {
   // Reminder backoff while one failure continues: 15m doubling to 16h, then once a day.
   reminderMinutes: [15, 30, 60, 120, 240, 480, 960],
   reminderCapMinutes: 1440,
+  // Consecutive runs a status must persist before its first alert (default 1). A busy provider is serving someone else.
+  alertAfterRuns: { busy: 3 },
   busCli: path.join(os.homedir(), 'deco/ouroboros/deco/packages/agent-bus/cli.js'),
   busLane: 'reploid-network',
   smtpHost: 'smtp.gmail.com',
@@ -72,7 +74,7 @@ export function parsePeers(roster) {
   if (!roster || roster.schema !== 'reploid.peers/v1' || !Array.isArray(roster.rows)) throw Error('not a reploid.peers/v1 object');
   const rows = roster.rows.map(row => ({
     id: row.participantId ?? null, model: row.model ?? null, serves: row.serves ?? null, stage: row.stage ?? null,
-    state: row.state, sharesFiles: row.sharesFiles === true, version: row.reploidVersion ?? null,
+    state: row.state, detail: row.detail ?? null, freeSlots: row.freeSlots ?? null, sharesFiles: row.sharesFiles === true, version: row.reploidVersion ?? null,
   }));
   return {
     capturedAt: roster.capturedAt ?? null, computers: roster.summary?.computers ?? rows.length, ready: roster.summary?.ready ?? null,
@@ -90,7 +92,34 @@ export function routePresence(peers, route) {
   const ready = route.route === 'split'
     ? route.stages.every(stage => rows.some(row => row.stage === stage && isReady(row.state)))
     : rows.some(row => isReady(row.state));
-  return { ready, providers: rows.map(row => ({ id: row.id, stage: row.stage, state: row.state, version: row.version })) };
+  return { ready, providers: rows.map(row => ({ id: row.id, stage: row.stage, state: row.state, detail: row.detail ?? null,
+    freeSlots: row.freeSlots ?? null, version: row.version })) };
+}
+
+const PART_RANK = ['absent', 'down', 'not-ready', 'busy', 'ready'];
+const isFailed = p => p.state === 'offline' || p.state === 'failed' || (p.state === 'not-serving' && ['failed', 'offline'].includes(p.detail));
+const isBusy = p => p.state === 'busy' || p.freeSlots === 0;
+const stateText = p => p.state === 'busy' ? `loaded, ${p.detail ?? 'no free slot'}` : p.state === 'stage-ready' ? 'stage ready, no usable route'
+  : p.detail ? `${p.state} (${p.detail})` : p.state;
+
+/**
+ * What the peers snapshot says about why a route may not answer: absent (nothing listed), down (listed as failed/offline
+ * only), busy (listed but no free slot), not-ready (listed, waiting/loading/no usable route) or ready. Split: per stage.
+ */
+export function observeRoute(presence, route) {
+  if (!presence) return { status: 'absent', reason: 'no peers snapshot this run' };
+  const parts = (route.route === 'split' ? route.stages : [null]).map(stage => {
+    const rows = presence.providers.filter(p => stage === null || p.stage === stage);
+    const name = stage === null ? 'provider' : `stage ${stage}`;
+    if (!rows.length) return { status: 'absent', text: `${name} absent, not observed in this snapshot` };
+    const text = `${name} ${[...new Set(rows.map(stateText))].join('/')}`;
+    if (rows.some(p => p.state === 'ready' && p.freeSlots !== 0)) return { status: 'ready', text };
+    if (rows.some(isBusy)) return { status: 'busy', text };
+    if (rows.every(isFailed)) return { status: 'down', text };
+    return { status: 'not-ready', text };
+  });
+  const status = PART_RANK.find(rank => parts.some(part => part.status === rank));
+  return { status, reason: parts.map(part => part.text).join('; ') };
 }
 
 /** Parses one `ask` run: answer on stdout, recipients on the "Sending to ..." line of stderr. */
@@ -105,9 +134,18 @@ export function parseAsk({ stdout = '', stderr = '', code = 0, timedOut = false 
 
 const normalize = text => String(text ?? '').trim().replace(/[.\s]+$/, '');
 
-/** ok | down (absent, not ready, ask failed) | wrong (bad answer) | slow (over CONFIG.slowMs). */
-export function classifyRoute({ ask, latencyMs, presence, config = CONFIG }) {
-  if (ask.error || !ask.answer) return { status: 'down', reason: ask.error ?? 'no answer' + (presence && !presence.ready ? '; not ready in peers' : '') };
+/**
+ * ok | wrong (bad answer) | slow (over CONFIG.slowMs), or when the ask fails, what the same run's peers snapshot observed:
+ * absent | busy | not-ready | down (down only when peers lists the provider as failed/offline).
+ */
+export function classifyRoute({ ask, latencyMs, presence, route = null, config = CONFIG }) {
+  if (ask.error || !ask.answer) {
+    const failure = ask.error ?? 'no answer';
+    const seen = route ? observeRoute(presence, route) : { status: 'absent', reason: 'no route observation' };
+    // Listed as ready yet the ask failed: observed, not accepting this request.
+    if (seen.status === 'ready') return { status: 'not-ready', reason: `ask failed: ${failure}; peers: ${seen.reason}` };
+    return { status: seen.status, reason: `ask failed: ${failure}; peers: ${seen.reason}` };
+  }
   if (normalize(ask.answer) !== config.expected) return { status: 'wrong', reason: `answered ${JSON.stringify(ask.answer.slice(0, 80))}` };
   if (latencyMs > config.slowMs) return { status: 'slow', reason: `${Math.round(latencyMs / 1000)} s > ${config.slowMs / 1000} s` };
   return { status: 'ok', reason: null };
@@ -132,21 +170,30 @@ export function reminderInterval(sent, config = CONFIG) {
 }
 
 /**
- * One check's alert decision. state: { status, firstFailedAt, lastAlertedAt, reminders, nextAlertAt } or undefined.
+ * One check's alert decision. state: { status, firstFailedAt, runs, lastAlertedAt, reminders, nextAlertAt } or undefined.
+ * A status in config.alertAfterRuns alerts only on its Nth consecutive run, then tapers like any other.
  * Returns the next state and the alert to send (null, 'failure', 'reminder' or 'recovery').
  */
 export function nextAlert(previous, status, now, config = CONFIG) {
   const at = new Date(now).toISOString();
   const failing = status !== 'ok';
   const wasFailing = previous && previous.status !== 'ok';
-  if (!failing) return { state: { status: 'ok', since: wasFailing ? at : previous?.since ?? at }, alert: wasFailing ? 'recovery' : null };
-  if (!wasFailing || previous.status !== status) {
-    return { state: { status, firstFailedAt: at, lastAlertedAt: at, reminders: 0, nextAlertAt: new Date(now + reminderInterval(0, config) * 60_000).toISOString() },
-      alert: 'failure' };
+  // A recovery is owed only once a failure alert went out (a busy run that never reached its alert threshold owes none).
+  const owed = wasFailing && Boolean(previous.lastAlertedAt || previous.recoveryOwed);
+  if (!failing) return { state: { status: 'ok', since: wasFailing ? at : previous?.since ?? at }, alert: owed ? 'recovery' : null };
+  const after = config.alertAfterRuns?.[status] ?? 1;
+  const runs = wasFailing && previous.status === status ? (previous.runs ?? 1) + 1 : 1;
+  if (runs < after) {
+    return { state: { status, firstFailedAt: runs === 1 ? at : previous.firstFailedAt, runs, lastAlertedAt: null, nextAlertAt: null,
+      ...(owed ? { recoveryOwed: true } : {}) }, alert: null };
   }
-  if (now < Date.parse(previous.nextAlertAt)) return { state: previous, alert: null };
+  if (runs === after) {
+    return { state: { status, firstFailedAt: runs === 1 ? at : previous.firstFailedAt, runs, lastAlertedAt: at, reminders: 0,
+      nextAlertAt: new Date(now + reminderInterval(0, config) * 60_000).toISOString() }, alert: 'failure' };
+  }
+  if (now < Date.parse(previous.nextAlertAt)) return { state: { ...previous, runs }, alert: null };
   const reminders = previous.reminders + 1;
-  return { state: { ...previous, lastAlertedAt: at, reminders, nextAlertAt: new Date(now + reminderInterval(reminders, config) * 60_000).toISOString() },
+  return { state: { ...previous, runs, lastAlertedAt: at, reminders, nextAlertAt: new Date(now + reminderInterval(reminders, config) * 60_000).toISOString() },
     alert: 'reminder' };
 }
 
@@ -512,7 +559,7 @@ export function alertText(check, kind, result, state) {
   const label = check === CONFIG.supplierCheckId ? 'Suby file supplier' : check;
   const subject = kind === 'recovery' ? `Reploid ${label} recovered` : `Reploid ${label} ${result.status}${kind === 'reminder' ? ' (still)' : ''}`;
   const body = [`${subject} at ${new Date().toISOString()}.`, result.reason ? `Reason: ${result.reason}` : null,
-    state.firstFailedAt && kind !== 'recovery' ? `Failing since ${state.firstFailedAt}; next reminder ${state.nextAlertAt}.` : null,
+    state.firstFailedAt && kind !== 'recovery' ? `${result.status[0].toUpperCase()}${result.status.slice(1)} since ${state.firstFailedAt}; next reminder ${state.nextAlertAt}.` : null,
     result.answer !== undefined ? `Answer: ${JSON.stringify(result.answer)}; latency ${result.latencyMs} ms; providers ${(result.recipients ?? []).join(', ') || 'none'}.` : null,
     'No restart was attempted.'].filter(Boolean).join('\n');
   return { subject, body };
@@ -539,7 +586,7 @@ async function checkRoute(route, peers, identityArgs) {
   const raw = await run(process.execPath, args, { cwd: REPO, timeoutMs: CONFIG.askTimeoutMs });
   const latencyMs = Date.now() - began;
   const ask = parseAsk(raw);
-  const verdict = classifyRoute({ ask, latencyMs, presence });
+  const verdict = classifyRoute({ ask, latencyMs, presence, route });
   const versions = Object.fromEntries(ask.recipients.map(id => [id, peers?.rows.find(row => row.id === id)?.version ?? null]));
   return { model: route.model, route: route.route ?? 'whole', ok: verdict.status === 'ok', status: verdict.status, reason: verdict.reason,
     answer: ask.answer, latencyMs, recipients: ask.recipients, versions, presence };
@@ -682,7 +729,8 @@ async function main() {
   let peers = null;
   try { peers = await observePeers(identityArgs, CONFIG); } catch (error) { record.peersError = error.message; }
   if (peers) record.peers = { capturedAt: peers.capturedAt, computers: peers.computers, ready: peers.ready,
-    providers: peers.providers.map(row => ({ id: row.id, model: row.model, serves: row.serves, stage: row.stage, state: row.state, version: row.version })),
+    providers: peers.providers.map(row => ({ id: row.id, model: row.model, serves: row.serves, stage: row.stage, state: row.state,
+      detail: row.detail, freeSlots: row.freeSlots, version: row.version })),
     fileSuppliers: peers.fileSuppliers.map(row => ({ id: row.id, state: row.state, version: row.version })) };
   for (const route of CONFIG.routes) record.checks[route.id] = await checkRoute(route, peers, identityArgs);
   record.checks[CONFIG.supplierCheckId] = await checkSupplier(peers, identityArgs, record.peersError);
