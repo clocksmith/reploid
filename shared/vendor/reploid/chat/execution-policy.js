@@ -66,12 +66,12 @@ export const EXECUTION_BACKENDS = freeze({
 export const PROTECTIONS = Object.freeze(['plaintext', 'secret-sharing', 'homomorphic', 'attested']);
 /**
  * Where and how the model runs (`execution.route`), typed per protection so an invalid pair cannot be written:
- *  - `local`: this device runs the whole model (plaintext only; the request has no participants);
+ *  - `local`: this computer runs the whole model (plaintext only; the request has no participants);
  *  - `remote`: one other computer runs the whole model;
  *  - `split`: several computers run it in stages, with any eligible computers at the edges;
  *  - `split-local-edges`: several computers, with two devices bound to the requester holding the first and last stage
  *    (plaintext only; both edges must be bound to the requester, otherwise refused);
- *  - `auto`: any route this protection allows. Under plaintext that includes `local` when the model is on this device,
+ *  - `auto`: any route this protection allows. Under plaintext that includes `local` when the model is on this computer,
  *    and it can choose a split, which widens who reads the message; the plan states the chosen route and its readers
  *    before anything is sent. `auto` never chooses weaker protection.
  */
@@ -252,7 +252,7 @@ export function executionRequirementsFor(policy) {
       : confidential ? 'homomorphic' : 'plaintext';
   const allowMetadata = metadata.filter(item => policy.leakage.includes(item));
   if (policy.placement === 'local-only') {
-    if (protection !== 'plaintext') throw invalid('only plaintext runs on this device');
+    if (protection !== 'plaintext') throw invalid('only plaintext runs on this computer');
     return freeze({ protection, route: 'local', allowMetadata });
   }
   if (policy.recipients.kind === 'none') throw invalid('a network policy with no recipients has no route');

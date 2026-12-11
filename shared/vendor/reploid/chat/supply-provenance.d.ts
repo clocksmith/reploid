@@ -1,4 +1,4 @@
-/** A class of execution supply: this device, community contributors (peer whole requests or partition stages), or a hosted service. */
+/** A class of execution supply: this computer, community contributors (peer whole requests or partition stages), or a hosted service. */
 export type SupplyClass = 'local' | 'mesh' | 'hosted';
 /** One class; `mixed` is more than one; `none` engaged no executor; `unknown` names no recognized executor and is never mesh. */
 export type SupplyLabel = SupplyClass | 'mixed' | 'none' | 'unknown';
@@ -15,7 +15,7 @@ export interface ExecutionSupply {
   reason?: 'invalid-record' | 'incomplete-hosted-record' | 'unrecognized-provider' | 'invalid-route-record' | 'incomplete-peer-record'
     | 'incomplete-partition-record' | 'unrecognized-placement' | 'executor-not-reported';
 }
-/** Where retrieval ran: an operator's server route, this device, no retrieval, or an undeclared provider. */
+/** Where retrieval ran: an operator's server route, this computer, no retrieval, or an undeclared provider. */
 export interface RetrievalSupply {
   supply: 'server' | 'device' | 'contributor' | 'none' | 'unknown';
   route?: string | null; provider?: string | null; searchService?: string | null; searchServer?: string | null; outcome?: string | null;

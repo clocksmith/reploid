@@ -1,10 +1,10 @@
 /** Answer-level supply provenance: which class of supply executed an answer, derived only from the attempt's
- * execution and route records, never from text. `local` is this device, `mesh` is community contributors
+ * execution and route records, never from text. `local` is this computer, `mesh` is community contributors
  * (a peer's whole request or partition stages), `hosted` is a hosted/API service, and `mixed` is more than one
  * class within one answer: a route whose stages differ, or explicit retries that ran on different classes.
  * `none` means no executor was engaged; `unknown` means a record exists that names no recognized Doppler
  * executor, or output exists without any executor record. Unknown is never counted as mesh. Retrieval supply
- * (an operator's server route or a search from this device) is recorded separately from execution supply. */
+ * (an operator's server route or a search from this computer) is recorded separately from execution supply. */
 
 export const ANSWER_PROVENANCE_SCHEMA = 'reploid.answer-provenance/v1';
 export const SUPPLY_CLASSES = Object.freeze(['local', 'mesh', 'hosted']);
@@ -29,7 +29,7 @@ function participantsSupply(placement, participants) {
 }
 
 /**
- * Classify one execution record. `localIds` are the identities of this device (history owner and authenticated
+ * Classify one execution record. `localIds` are the identities of this computer (history owner and authenticated
  * requester); a route record's own requester binding also marks its local stage. Recognized records are the Doppler
  * paths the conversation host produces, plus the hosted record `{ provider: 'hosted', placement: 'hosted-api',
  * hostedProvider }`. Anything else, including a record that contradicts itself, is `unknown`.

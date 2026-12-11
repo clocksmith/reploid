@@ -1,10 +1,10 @@
 /**
- * @fileoverview This device's one shared-file inventory over a custody exchange's single offer list.
+ * @fileoverview This computer's one shared-file inventory over a custody exchange's single offer list.
  *
  * The exchange (exchange.js) offers one list of files. Two paths put files in it: sharing an already-cached model
  * (`cached-model`) and weight supply (`weight-supply`, weight-supply.js). Each path sets only its own files; the
  * exchange offers their union, so neither path can drop the other's files, and a file both hold stays offered while
- * either holds it. Each file lists its sources. Pausing stops all serving from this device until resumed; changes
+ * either holds it. Each file lists its sources. Pausing stops all serving from this computer until resumed; changes
  * made while paused are kept and offered on resume. The union is bounded by the exchange's inventory limit,
  * weight-supply files first (they are few and the owner approved them for supply).
  */
@@ -60,7 +60,7 @@ export function createSharedFileInventory({ exchange, maxFiles, onChange = () =>
     set,
     /** Whether `file` is in the inventory (held by `source`, when given). */
     holds,
-    /** Whether this device serves `file` now: held, within the offered bound, and not paused. */
+    /** Whether this computer serves `file` now: held, within the offered bound, and not paused. */
     isServing: file => !paused && rows().some(row => row.offered && key(row.file) === key(file)),
     pause() {
       paused = true;
@@ -74,7 +74,7 @@ export function createSharedFileInventory({ exchange, maxFiles, onChange = () =>
         sizeBytes: file.sizeBytes, sources: SHARED_FILE_SOURCES.filter(source => sources.has(source)), offered })) }),
     /**
      * The exchange as one source sees it (the `exchange` port of createWeightSupply): its `offer` sets only that
-     * source's files, and its `stopSupply` pauses all serving from this device.
+     * source's files, and its `stopSupply` pauses all serving from this computer.
      */
     source(name) {
       if (!bySource.has(name)) throw new TypeError(`Unknown shared-file source ${String(name)}`);

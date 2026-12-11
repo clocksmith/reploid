@@ -45,7 +45,7 @@ export interface SearchProvider extends AuxiliaryDisclosurePort {
   searchProvider?: string;
   /** Who pays this route's retrieval: the operator (a Reploid-paid provider) or the requester (their own device and tools). */
   costBearer?: CostBearer;
-  /** Where the query is sent from and pages are fetched: an operator's server route, or this device. Recorded in the retrieval record. */
+  /** Where the query is sent from and pages are fetched: an operator's server route, or this computer. Recorded in the retrieval record. */
   supply?: RetrievalSupplyKind;
   /** `context.answer` is an opaque per-answer key a provider may record in its own usage log; it is not part of the query. */
   search(query: string, limits: RetrievalLimits, signal: AbortSignal, context?: { answer?: string; providerId?: string; disclosure?: import('../chat/execution-policy.js').AuxiliaryBinding }):

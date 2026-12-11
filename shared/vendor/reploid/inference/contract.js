@@ -266,7 +266,7 @@ export function assertLeakageAllowed(disclosure, allowMetadata) {
 export function assertRouteWithinRequirements(route, execution) {
   const { protection, participants } = execution;
   const kind = routeKindOf(route);
-  if (execution.route === 'local' && kind !== 'local') throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'This device has no route for this model. Nothing was sent.');
+  if (execution.route === 'local' && kind !== 'local') throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'This computer has no route for this model. Nothing was sent.');
   if (participants?.kind === 'named' && !route.participants.every(id => participants.ids.includes(id))) {
     throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'The only available route includes a participant that was not named. Nothing was sent.');
   }

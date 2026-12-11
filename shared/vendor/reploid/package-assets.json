@@ -124,8 +124,8 @@
     },
     {
       "path": "adapters/device-lane.js",
-      "bytes": 1557,
-      "sha256": "258c7fd91d6c9632e21e6ad4e00db6b74a50389f2c1070fa42932931c7bd404b"
+      "bytes": 1559,
+      "sha256": "7e7012f14dc8984c6475024686e0e9b8e856b2dc63837d93e764bbdbbdbbf914"
     },
     {
       "path": "adapters/doppler-choice.json",
@@ -474,8 +474,8 @@
     },
     {
       "path": "artifacts/custody/shared-inventory.js",
-      "bytes": 4677,
-      "sha256": "37230733167a8a085063aa43448711faa5a69ebf368e5063018680069fa4225f"
+      "bytes": 4685,
+      "sha256": "a19f74390f49c503d5e464e8259caa932f42098f9c36bf452dbb6a7149742b69"
     },
     {
       "path": "artifacts/custody/supplier-summary.d.ts",
@@ -494,13 +494,13 @@
     },
     {
       "path": "artifacts/custody/weight-supply.d.ts",
-      "bytes": 3994,
-      "sha256": "3d0ce6276dcb6c8059cb344f5cf8bf2a3cfc4687e8b7b779665190261a7869b1"
+      "bytes": 3996,
+      "sha256": "ef824b07497e6ea2b16b92ed8ceff61c8815280f411275558a072902bc585a0f"
     },
     {
       "path": "artifacts/custody/weight-supply.js",
-      "bytes": 25970,
-      "sha256": "289ea6b2a6e4e57f1c2ecf1ae8de2bb714911155fadb42756b2122abc898e387"
+      "bytes": 25978,
+      "sha256": "c9929ee2559b5ab155d8a8ebfe8ad06eca29b9b0eb638b42c8638182942e171f"
     },
     {
       "path": "artifacts/custody-certificate.js",
@@ -644,8 +644,8 @@
     },
     {
       "path": "chat/execution-policy.js",
-      "bytes": 27877,
-      "sha256": "78a47e02287562776a98f6d3603b91ddb52ec09f4db2c39da7bab92c07901597"
+      "bytes": 27883,
+      "sha256": "4dba68b0d545d32dc71a018f66e929d7476d24f6833323e761ac435aef6958a1"
     },
     {
       "path": "chat/index.d.ts",
@@ -704,8 +704,8 @@
     },
     {
       "path": "chat/search-answer.js",
-      "bytes": 9771,
-      "sha256": "f310843cbdde22d7d41e35eb20a1d68afd754e319be5a7cf9d21f9c78f7e76a8"
+      "bytes": 9773,
+      "sha256": "9bfd0fdcc20233cb4f042ceb0df616c12d32d01342bb5a9974af1e412facc707"
     },
     {
       "path": "chat/search-permission.d.ts",
@@ -714,13 +714,13 @@
     },
     {
       "path": "chat/search-permission.js",
-      "bytes": 4789,
-      "sha256": "daeae2dd08ba677f1019d4ee2167336c4b3fff842efe8ae2a7a36e7787e0e3c2"
+      "bytes": 4791,
+      "sha256": "1909fa3792577287f66c3fb522cbbbf22212b17bf615b4a0fd3076f0f6c0e9a5"
     },
     {
       "path": "chat/search-permission.json",
-      "bytes": 2616,
-      "sha256": "35e08339ce152ab06e18c78cbdeec4117e23ad8246b053ef919c0c6bf31340a3"
+      "bytes": 2620,
+      "sha256": "702dd873ce127c29dfd9367631f816041d9317becb994950310eefeb46c4d77e"
     },
     {
       "path": "chat/send-intent.d.ts",
@@ -734,13 +734,13 @@
     },
     {
       "path": "chat/supply-provenance.d.ts",
-      "bytes": 3889,
-      "sha256": "6900f17b27ac5319779fb00ccf9daa54af9bb5c588b059a24c37c98b92bdaa7b"
+      "bytes": 3893,
+      "sha256": "e9bba1d1d0296e9e2c73fb4e4974fee568bee986c68ce653edeaa43413afba87"
     },
     {
       "path": "chat/supply-provenance.js",
-      "bytes": 9060,
-      "sha256": "d368294f72be47fda7506eacfce52997d6570a6364090c6a68969399410cadb3"
+      "bytes": 9066,
+      "sha256": "f8221d91a68f6263f4fb2e31ad4a2fb8e8d336dd5a3bf25687acd2a87da3e19d"
     },
     {
       "path": "chat/synthesis-recovery.js",
@@ -774,8 +774,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 84627,
-      "sha256": "857afa1f33bb0700295752ad6c3e7a217c8c815a0da7d41242d1ebbcbc5141bf"
+      "bytes": 84629,
+      "sha256": "02ffd7946457913ed26c9791aab21339d78b5f6b90bc4ec4282177335d5854a8"
     },
     {
       "path": "config/defaults.json",
@@ -1009,8 +1009,8 @@
     },
     {
       "path": "contracts/weight-supply.js",
-      "bytes": 28630,
-      "sha256": "5b95fff1d299de572ad1e63ded575f63033d8b615c17c59d19e11743cd4277c3"
+      "bytes": 28632,
+      "sha256": "6565e6892f69717a22a89b2e09be759e9e2f2ca467ab0c6b163864cf3f7cbaeb"
     },
     {
       "path": "hashing.d.ts",
@@ -1074,8 +1074,8 @@
     },
     {
       "path": "inference/contract.js",
-      "bytes": 31254,
-      "sha256": "d258b3baa51a3d284880ba408deb8ea18bc05b0a8921ad2757d81c27b94f7f8b"
+      "bytes": 31256,
+      "sha256": "2947c24efef76db7470c0c594082f5f3e59a6a338bbdfd30128d431d1b7e57a0"
     },
     {
       "path": "inference/index.d.ts",
@@ -1094,8 +1094,8 @@
     },
     {
       "path": "inference/protected.js",
-      "bytes": 18471,
-      "sha256": "924f281b1c6b526408d082881451402732c900b1a177759aa0dfe4c84bf9f3fb"
+      "bytes": 18475,
+      "sha256": "1019b2538b9632e72a8ec10c2cbee0ddc8f8e97de1f3f848fe1748d9f8eb512d"
     },
     {
       "path": "inference/protections.d.ts",
@@ -1104,8 +1104,8 @@
     },
     {
       "path": "inference/protections.js",
-      "bytes": 7660,
-      "sha256": "b63416048971c4fc68a7a3f2e117cafdba7e308814520658d23c8beb062285b9"
+      "bytes": 7684,
+      "sha256": "33cbe1999c2e40a469b4e9e01856ceb6f7281c785ca9632f2443c40027f452c4"
     },
     {
       "path": "inference/secret-shared.d.ts",
@@ -1114,8 +1114,8 @@
     },
     {
       "path": "inference/secret-shared.js",
-      "bytes": 8757,
-      "sha256": "091c66ab0be278411f993f2f9a3e68ccb6d385514e3f588eff9a225bbd01d8a5"
+      "bytes": 8759,
+      "sha256": "3cefdef1858eda8e9b4173b2010fe53bdadcb937be34d1cccec1ddc37af9b6a8"
     },
     {
       "path": "measurement/capacity-utilization.js",
@@ -1199,8 +1199,8 @@
     },
     {
       "path": "mesh/gpu-signature.js",
-      "bytes": 8601,
-      "sha256": "1b95ceff311a7a39444ea7c09709ae3194ba1e9d7bd36adf39f38d03962f2fb6"
+      "bytes": 8603,
+      "sha256": "3a01f28bcb3c5f81eb74c7752509c88cadaacc53a2dc9202b16f7e92b05f788e"
     },
     {
       "path": "mesh/gpu-signature.policy.json",
@@ -1399,8 +1399,8 @@
     },
     {
       "path": "mesh/partitions/partition-device-admission.js",
-      "bytes": 6175,
-      "sha256": "f9d8c42f932e43df9f4c1011c1e6de85c7a02142e684d59d5d8ae374335f8582"
+      "bytes": 6177,
+      "sha256": "ed98dcddea9f8cc05f67f793fe186353d394fb62dadacf509746d06f8998846b"
     },
     {
       "path": "mesh/partitions/partition-discovery.js",
@@ -1644,8 +1644,8 @@
     },
     {
       "path": "mesh/partitions/resident-partition.d.ts",
-      "bytes": 9488,
-      "sha256": "4cb89ad9264f641ed21827b5706539d1dd6548adf2b6d43c9cb912b1d3fc3fc5"
+      "bytes": 9490,
+      "sha256": "8fa2aabe74b97a95ffa2ba104b91fa4a578eb1a411ef6c0dcd553d7717c11ce0"
     },
     {
       "path": "mesh/partitions/resident-partition.js",
@@ -1679,8 +1679,8 @@
     },
     {
       "path": "mesh/peer-generation.js",
-      "bytes": 105961,
-      "sha256": "a8805cc29b6d91bbc8efb8654f05cc403e959dab4aaf8b92113f1e1159ee55e9"
+      "bytes": 105963,
+      "sha256": "89fb0064be6c101c05ff4549b4d106965c10832914170422c14f8ca0d269b19e"
     },
     {
       "path": "mesh/peer-identity.js",
@@ -1709,8 +1709,8 @@
     },
     {
       "path": "mesh/protected-generation.js",
-      "bytes": 59074,
-      "sha256": "b812467d6e33321e90f44bdcfbd8cf31516225ec784cc5ac7b05715287726c4b"
+      "bytes": 59076,
+      "sha256": "7f91e5cbb4ffb19ba3efe80dd96cc3dffa4efb4ceefae2fdd16dcc4055c4e5ea"
     },
     {
       "path": "mesh/provider-hardware.d.ts",
@@ -1854,8 +1854,8 @@
     },
     {
       "path": "retrieval/index.d.ts",
-      "bytes": 25710,
-      "sha256": "19a8f896bb2dc9e0d5765843c2c20489097483cb5ecf92d5d3afbf06321ca592"
+      "bytes": 25712,
+      "sha256": "33b6617399b434ed23321823296a3e81d6d930bf48a620111348ac5381732e01"
     },
     {
       "path": "retrieval/index.js",
@@ -1909,8 +1909,8 @@
     },
     {
       "path": "retrieval/sources.js",
-      "bytes": 19968,
-      "sha256": "5db7b360c0bac7f9cc8baeb31571293844e969891870ed75e7ea610ed7a2dc2d"
+      "bytes": 19970,
+      "sha256": "406fd4a800d7adb78f4d43c48755c218da825d10b65cde83155ad2341754c05e"
     },
     {
       "path": "retrieval/support-review.js",
@@ -1959,8 +1959,8 @@
     },
     {
       "path": "settlement/records.js",
-      "bytes": 21514,
-      "sha256": "4b25fb77a5c97f4096a8907c6f724d9622c164af2c32e8dfa3e837f553c0d39c"
+      "bytes": 21516,
+      "sha256": "ded8841945a7053909e68466dc8f0b1f5fcc7444d65e691dbdddfb4157c10746"
     },
     {
       "path": "settlement/terms.d.ts",

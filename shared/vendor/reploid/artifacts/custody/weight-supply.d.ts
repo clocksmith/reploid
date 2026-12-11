@@ -28,7 +28,7 @@ export interface WeightSupplyPorts {
   /** Each approval, replacement and served transfer, for the host's durable log. */
   onRecord?(record: WeightSupplyApproval | WeightSupplyReplacement | WeightTransfer): void;
   onChange?(): void;
-  /** Piece IDs this device holds outside the piece store (a full cached model), counted as cached. */
+  /** Piece IDs this computer holds outside the piece store (a full cached model), counted as cached. */
   cachedPieceIds?(): Promise<string[]> | string[];
 }
 export interface WeightSupplyStatePiece {

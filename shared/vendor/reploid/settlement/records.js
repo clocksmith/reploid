@@ -249,7 +249,7 @@ export async function openStageReceipts({ signer, identity, partitionIndex, char
 /**
  * Requester side: the charge binding, then one signed acknowledgment per
  * received output whose final-stage receipt commits to exactly the chain of
- * deltas this device received. A receipt that does not match is not
+ * deltas this computer received. A receipt that does not match is not
  * acknowledged, and nothing after it can be.
  */
 export async function openOutputAcknowledgments({ signer, identity, reservationId, now = signer?.now ?? Date.now, restore = null, textlessOutputs = false }) {

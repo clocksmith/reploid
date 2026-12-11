@@ -169,7 +169,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     assert(value === null || typeof value === 'string' && value, 'Invalid requester identity');
     return value;
   };
-  // This device's identities for supply provenance: the authenticated requester peer, then the history owner.
+  // This computer's identities for supply provenance: the authenticated requester peer, then the history owner.
   const localIds = () => {
     let value = null;
     try { value = requester(); } catch { /* An unavailable requester identity leaves the history owner. */ }

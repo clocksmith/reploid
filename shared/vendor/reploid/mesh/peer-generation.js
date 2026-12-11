@@ -1356,7 +1356,7 @@ export function createPeerGenerationMesh({ config, ports }) {
       // A blocked identity can return on a new connection before it is recognised. The proof above is
       // the first moment it is known, and nothing has been disclosed yet.
       if (isBlockedProvider(provider.peerId) || recipientIdentity && blockedComputers().has(recipientIdentity)) {
-        throw new Error('The available computer is blocked on this device. Nothing was sent. Retry to use another computer.');
+        throw new Error('The available computer is blocked on this computer. Nothing was sent. Retry to use another computer.');
       }
       if (!recipientIdentity) throw Error('Verified provider identity required; nothing was sent');
       const privacyRequest = { model: { id: modelId, identity: modelIdentity, adapters: adapterIdentities.map(identity => ({ identity })) }, privacy };
