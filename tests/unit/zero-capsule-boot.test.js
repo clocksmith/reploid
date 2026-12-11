@@ -66,6 +66,28 @@ async function flush() { for (let index = 0; index < 5; index++) await Promise.r
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Zero capsule preparation', () => {
+  it('moves an unchanged stock capsule to the current stock source and reports it', async () => {
+    const old = image(), next = image({ schema: 'reploid.zero.boot/v1', ...boot, provider: 'reploid' });
+    const store = memoryStore({ ...old.files, '/state/conversation.json': 'owned' });
+    store.upgradeSource = vi.fn(async (_previous, entries) => {
+      for (const [path, content] of Object.entries(entries)) store.files.set(path, content);
+    });
+    const managed = new Set([hash(old.files[SOURCE])]);
+    const result = await prepareZero(store, async path => next.files[path], managed);
+    expect(result).toMatchObject({ upgradedFrom: hash(old.files[SOURCE]), version: hash(next.files[SOURCE]) });
+    expect(store.upgradeSource).toHaveBeenCalledOnce();
+    expect(store.files.get('/state/conversation.json')).toBe('owned');
+  });
+
+  it('never upgrades a capsule whose source is not an issued stock descriptor', async () => {
+    const own = image(), next = image({ schema: 'reploid.zero.boot/v1', ...boot, provider: 'reploid' });
+    const store = memoryStore(own.files);
+    store.upgradeSource = vi.fn();
+    const result = await prepareZero(store, async path => next.files[path], new Set());
+    expect(result).toMatchObject({ upgradedFrom: null, version: hash(own.files[SOURCE]) });
+    expect(store.upgradeSource).not.toHaveBeenCalled();
+  });
+
   it('checks every fresh byte before passing one complete source image to atomic seed', async () => {
     const f = image(), store = memoryStore();
     const read = vi.fn(async path => {
@@ -74,7 +96,7 @@ describe('Zero capsule preparation', () => {
       return f.files[path];
     });
     const result = await prepareZero(store, read);
-    expect(result).toEqual({ source: f.source, config: f.config, version: hash(f.files[SOURCE]), legacy: false });
+    expect(result).toEqual({ source: f.source, config: f.config, version: hash(f.files[SOURCE]), legacy: false, upgradedFrom: null });
     expect(read.mock.calls.map(([path]) => path)).toEqual([SOURCE, ...f.source.files.map(entry => '/' + entry.path)]);
     expect(store.seed).toHaveBeenCalledExactlyOnceWith(f.files);
     expect(Object.fromEntries(store.files)).toEqual(f.files);
@@ -171,7 +193,7 @@ describe('Zero capsule boot caller and error rendering', () => {
     expect(connect).toHaveBeenCalledExactlyOnceWith('saved_a', win.navigator.serviceWorker);
     expect(load).toHaveBeenCalledExactlyOnceWith('/zero/main.js' + query);
     expect(main).toHaveBeenCalledExactlyOnceWith({ store, mount, source: f.source, config: f.config,
-      version: hash(f.files[SOURCE]), legacy: false, query });
+      version: hash(f.files[SOURCE]), legacy: false, upgradedFrom: null, query });
     expect(read).not.toHaveBeenCalled();
     expect(store.close).not.toHaveBeenCalled();
   });

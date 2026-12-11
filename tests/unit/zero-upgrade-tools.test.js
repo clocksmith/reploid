@@ -76,7 +76,9 @@ it('runs explicitly upgraded built-ins with declared capabilities, not unrestric
     expect(deps.Shell).toBeUndefined();
     expect(deps.gitTools).toBeUndefined();
   }
-  expect(capture.deps.get('Promote').VFS.write).toBe(VFS.write);
+  // Promote keeps write authority, but behind the rollback and audit boundary guard.
+  expect(capture.deps.get('Promote').VFS.write).toBeTypeOf('function');
+  await expect(capture.deps.get('Promote').VFS.write('/.logs/audit/forged.jsonl', '{}')).rejects.toThrow(/audit log/);
   expect(capture.deps.get('Promote').ToolRunner.loadPath).toBeUndefined();
   expect(capture.deps.get('LoadModule').VFS.write).toBeUndefined();
   expect(capture.deps.get('LoadModule').ToolRunner.loadPath).toBeTypeOf('function');

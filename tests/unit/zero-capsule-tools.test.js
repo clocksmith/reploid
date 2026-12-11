@@ -460,7 +460,9 @@ it('retains the core capability filters without exposing new write or load autho
     expect(readOnly.VFS.write).toBeUndefined();
     expect(readOnly.ToolRunner.loadPath).toBeUndefined();
     const capable = filterToolDepsForTool(deps, mode, 'Write', { capabilities: ['vfs:write', 'tool:load'] });
-    expect(capable.VFS).toBe(deps.VFS);
+    // Writers keep their methods but behind the rollback and audit boundary guard.
+    expect(capable.VFS).not.toBe(deps.VFS);
+    expect(typeof capable.VFS.write).toBe('function');
     expect(capable.ToolRunner.loadPath).toBe(deps.ToolRunner.loadPath);
   }
 });

@@ -7,7 +7,7 @@ import SchemaRegistry from '../core/schema-registry.js';
 import CreateTool, { tool as createToolSchema, verifiedToolSource } from '../core/create-tool.js';
 import { loadVfsModule } from '../core/vfs-module-loader.js';
 import { sha256 } from '../core/promotion-policy.js';
-import { assertWritableVfsPath, assertNoPathTraversal, normalizeVfsPath } from '../config/vfs-policy.js';
+import { assertOutsideInstanceBoundary, assertWritableVfsPath, assertNoPathTraversal, normalizeVfsPath } from '../config/vfs-policy.js';
 import { isSecurityEnabled } from '../core/security-config.js';
 import { getCurrentReploidStorage, getSurfaceIdFromUrl } from '../../shared/instance.js';
 
@@ -117,7 +117,7 @@ export async function createZeroTools({ VFS, source = null, emit = () => {}, log
         assertActive(signal);
         return changes.has(path) ? changes.get(path) : VFS.read(path);
       },
-      write: async (path, code) => { assertActive(signal); changes.set(path, code); },
+      write: async (path, code) => { assertActive(signal); assertOutsideInstanceBoundary(path, 'CreateTool'); changes.set(path, code); },
       delete: async path => { changes.delete(path); },
       exists: async path => changes.has(path) || (restored && path === target ? false : VFS.exists(path)),
       list: VFS.list.bind(VFS)

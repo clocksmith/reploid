@@ -36,7 +36,7 @@ Outputs:
   imports reviewer, activation, outcome, reopening, or rollback authority.
 - The [visual export](visual-change-passport.js) exposes receipt contracts
   without importing review, acceptance, or effect authority.
-- Mutations cannot bypass verification and promotion gates.
+- Mutations cannot bypass verification and promotion gates. The instance may change and approve its own gates and evaluators ([INTENT](../INTENT.md)) except the rollback and audit boundary: [tool-capabilities.js](tool-capabilities.js) and [promotion-policy.js](promotion-policy.js) refuse writes to `/.genesis`, `/.logs` and the boundary modules for every grant, `self:write` included.
 - Failed, timed-out, or rejected work remains explicit.
 
 ## Acceptance

@@ -27,11 +27,12 @@ Outputs:
 ## Invariants
 - Tool inputs are validated before side effects.
 - Creating or editing a tool cannot silently promote it.
+- Every tool write, whatever its grant, refuses the Genesis snapshot (`/.genesis`), the logs (`/.logs`) and the modules that enforce them ([vfs-policy.js](../config/vfs-policy.js)); Promote quarantines a change to those modules and installs anything else the instance approves.
 - Errors and denied operations remain explicit results.
 
 ## Acceptance
 - Tool creation and promotion enforce staging, validation, and governed activation.
-- Evidence: [CreateTool tests](../../tests/unit/tools/create-tool.test.js) and [Promote tests](../../tests/unit/tools/promote.test.js).
+- Evidence: [CreateTool tests](../../tests/unit/tools/create-tool.test.js), [Promote tests](../../tests/unit/tools/promote.test.js) and [instance boundary tests](../../tests/unit/instance-boundary.test.js).
 
 ## Non-goals
 - Treating tool availability or invocation counts as capability improvement.

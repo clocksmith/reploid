@@ -8,7 +8,7 @@ import {
   getEvidenceBoolean,
   getEvidenceHash,
   getEvidencePath,
-  isValidatorMutationTarget,
+  isProtectedBoundaryTarget,
   isWithinRoot,
   normalizePromotionPath as normalizePath,
   parseEvidence,
@@ -148,7 +148,7 @@ export async function promoteShadowCandidate(args = {}, deps = {}) {
     return { ok: false, promoted: false, candidatePath, targetPath, evidencePath, reasons };
   }
 
-  if (isValidatorMutationTarget(targetPath)) {
+  if (isProtectedBoundaryTarget(targetPath)) {
     try {
       nextHash = await sha256(candidateContent);
     } catch (error) {
@@ -164,11 +164,11 @@ export async function promoteShadowCandidate(args = {}, deps = {}) {
       targetPath,
       evidencePath,
       quarantinePath,
-      reasons: ['validator mutation requires external review and cannot be self-approved']
+      reasons: ['target enforces the rollback and audit boundary, which no instance may change']
     };
 
     await VFS.write(quarantinePath, JSON.stringify({
-      schema: 'reploid/validator-quarantine/v1',
+      schema: 'reploid/boundary-quarantine/v1',
       timestamp: Date.now(),
       ...result,
       candidateHash: nextHash,
@@ -178,7 +178,7 @@ export async function promoteShadowCandidate(args = {}, deps = {}) {
     if (AuditLogger?.logEvent) {
       await AuditLogger.logEvent('PROMOTE_QUARANTINED', result, 'WARN');
     }
-    logger?.warn?.(`[Promote] Quarantined validator mutation ${candidatePath} -> ${targetPath}`);
+    logger?.warn?.(`[Promote] Quarantined boundary module change ${candidatePath} -> ${targetPath}`);
     return result;
   }
 

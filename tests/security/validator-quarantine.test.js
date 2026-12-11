@@ -1,8 +1,11 @@
 /**
- * Security Test: validator mutations are quarantined.
+ * Security Test: only the rollback and audit boundary is quarantined.
+ * Zero and X may promote changes to their own evaluators (self/INTENT.md); they may
+ * never promote a change to the modules that keep the Genesis snapshot and audit log out of reach.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { promoteShadowCandidate } from '../../self/tools/Promote.js';
+import { sha256 } from '../../self/core/promotion-policy.js';
 
 const createMemoryVfs = (entries = {}) => {
   const files = new Map(Object.entries(entries));
@@ -20,18 +23,19 @@ const createMemoryVfs = (entries = {}) => {
   };
 };
 
-const createEvidence = (candidatePath, targetPath, evidencePath) => JSON.stringify({
+const createEvidence = (candidatePath, targetPath, evidencePath, extra = {}) => JSON.stringify({
   candidatePath,
   targetPath,
   evidencePath,
-  replayPassed: true
+  replayPassed: true,
+  ...extra
 });
 
-describe('validator quarantine', () => {
-  it('quarantines VerificationManager mutations instead of promoting them', async () => {
-    const candidatePath = '/shadow/verification-manager.js';
-    const targetPath = '/self/core/verification-manager.js';
-    const evidencePath = '/artifacts/verification-manager-evidence.json';
+describe('boundary quarantine', () => {
+  it('quarantines tool-capabilities mutations instead of promoting them', async () => {
+    const candidatePath = '/shadow/tool-capabilities.js';
+    const targetPath = '/self/core/tool-capabilities.js';
+    const evidencePath = '/artifacts/tool-capabilities-evidence.json';
     const VFS = createMemoryVfs({
       [candidatePath]: 'export default {};\n',
       [evidencePath]: createEvidence(candidatePath, targetPath, evidencePath)
@@ -54,7 +58,7 @@ describe('validator quarantine', () => {
     expect(VFS.files.has(targetPath)).toBe(false);
     expect(VFS.files.has(result.quarantinePath)).toBe(true);
     expect(JSON.parse(VFS.files.get(result.quarantinePath))).toMatchObject({
-      schema: 'reploid/validator-quarantine/v1',
+      schema: 'reploid/boundary-quarantine/v1',
       targetPath,
       quarantined: true
     });
@@ -63,16 +67,16 @@ describe('validator quarantine', () => {
   });
 
   it.each([
-    '/self/core/change-passport.js',
-    '/self/core/change-passport-policy.js',
-    '/self/core/change-passport-improvement-adapter.js',
-    '/self/core/improvement-episode.js',
+    '/self/config/vfs-policy.js',
     '/self/core/promotion-policy.js',
-    '/self/capabilities/reflection/reflection-store.js',
-    '/self/capabilities/system/doppler-optimizer.js',
+    '/self/core/tool-runner.js',
+    '/self/core/create-tool.js',
+    '/self/tools/Promote.js',
     '/self/infrastructure/audit-logger.js',
-    '/self/infrastructure/genesis-snapshot.js'
-  ])('quarantines protected improvement authority %s', async (targetPath) => {
+    '/self/infrastructure/genesis-snapshot.js',
+    '/self/manifest.js',
+    '/self/bridge.js'
+  ])('quarantines boundary module %s', async (targetPath) => {
     const candidatePath = `/shadow/${targetPath.split('/').at(-1)}`;
     const evidencePath = `/artifacts/${targetPath.split('/').at(-1)}-evidence.json`;
     const VFS = createMemoryVfs({
@@ -88,5 +92,28 @@ describe('validator quarantine', () => {
       targetPath
     });
     expect(VFS.files.has(targetPath)).toBe(false);
+  });
+
+  it.each([
+    '/self/core/verification-manager.js',
+    '/self/core/change-passport.js',
+    '/self/core/improvement-episode.js',
+    '/self/capabilities/reflection/reflection-store.js',
+    '/self/config/genesis-levels.json'
+  ])('lets the instance promote its own evaluator %s', async (targetPath) => {
+    const name = targetPath.split('/').at(-1);
+    const candidatePath = `/shadow/${name}`;
+    const evidencePath = `/artifacts/${name}-evidence.json`;
+    const code = name.endsWith('.json') ? '{}\n' : 'export default {};\n';
+    const VFS = createMemoryVfs({
+      [candidatePath]: code,
+      [evidencePath]: createEvidence(candidatePath, targetPath, evidencePath, { candidateHash: await sha256(code) })
+    });
+
+    const result = await promoteShadowCandidate({ candidatePath, targetPath, evidencePath }, { VFS });
+
+    expect(result.quarantined).toBeFalsy();
+    expect(result.promoted).toBe(true);
+    expect(VFS.files.get(targetPath)).toBe(code);
   });
 });

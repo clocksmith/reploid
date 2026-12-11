@@ -1,6 +1,7 @@
 /** Pure capability filters shared by browser tool hosts. */
 import {
   assertNoPathTraversal,
+  assertOutsideInstanceBoundary,
   assertNotExistingActivationReceipt,
   assertNotProtectedReceiptContent,
   assertWritableVfsPath,
@@ -9,7 +10,6 @@ import {
   normalizeVfsPath,
   PROTECTED_VFS_ARTIFACT_ROOTS
 } from '../config/vfs-policy.js';
-import { isValidatorMutationTarget } from './promotion-policy.js';
 
 export const filterToolDepsForMode = (deps = {}, mode = 'reploid') => {
   if (mode !== 'x' && mode !== 'zero') return deps;
@@ -46,12 +46,40 @@ const createReadOnlyVfs = (VFS) => {
   };
 };
 
+const GUARDED_VFS_METHODS = new Set(['write', 'delete', 'mkdir']);
+// Whole-store mutations cannot be checked path by path, so tools never get them.
+const DENIED_VFS_METHODS = new Set(['clear', 'importAll']);
+
+/** Keep every VFS method (prototype ones too) but route each mutation through check first. */
+const guardMutations = (VFS, check) => new Proxy(VFS, {
+  get(target, prop) {
+    const value = Reflect.get(target, prop, target);
+    if (typeof value !== 'function') return value;
+    if (DENIED_VFS_METHODS.has(prop)) return undefined;
+    if (!GUARDED_VFS_METHODS.has(prop)) return value.bind(target);
+    return async (rawPath, ...rest) => value.call(target, await check(rawPath), ...rest);
+  }
+});
+
+const createBoundaryVfs = (VFS, toolName) => {
+  if (!VFS) return VFS;
+  const operation = toolName || 'tool';
+  return guardMutations(VFS, async (rawPath) => {
+    const path = normalizeVfsPath(rawPath);
+    assertOutsideInstanceBoundary(path, operation);
+    return path;
+  });
+};
+
 const createScopedToolVfs = (VFS, toolName, { allowSelfWrite = false } = {}) => {
   if (!VFS) return VFS;
   const operation = toolName || 'tool';
   const checkMutationTarget = async (rawPath, content = undefined) => {
     const path = normalizeVfsPath(rawPath);
     assertNoPathTraversal(path);
+    // Every grant, self:write included, stops at the Genesis snapshot, the audit log
+    // and the modules that enforce them (self/INTENT.md). Fail closed before any grant check.
+    assertOutsideInstanceBoundary(path, operation);
     if (PROTECTED_VFS_ARTIFACT_ROOTS.some((root) => isWithinRoot(path, root))) {
       throw new Error(`Promotion receipts under /artifacts/promotions are protected: ${path}`);
     }
@@ -61,9 +89,6 @@ const createScopedToolVfs = (VFS, toolName, { allowSelfWrite = false } = {}) => 
         throw new Error(`Tool activation evidence is protected: ${path}`);
       }
     } else {
-      if (isValidatorMutationTarget(path)) {
-        throw new Error(`Validator target is protected from ${operation}: ${path}`);
-      }
       if (content !== undefined) {
         assertNotProtectedReceiptContent(path, content, operation);
       }
@@ -114,6 +139,10 @@ export const filterToolDepsForTool = (deps = {}, mode = 'reploid', toolName = ''
     filtered.VFS = createReadOnlyVfs(filtered.VFS);
   } else if (options.installed === true && !isInternal) {
     filtered.VFS = createScopedToolVfs(filtered.VFS, name, { allowSelfWrite: hasSelfWrite });
+  } else {
+    // Built-in, internal and host promotion writers keep their own path rules, but none of them
+    // may reach the Genesis snapshot, the audit log or the boundary modules either.
+    filtered.VFS = createBoundaryVfs(filtered.VFS, name);
   }
   filtered.ToolRunner = {
     list: filtered.ToolRunner?.list,

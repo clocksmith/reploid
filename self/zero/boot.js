@@ -12,7 +12,9 @@ async function readNetwork(path) {
   return response.text();
 }
 
-// Issued stock descriptors. Owner-authored or exported capsules remain their own source authority.
+// Issued stock descriptors. A saved capsule whose source is still one of these, byte for byte,
+// was never changed by its instance, so boot moves it to the current stock source and says so
+// (upgradedFrom). Any capsule the instance changed, authored or exported keeps its own source.
 const managedSeeds = new Set([
   '805eb3145b708369f748e8ea8a6c605f9b9189d68e5e2433f0439cfc906d17b6',
   '36042cd02cf73a645924f59b3a11ce31c2c8039912c0a90b7583ccfb289733aa',
@@ -35,25 +37,27 @@ async function verifiedZeroSource(text, read) {
   return { source, config, files };
 }
 
-export async function prepareZero(store, read = readNetwork) {
+export async function prepareZero(store, read = readNetwork, managed = managedSeeds) {
   const saved = await store.read(SOURCE);
   if (saved === null && (await store.list('/')).length) return { legacy: true };
   const text = saved ?? await read(SOURCE);
   let prepared = await verifiedZeroSource(text, saved === null ? read : path => store.read(path));
   let version = await hashZeroSource(text);
   if (saved === null) await store.seed({ ...prepared.files, [SOURCE]: text });
-  else if (managedSeeds.has(version)) {
+  let upgradedFrom = null;
+  if (saved !== null && managed.has(version)) {
     const successor = await read(SOURCE).catch(() => null);
     if (successor && successor !== text) {
       const verified = await verifiedZeroSource(successor, read);
       if (verified.config.provider === 'reploid') {
         await store.upgradeSource(saved, { ...verified.files, [SOURCE]: successor });
         prepared = verified;
+        upgradedFrom = version;
         version = await hashZeroSource(successor);
       }
     }
   }
-  return { source: prepared.source, config: prepared.config, version, legacy: false };
+  return { source: prepared.source, config: prepared.config, version, legacy: false, upgradedFrom };
 }
 
 export async function connectZeroWorker(instance, serviceWorker = navigator.serviceWorker, surface = 'zero') {
@@ -114,7 +118,18 @@ export function linkCapsuleStyles(document, source) {
   for (const sheet of sheets) linkStylesheet(document, '/' + sheet);
 }
 
-/** The network nucleus selects saved code; it never upgrades or clears an instance. */
+/** Say so whenever prepareZero moved an unchanged stock capsule to the current stock source. */
+function reportStockUpgrade(win, title, prepared, setBootStatus) {
+  if (!prepared.upgradedFrom) return;
+  const notice = `${title} source upgraded from stock ${prepared.upgradedFrom.slice(0, 12)} to ${prepared.version.slice(0, 12)}`;
+  win.console?.info?.(`[${title}] ${notice}`);
+  setBootStatus(`${notice}…`);
+}
+
+/**
+ * The network nucleus selects saved code and never clears an instance. The one source change
+ * it makes is the visible stock upgrade in prepareZero, for a capsule its instance never changed.
+ */
 export async function bootZero(options = {}) {
   const { win = window, openStore = openZeroStore, read = readNetwork,
     connect = connectZeroWorker, load = url => import(url), onLegacy = null,
@@ -139,6 +154,7 @@ export async function bootZero(options = {}) {
       if (typeof onLegacy === 'function') await onLegacy(win);
       return { legacy: true };
     }
+    reportStockUpgrade(win, title, prepared, setBootStatus);
     win.getReploidMode = () => mode;
     linkCapsuleStyles(win.document, prepared.source);
     setBootStatus(`Connecting ${title} worker…`);

@@ -28,7 +28,7 @@ Outputs:
 ## Invariants
 - A route must resolve to one declared surface and authority profile.
 - Recovery state and mutable state remain distinguishable.
-- Zero bootstraps from its minimal self-source; X at `spark` boots Zero's capsule via [host/boot-x.js](host/boot-x.js) and loads extra modules only for upgrades above `spark`, never by branching Zero's modules. The two-file adapter in [zero-extension.json](../docs/x/zero-extension.json) may only shrink (`npm run verify:x-extension`). Existing instances retain owned source and work.
+- Zero bootstraps from its minimal self-source; X at `spark` boots Zero's capsule via [host/boot-x.js](host/boot-x.js) and loads extra modules only for upgrades above `spark`, never by branching Zero's modules. The two-file adapter in [zero-extension.json](../docs/x/zero-extension.json) may only shrink (`npm run verify:x-extension`). Existing instances retain owned source and work; the only exception is the reported stock upgrade of a Zero capsule its instance never changed ([zero/CATSCAN.md](zero/CATSCAN.md)).
 - Browser-local claims remain bounded by verifiable records.
 
 ## Acceptance

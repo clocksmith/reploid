@@ -1,5 +1,6 @@
 /**
- * Security Test: candidates cannot approve their own promotion gate changes.
+ * Security Test: the instance may approve its own changes, but not a change to Promote,
+ * which enforces the rollback and audit boundary (self/INTENT.md).
  */
 import { describe, it, expect } from 'vitest';
 import { promoteShadowCandidate } from '../../self/tools/Promote.js';
@@ -42,7 +43,7 @@ describe('self approval block', () => {
       promoted: false,
       quarantined: true,
       targetPath,
-      reasons: ['validator mutation requires external review and cannot be self-approved']
+      reasons: ['target enforces the rollback and audit boundary, which no instance may change']
     });
     expect(VFS.files.has(targetPath)).toBe(false);
   });

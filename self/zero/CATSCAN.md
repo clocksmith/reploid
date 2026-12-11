@@ -25,7 +25,10 @@ Outputs: a preserved VFS, conversation and reproducible source image.
 
 ## Invariants
 
-- Never clear, migrate or overwrite an existing instance to install this seed.
+- Never clear, migrate or overwrite an existing instance to install this seed. The one exception is a saved
+  capsule whose source is still an issued stock descriptor byte for byte (`managedSeeds` in
+  [boot.js](boot.js)): boot moves it to the current stock source, keeps its state, and reports the
+  change (`upgradedFrom`, a console line and the boot status). A capsule its instance changed is never upgraded.
 - Configuration and exports never contain credentials or private run state.
 - Missing verification, changed bytes or rejected activation cannot install tools.
 - Capsules receive only scoped host ports; source hashes prove integrity, not trust.
@@ -43,7 +46,7 @@ Evidence: [boot preservation](../../tests/unit/zero-capsule-boot.test.js),
 
 ## Non-goals
 
-Automatic upgrades, arbitrary JavaScript isolation, L1/L2/L3 qualification, deployment.
+Upgrading changed, authored or exported capsules, arbitrary JavaScript isolation, L1/L2/L3 qualification, deployment.
 
 ## Freedom
 

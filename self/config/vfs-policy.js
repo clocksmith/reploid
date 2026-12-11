@@ -65,8 +65,66 @@ const getWritableError = (path, operation) => {
   return `VFS path not writable by ${operation || 'tool'}: ${path}. Use /shadow, /artifacts, or /cycles.`;
 };
 
+/**
+ * The two things Zero and X may never change in their own instance (self/INTENT.md):
+ * the rollback point (Genesis snapshots) and the audit log. All of /.logs is held,
+ * since audit, mutation, decision and timeline records share it.
+ */
+export const IMMUTABLE_VFS_ROOTS = Object.freeze(['/.genesis', '/.logs']);
+
+/**
+ * Source modules that enforce IMMUTABLE_VFS_ROOTS. Each is listed by its served path;
+ * the /self mirror of each is covered too. No tool, CreateTool activation or Promote
+ * may write them, so the instance cannot replace its own enforcement. Everything
+ * else in the instance, evaluators included, stays changeable.
+ */
+export const BOUNDARY_SOURCE_PATHS = Object.freeze([
+  '/config/vfs-policy.js',
+  '/core/tool-capabilities.js',
+  '/core/promotion-policy.js',
+  '/core/tool-runner.js',
+  '/core/create-tool.js',
+  '/tools/Promote.js',
+  '/infrastructure/audit-logger.js',
+  '/infrastructure/genesis-snapshot.js',
+  '/manifest.js',
+  '/bridge.js'
+]);
+
+/** Mirror the VFS store key rules (trim, backslash to slash, repeated slashes, "." segments) so aliases still match. */
+const canonicalVfsPath = (path) => {
+  const segments = String(path ?? '').trim().replace(/\\/g, '/').split('/').filter((segment) => segment && segment !== '.');
+  return `/${segments.join('/')}`;
+};
+
+export function isImmutableVfsPath(path) {
+  const canonical = canonicalVfsPath(path);
+  return IMMUTABLE_VFS_ROOTS.some((root) => isWithinRoot(canonical, root));
+}
+
+export function isBoundarySourcePath(path) {
+  const canonical = canonicalVfsPath(path);
+  const served = canonical.startsWith('/self/') ? canonical.slice('/self'.length) : canonical;
+  return BOUNDARY_SOURCE_PATHS.includes(served);
+}
+
+/** Fail closed: any path that is missing, traverses, or names a held record or boundary module is refused. */
+export function assertOutsideInstanceBoundary(path, operation = 'tool') {
+  if (typeof path !== 'string' || !path.trim()) {
+    throw new Error(`${operation} refused: missing path`);
+  }
+  assertNoPathTraversal(path);
+  if (isImmutableVfsPath(path)) {
+    throw new Error(`The Genesis snapshot and audit log are protected from ${operation}: ${path}`);
+  }
+  if (isBoundarySourcePath(path)) {
+    throw new Error(`Rollback and audit boundary module is protected from ${operation}: ${path}`);
+  }
+}
+
 export function assertWritableVfsPath(path, operation = 'tool') {
   assertNoPathTraversal(path);
+  assertOutsideInstanceBoundary(path, operation);
   if (PROTECTED_VFS_ARTIFACT_ROOTS.some((root) => isWithinRoot(path, root))) {
     throw new Error(`Promotion receipts under /artifacts/promotions are protected: ${path}`);
   }

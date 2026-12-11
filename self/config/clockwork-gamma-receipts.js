@@ -1,8 +1,9 @@
 /**
  * Trusted Gamma promotion receipts.
  *
- * Updating this registry changes the promotion authority boundary. The file is
- * therefore a validator-quarantine target and cannot be self-promoted by Zero.
+ * Updating this registry changes which Gamma receipts Promote trusts. Zero and X may
+ * change it inside their own instance (self/INTENT.md), so a pass recorded against an
+ * instance-edited registry is not outside evidence.
  */
 
 export const CLOCKWORK_CONTRACT_SET_DIGEST =

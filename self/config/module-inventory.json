@@ -342,7 +342,7 @@
     {
       "path": "config/clockwork-gamma-receipts.js",
       "owner": "config",
-      "sha256": "sha256:d28d8b76a3e170071cea8987e49e57144be2c1b93521bd0569b58b6e3f4c9555",
+      "sha256": "sha256:3817b8edfb5feb704566d0d488cca8c23e1a8314830899e6fad64e4f80ef1ebe",
       "imports": []
     },
     {
@@ -489,7 +489,7 @@
     {
       "path": "config/vfs-policy.js",
       "owner": "config",
-      "sha256": "sha256:77f3ccf5b00a61217b5925973f1682c8d8bfd523cd4a1863035b22c8222d1bf0",
+      "sha256": "sha256:0388fcba79ec7c77bcac083fdc386c4cefae42aab4b005f28c417f6e2111302c",
       "imports": []
     },
     {
@@ -586,7 +586,7 @@
     {
       "path": "core/create-tool.js",
       "owner": "core",
-      "sha256": "sha256:5f13af58b121577f74e9144ca9c082202a02533c98c26b3a67af560ec06c992e",
+      "sha256": "sha256:ba1eacca4d46b2c2a9af21e5d30d3a3d1681cdfa18802797b76f30514a93bd64",
       "imports": [
         "./promotion-policy.js",
         "./tool-capabilities.js",
@@ -679,7 +679,7 @@
     {
       "path": "core/promotion-policy.js",
       "owner": "core",
-      "sha256": "sha256:6c2dc09b84540fe13c469d01f6d28812071f510bca0cf62da67c9b443d1a763d",
+      "sha256": "sha256:4e5cdbc0502144bc2170007a0953fb6df0239d15388faa9f43033c849ad2dfa8",
       "imports": [
         "../config/clockwork-gamma-receipts.js",
         "../config/vfs-policy.js"
@@ -762,16 +762,15 @@
     {
       "path": "core/tool-capabilities.js",
       "owner": "core",
-      "sha256": "sha256:70239289f439626933799003296d2cbdf64ed5f935e31324871dadb037d9c220",
+      "sha256": "sha256:2136f99ea3dbf1ee1bf7036d94719e1a8ae440c3fd9ba5015d78ec0cbbd238a7",
       "imports": [
-        "../config/vfs-policy.js",
-        "./promotion-policy.js"
+        "../config/vfs-policy.js"
       ]
     },
     {
       "path": "core/tool-runner.js",
       "owner": "core",
-      "sha256": "sha256:b92999c8d0c2fd70e976263d6aa3dbd9fe753bcea497daf8891393256eb9e398",
+      "sha256": "sha256:e6db987d0c58e86b15b5e9fd6c704a2170dd67247e5645cbc3eccfaf71d27c94",
       "imports": [
         "../config/lab-upgrades.js",
         "../config/tool-surfaces.js",
@@ -816,7 +815,7 @@
     {
       "path": "core/verification-manager.js",
       "owner": "core",
-      "sha256": "sha256:006e1ca2ede8d92d8f983b6b5743dcce94b1ef96d3be5e6e03c5af014814393f",
+      "sha256": "sha256:c92b5c03b3a817e9f5cd8da39a89f936bb7899a5a214d16d1273e42d9767d5e5",
       "imports": [
         "../config/service-worker.js",
         "../instance.js",
@@ -2876,7 +2875,7 @@
     {
       "path": "self/bridge.js",
       "owner": "self",
-      "sha256": "sha256:11acd90ff410099a51e88baa0f9c6a248c9d92bb2b2d6570fe5be6a37403c90f",
+      "sha256": "sha256:deb186a758a653569e5a98b4ff32c9d01350bcadd80bd4cdbc5905633f200c71",
       "imports": [
         "./capabilities/communication/library-adapter.js",
         "./capabilities/communication/swarm-transport.js",
@@ -4471,7 +4470,7 @@
     {
       "path": "self/manifest.js",
       "owner": "self",
-      "sha256": "sha256:05ec679c64f5c2ebc8fc56739a6387a5774510a985b7a1fb4573a97428de6434",
+      "sha256": "sha256:4ba28d862e7159232ce57167d3f4355647ee9b5abbe938a84e03ed1f1f3f3d14",
       "imports": [
         "./boot-spec.js",
         "./config/tool-surfaces.js",
@@ -4751,7 +4750,7 @@
     {
       "path": "tools/Promote.js",
       "owner": "tools",
-      "sha256": "sha256:b2f3535c6ee086ed5b1e3486cc2cf5dec1daa4217f85585f3cee5774b304b842",
+      "sha256": "sha256:31a0049f30d5892464e224edc8c23c3f097816ec0c8fe146c05b05a3037e0401",
       "imports": [
         "../core/improvement-episode.js",
         "../core/promotion-policy.js"
@@ -20758,7 +20757,7 @@
     {
       "path": "zero/boot.js",
       "owner": "zero",
-      "sha256": "sha256:2a79b330b14126884e2971a9889ec24da8f86cb875d98af1739148b10c7ce1f7",
+      "sha256": "sha256:1b622a1aa143bb9a31919f4bfd949e6744d967171dfa8a8204dabcba55e72ab9",
       "imports": [
         "../instance.js",
         "../ui/rd-components.js",
@@ -20827,7 +20826,7 @@
     {
       "path": "zero/tools.js",
       "owner": "zero",
-      "sha256": "sha256:81377bb8ac9a61021279a4f6c8d83f07957328ec8863e159fb1946bcd895e946",
+      "sha256": "sha256:b686bece085845624b751a53cd9a7b49f0654eb67ab34695d3b8f1903fcd6671",
       "imports": [
         "../config/vfs-policy.js",
         "../core/create-tool.js",

@@ -284,12 +284,14 @@ const VerificationManager = {
      * Get capability rules for a path (mirrors worker logic)
      */
     const getCapabilitiesForPath = (path) => {
+      // Tools and apps never write /.logs/: the audit log stays out of the instance's reach
+      // (self/INTENT.md), and the tool VFS refuses it at runtime (config/vfs-policy.js).
       const rules = {
-        '/tools/': { canWrite: ['/tools/', '/apps/', '/.logs/'], canNetwork: false, canEval: false },
-        '/apps/': { canWrite: ['/apps/', '/.logs/'], canNetwork: false, canEval: false },
+        '/tools/': { canWrite: ['/tools/', '/apps/'], canNetwork: false, canEval: false },
+        '/apps/': { canWrite: ['/apps/'], canNetwork: false, canEval: false },
         '/core/': { canWrite: ['*'], canNetwork: true, canEval: true },
         '/infrastructure/': { canWrite: ['*'], canNetwork: true, canEval: true },
-        '/.logs/': { canWrite: ['/.logs/'], canNetwork: false, canEval: false }
+        '/.logs/': { canWrite: [], canNetwork: false, canEval: false }
       };
 
       for (const [prefix, caps] of Object.entries(rules)) {

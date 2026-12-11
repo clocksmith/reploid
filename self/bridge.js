@@ -1,7 +1,12 @@
 import { createBridgeFileTools } from './host/bridge-files.js';
 import { getTextBytes as measureTextBytes } from './host/file-access.js';
 import { normalizeFilePath } from './host/file-access.js';
-import { FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES, VFS_BYPASS_HEADER } from './config/vfs-policy.js';
+import {
+  FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES,
+  VFS_BYPASS_HEADER,
+  isBoundarySourcePath,
+  isImmutableVfsPath
+} from './config/vfs-policy.js';
 import { MANAGED_SERVER_PROXY_TYPE, normalizeManagedServerProxyMaxIterations } from './core/agent-loop-policies.js';
 /**
  * @fileoverview Bridge between the live self and the browser substrate.
@@ -38,6 +43,10 @@ import { promoteShadowCandidate } from './tools/Promote.js';
 
 const RGR_ANCHOR_RECEIPT_ROOT = '/artifacts/rgr/anchor-receipts/';
 const PROTECTED_SYSTEM_PATHS = new Set(SELF_PROTECTED_PATHS);
+/** The Genesis snapshot, the audit log and their enforcing modules are never writable here (self/INTENT.md). */
+const isOutsideInstanceBoundary = (path) => !PROTECTED_SYSTEM_PATHS.has(path)
+  && !isBoundarySourcePath(path)
+  && !isImmutableVfsPath(path);
 const normalizePath = (rawPath, backendOverride) => {
   const normalized = normalizeFilePath(rawPath, backendOverride);
   if (normalized.path.split('/').includes('..')) throw new Error('Path traversal is not allowed');
@@ -201,7 +210,7 @@ export function createSelfBridge(options = {}) {
 
   const writableVfsRoots = [...SELF_VFS_WRITABLE_ROOTS];
   const writableOpfsRoots = [...SELF_OPFS_WRITABLE_ROOTS];
-  const isWritableVfsPath = (path) => !PROTECTED_SYSTEM_PATHS.has(path) && isWritablePath(path, writableVfsRoots);
+  const isWritableVfsPath = (path) => isOutsideInstanceBoundary(path) && isWritablePath(path, writableVfsRoots);
   const isModelWritableVfsPath = (path) => !isWithinRoot(path, '/self') && isWritableVfsPath(path);
   const isWritableOpfsPath = (path) => isWritablePath(path, writableOpfsRoots);
   const bridgeEvents = createBridgeEmitter();

@@ -3,7 +3,7 @@ import { normalizeToolCapabilities } from './tool-capabilities.js';
  * @fileoverview CreateTool - Create runtime tool candidates.
  */
 
-import { defaultAllowTargetPath, isValidatorMutationTarget, sha256 } from './promotion-policy.js';
+import { defaultAllowTargetPath, isProtectedBoundaryTarget, sha256 } from './promotion-policy.js';
 import { loadVfsModule } from './vfs-module-loader.js';
 
 const getZeroTargetPath = (candidatePath) => {
@@ -591,13 +591,13 @@ async function activateZeroTool(result = {}, deps = {}) {
 
   const targetPath = getZeroTargetPath(result.path);
   const evidencePath = `/artifacts/${result.name}-evidence.json`;
-  if (isValidatorMutationTarget(targetPath)) {
+  if (isProtectedBoundaryTarget(targetPath)) {
     const quarantinePath = getQuarantinePath(result.name);
     const quarantine = {
       schema: 'reploid.createTool.quarantine.v1',
       ok: false,
       quarantined: true,
-      reason: 'protected_validator_mutation_target',
+      reason: 'protected_boundary_target',
       action: 'CreateTool.activate',
       name: result.name,
       candidatePath: result.path,
@@ -628,7 +628,7 @@ async function activateZeroTool(result = {}, deps = {}) {
       targetPath,
       evidencePath,
       quarantinePath,
-      message: `Tool ${result.name} targets a protected validator path and was quarantined`
+      message: `Tool ${result.name} targets a rollback and audit boundary module and was quarantined`
     };
   }
   if (!defaultAllowTargetPath(targetPath)) {

@@ -3,7 +3,7 @@
  */
 
 import { cloneSelfBootSpec } from './boot-spec.js';
-import { OPFS_ARTIFACT_ROOTS, WRITABLE_VFS_ROOTS } from './config/vfs-policy.js';
+import { BOUNDARY_SOURCE_PATHS, OPFS_ARTIFACT_ROOTS, WRITABLE_VFS_ROOTS } from './config/vfs-policy.js';
 import { getVisibleToolsByMode } from '../shared/config/tool-surfaces.js';
 import { getDefaultReploidEnvironment } from './environment.js';
 import { buildIdentityDocument } from '../shared/identity.js';
@@ -17,7 +17,8 @@ export const SELF_VFS_WRITABLE_ROOTS = Object.freeze([
 
 export const SELF_OPFS_WRITABLE_ROOTS = OPFS_ARTIFACT_ROOTS;
 
-export const SELF_PROTECTED_PATHS = Object.freeze([]);
+/** The /self copies of the rollback and audit boundary modules: never writable through the bridge. */
+export const SELF_PROTECTED_PATHS = Object.freeze(BOUNDARY_SOURCE_PATHS.map((path) => `/self${path}`));
 
 export const SELF_SOURCE_MIRRORS = Object.freeze([
   { webPath: '/boot-spec.js', vfsPath: '/self/boot-spec.js' },

@@ -9,8 +9,8 @@
     },
     {
       "path": "config/clockwork-gamma-receipts.js",
-      "bytes": 895,
-      "sha256": "d28d8b76a3e170071cea8987e49e57144be2c1b93521bd0569b58b6e3f4c9555"
+      "bytes": 961,
+      "sha256": "3817b8edfb5feb704566d0d488cca8c23e1a8314830899e6fad64e4f80ef1ebe"
     },
     {
       "path": "config/file-tool-schemas.json",
@@ -39,13 +39,13 @@
     },
     {
       "path": "config/vfs-policy.js",
-      "bytes": 4282,
-      "sha256": "77f3ccf5b00a61217b5925973f1682c8d8bfd523cd4a1863035b22c8222d1bf0"
+      "bytes": 6646,
+      "sha256": "0388fcba79ec7c77bcac083fdc386c4cefae42aab4b005f28c417f6e2111302c"
     },
     {
       "path": "core/create-tool.js",
       "bytes": 36841,
-      "sha256": "5f13af58b121577f74e9144ca9c082202a02533c98c26b3a67af560ec06c992e"
+      "sha256": "ba1eacca4d46b2c2a9af21e5d30d3a3d1681cdfa18802797b76f30514a93bd64"
     },
     {
       "path": "core/import-rewrite.js",
@@ -54,8 +54,8 @@
     },
     {
       "path": "core/promotion-policy.js",
-      "bytes": 11238,
-      "sha256": "6c2dc09b84540fe13c469d01f6d28812071f510bca0cf62da67c9b443d1a763d"
+      "bytes": 10685,
+      "sha256": "4e5cdbc0502144bc2170007a0953fb6df0239d15388faa9f43033c849ad2dfa8"
     },
     {
       "path": "core/runtime-mode.js",
@@ -74,8 +74,8 @@
     },
     {
       "path": "core/tool-capabilities.js",
-      "bytes": 4752,
-      "sha256": "70239289f439626933799003296d2cbdf64ed5f935e31324871dadb037d9c220"
+      "bytes": 6057,
+      "sha256": "2136f99ea3dbf1ee1bf7036d94719e1a8ae440c3fd9ba5015d78ec0cbbd238a7"
     },
     {
       "path": "core/tool-writer.js",
@@ -94,8 +94,8 @@
     },
     {
       "path": "core/verification-manager.js",
-      "bytes": 10870,
-      "sha256": "006e1ca2ede8d92d8f983b6b5743dcce94b1ef96d3be5e6e03c5af014814393f"
+      "bytes": 11022,
+      "sha256": "c92b5c03b3a817e9f5cd8da39a89f936bb7899a5a214d16d1273e42d9767d5e5"
     },
     {
       "path": "core/verification-worker.js",
@@ -524,8 +524,8 @@
     },
     {
       "path": "zero/boot.js",
-      "bytes": 7457,
-      "sha256": "2a79b330b14126884e2971a9889ec24da8f86cb875d98af1739148b10c7ce1f7"
+      "bytes": 8338,
+      "sha256": "1b622a1aa143bb9a31919f4bfd949e6744d967171dfa8a8204dabcba55e72ab9"
     },
     {
       "path": "zero/config.json",
@@ -574,8 +574,8 @@
     },
     {
       "path": "zero/tools.js",
-      "bytes": 14393,
-      "sha256": "81377bb8ac9a61021279a4f6c8d83f07957328ec8863e159fb1946bcd895e946"
+      "bytes": 14475,
+      "sha256": "b686bece085845624b751a53cd9a7b49f0654eb67ab34695d3b8f1903fcd6671"
     },
     {
       "path": "zero/ui.js",

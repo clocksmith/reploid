@@ -429,7 +429,7 @@ export default async function() {
     });
   });
 
-  it('quarantines protected Zero validator activation targets', async () => {
+  it('quarantines CreateTool activation of a rollback and audit boundary module', async () => {
     vi.stubGlobal('window', {
       getReploidMode: () => 'zero'
     });
@@ -450,7 +450,7 @@ export default async function() {
     expect(deps.VFS.write).toHaveBeenCalledTimes(1);
     expect(deps.VFS.write).toHaveBeenCalledWith(
       '/artifacts/quarantine/Promote-create-tool-quarantine.json',
-      expect.stringContaining('"reason": "protected_validator_mutation_target"')
+      expect.stringContaining('"reason": "protected_boundary_target"')
     );
     expect(deps.ToolRunner.loadPath).not.toHaveBeenCalled();
     expect(deps.EventBus.emit).toHaveBeenCalledWith('tool:create_quarantined', expect.objectContaining({
@@ -463,7 +463,7 @@ export default async function() {
       success: false,
       activated: false,
       quarantined: true,
-      reason: 'protected_validator_mutation_target',
+      reason: 'protected_boundary_target',
       targetPath: '/self/tools/Promote.js',
       quarantinePath: '/artifacts/quarantine/Promote-create-tool-quarantine.json'
     });

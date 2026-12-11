@@ -146,7 +146,8 @@ describe('ToolRunner', () => {
       const writer = filterToolDepsForTool(deps, mode, 'CreatedWriter', {
         capabilities: ['vfs:write', 'tool:load']
       });
-      expect(writer.VFS).toBe(deps.VFS);
+      expect(writer.VFS).not.toBe(deps.VFS);
+      expect(writer.VFS.read).toBeTypeOf('function');
       expect(writer.ToolRunner.loadPath).toBe(deps.ToolRunner.loadPath);
       expect(writer.ToolRunner.refresh).toBe(deps.ToolRunner.refresh);
     });

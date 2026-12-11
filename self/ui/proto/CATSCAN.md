@@ -26,7 +26,7 @@ Outputs:
 - Operator decisions and explicit requests to governed promotion mechanisms.
 
 ## Invariants
-- Candidates cannot approve themselves or edit away evaluator evidence.
+- Inside its own instance a candidate may change evaluators and approve itself ([INTENT](../../INTENT.md)); it cannot edit the Genesis snapshot or the audit log, so every change stays undoable and inspectable.
 - Baseline, candidate, rejection, quarantine, and rollback states remain distinguishable.
 - One workbench exposes objective and criteria, baseline comparison, semantic
   patch impact, raw evaluator evidence, and promotion, rollback, and reflection

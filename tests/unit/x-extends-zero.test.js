@@ -329,7 +329,9 @@ export default async function(args, deps) {
 
       await expect(sparkRunner.execute('Echo', { value: 'ok' })).resolves.toEqual({ echoed: 'ok' });
       await expect(sparkRunner.execute('Echo', { writePath: '/self/core/tool-runner.js' }))
-        .rejects.toThrow(/not writable/);
+        .rejects.toThrow(/not writable|boundary module is protected/);
+      await expect(sparkRunner.execute('Echo', { writePath: '/.logs/audit/forged.jsonl' }))
+        .rejects.toThrow(/audit log/);
       await expect(sparkRunner.execute('Echo', { writePath: '/artifacts/Echo-evidence.json' }))
         .rejects.toThrow(/protected/);
       await expect(sparkRunner.execute('Echo', { writePath: '/artifacts/promotions/forged/rollback.json' }))

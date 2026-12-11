@@ -8,7 +8,7 @@ Compose minimal Zero and optional X upgrades from explicit profiles; assign expe
 
 ## Authority
 - Owns lab route profiles, mirrors, runtime surface assembly, and operator-facing lab selection.
-- Does not let candidates self-approve, grant Poolday policy authority through a route, or merge lab records with research evidence.
+- Does not grant Poolday policy authority through a route or merge lab records with research evidence. Self-approval inside an instance is the instance's own ([INTENT](../INTENT.md)); a route adds no approval of its own.
 
 ## Scope
 

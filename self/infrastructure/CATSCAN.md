@@ -26,7 +26,7 @@ Outputs:
 - Recovery checkpoints through [genesis-snapshot.js](genesis-snapshot.js).
 
 ## Invariants
-- Audit, replay, and rollback records cannot silently rewrite the events they describe.
+- Audit, replay, and rollback records cannot silently rewrite the events they describe. No tool or promotion in the instance may write `/.logs` or `/.genesis`, or replace [audit-logger.js](audit-logger.js) or [genesis-snapshot.js](genesis-snapshot.js) ([vfs-policy.js](../config/vfs-policy.js)). Code that runs with full page authority, such as a promoted boot module, is not confined by that check.
 - Service failures remain observable and fail closed at governed boundaries.
 - Candidate functions run in disposable workers within opaque-origin frames, without network, storage or host authority; host timeouts terminate owned execution.
 - Poolday owns job admission and response verification; storage cannot authorize execution.

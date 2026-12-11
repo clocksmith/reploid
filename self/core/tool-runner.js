@@ -7,7 +7,7 @@ import { getLabToolSurfaceIds, isMinimalLabMode } from '../config/lab-upgrades.j
 
 import { loadVfsModule } from './vfs-module-loader.js';
 import { verifiedToolSource } from './create-tool.js';
-import { isValidatorMutationTarget, sha256, verifiedPromotedToolSource } from './promotion-policy.js';
+import { isProtectedBoundaryTarget, sha256, verifiedPromotedToolSource } from './promotion-policy.js';
 import { isSecurityEnabled } from './security-config.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../shared/instance.js';
 import { getToolNamesForMode } from '../../shared/config/tool-surfaces.js';
@@ -521,8 +521,8 @@ const ToolRunner = {
             ? async (targetPath, forcedName = null, opts = {}) => {
                 const cleanTarget = normalizeLoadPath(targetPath);
                 assertInstallToolPath(cleanTarget);
-                if (isValidatorMutationTarget(cleanTarget)) {
-                  throw new Errors.ToolError(`Validator target is protected: ${cleanTarget}`);
+                if (isProtectedBoundaryTarget(cleanTarget)) {
+                  throw new Errors.ToolError(`Rollback and audit boundary module is protected: ${cleanTarget}`);
                 }
                 const code = await VFS.read(cleanTarget);
                 assertActive();

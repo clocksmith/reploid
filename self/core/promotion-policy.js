@@ -1,8 +1,13 @@
 /**
- * @fileoverview Shared promotion and validator quarantine policy.
+ * @fileoverview Shared promotion policy and the rollback and audit boundary quarantine.
  */
 
-import { isWithinRoot, normalizeVfsPath } from '../config/vfs-policy.js';
+import {
+  isBoundarySourcePath,
+  isImmutableVfsPath,
+  isWithinRoot,
+  normalizeVfsPath
+} from '../config/vfs-policy.js';
 import {
   CLOCKWORK_CONTRACT_SET_DIGEST,
   TRUSTED_GAMMA_RECEIPTS
@@ -53,31 +58,13 @@ export const ALLOWED_TARGET_EXTENSIONS = Object.freeze([
   '.html'
 ]);
 
-export const VALIDATOR_QUARANTINE_TARGETS = Object.freeze([
-  '/self/core/change-passport.js',
-  '/self/core/change-passport-policy.js',
-  '/self/core/change-passport-improvement-adapter.js',
-  '/self/core/visual-change-passport.js',
-  '/self/core/improvement-episode.js',
-  '/self/core/promotion-policy.js',
-  '/self/core/verification-manager.js',
-  '/self/testing/arena/arena-harness.js',
-  '/self/capabilities/communication/consensus.js',
-  '/self/capabilities/reflection/reflection-store.js',
-  '/self/capabilities/system/doppler-optimizer.js',
-  '/self/infrastructure/audit-logger.js',
-  '/self/infrastructure/genesis-snapshot.js',
-  '/self/config/genesis-levels.json',
-  '/self/config/clockwork-gamma-receipts.js',
-  '/self/core/tool-runner.js',
-  '/self/tools/Promote.js'
-]);
-
-export const VALIDATOR_QUARANTINE_PREFIXES = Object.freeze([
-  '/self/testing/arena/',
-  '/self/core/verification-',
-  '/self/infrastructure/policy-'
-]);
+/**
+ * Promotion may replace anything in the instance, evaluators and grants included
+ * (self/INTENT.md), except the modules that keep the Genesis snapshot and the audit
+ * log out of reach. Those are quarantined, never installed: the instance cannot
+ * approve a change to its own rollback and audit boundary.
+ */
+export { BOUNDARY_SOURCE_PATHS } from '../config/vfs-policy.js';
 
 export function normalizePromotionPath(rawPath) {
   let path = String(rawPath || '').trim();
@@ -99,9 +86,8 @@ export function defaultAllowTargetPath(path) {
   );
 }
 
-export function isValidatorMutationTarget(path) {
-  return VALIDATOR_QUARANTINE_TARGETS.includes(path)
-    || VALIDATOR_QUARANTINE_PREFIXES.some((prefix) => path.startsWith(prefix));
+export function isProtectedBoundaryTarget(path) {
+  return isBoundarySourcePath(path) || isImmutableVfsPath(path);
 }
 
 export function textBytes(content) {

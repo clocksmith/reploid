@@ -276,21 +276,6 @@ export async function setMockSelectedModel(page, instanceId, options = {}) {
   }, { instanceId, options });
 }
 
-export async function awakenWithMockGoal(page, route, instanceId, goal, responses, modelOptions = {}) {
-  if (route === '/x') {
-    await selectLabUpgradeBeforeBoot(page, instanceId, modelOptions.upgradeLevel || 'reflection');
-  }
-  await bootRouteWithServiceWorker(page, route, instanceId);
-  await expect.poll(async () => page.evaluate(() => typeof window.triggerAwaken === 'function'), {
-    timeout: 30000
-  }).toBe(true);
-  await installScriptedModelEndpoint(page, responses);
-  await setMockSelectedModel(page, instanceId, modelOptions);
-  await page.evaluate(async (nextGoal) => {
-    await window.triggerAwaken(nextGoal);
-  }, goal);
-}
-
 export async function waitForVfsPath(page, path, timeout = 60000) {
   await expect.poll(async () => page.evaluate(async (targetPath) => (
     !!(await window.REPLOID?.vfs?.exists?.(targetPath).catch(() => false))
