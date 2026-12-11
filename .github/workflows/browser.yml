@@ -38,7 +38,8 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Run the UI suite
         env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ui-report.json
+          # Absolute: Playwright resolves a relative report path from the config file (tests/).
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/ui-report.json
         run: npx playwright test --config tests/playwright.ui.config.js --reporter=list,json || true
       - name: Compare with the known-failure list
         if: ${{ !inputs.write_baseline }}
