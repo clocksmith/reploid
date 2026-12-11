@@ -173,7 +173,7 @@ Poolday; `rd.css` and `boot.css` are scoped to stop at `.pool-home`.
 
 RD is the design system of the Zero and X agent surfaces (`self/`). It is separate from Poolday:
 Zero and X name no `pool-*` class or `--pool-*` token, and Poolday imports nothing from RD.
-`npm run verify:rd:css` (in `npm run lint` and the CI `design-system` job) enforces both directions.
+`npm run verify:rd:css` (in `npm run lint`, which CI runs) enforces both directions.
 
 - **Bundle** (`self/styles/rd.css`, served at `/styles/rd.css`) holds tokens, primitives and
   components in that order inside `@layer rd { @scope (:root) to (.pool-home) { … } }`. The layer

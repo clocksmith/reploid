@@ -52,8 +52,8 @@ artifacts and types). Poolday UI changes also require the checks below.
 - `npm run test:e2e:ui`: keyboard, focus and 320/390 px checks in headless Chromium with the GPU
   disabled (`tests/e2e/cuj-02-ask-and-models.spec.js`, a scripted executor, no model).
 
-The CI `design-system` job runs `verify:poolday-ui`, the CSS checks and the component tests.
-The `ui-keyboard` job runs the browser checks.
+CI runs `npm run lint` (which includes `verify:poolday-ui` and `verify:rd:css`) and no browser.
+Run the CSS checks, the component tests and the browser checks locally for UI changes.
 
 ## Zero / X design system (RD)
 
@@ -61,8 +61,8 @@ Zero and X use RD, a separate design system: the bundle `self/styles/rd.css` (se
 `/styles/rd.css`), the components in `self/ui/rd-components.js` and the specimen at `/x/design`.
 Zero and X never use `pool-*` classes or `--pool-*` tokens, and Poolday never imports RD.
 Surface stylesheets under `self/` only arrange parts and read RD tokens; `self/styles/rd.json`
-ratchets their remaining literals. `npm run verify:rd:css` (part of `npm run lint` and the CI
-`design-system` job) checks the bundle, the surfaces and the boundary in both directions; the
+ratchets their remaining literals. `npm run verify:rd:css` (part of `npm run lint`, which CI
+runs) checks the bundle, the surfaces and the boundary in both directions; the
 layers and rules are in [docs/style-guide.md](docs/style-guide.md#rd-design-system-zero-and-x).
 
 ## Run and verify
@@ -85,7 +85,7 @@ Match the check to the risk. Times are from one laptop.
 | Before every push | `npm run lint`: ESLint, the new-module rules applied to your work against `origin/main` (uncommitted and untracked files included), JavaScript-only, and the design-system checks | 15 s |
 | Before a push that changes served source or build inputs (including `apps/poolday-ui`, `packages/poolday-dom`, and `packages/poolday-ui`) | `npm run build`, and commit what it writes as its own commit. Recheck the bundles and inventories after rebasing onto `main` and regenerate them if a build input changed | 5-13 s |
 | Before pushing to `main` | The contract checks for each behavior you changed (next table) and, for a page change, the journey for that surface under `tests/e2e/` | 1-5 s a row |
-| Every push to `main` | The [Smoke workflow](.github/workflows/test.yml) runs `smoke`, `design-system`, `mobile`, `ui-keyboard` and, on push only, `heavy` (`npm run test:heavy`). The Chromium job disables the GPU. The Flutter job runs checks without a platform build | 2 min |
+| Every push to `main` | The [Smoke workflow](.github/workflows/test.yml), one job: `npm run lint`, the Vitest files the next table names, and `verify:browser-bundle:local`. No browser, Flutter or heavy suite: Reploid is an experiment (owner, 2026-12-11) | 3 min |
 | Release, hardware work, or a change that justifies it | `npm test`, `npm run test:heavy`, `npm run test:e2e`, the physical controllers (`tests/fixtures/*-physical.js`, `tests/contracts/`), and `REPLOID_PRIVACY_NATIVE_RTC=1` for `tests/integration/privacy-native-webrtc.test.js` (native WebRTC processes) | not in CI |
 
 These checks stay when their behavior changes; replace one only with a stronger test at the same boundary.

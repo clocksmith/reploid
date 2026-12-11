@@ -103,14 +103,11 @@ After changing the contract or the model catalog, run
 
 ### CI
 
-The `mobile` job in Reploid's CI (`.github/workflows/test.yml`) runs
-`bash tool/check.sh` on Linux with the Flutter version in `.flutter-version`
-on every push to `main` and every pull request. It installs the repository's
-Node modules first and sets `REPLOID_MOBILE_REQUIRE_PROVIDER=1`, so the tests
-that run the web client's provider code fail instead of skipping when Node or
-`node_modules` is missing. It has no path filter: those tests and the
-generated contract and token checks read sources outside this directory. It
-builds no platform binary; run `tool/e2e_macos.sh` locally for a change to the
+Reploid's CI does not run the Flutter app (owner, 2026-12-11: no heavy CI for the
+experiment). Run `bash tool/check.sh` locally with the Flutter version in
+`.flutter-version` and `REPLOID_MOBILE_REQUIRE_PROVIDER=1`, so the tests that run
+the web client's provider code fail instead of skipping when Node or
+`node_modules` is missing. It builds no platform binary; run `tool/e2e_macos.sh` locally for a change to the
 transport or the request flow. `npm run lint` also includes `verify:js-only`,
 which allows Dart, pub manifests and Flutter's generated runner files only in
 this directory. Run `npm run verify:requester-contract` at the repository root
