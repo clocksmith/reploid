@@ -105,6 +105,10 @@
           "destination": "/index.html"
         },
         {
+          "source": "/operator",
+          "destination": "/index.html"
+        },
+        {
           "sharedRewrite": "/ask"
         },
         {

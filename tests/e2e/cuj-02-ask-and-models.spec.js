@@ -709,7 +709,7 @@ test('long transcript keeps the reading anchor while an answer streams on a phon
 
 
 const NARROW = [320, 390];
-const PAGES = ['/', '/network', '/work', '/ask', '/compute', '/records', '/improve', '/examples', '/experiments'];
+const PAGES = ['/', '/network', '/work', '/ask', '/compute', '/records', '/improve', '/examples', '/experiments', '/operator'];
 const DRAWERS = [
   { view: 'threads', bar: '[data-toggle-thread-rail]' },
   { view: 'conversation', bar: '[data-workspace-view="conversation"]' },
@@ -721,6 +721,16 @@ async function open(page, path) {
   await page.goto(path);
   await page.locator('[data-route-page], [data-chat-workspace]').first().waitFor();
 }
+
+test('operator tools have their own page, and Computers does not show them', async ({ page }) => {
+  await open(page, '/operator');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Operator tools');
+  await expect(page.locator('[data-operator-statement]')).toContainText('node server/fleet/credit-statement.js statement.json');
+  await open(page, '/?view=computers');
+  await expect(page.locator('[data-this-computer]')).toBeVisible();
+  await expect(page.locator('[data-specialized-jobs]')).toHaveCount(0);
+  await expect(page.getByText('credit-statement.js')).toHaveCount(0);
+});
 
 /** Opens every disclosure that is showing (nested ones appear after their parent opens). */
 async function expandAll(page) {

@@ -16,6 +16,7 @@ import {
   createComputersPanel,
   createPairingLinkDialog,
 } from '../../apps/poolday-ui/src/features/computers/presentation/ComputersPanel';
+import { OperatorPage } from '../../apps/poolday-ui/src/features/computers/presentation/OperatorPage';
 
 // Connections whose announced file inventory is non-empty, as the custody exchange reports them (getState().offers).
 const sharingFiles = (ids: string[]) => ids.map((connectionId) => weightSupplyOfferFromInventory([{ path: 'shard.bin', role: 'weight-shard',
@@ -764,6 +765,36 @@ describe('scoped fleet and private account isolation', () => {
       await vi.advanceTimersByTimeAsync(20);
     });
     expect(document.querySelector('[data-private-own-account]')?.textContent ?? '').not.toContain('Host A');
+    services.dispose();
+  });
+});
+
+describe('operator tools stay out of the Computers pane', () => {
+  const operationSharing = () => ({ start: vi.fn(), stop: vi.fn(), getState: () => ({ phase: 'idle' }), subscribe: () => () => undefined });
+
+  it('keeps specialized jobs and the offline statement command off Computers', () => {
+    const fixture = fixtureHost();
+    mountPanel({ ...fixture.host, operationSharing: operationSharing() });
+    expect(document.querySelector('[data-specialized-jobs]')).toBeNull();
+    expect(document.querySelector('[data-operation-sharing]')).toBeNull();
+    expect(document.body.textContent).not.toContain('credit-statement.js');
+  });
+
+  it('shows them on the operator page', () => {
+    const fixture = fixtureHost();
+    const services = createComputersServices({ host: { ...fixture.host, operationSharing: operationSharing() }, earning: Promise.resolve(null) });
+    render((scope) => PooldayRoot({ children: OperatorPage({ services }, scope) }, scope));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Operator tools');
+    expect(document.querySelector('[data-operation-sharing]')).not.toBeNull();
+    expect(document.querySelector('[data-operator-statement]')?.textContent).toContain('node server/fleet/credit-statement.js statement.json');
+    services.dispose();
+  });
+
+  it('says so when this computer cannot share specialized jobs', () => {
+    const services = createComputersServices({ host: fixtureHost().host, earning: Promise.resolve(null) });
+    render((scope) => PooldayRoot({ children: OperatorPage({ services }, scope) }, scope));
+    expect(document.querySelector('[data-operation-sharing]')).toBeNull();
+    expect((document.querySelector('[data-operator-jobs-unavailable]') as HTMLElement).hidden).toBe(false);
     services.dispose();
   });
 });

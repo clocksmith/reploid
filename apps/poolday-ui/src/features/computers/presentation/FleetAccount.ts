@@ -179,9 +179,8 @@ function createActivitySection(
       variant: 'caption',
       muted: true,
       children: [
-        `${t.account.statementHelp} `,
-        Text({ as: 'code', variant: 'caption', mono: true, children: t.account.statementCommand }),
-        '.',
+        `${t.account.statementNote} `,
+        Button({ variant: 'quiet', label: t.account.statementOperator, href: '/operator', data: { 'data-operator-link': true } }),
       ],
     }),
   ];

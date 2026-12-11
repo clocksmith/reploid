@@ -33,6 +33,7 @@ describe('poolday home navigation', () => {
   it('derives visible nav buttons and page copy from one route list', () => {
     expect(POOLDAY_ROUTE_DEFINITIONS.map((route) => route.id)).toEqual([
       'experiments',
+      'operator',
       'home',
       'ask',
       'network',
@@ -46,6 +47,7 @@ describe('poolday home navigation', () => {
     ]);
     expect(PRODUCT_ROUTES).toEqual({
       '/experiments': 'experiments',
+      '/operator': 'operator',
       '/': 'home',
       '/ask': 'ask',
       '/network': 'network',

@@ -61,7 +61,7 @@
         } catch { /* storage may be restricted */ }
       };
       const path = location.pathname.replace(/\/+$/, '') || '/';
-      if (['/', '/compute', '/ask', '/records', '/history', '/network', '/work', '/models', '/improve', '/examples', '/experiments'].includes(path)
+      if (['/', '/compute', '/ask', '/records', '/history', '/network', '/work', '/models', '/improve', '/examples', '/experiments', '/operator'].includes(path)
         || path.startsWith('/models/')) {
         window.__applyReploidTheme();
       }
@@ -96,7 +96,8 @@
         '/models',
         '/improve',
         '/examples',
-        '/experiments'
+        '/experiments',
+        '/operator'
       ]);
       // /models/<modelId> is the model directory page for one model.
       const productRoute = productPaths.has(pathname) || /^\/models\/[^/]+$/.test(pathname);
@@ -157,7 +158,7 @@
         window.history.replaceState(window.history.state, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
       };
       // Every product route is served by the Poolday UI bundle (apps/poolday-ui).
-      const productBundle = '/ui/react/app.js?v=a06910e39e6e14428ae5b784e31e06e47ce101a73ea2863b37cc440cd7f4561c';
+      const productBundle = '/ui/react/app.js?v=da54d2d4318cafc8fb266bfb0cabba3d6d82850f32da5e54ac9104574e61f4f1';
       const loadProductRoute = async (appRoot) => {
         let timeoutId;
         const controller = new AbortController();

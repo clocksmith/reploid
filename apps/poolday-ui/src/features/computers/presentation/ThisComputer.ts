@@ -12,7 +12,6 @@ import {
   createDetailSheet,
   createDisclosure,
   createFacts,
-  createFilePicker,
   createList,
   createListItem,
   createNotice,
@@ -35,8 +34,6 @@ import type {
   ShareableModel,
   WeightSupplyView,
 } from '../domain/services';
-
-const IMPORT = '__import__';
 
 function createModelRows(scope: Scope, initialModels: ReadonlyArray<ShareableModel>, onChoose: (id: string) => void) {
   const listEl = List({ data: { 'data-production-model-buttons': true }, children: null });
@@ -391,76 +388,6 @@ function createWeightSupply(scope: Scope, initial: WeightSupplyProps): ControlHa
   return { element: root, update(next) { props = next; sync(); } };
 }
 
-function createSpecializedHandles(
-  scope: Scope,
-  models: ReadonlyArray<{ readonly id: string; readonly label: string }>,
-  initialModel: string,
-  onModel: (value: string) => void,
-  onFiles: (files: File[]) => void,
-  onApprove: (next: boolean) => void,
-) {
-  const reasonId = nextId('operation-reason');
-  const pickerBtn = createButton({ variant: 'quiet', icon: 'upload', label: t.specialized.chooseDescriptor });
-  return {
-    modelChoice: createSingleChoice<string>({ label: t.specialized.model, value: initialModel, onChange: onModel, options: [], data: { 'data-operation-model': true } }),
-    helpText: createText(scope, { variant: 'small', muted: true, children: '' }),
-    pickerBtn,
-    filePicker: createFilePicker({ label: t.specialized.descriptor, accept: '.json', onFiles, data: { 'data-operation-settings': true }, children: () => pickerBtn.element }),
-    pickerSlot: createSlot(),
-    approveToggle: createToggle({ title: t.specialized.approve, status: t.specialized.approveStatus, checked: false, onChange: onApprove, data: { 'data-operation-approve': true } }),
-    toggleBtn: createButton({ variant: 'primary', label: t.specialized.share, describedBy: reasonId, data: { 'data-operation-toggle': true } }),
-    statusLine: createStatusLine({ data: { 'data-operation-status': true }, children: '' }),
-    reasonId,
-    reasonLine: createStatusLine({ id: reasonId, data: { 'data-operation-reason': true }, children: '' }),
-    models,
-  };
-}
-
-function createSpecializedJobs(scope: Scope, services: ComputersServices): HTMLDivElement {
-  const operations = services.operations;
-  const models = operations.models();
-  let model = models[0]?.id ?? IMPORT;
-  let file: File | null = null;
-  let approved = false;
-  let error = '';
-  let pending = false;
-  let revision = 0;
-
-  const change = (next: () => void): void => { revision += 1; next(); approved = false; sync(); };
-  const h = createSpecializedHandles(scope, models, model, (v) => change(() => { model = v; }), (files) => change(() => { file = files[0] ?? null; }), (next) => { approved = next; sync(); });
-
-  const toggle = async (): Promise<void> => {
-    const active = operations.getState().phase !== 'idle';
-    error = ''; sync();
-    if (active) { await operations.stop().catch((c: unknown) => { error = errorMessage(c); }); if (!scope.disposed) sync(); return; }
-    if (pending) return;
-    pending = true;
-    const attempt = revision;
-    try { if (attempt === revision) await operations.start({ ...(model === IMPORT ? { file: file as File } : { modelId: model }), approved }); }
-    catch (cause) { error = errorMessage(cause); }
-    finally { pending = false; if (!scope.disposed) sync(); }
-  };
-
-  const sync = (): void => {
-    const state = operations.getState();
-    const active = state.phase !== 'idle';
-    h.modelChoice.update({ label: t.specialized.model, value: model, disabled: active, onChange: (v) => change(() => { model = v; }), options: [...models.map((item) => ({ value: item.id, title: item.label })), { value: IMPORT, title: t.specialized.importChoice, status: file?.name ?? '' }], data: { 'data-operation-model': true } });
-    h.helpText.update({ variant: 'small', muted: true, children: model === IMPORT ? t.specialized.importHelp : t.specialized.modelHelp });
-    if (model === IMPORT) {
-      h.filePicker.update({ label: t.specialized.descriptor, accept: '.json', onFiles: (files) => change(() => { file = files[0] ?? null; }), data: { 'data-operation-settings': true }, children: (open) => { h.pickerBtn.update({ variant: 'quiet', icon: 'upload', label: t.specialized.chooseDescriptor, onPress: active ? undefined : open }); return h.pickerBtn.element; } });
-      setChildren(h.pickerSlot, h.filePicker.element);
-    } else setChildren(h.pickerSlot);
-    h.approveToggle.update({ title: t.specialized.approve, status: t.specialized.approveStatus, checked: approved, disabled: active, onChange: (next) => { approved = next; sync(); }, data: { 'data-operation-approve': true } });
-    h.toggleBtn.update({ variant: 'primary', label: active ? t.specialized.stop : t.specialized.share, pressed: active, onPress: state.phase === 'stopping' || (!active && !approved) ? undefined : () => void toggle(), describedBy: h.reasonId, data: { 'data-operation-toggle': true } });
-    h.statusLine.update({ data: { 'data-operation-status': true }, children: error || state.status });
-    h.reasonLine.update({ id: h.reasonId, data: { 'data-operation-reason': true }, children: !active && !approved ? t.specialized.reason : '' });
-  };
-
-  scope.subscribe(operations.subscribe, sync);
-  sync();
-  return Stack({ gap: 'md', data: { 'data-operation-sharing': true }, children: [h.modelChoice.element, h.helpText.element, h.pickerSlot, Text({ variant: 'small', muted: true, children: operations.limits() }), h.approveToggle.element, Row({ children: [h.toggleBtn.element, h.statusLine.element] }), h.reasonLine.element, Text({ variant: 'small', muted: true, children: t.specialized.weights })] });
-}
-
 function createDeviceFacts(scope: Scope, initial: ComputersView['device']) {
   const summaryText = createText(scope, { variant: 'small', children: initial.summary.replace(/^·\s*/, '') });
   const localText = createText(scope, { variant: 'caption', muted: true, data: { 'data-local-computer': true }, children: initial.localComputer });
@@ -484,9 +411,8 @@ export type ThisComputerProps = {
   readonly onStartSharing: (modelId: string | null) => void;
 };
 
-function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onToggle: (next: boolean) => void, onSpecOpen: (next: boolean) => void) {
-  const specializedBodySlot = createScopedSlot(scope);
-  const usageScopeText = createText(scope, { variant: 'caption', muted: true, data: { 'data-device-usage-scope': true } });
+function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onToggle: (next: boolean) => void) {
+    const usageScopeText = createText(scope, { variant: 'caption', muted: true, data: { 'data-device-usage-scope': true } });
   const usageErrorNotice = createNotice({ tone: 'error', data: { 'data-device-usage-error': true }, children: null });
   const weightSupplySlot = createScopedSlot(scope);
   const production = createProduction(scope, { view: props.view.production, services: props.services, onStartSharing: props.onStartSharing });
@@ -514,8 +440,7 @@ function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onTog
     pauseAllBtn: createButton({ variant: 'quiet', label: t.device.pauseAll, data: { 'data-device-pause-all': true } }),
     actionsSlot: createSlot(),
     usageScopeText, usageErrorNotice, weightSupplySlot, production, limitsText, limitsSlot,
-    specializedBodySlot, toolsList, toolsSlot, disclosureBody,
-    specializedSheet: createDetailSheet(scope, { title: t.specialized.title, closeLabel: t.close, open: false, onOpenChange: onSpecOpen, data: { 'data-specialized-jobs': true }, children: specializedBodySlot.element }),
+    toolsList, toolsSlot, disclosureBody,
     contributeDisclosure: createDisclosure({ quiet: true, summary: t.device.contribute, open: false, onToggle, data: { 'data-production-device': true }, children: disclosureBody }),
   };
 }
@@ -560,8 +485,6 @@ function syncThisComputerBody(
   h: ReturnType<typeof createThisComputerHandles>,
   props: ThisComputerProps,
   open: boolean,
-  specializedOpen: boolean,
-  onSpecOpen: (next: boolean) => void,
   diagnosticEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null,
   disposeDiag: () => void,
 ): { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null {
@@ -581,29 +504,23 @@ function syncThisComputerBody(
     else nextDiag.handle.update(diagProps);
   } else { disposeDiag(); nextDiag = null; }
 
-  if (view.specialized) {
-    if (specializedOpen) h.specializedBodySlot.show('jobs', (s) => createSpecializedJobs(s, services));
-    else h.specializedBodySlot.clear();
-    h.specializedSheet.update({ title: t.specialized.title, closeLabel: t.close, open: specializedOpen, onOpenChange: onSpecOpen, data: { 'data-specialized-jobs': true }, children: h.specializedBodySlot.element });
-  }
-  h.toolsList.update({ children: [nextDiag?.handle.element ?? null, view.specialized ? h.specializedSheet.element : null] });
-  setChildren(h.toolsSlot, view.diagnostic.available || view.specialized ? h.toolsList.element : null);
+  h.toolsList.update({ children: [nextDiag?.handle.element ?? null] });
+  setChildren(h.toolsSlot, view.diagnostic.available ? h.toolsList.element : null);
   return nextDiag;
 }
 
 /**
  * This computer: what it answers with now and its contribution switches, always in view, with what is downloaded here,
  * the defaults and the way to opt out under them; then what it recorded, the models it can share and how one is chosen, its
- * limits, the GPU check and specialized jobs.
+ * limits and the GPU check. Specialized jobs live on the operator page.
  */
 export function createThisComputer(scope: Scope, initialProps: ThisComputerProps): ControlHandle<HTMLElement, ThisComputerProps> {
   let props = initialProps;
   let open = false;
-  let specializedOpen = false;
   let attention = false;
   let diagnosticEntry: { scope: Scope; handle: ControlHandle<HTMLDivElement, DiagnosticProps> } | null = null;
 
-  const h = createThisComputerHandles(scope, initialProps, (next) => { open = next; sync(); }, (next) => { specializedOpen = next; sync(); });
+  const h = createThisComputerHandles(scope, initialProps, (next) => { open = next; sync(); });
   const disposeDiag = (): void => { diagnosticEntry?.scope.dispose(); diagnosticEntry = null; };
   scope.onCleanup(disposeDiag);
 
@@ -612,7 +529,7 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
     attention = props.view.production.attention;
     syncDeviceSwitchesAndSummary(h, props.view, props.services);
     if (open) {
-      diagnosticEntry = syncThisComputerBody(scope, h, props, open, specializedOpen, (next) => { specializedOpen = next; sync(); }, diagnosticEntry, disposeDiag);
+      diagnosticEntry = syncThisComputerBody(scope, h, props, open, diagnosticEntry, disposeDiag);
     }
     h.contributeDisclosure.update({ quiet: true, summary: t.device.contribute, open, onToggle: (next) => { open = next; sync(); }, data: { 'data-production-device': true }, children: h.disclosureBody });
   };
@@ -651,7 +568,7 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
   return { element, update(next) { props = next; sync(); } };
 }
 
-/** This computer: contribution switches, downloaded models, activity, GPU check, and specialized jobs. */
+/** This computer: contribution switches, downloaded models, activity and the GPU check. */
 export function ThisComputer(props: ThisComputerProps, scope: Scope): HTMLElement {
   return createThisComputer(scope, props).element;
 }

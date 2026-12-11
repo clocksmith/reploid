@@ -21,6 +21,10 @@ export const POOLDAY_ROUTE_DEFINITIONS = Object.freeze([
     title: 'Experiments', eyebrow: 'Research plugins', body: 'Run a study and inspect its evidence.'
   }),
   createPooldayRoute({
+    id: 'operator', path: '/operator', label: 'Operator tools', primary: false,
+    title: 'Operator tools', eyebrow: 'Operators', body: 'For people who run computers for others.'
+  }),
+  createPooldayRoute({
     id: 'home',
     primary: false,
     path: '/',

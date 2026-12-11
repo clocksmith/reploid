@@ -149,7 +149,7 @@ the compositions that use it. The Zero / X RD specimen is at `/x/design`.
 Pure imperative DOM (`apps/poolday-ui` + `packages/poolday-ui` + `packages/poolday-dom`) serves every product route. `index.html` and `pool-entry.html` load one bundle,
 `/ui/react/app.js` (built from `apps/poolday-ui/src/main-app.ts`), on every product route:
 the conversation workspace on `/`, `/network` and `/work`, and the pages `/ask`, `/compute`,
-`/records` (also `/history`), `/improve`, `/examples` and `/experiments`
+`/records` (also `/history`), `/improve`, `/examples`, `/experiments`, `/models` and `/operator`
 (`features/shell/domain/routes.ts`). `/design` loads `/ui/react/design.js`. The legacy vanilla
 shell and the React/TSX layer have both been retired; no React bundle is built
 or served.

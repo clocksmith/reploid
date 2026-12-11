@@ -17,6 +17,8 @@ export const computers = {
     activity: 'Recent activity',
     noActivity: 'No credit activity yet.',
     saveStatement: 'Save statement',
+    statementNote: 'The statement lists each charge and earning with its signed receipts.',
+    statementOperator: 'Check it offline',
     statementHelp: 'The statement lists each charge and earning with its signed receipts. Check it offline with',
     statementCommand: 'node server/fleet/credit-statement.js statement.json',
     pairTitle: 'Pair a computer',
@@ -220,6 +222,13 @@ export const computers = {
     stop: 'Stop check',
     save: 'Save baseline',
     clear: 'Clear baseline',
+  },
+  // Placeholder copy for the operator page, pending the owner's wording (decision 2026-12-11 set the page, not its words).
+  operator: {
+    title: 'Operator tools',
+    description: 'For people who run computers for others. Nothing here is needed to ask or to share this computer.',
+    statementTitle: 'Check a statement offline',
+    jobsUnavailable: 'This computer cannot share specialized jobs.',
   },
   specialized: {
     title: 'Specialized model jobs',

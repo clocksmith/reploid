@@ -24,7 +24,9 @@ Owner decisions of 2026-12-11:
    and developer features stay out of that path.
 2. **Operator and developer surfaces live in a separate operator area**, not
    inside Chat, Computers or Settings. The specialist routes retired on
-   2026-11-26 are removed. The Docs link stays in the phone menu.
+   2026-11-26 are removed. The Docs link stays in the phone menu. The area is
+   `/operator`; it holds specialized model jobs and the offline statement check.
+   Pairing a computer and connecting the native program are still under Computers.
 3. **One word for the machine that answers: "computer".** Visible copy does not
    call it a device, host, contributor, peer, provider or participant. A person
    who offers a computer may still be called a contributor.

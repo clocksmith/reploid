@@ -33,6 +33,7 @@ export const strings = {
       examples: 'Examples',
       records: 'Recent jobs',
       experiments: 'Experiments',
+      operator: 'Operator tools',
     } as Record<string, string>,
   },
   handover: {

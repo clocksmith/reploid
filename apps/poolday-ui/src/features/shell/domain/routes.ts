@@ -3,7 +3,7 @@
  * route is a page of its own beneath the app bar. /history is the records page under another name.
  * /models and /models/<modelId> resolve to the permanent model directory page.
  */
-export type PageRoute = 'models' | 'ask' | 'compute' | 'improve' | 'examples' | 'records' | 'experiments';
+export type PageRoute = 'models' | 'ask' | 'compute' | 'improve' | 'examples' | 'records' | 'experiments' | 'operator';
 export type ProductRoute = 'workspace' | PageRoute;
 
 const PATHS: Readonly<Record<string, ProductRoute>> = {
@@ -18,6 +18,7 @@ const PATHS: Readonly<Record<string, ProductRoute>> = {
   '/records': 'records',
   '/history': 'records',
   '/experiments': 'experiments',
+  '/operator': 'operator',
 };
 
 const normalizePathname = (pathname: string): string => pathname.replace(/\/+$/, '') || '/';

@@ -13,6 +13,7 @@ const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) =>
   examples: (product, scope) => import('./routes/ExamplesRoute').then(({ ExamplesRoute }) => ExamplesRoute({ product }, scope)),
   records: (_product, scope) => import('./routes/RecordsRoute').then(({ RecordsRoute }) => RecordsRoute(scope)),
   ask: (_product, scope) => import('./routes/AskRoute').then(({ AskRoute }) => AskRoute(scope)),
+  operator: (product, scope) => import('./routes/OperatorRoute').then(({ OperatorRoute }) => OperatorRoute({ product }, scope)),
   compute: (product, scope) => import('./routes/ComputeRoute').then(({ ComputeRoute }) => ComputeRoute(product.host, scope)),
 };
 

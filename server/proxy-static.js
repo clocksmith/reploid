@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serveBrowserTree } from './browser-tree.js';
 
-const PRODUCT_ROUTES = ['/', '/work', '/network', '/models', '/models/:modelId', '/improve', '/examples', '/experiments', '/ask', '/compute', '/records', '/history'];
+const PRODUCT_ROUTES = ['/', '/work', '/network', '/models', '/models/:modelId', '/improve', '/examples', '/experiments', '/operator', '/ask', '/compute', '/records', '/history'];
 const CHANGE_PASSPORT_ROUTES = ['/passports'];
 const SUBSTRATE_ROUTES = ['/zero', '/x'];
 const PAGE_ROUTES = [

@@ -3,7 +3,7 @@
 Parent: [Reploid](../../CATSCAN.md)
 
 ## Target
-Every replo.id screen ([routes](src/features/shell/domain/routes.ts)): the conversation workspace on `/`, `/network` and `/work`, and the specialist pages.
+Every replo.id screen ([routes](src/features/shell/domain/routes.ts)): the conversation workspace on `/`, `/network` and `/work`, and the specialist pages. `/operator` holds the operator tools (specialized model jobs, the offline statement check) that an asker does not need; nothing in Chat, Computers or Settings depends on it.
 
 ## Authority
 - Owns the imperative DOM screens and navigation: Chat and Threads ([chat](src/features/chat)), the conversation details drawer, Computers and Settings pages, and first-visit, loading and failure states ([app](src/app)).
