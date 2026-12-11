@@ -6,6 +6,7 @@
  * alerts when someone other than our own machines used it (metadata only). Alerts only: it never restarts anything.
  *
  *   node scripts/network-check.js [--state-dir DIR] [--env FILE] [--no-alert] [--test-alert]
+ *   node scripts/network-check.js --preview-usage FIXTURE.json   (renders the usage email to stdout; sends nothing)
  */
 import { execFile, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -27,9 +28,9 @@ export const CONFIG = {
   peersWaitMs: 15_000,
   peersTimeoutMs: 45_000,
   routes: [
-    { id: 'inkling', model: 'inkling-2-mini-text-bf16-af32', route: null, host: 'Jupiter' },
-    { id: 'qwen4', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', route: null, host: 'Orin' },
-    { id: 'split-2b', model: 'qwen-3-5-2b-q4k-ef16-af32', route: 'split', host: 'Bee stage 0 + Orin stage 1', stages: [0, 1] },
+    { id: 'inkling', label: 'Inkling 2 Mini', model: 'inkling-2-mini-text-bf16-af32', route: null, host: 'Jupiter' },
+    { id: 'qwen4', label: 'Qwen 4 35B-A3B', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', route: null, host: 'Orin' },
+    { id: 'split-2b', label: 'Qwen 3.5 2B split', model: 'qwen-3-5-2b-q4k-ef16-af32', route: 'split', host: 'Bee stage 0 + Orin stage 1', stages: [0, 1] },
   ],
   // Suby's storage-only suppliers: their peer ids come from these identity files.
   supplierIdentityGlobDir: path.join(os.homedir(), '.local/share/reploid/weight-supply'),
@@ -44,14 +45,18 @@ export const CONFIG = {
   usage: {
     // Whole-model providers with a served journal. Split stages keep none, so split use (Bee + Orin) is not visible here.
     providers: [
-      { id: 'inkling', host: 'Jupiter', ssh: '128', unit: 'reploid-inkling-jupiter' },
-      { id: 'qwen4', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin' },
+      { id: 'inkling', host: 'Jupiter', ssh: '128', unit: 'reploid-inkling-jupiter', route: 'whole' },
+      { id: 'qwen4', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin', route: 'whole' },
     ],
-    // Requesting peers that are our own machines. The check's own identity and our providers' ids are added at run time.
-    ownConsumers: {
-      'peer:dcc7473f3d419b8604fd733d': 'Mars default identity (~/.reploid)',
-      'peer:79ae2d0e6577d6f7f153faeb': 'Mars trial run of this check, 2026-12-11',
+    // Known requester identities, matched by full peer id. kind: fleet (our machines) or monitor (checks and tests).
+    // At run time the check's own identity (monitor) and the providers and file suppliers in this run's peers snapshot
+    // (fleet) are added. Anyone else is an unrecognized requester; a journal row without one is missing.
+    knownIdentities: {
+      'peer:dcc7473f3d419b8604fd733d': { kind: 'fleet', label: 'Mars default identity' },
+      'peer:79ae2d0e6577d6f7f153faeb': { kind: 'monitor', label: 'Mars trial run of this check' },
     },
+    timeZone: 'America/New_York',
+    listLimit: 25,
     days: 2,
     quietMinutes: 60,
     digestMinutes: 60,
@@ -146,25 +151,52 @@ export function nextAlert(previous, status, now, config = CONFIG) {
 
 // ---------- real use ----------
 
-/** Entries of one `history --served --json` run (warnings may precede the JSON line). */
-export function parseServedHistory(stdout) {
+/**
+ * Entries of one `history --served --json` run (warnings may precede the JSON line). Keeps metadata only: never the
+ * prompt, answer, error text or journal path. `provider` names the config provider whose journal this is.
+ */
+export function parseServedHistory(stdout, provider = null) {
   const line = String(stdout).split('\n').find(text => text.startsWith('{'));
   if (!line) throw Error('no history JSON');
   const report = JSON.parse(line);
   if (report.schema !== 'reploid.history/v1' || !Array.isArray(report.entries)) throw Error('not a reploid.history/v1 object');
   const entries = report.entries.filter(entry => entry.requestId).map(entry => ({
     requestId: entry.requestId, consumer: entry.consumer ?? null, model: entry.shortModel || entry.modelId || 'unknown',
-    outcome: entry.outcome, inputTokens: entry.inputTokens ?? 0, outputTokens: entry.outputTokens ?? 0,
-    at: entry.createdAt ?? entry.finishedAt ?? null,
+    modelId: entry.modelId ?? null, outcome: entry.outcome, inputTokens: entry.inputTokens ?? 0, outputTokens: entry.outputTokens ?? 0,
+    at: entry.createdAt ?? entry.finishedAt ?? null, providerPeer: entry.provider ?? null,
+    providerHost: provider?.host ?? null, route: provider?.route ?? 'whole', operation: entry.operation ?? null,
   }));
   return { entries, truncated: (report.summary?.total ?? 0) > report.entries.length, journals: report.journals ?? [] };
 }
 
-/** Splits finished entries not seen before into ours and real ones. `seen` maps requestId to entry time. */
-export function triageEntries(entries, seen, ownIds) {
+/**
+ * Every known requester by full peer id: configured identities, the check's own identity, our file suppliers' identity
+ * files, and the lineup providers in this run's peers snapshot. Returns Map(fullId -> { kind: 'fleet' | 'monitor', label }).
+ */
+export function knownIdentities({ checkPeerId, peers, suppliers, config = CONFIG } = {}) {
+  const known = new Map(Object.entries(config.usage.knownIdentities));
+  const add = (id, kind, label) => { if (id && !known.has(id)) known.set(id, { kind, label }); };
+  add(checkPeerId, 'monitor', 'this network check');
+  for (const id of suppliers ?? []) add(id, 'fleet', 'Suby file supplier');
+  const lineup = (peers?.providers ?? []).filter(row => config.routes.some(route => route.model === row.model));
+  for (const row of lineup) add(row.id, 'fleet', `${routeLabel(row.model, config)} provider in peers snapshot`);
+  return known;
+}
+
+/** fleet | monitor | unrecognized | missing, by exact full peer id (never a prefix). */
+export function classifyRequester(consumer, known) {
+  if (!consumer) return { kind: 'missing', label: null };
+  const match = known.get(consumer);
+  return match ? { kind: match.kind, label: match.label } : { kind: 'unrecognized', label: null };
+}
+
+const isOwnKind = kind => kind === 'fleet' || kind === 'monitor';
+
+/** Splits finished entries not seen before into ours (fleet or monitor) and real ones. `seen` maps requestId to entry time. */
+export function triageEntries(entries, seen, known) {
   const fresh = entries.filter(entry => entry.outcome !== 'unfinished' && !Object.hasOwn(seen, entry.requestId));
-  const own = fresh.filter(entry => ownIds.has(entry.consumer));
-  return { fresh, own, real: fresh.filter(entry => !ownIds.has(entry.consumer)) };
+  const own = fresh.filter(entry => isOwnKind(classifyRequester(entry.consumer, known).kind));
+  return { fresh, own, real: fresh.filter(entry => !isOwnKind(classifyRequester(entry.consumer, known).kind)) };
 }
 
 /** Remembers fresh entries and drops ids older than the read window. */
@@ -175,22 +207,40 @@ export function rememberSeen(seen, fresh, now, days) {
   return next;
 }
 
-const shortPeer = id => (id ? id.replace(/^peer:/, '').slice(0, 6) : 'unknown');
+/** Display only: never used to match or count. */
+export const shortPeer = (id, length = 8) => (id ? id.replace(/^peer:/, '').slice(0, length) : 'none');
 
-/** Counts per model and outcome, tokens, distinct peers (count and short ids), first and last time. Never text. */
-export function summarizeUse(entries) {
-  const models = {};
+/** Display ids for one email: 8 characters, longer where two different full ids would otherwise look the same. */
+export function displayIds(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const shown = new Map();
+  for (const id of unique) {
+    let length = 8;
+    while (unique.some(other => other !== id && shortPeer(other, length) === shortPeer(id, length)) && length < id.length) length += 4;
+    shown.set(id, shortPeer(id, length));
+  }
+  return shown;
+}
+
+const outcomeKind = outcome => (outcome === 'completed' || outcome === 'cancelled' ? outcome : 'failed');
+
+/** Counts per model and outcome, tokens, distinct requesters by full id per class, first and last time. Never text. */
+export function summarizeUse(entries, known = new Map()) {
+  const models = {}, requesters = { fleet: new Set(), monitor: new Set(), unrecognized: new Set(), missing: 0 };
   let inputTokens = 0, outputTokens = 0, first = null, last = null;
   for (const entry of entries) {
-    const row = models[entry.model] ??= { requests: 0, completed: 0, failed: 0 };
+    const row = models[entry.model] ??= { requests: 0, completed: 0, failed: 0, cancelled: 0 };
     row.requests += 1;
-    if (entry.outcome === 'completed') row.completed += 1; else row.failed += 1;
+    row[outcomeKind(entry.outcome)] += 1;
     inputTokens += entry.inputTokens || 0;
     outputTokens += entry.outputTokens || 0;
     if (entry.at !== null) { first = first === null ? entry.at : Math.min(first, entry.at); last = last === null ? entry.at : Math.max(last, entry.at); }
+    const { kind } = classifyRequester(entry.consumer, known);
+    if (kind === 'missing') requesters.missing += 1; else requesters[kind].add(entry.consumer);
   }
-  const peers = [...new Set(entries.map(entry => shortPeer(entry.consumer)))].sort();
-  return { requests: entries.length, models, inputTokens, outputTokens, peers: peers.length, peerIds: peers.slice(0, 10),
+  const distinct = new Set(entries.map(entry => entry.consumer).filter(Boolean));
+  return { requests: entries.length, models, inputTokens, outputTokens, peers: distinct.size,
+    requesters: { fleet: requesters.fleet.size, monitor: requesters.monitor.size, unrecognized: requesters.unrecognized.size, missingRequests: requesters.missing },
     first: first === null ? null : new Date(first).toISOString(), last: last === null ? null : new Date(last).toISOString() };
 }
 
@@ -218,19 +268,111 @@ export function nextUsageAlert(previous, realEntries, now, config = CONFIG.usage
   return { state, alert, entries };
 }
 
-export function usageText(kind, summary, unreadable = []) {
-  const models = Object.entries(summary.models).map(([model, row]) => `  ${model}: ${row.requests} requests, ${row.completed} completed, ${row.failed} failed`);
-  const subject = kind === 'first'
-    ? `Reploid used: ${summary.requests} request${summary.requests === 1 ? '' : 's'} (first in over an hour)`
-    : `Reploid use digest: ${summary.requests} more request${summary.requests === 1 ? '' : 's'}`;
-  const body = [subject + '.', 'Per model:', ...models,
-    `Tokens: ${summary.inputTokens} in, ${summary.outputTokens} out.`,
-    `Requesting peers: ${summary.peers} (${summary.peerIds.join(', ')}${summary.peers > summary.peerIds.length ? ', ...' : ''}).`,
-    `First ${summary.first}, last ${summary.last}.`,
-    unreadable.length ? `Not read this run: ${unreadable.join(', ')}.` : null,
-    'Metadata only, from the providers\' served journals; excludes our own network check and machines. Split route use is not journaled.']
-    .filter(Boolean).join('\n');
-  return { subject, body };
+/** "2026-12-11 12:00:05 EST" in the configured zone, abbreviation included. */
+export function localTime(at, timeZone = CONFIG.usage.timeZone) {
+  const ms = typeof at === 'string' ? Date.parse(at) : at;
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return 'time not recorded';
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })
+    .formatToParts(new Date(ms)).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} ${parts.timeZoneName}`;
+}
+
+function routeLabel(model, config = CONFIG) {
+  const route = config.routes.find(item => item.model === model || item.id === model);
+  return route?.label ?? model ?? 'unknown model';
+}
+
+const entryLabel = (entry, config) => routeLabel(entry.modelId && config.routes.some(r => r.model === entry.modelId) ? entry.modelId : entry.model, config);
+
+const REQUESTER_TEXT = {
+  fleet: label => `known fleet (${label})`,
+  monitor: label => `known monitor/test (${label})`,
+  unrecognized: () => 'unrecognized requester',
+  missing: () => 'missing (no requester recorded)',
+};
+
+/**
+ * Readiness of every lineup route in one peers snapshot. A route with no listed provider is absent (not observed in
+ * this snapshot); offline only when the snapshot itself says a listed provider is offline.
+ */
+export function meshHealth(peers, config = CONFIG) {
+  return config.routes.map(route => {
+    if (!peers) return { id: route.id, label: route.label, status: 'not observed', detail: 'no peers snapshot this run' };
+    const presence = routePresence(peers, route);
+    const states = presence.providers.map(p => p.state);
+    if (!presence.providers.length) return { id: route.id, label: route.label, status: 'absent', detail: 'not observed in this snapshot' };
+    if (presence.ready) return { id: route.id, label: route.label, status: 'ready', detail: null };
+    if (states.length && states.every(state => state === 'offline')) return { id: route.id, label: route.label, status: 'offline', detail: 'listed as offline' };
+    const detail = route.route === 'split'
+      ? route.stages.map(stage => {
+        const listed = presence.providers.filter(p => p.stage === stage).map(p => p.state);
+        return `stage ${stage} ${listed.length ? [...new Set(listed)].join('/') : 'absent, not observed in this snapshot'}`;
+      }).join('; ')
+      : `listed as ${[...new Set(states)].join(', ')}`;
+    return { id: route.id, label: route.label, status: 'not ready', detail };
+  });
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function usageSubject(entries, summary, config) {
+  const totals = { completed: 0, failed: 0, cancelled: 0 };
+  for (const row of Object.values(summary.models)) for (const key of Object.keys(totals)) totals[key] += row[key];
+  const models = [...new Set(entries.map(entry => entryLabel(entry, config)))];
+  const outcomes = Object.entries(totals).filter(([, n]) => n).map(([key, n]) => `${n} ${key}`);
+  return `Reploid use: ${models.join(', ') || 'no model'} · ${outcomes.join(' · ') || '0 requests'}`;
+}
+
+function requestLine(entry, known, ids, config) {
+  const who = classifyRequester(entry.consumer, known);
+  const provider = [entry.providerHost, ids.get(entry.providerPeer)].filter(Boolean).join(' ') || 'unknown provider';
+  const requester = REQUESTER_TEXT[who.kind](who.label) + (entry.consumer ? ` [${ids.get(entry.consumer)}]` : '');
+  return [`  ${localTime(entry.at, config.usage.timeZone)}  ${entryLabel(entry, config)}  ${entry.outcome}`,
+    `    requester: ${requester}`,
+    `    provider: ${provider}; route: ${entry.route === 'split' ? 'split stage' : 'whole model'}; tokens ${entry.inputTokens} in / ${entry.outputTokens} out`,
+    `    operation: ${entry.operation ?? 'not recorded by the journal'}`].join('\n');
+}
+
+function countLines(entries, summary, config) {
+  const perModel = Object.entries(summary.models).map(([model, row]) => {
+    const label = entryLabel(entries.find(entry => entry.model === model) ?? { model }, config);
+    return `  ${label}: ${plural(row.requests, 'request')}, ${row.completed} completed, ${row.failed} failed, ${row.cancelled} cancelled`;
+  });
+  const r = summary.requesters;
+  const missing = r.missingRequests ? `; ${plural(r.missingRequests, 'request')} with no requester recorded` : '';
+  return [...perModel, `  Tokens: ${summary.inputTokens} in, ${summary.outputTokens} out.`,
+    `  Distinct requesters by full id: ${r.unrecognized} unrecognized, ${r.fleet} known fleet, ${r.monitor} known monitor/test${missing}.`];
+}
+
+function healthLines(peers, config) {
+  const at = peers?.capturedAt ? localTime(peers.capturedAt, config.usage.timeZone) : 'unavailable';
+  return [`Mesh readiness, peers snapshot at ${at}:`,
+    ...meshHealth(peers, config).map(item => `  ${item.label}: ${item.status}${item.detail ? ` (${item.detail})` : ''}`)];
+}
+
+/**
+ * The usage email: subject with model and outcome, body of metadata only (no prompt or answer text, no addresses).
+ * entries: parsed served entries; peers: this run's parsePeers snapshot or null.
+ */
+export function usageText({ kind, entries, peers = null, known = new Map(), unreadable = [], config = CONFIG }) {
+  const summary = summarizeUse(entries, known);
+  const tz = config.usage.timeZone;
+  const sorted = [...entries].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const shown = sorted.slice(-config.usage.listLimit);
+  const ids = displayIds(entries.flatMap(entry => [entry.consumer, entry.providerPeer]));
+  const body = [
+    kind === 'first' ? 'First use in over an hour.' : 'Digest of use since the last email.',
+    `Window: ${localTime(summary.first, tz)} to ${localTime(summary.last, tz)}.`,
+    '', 'Counts:', ...countLines(entries, summary, config),
+    '', `Requests${sorted.length > shown.length ? ` (last ${shown.length} of ${sorted.length})` : ''}:`,
+    ...shown.map(entry => requestLine(entry, known, ids, config)),
+    '', ...healthLines(peers, config),
+    unreadable.length ? `\nNot read this run: ${unreadable.join(', ')}.` : null,
+    '', 'Metadata only from the providers\' served journals: no prompt or response text. Ids are shortened for display; matching uses full ids. '
+      + 'Split route use is not journaled.',
+  ].filter(line => line !== null).join('\n');
+  return { subject: usageSubject(entries, summary, config), body, summary };
 }
 
 // ---------- delivery ----------
@@ -426,22 +568,22 @@ async function readProviderHistory(provider, config) {
   if (result.code !== 0 || result.timedOut) {
     throw Error(result.timedOut ? 'ssh timed out' : (result.stderr.trim().split('\n').filter(line => !line.startsWith('**')).pop() || `ssh exit ${result.code}`));
   }
-  return parseServedHistory(result.stdout);
+  return parseServedHistory(result.stdout, provider);
 }
 
-async function checkUsage(record, stateDir, env, log, enabled) {
+async function checkUsage(record, peers, stateDir, env, log, enabled) {
   const config = CONFIG.usage;
   const stateFile = path.join(stateDir, 'usage-state.json');
   const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : { providers: {} };
-  const ownIds = new Set([...Object.keys(config.ownConsumers), record.checkPeerId,
-    ...(record.peers?.providers ?? []).map(row => row.id)].filter(Boolean));
-  const now = Date.now(), real = [], unreadable = [], usage = { providers: {}, ownConsumers: ownIds.size };
+  const ids = knownIdentities({ checkPeerId: record.checkPeerId, peers, suppliers: supplierIds(CONFIG.supplierIdentityGlobDir) });
+  const isOwn = entry => isOwnKind(classifyRequester(entry.consumer, ids).kind);
+  const now = Date.now(), real = [], unreadable = [], usage = { providers: {}, knownIdentities: ids.size };
   for (const provider of config.providers) {
     try {
       const history = await readProviderHistory(provider, config);
       const known = state.providers[provider.id];
-      const { fresh, own, real: found } = triageEntries(history.entries, known?.seen ?? {}, ownIds);
-      const windowReal = history.entries.filter(entry => entry.outcome !== 'unfinished' && !ownIds.has(entry.consumer)).length;
+      const { fresh, own, real: found } = triageEntries(history.entries, known?.seen ?? {}, ids);
+      const windowReal = history.entries.filter(entry => entry.outcome !== 'unfinished' && !isOwn(entry)).length;
       // The first read only learns what is already there, so a new install never mails old history.
       if (known) real.push(...found);
       state.providers[provider.id] = { seen: rememberSeen(known?.seen ?? {}, fresh, now, config.days), readAt: new Date(now).toISOString() };
@@ -456,13 +598,25 @@ async function checkUsage(record, stateDir, env, log, enabled) {
   const { state: pacing, alert, entries } = nextUsageAlert(state.pacing, real, now, config);
   state.pacing = pacing;
   if (alert) {
-    const summary = summarizeUse(entries);
-    usage.alert = { kind: alert, summary };
-    if (enabled) usage.alert.delivered = await deliver(usageText(alert, summary, unreadable), env, log);
+    const text = usageText({ kind: alert, entries, peers, known: ids, unreadable });
+    usage.alert = { kind: alert, subject: text.subject, summary: text.summary };
+    if (enabled) usage.alert.delivered = await deliver(text, env, log);
   }
   writeFileSync(stateFile + '.tmp', JSON.stringify(state, null, 2), { mode: 0o600 });
   renameSync(stateFile + '.tmp', stateFile);
   return usage;
+}
+
+/**
+ * Renders a usage email from a fixture without reading any host or sending anything. Fixture: { kind, checkPeerId,
+ * suppliers, peers: reploid.peers/v1, history: { <provider id>: reploid.history/v1 }, unreadable }.
+ */
+export function previewUsage(fixture, config = CONFIG) {
+  const peers = fixture.peers ? parsePeers(fixture.peers) : null;
+  const known = knownIdentities({ checkPeerId: fixture.checkPeerId ?? null, peers, suppliers: fixture.suppliers ?? [], config });
+  const entries = config.usage.providers.flatMap(provider => (fixture.history?.[provider.id]
+    ? triageEntries(parseServedHistory(JSON.stringify(fixture.history[provider.id]), provider).entries, {}, known).real : []));
+  return usageText({ kind: fixture.kind ?? 'first', entries, peers, known, unreadable: fixture.unreadable ?? [], config });
 }
 
 async function main() {
@@ -472,6 +626,13 @@ async function main() {
   const env = { ...readEnvFile(option('--env') ?? path.join(os.homedir(), '.config/reploid/network-check.env')), ...process.env };
   const log = message => console.error(`network-check: ${message}`);
   mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+
+  const preview = option('--preview-usage');
+  if (preview) {
+    const { subject, body } = previewUsage(JSON.parse(readFileSync(preview, 'utf8')));
+    console.log(`Subject: ${subject}\n\n${body}`);
+    return;
+  }
 
   if (argv.includes('--test-alert')) {
     const outcome = await deliver({ subject: 'Reploid network check test alert', body: `Test alert from ${os.hostname()} at ${new Date().toISOString()}.` }, env, log);
@@ -488,7 +649,7 @@ async function main() {
     reploidVersion: JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).version, slowMs: CONFIG.slowMs, checks: {} };
   let peers = null;
   try { peers = await observePeers(identityArgs, CONFIG); } catch (error) { record.peersError = error.message; }
-  if (peers) record.peers = { computers: peers.computers, ready: peers.ready,
+  if (peers) record.peers = { capturedAt: peers.capturedAt, computers: peers.computers, ready: peers.ready,
     providers: peers.providers.map(row => ({ id: row.id, model: row.model, serves: row.serves, stage: row.stage, state: row.state, version: row.version })),
     fileSuppliers: peers.fileSuppliers.map(row => ({ id: row.id, state: row.state, version: row.version })) };
   for (const route of CONFIG.routes) record.checks[route.id] = await checkRoute(route, peers, identityArgs);
@@ -497,7 +658,7 @@ async function main() {
   record.durationMs = Date.now() - startedAt;
   record.alerts = await sendAlerts(record, stateDir, env, log, !argv.includes('--no-alert'));
   try { record.checkPeerId = JSON.parse(readFileSync(identityFile, 'utf8')).peerId; } catch { /* created by the first ask */ }
-  try { record.usage = await checkUsage(record, stateDir, env, log, !argv.includes('--no-alert')); } catch (error) { record.usageError = error.message; }
+  try { record.usage = await checkUsage(record, peers, stateDir, env, log, !argv.includes('--no-alert')); } catch (error) { record.usageError = error.message; }
   appendFileSync(path.join(stateDir, 'results.jsonl'), JSON.stringify(record) + '\n', { mode: 0o600 });
   console.log(JSON.stringify(record));
 }

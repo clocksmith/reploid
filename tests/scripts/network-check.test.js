@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 import {
-  CONFIG, classifyRoute, classifySupplier, nextAlert, nextUsageAlert, parseAsk, parsePeers, parseServedHistory, readEnvFile,
-  rememberSeen, reminderInterval, routePresence, summarizeUse, triageEntries, usageText,
+  CONFIG, classifyRequester, classifyRoute, classifySupplier, knownIdentities, localTime, meshHealth, nextAlert, nextUsageAlert,
+  parseAsk, parsePeers, parseServedHistory, previewUsage, readEnvFile, rememberSeen, reminderInterval, routePresence, summarizeUse,
+  triageEntries, usageText,
 } from '../../scripts/network-check.js';
 
 // Trimmed from `node server/native-node.js peers --json` on the public room, 2026-12-11.
@@ -127,12 +129,15 @@ const historyOut = '(node:1) ExperimentalWarning: SQLite is an experimental feat
 }) + '\n';
 
 describe('network check real use', () => {
-  const own = new Set(['peer:54940057f9bc247e1a4fa0d9', ...Object.keys(CONFIG.usage.ownConsumers)]);
+  const own = knownIdentities({ checkPeerId: 'peer:54940057f9bc247e1a4fa0d9' });
 
   it('parses served history after runtime warnings, without any text fields', () => {
-    const history = parseServedHistory(historyOut);
+    const history = parseServedHistory(historyOut, CONFIG.usage.providers[1]);
     assert.equal(history.entries.length, 4);
-    assert.deepEqual(Object.keys(history.entries[0]).sort(), ['at', 'consumer', 'inputTokens', 'model', 'outcome', 'outputTokens', 'requestId']);
+    assert.deepEqual(Object.keys(history.entries[0]).sort(), ['at', 'consumer', 'inputTokens', 'model', 'modelId', 'operation',
+      'outcome', 'outputTokens', 'providerHost', 'providerPeer', 'requestId', 'route']);
+    assert.equal(history.entries[0].providerHost, 'Orin');
+    assert.equal(history.entries[0].route, 'whole');
     assert.equal(history.entries[0].model, 'qwen4');
     assert.equal(history.truncated, false);
     assert.throws(() => parseServedHistory('reploid: Unknown option\n'));
@@ -153,23 +158,22 @@ describe('network check real use', () => {
     assert.deepEqual(Object.keys(rememberSeen({ old: t0 - 3 * 86_400_000, ...seen }, [], t0, 2)).sort(), ['r-check', 'r-mars', 'r-real']);
   });
 
-  it('summarizes counts, tokens and short peer ids only', () => {
+  it('summarizes counts by outcome, tokens and distinct requesters by full id', () => {
     const entries = [
       { requestId: 'a', consumer: 'peer:0123456789abcdef01234567', model: 'qwen4', outcome: 'completed', inputTokens: 27, outputTokens: 3, at: t0 },
-      { requestId: 'b', consumer: 'peer:0123456789abcdef01234567', model: 'qwen4', outcome: 'failed', inputTokens: 10, outputTokens: 0, at: t0 + 5000 },
-      { requestId: 'c', consumer: 'peer:fedcba9876543210fedcba98', model: 'inkling', outcome: 'completed', inputTokens: 30, outputTokens: 4, at: t0 + 1000 },
+      { requestId: 'b', consumer: 'peer:0123456789abcdef99999999', model: 'qwen4', outcome: 'failed', inputTokens: 10, outputTokens: 0, at: t0 + 5000 },
+      { requestId: 'c', consumer: null, model: 'inkling', outcome: 'cancelled', inputTokens: 30, outputTokens: 4, at: t0 + 1000 },
     ];
-    const summary = summarizeUse(entries);
-    assert.deepEqual(summary.models, { qwen4: { requests: 2, completed: 1, failed: 1 }, inkling: { requests: 1, completed: 1, failed: 0 } });
+    const summary = summarizeUse(entries, own);
+    assert.deepEqual(summary.models, {
+      qwen4: { requests: 2, completed: 1, failed: 1, cancelled: 0 }, inkling: { requests: 1, completed: 0, failed: 0, cancelled: 1 } });
     assert.equal(summary.inputTokens, 67);
     assert.equal(summary.outputTokens, 7);
+    // Two ids sharing a 16-character prefix are two requesters.
     assert.equal(summary.peers, 2);
-    assert.deepEqual(summary.peerIds, ['012345', 'fedcba']);
+    assert.deepEqual(summary.requesters, { fleet: 0, monitor: 0, unrecognized: 2, missingRequests: 1 });
     assert.equal(summary.first, new Date(t0).toISOString());
     assert.equal(summary.last, new Date(t0 + 5000).toISOString());
-    const text = usageText('first', summary);
-    assert.match(text.subject, /first in over an hour/);
-    assert.doesNotMatch(text.body, /0123456789abcdef/);
   });
 
   it('alerts at once after an hour of quiet, then at most one digest an hour', () => {
@@ -197,5 +201,88 @@ describe('network check real use', () => {
     // An hour or more after the last use, the next use is a new first alert.
     const again = step(t0 + 215 * minute, [use(t0 + 210 * minute)]);
     assert.equal(again.alert, 'first');
+  });
+});
+
+const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/network-check/${name}`, import.meta.url), 'utf8'));
+// IPv4, full IPv6, or compressed IPv6 (clock times such as 12:20:30 have neither eight groups nor "::").
+const IP = /\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){7}\b|[0-9a-f]{0,4}::[0-9a-f]{0,4}/i;
+
+describe('network check usage email', () => {
+  it('classifies requesters by exact full id: fleet, monitor, unrecognized, missing', () => {
+    const peers = parsePeers(roster);
+    const known = knownIdentities({ checkPeerId: 'peer:54940057f9bc247e1a4fa0d9', peers, suppliers: ['peer:ca76a1ac299f011a635556e7'] });
+    assert.equal(classifyRequester('peer:dcc7473f3d419b8604fd733d', known).kind, 'fleet');
+    assert.equal(classifyRequester('peer:79ae2d0e6577d6f7f153faeb', known).kind, 'monitor');
+    assert.equal(classifyRequester('peer:54940057f9bc247e1a4fa0d9', known).kind, 'monitor');
+    assert.equal(classifyRequester('peer:80cfbab80044b93e44a758c1', known).kind, 'fleet'); // lineup provider in the snapshot
+    assert.equal(classifyRequester('peer:ca76a1ac299f011a635556e7', known).kind, 'fleet'); // supplier identity file
+    assert.equal(classifyRequester(null, known).kind, 'missing');
+    // Same 16-character prefix as a known identity, different full id: not matched.
+    assert.equal(classifyRequester('peer:dcc7473f3d419b8600000000', known).kind, 'unrecognized');
+    assert.equal(classifyRequester('peer:dcc7473f', known).kind, 'unrecognized');
+    // Connected peers that serve no lineup route are not fleet just for being in the room.
+    assert.equal(classifyRequester('peer:fc575b5b02039c2f3cbdeb4c', known).kind, 'unrecognized');
+  });
+
+  it('renders a short subject with model and outcome', () => {
+    assert.equal(previewUsage(fixture('usage-first.json')).subject, 'Reploid use: Inkling 2 Mini · 3 completed');
+    assert.equal(previewUsage(fixture('usage-digest.json')).subject, 'Reploid use: Inkling 2 Mini, Qwen 4 35B-A3B · 2 completed · 1 failed · 1 cancelled');
+    const failed = usageText({ kind: 'first', entries: [{ requestId: 'x', consumer: 'peer:aa', model: 'inkling', modelId: CONFIG.routes[0].model,
+      outcome: 'failed', inputTokens: 1, outputTokens: 0, at: t0 }] });
+    assert.equal(failed.subject, 'Reploid use: Inkling 2 Mini · 1 failed');
+  });
+
+  it('keeps the body to metadata: no prompt, answer, error text, journal path or addresses', () => {
+    const data = fixture('usage-digest.json');
+    // Plant text fields in the journal rows; none may reach the email.
+    for (const report of Object.values(data.history)) {
+      for (const entry of report.entries) Object.assign(entry, { prompt: 'SECRET-PROMPT', response: 'SECRET-ANSWER', text: 'SECRET-TEXT',
+        error: 'connect ECONNREFUSED 192.168.1.20:7000', remoteAddress: '10.0.0.5' });
+      report.journals = ['/mnt/storage/data/reploid/generation-journal.sqlite'];
+    }
+    const { subject, body } = previewUsage(data);
+    for (const text of [subject, body]) {
+      assert.doesNotMatch(text, /SECRET|ECONNREFUSED|journal\.sqlite|prompt:|answer:|response:/i);
+      assert.doesNotMatch(text, IP);
+    }
+    // Full ids never appear; display ids lengthen only to keep two different requesters apart.
+    assert.doesNotMatch(body, /0123456789abcdef01234567|0123456789abcdef99999999/);
+    assert.match(body, /unrecognized requester \[0123456789abcdef0123\]/);
+    assert.match(body, /unrecognized requester \[0123456789abcdef9999\]/);
+    assert.match(body, /missing \(no requester recorded\)/);
+    assert.match(body, /Distinct requesters by full id: 2 unrecognized/);
+    assert.match(body, /provider: Jupiter 80cfbab8; route: whole model/);
+    assert.match(body, /operation: not recorded by the journal/);
+    assert.doesNotMatch(body, /\ba user\b|someone/i);
+    // The fleet request (Mars default identity) was triaged out, not mailed.
+    assert.match(body, /Qwen 4 35B-A3B: 1 request, 1 completed/);
+  });
+
+  it('renders the operation when the journal records one', () => {
+    const { body } = usageText({ kind: 'first', entries: [{ requestId: 'x', consumer: 'peer:aa', model: 'inkling', outcome: 'completed',
+      inputTokens: 1, outputTokens: 1, at: t0, operation: 'chat' }] });
+    assert.match(body, /operation: chat/);
+  });
+
+  it('says absent when a route is not in the snapshot, offline only when the snapshot says so', () => {
+    const digest = previewUsage(fixture('usage-digest.json')).body;
+    assert.match(digest, /Qwen 4 35B-A3B: offline \(listed as offline\)/);
+    assert.match(digest, /Qwen 3\.5 2B split: absent \(not observed in this snapshot\)/);
+    const health = meshHealth(parsePeers(roster));
+    assert.deepEqual(health.map(h => h.status), ['ready', 'ready', 'not ready']);
+    assert.match(health[2].detail, /stage 0 absent, not observed in this snapshot; stage 1 stage-ready/);
+    assert.ok(health.every(h => h.status !== 'offline'));
+    assert.deepEqual(meshHealth(null).map(h => h.status), ['not observed', 'not observed', 'not observed']);
+    assert.match(previewUsage({ ...fixture('usage-first.json'), peers: null }).body, /peers snapshot at unavailable:\n {2}Inkling 2 Mini: not observed/);
+  });
+
+  it('renders local time in America/New_York with the zone abbreviation', () => {
+    assert.equal(localTime(Date.parse('2026-12-11T17:20:00Z')), '2026-12-11 12:20:00 EST');
+    assert.equal(localTime('2026-07-04T16:00:00Z'), '2026-07-04 12:00:00 EDT');
+    assert.equal(localTime(null), 'time not recorded');
+    const { body } = previewUsage(fixture('usage-first.json'));
+    assert.match(body, /Window: 2026-12-11 12:20:00 EST to 2026-12-11 12:22:00 EST\./);
+    assert.match(body, /peers snapshot at 2026-12-11 12:45:15 EST:/);
   });
 });

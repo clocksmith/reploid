@@ -1,0 +1,141 @@
+{
+  "kind": "digest",
+  "checkPeerId": "peer:54940057f9bc247e1a4fa0d9",
+  "peers": {
+    "schema": "reploid.peers/v1",
+    "capturedAt": "2026-12-11T17:45:15.808Z",
+    "summary": {
+      "computers": 2,
+      "ready": 1
+    },
+    "rows": [
+      {
+        "identityVerified": true,
+        "role": "provider",
+        "model": "inkling-2-mini-text-bf16-af32",
+        "serves": "whole",
+        "stage": null,
+        "sharesFiles": true,
+        "reploidVersion": "0.2.14",
+        "participantId": "peer:80cfbab80044b93e44a758c1",
+        "state": "ready"
+      },
+      {
+        "identityVerified": true,
+        "role": "provider",
+        "model": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+        "serves": "whole",
+        "stage": null,
+        "sharesFiles": false,
+        "reploidVersion": "0.2.14",
+        "participantId": "peer:7d9ae32ff457b4c1e6c716e4",
+        "state": "offline"
+      }
+    ]
+  },
+  "history": {
+    "inkling": {
+      "schema": "reploid.history/v1",
+      "scope": "served",
+      "days": 2,
+      "limit": 500,
+      "summary": {
+        "total": 3
+      },
+      "entries": [
+        {
+          "requestId": "d1",
+          "provider": "peer:80cfbab80044b93e44a758c1",
+          "consumer": "peer:0123456789abcdef01234567",
+          "modelId": "inkling-2-mini-text-bf16-af32",
+          "shortModel": "inkling",
+          "outcome": "completed",
+          "inputTokens": 27,
+          "outputTokens": 3,
+          "timings": {
+            "totalMs": 5100
+          },
+          "finishedAt": 1797009605100,
+          "createdAt": 1797009600000,
+          "bodyState": "retained"
+        },
+        {
+          "requestId": "d2",
+          "provider": "peer:80cfbab80044b93e44a758c1",
+          "consumer": "peer:0123456789abcdef99999999",
+          "modelId": "inkling-2-mini-text-bf16-af32",
+          "shortModel": "inkling",
+          "outcome": "failed",
+          "inputTokens": 27,
+          "outputTokens": 0,
+          "timings": {
+            "totalMs": 5100
+          },
+          "finishedAt": 1797009635100,
+          "createdAt": 1797009630000,
+          "bodyState": "retained"
+        },
+        {
+          "requestId": "d3",
+          "provider": "peer:80cfbab80044b93e44a758c1",
+          "consumer": null,
+          "modelId": "inkling-2-mini-text-bf16-af32",
+          "shortModel": "inkling",
+          "outcome": "cancelled",
+          "inputTokens": 27,
+          "outputTokens": 1,
+          "timings": {
+            "totalMs": 5100
+          },
+          "finishedAt": 1797009665100,
+          "createdAt": 1797009660000,
+          "bodyState": "retained"
+        }
+      ]
+    },
+    "qwen4": {
+      "schema": "reploid.history/v1",
+      "scope": "served",
+      "days": 2,
+      "limit": 500,
+      "summary": {
+        "total": 2
+      },
+      "entries": [
+        {
+          "requestId": "d4",
+          "provider": "peer:7d9ae32ff457b4c1e6c716e4",
+          "consumer": "peer:0123456789abcdef01234567",
+          "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+          "shortModel": "qwen4",
+          "outcome": "completed",
+          "inputTokens": 27,
+          "outputTokens": 3,
+          "timings": {
+            "totalMs": 5100
+          },
+          "finishedAt": 1797009695100,
+          "createdAt": 1797009690000,
+          "bodyState": "retained"
+        },
+        {
+          "requestId": "d5",
+          "provider": "peer:7d9ae32ff457b4c1e6c716e4",
+          "consumer": "peer:dcc7473f3d419b8604fd733d",
+          "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+          "shortModel": "qwen4",
+          "outcome": "completed",
+          "inputTokens": 27,
+          "outputTokens": 3,
+          "timings": {
+            "totalMs": 5100
+          },
+          "finishedAt": 1797009700100,
+          "createdAt": 1797009695000,
+          "bodyState": "retained"
+        }
+      ]
+    }
+  },
+  "unreadable": []
+}
