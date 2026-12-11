@@ -10,7 +10,7 @@ import { createWorkEvolution } from './work-evolution.js';
 import { createWorkSwarm } from './work-swarm.js';
 import { createWorkPeerJobs } from './work-peer-jobs.js';
 import { createChatSession, openCanonicalChatSession, LOCAL_HISTORY_IDENTITY, SEARCH_ROUTE, DEVICE_SEARCH_ROUTE, BROWSER_SEARCH_ROUTE, CONTRIBUTOR_SEARCH_ROUTE } from './chat-session.js';
-import { createWebSearch } from './web-search.js';
+import { createWebSearch, defaultSearchCovers } from './web-search.js';
 import { createContributorSearch } from './contributor-search.js';
 import { createServerSearch } from './server-search.js';
 import { HOSTED_API_ORIGIN } from '../../../shared/config/hosted-api.js';
@@ -153,7 +153,9 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     server: () => webAccess.server }) : null;
   // Google in a contributor's dedicated browser when one offers it, otherwise a contributor's Bing search.
   const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.(), service: CONTRIBUTOR_SEARCH_SERVICES });
-  defaultSearchProvider = () => contributorSearch.provider.searchProvider;
+  // A search contributor first; otherwise the server's own search service when the deployment configures one.
+  defaultSearchProvider = () => contributorSearch.qualified() ? contributorSearch.provider.searchProvider
+    : search.available() ? search.state().provider || '' : '';
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
     available: () => contributorSearch.qualified() || search.available(),
@@ -164,8 +166,10 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   notifySearch = () => { for (const listener of searchListeners) listener(searchStatus.state()); };
   // `earning` (earning/attempts.js) is off unless the embedding host composes an explicitly configured client.
   const chatOptions = { service, storage, eventTarget, swarm, routePreference, getCircleOwnerRequest,
-    automaticSearchAllowed(route) {
+    automaticSearchAllowed(route, model = null) {
       const setting = webSearch.state();
+      // The default does not cover a model measured to answer wrongly from its sources; a saved on still does.
+      if (!defaultSearchCovers(setting, model)) return false;
       if (route === DEVICE_SEARCH_ROUTE) return deviceSearch.qualified();
       if (route === BROWSER_SEARCH_ROUTE) return browserSearch?.qualified() === true;
       if (!setting.enabled || setting.url) return false;

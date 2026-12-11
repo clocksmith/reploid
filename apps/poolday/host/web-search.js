@@ -84,6 +84,12 @@ function parseTextResults(text) {
     excerpt: clean(text.slice(link.index + link[0].length, links[index + 1]?.index ?? text.length)) || clean(link[1]) }));
 }
 
+/** Models the on-by-default search skips: Qwen 3.5 0.8B stated wrong facts with five sources in hand (2026-12-10). */
+const DEFAULT_SEARCH_EXCLUDED_MODELS = Object.freeze([/^qwen-3-5-0-8b-/]);
+/** Whether `setting` lets `model` search. A saved choice covers every model; the unsaved default skips the models above. */
+export const defaultSearchCovers = (setting, model) => !model || !String(setting?.consentId || '').startsWith('default:')
+  || !DEFAULT_SEARCH_EXCLUDED_MODELS.some(pattern => pattern.test(String(model.id || '')));
+
 /** `defaultBuiltInProvider` is the built-in search a browser with no saved choice starts with, on: a name, or a
  * function giving the current one (a contributor's service can change). It is a default, not a stored permission:
  * nothing is written until the person changes the switch, and a saved off stays off.

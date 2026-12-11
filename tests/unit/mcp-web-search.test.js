@@ -2,7 +2,7 @@
 // Web search through a remote MCP server: the Streamable HTTP exchange, tool choice, result parsing and
 // the permission rules, with results run through the library's retrieval. The server here is a fake.
 import { describe, expect, it } from 'vitest';
-import { createWebSearch, parseSearchResults, chooseSearchTool } from '../../apps/poolday/host/web-search.js';
+import { createWebSearch, defaultSearchCovers, parseSearchResults, chooseSearchTool } from '../../apps/poolday/host/web-search.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 import { readSearchJson, parseSearchJson, SEARCH_RESPONSE_BYTES } from '../../shared/infrastructure/search-response.js';
 import { WEB_SEARCH_STORAGE_KEY } from '../../apps/poolday/host/web-search.js';
@@ -229,6 +229,15 @@ it('keeps search off for malformed and unbound legacy records and supports a tab
 
 describe('default built-in search', () => {
   const provider = 'contributor-google-browser';
+  it('keeps the unsaved default from the model that misreads its sources, and lets a saved choice cover it', () => {
+    const small = { id: 'qwen-3-5-0-8b-q4k-ehaf16' }, large = { id: 'qwen-3-8-27b-q4k' };
+    const search = createWebSearch({ storage: memoryStorage(), defaultBuiltInProvider: 'brave' });
+    expect(defaultSearchCovers(search.state(), small)).toBe(false);
+    expect(defaultSearchCovers(search.state(), large)).toBe(true);
+    expect(defaultSearchCovers(search.state(), null)).toBe(true);
+    expect(defaultSearchCovers({ enabled: true, consentId: 'saved-by-person' }, small)).toBe(true);
+  });
+
   it('starts on for a browser with no saved choice, without writing anything', () => {
     const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: provider });
     expect(search.state()).toMatchObject({ enabled: true, requested: true, url: '', builtInProvider: provider, consentId: `default:${provider}` });

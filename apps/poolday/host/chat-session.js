@@ -839,7 +839,7 @@ export function createChatSession({
       // Every product search route can disclose a query or page selection to a named external service.
       if (privacy && (privacy.placement === 'local-only' || privacy.recipients.kind !== 'open'
         || privacy.computation !== 'plaintext' || !privacy.leakage.includes('plaintext'))) return false;
-      if (!model || !searchRoute(route) || !automaticSearchAllowed(route)
+      if (!model || !searchRoute(route) || !automaticSearchAllowed(route, model)
         || !workspace.supportsAutomaticSearch({ model, permissions: { sharingScope, executionLocation }, privacy })) return false;
       try { webSearchQuery({ query: content }); return true; } catch { return false; }
     },

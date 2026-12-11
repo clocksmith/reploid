@@ -94,7 +94,7 @@ const choices = {
     location: details, owner: 'chat-context', scope: 'conversation', type: 'enum', options: context.wordLimits, defaultValue: context.defaultMaxWords
   },
   webSearch: {
-    label: 'Web search', help: 'Let the model search through the selected service when it needs sources. On by default through a search contributor; a search server you add starts off. Changing the recipient requires a new choice.',
+    label: 'Web search', help: 'Let the model search through the selected service when it needs sources. On by default through the built-in search service, except for the smallest model; a search server you add starts off. Changing the recipient requires a new choice.',
     location: advanced, owner: 'web-search', scope: 'recipient', storageKey: searchKey,
     type: 'boolean', defaultValue: true, migration: 'Keep a saved off. Require a new choice when the saved recipient cannot be verified.'
   },
