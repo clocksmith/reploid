@@ -25,7 +25,9 @@ Owner decisions of 2026-12-11:
 2. **Operator and developer surfaces live in a separate operator area**, not
    inside Chat, Computers or Settings. The Docs link stays in the phone menu. The area is
    `/operator`; it holds specialized model jobs and the offline statement check.
-   Pairing a computer and connecting the native program are still under Computers.
+   Pairing a computer is under Computers and visible without Technical details
+   (owner, 2026-12-11: "yes" to showing it); the native program's computers and
+   guest links wait for that switch.
 3. **One word for the machine that answers: "computer".** Visible copy does not
    call it a device, host, contributor, peer, provider or participant. A person
    who offers a computer may still be called a contributor.

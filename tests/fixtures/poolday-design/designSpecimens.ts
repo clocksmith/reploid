@@ -218,7 +218,7 @@ export const compositionSpecimens: ReadonlyArray<CompositionSpecimen> = [
       { id: 'signed-out', label: 'Signed out', render: (scope) => liveComputers(scope, (services) => FleetAccount({ view: fixtures.fleetSignedOut as FleetAccountView, services }, scope)) },
     ],
   },
-  { name: 'YourComputers', states: [{ id: 'none', label: 'Nothing paired', render: (scope) => liveComputers(scope, (services) => YourComputers({ view: { ...services.getView(), ...fixtures.yourComputers }, services }, scope)) }] },
+  { name: 'YourComputers', states: [{ id: 'none', label: 'Nothing paired', render: (scope) => liveComputers(scope, (services) => YourComputers({ advanced: true, view: { ...services.getView(), ...fixtures.yourComputers }, services }, scope)) }] },
   {
     name: 'PublicNetwork',
     states: [

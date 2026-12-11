@@ -1,4 +1,4 @@
-import { createSlot, setChildren, type Scope } from '@reploid/poolday-dom';
+import type { Scope } from '@reploid/poolday-dom';
 import { Stack, createNotice, type ControlHandle } from '@reploid/poolday-ui';
 import type { ComputersFilter, ComputersServices } from '../domain/services';
 import { createFleetAccount } from './FleetAccount';
@@ -34,8 +34,7 @@ function createPanelHandles(
       onClearFilter: props.onClearFilter,
       onError,
     }),
-    yourComputers: createYourComputers(scope, { view, services: props.services }),
-    yourComputersSlot: createSlot(),
+    yourComputers: createYourComputers(scope, { view, services: props.services, advanced: false }),
     fleetAccount: createFleetAccount(scope, { view: view.fleet, services: props.services }),
     networkNotice: createNotice({
       data: { 'data-network-message': true },
@@ -64,12 +63,12 @@ function syncPanelHandles(
     onClearFilter: props.onClearFilter,
     onError,
   });
-  handles.yourComputers.update({ view, services: props.services });
-  const showYourComputers =
+  // Owner, 2026-12-11: pairing a computer is visible without Technical details; only the plumbing waits for it.
+  const advanced =
     Boolean(props.services.technicalDetails?.getState()) ||
     Boolean(view.ownerPairing?.paired) ||
     Boolean(view.privateComputers.available && view.privateComputers.connected);
-  setChildren(handles.yourComputersSlot, showYourComputers ? handles.yourComputers.element : null);
+  handles.yourComputers.update({ view, services: props.services, advanced });
   handles.fleetAccount.update({ view: view.fleet, services: props.services });
   handles.networkNotice.update({
     data: { 'data-network-message': true },
@@ -129,7 +128,7 @@ export function createComputersPanel(
     children: [
       handles.thisComputer.element,
       handles.publicNetwork.element,
-      handles.yourComputersSlot,
+      handles.yourComputers.element,
       handles.fleetAccount.element,
       handles.networkNotice.element,
       handles.errorNotice.element,

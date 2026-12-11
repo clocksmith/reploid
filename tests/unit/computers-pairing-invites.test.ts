@@ -10,10 +10,13 @@ import { createCircleInviteOwner, parseCircleInviteUrl } from '../../apps/poolda
 import { ownerPairingStatus } from '../../apps/poolday/host/decisions/computers.js';
 import { createComputersServices } from '../../apps/poolday-ui/src/features/computers/infrastructure/hostComputers';
 import { ComputersPanel } from '../../apps/poolday-ui/src/features/computers/presentation/ComputersPanel';
+import { technicalDetailsPreference } from '../../apps/poolday/host/decisions/display-preferences.js';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); technicalDetailsPreference.set(false); });
 
-function mountPanel(chat: Record<string, unknown>) {
+function mountPanel(chat: Record<string, unknown>, technicalDetails = true) {
+  // Guest links and the native program's computers wait for Technical details; pairing does not.
+  technicalDetailsPreference.set(technicalDetails);
   const session = { getState: () => ({ models: [], network: {} }), subscribe: () => () => undefined, ...chat };
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   const view = render((scope) =>
@@ -100,6 +103,7 @@ it('lists and creates guest invites across scope remount and disposes cleanly', 
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   const build = (scope: Parameters<typeof ComputersPanel>[1]) =>
     PooldayRoot({ children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined }, scope) }, scope);
+  technicalDetailsPreference.set(true);
   const view = render(build);
   view.rerender(build);
   const invites = view.container.querySelector('[data-circle-invites]') as HTMLElement;
@@ -107,4 +111,11 @@ it('lists and creates guest invites across scope remount and disposes cleanly', 
   await userEvent.click(view.container.querySelector('[data-circle-invite-submit]') as HTMLElement);
   await waitFor(() => expect(view.container.querySelector('[data-circle-invite-revoke="invite-strict"]')).not.toBeNull());
   services.dispose();
+});
+
+it('keeps guest links behind Technical details', () => {
+  const circleInvites = createCircleInviteOwner({ request: vi.fn(async () => []), baseUrl: 'https://replo.id/' });
+  expect(mountPanel({ circleInvites }, false).query('[data-circle-invites]')).toBeNull();
+  cleanup();
+  expect(mountPanel({ circleInvites }, true).query('[data-circle-invites]')).not.toBeNull();
 });

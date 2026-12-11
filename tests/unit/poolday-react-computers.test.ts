@@ -280,7 +280,8 @@ describe('Computers pane', () => {
     act(() => fixture.set({ localGraphics: { status: 'unavailable', message: 'This browser cannot run models here. You can still ask the network.' } }));
     expect(toggle.disabled).toBe(true);
     expect(await screen.findByText(/This browser cannot run models here/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open chat' }).getAttribute('href')).toBe('/');
+    // The Open chat button left Computers on 2026-12-08 (c28b91a5e); the bar's Chat link is the way back.
+    expect(screen.queryByRole('link', { name: 'Open chat' })).toBeNull();
     expect((screen.getByRole('switch', { name: 'Share model files' }) as HTMLButtonElement).disabled).toBe(false);
     expect(checkLocalGraphics).toHaveBeenCalledOnce();
     expect(fixture.chat.setComputeContribution).not.toHaveBeenCalled();
@@ -766,6 +767,14 @@ describe('scoped fleet and private account isolation', () => {
     });
     expect(document.querySelector('[data-private-own-account]')?.textContent ?? '').not.toContain('Host A');
     services.dispose();
+  });
+});
+
+describe('pairing is offered without Technical details', () => {
+  it('shows Pair a computer on a fresh Computers pane (owner, 2026-12-11)', () => {
+    localStorage.clear();
+    mountPanel(fixtureHost().host);
+    expect(screen.getByText('Pair a computer')).toBeTruthy();
   });
 });
 

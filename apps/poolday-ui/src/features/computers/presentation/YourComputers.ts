@@ -397,7 +397,7 @@ function createGuestInvites(scope: Scope, initialServices: ComputersServices) {
   return { element: disclosure.element, update(next: ComputersServices) { services = next; sync(); } };
 }
 
-export type YourComputersProps = { readonly view: ComputersView; readonly services: ComputersServices };
+export type YourComputersProps = { readonly view: ComputersView; readonly services: ComputersServices; readonly advanced: boolean };
 
 function syncDirectChild<T, H extends { readonly element: HTMLElement; update(p: T): void }>(
   scope: Scope,
@@ -435,17 +435,20 @@ export function createYourComputers(scope: Scope, initialProps: YourComputersPro
   scope.onCleanup(disposeAll);
 
   const sync = (): void => {
-    const { view, services } = props;
+    const { view, services, advanced } = props;
     const privateView = view.privateComputers;
-    if (!view.ownerPairing && !privateView.available && !view.circleInvites) {
+    // Pairing is always offered; the native program's computers and guest links wait for Technical details.
+    const showPrivate = advanced && privateView.available;
+    const showInvites = advanced && view.circleInvites;
+    if (!view.ownerPairing && !showPrivate && !showInvites) {
       disposeAll();
       if (sectionMounted) { sectionMounted = false; setChildren(rootSlot); }
       return;
     }
     if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
     ownerEntry = syncDirectChild(scope, Boolean(view.ownerPairing), ownerEntry, createOwnerPairing, { view: view.ownerPairing!, services });
-    privateEntry = syncDirectChild(scope, privateView.available, privateEntry, createPrivateComputers, { view: privateView as AvailablePrivateComputersView, services });
-    invitesEntry = syncDirectChild(scope, view.circleInvites, invitesEntry, createGuestInvites, services);
+    privateEntry = syncDirectChild(scope, showPrivate, privateEntry, createPrivateComputers, { view: privateView as AvailablePrivateComputersView, services });
+    invitesEntry = syncDirectChild(scope, showInvites, invitesEntry, createGuestInvites, services);
     list.update({ children: [ownerEntry?.handle.element ?? null, privateEntry?.handle.element ?? null, invitesEntry?.handle.element ?? null] });
   };
 
