@@ -58,7 +58,12 @@ describe('ChatWorkspace', () => {
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'local-webgpu' } }]);
     expect(within(transcript()).getByLabelText('Your message').textContent).toBe('Explain ocean tides.');
-    expect(within(transcript()).getByLabelText('Generation time including prompt processing')).toBeTruthy();
+    // One line says who answered; the receipt and measurements are listed inside Activity.
+    expect(transcript().querySelector('[data-execution-trigger]')?.textContent).toBe('Answered on this computer · Qwen 3.5 2B');
+    const details = [...transcript().querySelectorAll('[data-answer-detail]')].map((row) => row.textContent);
+    expect(details).toEqual(expect.arrayContaining(["No receipt for this answer", "12 tokens"]));
+    expect(details.some((text) => /\d s$/.test(text ?? ''))).toBe(true);
+    expect(transcript().querySelector('[data-metric]')).toBeNull();
     expect((composer() as HTMLTextAreaElement).value).toBe('');
   });
 
@@ -72,6 +77,13 @@ describe('ChatWorkspace', () => {
     await send('Pick 3 light comedies.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Pick 3 light comedies.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'peer-whole-request' } }]);
+    // After the answer, the computer that answered is named by the message box; the model stays in the label and the sheet.
+    const trigger = transcript().querySelector('[data-execution-trigger]')?.textContent ?? '';
+    const name = /^Answered by (.+) · Qwen 3\.5 2B$/.exec(trigger)?.[1];
+    expect(name).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+    await waitFor(() => expect(answerOn().textContent).toBe(name));
+    expect(answerOn().getAttribute('aria-label')).toBe(`Answer on ${name} · Qwen 3.5 2B, Ready`);
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe(`${name} can read this`);
   });
 
   it('reviews a download directly on picking an undownloaded local model: size shows before download', async () => {

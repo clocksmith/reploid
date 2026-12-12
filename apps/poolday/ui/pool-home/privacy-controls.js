@@ -69,23 +69,47 @@ export function namedPrivacyPreset(privacy, context = {}) {
 const CHECKED_WORDS = { 'content-recipients': 'recipients before sending', 'content-stayed-on-requester-device': 'content stayed on this computer',
   'model-identity': 'model identity', 'adapter-identities': 'adapters', 'stream-matches-answer': 'streamed text' };
 
-/** Summary and detail of an answer's execution receipt: its protection, who could read it, and only what this browser checked. */
-export function answerPrivacy(execution, state) {
+/** The computers an answer's supported execution receipt names, or null when it has none. */
+function receiptReaders(execution, state) {
   const receipt = execution?.receipt;
   const route = receipt?.route;
   if (receipt?.schema !== 'reploid.execution-receipt/v2' || !route || !Array.isArray(route.participants)
-    || !route.participants.every(id => typeof id === 'string' && id.length)) {
-    return ['Disclosure unrecorded', 'This answer has no supported execution receipt.', 'unrecorded'];
-  }
+    || !route.participants.every(id => typeof id === 'string' && id.length)) return null;
   const local = route.shape === 'local';
-  const names = local ? ['This computer'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id));
-  const summary = `Readable by ${names.length > 1 ? `${names.length} computers` : names[0]}`;
+  return { receipt, local, names: local ? ['This computer'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id)) };
+}
+
+/**
+ * The receipt of an answer as lines for its expandable detail: who could read it, its protection, what was exposed,
+ * what this browser checked and what it did not. One line when the answer has no supported receipt.
+ */
+export function answerReceiptLines(execution, state) {
+  const readers = receiptReaders(execution, state);
+  if (!readers) return ['No receipt for this answer'];
+  const { receipt, names } = readers;
   const checked = [...(receipt.evidence?.privacy?.checks || []), ...(receipt.evidence?.integrity?.checks || [])]
     .map(item => CHECKED_WORDS[item.claim] || item.claim);
   const exposed = words(receipt.disclosure?.metadata?.items || []);
   const protection = protectionLabel(receipt.protection);
-  return [summary, [protection ? `Protection: ${protection}` : null, `Readable by ${names.join(' · ')}`,
+  return [`Readable by ${names.join(' · ')}`, protection ? `Protection: ${protection}` : null,
     exposed.length ? `Exposed: ${exposed.join(', ')}` : null,
     `Checked here: ${checked.join(', ') || 'nothing'}`,
-    'Not checked: recipient conduct, erasure, correct computation'].filter(Boolean).join('. ') + '.', local ? 'device' : 'readers'];
+    'Not checked: recipient conduct, erasure, correct computation'].filter(Boolean);
+}
+
+/** The computers that answered, as the receipt names them (null without a supported receipt). */
+export function answerReaders(execution, state) {
+  const readers = receiptReaders(execution, state);
+  return readers ? { local: readers.local, names: readers.names } : null;
+}
+
+/** Summary and detail of an answer's execution receipt: its protection, who could read it, and only what this browser checked. */
+export function answerPrivacy(execution, state) {
+  const readers = receiptReaders(execution, state);
+  if (!readers) return ['Disclosure unrecorded', 'This answer has no supported execution receipt.', 'unrecorded'];
+  const { local, names } = readers;
+  const summary = `Readable by ${names.length > 1 ? `${names.length} computers` : names[0]}`;
+  const [, ...rest] = answerReceiptLines(execution, state);
+  const protection = rest[0]?.startsWith('Protection: ') ? [rest.shift()] : [];
+  return [summary, [...protection, `Readable by ${names.join(' · ')}`, ...rest].join('. ') + '.', local ? 'device' : 'readers'];
 }

@@ -15,6 +15,7 @@ import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
 import { startingLocalModel } from '../../ui/pool-home/choice-availability.js';
 import { withComputerLabels } from '../../ui/pool-home/computer-labels.js';
+import { answeredProvider, projectExecutionRibbon } from '../../ui/pool-home/execution-ribbon.js';
 import {
   hasBrowserModelOrigin, isDownloadableBaseModel, modelExecutionState, modelVariantLabel, unavailableModelChoice, modelFacts
 } from '../../ui/components/model-select.js';
@@ -29,9 +30,9 @@ import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-
 import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
-import { promptDisclosure, promptExposure } from './prompt-disclosure.js';
+import { disclosureCase, promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
-import { createTranscript } from './transcript.js';
+import { answeringNames, createTranscript } from './transcript.js';
 import { createDownloadDialog } from './download-dialog.js';
 
 import { createThreadList } from './threads.js';
@@ -156,6 +157,33 @@ const CONTEXT_PREVIEW_DELAY_MS = 200;
 // The composer actions that get a conversation answered again. After a failed turn they belong to that turn.
 const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-local', 'retry']);
 const NO_ANSWERING_COMPUTER = 'No computer can answer this conversation right now.';
+
+/**
+ * The computer the composer names for the next answer of a whole public model: the one that answered this
+ * conversation's last answer with this model, named as that answer names it. It is named only while it is the one
+ * computer serving the model, since placement may otherwise choose another; `offline` is set when it no longer
+ * serves the model at all. Null before any answer, or when no single computer is known: the composer then names the
+ * model and "Computer can read".
+ */
+function conversationComputer(state, thread, model, execution) {
+  if (!model || execution.source !== 'network' || model.partition || model.fleet) return null;
+  const canonical = id => state.computerIdentities?.get(id) ?? id;
+  for (let index = (thread?.attempts.length ?? 0) - 1; index >= 0; index--) {
+    const attempt = thread.attempts[index];
+    if (attempt.request?.model?.id && attempt.request.model.id !== model.id) return null;
+    const view = projectExecutionRibbon({ ...state, activeThread: { ...thread, attempts: [attempt] } });
+    if (view.local || view.split || view.execution?.privateDelegation) return null;
+    const provider = answeredProvider(attempt);
+    if (!provider || view.executors.length !== 1) continue;
+    const [name] = answeringNames(view, state);
+    if (!name) return null;
+    const own = new Set([provider.connectionId, provider.participantId, provider.computerId].filter(Boolean).map(canonical));
+    const serving = new Set((model.providerIds || []).map(canonical));
+    if (![...serving].some(id => own.has(id))) return { name, offline: true };
+    return serving.size === 1 ? { name, offline: false } : null;
+  }
+  return null;
+}
 const CARRY_EXCERPT = 280;
 /** The draft a reviewed carry-forward starts a new thread with: the chosen messages, labelled, then what was typed. */
 /**
@@ -830,6 +858,12 @@ export function createConversationController(session, {
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
+    // The computer that answered last, when it no longer serves this model: say so by name, never route around it unsaid.
+    const answering = conversationComputer(state, thread, selectedModel, execution);
+    // Not while computers are still being found (after a reload): absence is not yet known.
+    const answererOffline = !!answering?.offline && !busy && !thread?.closed && !preparing && !blocked && phase !== 'searching';
+    if (answererOffline) statusText = usable ? `${answering.name} is offline. Another computer would answer your next message.` : `${answering.name} is offline.`;
+    const answeringNamed = answering && !answering.offline ? answering.name : '';
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
     const unavailableReason = statusText;
     const audienceFacts = { computation: privacy.computation,
@@ -882,7 +916,7 @@ export function createConversationController(session, {
       ['network-opt-in', !busy && !usable && !preparing && !acquiring && !thread?.closed
         && (publicCanAnswer || (!!thread && (privacy.placement === 'local-only' || privacy.recipients.kind === 'none')))],
       ['download-local', !busy && canAcquire && !thread?.closed],
-      ['retry', !busy && !usable && !preparing && location !== 'local' && phase === 'paused' && !thread?.closed]
+      ['retry', !busy && !preparing && location !== 'local' && !thread?.closed && (answererOffline || !usable && phase === 'paused')]
     ];
     const offeredAction = nextActions.find(([, eligible]) => eligible)?.[0] ?? null;
     // One recovery surface. While the latest turn failed and Retry cannot run, that turn's row states why and
@@ -892,7 +926,7 @@ export function createConversationController(session, {
       join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
       reviewShared: shared ? `See ${modelVariantLabel(shared)} options` : '',
       downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
-      retry: 'Reconnect',
+      retry: answererOffline ? 'Retry' : 'Reconnect',
       retryPending: !!retryPending
     };
     // "Choose where this runs" is the screen's own label, so that action carries none.
@@ -927,11 +961,15 @@ export function createConversationController(session, {
         selectionId: current || null,
         source: findingFirst ? '' : activeModel ? computerName : '',
         name: findingFirst ? 'Finding computers…' : activeModel ? modelVariantLabel(activeModel) : '',
-        availability, label: modelDigest ? `Answer on ${modelDigest}, ${availabilityText}` : findingFirst ? 'Answer on, Finding computers' : 'Answer on',
+        // The computer that will answer (or answered last), when exactly one is known; the model stays in the sheet.
+        computer: findingFirst || !activeModel ? '' : answeringNamed,
+        availability, label: modelDigest ? `Answer on ${answeringNamed && activeModel ? `${answeringNamed} · ${modelVariantLabel(activeModel)}` : modelDigest}, ${availabilityText}`
+          : findingFirst ? 'Answer on, Finding computers' : 'Answer on',
         activity: execution.status === 'ready' && !blocked && !settling ? 'ready' : 'idle', executionSource: execution.source
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your computers" when it runs only there).
-      privacy: { label: `Who can read it: ${named.label}`, caption: promptDisclosure({ site: 'audience', ...audienceFacts }),
+      privacy: { label: `Who can read it: ${named.label}`,
+        caption: answeringNamed && disclosureCase(audienceFacts) === 'answering' ? `${answeringNamed} can read this` : promptDisclosure({ site: 'audience', ...audienceFacts }),
         exposure: promptExposure(audienceFacts), disabled: privacyDisabled },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },
@@ -1479,6 +1517,17 @@ export function createConversationController(session, {
           // A pick carries to the new thread; an automatic choice is made again from what is available.
           if (choice.model && !choice.automatic) choice.remembered = answerChoiceOf(choice.model, null, true);
           setChosen(null); choice.waiting = false; threadList.showCurrent();
+          requestFocus('composer'); notify();
+        })));
+      } catch (cause) { error(cause); }
+    },
+    /** A new conversation answered only by the paired desktop: the prompt after pairing. */
+    askPairedDesktop() {
+      dropHold();
+      try {
+        observe(after(saveDraft(), () => after(session.select(null), () => {
+          setChosen(null); choice.waiting = false; threadList.showCurrent();
+          if (desktopRecipient(sessionState)) applyDraftDestination('desktop');
           requestFocus('composer'); notify();
         })));
       } catch (cause) { error(cause); }

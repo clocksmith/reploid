@@ -52,6 +52,8 @@ export type ComposerView = {
     readonly findingFirst: boolean;
     readonly source: string;
     readonly name: string;
+    /** The computer that will answer (or answered last), when exactly one is known; empty otherwise. */
+    readonly computer?: string;
     readonly availability: Availability;
     readonly label: string;
     readonly activity: 'ready' | 'idle';
@@ -213,6 +215,8 @@ export type MessageView = {
   readonly authorStatus: string;
   readonly systemText: string;
   readonly systemOnly: boolean;
+  /** The system line is a plain sentence (an interrupted reply), shown without the "System" label. */
+  readonly systemPlain?: boolean;
   readonly measurements: ReadonlyArray<Measurement> | null;
   readonly activity: {
     readonly active: boolean;
@@ -227,6 +231,8 @@ export type MessageView = {
     readonly activeText: string;
     readonly history?: ReadonlyArray<{ readonly text: string; readonly elapsedMs: number }>;
     readonly durationMs?: number | null;
+    /** A settled answer's receipt and measurements, listed inside Activity. */
+    readonly details?: ReadonlyArray<string>;
   } | null;
   readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
   /** The model's thinking for this answer, when it sent any; never part of `content`. */
@@ -317,6 +323,7 @@ export type ConversationCommands = {
   readonly closeDownload: () => void;
   readonly confirmDownload: () => void;
   readonly newThread: () => void;
+  readonly askPairedDesktop: () => void;
   readonly selectThread: (id: string) => void;
   readonly showArchived: (archived: boolean) => void;
   readonly archiveThread: (id: string) => void;

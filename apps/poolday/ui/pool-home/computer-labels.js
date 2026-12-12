@@ -99,3 +99,6 @@ export function computerLabel(state, id) {
   const labels = state.computerLabels || collect(state, createRegistry());
   return labels.get(id) || participantLabel(id);
 }
+
+/** A computer's name as a person reads it: the pseudonym without its four-character code ("Teal Kingfisher"). */
+export const computerName = label => typeof label === 'string' ? label.replace(/ · [0-9A-F]{4}$/, '') : label;

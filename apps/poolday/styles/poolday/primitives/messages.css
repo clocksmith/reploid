@@ -189,6 +189,10 @@
 /* Reader disclosure keeps its text before the model label consumes the spare width. */
 .pool-home .pool-toolbar > .pool-button[data-composer-audience] { flex-shrink: 0; max-inline-size: 60%; white-space: normal; }
 .pool-home .pool-toolbar > .pool-button[data-composer-audience] > span:last-child { overflow: visible; overflow-wrap: anywhere; }
+/* A named answering computer stays whole beside the message box; its reader line wraps instead. */
+.pool-home .pool-toolbar > .pool-button[data-composer-computer] { flex-shrink: 0; }
+.pool-home .pool-toolbar:has(> [data-composer-computer]) > .pool-button[data-composer-audience] { flex-shrink: 1; }
+.pool-home .pool-toolbar:has(> [data-composer-computer]) > .pool-button[data-composer-audience] > span:last-child { overflow-wrap: normal; }
 .pool-home .pool-toolbar > .pool-icon { flex: none; }
 .pool-home .pool-thinking {
   color: var(--pool-color-muted);

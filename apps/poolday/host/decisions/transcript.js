@@ -12,11 +12,12 @@ import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js
 import { catalogContextLimit } from './context-budget.js';
 import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
 import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tool-activity.js';
-import { answerPrivacy } from '../../ui/pool-home/privacy-controls.js';
+import { answerPrivacy, answerReaders, answerReceiptLines } from '../../ui/pool-home/privacy-controls.js';
+import { computerLabel, computerName } from '../../ui/pool-home/computer-labels.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
 import { failureLabel, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
-import { answeredModel } from '../../ui/pool-home/execution-ribbon.js';
+import { answeredModel, answeredProvider } from '../../ui/pool-home/execution-ribbon.js';
 
 const hasRoomForLongRetry = attempt => canRetryLongAnswer(attempt)
   && (catalogContextLimit(attempt?.request?.model) ?? Infinity) > answerBudget.defaultOutputTokens;
@@ -67,7 +68,7 @@ function attemptSignature(attempt) {
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
     execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.stopReason ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
-    execution?.receipt?.route ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
+    execution?.receipt?.route ?? null, execution?.operationRoles?.provider?.participantId ?? null, execution?.operationRoles?.provider?.computerId ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
     attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, attempt.thinking?.length ?? 0, hasRoomForLongRetry(attempt)]);
 }
@@ -78,6 +79,40 @@ const describeActivityStatus = (view, phaseLabel, refusal) => refusalActivityLab
 function activityHistory(attempt, refusal) {
   return (attempt.activityHistory ?? []).filter(event => Object.hasOwn(ACTIVITY_LABELS, event.kind))
     .map(event => ({ text: event.kind === 'failed' && refusalActivityLabel[refusal] || ACTIVITY_LABELS[event.kind], elapsedMs: event.elapsedMs }));
+}
+
+/**
+ * The one line under an answer that says who answered: "Answered by Teal Kingfisher · Inkling 2 Mini", or
+ * "Answered on this computer · <model>". Names come from answeringNames; the four-character
+ * code, speed and token counts stay in the answer's detail. Without a named computer it keeps the supply caption.
+ */
+function answeredByLine(view, supplyText, model, state) {
+  const readers = answerReaders(view.execution, state);
+  const local = readers ? readers.local : view.local || supplyText === 'This computer';
+  if (local) return ['Answered on this computer', model].filter(Boolean).join(' · ');
+  const names = answeringNames(view, state);
+  if (names.length) return [`Answered by ${names.join(' + ')}`, model].filter(Boolean).join(' · ');
+  return [model, supplyText].filter(Boolean).join(' · ');
+}
+
+/**
+ * The names of the computers that answered, without their codes, from evidence that names a stable computer: the
+ * receipt, the verified provider, or a private delegation's own names. A connection's pseudonym alone changes when it
+ * reconnects, so it names no one (empty).
+ */
+export function answeringNames(view, state) {
+  const readers = answerReaders(view.execution, state);
+  if (readers && !readers.local) return [...new Set(readers.names.map(computerName))];
+  if (view.execution?.privateDelegation) return [...new Set(view.nodes.map(node => computerName(node.label)))];
+  const provider = answeredProvider(view.attempt);
+  const verified = provider?.computerId || provider?.participantId;
+  return verified && !view.split ? [computerName(computerLabel(state, verified))] : [];
+}
+
+/** The answer's detail lines: its receipt, then its measured speed, tokens and time. */
+function answerDetails(attempt, measurements, state) {
+  const measured = (measurements || []).filter(item => item.metric !== 'privacy' && item.text).map(item => item.text);
+  return [...answerReceiptLines(attempt?.execution, state), ...measured];
 }
 
 /** The answer's activity line, as the vanilla execution-activity trigger states it. */
@@ -105,7 +140,8 @@ function projectActivity(state, refusal) {
     ...(view.split ? ['Partitioned'] : []), ...(supply.answer ? [supply.answer] : [])].join(' · ');
   const supplyText = supplyCaption(view, supply);
   // The model named on the answer is the one its execution evidence names (answeredModel), not the conversation's.
-  const readable = [view.model || (supplyText ? answeredModel(state, view.thread, view.attempt).name : ''), supplyText].filter(Boolean).join(' · ');
+  const model = view.model || (supplyText ? answeredModel(state, view.thread, view.attempt).name : '');
+  const readable = answeredByLine(view, supplyText, model, state);
   const activeText = toolStatus || queueLabel || privateActivityText(view, phaseLabel) || statusText;
   const history = activityHistory(view.attempt, refusal);
   return {
@@ -311,7 +347,11 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   const refusal = preAnswerRefusal(attempt, hasOutput);
   let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable, hasOutput }) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
-  const activity = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } }, refusal);
+  const projected = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } }, refusal);
+  const measurements = user || !message.content ? null : projectMeasurements(thread, attempt, state);
+  // Settled answers carry their receipt and measurements in the Activity detail, not beside the answer.
+  const activity = projected && !projected.active ? { ...projected, details: answerDetails(attempt, measurements, state) } : projected;
+  const interrupted = !user && attempt?.status === 'interrupted';
   const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
   const fallbackStatus = observedPhase ? `${PHASE_LABELS[observedPhase]}…` : AUTHOR_STATUS[attempt?.status] || '';
   const authorStatus = user || message.content || activity || systemText ? '' : fallbackStatus;
@@ -320,7 +360,9 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     content: message.content, question: source ? source.question : null, documents,
     markdownTargets: sources.length ? sources.map(item => [String(item.number), anchor(item.number)]) : user ? targets : documentTargets,
     authorStatus, systemText, systemOnly: !user && !message.content,
-    measurements: user || !message.content ? null : projectMeasurements(thread, attempt, state),
+    // An interrupted reply is stated plainly, without the "System" label.
+    systemPlain: interrupted,
+    measurements,
     activity, toolActivity,
     creditSummary: user || !attempt?.execution?.serviceCredit || typeof attempt.execution.serviceCredit.settledAt !== 'number'
       ? null
@@ -334,6 +376,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
       ? Object.freeze({ note: recovery.note, action: recovery.action ? Object.freeze({ ...recovery.action }) : null }) : null,
     copy: !!message.content,
     // A stop the person asked for is not an error to copy; the partial answer keeps its own Copy.
-    error: attempt?.error && failed && attempt.error !== 'Response stopped' ? attempt.error : null
+    // An interrupted reply has nothing to report beyond its line; the partial answer keeps its own Copy.
+    error: attempt?.error && failed && !interrupted && attempt.error !== 'Response stopped' ? attempt.error : null
   });
 }

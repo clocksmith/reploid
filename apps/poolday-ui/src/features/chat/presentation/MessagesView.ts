@@ -7,7 +7,6 @@ import {
   createMessageRow,
   createMessageText,
   createProse,
-  createReadout,
   createRow,
   createText,
   createThinkingDisclosure,
@@ -80,8 +79,10 @@ function createCopyButton(
 function createAnswerActivity() {
   let open = false;
   let prevHistory: NonNullable<MessageView['activity']>['history'] | undefined;
+  let prevDetails: NonNullable<MessageView['activity']>['details'] | undefined;
   let prevDuration: number | null | undefined;
   const rows: Array<ReturnType<typeof createListItem>> = [];
+  const detailRows: Array<ReturnType<typeof createListItem>> = [];
   const list = List({ children: [] });
   const disclosure = createDisclosure({
     quiet: true,
@@ -95,21 +96,30 @@ function createAnswerActivity() {
   return {
     element: disclosure.element,
     update(activity: MessageView['activity']): boolean {
-      if (!activity?.history?.length) return false;
-      if (activity.history === prevHistory && activity.durationMs === prevDuration) return true;
-      prevHistory = activity.history;
-      prevDuration = activity.durationMs;
-      activity.history.forEach((event, index) => {
+      const history = activity?.history ?? [];
+      const details = activity?.details ?? [];
+      if (!history.length && !details.length) return false;
+      if (activity?.history === prevHistory && activity?.details === prevDetails && activity?.durationMs === prevDuration) return true;
+      prevHistory = activity?.history;
+      prevDetails = activity?.details;
+      prevDuration = activity?.durationMs;
+      history.forEach((event, index) => {
         const itemProps = { title: event.text, status: t.activityTime(event.elapsedMs), data: { 'data-answer-activity-event': true } };
         if (rows[index]) rows[index].update(itemProps);
         else rows[index] = createListItem(itemProps);
       });
-      rows.length = activity.history.length;
-      setChildren(list, rows.map((row) => row.element));
+      rows.length = history.length;
+      details.forEach((text, index) => {
+        const itemProps = { title: text, data: { 'data-answer-detail': true } };
+        if (detailRows[index]) detailRows[index].update(itemProps);
+        else detailRows[index] = createListItem(itemProps);
+      });
+      detailRows.length = details.length;
+      setChildren(list, [...rows, ...detailRows].map((row) => row.element));
       disclosure.update({
         quiet: true,
         summary: t.activity,
-        status: activity.durationMs == null ? undefined : t.activityTime(activity.durationMs),
+        status: activity?.durationMs == null ? undefined : t.activityTime(activity.durationMs),
         open,
         onToggle: (nextOpen) => { open = nextOpen; },
         data: { 'data-answer-activity': true },
@@ -161,7 +171,6 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     activityBtn: lazy(() => createButton({ variant: 'quiet', label: '', data: { 'data-execution-trigger': true } })),
     activityRow: lazy(() => createRow({ children: null })),
     answerActivity: lazy(createAnswerActivity),
-    readout: lazy(() => createReadout({ items: [] })),
     updateSources(nextSources: MessageView['sources']): DomChild | null {
       if (nextSources.length === 0) return null;
       const box = sources();
@@ -234,7 +243,7 @@ function updateBodyNodes(
     systemText.update({
       variant: 'small',
       data: { 'data-system-status': true },
-      children: `System · ${message.systemText}`,
+      children: message.systemPlain ? message.systemText : `System · ${message.systemText}`,
     });
     nodes.push(systemText.element);
   }
@@ -299,7 +308,7 @@ function updateActivityFooter(
     });
     nodes.push(activityRow.element);
   }
-  if (activity?.history?.length) {
+  if (activity?.history?.length || activity?.details?.length) {
     const answerActivity = h.answerActivity();
     if (answerActivity.update(activity)) nodes.push(answerActivity.element);
   }
@@ -315,18 +324,7 @@ function updateFooterNodes(
   if (message.creditSummary && !message.systemOnly) {
     nodes.push(Text({ variant: 'caption', muted: true, data: { 'data-answer-credit': true }, children: message.creditSummary }));
   }
-  if (message.measurements && !message.systemOnly) {
-    const readout = h.readout();
-    readout.update({
-      items: message.measurements.map((item) => ({
-        icon: item.icon,
-        text: item.text,
-        title: item.title,
-        data: { 'data-metric': item.metric },
-      })),
-    });
-    nodes.push(readout.element);
-  }
+  // The receipt and measurements (privacy, speed, tokens, time) are listed inside Activity, not beside the answer.
   const sourcesNode = h.updateSources(message.sources);
   if (sourcesNode) nodes.push(sourcesNode);
   // One way on per failed turn: Retry while it can run, otherwise the action that makes an answer possible.

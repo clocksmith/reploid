@@ -21,11 +21,14 @@ type Step =
       readonly heading: string;
       readonly message: string;
       readonly detail: string;
+      readonly paired: boolean;
     };
 
 export type PairingLinkDialogProps = {
   readonly services: ComputersServices;
   readonly presentation?: 'modal' | 'inline';
+  /** After a successful pairing, opens a new chat answered by the paired desktop. */
+  readonly onAsk?: () => void;
 };
 
 function createPairingBody(scope: Scope, target: PairingTarget) {
@@ -95,7 +98,16 @@ function titleForStep(step: Step, target: PairingTarget): string {
   return t.pairingLink.connectTo(name);
 }
 
-function footerPropsForStep(step: Step, onConnect: () => void, onClose: () => void) {
+function footerPropsForStep(step: Step, onConnect: () => void, onClose: () => void, onAsk?: () => void) {
+  // A real question for the new computer is the next step, not a test message.
+  if (step.kind === 'done' && step.paired && onAsk) {
+    return {
+      variant: 'primary' as const,
+      label: t.owner.ask,
+      onPress: () => { onAsk(); onClose(); },
+      data: { 'data-pairing-connect': true, 'data-pairing-ask': true, 'data-autofocus': true },
+    };
+  }
   if (step.kind === 'done') {
     return {
       variant: 'primary' as const,
@@ -117,7 +129,7 @@ function startPairRequest(
   signal: AbortSignal,
   activeTarget: PairingTarget,
   getProps: () => PairingLinkDialogProps,
-  finish: (heading: string, message: string, detail: string) => void,
+  finish: (heading: string, message: string, detail: string, paired: boolean) => void,
 ): void {
   getProps().services.owner.pair(activeTarget, { signal }).then(
     (result) => {
@@ -127,6 +139,7 @@ function startPairRequest(
         activeTarget.hostLabel ? t.pairingLink.paired(result.hostLabel) : t.pairingLink.desktopPaired,
         '',
         path ? t.pairingLink.connection(path) : '',
+        true,
       );
     },
     (cause: unknown) => {
@@ -135,6 +148,7 @@ function startPairRequest(
         t.pairingLink.failed,
         t.pairingLink.failedHelp,
         errorMessage(cause),
+        false,
       );
     },
   );
@@ -163,9 +177,9 @@ function mountPairingDialog(
     dialogScope.dispose();
     setChildren(slot);
   };
-  const finish = (heading: string, message: string, detail: string): void => {
+  const finish = (heading: string, message: string, detail: string, paired: boolean): void => {
     getProps().services.owner.forgetLink();
-    step = { kind: 'done', heading, message, detail };
+    step = { kind: 'done', heading, message, detail, paired };
     sync();
   };
   const connect = (): void => {
@@ -182,7 +196,7 @@ function mountPairingDialog(
   const sync = (): void => {
     if (!target || dialogScope.disposed) return;
     body.update(step);
-    footerButton.update(footerPropsForStep(step, connect, close));
+    footerButton.update(footerPropsForStep(step, connect, close, getProps().onAsk));
     dialog.update({
       title: titleForStep(step, target), open: true, presentation: getProps().presentation ?? 'modal',
       onClose: close, closeLabel: t.close, data: { 'data-owner-pairing-link': true }, footer: footerChildren, children: body.element,

@@ -3,7 +3,7 @@
 // which computer and model a visitor who chose nothing gets, that the composer names the model the request is
 // created with, that the automatic choice follows availability, and that a model the person picked is never
 // replaced for them.
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
@@ -11,6 +11,8 @@ import { ANSWER_CHOICE_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/answe
 import { selectAvailableChatModel } from '../../apps/poolday/host/chat-view.js';
 import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
+import { computerName, participantLabel } from '../../apps/poolday/ui/pool-home/computer-labels.js';
+import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/index.js';
 
 const cleanups = [];
 afterEach(async () => { vi.useRealTimers(); for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });
@@ -62,6 +64,8 @@ it('sends a first visitor\'s question to the model the composer names, with no s
   // Before Send: the computer, the model and who can read it are stated, and nothing asks the visitor to choose.
   expect([chip(f).source, chip(f).name, chip(f).availability]).toEqual(['Contributors', MEDIUM.name, 'ready']);
   expect(f.view.composer().disclosure).toBe('The answering computer can read your prompt.');
+  // Before any answer, no computer is named: placement chooses it.
+  expect(chip(f).computer).toBe('');
   expect(f.view.composer().privacy.caption).toBe('Computer can read');
   expect(f.view.composer().status.text).not.toMatch(/credit|cost/i);
   expect(f.view.composer().nextAction).toBeNull();
@@ -725,6 +729,61 @@ it('names the model and provider on the answer from its execution evidence, not 
         adapterIdentities: [], executionReceipt: { provider: 'peer-medium', model: MEDIUM.id, modelIdentity: MEDIUM.identity } } }] };
   f.publish({ threads: [thread], selectedId: thread.id, activeThread: thread });
   const answer = f.view.snapshot().messages.find(row => row.role === 'assistant');
+  // A connection's pseudonym alone names no computer: the line keeps the model and its supply.
   expect(answer.activity.readable).toBe(`${MEDIUM.name} · Shared computer`);
+  // With a verified provider, one plain line names it without its code, then the model its evidence names.
+  thread.attempts[0].execution.operationRoles = { provider: { connectionId: 'peer-medium', participantId: 'participant-medium', computerId: null } };
+  f.publish({ threads: [thread], selectedId: thread.id, activeThread: { ...thread } });
+  const named = f.view.snapshot().messages.find(row => row.role === 'assistant');
+  expect(named.activity.readable).toBe(`Answered by ${computerName(participantLabel('participant-medium'))} · ${MEDIUM.name}`);
   expect(answer.activity.title).toContain('1 computer');
+});
+
+describe('the computer that answers, by the message box', () => {
+  const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  const answered = (peerId, model, extra = {}) => ({ id: 'thread-c', model, privacy: open, grants: [], permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+    messages: [{ id: 'u', role: 'user', content: 'Q' }, { id: 'a', role: 'assistant', content: 'A', attemptId: 'at' }],
+    attempts: [{ id: 'at', status: 'completed', createdAt: 1, finishedAt: 2, request: { model },
+      execution: { provider: 'peer', placement: 'peer-whole-request', peerId, modelId: model.id, modelIdentity: model.identity,
+        adapterIdentities: [], operationRoles: { provider: { connectionId: peerId, participantId: `participant-${peerId}`, computerId: null } }, executionReceipt: { provider: peerId, model: model.id, modelIdentity: model.identity } }, ...extra }] });
+
+  it('names the computer that answered last while it is the one serving the model', () => {
+    const f = fixture();
+    const thread = answered('peer', MEDIUM);
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const name = computerName(participantLabel('participant-peer'));
+    expect(chip(f).computer).toBe(name);
+    expect(chip(f).label).toBe(`Answer on ${name} · ${MEDIUM.name}, Ready`);
+    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    expect(f.view.composer().status.text).not.toMatch(/offline/);
+  });
+
+  it('says the last computer is offline, offers Retry, and names no other computer for the next answer', () => {
+    const f = fixture();
+    const thread = answered('peer-gone', MEDIUM);
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const name = computerName(participantLabel('participant-peer-gone'));
+    expect(f.view.composer().status.text).toBe(`${name} is offline. Another computer would answer your next message.`);
+    expect(f.view.composer().nextAction).toBe('retry');
+    expect(f.view.composer().nextLabels.retry).toBe('Retry');
+    expect(chip(f).computer).toBe('');
+    expect(f.view.composer().privacy.caption).toBe('Computer can read');
+  });
+
+  it('states an interrupted reply in one plain line with Retry and no error to copy', () => {
+    const f = fixture();
+    const thread = answered('peer', MEDIUM, { status: 'interrupted', error: 'Connection interrupted. Retry starts a new attempt.' });
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const answer = f.view.snapshot().messages.find(row => row.role === 'assistant');
+    expect(answer).toMatchObject({ systemText: 'The reply stopped when the page reloaded.', systemPlain: true, error: null, copy: true });
+    expect(answer.retry).toMatchObject({ attemptId: 'at' });
+    expect(answer.activity.details).toContain('No receipt for this answer');
+  });
+});
+
+it('says plainly when the host refused a changed placement', async () => {
+  const { failureLabel } = await import('../../apps/poolday/ui/pool-home/message-list.js');
+  expect(failureLabel({ status: 'failed', error: 'Execution placement changed. Retry starts a new authorized attempt.' }))
+    .toBe('Not sent. The computer that would answer changed.');
+  expect(failureLabel({ status: 'interrupted', error: 'Connection interrupted. Retry starts a new attempt.' })).toBe('The reply stopped when the page reloaded.');
 });

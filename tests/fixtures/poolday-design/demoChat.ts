@@ -21,7 +21,7 @@ type Draft = { readonly text: string; readonly files: ReadonlyArray<unknown> };
 const source = (id: string) => ({ baseUrl: `https://models.example/${id}/`, files: [{ path: 'manifest.json', role: 'model-manifest', sizeBytes: 1000 }] });
 const CATALOG: ReadonlyArray<Model> = [
   { id: 'qwen-2b', selectionId: 'qwen-2b', identity: 'sha256:demo-qwen-2b', name: 'Qwen 3.5 2B', quantization: 'q4k', contextLength: 32768, source: source('qwen-2b'),
-    localCached: true, availability: 'cached', networkAvailability: 'ready', providerIds: ['peer-a'], reachableProviderIds: ['peer-a'] },
+    localCached: true, availability: 'cached', networkAvailability: 'ready', providerIds: ['peer-b'], reachableProviderIds: ['peer-b'] },
   { id: 'gemma-27b', selectionId: 'gemma-27b', identity: 'sha256:demo-gemma-27b', name: 'Gemma 27B', quantization: 'q4k', contextLength: 131072,
     availability: 'ready', networkAvailability: 'ready', providerIds: ['peer-b', 'peer-c'], reachableProviderIds: ['peer-b', 'peer-c'] },
   { id: 'qwen-0-8b', selectionId: 'qwen-0-8b', identity: 'sha256:demo-qwen-0-8b', name: 'Qwen 3.5 0.8B', quantization: 'q4k', contextLength: 32768, source: source('qwen-0-8b'),
@@ -139,7 +139,7 @@ export function createDemoChat({ answerDelayMs = 600, searching = false, stored 
             if (message) message.content = `A synthetic answer to: ${content}`;
             const attempt = item.attempts.find((entry) => entry.id === attemptId);
             if (attempt) Object.assign(attempt, { status: 'completed', finishedAt: Date.now(),
-              execution: { placement: local ? 'local-webgpu' : 'peer-whole-request', ...(local ? {} : { peerId: 'peer-b' }), timing: { totalMs: answerDelayMs || 1, generatedTokenCount: 12 }, receipt: receipt(local) } });
+              execution: { placement: local ? 'local-webgpu' : 'peer-whole-request', ...(local ? {} : { peerId: 'peer-b', operationRoles: { provider: { connectionId: 'peer-b', participantId: 'peer-b', computerId: null } } }), timing: { totalMs: answerDelayMs || 1, generatedTokenCount: 12 }, receipt: receipt(local) } });
           });
           resolve();
         }, answerDelayMs);

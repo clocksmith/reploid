@@ -15,6 +15,8 @@ export type ComputersPanelProps = {
   readonly selectedModel?: string | null;
   readonly onClearFilter: () => void;
   readonly onStartSharing?: (modelId: string | null) => void;
+  /** Opens a new chat answered by the paired desktop. */
+  readonly onAskPaired?: () => void;
 };
 
 type PanelHandles = ReturnType<typeof createPanelHandles>;
@@ -34,7 +36,7 @@ function createPanelHandles(
       onClearFilter: props.onClearFilter,
       onError,
     }),
-    yourComputers: createYourComputers(scope, { view, services: props.services, advanced: false }),
+    yourComputers: createYourComputers(scope, { view, services: props.services, advanced: false, onAskPaired: props.onAskPaired }),
     fleetAccount: createFleetAccount(scope, { view: view.fleet, services: props.services }),
     networkNotice: createNotice({
       data: { 'data-network-message': true },
@@ -68,7 +70,7 @@ function syncPanelHandles(
     Boolean(props.services.technicalDetails?.getState()) ||
     Boolean(view.ownerPairing?.paired) ||
     Boolean(view.privateComputers.available && view.privateComputers.connected);
-  handles.yourComputers.update({ view, services: props.services, advanced });
+  handles.yourComputers.update({ view, services: props.services, advanced, onAskPaired: props.onAskPaired });
   handles.fleetAccount.update({ view: view.fleet, services: props.services });
   handles.networkNotice.update({
     data: { 'data-network-message': true },

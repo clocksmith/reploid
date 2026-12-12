@@ -123,6 +123,7 @@ type PageManagerDeps = {
   readonly settings: SettingsServices;
   readonly onPressThreads: () => void;
   readonly onOpenComputers: (filter?: ComputersFilter) => void;
+  readonly onAskPaired: () => void;
   readonly onOpenDetails: (attemptId?: string) => void;
   readonly onCloseEnd: () => void;
   readonly onClearFilter: () => void;
@@ -213,6 +214,7 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
     selectedModel: state.conversation.composer.chip.selectionId,
     onClearFilter: deps.onClearFilter,
     onStartSharing: deps.port.startSharing,
+    onAskPaired: deps.onAskPaired,
   });
   // Choosing a model here opens its review here. Chat mounts its own while it is the page.
   const downloadDialog = createDownloadDialog(pageScope, {
@@ -238,6 +240,7 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
         selectedModel: next.conversation.composer.chip.selectionId,
         onClearFilter: deps.onClearFilter,
         onStartSharing: deps.port.startSharing,
+        onAskPaired: deps.onAskPaired,
       });
       downloadDialog.update({ download: next.conversation.download, commands: deps.port });
     },
@@ -472,7 +475,9 @@ export function ProductWorkspace(
   const details = own(scope, () => createDetailsServices(product));
   const settings = own(scope, () => createSettingsServices(product));
   // A pairing link is read from the address on first mount, before the workspace rewrites the address.
-  const pairingDialog = PairingLinkDialog({ services: computers }, scope);
+  // After pairing, "Ask it something" opens a new chat answered by the paired desktop.
+  let askPaired = (): void => undefined;
+  const pairingDialog = PairingLinkDialog({ services: computers, onAsk: () => askPaired() }, scope);
 
   let location = restore(readLocation(), isWide());
   let computersFilter: ComputersFilter | null = null;
@@ -503,6 +508,10 @@ export function ProductWorkspace(
     render();
   });
 
+  askPaired = () => {
+    port.askPairedDesktop();
+    go({ view: 'chat', threads: false });
+  };
   const actions: ChromeActions = { hrefOf, press, leaveDrawer, closeDrawer, onThreadsDone };
   const chrome = createWorkspaceChrome(scope, port, location, isPhone, actions, product.host);
   const detailsManager = createDetailsManager(scope, details, port);
@@ -518,6 +527,7 @@ export function ProductWorkspace(
       computersFilter = filter ?? null;
       go({ view: 'computers', threads: false });
     },
+    onAskPaired: () => askPaired(),
     onOpenDetails: (attemptId) => {
       inspected = attemptId ?? null;
       go(navigate(location, 'conversation', isWide()));

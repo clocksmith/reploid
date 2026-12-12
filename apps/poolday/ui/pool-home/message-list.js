@@ -57,6 +57,12 @@ function earlyFailureReason(attempt, hasOutput) {
   if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.';
   return null;
 }
+// The workspace marks an unfinished attempt interrupted when it loads a saved conversation (packages/reploid/src/chat/workspace.js).
+const INTERRUPTED_CAUSES = new Map([
+  ['Connection interrupted. Retry starts a new attempt.', 'The reply stopped when the page reloaded.'],
+  ['Imported unfinished. Retry starts a new attempt.', 'The reply was unfinished when this conversation was exported.']
+]);
+const interruptedCause = attempt => INTERRUPTED_CAUSES.get(attempt.error) ?? 'The reply stopped.';
 function disconnectedCopy(hasOutput) {
   return hasOutput ? 'Interrupted. The text above is unfinished and unverified. Nothing was resent.'
     : 'Connection lost. No answer. Nothing was resent.';
@@ -81,6 +87,8 @@ function failureReason(attempt, retryReady, hasOutput) {
   }
   if (attempt.error === 'This browser couldn’t verify this computer’s identity.') return attempt.error;
   if (attempt.error === 'Disclosure declined') return 'Not sent. You declined sharing this request.';
+  // The host refuses to send to a different place than the one approved (host/chat-session.js runConversationRequest).
+  if (attempt.error === 'Execution placement changed. Retry starts a new authorized attempt.') return 'Not sent. The computer that would answer changed.';
   if (attempt.error === 'The model reached its answer limit before producing visible text.') {
     return 'The model ran out of room before writing an answer. Try a shorter prompt or choose another model.';
   }
@@ -91,6 +99,6 @@ function failureReason(attempt, retryReady, hasOutput) {
   if (/Community Access (is not available|refused)/i.test(attempt.error || '')) return 'Not sent. Community Access cannot take this answer now.';
   if (/acknowledgments are overdue/i.test(attempt.error || '')) return 'Stopped. This computer did not confirm the received output in time; only confirmed output is charged.';
   if (/quoted (first-output )?deadline passed/i.test(attempt.error || '')) return 'Stopped at the quoted deadline.';
-  if (attempt.status === 'interrupted') return 'This answer was interrupted.';
+  if (attempt.status === 'interrupted') return interruptedCause(attempt);
   return 'This answer could not finish.';
 }

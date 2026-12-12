@@ -37,7 +37,12 @@ export const computers = {
   },
   owner: {
     title: 'Connect a desktop',
-    explain: 'Start Reploid on your desktop. Scan the code it shows with this computer’s camera, or paste the pairing link here.',
+    install: '1. Install Reploid on your desktop —',
+    getReploid: 'Get Reploid',
+    /** The install and run instructions for Reploid on a desktop (the native program). */
+    getReploidUrl: 'https://github.com/clocksmith/reploid/blob/main/docs/native-participant.md',
+    scan: '2. Scan the code it shows with this camera, or paste its link here.',
+    ask: 'Ask it something',
     link: 'Pairing link',
     linkPlaceholder: 'Paste the link from your desktop',
     connect: 'Connect',

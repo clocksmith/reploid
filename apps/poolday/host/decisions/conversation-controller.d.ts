@@ -62,6 +62,7 @@ export type ComposerView = {
     readonly findingFirst: boolean;
     readonly source: string;
     readonly name: string;
+    readonly computer?: string;
     readonly availability: Availability;
     readonly label: string;
     readonly activity: 'ready' | 'idle';
@@ -218,6 +219,7 @@ export type MessageView = {
   readonly authorStatus: string;
   readonly systemText: string;
   readonly systemOnly: boolean;
+  readonly systemPlain?: boolean;
   readonly measurements: ReadonlyArray<Measurement> | null;
   readonly activity: {
     readonly active: boolean;
@@ -231,6 +233,7 @@ export type MessageView = {
     readonly activeText: string;
     readonly history?: ReadonlyArray<{ readonly text: string; readonly elapsedMs: number }>;
     readonly durationMs?: number | null;
+    readonly details?: ReadonlyArray<string>;
   } | null;
   readonly toolActivity?: { readonly id: string; readonly summary: string; readonly reused: boolean } | null;
   /** The model's thinking for this answer, when it sent any; never part of `content`. */
@@ -326,6 +329,7 @@ export type ConversationController = {
   readonly closeDownload: () => void;
   readonly confirmDownload: () => void;
   readonly newThread: () => void;
+  readonly askPairedDesktop: () => void;
   readonly selectThread: (id: string) => void;
   readonly showArchived: (archived: boolean) => void;
   readonly archiveThread: (id: string) => void;

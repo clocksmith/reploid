@@ -367,7 +367,7 @@ function updateComposerToolbar(
 
   h.modelBtn.update({
     variant: 'quiet',
-    label: chip.name || composer.answerOnLabel,
+    label: chip.computer || chip.name || composer.answerOnLabel,
     accessibleLabel: chip.label,
     icon: composer.route.destination === 'contributors' ? 'peers' : 'device',
     hasPopup: 'dialog',
@@ -380,6 +380,7 @@ function updateComposerToolbar(
       'data-composer-model-name': chip.name,
       'data-availability': chip.availability,
       ...(chip.name ? { 'data-composer-selected-model': true } : {}),
+      ...(chip.computer ? { 'data-composer-computer': chip.computer } : {}),
     },
   });
   h.privacyBtn.update({
