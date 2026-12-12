@@ -244,7 +244,9 @@ export type MessageView = {
    * On the turn whose Retry cannot run now: why the conversation cannot be answered (`note`) and the way on
    * (`action`, with its label; "network-opt-in" uses the screen's own label). The composer then repeats neither.
    */
-  readonly recovery?: { readonly note: string; readonly action: { readonly kind: RecoveryAction; readonly label: string; readonly pending: boolean } | null } | null;
+  readonly recovery?: { readonly note: string; readonly action: { readonly kind: RecoveryAction; readonly label: string; readonly pending: boolean } | null;
+    /** An explicit retry on another computer, offered only when the one this reply was sent to is offline. */
+    readonly alternative?: { readonly attemptId: string; readonly label: string } | null } | null;
   readonly copy: boolean;
   readonly creditSummary?: string | null;
   readonly error: string | null;
@@ -331,7 +333,7 @@ export type ConversationCommands = {
   readonly setRenameValue: (value: string) => void;
   readonly closeRename: () => void;
   readonly saveRename: () => void;
-  readonly retryAttempt: (attemptId: string, options?: { readonly longAnswer?: boolean }) => void;
+  readonly retryAttempt: (attemptId: string, options?: { readonly longAnswer?: boolean; readonly anyComputer?: boolean }) => void;
   readonly copyMessage: (messageId: string) => Promise<void>;
   readonly copyText: (text: string) => Promise<void>;
   readonly copyError: (attemptId: string) => Promise<void>;

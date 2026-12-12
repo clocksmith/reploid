@@ -89,6 +89,9 @@ function failureReason(attempt, retryReady, hasOutput) {
   if (attempt.error === 'Disclosure declined') return 'Not sent. You declined sharing this request.';
   // The host refuses to send to a different place than the one approved (host/chat-session.js runConversationRequest).
   if (attempt.error === 'Execution placement changed. Retry starts a new authorized attempt.') return 'Not sent. The computer that would answer changed.';
+  // A retry pinned to the computer its reply was sent to refuses another (mesh/peer-generation.js pinnedProvider).
+  if (/^The computer that started this answer( \(.+\))? is not available\./.test(attempt.error || '')
+    || /^This route cannot reach the computer that started this answer\./.test(attempt.error || '')) return 'Not sent. That computer is offline.';
   if (attempt.error === 'The model reached its answer limit before producing visible text.') {
     return 'The model ran out of room before writing an answer. Try a shorter prompt or choose another model.';
   }

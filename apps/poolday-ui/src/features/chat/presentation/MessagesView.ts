@@ -183,6 +183,7 @@ function createMessageHandles(scope: Scope | undefined, getCurrent: () => Messag
     },
     retryBtn: lazy(() => createButton({ icon: 'retry', label: t.retry })),
     recoveryBtn: lazy(() => createButton({ variant: 'quiet', label: '' })),
+    alternativeBtn: lazy(() => createButton({ variant: 'quiet', label: '', data: { 'data-retry-elsewhere': true } })),
     copyMsgBtn: lazy(() => createCopyButton(scope, { label: t.copyResponse, onCopy: () => getCurrent().actions.copyMessage(getCurrent().message.id), data: { 'data-copy-message': true } })),
     copyErrBtn: lazy(() => createCopyButton(scope, { label: t.copyError, onCopy: () => getCurrent().actions.copyError(getCurrent().message.attemptId ?? ''), data: { 'data-copy-error': '' } })),
   };
@@ -346,6 +347,18 @@ function updateFooterNodes(
     const recoveryBtn = h.recoveryBtn();
     recoveryBtn.update(nextActionProps(kind, { join: '', reviewShared: label, downloadLocal: label, retry: label, retryPending: pending }, () => actions));
     nodes.push(recoveryBtn.element);
+  }
+  // Another computer answers only when the person asks for it here; Retry never re-routes on its own.
+  const alternative = message.recovery?.alternative;
+  if (alternative) {
+    const alternativeBtn = h.alternativeBtn();
+    alternativeBtn.update({
+      variant: 'quiet',
+      label: alternative.label,
+      onPress: () => actions.retryAttempt(alternative.attemptId, { anyComputer: true }),
+      data: { 'data-retry-elsewhere': alternative.attemptId },
+    });
+    nodes.push(alternativeBtn.element);
   }
   if (message.copy) {
     const copyMsgBtn = h.copyMsgBtn();

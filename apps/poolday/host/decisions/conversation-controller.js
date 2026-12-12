@@ -32,7 +32,8 @@ import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-toke
 import { projectModelChoices } from './model-choices.js';
 import { disclosureCase, promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
-import { answeringNames, createTranscript } from './transcript.js';
+import { answeringNames, createTranscript, sentToName } from './transcript.js';
+import { attemptComputerIds, attemptRecipient, retryOrigin } from './attempt-computer.js';
 import { createDownloadDialog } from './download-dialog.js';
 
 import { createThreadList } from './threads.js';
@@ -159,11 +160,12 @@ const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-l
 const NO_ANSWERING_COMPUTER = 'No computer can answer this conversation right now.';
 
 /**
- * The computer the composer names for the next answer of a whole public model: the one that answered this
- * conversation's last answer with this model, named as that answer names it. It is named only while it is the one
- * computer serving the model, since placement may otherwise choose another; `offline` is set when it no longer
- * serves the model at all. Null before any answer, or when no single computer is known: the composer then names the
- * model and "Computer can read".
+ * The computer of this conversation's last attempt with a whole public model: the one that answered it, named as that
+ * answer names it, or, for a reply that stopped without an answer, the verified recipient it was sent to. `offline`
+ * is set when it no longer serves the model at all; `sole` while it is the one computer serving the model (the
+ * composer names it for the next answer only then, since placement may otherwise choose another); `others` when
+ * another computer serves the model. Null before any attempt reached a computer, or when the one it reached is not
+ * known by a verified name: the composer then names the model and "Computer can read".
  */
 function conversationComputer(state, thread, model, execution) {
   if (!model || execution.source !== 'network' || model.partition || model.fleet) return null;
@@ -173,14 +175,15 @@ function conversationComputer(state, thread, model, execution) {
     if (attempt.request?.model?.id && attempt.request.model.id !== model.id) return null;
     const view = projectExecutionRibbon({ ...state, activeThread: { ...thread, attempts: [attempt] } });
     if (view.local || view.split || view.execution?.privateDelegation) return null;
-    const provider = answeredProvider(attempt);
-    if (!provider || view.executors.length !== 1) continue;
-    const [name] = answeringNames(view, state);
+    const identity = attemptRecipient(attempt);
+    if (!answeredProvider(attempt) && !identity) continue;
+    const name = (view.executors.length === 1 ? answeringNames(view, state)[0] : '') || sentToName(attempt, state);
     if (!name) return null;
-    const own = new Set([provider.connectionId, provider.participantId, provider.computerId].filter(Boolean).map(canonical));
+    const own = new Set(attemptComputerIds(attempt).map(canonical));
     const serving = new Set((model.providerIds || []).map(canonical));
-    if (![...serving].some(id => own.has(id))) return { name, offline: true };
-    return serving.size === 1 ? { name, offline: false } : null;
+    const offline = ![...serving].some(id => own.has(id));
+    return { name, identity, attemptId: attempt.id, offline, sole: !offline && serving.size === 1,
+      others: [...serving].some(id => !own.has(id)) };
   }
   return null;
 }
@@ -863,7 +866,7 @@ export function createConversationController(session, {
     // Not while computers are still being found (after a reload): absence is not yet known.
     const answererOffline = !!answering?.offline && !busy && !thread?.closed && !preparing && !blocked && phase !== 'searching';
     if (answererOffline) statusText = usable ? `${answering.name} is offline. Another computer would answer your next message.` : `${answering.name} is offline.`;
-    const answeringNamed = answering && !answering.offline ? answering.name : '';
+    const answeringNamed = answering?.sole ? answering.name : '';
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
     const unavailableReason = statusText;
     const audienceFacts = { computation: privacy.computation,
@@ -936,7 +939,13 @@ export function createConversationController(session, {
       ? { note: unavailableReason || NO_ANSWERING_COMPUTER,
         action: offeredAction ? { kind: offeredAction, label: recoveryLabel, pending: offeredAction === 'retry' && nextLabels.retryPending } : null }
       : null;
-    const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery });
+    // Retry of the latest reply goes to the computer it was sent to (chat-session.js retry); while that computer is
+    // offline its row says so, offers Retry (reconnect) and, only if another computer serves the model, asks first.
+    const latestAttempt = thread?.attempts.at(-1);
+    const retryTarget = answererOffline && answering.identity && latestAttempt && answering.attemptId === retryOrigin(thread, latestAttempt).id
+      ? { attemptId: latestAttempt.id, note: `${answering.name} is offline.`, others: answering.others,
+        action: { kind: 'retry', label: 'Retry', pending: !!retryPending } } : null;
+    const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery, retryTarget });
     const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
     const nextAction = recoveryInTranscript ? null : offeredAction;
     if (recoveryInTranscript) { statusText = ''; statusHidden = true; }
@@ -1540,11 +1549,13 @@ export function createConversationController(session, {
     openRename: threadList.openRename, setRenameValue: threadList.setRenameValue,
     closeRename: threadList.closeRename, saveRename: threadList.saveRename,
     // The transcript.
-    retryAttempt(attemptId, { longAnswer = false } = {}) {
+    retryAttempt(attemptId, { longAnswer = false, anyComputer = false } = {}) {
       void act(async () => {
         const current = thread();
         const failed = current.attempts.find(item => item.id === attemptId);
         const options = longAnswer === true ? { longAnswer: true } : {};
+        // "Ask another computer": the person chose to let placement pick; otherwise the retry stays with its computer.
+        if (anyComputer === true) options.anyComputer = true;
         if (!session.searchRetryNeedsPermission?.(failed)) {
           if (sessionState.remoteAnswersEnabled === false) options.askBeforeRemote = true;
           return session.retry(current.id, attemptId, ...(Object.keys(options).length ? [options] : []));

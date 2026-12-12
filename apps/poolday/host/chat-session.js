@@ -31,6 +31,7 @@ import { calibrationOf, catalogContextLimit, projectContextBudget } from './deci
 import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
 import { modelDownloadKey, modelKey, localBindingLimitMessage } from './decisions/model-state.js';
+import { attemptRecipient, retryOrigin } from './decisions/attempt-computer.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
@@ -265,7 +266,12 @@ export function createChatSession({
       } catch (error) { context.failure = error; throw error; }
     }
   });
+  // A Retry goes to the verified computer its failed attempt was sent to, keyed by thread and that attempt.
+  const retryPins = new Map();
+  const retryPinKey = (threadId, attemptId) => JSON.stringify([threadId, attemptId]);
   async function runConversationRequest(request, controls) {
+    const pinned = request.retryOf && !controls.expectedRecipient ? retryPins.get(retryPinKey(request.threadId, request.retryOf)) : null;
+    if (pinned) controls = { ...controls, expectedRecipient: pinned };
     if (controls.expectedPlacement) {
       const local = request.privacy?.placement === 'local-only'
         || execution.remoteDisclosure(request.model, request.permissions?.sharingScope, request.permissions?.executionLocation) === null;
@@ -861,7 +867,13 @@ export function createChatSession({
         workspace.cancel(tid);
       }
     },
-    retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false, longAnswer = false } = {}) {
+    /**
+     * Retry the latest unsuccessful answer. It goes only to the computer that attempt was sent to (its verified
+     * recipient, or the verified provider that answered), and fails with nothing sent when that computer cannot take
+     * it; `anyComputer` is the person's explicit choice to let placement pick another. An attempt that reached no
+     * known computer retries as before.
+     */
+    retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false, longAnswer = false, anyComputer = false } = {}) {
       assertOpen();
       const thread = workspace.view().threads.find(item => item.id === threadId);
       const attempt = thread?.attempts.find(item => item.id === attemptId);
@@ -879,7 +891,15 @@ export function createChatSession({
         if (search.route !== undefined) options.retrievalRoute = search.route;
         options.searchPermission = searchGrant(threadId, search.query ?? attempt?.request?.retrieval?.query ?? '', search, retryRoute);
       }
-      return workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined);
+      const recipient = anyComputer === true || !attempt ? null : attemptRecipient(retryOrigin(thread, attempt));
+      const key = retryPinKey(threadId, attemptId);
+      if (!recipient) return workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined);
+      retryPins.set(key, recipient);
+      let completion;
+      try { completion = workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined); }
+      catch (cause) { retryPins.delete(key); throw cause; }
+      Promise.resolve(completion).finally(() => retryPins.delete(key)).catch(() => {});
+      return completion;
     },
     approve(threadId, attemptId, previewId, accepted, options) {
       assertOpen();

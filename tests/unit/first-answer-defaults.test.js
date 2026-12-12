@@ -781,9 +781,78 @@ describe('the computer that answers, by the message box', () => {
   });
 });
 
+describe('a reply that stopped before its answer: the computer it was sent to', () => {
+  const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  const RECIPIENT = 'participant-recipient';
+  // An interrupted whole-request reply: sent to a verified recipient on connection `peerId`, no receipt, no provider roles.
+  const stopped = (peerId, model, { recipient = RECIPIENT, ...extra } = {}) => ({ id: 'thread-s', model, privacy: open, grants: [],
+    permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+    messages: [{ id: 'u', role: 'user', content: 'Q' }, { id: 'a', role: 'assistant', content: 'Apple – crisp', attemptId: 'at', status: 'interrupted' }],
+    attempts: [{ id: 'at', status: 'interrupted', error: 'Connection interrupted. Retry starts a new attempt.', createdAt: 1, finishedAt: 2,
+      request: { model, privacy: open, permissions: { sharingScope: 'mesh', executionLocation: 'network' } },
+      authorization: recipient ? { kind: 'permission', peerId, recipientIdentity: recipient, modelId: model.id, modelIdentity: model.identity,
+        adapterIdentities: [], sharingScope: 'mesh', disclosure: 'public' } : null,
+      execution: { provider: 'peer', placement: 'peer-whole-request', peerId }, ...extra }] });
+  const name = computerName(participantLabel(RECIPIENT));
+  const reply = f => f.view.snapshot().messages.find(row => row.role === 'assistant');
+
+  it('says "Sent to <computer> · <model>", or the model alone when no recipient is known; never "Shared computer"', () => {
+    const f = fixture();
+    const thread = stopped('peer', MEDIUM);
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(reply(f).activity.readable).toBe(`Sent to ${name} · ${MEDIUM.name}`);
+    const unknown = stopped('peer', MEDIUM, { recipient: null });
+    f.publish({ threads: [unknown], selectedId: unknown.id, activeThread: unknown });
+    expect(reply(f).activity.readable).toBe(MEDIUM.name);
+    expect(reply(f).activity.readable).not.toMatch(/Shared computer/);
+  });
+
+  it('keeps naming that computer by the message box while it is the one serving the model', () => {
+    const f = fixture();
+    const thread = stopped('peer', MEDIUM);
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(chip(f).computer).toBe(name);
+    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    // Its Retry runs: the host pins it to that computer (chat-session.js retry).
+    expect(reply(f).retry).toMatchObject({ attemptId: 'at', disabled: false });
+    expect(reply(f).recovery).toBeNull();
+    // A reply that reached an unverified connection names no one.
+    const unknown = stopped('peer', MEDIUM, { recipient: null });
+    f.publish({ threads: [unknown], selectedId: unknown.id, activeThread: unknown });
+    expect(chip(f).computer).toBe('');
+    expect(f.view.composer().privacy.caption).toBe('Computer can read');
+  });
+
+  it('says the computer is offline, offers Retry (reconnect) and a separate "Ask another computer", never re-routing unasked', () => {
+    const f = fixture();
+    const thread = stopped('peer-gone', MEDIUM);
+    f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const row = reply(f);
+    expect(row.retry).toMatchObject({ attemptId: 'at', disabled: true });
+    expect(row.recovery).toMatchObject({ note: `${name} is offline.`, action: { kind: 'retry', label: 'Retry' },
+      alternative: { attemptId: 'at', label: 'Ask another computer' } });
+    const retry = vi.fn(async () => ({ status: 'completed' }));
+    f.api.retry = retry;
+    f.c.retryAttempt('at', { anyComputer: true });
+    return vi.waitFor(() => expect(retry).toHaveBeenCalledWith('thread-s', 'at', expect.objectContaining({ anyComputer: true })));
+  });
+
+  it('offers no other computer when none serves the model', () => {
+    const f = fixture();
+    const thread = stopped('peer-gone', MEDIUM);
+    f.publish({ ...observed, models: [{ ...served(MEDIUM), providerIds: [], reachableProviderIds: [] }], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const row = reply(f);
+    if (row.recovery) expect(row.recovery.alternative ?? null).toBeNull();
+    expect(row.recovery?.note ?? '').not.toMatch(/another/i);
+  });
+});
+
 it('says plainly when the host refused a changed placement', async () => {
   const { failureLabel } = await import('../../apps/poolday/ui/pool-home/message-list.js');
   expect(failureLabel({ status: 'failed', error: 'Execution placement changed. Retry starts a new authorized attempt.' }))
     .toBe('Not sent. The computer that would answer changed.');
   expect(failureLabel({ status: 'interrupted', error: 'Connection interrupted. Retry starts a new attempt.' })).toBe('The reply stopped when the page reloaded.');
+  // A retry pinned to its computer that cannot reach it says so, without the raw identity.
+  expect(failureLabel({ status: 'failed', error: 'The computer that started this answer (peer:abc) is not available. Nothing was sent. Start a fresh search to use another computer.' }))
+    .toBe('Not sent. That computer is offline.');
 });

@@ -18,6 +18,7 @@ import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text
 import { failureLabel, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
 import { answeredModel, answeredProvider } from '../../ui/pool-home/execution-ribbon.js';
+import { attemptRecipient } from './attempt-computer.js';
 
 const hasRoomForLongRetry = attempt => canRetryLongAnswer(attempt)
   && (catalogContextLimit(attempt?.request?.model) ?? Infinity) > answerBudget.defaultOutputTokens;
@@ -68,7 +69,7 @@ function attemptSignature(attempt) {
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
     execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.stopReason ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
     execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
-    execution?.receipt?.route ?? null, execution?.operationRoles?.provider?.participantId ?? null, execution?.operationRoles?.provider?.computerId ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
+    execution?.receipt?.route ?? null, attempt.authorization?.recipientIdentity ?? null, execution?.operationRoles?.provider?.participantId ?? null, execution?.operationRoles?.provider?.computerId ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
     attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, attempt.thinking?.length ?? 0, hasRoomForLongRetry(attempt)]);
 }
@@ -85,6 +86,8 @@ function activityHistory(attempt, refusal) {
  * The one line under an answer that says who answered: "Answered by Teal Kingfisher · Inkling 2 Mini", or
  * "Answered on this computer · <model>". Names come from answeringNames; the four-character
  * code, speed and token counts stay in the answer's detail. Without a named computer it keeps the supply caption.
+ * A reply that stopped without a receipt says where it was sent ("Sent to <computer> · <model>") when its
+ * approved recipient is known, otherwise the model alone: it was never answered, so no supply is claimed.
  */
 function answeredByLine(view, supplyText, model, state) {
   const readers = answerReaders(view.execution, state);
@@ -92,7 +95,17 @@ function answeredByLine(view, supplyText, model, state) {
   if (local) return ['Answered on this computer', model].filter(Boolean).join(' · ');
   const names = answeringNames(view, state);
   if (names.length) return [`Answered by ${names.join(' + ')}`, model].filter(Boolean).join(' · ');
+  if (!view.active && view.attempt && view.attempt.status !== 'completed' && !view.execution?.receipt) {
+    const sentTo = sentToName(view.attempt, state);
+    return [sentTo ? `Sent to ${sentTo}` : '', model].filter(Boolean).join(' · ');
+  }
   return [model, supplyText].filter(Boolean).join(' · ');
+}
+
+/** The name of the one computer an attempt without an answer was sent to: its approved, verified recipient. */
+export function sentToName(attempt, state) {
+  const identity = attemptRecipient(attempt);
+  return identity ? computerName(computerLabel(state, identity)) : '';
 }
 
 /**
@@ -197,11 +210,18 @@ function collectCollapsedAttempts(thread, attempts) {
     .map(message => message.attemptId));
 }
 
-function buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery = null) {
+function buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery = null, retryTarget = null) {
   return [message.content, attemptSignature(attempt), attempt?.toolCall?.activity?.sequence,
-    earlierSignature, retryable, usable, message.role, docsJson, recoverySignature(retryable, usable, recovery)].join('\u0000');
+    earlierSignature, retryable, usable, message.role, docsJson, recoverySignature(retryable, usable, recovery),
+    targetSignature(retryable, attempt, retryTarget)].join('\u0000');
 }
 
+// The offline computer a row's Retry would go to: only on the latest retryable attempt it names.
+const targetOf = (retryable, attempt, retryTarget) => retryable && retryTarget && retryTarget.attemptId === attempt?.id ? retryTarget : null;
+function targetSignature(retryable, attempt, retryTarget) {
+  const target = targetOf(retryable, attempt, retryTarget);
+  return target ? [target.note, target.others === true, target.action?.label ?? '', target.action?.pending === true].join('\u0001') : '';
+}
 // The recovery a row carries: only where Retry is offered and cannot run now.
 const carriesRecovery = (retryable, usable, recovery) => retryable && !usable && !!recovery;
 function recoverySignature(retryable, usable, recovery) {
@@ -276,7 +296,7 @@ export function createTranscript({ onProject = null } = {}) {
      * `recovery` is why the conversation cannot be answered now and the way on (`{ note, action }`); the row whose
      * Retry cannot run carries it, so the failed turn is the one place that says what to do next.
      */
-    update(thread, { usable, busy, state, getSources = null, recovery = null }) {
+    update(thread, { usable, busy, state, getSources = null, recovery = null, retryTarget = null }) {
       if (thread?.id !== threadId) { threadId = thread?.id ?? null; cache = new Map(); last = null; }
       if (!thread) return [];
       const fastRows = tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject });
@@ -298,12 +318,12 @@ export function createTranscript({ onProject = null } = {}) {
         const retryable = message.role === 'assistant' && canRetryAttempt(thread, attempt?.id, { busy });
         const earlierSignature = earlier.map(attemptSignature).join('|');
         const docsJson = message.role === 'assistant' ? JSON.stringify(documentTargets) : '';
-        const signature = buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery);
+        const signature = buildTailSignature(message, attempt, earlierSignature, retryable, usable, docsJson, recovery, retryTarget);
         const previous = cache.get(id);
         let row;
         if (previous?.signature === signature) { next.set(id, previous); row = previous.row; }
         else {
-          row = projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery, state, getSources, documentTargets });
+          row = projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery, retryTarget, state, getSources, documentTargets });
           onProject?.(id);
           next.set(id, { signature, row });
         }
@@ -328,7 +348,7 @@ export function createTranscript({ onProject = null } = {}) {
   };
 }
 
-function projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery = null, state, getSources, documentTargets = [] }) {
+function projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery = null, retryTarget = null, state, getSources, documentTargets = [] }) {
   const user = message.role === 'user';
   const source = user ? getSources?.(message.content) : null;
   const targets = [];
@@ -352,6 +372,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   // Settled answers carry their receipt and measurements in the Activity detail, not beside the answer.
   const activity = projected && !projected.active ? { ...projected, details: answerDetails(attempt, measurements, state) } : projected;
   const interrupted = !user && attempt?.status === 'interrupted';
+  const target = user ? null : targetOf(retryable, attempt, retryTarget);
   const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
   const fallbackStatus = observedPhase ? `${PHASE_LABELS[observedPhase]}…` : AUTHOR_STATUS[attempt?.status] || '';
   const authorStatus = user || message.content || activity || systemText ? '' : fallbackStatus;
@@ -370,10 +391,14 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     thinking: user ? null : projectThinking(attempt, message.content !== ''),
     previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
-    retry: retryable ? { attemptId: attempt.id, disabled: !usable, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,
-    // Why Retry cannot run and the way on, in place of a Retry that would do nothing.
-    recovery: carriesRecovery(retryable, usable, recovery)
-      ? Object.freeze({ note: recovery.note, action: recovery.action ? Object.freeze({ ...recovery.action }) : null }) : null,
+    // A Retry goes to the computer this reply was sent to; while that one is offline it cannot run here.
+    retry: retryable ? { attemptId: attempt.id, disabled: !usable || !!target, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,
+    // Why Retry cannot run and the way on, in place of a Retry that would do nothing. An offline computer is named,
+    // with Retry (reconnect) and, as a separate choice, another computer that serves the model; never re-routed unasked.
+    recovery: target ? Object.freeze({ note: target.note, action: Object.freeze({ ...target.action }),
+      alternative: target.others ? Object.freeze({ attemptId: attempt.id, label: 'Ask another computer' }) : null })
+      : carriesRecovery(retryable, usable, recovery)
+        ? Object.freeze({ note: recovery.note, action: recovery.action ? Object.freeze({ ...recovery.action }) : null }) : null,
     copy: !!message.content,
     // A stop the person asked for is not an error to copy; the partial answer keeps its own Copy.
     // An interrupted reply has nothing to report beyond its line; the partial answer keeps its own Copy.

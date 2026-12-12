@@ -30,6 +30,7 @@ function projectAssistant({
   error = null,
   usable = true,
   recovery = null,
+  retryTarget = null,
 }: {
   status: string;
   phase?: 'preparing' | 'thinking' | 'writing' | null;
@@ -37,6 +38,7 @@ function projectAssistant({
   error?: string | null;
   usable?: boolean;
   recovery?: Recovery | null;
+  retryTarget?: { attemptId: string; note: string; others: boolean; action: { kind: 'retry'; label: string; pending: boolean } } | null;
 }): MessageView {
   const attempt = {
     id: 'attempt-1',
@@ -65,6 +67,7 @@ function projectAssistant({
   const rows = transcript.update(thread, {
     usable,
     recovery,
+    retryTarget,
     busy: !['completed', 'failed', 'cancelled', 'interrupted'].includes(status),
     state: { participantId: 'local-user', models: [thread.model], network: { consumer: { peers: [] } } },
   });
@@ -171,5 +174,20 @@ describe('Poolday failed turn recovery', () => {
     expect(container.querySelector('[data-recovery-note]')?.textContent).toBe('Finding computers…');
     expect(container.querySelector('[data-retry-attempt]')).toBeNull();
     expect(container.querySelector('[data-review-shared-model], [data-retry-connection], [data-download-local], [data-review-network-execution]')).toBeNull();
+  });
+
+  it('names the offline computer a Retry would go to, with Retry (reconnect) and a separate "Ask another computer"', () => {
+    const retryAttempt = vi.fn(), retryConnection = vi.fn();
+    const message = projectAssistant({ ...lost, retryTarget: { attemptId: 'attempt-1', note: 'Teal Kingfisher is offline.', others: true,
+      action: { kind: 'retry', label: 'Retry', pending: false } } });
+    const { container } = render((scope) => createMessage(scope, { message, actions: { ...actions, retryAttempt, retryConnection } }).element);
+    expect(container.querySelector('[data-recovery-note]')?.textContent).toBe('Teal Kingfisher is offline.');
+    // The Retry that would send now is not drawn: it cannot reach that computer.
+    expect(container.querySelector('[data-retry-attempt]')).toBeNull();
+    screen.getByRole('button', { name: 'Retry' }).click();
+    expect(retryConnection).toHaveBeenCalledTimes(1);
+    expect(retryAttempt).not.toHaveBeenCalled();
+    screen.getByRole('button', { name: 'Ask another computer' }).click();
+    expect(retryAttempt).toHaveBeenCalledWith('attempt-1', { anyComputer: true });
   });
 });
