@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 414 |
+| apps/poolday | 415 |
 | self | 467 |
 | shared | 2659 |
-| total | 3540 |
+| total | 3541 |
 
 1 files still live outside their owner's root; the Source column shows where.
 
@@ -457,6 +457,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/credits/browser.js` | `apps/poolday/host/credits/browser.js` | apps/poolday | Reached only from product entries. |
 | `host/credits/local-sign-in.js` | `apps/poolday/host/credits/local-sign-in.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/ask.js` | `apps/poolday/host/decisions/ask.js` | apps/poolday | Reached only from product entries. |
+| `host/decisions/attempt-computer.js` | `apps/poolday/host/decisions/attempt-computer.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/automatic-model.js` | `apps/poolday/host/decisions/automatic-model.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/browser-utils.d.ts` | `apps/poolday/host/decisions/browser-utils.d.ts` | apps/poolday | Describes host/decisions/browser-utils.js. Reached only from product entries. |
 | `host/decisions/browser-utils.js` | `apps/poolday/host/decisions/browser-utils.js` | apps/poolday | Reached only from product entries. |

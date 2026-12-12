@@ -19,7 +19,7 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 414,
+    "apps/poolday": 415,
     "self": 467,
     "shared": 2659
   },
@@ -2494,6 +2494,12 @@
     {
       "served": "host/decisions/ask.js",
       "source": "apps/poolday/host/decisions/ask.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/decisions/attempt-computer.js",
+      "source": "apps/poolday/host/decisions/attempt-computer.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
     },

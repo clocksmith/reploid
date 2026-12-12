@@ -614,6 +614,7 @@
     "self/host/credits/browser.js",
     "self/host/credits/local-sign-in.js",
     "self/host/decisions/ask.js",
+    "self/host/decisions/attempt-computer.js",
     "self/host/decisions/automatic-model.js",
     "self/host/decisions/browser-utils.js",
     "self/host/decisions/byte-size.js",

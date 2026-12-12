@@ -1485,8 +1485,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 711261,
-      "sha256": "sha256:263e2b038aa906a35c622e09b2a682c812421f4175f069e85ad94cd38d5a7115"
+      "byteLength": 711630,
+      "sha256": "sha256:6236a3f8908e2a964e305c2a1f1d78d420fecbe72ce7f898f37fd976442695fb"
     },
     {
       "path": "config/module-registry.json",
@@ -1580,8 +1580,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 158512,
-      "sha256": "sha256:f0f53cde06b7f729f3544df61ef735c7de193f0e192db612e51af9b35a4df35c"
+      "byteLength": 158559,
+      "sha256": "sha256:c1d242dbe37597f2bfa20d7a0f1e831da66716c2fcb0675d9f016efeedb70793"
     },
     {
       "path": "config/vfs-policy.js",
@@ -1965,8 +1965,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 70120,
-      "sha256": "sha256:14cf6cb1b607f989dc827ea1024f94e4e58c6705c78c6328dae3ea297e4287f0"
+      "byteLength": 71590,
+      "sha256": "sha256:b95b7737f989c47ace6d06c62181afdd6da235854b296c6127dddf52c047cef7"
     },
     {
       "path": "host/chat-view.js",
@@ -2034,6 +2034,11 @@
       "sha256": "sha256:5977238b9e0e0a888a553d68d0a21b3fee9e92d8356a777c0c920b01e6ca5ddc"
     },
     {
+      "path": "host/decisions/attempt-computer.js",
+      "byteLength": 2387,
+      "sha256": "sha256:61721938e4dd65b345238014e00a7b41e10cde295bb42c74ca7f4381100a64a9"
+    },
+    {
       "path": "host/decisions/automatic-model.js",
       "byteLength": 4407,
       "sha256": "sha256:7a4bf7658e0b170a790386d907c03577df543f32e978fb88c12fc7386d26377a"
@@ -2070,8 +2075,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 108749,
-      "sha256": "sha256:5f7f6894a87e6174f4f59099580972ca2726d428680a066c38d02d4568f7c36d"
+      "byteLength": 109929,
+      "sha256": "sha256:87cf7c4d3533e68b3d766df6975da9cf74e3bd5b2676dd56acef90b01d37612a"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2175,8 +2180,8 @@
     },
     {
       "path": "host/decisions/transcript.js",
-      "byteLength": 26060,
-      "sha256": "sha256:84540e24007cbcb3d16f81ac839aad8a8c4a03afb7d1188127545f6f54321cb0"
+      "byteLength": 28105,
+      "sha256": "sha256:67eed6fc4ab9f82c241df1b03a13822ec960b7ca4988c7a09c8095ee6e3ffec4"
     },
     {
       "path": "host/device-capability.js",
@@ -2556,7 +2561,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:047f03dd1d512ab173cce3005faf2b82c40234261bf9855f669e77d78b40dbc3"
+      "sha256": "sha256:cfa6f12c8f2bece7d01cf4e66c8f3e0b5b460683a920d47f58373b80612a9202"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2816,7 +2821,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:9ca0f50c44e132aefae61822735237d9f4a0a9511d47b53ede213111001cefaa"
+      "sha256": "sha256:0a69e4f25cc130f68609be6c82ef8ba9fb2a07b557255b36e096d9fdece30947"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4180,8 +4185,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 7521,
-      "sha256": "sha256:49ef165158fd955487245035c2807340dc5cdb351286408331d637203019a098"
+      "byteLength": 7886,
+      "sha256": "sha256:8c8eef5b409ec9c283095e8d451aff23641fd315b5df5de1001494e9ab4b3ed7"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4320,8 +4325,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1200844,
-      "sha256": "sha256:9ecc0d4905cb91e63bb0da66bb06c7725ecbbf6fa9f51fc1650f842d4aaabb40"
+      "byteLength": 1203351,
+      "sha256": "sha256:468b41ae05c9e089435cd4759b43fea55931bcf19c51e82316ddc1e2ca89022c"
     },
     {
       "path": "ui/react/chunks/AskRoute-SR5ZYAHN.js",
@@ -13464,5 +13469,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:deb77b8e38abee79bd195e1d92725fa97e4177319f37e56ea27d3940a0799b0a"
+  "bundleHash": "sha256:e2bceb865a858d341e7c1c70390899bbbc7b7153128e8ed67779aa78c3e59e69"
 }
