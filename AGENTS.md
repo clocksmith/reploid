@@ -41,11 +41,8 @@ Where each surface keeps its owner docs:
 
 Poolday UI code composes `@reploid/poolday-ui` components only. The layers, import rules and the
 steps for adding a primitive are in [docs/poolday-ui-architecture.md](docs/poolday-ui-architecture.md).
-For conversation states, model selection, recovery and disclosure, apply the
-[conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract)
-and its review gate; styling checks alone do not establish a usable journey.
-Chat first, diagnostics on demand. Enforce the owner rule in shared components;
-extend the existing phone journey rather than adding a separate linter.
+Chat first, diagnostics on demand: see the
+[conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
 The required `npm run lint` includes `verify:poolday-ui` (boundary and legacy UI guards,
 artifacts and types). Poolday UI changes also require the checks below.
 
