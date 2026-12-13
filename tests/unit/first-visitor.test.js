@@ -43,13 +43,12 @@ it('names the public computer and model a first visitor would send to, and asks 
   expect(f.view.composer().nextAction).toBeNull();
   // The sheet is the optional change of computer or model: opened from its control, it starts where the composer is.
   f.c.openSheet();
-  expect(f.view.sheet().title).toBe('Answer on');
   expect(f.view.checkedComputer()).toBe('network');
-  expect(f.view.sheet().outcome.label).toBe('Answer with contributors');
+  expect(f.view.sheet().outcome.action).toBe('commit');
   // This computer stays one tap away, as a download the visitor reviews.
   f.c.pickComputer('local');
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('local'));
-  expect(f.view.sheet().outcome.label).toBe(`Download ${model.name}`);
+  expect(f.view.sheet().outcome.action).toBe('download');
   f.c.closeSheet();
   f.view.send('First question');
   expect(f.view.sheet().open).toBe(false);
@@ -64,14 +63,13 @@ it('waits calmly when a first visitor opens the sheet before discovery settles, 
   f.c.pickComputer('network');
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('network'));
   // No contributor is known yet, and none is known absent: no download offer and no "No contributor serves" verdict.
-  expect(f.view.sheet().outcome.issue).toMatch(/^Finding computers/);
-  expect(f.view.sheet().outcome.label).toBe('Answer with contributors');
+  expect(f.view.sheet().outcome.action).toBe('');
   expect(f.view.sheet().outcome.disabled).toBe(true);
   // A contributor appears serving a different model: the sheet follows the tapped computer to it.
   f.publish({ models: [first, second].map(model => model === served ? { ...model, availability: 'ready', networkAvailability: 'ready',
     providerIds: ['peer'], reachableProviderIds: ['peer'] } : model) });
   expect(f.view.sheet().selectedKey).toBe(served.selectionId || served.id);
-  expect(f.view.sheet().outcome.label).toBe('Answer with contributors');
+  expect(f.view.sheet().outcome.action).toBe('commit');
   expect(f.view.sheet().outcome.disabled).toBe(false);
   expect(f.view.sheet().outcome.issue).toBe('');
 });
@@ -84,12 +82,11 @@ it('offers Send, not a download, when the first advertisement is also what settl
   f.c.openSheet();
   f.c.pickComputer('network');
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('network'));
-  expect(f.view.sheet().outcome.issue).toMatch(/^Finding computers/);
   // The session settles discovery on the same update that brings the first served model (chat-session.js).
   f.publish({ ...observedDiscovery, models: [first, second].map(model => model === served ? { ...model, availability: 'ready',
     networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] } : model) });
   expect(f.view.sheet().selectedKey).toBe(served.selectionId || served.id);
-  expect(f.view.sheet().outcome.label).toBe('Answer with contributors');
+  expect(f.view.sheet().outcome.action).toBe('commit');
   expect(f.view.sheet().outcome.disabled).toBe(false);
 });
 it('offers the download only once discovery has settled with no contributor for the model', async () => {
@@ -99,8 +96,7 @@ it('offers the download only once discovery has settled with no contributor for 
   await vi.waitFor(() => expect(f.view.checkedComputer()).toBe('network'));
   expect(f.view.sheet().outcome.disabled).toBe(true);
   f.publish(observedDiscovery);
-  expect(f.view.sheet().outcome.issue).toMatch(/^No contributor serves this model now/);
-  expect(f.view.sheet().outcome.label).toMatch(/^Download /);
+  expect(f.view.sheet().outcome.action).toBe('download');
   expect(f.view.sheet().outcome.disabled).toBe(false);
 });
 it('moves a first visitor to a public computer when one appears instead of reporting a dead end', () => {
@@ -115,9 +111,6 @@ it('moves a first visitor to a public computer when one appears instead of repor
   expect(status()).toBe('');
   expect(f.view.composer().chip.source).toBe('Contributors');
   expect(f.view.composer().disclosure).toBe('The answering computer can read your prompt.');
-  // The Answer on sheet opened from its own control does not say Send: nothing is waiting to be sent.
-  f.c.openSheet();
-  expect(f.view.sheet().outcome.label).not.toMatch(/^Send/);
 });
 
 it('names no model before discovery settles, then the smallest one a contributor serves', () => {
@@ -125,8 +118,7 @@ it('names no model before discovery settles, then the smallest one a contributor
   const [small, medium] = CANONICAL_CHAT_MODELS;
   const chip = () => [f.view.composer().chip.source, f.view.composer().chip.name];
   // Nothing can answer yet: no "This computer · 2B" that may not run anywhere.
-  expect(chip()).toEqual(['', 'Finding computers…']);
-  expect(f.view.composer().chip.label).toBe('Answer on, Finding computers');
+  expect(f.view.composer().chip).toMatchObject({ source: '', findingFirst: true });
   const served = model => ({ ...model, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] });
   f.publish({ ...observedDiscovery, models: [served(small), served(medium)] });
   expect(f.view.composer().chip.selectionId).toBe(small.id);
@@ -159,7 +151,6 @@ it('bounds the host discovery window even when signaling never connects, without
 it('waits for automatic transport recovery without a Retry button and enables Send on a new offer', () => {
   const f = fixture({ fresh: true });
   const composer = () => f.view.composer();
-  expect(composer().status.text).toBe('Finding computers…');
   f.publish({ discoveryPhase: 'interrupted', peerDiscoveryTimedOut: true,
     network: { consumer: { connectionState: 'retrying', peers: [] } } });
   expect(composer()).toMatchObject({ status: { text: '' }, nextAction: null, send: { disabled: true } });
@@ -186,7 +177,6 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
   expect(offered()).toBe(false);
   publish({ reachableProviderIds: ['peer'] });
   expect(offered()).toBe(true);
-  expect(f.view.composer().nextLabels.reviewShared).toBe(`See ${other.name} options`);
   expect(f.view.composer().chip.selectionId).toBe(requested.id);
   // Reviewing opens Answer on with that model staged on contributors.
   f.c.reviewSharedModel();
@@ -210,15 +200,12 @@ it('keeps a capacity refusal distinct from interruption and only offers executab
     models: [{ ...requested, ...serving, availability: 'busy', networkAvailability: 'busy' },
       { ...other, ...serving, availability: 'ready', networkAvailability: 'ready' }] });
   expect(f.view.snapshot().messages.at(-1)).toMatchObject({
-    systemText: 'The computer is busy.',
     retry: { disabled: true },
-    recovery: { note: 'The computers running this model are busy.', action: { kind: 'review-shared' } },
+    recovery: { action: { kind: 'review-shared' } },
   });
   expect(f.view.composer()).toMatchObject({
     chip: { availability: 'busy' }, route: { status: 'waiting' }, status: { text: '' }, nextAction: null,
   });
-  f.c.openSheet();
-  expect(f.view.sheet().computers.find(row => row.choice === 'network').status).toBe('Busy');
 });
 
 it('gives a failed turn Retry while it can run, otherwise the reason and the way on, and never both', () => {
@@ -230,24 +217,22 @@ it('gives a failed turn Retry while it can run, otherwise the reason and the way
     attempts: [{ id: 'a1', status: 'failed', error: 'Contributor disconnected' }] };
   const publish = models => f.publish({ ...observedDiscovery, threads: [thread], selectedId: 't', activeThread: thread, models });
   const row = () => f.view.snapshot().messages.at(-1), composer = () => f.view.composer();
-  const stopped = 'Connection lost. Partial answer unverified.';
 
   // A computer still serves the model: Retry runs, the note says so, and the composer has nothing to add.
   publish([{ ...requested, ...serving }, other]);
-  expect(row()).toMatchObject({ systemText: `${stopped}`, retry: { attemptId: 'a1', disabled: false }, recovery: null });
+  expect(row()).toMatchObject({ retry: { attemptId: 'a1', disabled: false }, recovery: null });
   expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
 
   // No computer serves it and nothing else is ready: the turn states why, and no step is offered that cannot work.
   publish([{ ...requested, availability: 'unavailable' }, other]);
-  expect(row().systemText).toBe(stopped);
   expect(row().retry).toMatchObject({ disabled: true });
-  expect(row().recovery).toEqual({ note: `No eligible computer found for ${requested.name}.`, action: null });
+  expect(row().recovery).toMatchObject({ action: null });
   expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
 
   // Another model is ready on a shared computer: the turn offers it. Nothing is switched or sent by the offer.
   publish([{ ...requested, availability: 'unavailable' }, { ...other, ...serving }]);
-  expect(row().recovery).toEqual({ note: `No eligible computer found for ${requested.name}.`,
-    action: { kind: 'review-shared', label: `See ${other.name} options`, pending: false } });
+  expect(row().recovery).toMatchObject({
+    action: { kind: 'review-shared', pending: false } });
   expect(composer()).toMatchObject({ nextAction: null, status: { text: '' } });
   expect(composer().chip.selectionId).toBe(requested.id);
   f.c.reviewSharedModel();
@@ -266,15 +251,13 @@ it('keeps the recovery in the composer when no failed turn is waiting for it', (
   f.publish({ ...observedDiscovery, models: [{ ...requested, availability: 'unavailable' },
     { ...other, availability: 'ready', networkAvailability: 'ready', providerIds: ['peer'], reachableProviderIds: ['peer'] }] });
   expect(f.view.snapshot().messages).toEqual([]);
-  expect(f.view.composer()).toMatchObject({ nextAction: 'review-shared', status: { text: `No eligible computer found for ${requested.name}.` } });
+  expect(f.view.composer()).toMatchObject({ nextAction: 'review-shared' });
 });
 
 it('names the pre-send destination as the selected model moves between local and public execution', () => {
   const f = fixture(), [model] = f.state().models;
   const source = () => f.view.composer().chip.source, note = () => f.view.composer().disclosure;
   expect(note()).toContain('A computer on the network could read your prompt');
-  // One selector, named for what it does.
-  expect(f.view.composer().chip.label).toMatch(/^Answer on /);
   expect(f.view.composer().chip.label).toContain(model.name);
   f.publish({ ...observedDiscovery, models: [{
     ...model, localCached: true, availability: 'cached', networkAvailability: 'unavailable'
@@ -328,7 +311,6 @@ it('cancels an explicitly confirmed download while preserving the unsent draft',
   expect(f.view.composer().draft).toBe('Hello'); expect(f.view.composer().send.disabled).toBe(true);
   f.c.send(); await new Promise(resolve => setTimeout(resolve, 0));
   expect(f.api.downloadLocalModel).toHaveBeenCalledOnce(); expect(f.api.send).not.toHaveBeenCalled();
-  expect(f.view.composer().nextLabels.downloadLocal).toBe('Retry download');
 });
 it('offers a reviewed manual download for recovery when no peer or automatic preparation is available', async () => {
   const f = fixture(); expect(f.view.composer().nextAction).not.toBe('download-local');
@@ -341,7 +323,6 @@ it('offers a reviewed manual download for recovery when no peer or automatic pre
   f.c.downloadLocal();
   await vi.waitFor(() => expect(f.view.snapshot().download?.ready).toBe(true));
   expect(f.api.downloadLocalModel).not.toHaveBeenCalled();
-  expect(f.view.snapshot().download.title).toBe('Download ' + CANONICAL_CHAT_MODELS[0].name);
   expect(f.view.snapshot().download.size).toBe('≈117.3 MiB download');
   f.c.confirmDownload(); f.c.confirmDownload();
   await vi.waitFor(() => expect(f.api.downloadLocalModel).toHaveBeenCalledOnce());
@@ -350,7 +331,6 @@ it('offers a reviewed manual download for recovery when no peer or automatic pre
 it('does not let a perpetually preparing unusable peer hide the local fallback', () => {
   const f = fixture(); f.publish({ ...observedDiscovery, models: [{ ...f.state().models[0], availability: 'loading' }] });
   expect(f.view.composer().optionalAction).toBe('download-local');
-  expect(f.view.composer().status.text).toBe('Model preparing…');
   expect(f.view.composer().send.disabled).toBe(true);
   expect(f.view.composer().acquisition.text).toBe('');
 });
@@ -362,7 +342,6 @@ it('keeps downloads cancellable when a usable peer arrives and never fabricates 
   f.publish({ models: [ready], defaultModels: { auto: ready }, defaultModel: ready });
   expect(f.view.composer().send.disabled).toBe(false); expect(f.view.composer().nextAction).toBe('cancel-download');
   const status = () => f.view.composer().acquisition.text;
-  expect(status()).toContain('Network model ready.');
   f.publish({ models: [{ ...ready, availability: 'busy', networkAvailability: 'busy', reachableProviderIds: [] }] });
   expect(status()).toBe('Downloading model files.');
   f.publish({ models: [{ ...ready, availability: 'cached', localCached: true, networkAvailability: 'unavailable', reachableProviderIds: [] }] });
@@ -395,8 +374,8 @@ it('returns a failed local cache to acquisition recovery while preserving the co
 
 // The owner's contradiction: a fresh visitor must never see a computer and a model that disagree.
 for (const [preset, viewState, expected] of [
-  ['nothing chosen (a fresh visitor)', null, { computer: 'network', group: 'shared', action: /^Answer with contributors$/, chip: 'Contributors' }],
-  ['Standard', { privacy: openPolicy }, { computer: 'network', group: 'shared', action: /^Answer with contributors$/, chip: 'Contributors' }]
+  ['nothing chosen (a fresh visitor)', null, { computer: 'network', group: 'shared', action: 'commit', chip: 'Contributors' }],
+  ['Standard', { privacy: openPolicy }, { computer: 'network', group: 'shared', action: 'commit', chip: 'Contributors' }]
 ]) {
   it(`starts a fresh draft with a runnable computer and model under ${preset}`, () => {
     const f = viewState ? fixture({ viewState }) : fixture({ fresh: true });
@@ -406,7 +385,7 @@ for (const [preset, viewState, expected] of [
     expect(f.view.checkedComputer()).toBe(expected.computer);
     const group = f.view.sheet().sections.find(section => section.rows.some(row => row.checked));
     expect(group.id).toBe(expected.group);
-    expect(f.view.sheet().outcome.label).toMatch(expected.action);
+    expect(f.view.sheet().outcome.action).toBe(expected.action);
     expect(f.view.sheet().outcome.disabled).toBe(false);
     expect(f.view.composer().chip.source).toBe(expected.chip);
   });

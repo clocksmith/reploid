@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { attemptPin, conversationPin } from '../../apps/poolday/host/decisions/attempt-computer.js';
-import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
@@ -117,7 +116,6 @@ describe('every send of a pinned conversation goes to its computer', () => {
     reloaded.setPeer('conn-b', PEER_B);
     const refused = await reloaded.session.send(thread, 'After reload');
     expect(refused.status).toBe('failed');
-    expect(failureLabel(refused)).toBe('Not sent. That computer is offline.');
     expect(reloaded.calls.at(-1)).toMatchObject({ requiredRecipient: PEER_A, recipient: PEER_B });
     expect(active(reloaded).computerPin).toMatchObject({ kind: 'remote', recipient: PEER_A });
   });

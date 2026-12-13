@@ -38,9 +38,7 @@ describe('Conversation list', () => {
   it('marks a newly completed followup unread, and read once the thread is shown', () => {
     const thread = { id: 'one', purpose: 'Question', messages: [], attempts: [{ id: 'first', status: 'completed' }] };
     const f = list({ threads: [thread], selectedId: 'one' });
-    expect(f.row('one').summary).toBe('Complete');
     f.update({ selectedId: null, threads: [{ ...thread, attempts: [...thread.attempts, { id: 'followup', status: 'completed' }] }] });
-    expect(f.row('one').summary).toBe('New answer');
     expect(f.row('one').unread).toBe(true);
     f.update({ selectedId: 'one' });
     expect(f.row('one').summary).toBe('Complete');

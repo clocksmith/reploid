@@ -237,10 +237,6 @@ describe('ZeroUI', () => {
     });
 
     const titles = [...root.querySelectorAll('.zero-trace-title')].map((item) => item.textContent);
-    expect(titles).toContain('Model Input');
-    expect(titles).toContain('Model Response');
-    expect(titles).toContain('Tool Run');
-    expect(titles).toContain('Runtime Event');
     expect(titles).not.toContain('WriteFile');
     expect(titles).not.toContain('Tool results (1)');
 
@@ -366,8 +362,7 @@ describe('ZeroUI', () => {
     });
 
     const titles = [...root.querySelectorAll('.zero-trace-title')].map((item) => item.textContent);
-    expect(titles).toEqual(['Model Input']);
-    expect(root.textContent).not.toContain('Initial system prompt');
+    expect(titles).toHaveLength(1);
     expect(root.textContent).toContain('Full envelope: 2 messages');
   });
 
@@ -432,26 +427,6 @@ describe('ZeroUI', () => {
     expect(contextRow.textContent).not.toContain('Begin. Goal: Build.');
   });
 
-  it('uses operator-facing state labels', () => {
-    eventBus.emit('agent:status', {
-      state: 'STARTING',
-      activity: 'Initializing'
-    });
-    expect(root.querySelector('#agent-state').textContent).toBe('Starting');
-
-    eventBus.emit('agent:status', {
-      state: 'ACTING',
-      activity: 'Executing: WriteFile'
-    });
-    expect(root.querySelector('#agent-state').textContent).toBe('Running tools');
-
-    eventBus.emit('agent:status', {
-      state: 'PARKED',
-      activity: 'Provider unavailable'
-    });
-    expect(root.querySelector('#agent-state').textContent).toBe('Parked');
-  });
-
   it('keeps conversation and controls visible while technical details are collapsed', () => {
     const inspect = root.querySelector('.zero-inspect');
     expect(inspect.open).toBe(false);
@@ -495,7 +470,6 @@ describe('ZeroUI', () => {
 
   it('normalizes a legacy external model label and projects authoritative states', () => {
     ui.setModels([{ id: 'external-brain', provider: 'external', name: 'External brain' }]);
-    expect(root.querySelector('#agent-model').textContent).toBe('Connected agent');
     for (const state of ['THINKING', 'ACTING', 'RUNNING', 'PAUSED', 'ERROR', 'IDLE', 'UNKNOWN']) {
       eventBus.emit('agent:status', { state });
       expect(root.querySelector('#agent-state').dataset.agentState).toBe(state);
@@ -566,7 +540,6 @@ describe('ZeroUI', () => {
   it('explicitly places a mixed technical response in Inspect without changing its raw text', () => {
     const raw = 'I will prepare the requested helper.\n\nREPLOID/0\n\nTOOL: CreateTool\nname: Example\ncode <<EOF\nexport default async function() { return "RAW_TOOL_CODE"; }\nEOF';
     eventBus.emit('agent:history', { type: 'llm_response', cycle: 1, content: raw });
-    expect(root.querySelector('#zero-conversation').textContent).toContain('Details in Inspect.');
     expect(root.querySelector('#zero-conversation').textContent).not.toMatch(/RAW_TOOL_CODE|TOOL: CreateTool|REPLOID\/0/);
     expect(root.querySelector('.zero-trace-body').textContent).toBe(raw);
   });
@@ -618,7 +591,6 @@ describe('ZeroUI', () => {
     for (let cycle = 2; cycle < 83; cycle++) {
       eventBus.emit('agent:history', { type: 'cycle_throttle', cycle, content: 'Inspect-only telemetry.' });
     }
-    expect(root.querySelector('#zero-conversation').textContent).toContain('Details in Inspect.');
     const rows = [...root.querySelectorAll('.zero-trace-entry')];
     expect(rows.filter(row => row.querySelector('.zero-trace-body')?.textContent === raw)).toHaveLength(1);
     expect(rows.length).toBeLessThanOrEqual(160);

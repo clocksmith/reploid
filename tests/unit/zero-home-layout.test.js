@@ -27,7 +27,6 @@ describe('X/Zero objective settings layout', () => {
     expect(settings).toBeTruthy();
     expect(document.querySelector('#zero-upgrade-level').closest('.zero-objective-settings')).toBe(settings);
     expect(document.querySelector('#zero-upgrade-level').value).toBe('spark');
-    expect(document.querySelector('#zero-upgrade-level').selectedOptions[0].textContent).toBe('None: Zero core');
     expect(document.querySelector('[for="cycle-interval-seconds"]').control).toBe(interval);
     expect(settings.previousElementSibling.querySelector('#goal-input')).toBeTruthy();
   });

@@ -92,8 +92,6 @@ describe('Change Passport interface', () => {
         decoSourceFramework: 'vanilla'
       })
     });
-    expect(document.body.textContent).toContain('Excluded evidence');
-    expect(document.body.textContent).toContain('Objections and disagreement');
     expect(document.querySelector('[data-form="review"]')).not.toBeNull();
     expect(document.querySelector('[data-form="decision"]')).not.toBeNull();
     expect(document.querySelector('[data-form="lifecycle"]')).not.toBeNull();

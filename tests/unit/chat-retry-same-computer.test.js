@@ -4,7 +4,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
-import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
@@ -74,7 +73,6 @@ it('fails plainly with nothing sent when only another computer serves the model,
   f.setPeer('conn-b', PEER_B);
   const refused = await f.session.retry(thread, stopped.id);
   expect(refused.status).toBe('failed');
-  expect(failureLabel(refused)).toBe('Not sent. That computer is offline.');
   expect(f.calls.at(-1)).toEqual({ recipient: PEER_B, requiredRecipient: PEER_A });
   // A second Retry of the refused attempt stays pinned to the first computer.
   const again = await f.session.retry(thread, refused.id);

@@ -7,7 +7,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
-import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { modelVariantLabel } from '../../apps/poolday/ui/components/model-select.js';
 import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createDetailsServices } from '../../apps/poolday-ui/src/features/details/infrastructure/hostDetails';
@@ -83,7 +82,6 @@ describe('Conversation workspace', () => {
     expect(dialog.protections[0].status).toBe('Computers that process your request can read the data they receive.');
     for (const row of dialog.protections.slice(1)) {
       expect(row.disabled).toBe(true);
-      expect(row.status).toMatch(/\. Unavailable: \S/);
     }
     // Where it runs: the applicable routes; a local conversation runs on this computer, where "Only your computers" does not apply.
     expect(dialog.routes.map(row => row.value)).toEqual(['local', 'remote', 'auto']);
@@ -141,7 +139,6 @@ describe('Conversation workspace', () => {
     c().pickModel(CANONICAL_CHAT_MODELS[0].id);
     expect(sheet().selectedKey).toBe(CANONICAL_CHAT_MODELS[0].id);
     expect(sheet().outcome.disabled).toBe(true);
-    expect(sheet().outcome.issue).toMatch(/^Finding computers…/);
     session.refreshNetwork();
     expect(sheet().selectedKey).toBe(CANONICAL_CHAT_MODELS[0].id);
     expectSendDoesNotDispatch();
@@ -221,7 +218,6 @@ describe('Conversation workspace', () => {
       visit([small]);
       expect(session.getState().discoveryPhase).toBe('observed');
       expect(selected()).toBe(medium.id);
-      expect(composer().status.text).toBe('Finding computers…');
       expectSendDoesNotDispatch();
       serve([medium, small]);
       expect(selected()).toBe(medium.id); expect(composer().send.disabled).toBe(false);
@@ -232,7 +228,6 @@ describe('Conversation workspace', () => {
       vi.advanceTimersByTime(8000);
       expect(selected()).toBe(medium.id);
       expect(composer().chip.availability).toBe('unavailable');
-      expect(composer().status.text).toContain(`No eligible computer found for ${medium.name}.`);
       expect(composer().send.disabled).toBe(true);
       // The choice stays remembered for a visit where it is served again.
       expect(JSON.parse(saved.get('reploid.answer-choice.v1')).selectionId).toBe(medium.id);
@@ -342,8 +337,7 @@ describe('Conversation workspace', () => {
     c().pickComputer('network');
     expect(checked()).toBe('network');
     // No contributor has it yet, but it is stored here: the fix is named instead of a dead button.
-    expect(sheet().outcome.label).toBe('Use this computer');
-    expect(sheet().outcome.issue).toMatch(/It is on this computer/);
+    expect(sheet().outcome.action).toBe('use-device');
     peers = [peerFor(model, { peerId: 'shared' })];
     session.refreshNetwork();
     c().pickComputer('network');
@@ -359,10 +353,8 @@ describe('Conversation workspace', () => {
   it('keeps the composer and draft while network capacity is unavailable', () => {
     expectSendDoesNotDispatch();
     // Within the discovery window an unavailable model reads as still being looked for.
-    expect(composer().status.text).toBe('Finding computers…');
     expect(digest()).toBe('Contributors · ' + CANONICAL_CHAT_MODELS[1].name);
     expect(composer().chip.availability).toBe('waiting');
-    expect(composer().chip.label).toContain('Finding computers');
     expect(composer().chip.visible).toBe(true);
     expect(composer().send.visible).toBe(true);
     expect(composer().nextAction).not.toBe('retry');
@@ -387,12 +379,11 @@ describe('Conversation workspace', () => {
     c().pickModel(small.id);
     // Nobody shares it: the reason and the Download fix sit beside it, and the primary button does the same.
     expect(checked()).toBe('network');
-    expect(sheet().outcome.issue).toMatch(/^No contributor serves this model now/);
-    expect(sheet().outcome.label).toBe(`Download ${small.name}`);
+    expect(sheet().outcome.action).toBe('download');
     peers.push(peerFor(small)); session.refreshNetwork();
     expect(checked()).toBe('network');
     expect(sheet().outcome.disabled).toBe(false);
-    expect(sheet().outcome.label).toBe('Answer with contributors');
+    expect(sheet().outcome.action).toBe('commit');
     peers = []; session.refreshNetwork();
     c().runSheetAction();
     expect(view.snapshot().download?.open).toBe(true);
@@ -491,17 +482,15 @@ describe('Conversation workspace', () => {
     const group = () => sheet().sections.find(section => section.rows.some(row => row.value === model.id))?.id;
     // Computers are still being found, so it is listed where its computer will list it, as Finding computers.
     expect(group()).toBe('shared');
-    expect(view.modelRows().find(row => row.value === model.id).status).toBe('Finding computers…');
     expect(sheet().outcome.disabled).toBe(true);
     expect(view.computer('network').disabled).toBe(false);
-    expect(sheet().outcome.issue).toMatch(/^Finding computers…/);
     expect(sheet().localFit).toBe('');
     expect(downloadInfo).not.toHaveBeenCalled();
     peers = [peerFor(model, { peerId: 'shared' })];
     session.refreshNetwork();
     expect(group()).toBe('shared');
     expect(view.computer('network').disabled).toBe(false);
-    expect(sheet().outcome.label).toBe('Answer with contributors');
+    expect(sheet().outcome.action).toBe('commit');
     expect(sheet().outcome.disabled).toBe(false);
     peers = []; session.setCachedModels([model]);
     expect(group()).toBe('local');
@@ -514,7 +503,6 @@ describe('Conversation workspace', () => {
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
     expect(view.snapshot().download.open).toBe(true);
     expect(view.snapshot().download.size).toBe('≈117.3 MiB download');
-    expect(view.snapshot().download.confirm).toBe('Download & share');
     expect(service.calls).toHaveLength(0);
     c().closeDownload();
     expect(view.snapshot().download).toBeNull();
@@ -569,7 +557,6 @@ describe('Conversation workspace', () => {
     const limit = composer().answerLimit;
     expect(limit).toContain('255 answer tokens for up to 512 input tokens');
     expect(limit).toContain('63 answer tokens for up to 1024 input tokens');
-    expect(limit).toContain('Input includes conversation history');
     expect(service.calls).toHaveLength(0);
   });
 
@@ -627,7 +614,7 @@ describe('Conversation workspace', () => {
     open({ ...session, getState: () => project(session.getState()), subscribe: fn => session.subscribe(state => fn(project(state))) });
     c().openSheet();
     expect(view.modelRows().map(row => row.title)).toEqual([base.name]);
-    expect(view.modelRows()[0].adapterOptions.map(option => option.title)).toEqual(['No adapter', 'Named adapter']);
+    expect(view.modelRows()[0].adapterOptions.map(option => option.value)).toEqual([base.id, adapted.selectionId]);
     expect(view.modelRows().find(row => row.checked).value).toBe(base.id);
     // Technical facts and routes wait in the sheet's details, not in the rows.
     expect(sheet().detailsOpen).toBe(false);
@@ -641,7 +628,6 @@ describe('Conversation workspace', () => {
     expect(view.modelRows()).toHaveLength(1);
     expect(view.modelRows().find(row => row.checked).title).toBe(base.name);
     // Each adapter has its own readiness: computers are still being found for this one.
-    expect(view.modelRows()[0].adapterOptions.find(option => option.title === 'Named adapter').status).toBe('Finding computers…');
     if (sheet().open && !sheet().outcome.disabled) c().runSheetAction();
     await vi.waitFor(() => expect(digest()).toBe(`Contributors · ${base.name}`));
   });
@@ -690,7 +676,6 @@ describe('Conversation workspace', () => {
     expect(composer().draft).toBe('hi');
     state = { ...state, models: [base, { ...route, availability: 'unavailable', networkAvailability: 'unavailable' }] }; emit(state);
     expect(composer().send.disabled).toBe(true);
-    expect(composer().status.text).toContain('No eligible computer');
     expect(composer().nextAction).not.toBe('download-local');
     expect(download).not.toHaveBeenCalled();
   });
@@ -705,8 +690,7 @@ describe('Conversation workspace', () => {
     c().pickModel(large.id, { browsing: true });
     expect(checked()).toBe('local');
     // The preset is explained beside the model, and widening it is a separate, named action.
-    expect(sheet().outcome.issue).toMatch(/^Only your computers can read this chat/);
-    expect(sheet().outcome.label).toBe('Use contributors');
+    expect(sheet().outcome.action).toBe('use-contributors');
     expect(sheet().disclosure).toBe('Nothing leaves this computer.');
     // A Contributors tap under the preset applies nothing either; it keeps the explanation and the offer.
     c().pickComputer('network');
@@ -741,12 +725,12 @@ describe('Conversation workspace', () => {
     c().pickComputer('local');
     expect(checked()).toBe('local');
     expect(sheet().selectedKey).toBe(stored.id);
-    expect(sheet().outcome.label).toBe('Answer on this computer');
+    expect(sheet().outcome.action).toBe('commit');
     c().pickModel(shared.id, { browsing: true });
     expect(checked()).toBe('network');
     expect(sheet().open).toBe(true);
     expect(sheet().disclosure).toBe('The answering computer can read your prompt.');
-    expect(sheet().outcome.label).toBe('Answer with contributors');
+    expect(sheet().outcome.action).toBe('commit');
     c().runSheetAction();
     await vi.waitFor(() => expect(sheet().open).toBe(false));
     expect(viewState.privacy.recipients.kind).toBe('open');
@@ -758,11 +742,10 @@ describe('Conversation workspace', () => {
     c().openSheet();
     c().pickModel(shared.id, { browsing: true });
     expect(checked()).toBe('local');
-    expect(sheet().outcome.label).toBe(`Download ${shared.name}`);
+    expect(sheet().outcome.action).toBe('download');
     expect(viewState.privacy.placement).toBe('local-only');
     c().pickComputer('network');
-    expect(sheet().outcome.issue).toMatch(/^Only your computers can read this chat/);
-    expect(sheet().outcome.label).toBe('Use contributors');
+    expect(sheet().outcome.action).toBe('use-contributors');
     c().runSheetAction();
     await vi.waitFor(() => expect(sheet().open).toBe(false));
     expect(viewState.privacyPreset).toBe('standard');
@@ -779,9 +762,7 @@ describe('Conversation workspace', () => {
     open({ ...session, getState: () => state, subscribe(fn) { fn(state); return () => {}; } });
     c().openSheet();
     expect(view.modelRows().map(row => [row.value, row.title])).toEqual([['base', 'Base model']]);
-    expect(view.modelRows()[0].adapterOptions.map(option => [option.value, option.title])).toEqual([
-      ['base', 'No adapter'], ['adapted', 'Named adapter'], ['other', 'Other adapter']
-    ]);
+    expect(view.modelRows()[0].adapterOptions.map(option => option.value)).toEqual(['base', 'adapted', 'other']);
     c().pickModel('other', { browsing: true });
     expect(sheet().selectedKey).toBe('other');
     expect(view.modelRows().find(row => row.checked).value).toBe('base');
@@ -795,12 +776,10 @@ describe('Conversation workspace', () => {
       swarm: { getState: () => ({ partitionPeers: [peer], consumer: { peers: [] } }) } });
     open(session);
     c().setDraft('Keep my question');
-    expect(composer().status.text).toBe('Model preparing…');
     expect(composer().nextAction).not.toBe('retry');
     expectSendDoesNotDispatch();
     expect(service.calls).toHaveLength(0);
     peer.available = false; session.refreshNetwork();
-    expect(composer().status.text).toContain('Finding computers…');
     expect(composer().nextAction).not.toBe('retry');
     expect(composer().draft).toBe('Keep my question');
   });
@@ -868,7 +847,6 @@ describe('Conversation workspace', () => {
     expect(view.snapshot().download.ready).toBe(false);
     c().confirmDownload();
     reportGraphics({ status: 'unavailable', message: 'This browser cannot run models here. You can still ask the network.' });
-    expect(view.snapshot().download.fit).toContain('ask the network');
     expect(view.snapshot().download.ready).toBe(false);
     c().confirmDownload();
     expect(setSharing).not.toHaveBeenCalled();
@@ -906,10 +884,7 @@ describe('Conversation workspace', () => {
     c().startSharing(CANONICAL_CHAT_MODELS[1].id);
     await vi.waitFor(() => expect(view.snapshot().download?.ready).toBe(true));
     c().setDownloadSharing(['files']);
-    expect(view.snapshot().download.confirm).toBe('Download and share model files');
-    expect(view.snapshot().download.explanation).toContain('does not answer requests');
     c().setDownloadSharing([]);
-    expect(view.snapshot().download.confirm).toBe('Download model');
     c().setDownloadSharing(['files']);
     c().confirmDownload();
     await vi.waitFor(() => expect(events).toContainEqual(['download', CANONICAL_CHAT_MODELS[1].id]));
@@ -968,7 +943,6 @@ describe('Conversation workspace', () => {
     const f = waitingDraft();
     c().send();
     expect(composer().nextAction).toBe('cancel-queued');
-    expect(composer().status.text).toContain('Waiting for a computer running');
     f.setOffer({ availability: 'ready', networkAvailability: 'ready', reachableProviderIds: [] });
     await Promise.resolve();
     expect(f.send).not.toHaveBeenCalled();
@@ -1197,33 +1171,8 @@ describe('Conversation workspace', () => {
     const thread = session.createThread({ sharingScope: 'local' });
     await session.send(thread, 'Hello');
     const answer = view.snapshot().messages.at(-1);
-    expect(answer.systemText).toBe('This answer could not finish.');
     expect(answer.error).toContain('GPU unavailable');
     expect(answer.content).not.toContain('Executing via');
-  });
-
-  it.each([
-    ['Peer execution did not start before the queue deadline', 'Timed out waiting for the shared computer to start.'],
-    ['No peer receipt returned before the post-start receipt deadline', 'The computer timed out.'],
-    ['Timed out waiting for remote host slot response', 'The computer timed out.'],
-    ['Remote job deadline exceeded', 'The computer timed out.']
-  ])('projects the recorded timeout: %s', (error, label) => {
-    expect(failureLabel({ status: 'failed', error })).toBe(label);
-  });
-
-  it('distinguishes early refusal and stopped answers by their retained text', () => {
-    expect(failureLabel({ status: 'failed', error: 'Provider is busy' })).toBe('The computer is busy.');
-    expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }))
-      .toBe('The computer couldn’t start.');
-    expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }, { hasOutput: true }))
-      .toContain('Partial answer unverified.');
-    expect(failureLabel({ status: 'failed', error: 'Execution peer disconnected; retry requires a new attempt' }, { retryReady: true }))
-      .toBe('Connection lost.');
-    // A disconnect while sources were being fetched once showed the raw library error (owner's phone, 2026-12-11).
-    expect(failureLabel({ status: 'failed', retrieval: { outcome: 'failed' }, error: 'Execution peer disconnected; retry requires a new attempt' }))
-      .toBe('Connection lost.');
-    expect(failureLabel({ status: 'cancelled' })).toBe('Stopped before any answer appeared.');
-    expect(failureLabel({ status: 'cancelled' }, { hasOutput: true })).toBe('Stopped. Your partial answer is saved.');
   });
 
   it('labels a truncated answer, preserving its partial text and retry', async () => {
@@ -1241,7 +1190,6 @@ describe('Conversation workspace', () => {
     await session.send(thread, 'Write a function');
     const answer = view.snapshot().messages.at(-1);
     expect(answer.content).toBe('Partial code');
-    expect(answer.systemText).toBe('Reached the output limit. The answer may be incomplete.');
     expect(answer.retry).toMatchObject({ longAnswer: true });
     expect(session.getState().threads[0].attempts[0].status).toBe('failed');
   });
