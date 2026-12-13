@@ -3593,7 +3593,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:d9ba77d2dabd9bbac6a595a377d4c22af9cd52e4234fb9a786b253782c9a3bfa",
+      "sha256": "sha256:e57e4b3e510c085de819b5dda33e3ccece58e3f4902543c70cd7e80574b7c407",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../config/chat-execution-policy.json",
@@ -5379,7 +5379,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:df32fca3ea38eec57a61553a5a3d600c9d0c02bfa01c9c90de8fdca9286b73ff",
+      "sha256": "sha256:e2a444f57b82e0f6f4a288213c5ccc47ae726d0fd2776bc4ab32512a5dc68ff6",
       "imports": []
     },
     {
