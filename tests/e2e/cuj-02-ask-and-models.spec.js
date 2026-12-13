@@ -1379,7 +1379,7 @@ async function expectReadableAnswerOn(page) {
 /** Every starter is a movie or show question, fully shown above the composer, and never under it. */
 async function expectStartersClear(page) {
   const chips = page.locator('[data-starting-prompt]');
-  await expect(chips).toHaveCount(3);
+  await expect(chips).toHaveCount(1);
   for (const chip of await chips.all()) {
     await expect(chip).toHaveText(/\b(movies?|films?|shows?|series|miniseries|sitcom|episodes?|documentar(y|ies)|specials|musicals)\b/i);
     await chip.scrollIntoViewIfNeeded();

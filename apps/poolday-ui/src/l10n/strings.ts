@@ -41,7 +41,7 @@ export const strings = {
     moved: 'Moved to another tab.',
     waiting: 'Switching to this tab…',
     failed: "The other tab didn't respond. Close it, then try again.",
-    take: 'Use here',
+    take: 'Open chat here',
   },
   design: {
     title: 'Poolday design system',

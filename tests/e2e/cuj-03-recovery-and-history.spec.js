@@ -223,7 +223,7 @@ test('Reconnecting resumes the same attempt; Retrying is a new attempt; Stop sti
   await expect(page.locator('[data-message-role="assistant"]').nth(1)).toContainText('Waves partial.');
 });
 
-test('a second tab says so once, and "Use here" switches while keeping the typed draft', async ({ context, baseURL }) => {
+test('a second tab says so once, and "Open chat here" switches while keeping the typed draft', async ({ context, baseURL }) => {
   const openTab = async () => {
     const page = await context.newPage();
     await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
@@ -235,10 +235,11 @@ test('a second tab says so once, and "Use here" switches while keeping the typed
   const notice = page => page.locator('[data-history-handover]');
   const first = await openTab(), second = await openTab();
   await expect(notice(second)).toContainText('Open in another tab.');
+  await expect(second.locator('[data-starting-prompt]')).toHaveCount(0);
   await second.locator('[data-composer-input]').fill('typed while waiting');
   await expect(second.locator('[data-chat-error]')).toBeEmpty();
   await expect(second.getByText(/Another tab owns/)).toHaveCount(0);
-  await second.getByRole('button', { name: 'Use here' }).click();
+  await second.getByRole('button', { name: 'Open chat here' }).click();
   await expect(notice(second)).toBeEmpty({ timeout: 20000 });
   await expect(second.locator('[data-composer-input]')).toHaveValue('typed while waiting');
   await expect(notice(first)).toContainText('Moved to another tab.');

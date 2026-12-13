@@ -307,8 +307,8 @@ export function createConversationController(session, {
   let sendAfterDestination = false, pickerChoice = null, stagedDestination = null;
   let sheet = { open: false, title: WEB_SETTINGS.answerChoice.label };
   let attachmentHelp = false, focus = { target: null, seq: 0 };
-  // Up to three distinct starters, chosen at random from the set and kept for this view's life so nothing moves.
-  const startingPrompts = pickStartingPrompts(chatPrompts, random);
+  // One optional example on a genuinely empty, writable conversation. Keep the pick stable for this view.
+  const startingPrompts = pickStartingPrompts(chatPrompts, random, 1);
   const startingPrompt = startingPrompts[0] || '';
   const localPolicy = createExecutionPolicy();
   const openPolicy = () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] }, computation: 'plaintext' });
@@ -977,7 +977,8 @@ export function createConversationController(session, {
     if (recoveryInTranscript) { statusText = ''; statusHidden = true; }
     const optionalAction = optionalDownload && nextAction !== 'download-local' && nextAction !== 'cancel-download' ? 'download-local' : null;
     const { contextView, completedTurns } = projectContextPreview(state, { thread, busy, location, privacy, requestedModel, activeModel });
-    const startingHidden = !!(thread?.messages.length || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
+    const startingHidden = !!(state.history?.mode === 'refused' || thread?.messages.length
+      || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
     const composer = {
       answerOnLabel: WEB_SETTINGS.answerChoice.label,
       draft: draftText, files: files.map(file => ({ name: file.name, size: file.size ?? file.text?.length ?? 0 })), attachmentsPending: attachmentReader.pending,

@@ -429,6 +429,7 @@ export function createMessage(
         'data-message-id': message.id,
         'data-message-role': message.role,
         'data-system-only': message.systemOnly,
+        'data-empty-failure': message.systemOnly && message.systemPlain === true && !message.recovery?.note && !message.thinking,
       },
       children: bodyNodes,
     });

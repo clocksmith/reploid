@@ -81,7 +81,10 @@ Apply this in shared transcript and composer components, not route-by-route
 copy or phone-specific string overrides. Write the person's situation in one
 short sentence; let the button name the action. Extend the existing state
 check and inspect the 320/390 px journey with Details closed and open.
-Don't add a separate lint framework or a test for each phrase.
+Don't add a separate lint framework or a test for each phrase. On mobile,
+small message actions stay beside their message, not in rows of their own.
+Show one optional starter only on an empty, writable chat. A tab handover has
+one action and no sample prompts; never present a handover as a fresh chat.
 
 The [Poolday workspace intent](../apps/poolday-ui/INTENT.md) sets the product outcome:
 type and send on the first visit, without learning how the mesh works. This section is
