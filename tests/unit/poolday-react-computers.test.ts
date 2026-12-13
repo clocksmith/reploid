@@ -222,10 +222,12 @@ describe('Computers pane', () => {
     expect(fixture.chat.setComputeContribution).not.toHaveBeenCalled();
     expect(fixture.chat.setCachedFileContribution).not.toHaveBeenCalled();
     expect(fixture.chat.connect).not.toHaveBeenCalled();
+    // A saved "on" does not turn the switch on while this browser cannot answer (c28b91a5e): it stays off and
+    // disabled, and the saved choice is left alone.
     act(() => fixture.set({ network: { ...network, computeEnabled: true } }));
-    await waitFor(() => expect(toggle.disabled).toBe(false));
-    await userEvent.click(toggle);
-    expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(false);
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(fixture.chat.setComputeContribution).not.toHaveBeenCalled();
   });
   it('turns compute contribution and peer introductions on through the host', async () => {
     const fixture = fixtureHost();

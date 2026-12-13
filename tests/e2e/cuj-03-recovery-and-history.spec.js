@@ -502,8 +502,6 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844], 
     await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     // Storage is measured when Settings opens.
     await expect(pane.locator('[data-storage-status]')).not.toBeEmpty();
-    // Settings mirrors the contribution switch from Computers.
-    await expect(pane.locator('[data-toggle-file-contribution]')).toBeVisible();
     expect(await outsidePage(pane)).toEqual([]);
     await pane.locator('[data-pool-theme-choice=dark]').check();
     await expect(page.locator('[data-react-shell]')).toHaveAttribute('data-pool-theme', 'dark');
@@ -511,12 +509,6 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844], 
     await expect(page.locator('[data-react-shell]')).toHaveAttribute('data-pool-theme', 'light');
     expect(await page.evaluate(() => localStorage.getItem('reploid.appearance.v1'))).toBe('light');
     await pane.locator(`[data-pool-theme-choice=${theme}]`).check();
-    await pane.locator('[data-model-sharing-limits] > summary').click();
-    const bounded = pane.locator('input[data-file-mode=bounded-acquisition]');
-    if (await bounded.isEnabled()) {
-      await bounded.check();
-      await expect(pane.locator('[data-file-download]')).toBeVisible();
-    }
     await pane.locator('[data-settings-advanced] > summary').click();
     await pane.locator('[data-web-search-config] > summary').click();
     await expect(pane.locator('[data-web-search-url]')).toBeVisible();
@@ -524,24 +516,13 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844], 
     expect(await misalignedRows(pane)).toEqual([]);
     await expect(pane.locator('[data-pool-nav-id]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('settings.png') });
-    // Apps belongs to the desktop navigation or the phone drawer. Return focus through each surface.
+    // The Apps menu left the navigation in c28b91a5e. On a phone the drawer opens from the menu by keyboard
+    // and Escape returns focus to the menu.
     if (width < 761) {
       await page.locator('[data-workspace-menu]').focus();
       await page.keyboard.press('Enter');
-    }
-    const apps = page.getByRole('button', { name: 'Apps', exact: true });
-    await apps.focus();
-    await page.keyboard.press('Enter');
-    const routes = page.getByRole('dialog', { name: 'Apps' });
-    await expect(routes).toBeVisible();
-    await expect(routes.getByRole('link', { name: /^Changes/ })).toHaveAttribute('href', /^\/improve(?:\?|$)/);
-    await expect(routes.getByRole('link', { name: 'Examples' })).toHaveAttribute('href', '/examples');
-    await expect(routes.getByRole('link', { name: 'Experiments' })).toHaveAttribute('href', '/experiments');
-    expect(await outsidePage(routes)).toEqual([]);
-    await page.keyboard.press('Escape');
-    await expect(routes).toHaveCount(0);
-    await expect(apps).toBeFocused();
-    if (width < 761) {
+      const drawer = page.locator('[data-threads-dialog]:not([hidden])');
+      await expect(drawer).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.locator('[data-workspace-menu]')).toBeFocused();
     }
@@ -690,45 +671,9 @@ for (const width of [390, 1280]) {
   });
 }
 
-test('file-sharing download choices require explicit confirmation from Settings', async ({ page, baseURL }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => localStorage.setItem('REPLOID_PRODUCER_FILES_CHOICE', 'false'));
-  await open(page, baseURL, 'settings');
-  const sharing = page.getByRole('switch', { name: 'Share model files' });
-  await expect(sharing).not.toBeChecked();
-  await page.getByText('Download options', { exact: true }).click();
-  const modelButton = page.locator('[data-choose-download-model]');
-  const review = page.locator('[data-review-file-download]');
-  await expect(modelButton).toBeHidden();
-  await page.getByRole('radio', { name: 'Download within a limit' }).check();
-  await expect(review).toBeDisabled();
-  await modelButton.focus();
-  await page.keyboard.press('Enter');
-  const picker = page.getByRole('dialog', { name: 'Choose model' });
-  const first = picker.getByRole('radio').first();
-  await first.focus();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Escape');
-  await expect(modelButton).toBeFocused();
-  await page.keyboard.press('Enter');
-  await first.focus();
-  await page.keyboard.press('Enter');
-  await expect(modelButton).toBeFocused();
-  await sharing.click();
-  await expect(sharing).toBeChecked();
-  await expect(page.locator('[data-review-file-download]')).toBeEnabled();
-  await review.focus();
-  await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Review download' });
-  await expect(dialog).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE'))).toBe('true');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(review).toBeFocused();
-  await expect(sharing).toBeChecked();
-});
-
-test('Settings and Computers share a profile choice across open tabs without downloading model bytes', async ({ page, context, baseURL }) => {
+// Settings lost its file-sharing switch and download options in c28b91a5e ("Computers is the single owner"), which also
+// removed the Settings download-choice test. Two open tabs still share the one saved choice.
+test('two open tabs share the file-sharing choice without downloading model bytes', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL).origin;
   const modelRequests = [];
   await context.route('**/*', route => {
@@ -738,21 +683,22 @@ test('Settings and Computers share a profile choice across open tabs without dow
   });
   await context.routeWebSocket('**/*', socket => socket.close());
   const room = privateRoom('shared-settings');
-  await page.goto(room + '&view=settings');
-  const inSettings = page.locator('[data-toggle-file-contribution]');
-  await expect(inSettings).toBeChecked();
-  const computers = await context.newPage();
-  await computers.goto(room + '&view=computers');
-  const device = computers.locator('[data-production-device]');
-  if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
-  const inComputers = computers.locator('[data-toggle-device-files]');
-  await expect(inComputers).toBeChecked();
-  await inSettings.click();
-  await expect(inComputers).not.toBeChecked();
+  const files = async tab => {
+    await tab.goto(room + '&view=computers');
+    const device = tab.locator('[data-production-device]');
+    if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
+    return tab.locator('[data-toggle-device-files]');
+  };
+  const here = await files(page);
+  const other = await files(await context.newPage());
+  await expect(here).toBeChecked();
+  await expect(other).toBeChecked();
+  await here.click();
+  await expect(other).not.toBeChecked();
   await page.reload();
-  await expect(inSettings).not.toBeChecked();
-  await inComputers.click();
-  await expect(inSettings).toBeChecked();
+  await expect(here).not.toBeChecked();
+  await other.click();
+  await expect(here).toBeChecked();
   expect(modelRequests).toEqual([]);
 });
 
@@ -763,7 +709,10 @@ test('a saved Pause all holds across a reload on the real host', async ({ page, 
   await page.goto(privateRoom('pause-all-reload') + '&view=computers');
   const answer = page.locator('[data-toggle-contribution]'), files = page.locator('[data-toggle-device-files]');
   const pause = page.locator('[data-device-pause-all]');
-  await expect(answer).toBeChecked();
+  // No GPU here: Answer requests is drawn off and disabled (c28b91a5e); its saved default is still on.
+  await expect(answer).not.toBeChecked();
+  await expect(answer).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
   await expect(files).toBeChecked();
   await pause.click();
   await expect(answer).not.toBeChecked();

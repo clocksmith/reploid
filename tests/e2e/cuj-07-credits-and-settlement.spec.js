@@ -33,6 +33,12 @@ const freePort = () => new Promise((resolve, reject) => {
   server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); });
 });
 
+/** Show a model choice in Answer on: a ready model sits in the unfolded "Ready now" list (6c948d2ff); others in a folded family. */
+async function revealChoice(picker, choice) {
+  const folded = picker.locator('details:not([open])').filter({ has: choice });
+  if (await folded.count()) await folded.first().locator(':scope > summary').click();
+}
+
 const VIEWPORTS = [
   { name: 'desktop', contextOptions: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false } },
   { name: 'mobile', contextOptions: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }
@@ -118,24 +124,24 @@ for (const profile of VIEWPORTS) {
       const device = page.locator('[data-this-computer]');
       const answers = device.getByRole('switch', { name: 'Answer requests' });
       const files = device.getByRole('switch', { name: 'Share model files' });
-      await expect(answers).toBeChecked();
-      await expect(files).toBeChecked();
-      await answers.click();
+      const downloads = device.locator('[data-automatic-downloads]');
+      // This browser has no GPU: Answer requests is drawn off and disabled (c28b91a5e) while the saved default stays on.
       await expect(answers).not.toBeChecked();
+      await expect(answers).toBeDisabled();
+      expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
       await expect(files).toBeChecked();
       await files.click();
       await expect(files).not.toBeChecked();
-      await navigateWorkspace(page, 'settings');
-      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'true');
-      await page.locator('[data-automatic-downloads]').click();
-      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'false');
+      // Automatic downloads lives on Computers since c28b91a5e removed the Settings copy.
+      await expect(downloads).toHaveAttribute('aria-checked', 'true');
+      await downloads.click();
+      await expect(downloads).toHaveAttribute('aria-checked', 'false');
       await page.reload();
-      await expect(page.locator('[data-inspector-pane="settings"]')).toBeVisible({ timeout: 30000 });
-      await expect(page.locator('[data-automatic-downloads]')).toHaveAttribute('aria-checked', 'false');
-
-      await navigateWorkspace(page, 'computers');
+      await expect(device).toBeVisible({ timeout: 30000 });
+      await expect(downloads).toHaveAttribute('aria-checked', 'false');
       await expect(answers).not.toBeChecked();
       await expect(files).not.toBeChecked();
+      expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
 
       // Pair the account with the computer whose fingerprint the native join printed.
       const account = page.locator('[data-fleet-account]');
@@ -208,8 +214,7 @@ for (const profile of VIEWPORTS) {
       await page.locator('[data-open-model]').click();
       const modelPicker = page.locator('[data-model-picker]');
       const choice = page.locator(`[data-model-choice="private:${identity.peerId}:${SELF_SERVE_MODEL.id}"]`);
-      const group = modelPicker.locator('details').filter({ has: choice });
-      if (!await group.evaluate(node => node.open)) await group.locator(':scope > summary').click();
+      await revealChoice(modelPicker, choice);
       await expect(choice).toContainText('Ready');
       await choice.click();
       await expect(page.locator('[data-model-picker]')).toBeHidden();
@@ -301,8 +306,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await page.locator('[data-open-model]').click();
     const modelPicker = page.locator('[data-model-picker]');
     const choice = page.locator(`[data-model-choice="private:${identity.peerId}:${SELF_SERVE_MODEL.id}"]`);
-    const group = modelPicker.locator('details').filter({ has: choice });
-    if (!await group.evaluate(node => node.open)) await group.locator(':scope > summary').click();
+    await revealChoice(modelPicker, choice);
     await choice.click();
     await expect(page.locator('[data-model-picker]')).toBeHidden();
     await expect(page.locator('[data-model-status]')).toHaveText('This answer costs at most 60 service credits. Your account can cover 40 now, so this would be refused before anything is sent. Serving answers for others earns more.');
@@ -524,8 +528,7 @@ for (const profile of DESKTOP_AND_NARROW) {
       await expect(modelPicker).toBeVisible();
 
       const baseChoice = page.locator(`[data-model-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}"]`);
-      const targetGroup = modelPicker.locator('details').filter({ has: baseChoice });
-      if (!await targetGroup.evaluate(node => node.open)) await targetGroup.locator(':scope > summary').click();
+      await revealChoice(modelPicker, baseChoice);
       await baseChoice.click();
       const adapterRadio = modelPicker.locator(`[data-adapter-choice="private:${requester.peerId}:${SELF_SERVE_MODEL.id}:${adapterIdentity}"]`);
       await expect(adapterRadio).toBeVisible();
@@ -550,7 +553,8 @@ for (const profile of DESKTOP_AND_NARROW) {
       await page.keyboard.press('Enter');
 
       // Disconnect surfaced clearly with Retry action and zero charge on the ledger
-      await expect(page.locator('[data-message-stream]')).toContainText(/went away before finishing|Interrupted/i);
+      // The partial the leaving contributor streamed stays, with Retry beside it (no pinned product wording).
+      await expect(page.locator('[data-message-stream]')).toContainText('Partial before disconnect');
       await expect(page.locator('[data-retry-attempt]')).toBeVisible();
       expect(credits.snapshot().accounts.find(row => row.id === 'owner-req')).toMatchObject({ balance: 20, held: 0 });
 
@@ -567,7 +571,8 @@ for (const profile of DESKTOP_AND_NARROW) {
       // Single complete answer delivered, zero double charge
       await expect(page.locator('[data-message-id]').last()).toContainText('Fallback adapter answer.');
       await expect(page.locator('[data-answer-credit]').last()).toContainText('14 credits charged for 9 output tokens (includes 5 credits author fee + 9 credits contributor fee)');
-      await expect(page.locator('[data-execution-trigger]').last()).toContainText('Fallback Contributor');
+      // Since 424bc33a0 the line under the answer names the receipt's readers; Details below names the answering computer.
+      await expect(page.locator('[data-execution-trigger]').last()).not.toContainText('Preferred Contributor');
 
       // One-click Details shows model, adapter, engine, route, charged amount + reason, and downloadable signed receipt
       await page.locator('[data-execution-trigger]').last().click();

@@ -126,7 +126,8 @@ describe('ChatWorkspace', () => {
 
   it('shows the starters in the transcript, its one scroll area, never in the composer or the announced log', async () => {
     mount();
-    await waitFor(() => expect(document.querySelectorAll('[data-starting-prompt]').length).toBe(3));
+    // One optional example on an empty conversation (898cf9805).
+    await waitFor(() => expect(document.querySelectorAll('[data-starting-prompt]').length).toBe(1));
     const starters = document.querySelector('[data-starting-prompts]') as HTMLElement;
     expect(starters.closest('[data-chat-transcript]')).not.toBeNull();
     expect(starters.closest('[data-composer-area]')).toBeNull();

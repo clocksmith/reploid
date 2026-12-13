@@ -57,7 +57,10 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 
     // This computer: the contribution switches and the models this computer could share.
     await panel.locator('[data-production-device] > summary').click();
-    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
+    // No GPU here: Answer requests is drawn off and disabled (c28b91a5e); the saved default stays on.
+    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'false');
+    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toBeDisabled();
+    expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
     await expect(panel.getByRole('switch', { name: 'Share model files' })).toBeChecked();
     await expect(panel.getByRole('switch', { name: 'Help computers connect' })).toBeVisible();
     await expect(panel.locator('[data-device-usage-scope]')).toContainText('Last 200 requests.');
@@ -377,7 +380,9 @@ for (const width of [320, 390, 1280]) {
     await page.keyboard.press('Escape');
     await expect(confirm).toBeHidden();
     await expect(row).toBeFocused();
-    await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'true');
+    // Cancelling changed no choice: the saved Answer requests default is still on (drawn off here: no GPU, c28b91a5e).
+    expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
+    await expect(panel.getByRole('switch', { name: 'Share model files' })).toBeChecked();
   });
 }
 

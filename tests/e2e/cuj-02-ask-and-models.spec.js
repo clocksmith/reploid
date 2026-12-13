@@ -123,10 +123,15 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await expect(page.locator('[data-composer-stop]')).toBeHidden();
   await navigateWorkspace(page, 'computers');
   await page.locator('[data-production-device]').getByText('Activity').click();
+  // No GPU here: Answer requests is drawn off and disabled (c28b91a5e) while its saved default stays on.
   const contribution = page.getByRole('switch', { name: 'Answer requests' });
-  await expect(contribution).toBeChecked();
-  await contribution.click();
   await expect(contribution).not.toBeChecked();
+  await expect(contribution).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
+  const files = page.getByRole('switch', { name: 'Share model files' });
+  await expect(files).toBeChecked();
+  await files.click();
+  await expect(files).not.toBeChecked();
 });
 
 test('saved draft attachment: disclosed text, usable citation and copying', async ({ page }) => {

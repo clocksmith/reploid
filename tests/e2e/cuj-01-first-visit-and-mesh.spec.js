@@ -361,7 +361,6 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await settings.press('Enter');
     await expect(page).toHaveURL(/view=settings/);
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Share model files' })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
     await page.goForward();
@@ -378,7 +377,7 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await picker.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(input).toHaveValue('Keep my draft');
     await expect(page.locator('[data-wordmark]:visible svg').first()).toBeVisible();
-    await expect(page.locator('[data-open-docs]:visible').first()).toHaveAttribute('href', '/docs');
+    // Docs left the desktop chat canvas in c28b91a5e; the Developer Guide test below opens it from Settings > Advanced.
     await page.screenshot({ path: info.outputPath(`workspace-${width}.png`), animations: 'disabled' });
   });
 }
@@ -704,6 +703,12 @@ test('main page displays REPLOID vector branding and links to the Developer Guid
     expect(brandUrl).toBe(faviconUrl);
     expect((await page.request.get(brandUrl)).ok()).toBe(true);
 
+    // Docs left the chat canvas in c28b91a5e: it is in the phone menu (apps/poolday-ui/INTENT.md) and in Settings > Advanced.
+    if (width < 761) await page.locator('[data-workspace-menu]').click();
+    else {
+      await navigateWorkspace(page, 'settings');
+      await page.locator('[data-settings-advanced] > summary').click();
+    }
     const docsLink = page.locator('[data-open-docs]:visible').first();
     await expect(docsLink).toHaveAttribute('href', '/docs');
     await docsLink.click();
