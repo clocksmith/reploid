@@ -571,7 +571,8 @@ for (const profile of DESKTOP_AND_NARROW) {
       // Single complete answer delivered, zero double charge
       await expect(page.locator('[data-message-id]').last()).toContainText('Fallback adapter answer.');
       await expect(page.locator('[data-answer-credit]').last()).toContainText('14 credits charged for 9 output tokens (includes 5 credits author fee + 9 credits contributor fee)');
-      // Since 424bc33a0 the line under the answer names the receipt's readers; Details below names the answering computer.
+      // The line under the answer names the computer that answered, not every computer the request could reach.
+      await expect(page.locator('[data-execution-trigger]').last()).toContainText('Fallback Contributor');
       await expect(page.locator('[data-execution-trigger]').last()).not.toContainText('Preferred Contributor');
 
       // One-click Details shows model, adapter, engine, route, charged amount + reason, and downloadable signed receipt
