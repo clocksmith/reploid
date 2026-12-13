@@ -649,8 +649,8 @@
     },
     {
       "path": "chat/index.d.ts",
-      "bytes": 22828,
-      "sha256": "02f3d808523b74bfc39c7f9c5b6b081d41bffae5a3088f82c92d24fdcd02eec4"
+      "bytes": 23660,
+      "sha256": "703bd981f148262915273944ea8634cfe95a53db538b8f8a11b6b440319236b7"
     },
     {
       "path": "chat/index.js",
@@ -774,8 +774,8 @@
     },
     {
       "path": "chat/workspace.js",
-      "bytes": 84629,
-      "sha256": "02ffd7946457913ed26c9791aab21339d78b5f6b90bc4ec4282177335d5854a8"
+      "bytes": 87943,
+      "sha256": "a194f15ddfb0d8abc1e49024e47b54106ae11e9bfe3f7b6824d43dec54a6e028"
     },
     {
       "path": "config/defaults.json",

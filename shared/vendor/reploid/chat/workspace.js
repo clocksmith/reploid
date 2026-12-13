@@ -126,12 +126,35 @@ export function canRetryLongAnswer(attempt) {
 // before. `authorizeTool(call)`, when supplied, is the host's own decision on each call and must return exactly true.
 export function createChatWorkspace({ meshId, participantId, store, execute, requesterIdentity = () => participantId,
   remotePermissions = null, prepareRemotePermission = null, onListenerError = undefined, networkId = () => meshId, retrieval = null,
-  toolCalling = null, authorizeTool = null, policy = defaults, now = Date.now, id = () => crypto.randomUUID() }) {
+  toolCalling = null, authorizeTool = null, computerPin = null, policy = defaults, now = Date.now, id = () => crypto.randomUUID() }) {
   assert(typeof meshId === 'string' && meshId && typeof participantId === 'string' && participantId, 'Mesh and participant identities required');
   assert(typeof store?.load === 'function' && typeof store?.save === 'function' && typeof execute === 'function'
     && typeof requesterIdentity === 'function' && (remotePermissions === null || typeof remotePermissions === 'function')
     && typeof networkId === 'function' && (retrieval === null || typeof retrieval === 'object')
-    && (toolCalling === null || typeof toolCalling === 'function') && (authorizeTool === null || typeof authorizeTool === 'function'), 'Workspace host ports required');
+    && (toolCalling === null || typeof toolCalling === 'function') && (authorizeTool === null || typeof authorizeTool === 'function')
+    && (computerPin === null || typeof computerPin === 'function'), 'Workspace host ports required');
+  /**
+   * The computer a conversation is pinned to (`thread.computerPin`): `{ kind: 'local' | 'remote' | 'none', recipient?,
+   * attemptId }`. The host's `computerPin(thread)` port decides it from the attempts' own evidence; the workspace stores
+   * its answer with every save of that conversation, so the pin is saved together with the evidence that set it. A change
+   * of the conversation's computer or protection clears it ('none', as of the latest attempt). Histories saved before pins
+   * have none stored; the port derives theirs on load.
+   */
+  const validPin = pin => !!pin && typeof pin === 'object' && !Array.isArray(pin) && ['local', 'remote', 'none'].includes(pin.kind)
+    && (pin.kind === 'remote' ? typeof pin.recipient === 'string' && pin.recipient.length > 0 && pin.recipient.length <= 512 : pin.recipient === undefined)
+    && (pin.attemptId === null || typeof pin.attemptId === 'string' && pin.attemptId.length > 0 && pin.attemptId.length <= 128)
+    && Object.keys(pin).every(key => ['kind', 'recipient', 'attemptId'].includes(key));
+  const samePin = (a, b) => a?.kind === b?.kind && a?.recipient === b?.recipient && a?.attemptId === b?.attemptId;
+  const syncPin = thread => {
+    if (!computerPin) return;
+    let next;
+    try { next = computerPin(thread); } catch { return; }
+    if (next == null || !validPin(next) || samePin(next, thread.computerPin)) return;
+    thread.computerPin = { kind: next.kind, ...(next.kind === 'remote' ? { recipient: next.recipient } : {}), attemptId: next.attemptId };
+  };
+  // An explicit change of computer or protection: the next answer pins the conversation again.
+  const clearPin = thread => { thread.computerPin = { kind: 'none', attemptId: thread.attempts.at(-1)?.id ?? null }; };
+  const restorePin = (thread, pin) => { if (pin === undefined) delete thread.computerPin; else thread.computerPin = pin; };
   const toolTransport = request => {
     const transport = toolCalling ? toolCalling(copy(request)) ?? null : null;
     assert(transport === null || typeof transport === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(transport), 'Invalid tool-call transport');
@@ -223,6 +246,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       && Array.isArray(thread.members) && thread.messages.length <= limits.maxMessagesPerThread, 'Invalid stored conversation');
     assert(thread.automaticModel === undefined || typeof thread.automaticModel === 'boolean', 'Invalid stored model selection');
     thread.grants ??= [];
+    // An unreadable pin is dropped; the host derives one from the conversation's own attempts.
+    if (thread.computerPin !== undefined && !validPin(thread.computerPin)) delete thread.computerPin;
     // Histories saved before load options left thread records shrink on their next save.
     thread.model = modelSelection(thread.model);
     for (const attempt of thread.attempts) {
@@ -309,6 +334,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
   // passes it only where it changed nothing else since the last save.
   const persist = (changed = null) => {
     assert(!storageError, `History storage failed: ${storageError}`);
+    for (const thread of changed ?? threads) syncPin(thread);
     try {
       const saved = transactional
         ? { schema: 'reploid.chat-workspace/v1', meshId, participantId, selectedId,
@@ -390,6 +416,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     thread.systemContext = validateSystemContext(thread.systemContext);
     thread.members = [...new Set([participantId, ...(Array.isArray(thread.members) ? thread.members.filter(short) : [])])];
     thread.grants = [];
+    // A pin does not travel in a file either; it is derived from the imported attempts.
+    delete thread.computerPin;
     resetUnrecognizedSecurity(thread);
     thread.closed = thread.closed === true;
     thread.createdAt = Number.isSafeInteger(thread.createdAt) ? thread.createdAt : now();
@@ -409,7 +437,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     }
     return thread;
   };
-  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = [], synthesisRecovery = null) => {
+  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = [], synthesisRecovery = null, priorRecipients = null) => {
     current();
     request = copy({ ...request, privacy: requestExecutionPolicy(request) });
     assertAvailableExecutionPolicy(request.privacy);
@@ -422,8 +450,13 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     const sendingNetwork = networkId();
     // A send made with standing permission off waits for its own approval even if the setting changes later.
     const requiresOwnApproval = remotePermissions?.() === null;
-    const priorRetryOperators = retryOf ? priorRetryDisclosureRecipients(thread, retryOf) : [];
-    const preExistingPermissionIds = retryOf ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
+    assert(priorRecipients === null || retryOf === null && Array.isArray(priorRecipients) && priorRecipients.length > 0
+      && priorRecipients.every(item => typeof item === 'string' && item), 'Invalid prior recipients');
+    // A new message the person sends to another computer than the conversation's own (`priorRecipients`) is approved
+    // for that computer the way a retry onto another computer is: no standing permission carries it there.
+    const priorRetryOperators = retryOf ? priorRetryDisclosureRecipients(thread, retryOf)
+      : priorRecipients ? [JSON.stringify([...new Set(priorRecipients)].sort())] : [];
+    const preExistingPermissionIds = retryOf || priorRecipients ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
     const transport = request.retrieval && !published ? toolTransport(request) : null;
@@ -951,20 +984,22 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       assert(['auto', 'local', 'network'].includes(location), 'Invalid execution location');
       assert(!thread.closed && !runs.has(threadId), 'Change execution location only in an open idle conversation');
       assert(location !== 'local' || !thread.model.partition, 'This model requires network execution');
-      const previous = thread.permissions, automaticModel = thread.automaticModel;
+      const previous = thread.permissions, automaticModel = thread.automaticModel, pin = thread.computerPin;
       thread.automaticModel = false;
       thread.permissions = { ...previous, executionLocation: location, sharingScope: location === 'local' ? 'local' : 'mesh' };
-      try { return persist([thread]); } catch (error) { thread.permissions = previous; thread.automaticModel = automaticModel; notify(); throw error; }
+      if (previous.executionLocation !== thread.permissions.executionLocation || previous.sharingScope !== thread.permissions.sharingScope) clearPin(thread);
+      try { return persist([thread]); } catch (error) { thread.permissions = previous; thread.automaticModel = automaticModel; restorePin(thread, pin); notify(); throw error; }
     },
     setExecutionPrivacy(threadId, value) {
       current(); const thread = find(threadId);
       assert(!thread.closed && !runs.has(threadId), 'Change privacy only in an open idle conversation');
       const privacy = requestExecutionPolicy({ model: thread.model, permissions: thread.permissions, privacy: value });
       assertAvailableExecutionPolicy(privacy);
-      const previous = thread.privacy, reset = thread.executionSettingsReset;
+      const previous = thread.privacy, reset = thread.executionSettingsReset, pin = thread.computerPin;
       thread.privacy = copy(privacy);
       delete thread.executionSettingsReset;
-      try { return persist([thread]); } catch (error) { thread.privacy = previous; if (reset) thread.executionSettingsReset = true; notify(); throw error; }
+      if (JSON.stringify(previous) !== JSON.stringify(thread.privacy)) clearPin(thread);
+      try { return persist([thread]); } catch (error) { thread.privacy = previous; if (reset) thread.executionSettingsReset = true; restorePin(thread, pin); notify(); throw error; }
     },
     setSystemContext(threadId, value) {
       current(); const thread = find(threadId);
@@ -979,7 +1014,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     supportsAutomaticSearch,
     /** `retrieval` opts this request into search-backed answering: `{ route?, query?, limits?, mode? }`, the query defaulting
      * to the message. A search-answer route also needs `searchPermission` for this answer. */
-    send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null } = {}) {
+    send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null, priorRecipients = null } = {}) {
       current(); const thread = find(threadId);
       assert(!thread.closed && !runs.has(threadId), 'Open an idle conversation before sending');
       assert(runs.size < limits.maxConcurrentAttempts && thread.messages.length + 2 <= limits.maxMessagesPerThread, 'Conversation allowance reached');
@@ -995,7 +1030,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       thread.messages.push(message);
       const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && mode !== 'auto');
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
-        ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory); }
+        ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients); }
       catch (error) { thread.messages.pop(); throw error; }
     },
     /**

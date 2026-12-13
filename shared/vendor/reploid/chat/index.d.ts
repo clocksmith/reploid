@@ -152,7 +152,11 @@ export interface ChatThread {
   privacy: ExecutionPolicy; executionSettingsReset?: true; permissions: Record<string, unknown>; grants: ChatThreadGrant[]; messages: ChatMessage[];
   attempts: ChatAttempt[]; closed: boolean; createdAt: number;
   systemContext?: ChatSystemContext | null;
+  /** The computer every send of this conversation goes to, as the host's `computerPin` port decided it from the
+   * attempts' evidence: this computer, one verified remote recipient, or none (cleared by a change of computer). */
+  computerPin?: ChatComputerPin;
 }
+export interface ChatComputerPin { kind: 'local' | 'remote' | 'none'; recipient?: string; attemptId: string | null }
 export interface ChatSystemContext { content: string; metadata: Record<string, unknown> }
 export interface ChatState {
   schema: 'reploid.chat-workspace/v1'; meshId: string; participantId: string;
@@ -183,6 +187,9 @@ export interface ChatSendOptions {
   retrieval?: (RetrievalRequestInput & { route?: string; mode?: 'auto' }) | null;
   /** Required by a search-answer route, for this answer only; refused anywhere else. */
   searchPermission?: SearchPermission | null;
+  /** The verified recipients the conversation was sent to before. A send whose route names others is approved for
+   * them individually: no standing permission carries it to another computer. */
+  priorRecipients?: readonly string[] | null;
 }
 /** One retrieval route. A search-answer route needs a per-answer search permission and sends only the question and passages. */
 export type ChatRetrievalRoute = RetrievalPorts & { permission?: 'search-answer'; provider: RetrievalPorts['provider'] & { searchProvider?: string } };
@@ -209,6 +216,8 @@ export interface ChatWorkspaceOptions {
     route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null; mode?: 'auto' }) => boolean | Promise<boolean>) | null;
   store: { load(): unknown; save(state: unknown): void };
   execute(request: ChatRequest & ChatEnvelope & { meshId: string; participantId: string }, controls: ChatControls): Promise<ChatResult>;
+  /** The conversation's computer pin after a change, decided from its attempts; null or undefined keeps the stored one. */
+  computerPin?: ((thread: ChatThread) => ChatComputerPin | null | undefined) | null;
   policy?: ChatPolicy; now?: () => number; id?: () => string;
 }
 export interface ChatAttemptCompletion extends Promise<ChatAttempt> { readonly admitted?:Promise<void>; }
