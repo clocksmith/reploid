@@ -821,6 +821,8 @@ describe('a conversation pinned to its computer (attempt-computer.js conversatio
     f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
     expect(composer(f).status.text).toBe(`${name} is offline.`);
     expect(composer(f).send.disabled).toBe(true);
+    // Another computer serving the model does not make this conversation ready.
+    expect(chip(f).availability).toBe('unavailable');
     f.view.send('Follow-up');
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(f.sent).toHaveLength(0);

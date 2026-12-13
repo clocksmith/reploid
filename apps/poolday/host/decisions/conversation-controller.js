@@ -33,7 +33,7 @@ import { projectModelChoices } from './model-choices.js';
 import { disclosureCase, promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { answeringNames, createTranscript, sentToName } from './transcript.js';
-import { attemptComputerIds, conversationPin } from './attempt-computer.js';
+import { attemptComputerIds, attemptPin, conversationPin } from './attempt-computer.js';
 import { createDownloadDialog } from './download-dialog.js';
 
 import { createThreadList } from './threads.js';
@@ -176,7 +176,9 @@ function conversationComputer(state, thread, model, execution) {
     return { kind: 'local', name: 'This computer', attemptId: pin.attemptId, available };
   }
   const canonical = id => state.computerIdentities?.get(id) ?? id;
-  const attempt = thread.attempts.find(item => item.id === pin.attemptId) ?? null;
+  // The attempt that set the pin names it only while its own evidence names the same computer.
+  const found = thread.attempts.find(item => item.id === pin.attemptId) ?? null;
+  const attempt = found && attemptPin(found)?.recipient === pin.recipient ? found : null;
   const view = attempt ? projectExecutionRibbon({ ...state, activeThread: { ...thread, attempts: [attempt] } }) : null;
   const name = (view?.executors.length === 1 ? answeringNames(view, state)[0] : '') || (attempt ? sentToName(attempt, state) : '')
     || computerName(computerLabel(state, pin.recipient));
@@ -856,7 +858,9 @@ export function createConversationController(session, {
     const privacy = explicitPrivacy(state);
     const privacyDisabled = busy || !!thread?.closed;
     const named = namedPrivacyPreset(privacy, presetContext(state));
-    const { availability, label: availabilityText, canRetryNow, routeStatus, networkNote } = answerReadiness({ execution, selectedModel,
+    // The pinned computer's readiness is the conversation's: another computer serving the model does not make it ready.
+    const pinnedExecution = pin && !pin.available ? { ...execution, usable: false } : execution;
+    const { availability, label: availabilityText, canRetryNow, routeStatus, networkNote } = answerReadiness({ execution: pinnedExecution, selectedModel,
       blocked, settling, preparing, phase, usable, thread });
     const shared = !busy && !canRetryNow && !preparing && !thread?.closed && !acquiring
       ? recoverySharedModel(state, current, location, privacy) : null;
@@ -935,6 +939,8 @@ export function createConversationController(session, {
       ['join', !!invite && !inviteJoined && !joiningHost],
       ['cancel-queued', !!held()],
       ['cancel-download', acquiring],
+      // The conversation's own computer comes first: Retry waits for it; another model is only a choice after it.
+      ['retry', !busy && !preparing && !thread?.closed && answererOffline],
       ['review-shared', !!shared],
       ['network-opt-in', !busy && !usable && !preparing && !acquiring && !thread?.closed
         && (publicCanAnswer || (!!thread && (privacy.placement === 'local-only' || privacy.recipients.kind === 'none')))],
