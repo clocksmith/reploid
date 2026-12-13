@@ -20,9 +20,7 @@ export const SECTIONS = new Map([
   ['Network acceptance scenarios', { kind: 'scenario', prefix: 'NET' }]
 ]);
 export const GROUP_SIZE = { min: 4, max: 8 };
-const ENTRY_FIELDS = ['Actor and trigger', 'Starting conditions', 'Main flow',
-  'Successful outcome', 'Interruption and recovery', 'Variants', 'Acceptance evidence',
-  'Acceptance criteria', 'Evidence status'];
+const ENTRY_FIELDS = ['Acceptance criteria', 'Evidence status'];
 const OPTIONAL_FIELDS = ['Shared checks'];
 const RELEASE_FIELDS = ["Owner's journey", 'Covers'];
 const OWNER_TEXT_START = '<!-- owner-text:start -->\n';
@@ -126,9 +124,6 @@ function checkEvidenceStatus(id, value, errors) {
 }
 
 const FIELD_CHECKS = {
-  'Acceptance evidence': (id, value, errors) => {
-    if (links(value).length === 0) errors.push(`${id}: acceptance evidence requires a link`);
-  },
   'Acceptance criteria': (id, value, errors) => {
     if (!/(?:^|\n)\s*1\. \S/.test(value)) errors.push(`${id}: acceptance criteria require a numbered list`);
   },

@@ -6,6 +6,6 @@ acceptance line, the rules that follow from them and how they are checked are no
 [critical user journeys](critical-user-journeys.md) catalogue:
 
 - [The rules that follow from them](critical-user-journeys.md#rules-that-follow-from-them)
-- [Checking them](critical-user-journeys.md#checking-them)
+- [Checking them](critical-user-journeys.md)
 
 This file stays so that existing links keep working.

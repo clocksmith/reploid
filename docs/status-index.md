@@ -6,7 +6,7 @@ undated registries: [surface-claim-index.json](status/surface-claim-index.json),
 [zero-critical-user-journeys.json](status/zero-critical-user-journeys.json) and
 [x-critical-user-journeys.json](status/x-critical-user-journeys.json). The ESM-2 and
 coordinator records below belong to the coordinator lane whose journeys were
-[retired on 2026-11-26](critical-user-journeys.md#archived-poolday-coordinator-lanes).
+[retired on 2026-11-26](critical-user-journeys.md).
 [model-manifests/](status/model-manifests/) holds undated, content-addressed model manifests.
 
 | Date | Record | What it records | Later or superseding record |

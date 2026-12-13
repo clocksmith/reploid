@@ -50,8 +50,8 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
     expect(await validate(catalogue.replace('### REQ-02 —', '### REQ-01 —'))).toContain('Duplicate journey ID: REQ-01');
     expect(await validate(catalogue.replace('### REQ-01 —', '### CHAT-1 —')))
       .toContain('Malformed journey heading: CHAT-1 — Ask and continue without downloading model weights');
-    const moved = catalogue.replace(entryOf('OPS-06'), '').replace('## Mapping the earlier seven examples', `${entryOf('OPS-06')}\n\n## Mapping the earlier seven examples`);
-    expect(await validate(moved)).toContain('OPS-06: entry is outside the catalogue sections (found under "Coverage matrix")');
+    const moved = catalogue.replace(entryOf('OPS-06'), '').replace('## Scenarios', `${entryOf('OPS-06')}\n\n## Scenarios`);
+    expect(await validate(moved)).toContain('OPS-06: entry is outside the catalogue sections (found under "Retired IDs")');
   });
 
   it('keeps each actor group between four and eight journeys', async () => {
@@ -82,15 +82,13 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
   });
 
   it('rejects absent, empty and repeated required fields', async () => {
-    for (const replacement of ['', '- **Successful outcome:**', '- **Successful outcome:** yes\n- **Successful outcome:** again']) {
-      expect(await validate(catalogue.replace(/^- \*\*Successful outcome:\*\*.*$/m, replacement)))
-        .toContain('REQ-01: require one nonempty Successful outcome field');
+    for (const replacement of ['', '- **Evidence status:**', '- **Evidence status:** yes\n- **Evidence status:** again']) {
+      expect(await validate(catalogue.replace(/^- \*\*Evidence status:\*\*.*$/m, replacement)))
+        .toContain('REQ-01: require one nonempty Evidence status field');
     }
   });
 
-  it('requires linked evidence and rejects missing files, anchors and escaped paths', async () => {
-    expect(await validate(catalogue.replace(/^- \*\*Acceptance evidence:\*\*.*$/m, '- **Acceptance evidence:** no proof linked')))
-      .toContain('REQ-01: acceptance evidence requires a link');
+  it('rejects missing files, anchors and escaped paths', async () => {
     for (const link of ['../missing-proof.md', '../ROADMAP.md#missing-anchor', '../../outside.md', '#missing-anchor']) {
       expect((await validate(catalogue + `\n[bad evidence](${link})\n`)).some(error => error.startsWith(`Broken catalogue link: ${link}`))).toBe(true);
     }

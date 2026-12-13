@@ -6,7 +6,7 @@ specialist routes (`/ask`, `/compute`, `/records`, `/examples`,
 [glossary](../glossary.md#1-overview) defines along with the name Poolday, and
 which the [product specification](../product-specification.md) governs. The
 coordinator journeys were retired on 2026-11-26
-([what moved where](../critical-user-journeys.md#archived-poolday-coordinator-lanes));
+([what moved where](../critical-user-journeys.md));
 the code remains and is still served on the specialist routes.
 
 | File | What it covers |
