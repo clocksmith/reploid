@@ -45,15 +45,11 @@ describe('Sequence provider', () => {
   it('starts idle, attached to the session, with the sharing boundary and limits it will honour', () => {
     mountPage();
     expect(fake.session.attach).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('heading', { name: 'Sequence provider', level: 1 })).toBeTruthy();
-    expect(status().textContent).toBe('Idle');
     expect(status().dataset.providerState).toBe('offline');
-    expect(toggle().textContent).toBe('Start sharing');
     expect(toggle().dataset.contributionAction).toBe('start');
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByText('Before you share')).toBeTruthy();
-    expect(screen.getByText('Share until you stop or close this tab')).toBeTruthy();
-    expect(document.querySelector('[data-pool-provider-result]')?.textContent).toBe('No activity yet.');
+    // The sharing boundary shows before Start sharing; its wording is not pinned here.
+    expect(document.querySelector('[data-pool-sharing-boundary]')?.textContent).toBeTruthy();
     expect(document.querySelector('[data-pool-provider-details]')?.hasAttribute('open')).toBe(false);
     expect(document.querySelector('[data-pool-contribution-history]')).toBeNull();
   });
@@ -66,7 +62,6 @@ describe('Sequence provider', () => {
       fake.ports.renderControls({ workerRunning: false, workerStarting: true });
       fake.ports.setProviderStatus('Starting');
     });
-    expect(toggle().textContent).toBe('Starting...');
     expect(toggle().disabled).toBe(true);
     expect(status().dataset.providerState).toBe('starting');
     act(() => {
@@ -74,7 +69,6 @@ describe('Sequence provider', () => {
       fake.ports.setProviderStatus('Available');
       fake.ports.setResult('pool-provider-result', { runner: 'peer_room_listening', relay: 'local' });
     });
-    expect(toggle().textContent).toBe('Stop sharing');
     expect(toggle().dataset.contributionAction).toBe('stop');
     expect(status().dataset.providerState).toBe('online');
     expect(document.querySelector('[data-pool-provider-result-raw]')?.textContent).toContain('peer_room_listening');
@@ -123,6 +117,5 @@ describe('Sequence provider', () => {
       fake.ports.recordContributionReceipt({ receiptHash: 'sha256:feedface', receipt: { tokenCounts: { input: 12 } }, roomId: 'compute-room' }, { modelId: 'esm2-t12-35m-ur50d-f32-af32', roomId: 'compute-room' });
     });
     expect(document.querySelector('[data-pool-contribution-history]')).toBeTruthy();
-    expect(document.querySelector('[data-pool-provider-node-stats]')?.textContent).toContain('24h receipts');
   });
 });

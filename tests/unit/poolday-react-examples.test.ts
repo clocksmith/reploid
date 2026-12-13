@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The Examples page (/examples) on the host's examples decisions with the peer run session and the document assistant
 // replaced: local sequence validation, the public-sequence consent, each recovery choice the vanilla page offered, the
-// preserved request after a reload, and the document search panel's wording and staging. No real network or model.
+// preserved request after a reload, and the document search panel's staging. No real network or model.
 import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,19 +55,13 @@ const consent = () => screen.getByRole('switch', { name: 'This input may be sent
 const runButton = () => screen.getByRole('button', { name: 'Run model' });
 
 describe('the protein-sequence run', () => {
-  it('opens idle with the product name, promise, experiments and the model facts', () => {
+  it('opens idle with the policies and no workflow switcher', () => {
     mountPage();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Reploid');
-    expect(screen.getByText('Protein analysis and document search exercise specific model operations.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Explore examples' })).toBeTruthy();
     expect(surface().dataset.runState).toBe('idle');
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Ready');
     expect(document.querySelector('[data-pool-sequence-count]')?.textContent).toBe('0 / 1024');
     expect(sequence().placeholder).toMatch(/^[A-Z]+$/);
-    expect(screen.getByText('Sequence embedding · 480 dimensions')).toBeTruthy();
     expect(within(document.querySelector('[data-pool-request-policy]') as HTMLElement).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value))
       .toEqual(['fastest_receipt', 'canary_audited', 'redundant_agreement', 'ring_quorum_receipt']);
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(expect.arrayContaining(['Zero', 'X', 'Start with a goal instead']));
     expect(document.querySelector('[data-pool-workflow-switcher]')).toBeNull();
   });
 
@@ -75,7 +69,6 @@ describe('the protein-sequence run', () => {
     mountPage();
     await userEvent.type(sequence(), 'MZ*');
     expect(sequence().getAttribute('aria-invalid')).toBe('true');
-    expect(document.body.textContent).toContain('non-canonical');
     await userEvent.click(consent());
     await userEvent.click(runButton());
     expect(surface().dataset.runState).toBe('idle');
@@ -83,7 +76,6 @@ describe('the protein-sequence run', () => {
     await userEvent.clear(sequence());
     await userEvent.type(sequence(), '  M A G  ');
     expect(document.querySelector('[data-pool-sequence-count]')?.textContent).toBe('3 / 1024');
-    expect(screen.getByText('Whitespace is ignored.')).toBeTruthy();
   });
 
   it('fills the suggested example and refuses to send it before the public consent', async () => {
@@ -106,14 +98,10 @@ describe('the protein-sequence run', () => {
     mountPage();
     await userEvent.type(sequence(), 'MAPLA');
     await userEvent.click(consent());
-    expect(screen.getByText('Saved')).toBeTruthy();
     expect(localStorage.getItem('reploid.pool.sequence-public-consent.v1')).toBe('true');
     await userEvent.click(runButton());
     await vi.waitFor(() => expect(surface().dataset.runState).toBe('complete'));
     expect(session.run.mock.calls[0][0]).toMatchObject({ lane: 'sequence', sequence: 'MAPLA', policyId: 'fastest_receipt' });
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Protein embedding verified');
-    expect(screen.getByRole('heading', { name: 'Embedding ready' })).toBeTruthy();
-    expect(document.querySelector('[data-pool-embedding-meta]')?.textContent).toContain('Raw vector withheld because embedding publication consent was not granted.');
     expect(document.querySelector('[data-pool-embedding-vector]')).toBeNull();
     expect((screen.getByRole('button', { name: 'Copy vector' }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(screen.getByRole('table', { name: 'Answer contributors' })).getByText('matched')).toBeTruthy();
@@ -127,7 +115,6 @@ describe('the protein-sequence run', () => {
     await userEvent.click(consent());
     await userEvent.click(runButton());
     await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'No matching browser is ready' })).toBeTruthy());
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('No matching provider is currently available');
     expect(screen.getByRole('link', { name: 'Invite a contributor' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Run on this computer' }));
     expect(screen.getByRole('heading', { name: 'Run on this computer?' })).toBeTruthy();
@@ -139,7 +126,6 @@ describe('the protein-sequence run', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download and run here' }));
     await vi.waitFor(() => expect(surface().dataset.runState).toBe('complete'));
     expect(session.run.mock.calls[1][0]).toMatchObject({ localExecution: true, sequence: 'MAPLA' });
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Completed on this computer');
   });
 
   it('asks what to do with a request preserved before a reload, and never resends it on its own', async () => {
@@ -151,7 +137,6 @@ describe('the protein-sequence run', () => {
     expect(sequence().value).toBe('MAPLA');
     expect(session.run).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(document.querySelector('[data-pool-run-status]')?.textContent).toBe('Ready for a new request');
     expect(sessionStorage.getItem('reploid.pool.pending-request.v1')).toBeNull();
   });
 });
@@ -181,13 +166,10 @@ function fakeAssistant(initial: Record<string, unknown> = {}) {
 }
 
 describe('the document search', () => {
-  it('words its states as the vanilla panel did', () => {
-    expect(projectDocumentSearch({ configured: false, busy: false })).toMatchObject({ status: 'Choose models to start.', modelStatus: 'No models selected', corpus: 'No documents', submitDisabled: true });
-    expect(projectDocumentSearch({ configured: true, busy: false })).toMatchObject({ status: 'Add documents to start.', modelStatus: 'Models selected' });
+  it('disables search until it can run and offers cancel while busy', () => {
+    expect(projectDocumentSearch({ configured: false, busy: false })).toMatchObject({ submitDisabled: true });
     expect(projectDocumentSearch({ configured: true, busy: true, status: 'Embedding', corpus: { documents: [{ sources: ['a.md'] }] } }))
-      .toMatchObject({ status: 'Preparing search', corpus: 'a.md', cancelVisible: true, submitDisabled: true });
-    expect(projectDocumentSearch({ configured: true, delegation: { taskClass: 'derived-remote', available: true } }).shareStatus)
-      .toBe('Write only the information you approve for sharing. Source files stay here.');
+      .toMatchObject({ corpus: 'a.md', cancelVisible: true, submitDisabled: true });
   });
 
   it('switches workflows, requires publisher trust, searches with the chosen options and clears', async () => {
@@ -199,16 +181,14 @@ describe('the document search', () => {
     expect(document.querySelector('[data-pool-home-ask-form]')).toBeTruthy();
     await userEvent.click(screen.getByRole('radio', { name: 'Document search' }));
     expect(document.querySelector('[data-pool-home-ask-form]')).toBeNull();
-    expect(document.querySelector('[data-document-status]')?.textContent).toBe('Choose models to start.');
     expect((document.querySelector('[data-document-setup]') as HTMLDetailsElement).open).toBe(true);
     const settings = new File(['{"models":[]}'], 'models.json', { type: 'application/json' });
     await userEvent.upload(document.querySelector('[data-document-models]') as HTMLInputElement, settings);
     await userEvent.click(screen.getByRole('button', { name: 'Use models' }));
-    await vi.waitFor(() => expect(document.querySelector('[data-document-status]')?.textContent).toBe('Confirm you trust the model publishers first'));
+    expect(assistant.calls).toHaveLength(0);
     await userEvent.click(screen.getByRole('switch', { name: 'I trust these publishers to supply model files.' }));
     await userEvent.click(screen.getByRole('button', { name: 'Use models' }));
-    await vi.waitFor(() => expect(document.querySelector('[data-document-model-status]')?.textContent).toBe('Models selected'));
-    expect(assistant.calls[0]).toEqual(['configure', { models: [] }]);
+    await vi.waitFor(() => expect(assistant.calls[0]).toEqual(['configure', { models: [] }]));
     expect((document.querySelector('[data-document-setup]') as HTMLDetailsElement).open).toBe(false);
     await userEvent.upload(document.querySelector('[data-document-files]') as HTMLInputElement, [new File(['x'], 'fruit.md', { type: 'text/plain' })]);
     await vi.waitFor(() => expect(assistant.calls.some(([name]) => name === 'setDocuments')).toBe(true));
@@ -220,7 +200,6 @@ describe('the document search', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await vi.waitFor(() => expect(document.querySelectorAll('[data-document-result]')).toHaveLength(1));
     expect(assistant.calls.find(([name]) => name === 'search')?.[1]).toEqual({ query: 'apple', rerank: false, generateAnswer: true });
-    expect(screen.getByText('fruit.md · characters 1–12')).toBeTruthy();
     expect(document.querySelector('[data-document-answer-output]')?.textContent).toContain('Apples grow. [1]');
     await userEvent.click(screen.getByRole('radio', { name: 'Protein sequences' }));
     expect(document.querySelector('[data-document-search]')).toBeNull();

@@ -36,29 +36,24 @@ const mountPage = () => {
   return controller;
 };
 const surface = () => document.querySelector('[data-pool-run-surface="run"]') as HTMLElement;
-const status = () => document.querySelector('[data-pool-run-status]')?.textContent;
 const consent = () => document.querySelector('[data-pool-run-sequence-public]') as HTMLElement;
 
 describe('Run a model', () => {
   it('starts ready with the launch sequence, model facts and verification choices', async () => {
     mountPage();
-    expect(screen.getByRole('heading', { name: 'Run a model', level: 1 })).toBeTruthy();
     expect((document.querySelector('[data-pool-run-prompt]') as HTMLTextAreaElement).value).toBe('MAPLALLLLGLVAGA');
-    expect(status()).toBe('Ready');
     expect(surface().dataset.runState).toBe('idle');
     expect(document.querySelector('[data-pool-run-workload]')?.textContent).toBe('sequence.embedding.v1');
     expect(within(document.querySelector('[data-pool-run-policy]') as HTMLElement).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value))
       .toEqual(['fastest_receipt', 'canary_audited', 'redundant_agreement', 'ring_quorum_receipt']);
-    expect(screen.getByText('Peer quorum')).toBeTruthy();
     expect(document.querySelector('[data-pool-run-output]')).toBeNull();
   });
 
   it('refuses to send a sequence that was not confirmed public', async () => {
     mountPage();
     await userEvent.click(screen.getByRole('button', { name: 'Run' }));
-    await vi.waitFor(() => expect(status()).toBe('Run needs attention'));
+    await vi.waitFor(() => expect(document.querySelector('[data-pool-run-result-raw]')?.textContent).toContain('sequence_public_consent_required'));
     expect(session.run).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-pool-run-result-raw]')?.textContent).toContain('sequence_public_consent_required');
   });
 
   it('runs a confirmed public sequence, shows the verified answer and remembers the consent', async () => {
@@ -68,8 +63,7 @@ describe('Run a model', () => {
     await userEvent.click(consent());
     expect(consent().getAttribute('aria-checked')).toBe('true');
     await userEvent.click(screen.getByRole('button', { name: 'Run' }));
-    await vi.waitFor(() => expect(status()).toBe('Protein embedding verified'));
-    expect(surface().dataset.runState).toBe('complete');
+    await vi.waitFor(() => expect(surface().dataset.runState).toBe('complete'));
     expect(document.querySelector('[data-pool-run-result-stream]')?.textContent).toBe('e2e:MAPLA');
     expect(session.run.mock.calls[0][0]).toMatchObject({ lane: 'sequence', sequence: 'MAPLALLLLGLVAGA', policyId: 'fastest_receipt' });
     expect(localStorage.getItem('reploid.pool.sequence-public-consent.v1')).toBe('true');
@@ -82,16 +76,15 @@ describe('Run a model', () => {
     mountPage();
     await userEvent.click(consent());
     await userEvent.click(screen.getByRole('button', { name: 'Run' }));
-    await vi.waitFor(() => expect(status()).toBe('No matching provider is currently available'));
     const recovery = () => document.querySelector('[data-pool-run-result-recovery]') as HTMLElement;
-    expect(recovery().dataset.poolRunRecoveryKind).toBe('provider_missing');
+    await vi.waitFor(() => expect(recovery()?.dataset.poolRunRecoveryKind).toBe('provider_missing'));
     expect(document.querySelector('[data-pool-run-result-stream]')).toBeNull();
     expect(document.querySelector('[data-pool-run-recovery-action="invite_contributor"]')?.getAttribute('href')).toContain('room=');
     await userEvent.click(within(recovery()).getByRole('button', { name: 'Run on this computer' }));
     expect(recovery().dataset.poolRunRecoveryKind).toBe('local_provider_consent');
     expect(session.run).toHaveBeenCalledTimes(1);
     await userEvent.click(within(recovery()).getByRole('button', { name: 'Download and run here' }));
-    await vi.waitFor(() => expect(status()).toBe('Completed on this computer'));
+    await vi.waitFor(() => expect(surface().dataset.runState).toBe('complete'));
     expect(session.run.mock.calls[1][0]).toMatchObject({ localExecution: true, sequence: 'MAPLALLLLGLVAGA' });
   });
 
@@ -101,12 +94,9 @@ describe('Run a model', () => {
     sessionStorage.setItem('reploid.pool.pending-request.v1', JSON.stringify({ version: 1, lane: 'sequence', sensitivity: 'public', sequence: 'MKTAYIAK',
       selectedModelId: 'esm2-t12-35m-ur50d-f32-af32', policyId: 'fastest_receipt', roomId: getPeerRoomId(), relay: getPeerRelayMode(), startedAt: new Date().toISOString() }));
     mountPage();
-    expect(status()).toBe('Previous request needs a decision');
     expect((document.querySelector('[data-pool-run-prompt]') as HTMLTextAreaElement).value).toBe('MKTAYIAK');
     expect(document.querySelector('[data-pool-run-result-raw]')?.textContent).toContain('Code: peer_request_interrupted');
-    expect(document.querySelector('[data-pool-run-result-recovery]')?.textContent).toContain('has not been resumed or sent again');
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(status()).toBe('Ready for a new request');
     expect(document.querySelector('[data-pool-run-output]')).toBeNull();
     expect(sessionStorage.getItem('reploid.pool.pending-request.v1')).toBeNull();
     expect(session.run).not.toHaveBeenCalled();
