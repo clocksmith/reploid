@@ -680,7 +680,11 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page, baseURL, null);
     await mountRecordedConversation(page, true);
-    await page.locator('[data-execution-trigger]').first().click();
+    const details = page.locator('details[data-answer-activity]').first();
+    const inspect = details.locator('[data-execution-trigger]');
+    await expect(inspect).toBeHidden();
+    await details.locator('summary').click();
+    await inspect.click();
     const pane = page.locator('[data-inspector-pane="conversation"]');
     await expect(pane.locator('[data-inspector-route]')).toHaveText('FailedThis computer');
     await expect(pane.locator('[data-inspected-activity]')).toHaveText('Attempt total12.36 s');
