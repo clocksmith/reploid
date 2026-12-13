@@ -210,7 +210,7 @@ it('keeps a capacity refusal distinct from interruption and only offers executab
     models: [{ ...requested, ...serving, availability: 'busy', networkAvailability: 'busy' },
       { ...other, ...serving, availability: 'ready', networkAvailability: 'ready' }] });
   expect(f.view.snapshot().messages.at(-1)).toMatchObject({
-    systemText: 'The answering computer was busy. No reply started.',
+    systemText: 'The computer is busy.',
     retry: { disabled: true },
     recovery: { note: 'The computers running this model are busy.', action: { kind: 'review-shared' } },
   });
@@ -230,7 +230,7 @@ it('gives a failed turn Retry while it can run, otherwise the reason and the way
     attempts: [{ id: 'a1', status: 'failed', error: 'Contributor disconnected' }] };
   const publish = models => f.publish({ ...observedDiscovery, threads: [thread], selectedId: 't', activeThread: thread, models });
   const row = () => f.view.snapshot().messages.at(-1), composer = () => f.view.composer();
-  const stopped = 'Interrupted. The text above is unfinished and unverified. Nothing was resent.';
+  const stopped = 'Connection lost. Partial answer unverified.';
 
   // A computer still serves the model: Retry runs, the note says so, and the composer has nothing to add.
   publish([{ ...requested, ...serving }, other]);

@@ -394,10 +394,13 @@ function updateComposerToolbar(
       ...(chip.computer ? { 'data-composer-computer': chip.computer } : {}),
     },
   });
+  const sameReader = !!chip.computer && composer.privacy.caption === t.namedReader(chip.computer);
   h.privacyBtn.update({
     variant: 'quiet',
-    label: composer.privacy.caption,
-    accessibleLabel: `${composer.privacy.label}. ${composer.disclosure}`,
+    // The adjacent picker already names this same reader. Keep the permission visible without printing the name twice.
+    label: sameReader ? t.canReadMessages : composer.privacy.caption,
+    accessibleLabel: sameReader ? `${composer.privacy.label}. ${composer.privacy.caption}.`
+      : `${composer.privacy.label}. ${composer.disclosure}`,
     // A shield only while the prompt stays on this computer; an eye when another computer can read it.
     icon: composer.privacy.exposure === 'device' ? 'privacy' : 'exposed',
     hasPopup: 'dialog',

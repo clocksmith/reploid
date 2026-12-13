@@ -15,7 +15,7 @@ import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/too
 import { answerPrivacy, answerReaders, answerReceiptLines } from '../../ui/pool-home/privacy-controls.js';
 import { computerLabel, computerName } from '../../ui/pool-home/computer-labels.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
-import { failureLabel, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
+import { failureLabel, isDisconnectedAttempt, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
 import { answeredModel, answeredProvider } from '../../ui/pool-home/execution-ribbon.js';
 import { attemptRecipient } from './attempt-computer.js';
@@ -348,6 +348,14 @@ export function createTranscript({ onProject = null } = {}) {
   };
 }
 
+function withAnswerDetails(activity, attempt, measurements, state, failed, refusal) {
+  if (!activity || activity.active) return activity;
+  const details = answerDetails(attempt, measurements, state);
+  if (failed && activity.readable) details.unshift(activity.readable);
+  if (failed && !refusal && isDisconnectedAttempt(attempt)) details.push('Nothing was resent.');
+  return { ...activity, details };
+}
+
 function projectRow({ thread, message, id, attempt, earlier, retryable, usable, recovery = null, retryTarget = null, state, getSources, documentTargets = [] }) {
   const user = message.role === 'user';
   const source = user ? getSources?.(message.content) : null;
@@ -369,8 +377,7 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const projected = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } }, refusal);
   const measurements = user || !message.content ? null : projectMeasurements(thread, attempt, state);
-  // Settled answers carry their receipt and measurements in the Activity detail, not beside the answer.
-  const activity = projected && !projected.active ? { ...projected, details: answerDetails(attempt, measurements, state) } : projected;
+  const activity = withAnswerDetails(projected, attempt, measurements, state, failed, refusal);
   const interrupted = !user && attempt?.status === 'interrupted';
   const target = user ? null : targetOf(retryable, attempt, retryTarget);
   const observedPhase = attempt ? observedPhaseOf(!isRetryableAttemptStatus(attempt.status) && attempt.status !== 'completed', attempt.status, attempt.execution, false) : null;
@@ -381,15 +388,15 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     content: message.content, question: source ? source.question : null, documents,
     markdownTargets: sources.length ? sources.map(item => [String(item.number), anchor(item.number)]) : user ? targets : documentTargets,
     authorStatus, systemText, systemOnly: !user && !message.content,
-    // An interrupted reply is stated plainly, without the "System" label.
-    systemPlain: interrupted,
+    // A non-answer is a chat state, not a message from a System persona.
+    systemPlain: Boolean(failed),
     measurements,
     activity, toolActivity,
     creditSummary: user || !attempt?.execution?.serviceCredit || typeof attempt.execution.serviceCredit.settledAt !== 'number'
       ? null
       : serviceCreditOutcomeText(attempt.execution.serviceCredit),
     thinking: user ? null : projectThinking(attempt, message.content !== ''),
-    previousAttempts: earlier.map(item => `System · ${failureLabel(item)}`),
+    previousAttempts: earlier.map(item => failureLabel(item)),
     sources: sources.map(item => ({ number: item.number, title: item.title, url: item.url, anchor: anchor(item.number) })),
     // A Retry goes to the computer this reply was sent to; while that one is offline it cannot run here.
     retry: retryable ? { attemptId: attempt.id, disabled: !usable || !!target, ...(hasRoomForLongRetry(attempt) ? { longAnswer: true } : {}) } : null,

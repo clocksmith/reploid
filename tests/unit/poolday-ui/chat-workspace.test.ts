@@ -83,7 +83,9 @@ describe('ChatWorkspace', () => {
     expect(name).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
     await waitFor(() => expect(answerOn().textContent).toBe(name));
     expect(answerOn().getAttribute('aria-label')).toBe(`Answer on ${name} · Qwen 3.5 2B, Ready`);
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe(`${name} can read this`);
+    const reader = document.querySelector('[data-composer-audience]');
+    expect(reader?.textContent).toBe('Can read messages');
+    expect(reader?.getAttribute('aria-label')).toContain(name as string);
   });
 
   it('reviews a download directly on picking an undownloaded local model: size shows before download', async () => {

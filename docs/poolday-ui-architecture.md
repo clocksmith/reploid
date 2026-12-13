@@ -63,6 +63,26 @@ The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-des
 
 ## Conversation UX contract
 
+**Owner rule: conversation first; diagnostics on demand (2026-12-13).** On a
+phone, chat should read like a conversation. A failed or stopped turn shows
+one plain status and the next available action. Preserve partial text and
+say when it is unverified. No “System” voice, duplicate explanation, raw
+diagnostic, or standalone copy button for an empty reply. Put timing, model,
+route, retry history, and copying error details in a closed Details control.
+Do not repeat the same recovery advice at the composer and in the transcript.
+
+The composer shows one destination and one clear statement of who can read.
+If the adjacent control already names the same reader, don't print the name
+again. Never compress away consent, a distinct reader, a change of recipient,
+an actual cost or hold, or the fact that partial output is unverified.
+Retry must not silently send to another computer.
+
+Apply this in shared transcript and composer components, not route-by-route
+copy or phone-specific string overrides. Write the person's situation in one
+short sentence; let the button name the action. Extend the existing state
+check and inspect the 320/390 px journey with Details closed and open.
+Don't add a separate lint framework or a test for each phrase.
+
 The [Poolday workspace intent](../apps/poolday-ui/INTENT.md) sets the product outcome:
 type and send on the first visit, without learning how the mesh works. This section is
 the interaction contract for the composer, model picker, transcript and Activity; the

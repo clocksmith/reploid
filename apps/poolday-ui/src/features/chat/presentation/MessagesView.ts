@@ -76,11 +76,26 @@ function createCopyButton(
   };
 }
 
+function updateDetailRows<T>(
+  rows: Array<ReturnType<typeof createListItem>>,
+  items: readonly T[],
+  propsFor: (item: T) => Parameters<typeof createListItem>[0],
+): void {
+  items.forEach((item, index) => {
+    const props = propsFor(item);
+    if (rows[index]) rows[index].update(props);
+    else rows[index] = createListItem(props);
+  });
+  rows.length = items.length;
+}
+
 function createAnswerActivity() {
   let open = false;
   let prevHistory: NonNullable<MessageView['activity']>['history'] | undefined;
   let prevDetails: NonNullable<MessageView['activity']>['details'] | undefined;
   let prevDuration: number | null | undefined;
+  let prevCompact: boolean | undefined;
+  const body = Stack({ gap: 'xs', children: [] });
   const rows: Array<ReturnType<typeof createListItem>> = [];
   const detailRows: Array<ReturnType<typeof createListItem>> = [];
   const list = List({ children: [] });
@@ -90,40 +105,37 @@ function createAnswerActivity() {
     open,
     onToggle: (nextOpen) => { open = nextOpen; },
     data: { 'data-answer-activity': true },
-    children: list,
+    children: body,
   });
 
   return {
     element: disclosure.element,
-    update(activity: MessageView['activity']): boolean {
+    update(activity: MessageView['activity'], compact: boolean, extra: DomChild[] = []): boolean {
       const history = activity?.history ?? [];
-      const details = activity?.details ?? [];
-      if (!history.length && !details.length) return false;
-      if (activity?.history === prevHistory && activity?.details === prevDetails && activity?.durationMs === prevDuration) return true;
+      const detailTexts = activity?.details ?? [];
+      if (!history.length && !detailTexts.length && !extra.length) return false;
+      setChildren(body, list, ...extra);
+      if (activity?.history === prevHistory && activity?.details === prevDetails && activity?.durationMs === prevDuration && compact === prevCompact) return true;
+      prevCompact = compact;
       prevHistory = activity?.history;
       prevDetails = activity?.details;
       prevDuration = activity?.durationMs;
-      history.forEach((event, index) => {
-        const itemProps = { title: event.text, status: t.activityTime(event.elapsedMs), data: { 'data-answer-activity-event': true } };
-        if (rows[index]) rows[index].update(itemProps);
-        else rows[index] = createListItem(itemProps);
-      });
-      rows.length = history.length;
-      details.forEach((text, index) => {
-        const itemProps = { title: text, data: { 'data-answer-detail': true } };
-        if (detailRows[index]) detailRows[index].update(itemProps);
-        else detailRows[index] = createListItem(itemProps);
-      });
-      detailRows.length = details.length;
+      updateDetailRows(rows, history, (event) => ({
+        title: event.text, status: t.activityTime(event.elapsedMs), data: { 'data-answer-activity-event': true },
+      }));
+      const time = activity?.durationMs == null ? undefined : t.activityTime(activity.durationMs);
+      updateDetailRows(detailRows, compact && time ? [...detailTexts, time] : detailTexts, (title) => ({
+        title, data: { 'data-answer-detail': true },
+      }));
       setChildren(list, [...rows, ...detailRows].map((row) => row.element));
       disclosure.update({
         quiet: true,
-        summary: t.activity,
-        status: activity?.durationMs == null ? undefined : t.activityTime(activity.durationMs),
+        summary: compact ? t.details : t.activity,
+        status: compact ? undefined : time,
         open,
         onToggle: (nextOpen) => { open = nextOpen; },
         data: { 'data-answer-activity': true },
-        children: list,
+        children: body,
       });
       return true;
     },
@@ -276,42 +288,50 @@ function updateBodyNodes(
   return nodes;
 }
 
-function updateActivityFooter(
-  h: ReturnType<typeof createMessageHandles>,
-  message: MessageView,
-  actions: MessageActions,
-  nodes: DomChild[],
-): void {
+type MessageHandles = ReturnType<typeof createMessageHandles>;
+
+function updateExecutionControl(
+  h: MessageHandles, message: MessageView, actions: MessageActions, compact: boolean,
+): DomChild {
+  const { activity, attemptId } = message;
+  if (!activity) return null;
+  const label = activity.active ? activity.activeText
+    : [activity.count && activity.count > 1 ? String(activity.count) : '', activity.readable || t.executionDetails].filter(Boolean).join(' ');
+  const button = h.activityBtn();
+  button.update({
+    variant: 'quiet', icon: activity.icon ?? undefined, label: compact ? t.executionDetails : label,
+    accessibleLabel: activity.label, title: activity.title, hasPopup: 'dialog',
+    onPress: attemptId ? () => actions.inspect(attemptId) : undefined,
+    data: { 'data-execution-trigger': true },
+  });
+  const row = h.activityRow();
+  row.update({
+    data: {
+      'data-execution-activity': true, 'data-active': activity.active,
+      ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
+    },
+    children: button.element,
+  });
+  return row.element;
+}
+
+function updateErrorCopy(h: MessageHandles, message: MessageView, actions: MessageActions): DomChild {
+  if (!message.error) return null;
+  const attemptId = message.attemptId ?? '';
+  const copy = h.copyErrBtn();
+  copy.update({ label: t.copyError, onCopy: () => actions.copyError(attemptId), data: { 'data-copy-error': attemptId } });
+  return copy.element;
+}
+
+function updateActivityFooter(h: MessageHandles, message: MessageView, actions: MessageActions, nodes: DomChild[]): void {
   const { activity } = message;
-  if (activity) {
-    const label = activity.active
-      ? activity.activeText
-      : [activity.count && activity.count > 1 ? String(activity.count) : '', activity.readable || t.executionDetails].filter(Boolean).join(' ');
-    const activityBtn = h.activityBtn();
-    activityBtn.update({
-      variant: 'quiet',
-      icon: activity.icon ?? undefined,
-      label,
-      accessibleLabel: activity.label,
-      title: activity.title,
-      hasPopup: 'dialog',
-      onPress: message.attemptId ? () => actions.inspect(message.attemptId as string) : undefined,
-      data: { 'data-execution-trigger': true },
-    });
-    const activityRow = h.activityRow();
-    activityRow.update({
-      data: {
-        'data-execution-activity': true,
-        'data-active': activity.active,
-        ...(activity.active && !activity.stopDisabled && activity.phase ? { 'data-generation-phase': activity.phase } : {}),
-      },
-      children: activityBtn.element,
-    });
-    nodes.push(activityRow.element);
-  }
-  if (activity?.history?.length || activity?.details?.length) {
-    const answerActivity = h.answerActivity();
-    if (answerActivity.update(activity)) nodes.push(answerActivity.element);
+  const compact = message.systemPlain === true;
+  const trigger = updateExecutionControl(h, message, actions, compact);
+  const extra = compact ? [trigger, updateErrorCopy(h, message, actions)].filter(Boolean) : [];
+  if (!compact && trigger) nodes.push(trigger);
+  if (activity?.history?.length || activity?.details?.length || extra.length) {
+    const details = h.answerActivity();
+    if (details.update(activity, compact, extra)) nodes.push(details.element);
   }
 }
 
@@ -321,7 +341,7 @@ function updateFooterNodes(
   actions: MessageActions,
 ): DomChild[] {
   const nodes: DomChild[] = [];
-  updateActivityFooter(h, message, actions, nodes);
+  if (!message.systemPlain) updateActivityFooter(h, message, actions, nodes);
   if (message.creditSummary && !message.systemOnly) {
     nodes.push(Text({ variant: 'caption', muted: true, data: { 'data-answer-credit': true }, children: message.creditSummary }));
   }
@@ -369,15 +389,8 @@ function updateFooterNodes(
     });
     nodes.push(copyMsgBtn.element);
   }
-  if (message.error) {
-    const copyErrBtn = h.copyErrBtn();
-    copyErrBtn.update({
-      label: t.copyError,
-      onCopy: () => actions.copyError(message.attemptId ?? ''),
-      data: { 'data-copy-error': message.attemptId ?? '' },
-    });
-    nodes.push(copyErrBtn.element);
-  }
+  if (message.systemPlain) updateActivityFooter(h, message, actions, nodes);
+  else if (message.error) nodes.push(updateErrorCopy(h, message, actions));
   return nodes;
 }
 

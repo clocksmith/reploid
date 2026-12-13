@@ -184,7 +184,13 @@ test('scripted contributor loss with no computer left: the failed turn says why 
   await mount(page); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
   await page.evaluate(() => { window.journey.leave(); window.journey.jobs.get(window.journey.session.getState().selectedId).fail(); });
   const turn = page.locator('[data-message-role="assistant"]');
-  await expect(turn).toContainText('Interrupted. The text above is unfinished and unverified. Nothing was resent.');
+  await expect(turn).toContainText('Connection lost. Partial answer unverified.');
+  const details = turn.locator('details[data-answer-activity]');
+  await expect(details.locator('summary')).toHaveText('Details');
+  await expect(details.locator('[data-copy-error]')).toBeHidden();
+  await details.locator('summary').click();
+  await expect(details.locator('[data-copy-error]')).toBeVisible();
+  await details.locator('summary').click();
   await expect(turn).not.toContainText('Retry to ask again');
   await expect(turn.locator('[data-recovery-note]')).toBeVisible();
   await expect(page.locator('[data-retry-attempt]')).toHaveCount(0);
@@ -344,7 +350,7 @@ test('an admission refusal shows one capacity recovery without silently changing
   await page.locator('[data-composer-input]').fill('A question that should not be resent');
   await page.locator('[data-composer-send]').click();
   const turn = page.locator('[data-message-role=assistant]').last();
-  await expect(turn).toContainText('The answering computer was busy. No reply started.');
+  await expect(turn).toContainText('The computer is busy.');
   await expect(turn).not.toContainText('Interrupted');
   await expect(turn.locator('[data-retry-attempt]')).toHaveCount(0);
   await expect(page.locator('[data-open-model]')).toHaveAttribute('data-availability', 'busy');

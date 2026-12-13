@@ -2,7 +2,7 @@ import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js
 import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../shared/vendor/reploid/chat/index.js';
 
 const outputLimit = 'Reached the output limit. The answer may be incomplete.';
-const peerTimeout = 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.';
+const peerTimeout = 'The computer timed out.';
 const limitLabels = new Map([
   ...OUTPUT_LIMIT_STOP_REASONS.map(reason => [reason, outputLimit]),
   ['context-limit', 'Reached the context limit. The answer may be incomplete.']
@@ -26,6 +26,8 @@ function heldNote(attempt) {
  * `retryReady`, which the transcript sets on the one row whose Retry can run now; a row whose Retry cannot run
  * carries its own recovery note instead, and an earlier attempt states the failure alone.
  */
+export const isDisconnectedAttempt = attempt => /disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '');
+
 export function failureLabel(attempt, { retryReady = false, hasOutput = false } = {}) {
   // The paired host's ledger refused before any hold or disclosure (server/fleet/credits.js).
   const error = attempt.error || '';
@@ -36,7 +38,8 @@ export function failureLabel(attempt, { retryReady = false, hasOutput = false } 
   const detail = attempt.status === 'failed'
     ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)
     : null;
-  return (detail ?? failureReason(attempt, retryReady, hasOutput)) + heldNote(attempt);
+  return (detail ? detail + (hasOutput && timeoutLabels.has(attempt.error) ? ' Partial answer unverified.' : '')
+    : failureReason(attempt, retryReady, hasOutput)) + heldNote(attempt);
 }
 
 /** Explicit admission failures are not proof that an answer started. */
@@ -53,8 +56,8 @@ function earlyFailureReason(attempt, hasOutput) {
     return hasOutput ? 'Stopped. Your partial answer is saved.' : 'Stopped before any answer appeared.';
   }
   const refusal = preAnswerRefusal(attempt, hasOutput);
-  if (refusal === 'busy') return 'The answering computer was busy. No reply started.';
-  if (refusal === 'unavailable') return 'The selected computer couldn’t take this request. No reply started.';
+  if (refusal === 'busy') return 'The computer is busy.';
+  if (refusal === 'unavailable') return 'The computer couldn’t start.';
   return null;
 }
 // The workspace marks an unfinished attempt interrupted when it loads a saved conversation (packages/reploid/src/chat/workspace.js).
@@ -64,8 +67,7 @@ const INTERRUPTED_CAUSES = new Map([
 ]);
 const interruptedCause = attempt => INTERRUPTED_CAUSES.get(attempt.error) ?? 'The reply stopped.';
 function disconnectedCopy(hasOutput) {
-  return hasOutput ? 'Interrupted. The text above is unfinished and unverified. Nothing was resent.'
-    : 'Connection lost. No answer. Nothing was resent.';
+  return hasOutput ? 'Connection lost. Partial answer unverified.' : 'Connection lost.';
 }
 function failureReason(attempt, retryReady, hasOutput) {
   const early = earlyFailureReason(attempt, hasOutput);
@@ -78,7 +80,7 @@ function failureReason(attempt, retryReady, hasOutput) {
     return `${action} timed out${Number.isFinite(limit) ? ` after ${limit / 1000} seconds` : ''}. No model answer was generated.`;
   }
   // A disconnect is named as one whatever it interrupted; the retrieval branch below would quote the raw error.
-  if (/disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '')) {
+  if (isDisconnectedAttempt(attempt)) {
     // The visible record, not the current host roster, decides whether there is partial text.
     return disconnectedCopy(hasOutput);
   }

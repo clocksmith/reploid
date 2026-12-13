@@ -1204,24 +1204,24 @@ describe('Conversation workspace', () => {
 
   it.each([
     ['Peer execution did not start before the queue deadline', 'Timed out waiting for the shared computer to start.'],
-    ['No peer receipt returned before the post-start receipt deadline', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.'],
-    ['Timed out waiting for remote host slot response', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.'],
-    ['Remote job deadline exceeded', 'Timed out waiting for the shared computer to finish. Any partial answer is unverified.']
+    ['No peer receipt returned before the post-start receipt deadline', 'The computer timed out.'],
+    ['Timed out waiting for remote host slot response', 'The computer timed out.'],
+    ['Remote job deadline exceeded', 'The computer timed out.']
   ])('projects the recorded timeout: %s', (error, label) => {
     expect(failureLabel({ status: 'failed', error })).toBe(label);
   });
 
   it('distinguishes early refusal and stopped answers by their retained text', () => {
-    expect(failureLabel({ status: 'failed', error: 'Provider is busy' })).toBe('The answering computer was busy. No reply started.');
+    expect(failureLabel({ status: 'failed', error: 'Provider is busy' })).toBe('The computer is busy.');
     expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }))
-      .toBe('The selected computer couldn’t take this request. No reply started.');
+      .toBe('The computer couldn’t start.');
     expect(failureLabel({ status: 'failed', error: 'Selected contributor is no longer ready; retry requires new placement' }, { hasOutput: true }))
-      .toContain('Interrupted.');
+      .toContain('Partial answer unverified.');
     expect(failureLabel({ status: 'failed', error: 'Execution peer disconnected; retry requires a new attempt' }, { retryReady: true }))
-      .toBe('Connection lost. No answer. Nothing was resent.');
+      .toBe('Connection lost.');
     // A disconnect while sources were being fetched once showed the raw library error (owner's phone, 2026-12-11).
     expect(failureLabel({ status: 'failed', retrieval: { outcome: 'failed' }, error: 'Execution peer disconnected; retry requires a new attempt' }))
-      .toBe('Connection lost. No answer. Nothing was resent.');
+      .toBe('Connection lost.');
     expect(failureLabel({ status: 'cancelled' })).toBe('Stopped before any answer appeared.');
     expect(failureLabel({ status: 'cancelled' }, { hasOutput: true })).toBe('Stopped. Your partial answer is saved.');
   });

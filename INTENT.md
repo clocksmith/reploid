@@ -95,6 +95,10 @@ unfamiliar subsequent tasks.
 Recursive benefit additionally requires causal A-to-B-to-C evidence: B improves
 on A and its changed machinery contributes to C.
 
+- Chat shows the conversation, where a message goes, who can read it, and the next
+  available action. Diagnostics stay behind Details. See the
+  [conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
+
 ## Non-goals
 
 Activity, reproduction, receipts, adoption, and UI polish alone prove neither
