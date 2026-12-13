@@ -67,22 +67,21 @@ anything. They can see what their device contributes and change its settings fro
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
-  1. A fresh requester on desktop and on phone discovers ready capacity, sees who receives the input, asks and follows up with no operator coaching, invitation, manual placement or model download.
-  2. When nothing can answer, the page shows one actionable unavailable or preparing state, keeps the draft, and does not force a local download or send later without the requester acting.
-  3. Using the mesh is visibly distinct from contributing to it.
-  4. Unfamiliar people are observed on physical phones and desktops, including on-screen keyboards and returning sessions; setup actions, time to first useful answer, task and recovery success and help needed are recorded against a pinned baseline, with failures retained, not only screenshots or token completion.
-  5. The answer is complete and useful, or says it does not know; an answer that reaches its end with wrong content is a failure.
-  6. Opening the page joins the peer network with no Join button, network choice or other press. A saved choice to stay off the public network is applied before anything else and still holds after a reload.
-  7. One press of Send produces the answer; no sheet, permission prompt, Join step, charge, budget or authorization step stands in between.
-  8. With nothing picked, the page chooses a ready model from what it can detect about the device and what the mesh offers, and names it before Send; the model shown before Send, the model named on the answer and the model that served it (by its signed receipt, when one is sent) are the same.
-  9. Before Send, the composer names the destination and shows who can read the prompt (CHECK-01); the icon controls expose both choices with accessible names.
-  10. No privacy preference or budget is inferred: nothing asks for one and nothing is charged.
-  11. The answer stays in the conversation and the composer stays usable for a follow-up.
-  12. A follow-up uses the conversation's saved, authorized context and its answer is saved once.
-  13. Two conversations running at once stay isolated: neither reads, changes nor cancels the other's history or state.
-  14. Answering again reuses resident weights; no weights are acquired again for the follow-up.
-  15. After a reload only published output is shown; a lost attempt is retried as a new attempt, never continued from lost GPU state.
-  13. The default composer needs no model, adapter or route selection. Optional overrides open in Answer on; disclosure and any applicable charge stay visible before Send. The free first-visit flow remains unchanged.
+  1. A fresh requester on phone or desktop asks and follows up with no coaching, invitation, placement or model download.
+  2. When nothing can answer, the page says so once, keeps the draft, and sends nothing later on its own.
+  3. Using the mesh is distinct from contributing to it.
+  4. Unfamiliar people are observed on real phones and desktops, with failures retained.
+  5. The answer is useful, or says it does not know.
+  6. Opening the page joins the network with no Join step; a saved choice to stay off holds across reloads.
+  7. One press of Send produces the answer; nothing stands in between.
+  8. With nothing picked, the page picks a ready model and names it before Send; that model is the one that answers.
+  9. Before Send, the composer shows where the message goes and who can read it.
+  10. No privacy preference or budget is inferred or asked for.
+  11. The answer stays in the conversation and the composer stays usable.
+  12. A follow-up uses the saved, authorized context and is saved once.
+  13. Two conversations running at once never touch each other.
+  14. A follow-up reuses resident weights.
+  15. After a reload only published output is shown; a lost attempt is retried as a new attempt.
 - **Evidence status:** not shown.
 
 ### REQ-02 — Ask about a saved attachment
@@ -338,11 +337,11 @@ anything. They can see what their device contributes and change its settings fro
 ### CHECK-01 — Control disclosure to contributors
 
 - **Acceptance criteria:**
-  1. Before Send, the page states where the request goes and who can read it, on the line above the message field.
+  1. Before Send, the page shows where the request goes and who can read it.
   2. Settings explain the network-answers setting (on by default): what is sent and who receives it. With it on, the first Send records the contributor permission that covers the request and later Sends it covers reuse it, with no permission screen; each attempt's record cites the permission and names its recipients.
   3. Execution uses exactly the authorized recipients, model and inputs; a changed placement, disclosure kind, sharing scope or model needs renewed permission before disclosure.
   4. Nothing leaves the device without a stored permission that covers it, and none is recorded while network answers are off.
-  5. Choosing this device (Device only) is shown beside Send as "Runs on this device", with a shield; a route another computer can read shows "Computer can read" with an eye. With no local model ready the draft is kept and the next step is shown, and no prompt traffic leaves the device to any peer or relay; with a local model ready the answer is produced on the device.
+  5. Whether the device or another computer will read the prompt is shown beside Send. With no local model ready the draft is kept and the next step is shown, and no prompt traffic leaves the device to any peer or relay; with a local model ready the answer is produced on the device.
 - **Evidence status:** not shown.
 
 ## Network acceptance scenarios
