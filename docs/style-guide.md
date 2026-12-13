@@ -215,7 +215,7 @@ Pick the control from the kind of decision, never from the look. The components 
 | Decision | Control | Semantics |
 |----------|---------|-----------|
 | Exactly one of 2 to 4 modes, short labels (Appearance, route preference) | `SingleChoice` with `layout="segmented"` | `role="radiogroup"` of native radios |
-| Exactly one of a list, or options that need a status line (Answer on, Who can read it, Files to share) | `SingleChoice` (with `groups` for options under headings) | `role="radiogroup"` of native radios |
+| Exactly one of a list, or options that need a status line (Answer on, Who can read it) | `SingleChoice` (with `groups` for options under headings) | `role="radiogroup"` of native radios |
 | Any number of independent options (sharing choices) | `MultiChoice` | `role="group"` of native checkboxes; add "select all" only when the options are alike and numerous |
 | On or off, taking effect immediately (network answers, Share model files) | `Toggle` | `role="switch"` with `aria-checked` |
 | Show or hide more detail | `Disclosure` | native `details` and `summary` |

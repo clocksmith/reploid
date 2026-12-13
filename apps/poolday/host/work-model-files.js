@@ -1,5 +1,4 @@
 import { openGovernedChatAdapters } from './governed-chat-adapters.js';
-import { WEB_SETTINGS } from '../config/web-settings.js';
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
 import { retainedModelSource } from './model-acquisition.js';
 import { announceModelCacheChange } from './work-model-cache.js';
@@ -17,6 +16,9 @@ import { openBrowserSupplyBudget, openBrowserAcquisitionBudget } from '../infras
 import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-storage.js';
 import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
+
+/** How much a file offer may download: none, up to an allowance, or the whole model (full-model seeding). */
+const FILE_MODES = Object.freeze(['cached-only', 'bounded-acquisition', 'full-model']);
 
 const fileAllowance = file => file.role === 'adapter' ? policy.maxAdapterBytes : policy.maxArtifactBytes;
 const peerTransferable = file => file && file.sizeBytes <= fileAllowance(file);
@@ -601,10 +603,10 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       await read(descriptor, { signal, originOnly: true });
       return true;
     },
-    share(model, approved, { mode = WEB_SETTINGS.filesToShare.defaultValue, downloadBytes = policy.defaultAcquisitionBytes } = {}) {
+    share(model, approved, { mode = 'cached-only', downloadBytes = policy.defaultAcquisitionBytes } = {}) {
       return ownStorage((async () => {
         assert(approved === true, 'Approve distributing model files separately from compute');
-        assert(WEB_SETTINGS.filesToShare.options.some(option => option.value === mode), 'Unknown file contribution mode');
+        assert(FILE_MODES.includes(mode), 'Unknown file contribution mode');
         assert(!releaseStorage && !preparing && !stopping && !cachedShared(), 'Stop file contribution before changing its mode');
         assert(Number.isSafeInteger(downloadBytes) && downloadBytes > 0 && downloadBytes <= policy.maxAcquisitionBytes, 'Invalid approved download allowance');
         preparing = true; error = ''; sharingMode = mode;

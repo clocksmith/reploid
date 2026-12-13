@@ -4,17 +4,15 @@ interface Entry<T> {
   readonly label: string;
   readonly help: string;
   readonly owner: string;
-  readonly scope: 'browser' | 'network' | 'recipient' | 'computer' | 'conversation' | 'draft' | 'answer';
+  readonly scope: 'browser' | 'network' | 'recipient' | 'computer' | 'conversation' | 'answer';
   readonly persistence: 'browser-profile' | 'thread-record' | 'memory';
   readonly location: string;
-  readonly surfaces: readonly string[];
   readonly migration: string;
   readonly defaultValue: T;
 }
 type Stored<T> = Entry<T> & { readonly storageKey: string };
 type Appearance = 'system' | 'light' | 'dark';
 type AnswerPreference = 'balanced' | 'faster' | 'more-reliable';
-type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
 export const WEB_SETTINGS: {
   readonly appearance: Stored<Appearance> & { readonly options: readonly Appearance[] };
   readonly technicalDetails: Stored<boolean>;
@@ -25,9 +23,6 @@ export const WEB_SETTINGS: {
   readonly shareModelFiles: Stored<boolean>;
   readonly automaticDownloads: Stored<boolean> & { readonly maximum: number };
   readonly helpPeersConnect: Stored<boolean>;
-  readonly filesToShare: Entry<FileMode> & { readonly options: readonly { readonly value: FileMode; readonly label: string; readonly allowsDownload: boolean }[] };
-  readonly downloadModel: Entry<string | null>;
-  readonly downloadAllowance: Entry<number> & { readonly maximum: number };
   readonly answerChoice: Stored<Record<string, unknown> | null>;
   readonly threadPrivacy: Entry<Record<string, unknown> | null>;
   readonly contextEnabled: Entry<boolean>;
@@ -45,7 +40,5 @@ export function resolveWebSetting<K extends keyof typeof WEB_SETTINGS>(id: K, ex
 export function isSearchUrl(value: string): boolean;
 export function isStoredAnswerChoice(value: unknown): boolean;
 export function readBrowserToggle(storage: Pick<Storage, 'getItem'> | null | undefined, setting: Stored<boolean>): boolean;
-export function fileModeAllowsDownload(mode: FileMode): boolean;
 export function answerPreferenceAvailable(input: { canSet: boolean; remoteAnswersEnabled: boolean }): boolean;
 export function webSearchAvailable(input: { url: string; builtInAvailable: boolean }): boolean;
-export function fileSharingSelectionEditable(input: { sharing: boolean }): boolean;

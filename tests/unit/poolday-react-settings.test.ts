@@ -15,7 +15,7 @@ import { ConversationDetailsPanel } from '../../apps/poolday-ui/src/features/det
 import { createDetailsServices } from '../../apps/poolday-ui/src/features/details/infrastructure/hostDetails';
 import { createSettingsServices } from '../../apps/poolday-ui/src/features/settings/infrastructure/hostSettings';
 import {
-  WEB_SETTINGS, changesAwaitingReview, projectCreditAccount, projectFileSharing, projectRoutePreference, projectSignIn, projectWebSearch, remoteAnswersText,
+  WEB_SETTINGS, changesAwaitingReview, projectCreditAccount, projectRoutePreference, projectSignIn, projectWebSearch, remoteAnswersText,
 } from '../../apps/poolday/host/decisions/settings.js';
 import { projectConversationDetails } from '../../apps/poolday/host/decisions/conversation-details.js';
 
@@ -35,19 +35,13 @@ function services(overrides: Partial<SettingsServices> = {}, snapshot: Partial<S
     choices: WEB_SETTINGS,
     technicalDetails: technicalDetailsPreference,
     snapshot: fixed<SettingsSnapshot>({
-      defaultFileMode: 'cached-only',
       routePreference: projectRoutePreference({ remoteAnswersEnabled: false }, { setRoutePreference() {}, getRoutePreference: () => 'balanced' }),
       storageSummary: 'No downloaded models',
-      automaticDownloads: true,
       remoteAnswers: { enabled: false, status: remoteAnswersText({ remoteAnswersEnabled: false }) },
-      fileSharing: (selection) => projectFileSharing({ models: [{ id: 'a', name: 'Model A', identity: 'id-a' }], network: {files: {enabled: true}} }, selection),
       ...snapshot,
     }),
     setRoutePreference: vi.fn(),
     setRemoteAnswersEnabled: vi.fn(async () => undefined),
-    setFileSharing: vi.fn(async () => undefined),
-    setAutomaticDownloads: vi.fn(async () => undefined),
-    downloadFiles: vi.fn(async () => undefined),
     storage: null,
     localData: null,
     creditAccount: Promise.resolve(null),
@@ -65,39 +59,6 @@ describe('Settings decisions', () => {
     expect(off.fix).toBeTruthy();
     expect(off.options.every((option: { disabled: boolean }) => option.disabled)).toBe(true);
     expect(off.options.find((option: { checked: boolean }) => option.checked)?.value).toBe('faster');
-  });
-
-  it('projects file sharing, fixes its mode while sharing and builds the request', () => {
-    const state = { models: [{ id: 'a', name: 'A', localCached: true }, { id: 'b', name: 'B', identity: 'id-b' }], network: { files: { sharing: true, limits: { storedBytes: 2 ** 31, supplyBytes: 2 ** 32 } } } };
-    const view = projectFileSharing(state, { modelId: 'b', mode: 'bounded-acquisition', allowance: '64' });
-    expect(view.modelId).toBe('b');
-    expect(view.modelDisabled).toBe(true);
-    expect(view.modes.every((mode: { disabled: boolean }) => mode.disabled)).toBe(true);
-    expect(view.download).toBeNull();
-    const selection = {modelId: 'b', mode: 'bounded-acquisition', allowance: '64'} as const;
-    const fresh = {...state, network: {files: {enabled: true, sharing: false}}};
-    expect(projectFileSharing(fresh, selection).download).toMatchObject({modelId: 'b', downloadBytes: 64 * 1048576});
-    for (const changes of [{paused: true}, {files: {enabled: false}}]) {
-      expect(projectFileSharing({...fresh, network: {...fresh.network, ...changes}}, selection).download).toBeNull();
-    }
-    expect(projectFileSharing(fresh, {...selection, modelId: 'missing'}).download).toBeNull();
-  });
-
-  it('keeps download estimates separate from the committed allowance and the device storage limit', () => {
-    const mib = 1048576;
-    const state = { models: [{ id: 'a', name: 'Model A', identity: 'base-id' }], network: { files: {
-      enabled: true, seedingBytes: { a: 256 * mib }, limits: { storedBytes: 512 * mib, supplyBytes: 1024 * mib, maxDownloadBytes: 512 * mib }
-    } } };
-    expect(projectFileSharing(state, { mode: 'full-model' })).toMatchObject({ modelId: null, download: null });
-    const selection = { mode: 'full-model', modelId: 'a', allowance: '64' } as const;
-    const draft = projectFileSharing(state, selection);
-    expect(draft).toMatchObject({ suggestedAllowance: 256, allowance: '64', allowanceMax: 512, download: { downloadBytes: 64 * mib } });
-    expect(projectFileSharing(state, { ...selection, allowance: '513' }).downloadIssue).toBeTruthy();
-    const budget = { maxBytes: 32 * mib, reservedBytes: mib };
-    const sharing = { ...state, network: { files: { ...state.network.files, acquisitionBudget: budget, sharing: true, mode: 'full-model', model: state.models[0] } } };
-    expect(projectFileSharing(sharing, {})).toMatchObject({ modelId: 'a', mode: 'full-model', allowance: '32', allowanceDisabled: true, suggestedAllowance: null, download: null });
-    state.network.files.limits.storedBytes = 128 * mib;
-    expect(projectFileSharing(state, selection)).toMatchObject({ suggestedAllowance: null, download: null, downloadIssue: expect.stringMatching(/./) });
   });
 
   it('counts only the changes that wait for approval', () => {
@@ -134,28 +95,6 @@ describe('Settings drawer', () => {
     expect((container.querySelector('[data-settings-advanced]') as HTMLDetailsElement).open).toBe(true);
     await userEvent.click(screen.getByRole('switch', { name: WEB_SETTINGS.networkAnswers.label }));
     expect(svc.setRemoteAnswersEnabled).toHaveBeenCalledWith(true);
-  });
-
-  it('rejects a download when its model, allowance or sharing preference changed after review', async () => {
-    const setFileSharing = vi.fn();
-    const state = { models: [{ id: 'model', identity: 'v1' }], network: { files: { enabled: true, acquisitionBudget: {maxBytes: 1048576, reservedBytes: 0} } } };
-    const session = { getState: () => state, setFileSharing, subscribe: () => () => {} };
-    const services = createSettingsServices({host: {chat: session}});
-    const selection = {modelId: 'model', mode: 'bounded-acquisition', allowance: '1'} as const;
-    const approval = projectFileSharing(state, selection).download!;
-    Object.assign(state.models[0], {adapters: [{identity: 'new-adapter'}]});
-    await expect(services.downloadFiles(approval)).rejects.toThrow();
-    Object.assign(state.models[0], {adapters: []});
-    state.models[0].identity = 'v2';
-    await expect(services.downloadFiles(approval)).rejects.toThrow();
-    state.models[0].identity = 'v1';
-    state.network.files.acquisitionBudget.maxBytes *= 2;
-    await expect(services.downloadFiles(approval)).rejects.toThrow();
-    state.network.files.acquisitionBudget.maxBytes = 1048576;
-    state.network.files.enabled = false;
-    await expect(services.downloadFiles(approval)).rejects.toThrow();
-    expect(setFileSharing).not.toHaveBeenCalled();
-    services.dispose();
   });
 
   it('measures stored downloads and removes one only after confirmation', async () => {

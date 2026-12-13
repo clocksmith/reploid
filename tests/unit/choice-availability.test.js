@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fileModeChoices, startingLocalModel, protectionChoices, routeChoices, ownDevicesChoice, routePreferenceChoices,
+  startingLocalModel, protectionChoices, routeChoices, ownDevicesChoice, routePreferenceChoices,
   sharingOptionChoices, webSearchAvailability
 } from '../../apps/poolday/ui/pool-home/choice-availability.js';
 import { PROTECTION_DISPLAY, ROUTE_DISPLAY, gatedCapabilities } from '../../packages/reploid/src/inference/protections.js';
@@ -57,16 +57,6 @@ describe('Poolday choices are derived from what can work now', () => {
     expect(on.options.some(option => option.disabled)).toBe(false);
     // A page without a preference port has nothing to fix.
     expect(routePreferenceChoices({ remoteAnswersEnabled: true, canSet: false })).toMatchObject({ fix: null, reason: expect.stringMatching(/unavailable on this page/) });
-  });
-
-  it('states what each file mode downloads, and fixes the mode while files are shared', () => {
-    const none = fileModeChoices();
-    expect(byValue(none, 'cached-only')).toMatchObject({ checked: true, disabled: false, status: expect.stringContaining('Nothing is downloaded yet') });
-    expect(byValue(fileModeChoices({ storedModels: 2 }), 'cached-only').status).toMatch(/^Shares 2 downloaded models/);
-    expect(byValue(fileModeChoices({ storedModels: 1 }), 'cached-only').status).toMatch(/^Shares 1 downloaded model\./);
-    const sharing = fileModeChoices({ sharing: true, value: 'full-model' });
-    expect(sharing.every(option => option.disabled && option.status === 'A file transfer is active.')).toBe(true);
-    expect(byValue(sharing, 'full-model').checked).toBe(true);
   });
 
   it('offers only the sharing a page can perform, and never checks an unavailable one', () => {

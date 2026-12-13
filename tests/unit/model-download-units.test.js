@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { formatByteSize } from '../../apps/poolday/host/decisions/byte-size.js';
-import { projectFileSharing, storedModelLabel } from '../../apps/poolday/host/decisions/settings.js';
+import { storedModelLabel } from '../../apps/poolday/host/decisions/settings.js';
 import { localFitText } from '../../apps/poolday/ui/pool-home/conversation-model-picker.js';
 
 it.each([
@@ -16,21 +16,9 @@ it('shows exact non-round limits and distinguishes unknown sizes from empty file
   expect(formatByteSize(null)).toBe('Unknown');
 });
 
-it('reviews the same file size across Chat and Storage without using a rounded value as authorization', () => {
+it('shows the same file size in Chat and Storage', () => {
   const model = { id: 'small', identity: 'hash', name: 'Small model' };
   const sizeBytes = 1024 ** 2 + 1;
-  const oneMiB = 1024 ** 2;
-  const files = { enabled: true, seedingBytes: { small: sizeBytes },
-    limits: { storedBytes: 2 * oneMiB, supplyBytes: oneMiB, maxDownloadBytes: 2 * oneMiB } };
-  const selection = { modelId: model.id, mode: 'full-model', allowance: '1' };
-  const view = storedBytes => projectFileSharing({ models: [model], network: { files: {
-    ...files, limits: { ...files.limits, storedBytes }
-  } } }, selection);
-  expect(localFitText(model, { sizeBytes, freeBytes: oneMiB })).toContain('Download: ≈1 MiB · 1 MiB browser storage available');
+  expect(localFitText(model, { sizeBytes, freeBytes: 1024 ** 2 })).toContain('Download: ≈1 MiB · 1 MiB browser storage available');
   expect(storedModelLabel({ ...model, sizeBytes })).toBe('Small model · ≈1 MiB');
-  const reviewed = view(2 * oneMiB);
-  expect(reviewed.limits).toContain('Full model: ≈1 MiB');
-  expect(reviewed.suggestedAllowance).toBe(2);
-  expect(reviewed.download).toMatchObject({ downloadBytes: oneMiB, limitLabel: '1 MiB' });
-  expect(view(oneMiB)).toMatchObject({ download: null, downloadIssue: expect.stringContaining('exceeds the storage limit') });
 });

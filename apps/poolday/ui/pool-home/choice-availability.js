@@ -4,7 +4,7 @@
  * `disabled` with its reason in `status`, and a `fix` when one exists. Nothing here changes state;
  * a fix only opens the place where the person decides.
  */
-import { answerPreferenceAvailable, fileSharingSelectionEditable, resolveWebSetting, WEB_SETTINGS, webSearchAvailable } from '../../config/web-settings.js';
+import { answerPreferenceAvailable, resolveWebSetting, webSearchAvailable } from '../../config/web-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../../host/route-preference.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, storedHere } from '../../host/decisions/model-state.js';
@@ -79,20 +79,6 @@ export function routePreferenceChoices({ remoteAnswersEnabled = false, canSet = 
     fix: canSet && !remoteAnswersEnabled ? { label: 'Network answers', action: 'show-network-answers' } : null,
     options: ROUTE_PREFERENCES.map(({ id, label }) => ({ value: id, label, checked: id === choice.requested, disabled: choice.effective === null }))
   };
-}
-
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
-/** "Files to share" modes. While files are being shared the mode is fixed; stop sharing to change it. */
-export function fileModeChoices({ storedModels = 0, sharing = false, value = WEB_SETTINGS.filesToShare.defaultValue } = {}) {
-  const fixed = fileSharingSelectionEditable({ sharing }) ? null : 'A file transfer is active.';
-  const display = {
-    'cached-only': { status: fixed || (storedModels ? `Shares ${plural(storedModels, 'downloaded model')}. Downloads nothing.`
-        : 'Nothing is downloaded yet, so nothing is shared. Downloads nothing.') },
-    'bounded-acquisition': { status: fixed || 'Downloads files others ask for, up to your allowance.' },
-    'full-model': { status: fixed || 'Downloads and keeps every file of the chosen model.' }
-  };
-  return WEB_SETTINGS.filesToShare.options.map(option => ({ value: option.value, title: option.label, ...display[option.value], checked: option.value === value, disabled: !!fixed }));
 }
 
 /**

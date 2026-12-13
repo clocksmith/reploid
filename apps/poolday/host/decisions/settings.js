@@ -1,22 +1,20 @@
 import enginePackage from '../../../../shared/config/doppler-package.json' with { type: 'json' };
 /**
- * Settings as records, for any shell: answer preference, stored downloads, file sharing, credits, sign-in, network
+ * Settings as records, for any shell: answer preference, stored downloads, credits, sign-in, network
  * answers and web search. Framework-free and pure. Each line is the vanilla Settings pane's own wording, built from
  * the host's choice and wording functions (choice-availability.js, web-search-settings.js, remote-permission.js);
  * nothing here stores a preference, grants a permission or decides a price.
  */
-import { routePreferenceChoices, fileModeChoices, webSearchAvailability } from '../../ui/pool-home/choice-availability.js';
+import { routePreferenceChoices, webSearchAvailability } from '../../ui/pool-home/choice-availability.js';
 import { webSearchDisclosure, knownBuiltInSearchProvider, browserSearchSetting } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
-import { fileModeAllowsDownload, resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
+import { resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
 import { formatByteSize } from './byte-size.js';
-import { modelDownloadKey, modelKey } from './model-state.js';
 
 export const bundledEngine = Object.freeze({ version: enginePackage.version, integrity: enginePackage.integrity });
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;
-export const DEFAULT_FILE_SHARING_MODE = WEB_SETTINGS.filesToShare.defaultValue;
 
-export { WEB_SETTINGS, ROUTE_PREFERENCES, DEFAULT_ROUTE_PREFERENCE, routePreferenceChoices, fileModeChoices, webSearchAvailability, webSearchDisclosure };
+export { WEB_SETTINGS, ROUTE_PREFERENCES, DEFAULT_ROUTE_PREFERENCE, routePreferenceChoices, webSearchAvailability, webSearchDisclosure };
 
 /** "When several computers can answer": the options, why they are off, and the fix. */
 export function projectRoutePreference(state, session) {
@@ -33,75 +31,12 @@ export function storageSummary(state) {
   return stored.length ? stored.map(model => model.name || model.id).join(' · ') : 'No downloaded models';
 }
 
-/**
- * "Share model files" and its download options (network-controls.js): the switch, its status line, progress, the
- * model and mode choices with their availability, the allowance field and the limits line.
- * `selection` is { modelId, mode, allowance } as staged in the options; the host owns the effect.
- */
-/** The file-sharing switch's status, read the same way in Settings and in Computers (one state, two places). */
+/** The Share model files switch's status on Computers. */
 export function fileSharingStatus(network = {}) {
   const files = network.files;
   if (network.paused && files?.enabled) return 'Waiting for Public network';
   return files?.error || (files?.stopping ? 'Stopping' : files?.preparing ? 'Preparing' : files?.sharing ? 'Sharing'
     : files?.enabled ? 'On · waiting for cached files' : 'Not sharing');
-}
-
-export function projectFileSharing(state, selection = {}) {
-  const network = state.network || {}, catalogModels = (state.models || []).filter(model => !model.partition);
-  const sharingFiles = !!(network.files?.sharing || network.files?.preparing || network.files?.stopping);
-  const enabled = network.files?.enabled ?? sharingFiles;
-  const downloading = !!(network.files?.preparing || network.files?.stopping || (network.files?.sharing && network.files.mode !== 'cached-only'));
-  const stored = (state.models || []).filter(model => model.localCached).length;
-  const mode = resolveWebSetting('filesToShare', (downloading && network.files?.mode) || selection.mode).requested;
-  const activeModel = downloading && network.files?.model;
-  const modelId = (activeModel && modelKey(catalogModels.find(row => row.id === activeModel.id && row.name === activeModel.name)))
-    || (activeModel ? modelKey(activeModel) : selection.modelId) || WEB_SETTINGS.downloadModel.defaultValue;
-  const availableModels = catalogModels.filter(row => row.identity);
-  const model = availableModels.find(row => modelKey(row) === modelId);
-  const fileLimits = network.files?.limits;
-  const budget = network.files?.acquisitionBudget;
-  const allowanceMax = fileLimits?.maxDownloadBytes ? fileLimits.maxDownloadBytes / 1048576 : WEB_SETTINGS.downloadAllowance.maximum;
-  const allowance = budget ? String(budget.maxBytes / 1048576)
-    : selection.allowance ?? String(fileLimits?.downloadBytes ? fileLimits.downloadBytes / 1048576 : WEB_SETTINGS.downloadAllowance.defaultValue);
-  const downloadBytes = Number(allowance) * 1048576;
-  const seeding = mode === 'full-model' && model ? network.files?.seedingBytes?.[modelId] : null;
-  const fullMiB = Number.isSafeInteger(seeding) ? Math.ceil(seeding / 1048576) : null;
-  const overStorage = fullMiB !== null && Number.isFinite(fileLimits?.storedBytes) && seeding > fileLimits.storedBytes;
-  const suggestedAllowance = fullMiB !== null && !overStorage && !budget && !downloading && fullMiB <= allowanceMax && fullMiB > Number(allowance) ? fullMiB : null;
-  const limits = [
-    fileLimits && `Store up to ${formatByteSize(fileLimits.storedBytes, { exact: true })} · Send up to ${formatByteSize(fileLimits.supplyBytes, { exact: true })}`,
-    fullMiB !== null && `Full model: ${formatByteSize(seeding)}. Cached files are reused.`,
-    budget && `Download allowance used: ${formatByteSize(budget.reservedBytes)} of ${formatByteSize(budget.maxBytes, { exact: true })}`
-  ].filter(Boolean).join(' · ');
-  const downloadIssue = state.zeroRequesterWeights ? 'Model downloads are disabled on this computer.'
-    : downloading ? 'A file transfer is active.'
-    : !enabled ? 'Turn on Share model files to download for sharing.'
-    : network.paused ? 'Turn on Public network in Computers to download for sharing.'
-    : !availableModels.length ? 'No models are available to download.'
-    : modelId && !model ? 'This model is unavailable. Choose another model.'
-    : !model ? 'Choose a model to download.'
-    : overStorage ? 'This model exceeds the storage limit. Choose another model or download within a limit.'
-    : !Number.isSafeInteger(downloadBytes) || downloadBytes <= 0 || !Number.isSafeInteger(Number(allowance)) || Number(allowance) > allowanceMax
-      ? `Enter a whole number from 1 to ${allowanceMax.toLocaleString()} MiB.` : '';
-  return {
-    enabled,
-    toggleDisabled: !!network.files?.stopping || !!state.zeroRequesterWeights && !enabled,
-    status: state.zeroRequesterWeights ? 'Model files are unavailable on this computer.' : fileSharingStatus(network),
-    progress: network.files?.progress?.message || '',
-    models: availableModels.map(model => ({ id: modelKey(model), name: model.name || model.id })),
-    modelId,
-    modelDisabled: downloading,
-    modes: fileModeChoices({ storedModels: stored, sharing: downloading, value: mode }),
-    mode,
-    allowanceShown: fileModeAllowsDownload(mode),
-    downloadIssue,
-    download: fileModeAllowsDownload(mode) && !downloadIssue ? { modelId, modelIdentity: model.identity, downloadKey: modelDownloadKey(model), name: model.name || model.id, mode, downloadBytes, limitLabel: formatByteSize(downloadBytes, { exact: true }) } : null,
-    allowance,
-    allowanceDisabled: downloading || !!budget,
-    allowanceMax, suggestedAllowance,
-    limits,
-    paused: !!network.paused
-  };
 }
 
 /** How many self-improvement candidates wait for the person's approval (the Changes link's count). */

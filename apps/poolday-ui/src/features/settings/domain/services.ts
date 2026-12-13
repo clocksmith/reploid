@@ -27,40 +27,13 @@ export type RoutePreferenceView = {
   readonly options: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked: boolean; readonly disabled: boolean }>;
 };
 
-export type FileMode = 'cached-only' | 'bounded-acquisition' | 'full-model';
-export type FileSharingSelection = { readonly modelId: string | null; readonly mode: FileMode; readonly allowance: string | null };
-export type FileDownload = { readonly modelId: string; readonly modelIdentity: string; readonly downloadKey: string; readonly name: string; readonly mode: FileMode; readonly downloadBytes: number; readonly limitLabel: string };
-export type FileSharingView = {
-  readonly enabled: boolean;
-  readonly toggleDisabled: boolean;
-  readonly status: string;
-  readonly progress: string;
-  readonly models: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-  readonly modelId: string | null;
-  readonly modelDisabled: boolean;
-  readonly modes: ReadonlyArray<{ readonly value: FileMode; readonly title: string; readonly status: string; readonly disabled: boolean }>;
-  readonly mode: FileMode;
-  readonly allowanceShown: boolean;
-  readonly downloadIssue: string;
-  readonly download: FileDownload | null;
-  readonly allowance: string;
-  readonly allowanceDisabled: boolean;
-  readonly allowanceMax: number;
-  readonly suggestedAllowance: number | null;
-  readonly limits: string;
-};
-
 /** The Settings snapshot drawn from the chat session's state on each notification. */
 export type SettingsSnapshot = {
-  readonly defaultFileMode: FileMode;
   readonly routePreference: RoutePreferenceView;
   /** The catalog's downloaded models, where this page has no storage port. */
   readonly storageSummary: string;
-  readonly automaticDownloads: boolean | null;
   /** Network answers, where the session offers them. */
   readonly remoteAnswers: { readonly enabled: boolean; readonly status: string } | null;
-  /** The file-sharing switch and options for the staged selection, where the session offers file sharing. */
-  readonly fileSharing: (selection: FileSharingSelection) => FileSharingView | null;
 };
 
 export type StoredDownload = { readonly id: string; readonly name: string; readonly label: string };
@@ -152,8 +125,7 @@ export type BrowserSearchPort = Store<BrowserSearchView> & { readonly setEnabled
 /** Displayed by the shell, supplied by each setting's product contract through the host. */
 export type SettingCopy = { readonly label: string; readonly help: string };
 export type SettingsChoices = Readonly<Record<
-  'appearance' | 'technicalDetails' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit' |
-  'shareModelFiles' | 'automaticDownloads' | 'downloadModel' | 'filesToShare' | 'downloadAllowance', SettingCopy
+  'appearance' | 'technicalDetails' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit', SettingCopy
 >>;
 
 /** The deployed build, as the release published it at /build.json. */
@@ -172,9 +144,6 @@ export type SettingsServices = {
   readonly snapshot: Store<SettingsSnapshot>;
   readonly setRoutePreference: (value: string) => void;
   readonly setRemoteAnswersEnabled: (enabled: boolean) => Promise<unknown>;
-  readonly setFileSharing: (enabled: boolean) => Promise<unknown>;
-  readonly setAutomaticDownloads: (enabled: boolean) => Promise<unknown>;
-  readonly downloadFiles: (approval: FileDownload) => Promise<unknown>;
   readonly storage: StoragePort | null;
   readonly localData: LocalDataPort | null;
   /** Resolves to the credits account, or null when this page's server publishes none. */

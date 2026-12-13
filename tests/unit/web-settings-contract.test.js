@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { WEB_SETTINGS, fileModeAllowsDownload, readBrowserToggle, resolveWebSetting } from '../../apps/poolday/config/web-settings.js';
+import { WEB_SETTINGS, readBrowserToggle, resolveWebSetting } from '../../apps/poolday/config/web-settings.js';
 import { createRemoteAccessPreference } from '../../apps/poolday/host/chat-remote-permission.js';
 import { createChatContext } from '../../apps/poolday/host/chat-context.js';
 import { createRoutePreference, ROUTE_PREFERENCES } from '../../apps/poolday/host/route-preference.js';
-import { projectFileSharing, projectWebSearch } from '../../apps/poolday/host/decisions/settings.js';
+import { projectWebSearch } from '../../apps/poolday/host/decisions/settings.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 import { createEarningAccount } from '../../apps/poolday/host/credits/browser.js';
 
@@ -13,27 +13,23 @@ describe('web settings contract', () => {
       expect(readBrowserToggle(null, setting)).toBe(true);
       expect(readBrowserToggle({ getItem: key => key === setting.storageKey ? 'false' : null }, setting)).toBe(false);
     }
-    expect(WEB_SETTINGS.shareModelFiles.surfaces).toEqual(['computers.contribution', 'settings.storage']);
-    expect(fileModeAllowsDownload(WEB_SETTINGS.filesToShare.defaultValue)).toBe(false);
-    expect(WEB_SETTINGS.filesToShare.options.filter(({ value }) => fileModeAllowsDownload(value)).map(({ value }) => value))
-      .toEqual(['bounded-acquisition', 'full-model']);
+    expect(WEB_SETTINGS.shareModelFiles.location).toBe('computers.contribution');
   });
 
   it('declares one owner and location per choice and keeps temporary inputs out of profile storage', () => {
     for (const [id, choice] of Object.entries(WEB_SETTINGS)) {
       expect(choice).toMatchObject({ id, owner: expect.any(String), label: expect.any(String), help: expect.any(String) });
-      expect(choice.surfaces[0]).toBe(choice.location);
+      expect(choice.location).toEqual(expect.any(String));
       expect(resolveWebSetting(id)).toEqual({ requested: choice.defaultValue, effective: choice.defaultValue, reason: null });
       if (choice.persistence !== 'browser-profile') expect(choice.storageKey).toBeUndefined();
     }
-    expect(WEB_SETTINGS.downloadAllowance.persistence).toBe('memory');
     expect(WEB_SETTINGS.contextWords.persistence).toBe('thread-record');
     expect(WEB_SETTINGS.webSearch.scope).toBe('recipient');
   });
 
   it('defaults automatic downloads on and retains the existing browser choice', () => {
     const setting = WEB_SETTINGS.automaticDownloads;
-    expect(setting).toMatchObject({ location: 'settings.storage', scope: 'browser', storageKey: 'reploid.auto-download.v1' });
+    expect(setting).toMatchObject({ location: 'computers.contribution', scope: 'browser', storageKey: 'reploid.auto-download.v1' });
     for (const [raw, enabled] of [[null, true], ['off', false], ['on', true], ['false', false], ['true', true], ['invalid', false]]) {
       expect(readBrowserToggle({ getItem: () => raw }, setting)).toBe(enabled);
     }
@@ -93,6 +89,5 @@ describe('web settings contract', () => {
     expect(forNetwork('{"public":"invalid"}').enabled()).toBe(false);
     expect(forNetwork(null, () => [{ networkId: 'public', revokedAt: 1 }]).enabled()).toBe(false);
     expect(projectWebSearch({ url: '', enabled: false }, null)).toMatchObject({ enabled: false, disabled: true });
-    expect(projectFileSharing({ network: { files: { enabled: true, sharing: true } } }).modes.every(mode => mode.disabled)).toBe(true);
   });
 });

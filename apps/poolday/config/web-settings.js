@@ -5,7 +5,6 @@ import files from '../../../shared/config/chat-files.json' with { type: 'json' }
 import computers from './computer-preferences.json' with { type: 'json' };
 import { validateExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
 
-const storage = 'settings.storage';
 const advanced = 'settings.advanced';
 const contribution = 'computers.contribution';
 const details = 'chat.details.context';
@@ -46,35 +45,18 @@ const choices = {
   },
   shareModelFiles: {
     label: 'Share model files', help: 'Offer cached model files to other computers while Reploid is open.',
-    location: contribution, mirrors: [storage], owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
+    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
     type: 'boolean', defaultValue: true
   },
   automaticDownloads: {
     label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1048576 / 1024} GiB if no computer can answer.`,
-    location: storage, mirrors: [contribution], owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
+    location: contribution, owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',
     type: 'boolean', defaultValue: true, maximum: files.maxStoredBytes, migration: 'Keep the existing on or off choice.'
   },
   helpPeersConnect: {
     label: 'Help computers connect', help: 'Introduce reachable computers to each other while connected.',
     location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_INTRODUCTIONS_ENABLED',
     type: 'boolean', defaultValue: true
-  },
-  downloadModel: {
-    label: 'Model', help: 'Choose the model to review before downloading.',
-    location: storage, owner: 'file-sharing', scope: 'draft', type: 'text', defaultValue: null
-  },
-  filesToShare: {
-    label: 'Files to share', help: 'Choose which files to use before confirming a download.',
-    location: storage, owner: 'file-sharing', scope: 'draft', type: 'enum', defaultValue: 'cached-only', options: [
-      { value: 'cached-only', label: 'Already downloaded', allowsDownload: false },
-      { value: 'bounded-acquisition', label: 'Download within a limit', allowsDownload: true },
-      { value: 'full-model', label: 'Download the full model', allowsDownload: true }
-    ]
-  },
-  downloadAllowance: {
-    label: 'Download allowance (MiB)', help: 'Maximum MiB to download for file sharing.',
-    location: storage, owner: 'file-sharing', scope: 'draft', type: 'positive-integer',
-    defaultValue: files.defaultAcquisitionBytes / 1048576, maximum: files.maxAcquisitionBytes / 1048576
   },
   answerChoice: {
     label: 'Answer on', help: 'Remembers an explicit model and computer choice for new conversations on this browser.',
@@ -127,8 +109,7 @@ function defineSetting([id, choice]) {
   const options = choice.options?.map(option => typeof option === 'object' ? Object.freeze(option) : option);
   const persistence = choice.storageKey ? 'browser-profile' : choice.scope === 'conversation' ? 'thread-record' : 'memory';
   return [id, Object.freeze({ ...choice, id, persistence, migration: choice.migration ?? 'Keep existing owner format.',
-    surfaces: Object.freeze([choice.location, ...(choice.mirrors ?? [])]),
-    ...(choice.mirrors && { mirrors: Object.freeze(choice.mirrors) }), ...(options && { options: Object.freeze(options) }) })];
+    ...(options && { options: Object.freeze(options) }) })];
 }
 export const WEB_SETTINGS = Object.freeze(Object.fromEntries(Object.entries(choices).map(defineSetting)));
 
@@ -180,7 +161,5 @@ export function readBrowserToggle(storage, setting) {
   } catch { return false; }
 }
 
-export const fileModeAllowsDownload = mode => WEB_SETTINGS.filesToShare.options.some(option => option.value === mode && option.allowsDownload);
 export const answerPreferenceAvailable = ({ canSet, remoteAnswersEnabled }) => !!(canSet && remoteAnswersEnabled);
 export const webSearchAvailable = ({ url, builtInAvailable }) => !!(url || builtInAvailable);
-export const fileSharingSelectionEditable = ({ sharing }) => !sharing;

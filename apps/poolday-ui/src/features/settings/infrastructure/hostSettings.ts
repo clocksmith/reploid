@@ -26,9 +26,6 @@ type Session = {
   readonly getRoutePreference?: () => string | null;
   readonly setRoutePreference?: (value: string) => void;
   readonly setRemoteAnswersEnabled?: (enabled: boolean) => unknown;
-  readonly setFileSharing?: (enabled: boolean, modelId: string | null, approved: boolean, controls: unknown) => Promise<unknown>;
-  readonly setCachedFileContribution?: (enabled: boolean) => Promise<unknown>;
-  readonly setAutomaticDownloads?: (enabled: boolean) => unknown;
   readonly connect?: () => Promise<unknown>;
   readonly exportThreads?: unknown;
   readonly importThreads?: unknown;
@@ -92,12 +89,9 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 function snapshotOf(session: Session | undefined, state: State): SettingsSnapshot {
   return {
-    defaultFileMode: settings.DEFAULT_FILE_SHARING_MODE,
     routePreference: settings.projectRoutePreference(state, session as Session),
     storageSummary: settings.storageSummary(state),
-    automaticDownloads: session?.setAutomaticDownloads && typeof state.automaticDownloads === 'boolean' ? state.automaticDownloads : null,
     remoteAnswers: session?.setRemoteAnswersEnabled ? { enabled: state.remoteAnswersEnabled === true, status: settings.remoteAnswersText(state) } : null,
-    fileSharing: (selection) => (session?.setFileSharing && session.setCachedFileContribution ? settings.projectFileSharing(state, selection) : null),
   };
 }
 
@@ -230,17 +224,6 @@ export function createSettingsServices(product: { readonly host: object; readonl
       if (value !== session?.getRoutePreference?.()) session?.setRoutePreference?.(value);
     },
     setRemoteAnswersEnabled: async (enabled) => session?.setRemoteAnswersEnabled?.(enabled),
-    setFileSharing: async (enabled) => session?.setCachedFileContribution?.(enabled),
-    setAutomaticDownloads: async (enabled) => session?.setAutomaticDownloads?.(enabled),
-    downloadFiles: async (approval) => {
-      if (!session?.setFileSharing) throw new Error('File downloads are unavailable.');
-      const selection = { modelId: approval.modelId, mode: approval.mode, allowance: String(approval.downloadBytes / 1048576) };
-      const current = settings.projectFileSharing(session.getState(), selection);
-      if (!current.download || current.download.downloadKey !== approval.downloadKey
-        || current.download.downloadBytes !== approval.downloadBytes) throw new Error(current.downloadIssue || 'The download changed. Review it again.');
-      await session.setFileSharing(true, approval.modelId, true, { mode: approval.mode, downloadBytes: approval.downloadBytes,
-        modelIdentity: approval.modelIdentity, downloadKey: approval.downloadKey, requireSharingEnabled: true });
-    },
     storage,
     localData,
     creditAccount: Promise.resolve(product.earning ?? null).then(
