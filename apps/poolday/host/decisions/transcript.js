@@ -115,11 +115,13 @@ export function sentToName(attempt, state) {
  */
 export function answeringNames(view, state) {
   const readers = answerReaders(view.execution, state);
-  if (readers && !readers.local) return [...new Set(readers.names.map(computerName))];
-  if (view.execution?.privateDelegation) return [...new Set(view.nodes.map(node => computerName(node.label)))];
   const provider = answeredProvider(view.attempt);
   const verified = provider?.computerId || provider?.participantId;
-  return verified && !view.split ? [computerName(computerLabel(state, verified))] : [];
+  if (view.execution?.privateDelegation) return [...new Set(view.nodes.map(node => computerName(node.label)))];
+  // A whole-request receipt lists every computer allowed to answer; only the verified provider did.
+  if (verified && !view.split) return [computerName(computerLabel(state, verified))];
+  if (readers && !readers.local && (view.split || readers.names.length === 1)) return [...new Set(readers.names.map(computerName))];
+  return [];
 }
 
 /** The answer's detail lines: its receipt, then its measured speed, tokens and time. */
