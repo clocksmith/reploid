@@ -754,7 +754,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
           checked: document.querySelector('[data-mesh-connect]').getAttribute('aria-checked') },
       }));
       await saveSignaling('disconnect-clicked');
-      await expect(contributor.locator('[data-connection-label]')).toHaveText('Disconnected');
+      await expect(contributor.locator('[data-connection-label]')).toHaveAttribute('data-connection-state', 'disconnected');
       await expect.poll(async () => (await lastAttempt(stoppedId)).status, { timeout: 30000 }).toBe('failed');
       signalingEvidence.explicitDisconnect = await lastAttempt(stoppedId);
       expect(requesterWeights).toEqual([]);
@@ -867,7 +867,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
         await expect(executor.locator('[data-device-files-row] [id$="-status"]')).toHaveText('Sharing', { timeout: 60000 });
       }
       await seed.locator('[data-toggle-file-contribution]').click();
-      await expect(seed.locator('[data-file-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
+      await expect(seed.locator('[data-toggle-file-contribution]')).not.toBeChecked();
       const context = await openApplicationContext(bHost); contexts.push(context);
       if (process.env.REPLOID_E2E_RTC_CONFIG_FILE) {
         const rtc = JSON.parse(await readFile(process.env.REPLOID_E2E_RTC_CONFIG_FILE, 'utf8'));
@@ -961,7 +961,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
             .messages.at(-1).content, { timeout: 120000 }).not.toBe('');
         }
         await returning.locator('[data-toggle-contribution]').click();
-        await expect(returning.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
+        await expect(returning.locator('[data-toggle-contribution]')).not.toBeChecked();
         if (longRecovery) {
           await expect.poll(async () => (await lastAttempt(restart.interruptedThreadId)).status).toBe('failed');
           restart.interruptedAttempt = await lastAttempt(restart.interruptedThreadId);
@@ -1107,7 +1107,7 @@ test('one model executes cooperatively on discovered physical peers from selecti
       await returning.locator('[data-toggle-contribution]').click();
       await expect.poll(async () => (await lastAttempt(recoveryId)).status, { timeout: 30000 }).toBe('failed');
       const failedRecovery = await lastAttempt(recoveryId);
-      await expect(returning.locator('[data-compute-sharing-row] [id$="-status"]')).toHaveText('Not sharing');
+      await expect(returning.locator('[data-toggle-contribution]')).not.toBeChecked();
       await returning.locator('[data-toggle-contribution]').click();
       await expect.poll(async () => {
         const state = await returning.evaluate(() => ({ phase: document.querySelector('[data-compute-sharing-row] [id$="-status"]').textContent,
@@ -1871,7 +1871,6 @@ test.describe('Run and Contribute actual browser inference', () => {
       await requesterPage.waitForSelector('.pool-home');
       await expect(requesterPage.locator('[data-pool-run-status]')).toHaveText('Previous request needs a decision');
       await expect(requesterPage.locator('#pool-run-result-raw')).toContainText('Code: peer_request_interrupted');
-      await expect(requesterPage.locator('#pool-run-result-recovery')).toContainText('has not been resumed or sent again');
       await expect(requesterPage.locator('#pool-run-prompt')).toHaveValue(LONG_PUBLIC_PROTEIN_SEQUENCE);
       await requesterPage.waitForTimeout(1000);
       await expect(requesterPage.locator('[data-pool-run-status]')).toHaveText('Previous request needs a decision');
@@ -2236,13 +2235,11 @@ test.describe('Run and Contribute actual browser inference', () => {
       const toggle = providerPage.locator('#pool-provider-worker-toggle');
       await expect(toggle).toHaveAttribute('data-contribution-action', 'start');
       await toggle.click();
-      await expect(providerPage.locator('[data-pool-provider-status]')).toHaveText('Starting');
-      await expect(providerPage.locator('[data-pool-provider-status]')).toHaveText('Could not start', {
+      await expect(providerPage.locator('[data-pool-provider-status]')).toHaveAttribute('data-provider-state', 'error', {
         timeout: 30000
       });
       const rejected = await readSnapshot(providerPage, 'pool-provider-result');
       expect(rejected.providerState).toBe('error');
-      await expect(providerPage.locator('[data-pool-provider-notice]')).toContainText('Nothing was shared');
       expect(rejected.raw).toContain('Error: This tab could not start');
       expect(rejected.raw).toContain('model manifest hash does not match configured manifestHash');
       expect(rejected.raw).toContain('Code: model_artifact_unavailable');

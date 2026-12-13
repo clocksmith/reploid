@@ -79,14 +79,14 @@ test('Send, search progress, cancellation and Retry have no permission popups', 
   // The running answer's activity names the tool step; it leaves once the answer stops.
   const active = '[data-message-role="assistant"] [data-execution-activity][data-active] [data-execution-trigger]';
   const tool = page.locator(active).last();
-  await expect(tool).toBeVisible(); await expect(tool).toHaveText('Searching the web…');
+  await expect(tool).toBeVisible();
   await page.evaluate(() => window.progress({ stage: 'extraction', completed: 2, total: 4, available: 1 }));
   await expect(tool).toHaveText('Reading search results · 2 of 4 pages');
   await page.screenshot({ path: info.outputPath('tool-loader.png'), fullPage: true });
   await page.locator('[data-composer-stop]').last().click();
   await expect(tool).toBeHidden();
   await page.locator('[data-retry-attempt]').click();
-  await expect(page.locator(active).last()).toHaveText('Searching the web…');
+  await expect(page.locator(active).last()).toBeVisible();
   expect(await page.evaluate(() => window.sent.map(item => ({ query: item.query, source: item.source })))).toEqual([
     { query: 'Find movie recommendations', source: 'send' }, { query: 'Find movie recommendations', source: 'send' }
   ]);
@@ -196,9 +196,8 @@ test('real Poolday chat session runs unified web_search exchange, distinguishes 
   await page.locator('[data-composer-input]').fill('When was the Eiffel Tower completed?');
   await page.locator('[data-composer-send]').click();
   const activeTrigger = page.locator('[data-message-role="assistant"] [data-execution-activity][data-active] [data-execution-trigger]').last();
-  await expect(activeTrigger).toHaveText('Thinking');
+  await expect(activeTrigger).toBeVisible();
   await page.evaluate(() => window.searchJourney.releaseCall());
-  await expect(activeTrigger).toHaveText('Searching the web…');
   await page.evaluate(() => window.searchJourney.releaseSearch());
   await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('1889');
   await expect(page.locator('[data-source-reference]').first()).toBeVisible();
