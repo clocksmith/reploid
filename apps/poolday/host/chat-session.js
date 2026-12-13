@@ -31,7 +31,7 @@ import { calibrationOf, catalogContextLimit, projectContextBudget } from './deci
 import { createAdapterEvidence } from './adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
 import { modelDownloadKey, modelKey, localBindingLimitMessage } from './decisions/model-state.js';
-import { attemptRecipient, retryOrigin } from './decisions/attempt-computer.js';
+import { conversationPin } from './decisions/attempt-computer.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
@@ -266,12 +266,34 @@ export function createChatSession({
       } catch (error) { context.failure = error; throw error; }
     }
   });
-  // A Retry goes to the verified computer its failed attempt was sent to, keyed by thread and that attempt.
-  const retryPins = new Map();
-  const retryPinKey = (threadId, attemptId) => JSON.stringify([threadId, attemptId]);
+  /**
+   * The computer each running send of a conversation must reach, fixed when it was sent (a new message, a held send
+   * released, a Retry or a comparison): the conversation's pin (attempt-computer.js conversationPin). A remote pin is
+   * the only allowed recipient (the mesh refuses any other computer and sends nothing); a local pin requires this
+   * computer. A send the person explicitly asked to go to another computer carries none.
+   */
+  const sendPins = new Map();
+  const pinOf = threadId => {
+    const thread = workspace.view().threads.find(item => item.id === threadId);
+    const pin = thread ? conversationPin(thread) : null;
+    return pin?.kind === 'remote' || pin?.kind === 'local' ? pin : null;
+  };
+  /** Runs `start` (a workspace send or retry) with `pin` held for the conversation until the answer settles. */
+  const pinnedRun = (threadId, pin, start) => {
+    // A conversation answers one send at a time; the workspace refuses this one and the running send keeps its pin.
+    if (workspace.view().runningIds.includes(threadId)) return start();
+    // Set before `start`: the execution port can be reached before it returns.
+    const entry = { pin };
+    sendPins.set(threadId, entry);
+    let completion;
+    try { completion = start(); } catch (cause) { if (sendPins.get(threadId) === entry) sendPins.delete(threadId); throw cause; }
+    Promise.resolve(completion).finally(() => { if (sendPins.get(threadId) === entry) sendPins.delete(threadId); }).catch(() => {});
+    return completion;
+  };
   async function runConversationRequest(request, controls) {
-    const pinned = request.retryOf && !controls.expectedRecipient ? retryPins.get(retryPinKey(request.threadId, request.retryOf)) : null;
-    if (pinned) controls = { ...controls, expectedRecipient: pinned };
+    const pin = sendPins.get(request.threadId)?.pin;
+    if (pin?.kind === 'remote' && !controls.expectedRecipient) controls = { ...controls, expectedRecipient: pin.recipient };
+    if (pin?.kind === 'local' && !controls.expectedPlacement) controls = { ...controls, expectedPlacement: 'local-webgpu' };
     if (controls.expectedPlacement) {
       const local = request.privacy?.placement === 'local-only'
         || execution.remoteDisclosure(request.model, request.permissions?.sharingScope, request.permissions?.executionLocation) === null;
@@ -335,6 +357,8 @@ export function createChatSession({
     // this host decides each call, runs it on the search route chosen at Send, and Stop ends it (tool-transport.js).
     toolCalling: toolTransportFor,
     authorizeTool: call => authorizeSearchCall(call),
+    // Each save of a conversation stores the computer it is pinned to, decided from its attempts' evidence.
+    computerPin: conversationPin,
     store,
     execute: async (request, controls) => {
       // A tool turn travels as ordinary text messages; the route, its approval and its receipt are the same as any answer's.
@@ -708,10 +732,10 @@ export function createChatSession({
       const controller = new AbortController(), operation = { controller, phase: 'comparing' };
       comparisons.set(threadId, operation);
       return (async () => { try {
-        const draft = await workspace.send(threadId, input);
+        const draft = await pinnedRun(threadId, pinOf(threadId), () => workspace.send(threadId, input));
         if (draft.status !== 'completed' || controller.signal.aborted) return draft;
         operation.phase = 'checking'; notifyAll();
-        return await workspace.send(threadId, COMPARISON_CHECK, { select: false });
+        return await pinnedRun(threadId, pinOf(threadId), () => workspace.send(threadId, COMPARISON_CHECK, { select: false }));
       } finally { comparisons.delete(threadId); notifyAll(); } })();
     },
     createThread({ model, purpose = '', sharingScope = 'mesh', executionLocation = 'auto', privacy = null, contextPrompt } = {}) {
@@ -763,7 +787,12 @@ export function createChatSession({
     // never to attachment contents. `search: { route?, wording, recipients }` is the per-answer search permission as
     // bound by the host (route defaults to SEARCH_ROUTE): only this query goes to the search service.
     // Any prior question must be explicitly included there; unrelated conversation and files stay excluded.
-    send(threadId, content, attachments = [], { retrieval = null, search = null, askBeforeRemote = false } = {}) {
+    /**
+     * Every send of a pinned conversation goes only to its computer (sendPins above). `anyComputer` is the person's
+     * explicit "Ask another computer": placement may choose another, which they approve for this message before
+     * anything is sent, and the conversation is pinned again to whichever computer it reaches.
+     */
+    send(threadId, content, attachments = [], { retrieval = null, search = null, askBeforeRemote = false, anyComputer = false } = {}) {
       assertOpen();
       assert(threadId, 'threadId required');
       assert(Array.isArray(attachments) && attachments.length <= profile.files.maxInputs, 'Too many attachments');
@@ -776,6 +805,9 @@ export function createChatSession({
       });
       assert(total <= profile.files.maxInputBytes, 'Attachments exceed the input allowance');
       assert(retrieval === null || retrieval && typeof retrieval === 'object', 'Invalid retrieval request');
+      const pinned = pinOf(threadId), pin = anyComputer === true ? null : pinned;
+      // Another computer than the pinned one is approved for this message individually.
+      const elsewhere = anyComputer === true && pinned?.kind === 'remote' ? { priorRecipients: [pinned.recipient] } : {};
       if (search) {
         assert(retrieval === null, 'Choose search or web search for this answer, not both');
         assert(!attachments.length, "Search-backed answers don't include files. Remove the files or turn off search for this answer.");
@@ -783,12 +815,14 @@ export function createChatSession({
         const query = search.query ?? content;
         allowConfiguredRemote(threadId);
         assert(search.mode !== 'auto' || automaticSearchAllowed(route), 'Web search is off or its recipient changed');
-        return workspace.send(threadId, content, { retrieval: { route, query, ...(search.mode === 'auto' ? { mode: 'auto' } : {}) },
-          searchPermission: searchGrant(threadId, query, search, route) });
+        const permission = searchGrant(threadId, query, search, route);
+        return pinnedRun(threadId, pin, () => workspace.send(threadId, content, { retrieval: { route, query, ...(search.mode === 'auto' ? { mode: 'auto' } : {}) },
+          searchPermission: permission, ...elsewhere }));
       }
       allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);
-      return workspace.send(threadId, attachmentInput(content, attachments),
-        retrieval ? { retrieval: { ...retrieval, query: retrieval.query ?? content } } : undefined);
+      const options = { ...(retrieval ? { retrieval: { ...retrieval, query: retrieval.query ?? content } } : {}), ...elsewhere };
+      return pinnedRun(threadId, pin, () => workspace.send(threadId, attachmentInput(content, attachments),
+        Object.keys(options).length ? options : undefined));
     },
     /**
      * How much of the model's context Send would use for this draft, before anything is sent. The messages are the
@@ -868,10 +902,9 @@ export function createChatSession({
       }
     },
     /**
-     * Retry the latest unsuccessful answer. It goes only to the computer that attempt was sent to (its verified
-     * recipient, or the verified provider that answered), and fails with nothing sent when that computer cannot take
-     * it; `anyComputer` is the person's explicit choice to let placement pick another. An attempt that reached no
-     * known computer retries as before.
+     * Retry the latest unsuccessful answer. It goes only to the conversation's pinned computer, and fails with nothing
+     * sent when that computer cannot take it; `anyComputer` is the person's explicit choice to let placement pick
+     * another, approved for that computer first. A conversation with no pin retries as before.
      */
     retry(threadId, attemptId, { search = null, askBeforeRemote = false, freshSearch = false, longAnswer = false, anyComputer = false } = {}) {
       assertOpen();
@@ -891,15 +924,8 @@ export function createChatSession({
         if (search.route !== undefined) options.retrievalRoute = search.route;
         options.searchPermission = searchGrant(threadId, search.query ?? attempt?.request?.retrieval?.query ?? '', search, retryRoute);
       }
-      const recipient = anyComputer === true || !attempt ? null : attemptRecipient(retryOrigin(thread, attempt));
-      const key = retryPinKey(threadId, attemptId);
-      if (!recipient) return workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined);
-      retryPins.set(key, recipient);
-      let completion;
-      try { completion = workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined); }
-      catch (cause) { retryPins.delete(key); throw cause; }
-      Promise.resolve(completion).finally(() => retryPins.delete(key)).catch(() => {});
-      return completion;
+      const pin = anyComputer === true ? null : pinOf(threadId);
+      return pinnedRun(threadId, pin, () => workspace.retry(threadId, attemptId, Object.keys(options).length ? options : undefined));
     },
     approve(threadId, attemptId, previewId, accepted, options) {
       assertOpen();

@@ -14,8 +14,8 @@ import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
 import { startingLocalModel } from '../../ui/pool-home/choice-availability.js';
-import { withComputerLabels } from '../../ui/pool-home/computer-labels.js';
-import { answeredProvider, projectExecutionRibbon } from '../../ui/pool-home/execution-ribbon.js';
+import { computerLabel, computerName, withComputerLabels } from '../../ui/pool-home/computer-labels.js';
+import { projectExecutionRibbon } from '../../ui/pool-home/execution-ribbon.js';
 import {
   hasBrowserModelOrigin, isDownloadableBaseModel, modelExecutionState, modelVariantLabel, unavailableModelChoice, modelFacts
 } from '../../ui/components/model-select.js';
@@ -33,7 +33,7 @@ import { projectModelChoices } from './model-choices.js';
 import { disclosureCase, promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { answeringNames, createTranscript, sentToName } from './transcript.js';
-import { attemptComputerIds, attemptRecipient, retryOrigin } from './attempt-computer.js';
+import { attemptComputerIds, conversationPin } from './attempt-computer.js';
 import { createDownloadDialog } from './download-dialog.js';
 
 import { createThreadList } from './threads.js';
@@ -158,34 +158,34 @@ const CONTEXT_PREVIEW_DELAY_MS = 200;
 // The composer actions that get a conversation answered again. After a failed turn they belong to that turn.
 const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-local', 'retry']);
 const NO_ANSWERING_COMPUTER = 'No computer can answer this conversation right now.';
+const ASK_ANOTHER_COMPUTER = 'Ask another computer';
 
 /**
- * The computer of this conversation's last attempt with a whole public model: the one that answered it, named as that
- * answer names it, or, for a reply that stopped without an answer, the verified recipient it was sent to. `offline`
- * is set when it no longer serves the model at all; `sole` while it is the one computer serving the model (the
- * composer names it for the next answer only then, since placement may otherwise choose another); `others` when
- * another computer serves the model. Null before any attempt reached a computer, or when the one it reached is not
- * known by a verified name: the composer then names the model and "Computer can read".
+ * The computer this conversation is pinned to (attempt-computer.js conversationPin), which every send of it goes to
+ * (chat-session.js sendPins), or null when nothing is pinned (before the first answer, or a split or pooled route).
+ * - local: `available` while this computer can run the model.
+ * - remote: named as the answer that pinned it names it, or as the verified recipient it was sent to. `offline` while
+ *   no computer serving the model is that one (it left, or it serves another model now); `routeChanged` while it serves
+ *   it but this conversation would now run here; `others` when another computer serves the model.
  */
 function conversationComputer(state, thread, model, execution) {
-  if (!model || execution.source !== 'network' || model.partition || model.fleet) return null;
-  const canonical = id => state.computerIdentities?.get(id) ?? id;
-  for (let index = (thread?.attempts.length ?? 0) - 1; index >= 0; index--) {
-    const attempt = thread.attempts[index];
-    if (attempt.request?.model?.id && attempt.request.model.id !== model.id) return null;
-    const view = projectExecutionRibbon({ ...state, activeThread: { ...thread, attempts: [attempt] } });
-    if (view.local || view.split || view.execution?.privateDelegation) return null;
-    const identity = attemptRecipient(attempt);
-    if (!answeredProvider(attempt) && !identity) continue;
-    const name = (view.executors.length === 1 ? answeringNames(view, state)[0] : '') || sentToName(attempt, state);
-    if (!name) return null;
-    const own = new Set(attemptComputerIds(attempt).map(canonical));
-    const serving = new Set((model.providerIds || []).map(canonical));
-    const offline = ![...serving].some(id => own.has(id));
-    return { name, identity, attemptId: attempt.id, offline, sole: !offline && serving.size === 1,
-      others: [...serving].some(id => !own.has(id)) };
+  const pin = thread ? conversationPin(thread) : null;
+  if (!model || model.partition || model.fleet || (pin?.kind !== 'local' && pin?.kind !== 'remote')) return null;
+  if (pin.kind === 'local') {
+    const available = execution.source === 'local' && execution.usable || model.localCached === true || model.localReady === true;
+    return { kind: 'local', name: 'This computer', attemptId: pin.attemptId, available };
   }
-  return null;
+  const canonical = id => state.computerIdentities?.get(id) ?? id;
+  const attempt = thread.attempts.find(item => item.id === pin.attemptId) ?? null;
+  const view = attempt ? projectExecutionRibbon({ ...state, activeThread: { ...thread, attempts: [attempt] } }) : null;
+  const name = (view?.executors.length === 1 ? answeringNames(view, state)[0] : '') || (attempt ? sentToName(attempt, state) : '')
+    || computerName(computerLabel(state, pin.recipient));
+  const own = new Set([pin.recipient, ...(attempt ? attemptComputerIds(attempt) : [])].map(canonical));
+  const serving = new Set((model.providerIds || []).map(canonical));
+  const offline = ![...serving].some(id => own.has(id));
+  const routeChanged = !offline && execution.source === 'local';
+  return { kind: 'remote', name, identity: pin.recipient, attemptId: pin.attemptId, offline, routeChanged,
+    available: !offline && !routeChanged, others: [...serving].some(id => !own.has(id)) };
 }
 const CARRY_EXCERPT = 280;
 /** The draft a reviewed carry-forward starts a new thread with: the chosen messages, labelled, then what was typed. */
@@ -580,7 +580,7 @@ export function createConversationController(session, {
     const privacy = explicitPrivacy(state);
     const pinned = state.activeThread?.model || (waitsForAnyModel(state) ? null : choice.model || viewState.draftModel);
     return !!model?.identity && (!pinned?.identity || modelIdentity(model) === modelIdentity(pinned)) && !model.partition && !model.fleet && location !== 'local'
-      && (!state.activeThread || location === 'network') && allowsOpenPlaintext(privacy)
+      && (!state.activeThread || location === 'network' || pinnedRemote(state)) && allowsOpenPlaintext(privacy)
       && !attachmentReader.pending
       && !state.storageError && !state.activeThread?.closed && !state.comparisonPhase
       && !(state.runningIds || []).includes(state.selectedId) && !submitting();
@@ -589,14 +589,23 @@ export function createConversationController(session, {
     const model = state.models?.find(item => modelKey(item) === currentKey);
     return !disposed && !provisionalChoice(state) && holdable(state, model, effectiveLocation(state))
       && queueScope(state, model) === intent.scope && model.networkAvailability === 'ready'
-      && model.reachableProviderIds?.length > 0;
+      && model.reachableProviderIds?.length > 0 && pinServes(state, model);
+  }
+  /** A conversation pinned to a remote computer: its sends wait for that computer, whatever its execution location. */
+  const pinnedRemote = state => conversationPin(state.activeThread)?.kind === 'remote';
+  /** Whether the conversation's pinned computer (if any) can take a send of `model` now: a held send waits for it. */
+  function pinServes(state, model) {
+    if (!state.activeThread) return true;
+    const labelled = state.computerIdentities ? state : withComputerLabels(state, session);
+    const pin = conversationComputer(labelled, state.activeThread, model, modelExecutionState(model, effectiveLocation(state)));
+    return !pin || pin.available;
   }
 
   // ---- the state transition and the projection ----
   // advance() moves what the page has staged on with the session (the remembered pick, the automatic choice, the draft
   // pin, the held Send, the sheet's staged model) and returns the frame project() reads. project() only reads: it
   // builds the snapshot record from that frame and changes nothing. notify() runs both.
-  let fitRequest, fitKey, fitInfo, sendDisabled = true;
+  let fitRequest, fitKey, fitInfo, sendDisabled = true, elsewhereReady = false;
   let modelLookup;
   const stopModelLookup = () => { modelLookup?.abort(); modelLookup = null; };
   function maybeLookUpPickedModel(state, key, browsing, usable) {
@@ -763,7 +772,12 @@ export function createConversationController(session, {
     const prepareHere = location === 'local' && selectedModel?.localCached === true;
     // A route restricted to the paired desktop answers only there: contributors serving the model do not make it usable.
     const blocked = ownDesktopOffline(state);
-    const usable = explicitPrivacy(state).computation === 'plaintext' && (execution.usable || prepareHere) && !blocked;
+    const usableAnywhere = explicitPrivacy(state).computation === 'plaintext' && (execution.usable || prepareHere) && !blocked;
+    // A pinned conversation is answered only by its computer: while that one cannot take it, nothing is sent and no
+    // other computer answers in its place unless the person asks for another (askAnotherComputer).
+    const pin = conversationComputer(state, thread, selectedModel, execution);
+    const pinBlocks = !!pin && !pin.available;
+    const usable = usableAnywhere && !pinBlocks;
     const busy = runningIds.includes(thread?.id) || !!state.comparisonPhase;
     // A model able to answer that the page chose while discovery is still choosing: Send holds rather than dispatches.
     const settling = usable && provisionalChoice(state);
@@ -799,16 +813,18 @@ export function createConversationController(session, {
       && !automaticContributors(state);
     const sendMode = queueable ? 'queue' : usable ? 'dispatch' : askFirst ? 'choose' : 'none';
     sendDisabled = attachmentReader.pending || !(usable || queueable || askFirst) || !!thread?.closed || !!state.storageError || (!!invite && !inviteJoined);
+    // "Ask another computer": the draft may go to a computer other than the pinned one, which can answer it now.
+    elsewhereReady = pinBlocks && usableAnywhere && !busy && !held() && !queueable && !attachmentReader.pending && !thread?.closed && !state.storageError;
     // What the composer reads of the sheet is its staging before the sheet follows this change.
     const frame = { state, finding, thread, catalogModels, runningIds, pinnedModel, models, location, freshVisitor, current, selectedModel,
-      execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel: pickerModel, sheetChoice: pickerChoice };
+      execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel: pickerModel, sheetChoice: pickerChoice, pin };
     if (sheet.open) advanceSheet(state);
     threadList.follow(state);
     return frame;
   }
 
   function project({ state, finding, thread, catalogModels, runningIds, pinnedModel, models, location, freshVisitor, current, selectedModel,
-    execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel, sheetChoice }) {
+    execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel, sheetChoice, pin }) {
     const localPreparing = state.localModel?.phase === 'loading';
     const requestedModel = selectedModel || pinnedModel || models.find(model => modelKey(model) === current)
       || catalogModels.find(model => modelKey(model) === current)
@@ -861,12 +877,16 @@ export function createConversationController(session, {
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
-    // The computer that answered last, when it no longer serves this model: say so by name, never route around it unsaid.
-    const answering = conversationComputer(state, thread, selectedModel, execution);
-    // Not while computers are still being found (after a reload): absence is not yet known.
-    const answererOffline = !!answering?.offline && !busy && !thread?.closed && !preparing && !blocked && phase !== 'searching';
-    if (answererOffline) statusText = usable ? `${answering.name} is offline. Another computer would answer your next message.` : `${answering.name} is offline.`;
-    const answeringNamed = answering?.sole ? answering.name : '';
+    // The conversation's computer, when it cannot take the next message: say so by name, never route around it.
+    const answering = pin?.kind === 'remote' ? pin : null;
+    const idleHere = !busy && !thread?.closed && !preparing && !blocked;
+    // Not while computers are still being found (after a reload): absence is not yet known, and a Send waits for it.
+    const answererOffline = !!answering?.offline && idleHere && phase !== 'searching';
+    if (answererOffline) statusText = `${answering.name} is offline.`;
+    else if (answering?.routeChanged && idleHere) statusText = 'The computer that would answer changed.';
+    else if (pin?.kind === 'local' && !pin.available && idleHere) statusText = requestedModel?.localLoadError || 'Model not downloaded yet.';
+    // The pre-send notice names the pinned computer: what the person is told is exactly where Send goes.
+    const answeringNamed = answering ? answering.name : '';
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
     const unavailableReason = statusText;
     const audienceFacts = { computation: privacy.computation,
@@ -878,7 +898,7 @@ export function createConversationController(session, {
     const expired = intents.state().expired;
     const expiredShown = !held() && !!expired && expired.intentId !== dismissedExpiry && !usable;
     if (expiredShown) statusText = 'No computer answered in 30 seconds. Nothing was sent.';
-    if (held()) statusText = usable && !ready ? 'Waiting for capacity.'
+    if (held()) statusText = usable && !ready ? 'Waiting for capacity.' : answering ? `Waiting for ${answering.name}…`
       : waitsForAnyModel(state) ? 'Finding computers…' : `Waiting for a computer running ${modelVariantLabel(selectedModel)}…`;
     if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this computer.';
     if (acquisition?.automatic && acquisition.phase === 'complete' && expired && expired.intentId !== dismissedExpiry
@@ -942,7 +962,7 @@ export function createConversationController(session, {
     // Retry of the latest reply goes to the computer it was sent to (chat-session.js retry); while that computer is
     // offline its row says so, offers Retry (reconnect) and, only if another computer serves the model, asks first.
     const latestAttempt = thread?.attempts.at(-1);
-    const retryTarget = answererOffline && answering.identity && latestAttempt && answering.attemptId === retryOrigin(thread, latestAttempt).id
+    const retryTarget = answererOffline && latestAttempt
       ? { attemptId: latestAttempt.id, note: `${answering.name} is offline.`, others: answering.others,
         action: { kind: 'retry', label: 'Retry', pending: !!retryPending } } : null;
     const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery, retryTarget });
@@ -978,11 +998,16 @@ export function createConversationController(session, {
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your computers" when it runs only there).
       privacy: { label: `Who can read it: ${named.label}`,
-        caption: answeringNamed && disclosureCase(audienceFacts) === 'answering' ? `${answeringNamed} can read this` : promptDisclosure({ site: 'audience', ...audienceFacts }),
+        // A pinned conversation can be read only by its computer, whether or not it can answer this moment.
+        caption: answeringNamed && ['answering', 'could-read'].includes(disclosureCase(audienceFacts)) ? `${answeringNamed} can read this`
+          : promptDisclosure({ site: 'audience', ...audienceFacts }),
         exposure: promptExposure(audienceFacts), disabled: privacyDisabled },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },
       nextAction,
+      // "Ask another computer" for the draft, beside Retry, while the pinned computer cannot take it; a failed turn's
+      // row offers its own instead.
+      alternative: elsewhereReady && !recoveryInTranscript && draftText.trim() ? { label: ASK_ANOTHER_COMPUTER } : null,
       optionalAction,
       nextLabels,
       disclosure: thread?.closed ? '' : disclosure,
@@ -1030,12 +1055,17 @@ export function createConversationController(session, {
     return { contextView, completedTurns };
   }
   // ---- commands ----
-  function submitDraft(intent = null) {
+  /**
+   * Sends the draft, or holds it for a computer. `anyComputer` is the person's "Ask another computer" while the
+   * conversation's pinned computer cannot take it: the host lets placement choose and asks them to approve that
+   * computer first (chat-session.js send); nothing else ever sends a pinned conversation elsewhere.
+   */
+  function submitDraft(intent = null, { anyComputer = false } = {}) {
     // A closed screen sends nothing, whether the Send was pressed or held for a computer.
     if (disposed) return;
     const content = draftText.trim(), state = sessionState, original = draftText, finding = searchingNow(state);
     if (!content || attachmentReader.pending || submitting() || (state.runningIds || []).includes(state.selectedId)) return;
-    if (intent ? !readyForQueuedSend(state, intent) : sendDisabled) return;
+    if (intent ? !readyForQueuedSend(state, intent) : anyComputer ? !elsewhereReady || !state.activeThread : sendDisabled) return;
     const model = findModelSelection(state.models, currentKey, pinnedSelection(state));
     if (!intent && !state.activeThread && viewState.privacy === undefined && !viewState.privacyTouched && !lockedDestination(state)
       && !modelExecutionState(model, effectiveLocation(state)).usable
@@ -1043,7 +1073,7 @@ export function createConversationController(session, {
       openDestination({ forSend: true });
       return;
     }
-    if (!intent && (provisionalChoice(state) || finding && !modelExecutionState(model, effectiveLocation(state)).usable)
+    if (!intent && !anyComputer && (provisionalChoice(state) || finding && !(modelExecutionState(model, effectiveLocation(state)).usable && pinServes(state, model)))
       && canWaitForPublicModel(state, model, effectiveLocation(state))) {
       // The host records the intent for the current selection; nothing else is created until a route is ready.
       reportSelection(state);
@@ -1061,7 +1091,7 @@ export function createConversationController(session, {
       const refusal = intents.claim(intent.intentId, { model, threadId: state.selectedId ?? null });
       if (refusal) { send = IDLE; notify(); return; }
     }
-    const location = intent ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
+    const location = intent && !pinnedRemote(state) ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
     const searchTarget = files.length ? null : searchDestination();
     const submission = { kind: 'submitting' };
     send = submission;
@@ -1079,9 +1109,9 @@ export function createConversationController(session, {
       const threadPrivacy = targetThreadId == null ? reviewedPrivacy : latest.activeThread?.privacy;
       return !disposed && composerRevision === revision && selectedId === targetThreadId
         && latest.remoteNetworkId === state.remoteNetworkId && latest.remoteAnswersEnabled === state.remoteAnswersEnabled
-        && threadLocation === 'network' && allowsOpenPlaintext(threadPrivacy)
+        && (threadLocation === 'network' || targetThreadId != null && pinnedRemote(latest)) && allowsOpenPlaintext(threadPrivacy)
         && modelIdentity(current) === modelIdentity(model)
-        && current?.networkAvailability === 'ready' && !!current.reachableProviderIds?.length;
+        && current?.networkAvailability === 'ready' && !!current.reachableProviderIds?.length && pinServes(latest, current);
     };
     const dispatch = async () => {
       try {
@@ -1118,8 +1148,9 @@ export function createConversationController(session, {
           || committed?.privacy && JSON.stringify(committed.privacy) !== JSON.stringify(reviewedPrivacy)) {
           throw new Error('Answer destination changed. Review it before sending.');
         }
-        const completion = session.send(threadId, content, attachments, ...(allowed ? [{ search: { ...allowed, mode: 'auto' } }]
-          : state.remoteAnswersEnabled === false ? [{ askBeforeRemote: true }] : []));
+        const sendOptions = { ...(allowed ? { search: { ...allowed, mode: 'auto' } } : state.remoteAnswersEnabled === false ? { askBeforeRemote: true } : {}),
+          ...(anyComputer ? { anyComputer: true } : {}) };
+        const completion = session.send(threadId, content, attachments, ...(Object.keys(sendOptions).length ? [sendOptions] : []));
         completion.catch(() => {});
         if (completion.admitted) await completion.admitted;
         if (composerRevision === revision && selectedId === threadId) {
@@ -1163,6 +1194,20 @@ export function createConversationController(session, {
     void dispatch().catch(error);
   }
 
+  /**
+   * Retry while the conversation's computer is offline: the typed draft waits for that computer (a held send, bounded by
+   * its intent's 30 s) and goes to it when it returns; it never goes to another one.
+   */
+  function holdForPinnedComputer() {
+    const state = withComputerLabels(sessionState, session), thread = state.activeThread;
+    if (!thread || !draftText.trim() || submitting() || !pinnedRemote(state)) return;
+    const model = findModelSelection(state.models, currentKey, pinnedSelection(state));
+    if (!holdable(state, model, effectiveLocation(state))) return;
+    reportSelection(state);
+    let created;
+    try { created = intents.hold({ threadId: state.selectedId ?? null }); } catch { return; }
+    send = { kind: 'held', intentId: created.intentId, scope: queueScope(state, model), scheduled: false };
+  }
   const openPicker = (alternative = null) => {
     stopModelLookup();
     pickerRevision++;
@@ -1382,11 +1427,15 @@ export function createConversationController(session, {
     showAttachmentHelp() { if (!attachmentHelp) { attachmentHelp = true; notify(); } },
     removeFile(index) { files.splice(index, 1); composerRevision++; void act(async () => { await saveDraft(); notify(); }); },
     send() { submitDraft(); },
+    /** The draft goes to another computer than the conversation's offline one, approved for that computer first. */
+    askAnotherComputer() { submitDraft(null, { anyComputer: true }); },
     stop() { void act(() => session.cancel(sessionState.selectedId)); },
     cancelQueuedSend() { dropHold(); notify(); },
     retryConnection() {
       dismissedExpiry = intents.state().expired?.intentId ?? dismissedExpiry;
-      dropHold(); retryPending = true; notify();
+      dropHold(); retryPending = true;
+      holdForPinnedComputer();
+      notify();
       clearTimeout(retryDeadline);
       const deadline = retryDeadline = setTimeout(() => { retryPending = false; notify(); }, 8000);
       void Promise.resolve().then(() => session.connect()).catch(cause => error(cause.message))

@@ -48,7 +48,7 @@ function fixture({ storage = null, session: reuse = null, draft = null } = {}) {
       return thread.id;
     },
     select: async id => publish({ selectedId: id, activeThread: (state.threads || []).find(thread => thread.id === id) ?? null }),
-    send(threadId, content) { sent.push({ threadId, content }); const done = Promise.resolve({ status: 'completed' }); done.admitted = Promise.resolve(); return done; },
+    send(threadId, content, attachments, options) { sent.push({ threadId, content, ...(options ? { options } : {}) }); const done = Promise.resolve({ status: 'completed' }); done.admitted = Promise.resolve(); return done; },
     // A draft left in the composer by an earlier visit, as the session keeps it.
     getDraft: id => id == null && draft ? { text: draft, files: [] } : undefined, saveDraft: async () => {} };
   function publish(update) { state = derive({ ...state, ...update }); listeners.forEach(callback => callback(state)); }
@@ -758,16 +758,20 @@ describe('the computer that answers, by the message box', () => {
     expect(f.view.composer().status.text).not.toMatch(/offline/);
   });
 
-  it('says the last computer is offline, offers Retry, and names no other computer for the next answer', () => {
+  it('says the pinned computer is offline, offers Retry, and sends nothing to another computer unasked', () => {
     const f = fixture();
     const thread = answered('peer-gone', MEDIUM);
     f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
     const name = computerName(participantLabel('participant-peer-gone'));
-    expect(f.view.composer().status.text).toBe(`${name} is offline. Another computer would answer your next message.`);
+    expect(f.view.composer().status.text).toBe(`${name} is offline.`);
     expect(f.view.composer().nextAction).toBe('retry');
     expect(f.view.composer().nextLabels.retry).toBe('Retry');
-    expect(chip(f).computer).toBe('');
-    expect(f.view.composer().privacy.caption).toBe('Computer can read');
+    // The conversation stays with its computer: the composer still names it, and Send is off.
+    expect(chip(f).computer).toBe(name);
+    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    expect(f.view.composer().send.disabled).toBe(true);
+    // "Ask another computer" is offered for a typed draft only.
+    expect(f.view.composer().alternative).toBeNull();
   });
 
   it('states an interrupted reply in one plain line with Retry and no error to copy', () => {
@@ -778,6 +782,120 @@ describe('the computer that answers, by the message box', () => {
     expect(answer).toMatchObject({ systemText: 'The reply stopped when the page reloaded.', systemPlain: true, error: null, copy: true });
     expect(answer.retry).toMatchObject({ attemptId: 'at' });
     expect(answer.activity.details).toContain('No receipt for this answer');
+  });
+});
+
+describe('a conversation pinned to its computer (attempt-computer.js conversationPin)', () => {
+  const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  const permissions = { sharingScope: 'mesh', executionLocation: 'auto' };
+  // A conversation answered by `participant-peer` on connection `peer`, with whatever pin the host stored.
+  const pinned = (model, extra = {}) => ({ id: 'thread-p', model, privacy: open, grants: [], permissions,
+    messages: [{ id: 'u', role: 'user', content: 'Q' }, { id: 'a', role: 'assistant', content: 'A', attemptId: 'at', status: 'completed' }],
+    attempts: [{ id: 'at', status: 'completed', createdAt: 1, finishedAt: 2, request: { model, privacy: open, permissions },
+      execution: { provider: 'peer', placement: 'peer-whole-request', peerId: 'peer', modelId: model.id, modelIdentity: model.identity, adapterIdentities: [],
+        operationRoles: { provider: { connectionId: 'peer', participantId: 'participant-peer', computerId: null } },
+        executionReceipt: { provider: 'peer', model: model.id, modelIdentity: model.identity } } }],
+    computerPin: { kind: 'remote', recipient: 'participant-peer', attemptId: 'at' }, ...extra });
+  const name = computerName(participantLabel('participant-peer'));
+  const serving = (model, providerIds) => providerIds.length ? { ...served(model), providerIds, reachableProviderIds: providerIds }
+    : { ...model, availability: 'unavailable', networkAvailability: 'unavailable', providerIds, reachableProviderIds: providerIds };
+  const composer = f => f.view.composer();
+
+  it('names the pinned computer before Send, also while another computer serves the model, and sends only there', async () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM);
+    f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other', 'peer'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(chip(f).computer).toBe(name);
+    expect(chip(f).label).toBe(`Answer on ${name} · ${MEDIUM.name}, Ready`);
+    expect(composer(f).privacy.caption).toBe(`${name} can read this`);
+    expect(composer(f).send.disabled).toBe(false);
+    f.view.send('Follow-up');
+    await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+    // The session pins the send itself (chat-session.js); the page asks for no other computer.
+    expect(f.sent[0].options?.anyComputer).toBeUndefined();
+  });
+
+  it('does not send while the pinned computer is offline: keeps the draft, says so, and offers Retry and "Ask another computer"', async () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM);
+    f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(composer(f).status.text).toBe(`${name} is offline.`);
+    expect(composer(f).send.disabled).toBe(true);
+    f.view.send('Follow-up');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(f.sent).toHaveLength(0);
+    expect(composer(f).draft).toBe('Follow-up');
+    expect(composer(f).nextAction).toBe('retry');
+    expect(composer(f).alternative).toEqual({ label: 'Ask another computer' });
+    // Only the explicit choice sends it elsewhere; the host then asks the person to approve that computer.
+    f.c.askAnotherComputer();
+    await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+    expect(f.sent[0]).toMatchObject({ threadId: 'thread-p', content: 'Follow-up', options: { anyComputer: true } });
+  });
+
+  it('offers no other computer when none serves the model; Retry holds the draft and sends it when that computer returns', async () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM);
+    f.publish({ ...observed, models: [serving(MEDIUM, [])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    f.view.send('Follow-up');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(composer(f).alternative).toBeNull();
+    f.c.retryConnection();
+    expect(composer(f).status.text).toBe(`Waiting for ${name}…`);
+    expect(composer(f).sendIntent).toMatchObject({ status: 'held' });
+    // Another computer arriving does not take it.
+    f.publish({ models: [serving(MEDIUM, ['peer-other'])] });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(f.sent).toHaveLength(0);
+    f.publish({ models: [serving(MEDIUM, ['peer-other', 'peer'])] });
+    await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+    expect(f.sent[0]).toMatchObject({ threadId: 'thread-p', content: 'Follow-up' });
+    expect(f.sent[0].options?.anyComputer).toBeUndefined();
+  });
+
+  it('waits for the pinned computer while computers are being found after a reload, never taking the first one found', async () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM);
+    f.publish({ models: [serving(MEDIUM, ['peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(composer(f).status.text).toBe('Finding computers…');
+    f.view.send('After reload');
+    expect(composer(f).sendIntent).toMatchObject({ status: 'held' });
+    f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other'])] });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(f.sent).toHaveLength(0);
+    f.publish({ models: [serving(MEDIUM, ['peer'])] });
+    await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+    expect(f.sent[0]).toMatchObject({ threadId: 'thread-p', content: 'After reload' });
+  });
+
+  it('counts a pinned computer that now serves another model as offline for this conversation', () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM);
+    f.publish({ ...observed, models: [serving(SMALL, ['peer']), serving(MEDIUM, ['peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(composer(f).status.text).toBe(`${name} is offline.`);
+    expect(composer(f).send.disabled).toBe(true);
+  });
+
+  it('follows a re-pin: after the person asked another computer and approved it, the composer names that one', () => {
+    const f = fixture();
+    const other = { id: 'at2', status: 'completed', createdAt: 3, finishedAt: 4, request: { model: MEDIUM, privacy: open, permissions },
+      execution: { provider: 'peer', placement: 'peer-whole-request', peerId: 'peer-other', modelId: MEDIUM.id, modelIdentity: MEDIUM.identity, adapterIdentities: [],
+        operationRoles: { provider: { connectionId: 'peer-other', participantId: 'participant-peer-other', computerId: null } },
+        executionReceipt: { provider: 'peer-other', model: MEDIUM.id, modelIdentity: MEDIUM.identity } } };
+    const base = pinned(MEDIUM);
+    const thread = { ...base, attempts: [...base.attempts, other], messages: [...base.messages, { id: 'u2', role: 'user', content: 'Q2' },
+      { id: 'a2', role: 'assistant', content: 'A2', attemptId: 'at2', status: 'completed' }] };
+    f.publish({ ...observed, models: [serving(MEDIUM, ['peer', 'peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(chip(f).computer).toBe(computerName(participantLabel('participant-peer-other')));
+  });
+
+  it('names no computer for a conversation whose pin was cleared by a change of computer, until the next answer', () => {
+    const f = fixture();
+    const thread = pinned(MEDIUM, { computerPin: { kind: 'none', attemptId: 'at' } });
+    f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other'])], threads: [thread], selectedId: thread.id, activeThread: thread });
+    expect(chip(f).computer).toBe('');
+    expect(composer(f).status.text).not.toMatch(/offline/);
+    expect(composer(f).send.disabled).toBe(false);
   });
 });
 

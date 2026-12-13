@@ -68,6 +68,8 @@ export type ComposerView = {
   readonly nextAction: NextAction | null;
   /** An optional recovery in Answer on, separate from the next action: the reviewed download to this computer. */
   readonly optionalAction: 'download-local' | null;
+  /** "Ask another computer" for the draft while the conversation's pinned computer cannot take it (askAnotherComputer). */
+  readonly alternative?: { readonly label: string } | null;
   readonly nextLabels: { readonly join: string; readonly reviewShared: string; readonly downloadLocal: string; readonly retry: string; readonly retryPending: boolean };
   readonly disclosure: string;
   readonly consent?: {
@@ -291,6 +293,8 @@ export type ConversationCommands = {
   readonly showAttachmentHelp: () => void;
   readonly removeFile: (index: number) => void;
   readonly send: () => void;
+  /** Sends the draft to another computer than the conversation's offline one, approved for that computer first. */
+  readonly askAnotherComputer: () => void;
   readonly stop: () => void;
   readonly cancelQueuedSend: () => void;
   readonly retryConnection: () => void;

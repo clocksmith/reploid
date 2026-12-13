@@ -12,6 +12,7 @@ import {
   createInputGroup,
   createNotice,
   createProgress,
+  createRow,
   createText,
   createTextArea,
   Row,
@@ -148,6 +149,9 @@ function createStatusHandles(scope: Scope | undefined, statusId: string) {
     statusNotice: createNotice({ tone: 'neutral' }),
     statusText: createText(scope, { as: 'span', variant: 'small', id: statusId, children: '' }),
     nextActionBtn: createButton({ variant: 'quiet', label: '' }),
+    // "Ask another computer" beside Retry while the conversation's computer cannot take the draft.
+    alternativeBtn: createButton({ variant: 'quiet', label: '', data: { 'data-ask-another-computer': true } }),
+    statusActions: createRow({ gap: 'sm', children: [] }),
     progressBar: createProgress({ label: t.modelDownload }),
   };
 }
@@ -253,10 +257,17 @@ function updateStatusNotice(
   showProgress: boolean,
   getCommands: () => ConversationCommands,
 ): DomChild | null {
-  if (!statusTextValue && !composer.nextAction) return null;
+  if (!statusTextValue && !composer.nextAction && !composer.alternative) return null;
   if (composer.nextAction) {
     h.nextActionBtn.update(nextActionProps(composer.nextAction, composer.nextLabels, getCommands));
   }
+  const alternative = composer.alternative ?? null;
+  if (alternative) {
+    h.alternativeBtn.update({ variant: 'quiet', label: alternative.label, onPress: () => getCommands().askAnotherComputer(),
+      data: { 'data-ask-another-computer': true } });
+    h.statusActions.update({ gap: 'sm', children: [composer.nextAction ? h.nextActionBtn.element : null, h.alternativeBtn.element] });
+  }
+  const action = alternative ? h.statusActions.element : composer.nextAction ? h.nextActionBtn.element : undefined;
   if (statusTextValue) {
     h.statusText.update({
       as: 'span',
@@ -268,7 +279,7 @@ function updateStatusNotice(
   }
   h.statusNotice.update({
     tone: showProgress ? 'pending' : 'neutral',
-    action: composer.nextAction ? h.nextActionBtn.element : undefined,
+    action,
     children: statusTextValue ? h.statusText.element : null,
   });
   return h.statusNotice.element;
@@ -282,7 +293,7 @@ function updateStatusArea(
   const { acquisition } = composer;
   const statusTextValue = composer.status.text || acquisition.text;
   const showProgress = !composer.status.text && acquisition.progress !== null;
-  const showStatus = Boolean(statusTextValue) || showProgress || composer.nextAction !== null;
+  const showStatus = Boolean(statusTextValue) || showProgress || composer.nextAction !== null || !!composer.alternative;
 
   if (!showStatus) {
     setChildren(h.statusSlot);
