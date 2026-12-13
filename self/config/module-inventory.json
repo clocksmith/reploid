@@ -3593,7 +3593,7 @@
     {
       "path": "self/host/decisions/transcript.js",
       "owner": "self",
-      "sha256": "sha256:67eed6fc4ab9f82c241df1b03a13822ec960b7ca4988c7a09c8095ee6e3ffec4",
+      "sha256": "sha256:d9ba77d2dabd9bbac6a595a377d4c22af9cd52e4234fb9a786b253782c9a3bfa",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../config/chat-execution-policy.json",
@@ -5144,7 +5144,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:8c8eef5b409ec9c283095e8d451aff23641fd315b5df5de1001494e9ab4b3ed7",
+      "sha256": "sha256:8c69acd2c1d463986b200758e3d964eecf59f818d55e0de550020d67ab2f602e",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../vendor/reploid/chat/index.js"
@@ -5379,7 +5379,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:3c88557f39f26ad208263c17d119adcb6df67f3085cdd4e0a62c9b1c4f36dac9",
+      "sha256": "sha256:890db9066002fa80e70f587379f319344e4bc649233b1fb3b8f2ed44c886f766",
       "imports": []
     },
     {
