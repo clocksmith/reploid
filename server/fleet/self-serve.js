@@ -94,7 +94,12 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
 
   await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const handle = await fs.open(file, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
-  try { assert((await handle.stat()).isFile(), 'Self-serve database must be a regular file'); } finally { await handle.close(); }
+  try {
+    assert((await handle.stat()).isFile(), 'Self-serve database must be a regular file');
+    // Owner-only also when an older run or another tool created the file with a wider mode; SQLite gives its
+    // write-ahead files the database file's mode.
+    await handle.chmod(0o600);
+  } finally { await handle.close(); }
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
@@ -210,6 +215,8 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     createInvite: options => invites.create(options),
     /** Operator only: every invite without its code, newest first. */
     invites: () => invites.list(),
+    /** Operator only: withdraw an unused invite by its ID. */
+    revokeInvite: id => invites.revoke(id),
 
     async account(session) { return accountView(await upgrade(requireAccount(session), session)); },
 

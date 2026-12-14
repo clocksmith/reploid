@@ -158,15 +158,22 @@ it('with invites required, the account route takes the code and the operator too
   await expect(api('POST', '/v1/fleet/account', {})).rejects.toMatchObject({ status: 403, code: 'invite_required' });
 
   // The operator's tool runs beside the service on the accounts file alone.
-  const run = (...args) => JSON.parse(execFileSync(process.execPath, ['server/fleet/invites.js', path.join(root, 'accounts.sqlite'), ...args],
+  const tool = (file, ...args) => JSON.parse(execFileSync(process.execPath, ['server/fleet/invites.js', file, ...args],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
-  const [invite] = run('create', '--note', 'carol');
+  const run = (...args) => tool(path.join(root, 'accounts.sqlite'), ...args);
+  // A mistyped path makes no file and prints no code.
+  expect(() => tool(path.join(root, 'acounts.sqlite'), 'create')).toThrow();
+  await expect(stat(path.join(root, 'acounts.sqlite'))).rejects.toMatchObject({ code: 'ENOENT' });
+  const [invite, spare] = run('create', '--count', '2', '--days', '2', '--note', 'carol');
+  expect(invite.expiresAt - invite.createdAt).toBe(2 * 24 * 60 * 60 * 1000);
+  expect(run('revoke', spare.id)).toMatchObject({ id: spare.id, state: 'revoked' });
+  await expect(api('POST', '/v1/fleet/account', { invite: spare.code })).rejects.toMatchObject({ code: 'invite_invalid' });
   expect(invite.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
   const created = await api('POST', '/v1/fleet/account', { invite: invite.code });
   expect(created.account.verified).toBe(true);
   await expect(sessionApi(hosted.origin, 'test:dave:verified')('POST', '/v1/fleet/account', { invite: invite.code }))
     .rejects.toMatchObject({ status: 403, code: 'invite_invalid' });
-  expect(run('list')).toEqual([expect.objectContaining({ state: 'used', note: 'carol', accountId: created.account.id })]);
+  expect(run('list').find(row => row.id === invite.id)).toMatchObject({ state: 'used', note: 'carol', accountId: created.account.id });
   // No route makes or lists invites.
   for (const route of ['/v1/fleet/invites', '/v1/fleet/invite']) {
     expect((await fetch(hosted.origin + route, { method: 'POST', headers: { authorization: 'Bearer test:carol:verified' } })).status).toBe(404);

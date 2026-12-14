@@ -141,17 +141,20 @@ Account creation is invite-only unless the configuration says
 `"accountCreation": "open"`. A configuration without the setting is invite-only.
 
 - An invite is a code in the pairing alphabet (40 random bits, `XXXX-XXXX`). It
-  creates one account and expires after 14 days (`limits.inviteTtlMs`). Only
-  its SHA-256 is stored, so a code is shown once, when it is made.
+  creates one account and expires after 14 days, or the `--days` it was made
+  with. Only its SHA-256 is stored, so a code is shown once, when it is made.
 - The operator makes codes on the ledger's own machine. No route makes or
   lists them:
 
   ```sh
-  node server/fleet/invites.js /absolute/accounts.sqlite create --count 3 --note "first testers"
+  node server/fleet/invites.js /absolute/accounts.sqlite create --count 3 --days 7 --note "first testers"
   node server/fleet/invites.js /absolute/accounts.sqlite list
+  node server/fleet/invites.js /absolute/accounts.sqlite revoke inv-1a2b3c4d
   ```
 
-  The tool opens only the accounts file, so it runs beside the service.
+  The tool opens only the accounts file, so it runs beside the service. It
+  refuses a path the service has not created. `list` shows each invite's ID,
+  state and note, never its code; `revoke` withdraws an unused one.
 - The code is spent in the same transaction that creates the account. A
   refused attempt spends nothing and still counts against
   `accountsPerClientPerHour`. An existing account never needs a code again.

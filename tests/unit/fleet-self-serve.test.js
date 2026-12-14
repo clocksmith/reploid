@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -210,6 +210,19 @@ describe('invite codes', () => {
     await expect(fleet.createAccount(alice, { client: 'net-a', invite: 'AAAA-AAAA' })).rejects.toMatchObject({ code: 'invite_invalid' });
     await expect(fleet.createAccount(alice, { client: 'net-a', invite: fleet.createInvite().code })).rejects.toMatchObject({ code: 'rate_limited' });
     expect(fleet.invites().map(invite => invite.state).sort()).toEqual(['expired', 'open']);
+  });
+
+  it('can be withdrawn by ID before use, never after, and the accounts file is owner-only', async () => {
+    await open({ accountCreation: 'invite' });
+    const wrong = fleet.createInvite({ note: 'sent to the wrong person' }), right = fleet.createInvite();
+    expect(wrong.id).toMatch(/^inv-[0-9a-f]{8}$/);
+    expect(fleet.revokeInvite(wrong.id)).toBe(true);
+    expect(fleet.revokeInvite(wrong.id)).toBe(false);
+    await expect(fleet.createAccount(alice, { invite: wrong.code })).rejects.toMatchObject({ code: 'invite_invalid' });
+    await fleet.createAccount(alice, { invite: right.code });
+    expect(fleet.revokeInvite(right.id)).toBe(false);
+    expect(Object.fromEntries(fleet.invites().map(invite => [invite.id, invite.state]))).toEqual({ [wrong.id]: 'revoked', [right.id]: 'used' });
+    expect((await stat(path.join(root, 'accounts.sqlite'))).mode & 0o777).toBe(0o600);
   });
 
   it('are not needed once the operator opens account creation, on the same database', async () => {
