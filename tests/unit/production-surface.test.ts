@@ -168,7 +168,7 @@ it('keeps native service-credit debt and pending holds separate from browser tok
   const accounts = vi.fn(async () => ({ accounts: [{ id: 'mac', name: 'Mac', balance: -6, held: 2, available: -8 }] }));
   const { services } = mount(sessionOf(snapshot, { privateComputers: { state: () => fleet, accounts } }));
   const account = await services.privateComputers.account();
-  expect(account.others).toBe('Other enrolled accounts: Mac · -6 credits · 2 credits held for unfinished answers · -8 credits available');
+  expect(account.others).toEqual([['Mac', '-6']]);
   // A host without the statement route says so instead of showing an empty history.
   expect(account.activity).toBeNull();
   expect(account.hasStatement).toBe(false);
@@ -188,16 +188,18 @@ it('shows the paying account, what it earned and spent, and saves the signed sta
     expired: [{ requestId: 'dropped', request: { model: { id: 'small' }, createdAt: 3000 }, outcome: { status: 'expired', settledAt: 3500 } }] }));
   const { services } = mount(sessionOf(snapshot, { privateComputers: { state: () => fleet, accounts, statement } }));
   const account = await services.privateComputers.account();
-  expect(account.own).toBe('Your account (Your computers): 12 credits');
+  expect(account.balance).toEqual([['Available credits', '12']]);
   expect(account.activity?.map(row => row.text)).toEqual([
     'Hold released unclaimed for Small model · nothing charged',
     'Spent 20 credits asking Small model · 20 output tokens',
     'Earned 32 credits serving Small model · 32 output tokens']);
-  expect(account.others).toBe('Other enrolled accounts: Another person · -12 credits');
+  expect(account.others).toEqual([['Another person', '-12']]);
   expect(account.hasStatement).toBe(true);
   URL.createObjectURL ??= () => 'blob:statement'; URL.revokeObjectURL ??= () => undefined;
+  // The open pane reads the account for its number, so count only what saving asks for.
+  statement.mockClear();
   await services.privateComputers.saveStatement();
-  expect(statement).toHaveBeenCalledTimes(2);
+  expect(statement).toHaveBeenCalledTimes(1);
 });
 
 it('does not display zero consumption when another tab owns the conversation history', () => {

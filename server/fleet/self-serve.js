@@ -201,9 +201,10 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     async createAccount(session, { client = 'unknown', invite = null } = {}) {
       const existing = accountRow(session);
       if (existing) return accountView(await upgrade(existing, session));
-      limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
+      // A missing or malformed code guesses nothing, so it is refused before it can use up the network's attempts.
       const code = accountCreation === 'invite' ? normalizePairingCode(invite) : null;
       if (accountCreation === 'invite' && !code) refuse('invite_required', 'An invite code is needed to create an account.', 403);
+      limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
       const id = `acct-${randomBytes(12).toString('hex')}`;
       const label = `Reploid account ${id.slice(5, 9).toUpperCase()}`;
       try {

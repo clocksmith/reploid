@@ -13,14 +13,15 @@ import { localOutputTokenUsage, recordedOutputTokenText, reportedOutputTokenUsag
 import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
-import { fleetBalance, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
+import { creditDetails, creditTiles } from '../../ui/pool-home/fleet-account-view.js';
 import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
 import { automaticSharingModel, modelKey, localBindingLimitMessage } from './model-state.js';
 import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../computer-records.js';
 
-export { creditAccounts, accountText, creditActivity } from '../../ui/pool-home/service-credit-text.js';
+export { creditDetails, creditTiles };
+export { creditAccounts, creditActivity } from '../../ui/pool-home/service-credit-text.js';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Not reported';
@@ -41,9 +42,9 @@ export function projectFleetAccount(port) {
     accountId,
     // With an account the numbers speak; the line is only for sign-in states and work in progress.
     status: state.busy ? 'Working…' : !state.signedIn ? 'Not signed in' : !account ? 'Signed in · no account yet' : '',
-    balance: fleetBalance(account),
+    balance: creditTiles(account?.credits),
     inviteRequired: state.client?.accountCreation === 'invite',
-    starter: account ? fleetStarterText(account) : '',
+    balanceDetails: creditDetails(account?.credits),
     computers: (account?.computers || []).map(row => ({ id: row.participantId, name: row.name || 'Computer',
       status: `${row.fingerprint}${row.revokedAt ? ' · removed' : ''}`, removable: !row.revokedAt })),
     activityKey: account ? `${accountId}:${account.credits.balance}:${account.credits.held}` : '',

@@ -158,30 +158,26 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
   return { element: sheet.element, update };
 }
 
-/** Everything past the numbers and the computers: starter credit, activity and the statement. */
+/** Everything past the number and the computers: balance, starter credit, activity and the statement. */
 function createActivitySection(
   scope: Scope,
   services: ComputersServices,
   onToggle: (open: boolean) => void,
 ) {
   const bodySlot = createSlot();
-  const starterText = createText(scope, { variant: 'caption', muted: true, children: '' });
+  const balanceFacts = createFacts(scope, { items: [] });
+  const balanceSlot = createSlot();
   const children: DomChild[] = [
-    starterText.element,
+    balanceSlot,
     bodySlot,
     Row({
-      children: Button({
-        variant: 'quiet',
-        label: t.account.saveStatement,
-        onPress: quiet(() => services.fleet.saveStatement()),
-        data: { 'data-fleet-statement': true },
-      }),
-    }),
-    Text({
-      variant: 'caption',
-      muted: true,
       children: [
-        `${t.account.statementNote} `,
+        Button({
+          variant: 'quiet',
+          label: t.account.saveStatement,
+          onPress: quiet(() => services.fleet.saveStatement()),
+          data: { 'data-fleet-statement': true },
+        }),
         Button({ variant: 'quiet', label: t.account.statementOperator, href: '/operator', data: { 'data-operator-link': true } }),
       ],
     }),
@@ -199,7 +195,8 @@ function createActivitySection(
   let lastActivity: AvailableFleetAccountView['activity'] | undefined;
 
   const update = (view: AvailableFleetAccountView, open: boolean): void => {
-    starterText.update({ variant: 'caption', muted: true, children: view.starter });
+    balanceFacts.update({ items: view.balanceDetails });
+    setChildren(balanceSlot, view.balanceDetails.length ? balanceFacts.element : null);
     if (open && (!prevOpen || view.activity !== lastActivity)) {
       lastActivity = view.activity;
       const activity = view.activity?.data ?? null;
@@ -325,19 +322,21 @@ function createAccountAuthControls() {
   const signInSlot = createSlot();
   const createBtn = createButton({ variant: 'primary', label: t.account.create, data: { 'data-fleet-create': true } });
   // The code a new account needs while the service is invite-only; typed here, checked by the service.
-  const invite = { value: '' };
+  const invite = { value: '', onChange: (): void => undefined };
   const inviteProps = () => ({
     label: t.account.invite, value: invite.value, placeholder: t.account.invitePlaceholder, maxLength: 16, spellCheck: false,
     autoComplete: 'off', data: { 'data-fleet-invite': true },
-    onChange: (value: string) => { invite.value = value; inviteField.update(inviteProps()); },
+    onChange: (value: string) => { setInvite(value); invite.onChange(); },
   });
   const inviteField = createField(inviteProps());
+  const setInvite = (value: string): void => { invite.value = value; inviteField.update(inviteProps()); };
   const inviteSlot = createSlot();
   const createRow = Stack({ gap: 'sm', children: [inviteSlot, Row({ children: createBtn.element })] });
   const createSlotEl = createSlot();
   const detailsSlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
-  return { statusLine, statusSlot, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, invite, inviteField, inviteSlot, createRow, createSlotEl, detailsSlot, errorNotice };
+  return { statusLine, statusSlot, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, invite, setInvite,
+    inviteField, inviteSlot, createRow, createSlotEl, detailsSlot, errorNotice };
 }
 
 function syncAuthControls(
@@ -365,15 +364,21 @@ function syncAuthControls(
     setChildren(controls.signInSlot);
   }
   if (view.signedIn && !view.hasAccount) {
+    // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
+    const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
+    controls.invite.onChange = () => syncAuthControls(controls, view, services);
     controls.createBtn.update({
       variant: 'primary',
       label: t.account.create,
-      onPress: view.busy ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
+      disabled: !ready,
+      onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
       data: { 'data-fleet-create': true },
     });
     setChildren(controls.inviteSlot, view.inviteRequired ? controls.inviteField.element : null);
     setChildren(controls.createSlotEl, controls.createRow);
   } else {
+    controls.invite.onChange = () => undefined;
+    if (controls.invite.value) controls.setInvite('');
     setChildren(controls.createSlotEl);
   }
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
@@ -444,7 +449,7 @@ export function createFleetAccount(
 
 /**
  * Computers > Your account: sign in, create the service-credit account (with an invite code while the service
- * asks for one), see the balance as numbers, pair a computer by code, and open Details for starter credit, recent
+ * asks for one), see the available credits, pair a computer by code, and open Details for the balance, recent
  * activity and the statement. Every number is the server ledger's.
  */
 export function FleetAccount(props: FleetAccountProps, scope: Scope): HTMLDivElement {

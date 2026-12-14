@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFleetAccount } from '../../apps/poolday/host/fleet-account.js';
-import { fleetBalance, fleetStarterText } from '../../apps/poolday/ui/pool-home/fleet-account-view.js';
+import { creditDetails, creditTiles } from '../../apps/poolday/ui/pool-home/fleet-account-view.js';
 
 const view = (balance, held, debtLimit) => ({ schema: 'reploid.fleet-self-serve/v1', account: { id: 'acct-1', label: 'Reploid account 1', verified: debtLimit > 0 },
   credits: { unit: 'noncash-service-credit', balance, held, available: balance - held, debtLimit, spendable: balance - held + debtLimit }, computers: [], pairings: [] });
@@ -54,12 +54,15 @@ describe('self-serve account in the browser', () => {
     expect(port.state().pairing).toBeNull();
   });
 
-  it('states the balance, held credits and what can be spent as numbers, and the starter credit', () => {
-    expect(fleetBalance(view(12, 4, 40))).toEqual([['Balance', '12'], ['Held', '4'], ['Can spend', '48']]);
-    expect(fleetBalance(view(-50, 0, 40))).toEqual([['Balance', '-50'], ['Can spend', '0']]);
-    expect(fleetBalance(null)).toEqual([]);
-    expect(fleetStarterText(view(0, 0, 40))).toContain('down to −40');
-    expect(fleetStarterText(view(0, 0, 0))).toContain('No starter credit');
+  it('shows one number, Held only while something is held, and keeps the balance for Details', () => {
+    expect(creditTiles(view(12, 0, 40).credits)).toEqual([['Available credits', '52']]);
+    expect(creditTiles(view(12, 4, 40).credits)).toEqual([['Available credits', '48'], ['Held', '4']]);
+    expect(creditTiles(view(-50, 0, 40).credits)).toEqual([['Available credits', '0']]);
+    // A paired host's ledger row has the same fields; an older one without a limit states what it has.
+    expect(creditTiles({ balance: 42, held: 0 })).toEqual([['Available credits', '42']]);
+    expect(creditTiles(null)).toEqual([]);
+    expect(creditDetails(view(12, 0, 40).credits)).toEqual([['Balance', '12'], ['Starter credit', '40']]);
+    expect(creditDetails(view(12, 0, 0).credits)).toEqual([]);
   });
 
   it('sends the invite code a new account needs, and only when one was typed', async () => {

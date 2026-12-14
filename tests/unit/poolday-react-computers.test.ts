@@ -656,8 +656,8 @@ describe('scoped fleet and private account isolation', () => {
     const services = mountPanel(h.fixture.host);
     await flushFrame();
 
-    const creditsSummary = within(document.querySelector('[data-private-account]') as HTMLElement).getByText('Service credits');
-    await userEvent.click(creditsSummary);
+    // The number is read without opening Details.
+    expect(within(document.querySelector('[data-private-account]') as HTMLElement).getByText('Details')).toBeTruthy();
     await waitFor(() => expect(h.accounts).toHaveBeenCalledTimes(1));
 
     vi.useFakeTimers();
@@ -665,7 +665,7 @@ describe('scoped fleet and private account isolation', () => {
       h.pending.shift()?.resolve({ accounts: [{ id: 'host-a', name: 'Host A', balance: 42, held: 0, available: 42 }] });
       await Promise.resolve();
     });
-    expect(document.querySelector('[data-private-own-account]')?.textContent).toContain('Your account (Host A): 42 credits');
+    expect(document.querySelector('[data-private-own-account]')?.textContent).toBe('Available credits42');
 
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(h.accounts).toHaveBeenCalledTimes(2);

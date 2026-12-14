@@ -9,7 +9,7 @@ export const computers = {
     google: 'Sign in with Google',
     guest: 'Continue without an email',
     create: 'Create account',
-    // Placeholder copy for owner review (2026-12-14): invite, invitePlaceholder, balance, details.
+    // Owner copy, 2026-12-14: "Invite code", "Details", and one number, "Available credits".
     invite: 'Invite code',
     invitePlaceholder: 'XXXX-XXXX',
     balance: 'Service credits',
@@ -19,7 +19,6 @@ export const computers = {
     pair: 'Pair a computer',
     noActivity: 'No credit activity yet.',
     saveStatement: 'Save statement',
-    statementNote: 'The statement lists each charge and earning with its signed receipts.',
     statementOperator: 'Check it offline',
     statementHelp: 'The statement lists each charge and earning with its signed receipts. Check it offline with',
     statementCommand: 'node server/fleet/credit-statement.js statement.json',
@@ -115,7 +114,8 @@ export const computers = {
     secret: 'Pairing secret',
     connect: 'Connect host',
     credits: 'Service credits',
-    creditsExplain: 'Non-cash service credits earned by answering and spent when asking. Maximum cost is shown before Send.',
+    noAccount: 'No account reported.',
+    others: 'Other accounts',
     noStatement: 'This host does not report a statement. Update the native host.',
     disconnect: 'Disconnect private computers',
     loading: 'Reading the account…',

@@ -44,12 +44,6 @@ export function creditAccounts(snapshot, ownId) {
   return { own, others: rows.filter(row => row !== own) };
 }
 
-export function accountText(row) {
-  if (!row) return 'No account reported';
-  const available = Number.isSafeInteger(row.available) ? row.available : row.balance - (row.held || 0);
-  return `${credits(row.balance)}${row.held ? ` · ${credits(row.held)} held for unfinished answers` : ''}${available !== row.balance ? ` · ${credits(available)} available` : ''}`;
-}
-
 /**
  * Recent statement entries, newest first: what this account earned by serving and spent by asking,
  * plus holds that were released unclaimed. Model names come from the paired host's catalog when known.

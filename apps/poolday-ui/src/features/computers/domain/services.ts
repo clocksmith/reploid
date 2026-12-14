@@ -35,11 +35,12 @@ export type FleetAccountView =
       readonly hasAccount: boolean;
       readonly accountId?: string;
       readonly status: string;
-      /** The account's numbers as tiles: a term and its value. Empty without an account. */
+      /** Available credits, and Held while something is held. Empty without an account. */
       readonly balance: ReadonlyArray<readonly [term: string, value: string]>;
       /** A new account needs an invite code. */
       readonly inviteRequired: boolean;
-      readonly starter: string;
+      /** Balance and starter credit, for Details. Empty without starter credit. */
+      readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
       readonly activityKey: string;
       readonly activity?: ScopedReadView<ReadonlyArray<CreditActivity>>;
@@ -240,9 +241,12 @@ export type ComputersView = {
 export type CreditActivity = { readonly key: string; readonly text: string; readonly at: string | null };
 
 export type PrivateAccount = {
-  readonly own: string;
+  /** The paying account's tiles, or null when the host did not report it. */
+  readonly balance: ReadonlyArray<readonly [term: string, value: string]> | null;
+  readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
   readonly activity: ReadonlyArray<CreditActivity> | null;
-  readonly others: string;
+  /** Every other enrolled account and its balance. */
+  readonly others: ReadonlyArray<readonly [name: string, balance: string]>;
   readonly hasStatement: boolean;
 };
 

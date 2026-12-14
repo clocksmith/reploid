@@ -157,9 +157,9 @@ Account creation is invite-only unless the configuration says
   The tool opens only the accounts file, so it runs beside the service. It
   refuses a path the service has not created. `list` shows each invite's ID,
   state and note, never its code; `revoke` withdraws an unused one.
-- The code is spent in the same transaction that creates the account. A
-  refused attempt spends nothing and still counts against
-  `accountsPerClientPerHour`. An existing account never needs a code again.
+- The code is spent in the same transaction that creates the account. A wrong
+  code spends nothing and still counts against `accountsPerClientPerHour`; a
+  missing or malformed one is refused without counting. An existing account never needs a code again.
 - An invite limits who can open an account. It is not identity: whoever holds
   an unused code can use it, and the debt limits below still bound what any
   account can owe.

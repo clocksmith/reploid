@@ -29,11 +29,12 @@ export type FleetAccountView =
       readonly hasAccount: boolean;
       readonly accountId?: string;
       readonly status: string;
-      /** The account's numbers as tiles: a term and its value. Empty without an account. */
+      /** Available credits, and Held while something is held. Empty without an account. */
       readonly balance: ReadonlyArray<readonly [term: string, value: string]>;
       /** A new account needs an invite code. */
       readonly inviteRequired: boolean;
-      readonly starter: string;
+      /** Balance and starter credit, for Details. Empty without starter credit. */
+      readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
       readonly activityKey: string;
       readonly error: string;
@@ -204,8 +205,9 @@ export function offerText(offer?: { readonly compute?: string; readonly files?: 
 export function shareableModels(state: State): ReadonlyArray<Record<string, unknown> & { readonly id: string }>;
 
 export function creditActivity(statement: unknown, options?: { readonly modelName?: (id: string) => string }): ReadonlyArray<{ readonly at: number; readonly requestId: string; readonly text: string }>;
-export function creditAccounts(snapshot: unknown, ownId: string | undefined): { readonly own: { readonly name: string } | null; readonly others: ReadonlyArray<{ readonly name: string }> };
-export function accountText(row: unknown): string;
+export function creditAccounts(snapshot: unknown, ownId: string | undefined): { readonly own: { readonly name: string; readonly balance: number } | null; readonly others: ReadonlyArray<{ readonly name: string; readonly balance: number }> };
+export function creditTiles(row: unknown): ReadonlyArray<readonly [term: string, value: string]>;
+export function creditDetails(row: unknown): ReadonlyArray<readonly [term: string, value: string]>;
 
 export function relayUnavailableReason(): string | null;
 export declare const RELAY_UNAVAILABLE_TEXT: string;

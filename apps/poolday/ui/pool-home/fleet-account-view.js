@@ -1,18 +1,17 @@
+/**
+ * A service-credit account's numbers, for both places that show one: Computers › Your account and the paired
+ * host's Service credits. `row` is a ledger account: { balance, held, available, debtLimit }.
+ */
+const count = value => value.toLocaleString();
 
-
-
-/** The account's numbers, as tiles: the balance, what unfinished answers hold (only while something is held), and
- * what can be spent now including starter credit. */
-export function fleetBalance(view) {
-  const row = view?.credits;
+/** What can be spent now, starter credit included; Held only while an unfinished answer holds something. */
+export function creditTiles(row) {
   if (!row) return [];
-  const count = value => value.toLocaleString();
-  return [['Balance', count(row.balance)], ...(row.held ? [['Held', count(row.held)]] : []), ['Can spend', count(Math.max(0, row.spendable))]];
+  const held = row.held || 0, available = Number.isSafeInteger(row.available) ? row.available : row.balance - held;
+  return [['Available credits', count(Math.max(0, available + (row.debtLimit || 0)))], ...(held ? [['Held', count(held)]] : [])];
 }
 
-export function fleetStarterText(view) {
-  const limit = view?.credits?.debtLimit ?? 0;
-  return limit > 0
-    ? `Starter credit: your balance may go down to −${limit.toLocaleString()} before you have earned anything. Serving answers for others pays it back.`
-    : 'No starter credit: this sign-in is not verified. Serve answers for others to earn credits first, or sign in with Google.';
+/** For Details: the balance and the starter credit, only when starter credit makes them differ from the number shown. */
+export function creditDetails(row) {
+  return row?.debtLimit > 0 ? [['Balance', count(row.balance)], ['Starter credit', count(row.debtLimit)]] : [];
 }

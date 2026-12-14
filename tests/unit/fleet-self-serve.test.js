@@ -225,6 +225,12 @@ describe('invite codes', () => {
     expect((await stat(path.join(root, 'accounts.sqlite'))).mode & 0o777).toBe(0o600);
   });
 
+  it('refuse a missing or malformed code without using up the network attempts', async () => {
+    await open({ accountCreation: 'invite', limits: { accountsPerClientPerHour: 1 } });
+    for (const invite of [undefined, '', 'ABC', {}]) await expect(fleet.createAccount(alice, { client: 'net-a', invite })).rejects.toMatchObject({ code: 'invite_required' });
+    await expect(fleet.createAccount(alice, { client: 'net-a', invite: fleet.createInvite().code })).resolves.toMatchObject({ account: { verified: true } });
+  });
+
   it('are not needed once the operator opens account creation, on the same database', async () => {
     await open({ accountCreation: 'invite' });
     const first = await fleet.createAccount(alice, { invite: fleet.createInvite().code });

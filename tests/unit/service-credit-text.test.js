@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountText, creditAccounts, creditActivity, serviceCreditOutcomeText } from '../../apps/poolday/ui/pool-home/service-credit-text.js';
+import { creditAccounts, creditActivity, serviceCreditOutcomeText } from '../../apps/poolday/ui/pool-home/service-credit-text.js';
 
 describe('service-credit wording for one answer', () => {
   it.each([
@@ -27,13 +27,11 @@ describe('service-credit wording for one answer', () => {
 });
 
 describe('service-credit account and statement wording', () => {
-  it('separates the paying account and states holds and what is available', () => {
+  it('separates the paying account from the others', () => {
     const { own, others } = creditAccounts({ accounts: [{ id: 'a', name: 'A', balance: 5, held: 0, available: 5 },
       { id: 'b', name: 'B', balance: 10, held: 8, available: 2 }] }, 'b');
     expect(own.name).toBe('B');
     expect(others.map(row => row.id)).toEqual(['a']);
-    expect(accountText(own)).toBe('10 credits · 8 credits held for unfinished answers · 2 credits available');
-    expect(accountText(others[0])).toBe('5 credits');
     expect(creditAccounts({ accounts: [] }, 'b').own).toBeNull();
     // An owner account holds every computer of that owner: the requester's computer finds its account among them.
     const owners = { accounts: [{ id: 'them', computerIds: ['c'], balance: -3, held: 0 }, { id: 'you', computerIds: ['laptop', 'desktop'], balance: 3, held: 0 }] };

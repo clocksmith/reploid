@@ -169,9 +169,10 @@ async function readPrivateAccount(session: Session): Promise<PrivateAccount> {
   const { own, others } = host$.creditAccounts(snapshot, fleet.requester?.id);
   const modelName = (id: string) => fleet.models?.find((model) => model.id === id)?.name || id;
   return {
-    own: own ? `Your account (${own.name}): ${host$.accountText(own)}` : 'This host’s account was not reported.',
+    balance: own ? host$.creditTiles(own) : null,
+    balanceDetails: host$.creditDetails(own),
     activity: statement ? activityRows(host$.creditActivity(statement, { modelName })) : null,
-    others: others.length ? `Other enrolled accounts: ${others.map((row) => `${row.name} · ${host$.accountText(row)}`).join('; ')}` : '',
+    others: others.map((row) => [row.name, row.balance.toLocaleString()] as const),
     hasStatement: Boolean(statement),
   };
 }
@@ -293,7 +294,8 @@ export function createComputersServices(product: { readonly host: object; readon
       privateComputers = {
         ...basePrivate,
         pending: privatePending,
-        error: scopedError || accountSnap.error || basePrivate.error,
+        // A host without credits answers with an error: that belongs in Details, not a warning on every pairing.
+        error: scopedError || (accountSnap.data ? accountSnap.error : '') || basePrivate.error,
         account: accountSnap,
       };
     }

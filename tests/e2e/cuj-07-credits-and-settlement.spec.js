@@ -147,8 +147,8 @@ for (const profile of VIEWPORTS) {
       const account = page.locator('[data-fleet-account]');
       await account.locator('[data-fleet-sign-in-google]').click();
       await account.locator('[data-fleet-create]').click();
-      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
-      await expect(account).toContainText('down to −40');
+      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
+      await expect(account.locator('[data-fleet-balance] dt')).toHaveText(['Available credits']);
 
       await account.locator('[data-fleet-pair]').click();
       const dialog = page.locator('[data-fleet-pair-dialog]');
@@ -231,7 +231,7 @@ for (const profile of VIEWPORTS) {
 
       // The exported statement must independently account for every credit.
       await navigateWorkspace(page, 'computers');
-      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['11', '51'], { timeout: 15000 });
+      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['51'], { timeout: 15000 });
       await account.locator('[data-fleet-activity-section] > summary').click();
       await expect(account.locator('[data-fleet-activity-section]')).toContainText('Spent 9 credits asking');
       await expect(account.locator('[data-fleet-activity-section]')).toContainText('Earned 20 credits serving');
@@ -283,7 +283,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     const account = page.locator('[data-fleet-account]');
     await account.locator('[data-fleet-sign-in-google]').click();
     await account.locator('[data-fleet-create]').click();
-    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
+    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
 
     await account.locator('[data-fleet-pair]').click();
     const dialog = page.locator('[data-fleet-pair-dialog]');
@@ -314,7 +314,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await page.locator('[data-composer-send]').click();
     await expect(page.locator('[data-message-stream]')).toContainText('Not sent. Not enough service credits: this answer can cost up to 60 and your account can spend 40 now.');
     await navigateWorkspace(page, 'computers');
-    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
+    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();

@@ -1,6 +1,7 @@
 import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   EmptyState,
+  Facts,
   List,
   Row,
   Section,
@@ -16,6 +17,7 @@ import {
   createListItem,
   createNotice,
   createScopedSlot,
+  createStats,
   createStatusLine,
   createText,
   errorMessage,
@@ -177,39 +179,41 @@ function createOwnerPairing(scope: Scope, initial: OwnerPairingProps): ControlHa
 type AvailablePrivateComputersView = Extract<PrivateComputersView, { available: true }>;
 type PrivateProps = { readonly view: AvailablePrivateComputersView; readonly services: ComputersServices };
 
-function createPrivateCreditsDisclosure(scope: Scope, initial: PrivateProps): ControlHandle<HTMLDetailsElement, PrivateProps> {
+/** The paired account as Your account shows one: its number in view, and the rest behind Details. */
+function createPrivateCredits(scope: Scope, initial: PrivateProps): ControlHandle<HTMLElement, PrivateProps> {
   let props = initial;
-  let open = false;
-  props.services.privateComputers.setAccountOpen(false);
-  scope.onCleanup(() => props.services.privateComputers.setAccountOpen(false));
-  const bodySlot = createSlot();
-  const children: DomChild[] = [Text({ variant: 'caption', muted: true, children: t.private.creditsExplain }), bodySlot];
-  const disclosure = createDisclosure({ quiet: true, summary: t.private.credits, open, onToggle: (next) => { open = next; props.services.privateComputers.setAccountOpen(next); sync(); }, data: { 'data-private-account': true }, children });
-
-  let prevOpen = false;
   let lastAccount: AvailablePrivateComputersView['account'] | undefined;
+  const balance = createStats({ label: t.private.credits, items: [], data: { 'data-private-own-account': true } });
+  const balanceSlot = createSlot();
+  const bodySlot = createSlot();
+  const disclosure = createDisclosure({ quiet: true, summary: t.account.details, open: false, data: { 'data-private-account': true }, children: [bodySlot] });
+  props.services.privateComputers.setAccountOpen(true);
+  scope.onCleanup(() => props.services.privateComputers.setAccountOpen(false));
 
   const sync = (): void => {
     const { view, services } = props;
-    if (open && (!prevOpen || view.account !== lastAccount)) {
-      lastAccount = view.account;
-      const account = view.account?.data ?? null;
-      if (account) {
-        setChildren(
-          bodySlot,
-          Text({ variant: 'small', data: { 'data-private-own-account': true }, children: account.own }),
-          account.activity ? ActivityList({ rows: account.activity, empty: t.account.noActivity }) : Text({ variant: 'small', muted: true, children: t.private.noStatement }),
-          account.others ? Text({ variant: 'caption', muted: true, children: account.others }) : null,
-          account.hasStatement ? Row({ children: createButton({ variant: 'quiet', label: t.account.saveStatement, onPress: quietPrivate(() => services.privateComputers.saveStatement()), data: { 'data-private-statement': true } }).element }) : null,
-        );
-      } else setChildren(bodySlot, Text({ variant: 'small', muted: true, children: t.private.loading }));
+    if (lastAccount && view.account === lastAccount) return;
+    lastAccount = view.account;
+    const account = view.account?.data ?? null;
+    if (account?.balance) balance.update({ label: t.private.credits, items: account.balance, data: { 'data-private-own-account': true } });
+    setChildren(balanceSlot, account?.balance ? balance.element : null);
+    if (!account) {
+      setChildren(bodySlot, Text({ variant: 'small', muted: true, children: view.account?.error || t.private.loading }));
+      return;
     }
-    prevOpen = open;
-    disclosure.update({ quiet: true, summary: t.private.credits, open, onToggle: (next) => { open = next; services.privateComputers.setAccountOpen(next); sync(); }, data: { 'data-private-account': true }, children });
+    setChildren(
+      bodySlot,
+      account.balance ? null : Text({ variant: 'small', muted: true, children: t.private.noAccount }),
+      account.balanceDetails.length ? Facts({ items: account.balanceDetails }, scope) : null,
+      account.activity ? ActivityList({ rows: account.activity, empty: t.account.noActivity }) : Text({ variant: 'small', muted: true, children: t.private.noStatement }),
+      account.others.length ? Text({ variant: 'caption', muted: true, children: t.private.others }) : null,
+      account.others.length ? Facts({ items: account.others }, scope) : null,
+      account.hasStatement ? Row({ children: createButton({ variant: 'quiet', label: t.account.saveStatement, onPress: quietPrivate(() => services.privateComputers.saveStatement()), data: { 'data-private-statement': true } }).element }) : null,
+    );
   };
 
   sync();
-  return { element: disclosure.element, update(next) { props = next; sync(); } };
+  return { element: Stack({ gap: 'sm', children: [balanceSlot, disclosure.element] }), update(next) { props = next; sync(); } };
 }
 
 function createPrivateHandles(
@@ -279,7 +283,7 @@ function createPrivateComputers(scope: Scope, initial: PrivateProps): ControlHan
     h.computersList.update(view.computers);
     if (view.connected) {
       const nextKey = view.requesterId || 'connected';
-      creditsSlot.show(nextKey, (s) => createPrivateCreditsDisclosure(s, { view, services }), (handle) => handle.update({ view, services }));
+      creditsSlot.show(nextKey, (s) => createPrivateCredits(s, { view, services }), (handle) => handle.update({ view, services }));
     } else creditsSlot.clear();
 
     if (view.hasRequester) {
