@@ -993,13 +993,20 @@ export async function runFleetNativeCommands({ host, config, input = process.std
   const stop = () => { stopped = true; lines?.close(); endDaemon(); };
   signals.once('SIGTERM', stop); signals.once('SIGINT', stop);
   try {
-    if (Number.isSafeInteger(config.initialModel)) await host.select(config.initialModel, config.initialContribution === true);
-    if (typeof host.reconcileCredits === 'function') {
-      await host.reconcileCredits().catch(error => process.stderr.write(JSON.stringify({ event: 'fleet-error', error: error.message }) + '\n'));
-    }
+    // The browser can connect while a first model is still downloading.
     const browserBridgeToken = config.browserBridge ? (await readOwnFile(config.browserBridge.tokenFile)).trim() : null;
     if (config.browserBridge) browserBridge = await startFleetBrowserBridge({ host, ...config.browserBridge,
       token: browserBridgeToken });
+    if (Number.isSafeInteger(config.initialModel)) {
+      // A stop ends a first download or load instead of waiting for it.
+      const selecting = host.select(config.initialModel, config.initialContribution === true);
+      selecting.catch(() => {});
+      await Promise.race([selecting, daemonStopped]);
+      if (stopped) return;
+    }
+    if (typeof host.reconcileCredits === 'function') {
+      await host.reconcileCredits().catch(error => process.stderr.write(JSON.stringify({ event: 'fleet-error', error: error.message }) + '\n'));
+    }
     if (config.textApi) {
       const tls = config.textApi.tls ? (assert(path.isAbsolute(config.textApi.tls.certFile), 'Absolute TLS certificate path required'),
         { key: await readOwnFile(config.textApi.tls.keyFile), cert: await fs.readFile(config.textApi.tls.certFile) }) : null;

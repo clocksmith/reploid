@@ -5,8 +5,9 @@
  * This computer creates (or reuses) its own signing key, claims the code with a signature, prints the
  * key's fingerprint and waits while the person confirms that same fingerprint in the browser. After
  * confirmation it writes an owner-only fleet host configuration (`host.json`) that serves and spends
- * under the account, with a local browser bridge the page can claim once with the same code. Nothing
- * here starts serving; `node server/fleet/native-host.js <host.json>` does.
+ * under the account, with a local browser bridge the page can claim once with the same code, downloads
+ * the model when this computer lacks it, and serves until Ctrl+C. `npx reploid join` without a code
+ * starts an already joined computer again.
  */
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -15,8 +16,11 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { Readable } from 'node:stream';
 import { signAsParticipant } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { openComputerIdentity } from './computer-identity.js';
+import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
+import { openFleetNativeHost, runFleetNativeCommands } from './native-host.js';
 import { DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
 
 export { DEFAULT_SERVICE_ORIGIN };
@@ -111,8 +115,9 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     // model's own bound when the service names one, never above the policy's maxOutputTokens.
     // A native host executes with Doppler only; without provider the whole-model loader takes the hosted-provider path and stops.
     models: confirmed.models.map(model => ({ model: { id: model.id, identity: model.identity, provider: 'doppler', adapterIdentities: model.adapterIdentities ?? [],
-      generation: { ...model.generation, maxTokens: outputBound(model, policy) } },
-      directory: path.join(weightsDirectory, model.id), mode: 'whole-model' })),
+      generation: { ...model.generation, maxTokens: outputBound(model, policy) }, ...(sourceOf(model) ? { source: sourceOf(model) } : {}) },
+      directory: path.join(weightsDirectory, model.id), mode: 'whole-model', ...(sourceOf(model) ? { fillFromPeers: true } : {}) })),
+    cacheDirectory: path.join(stateDirectory, 'model-cache'),
     browserBridge: { port: bridgePort, tokenFile: files.bridgeTokenFile, origins: [pageOrigin],
       claim: { codeDigest: createHash('sha256').update(code).digest('hex'), expiresAt: now() + BRIDGE_CLAIM_MS } },
     // Starting the host serves its first model: without a selected model it joins no room and answers nothing.
@@ -123,23 +128,61 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint };
 }
 
+/** The pinned files of a model this release knows, so a computer without them downloads and verifies them on start. */
+const sourceOf = model => catalog.find(row => row.id === model.id && row.identity === model.identity)?.source ?? null;
+
 function outputBound(model, policy) {
   const ceiling = policy?.maxOutputTokens, own = model.generation?.maxTokens;
   assert(Number.isSafeInteger(ceiling) && ceiling > 0, 'The service policy names no maxOutputTokens, so a credited answer would have no output bound');
   return Number.isSafeInteger(own) && own > 0 ? Math.min(own, ceiling) : ceiling;
 }
 
-export async function runJoin(argv = process.argv.slice(2), { log = console.log, error = console.error } = {}) {
+/** What a person watching the terminal needs from the host's events: download progress, ready, and faults. */
+export function hostProgress({ log, error }) {
+  let printed = -10, ready = false, served = false, fault = null;
+  return event => {
+    const fill = event.modelFill;
+    if (fill?.phase === 'start' && fill.bytes > 0) log(`Downloading the model: ${(fill.bytes / 1e9).toFixed(1)} GB`);
+    if (fill?.phase === 'piece' && fill.bytes > 0) {
+      const percent = Math.min(100, Math.floor(100 * (fill.fetchedBytes + fill.reusedBytes) / fill.bytes));
+      if (percent >= printed + 10) { printed = percent - percent % 10; log(`  ${percent}%`); }
+    }
+    if (event.execution) {
+      const offering = event.execution.ready === true && event.execution.offering === true;
+      if (offering && !ready) log('Ready. Answering earns credits while this stays open. Press Ctrl+C to stop.');
+      ready = offering; served ||= offering;
+    }
+    // A failed start is thrown to the caller, which prints it once.
+    if (served && event.error && event.error !== fault) error(String(event.error));
+    if (event.error !== undefined) fault = event.error;
+  };
+}
+
+async function serveJoined(hostFile, { log, error }) {
+  const config = JSON.parse(await fs.readFile(hostFile, 'utf8'));
+  for (const entry of config.models) await fs.mkdir(entry.directory, { recursive: true });
+  const host = await openFleetNativeHost({ configuration: config, onChange: hostProgress({ log, error }) });
+  await runFleetNativeCommands({ host, config, input: Readable.from([]) });
+}
+
+export async function runJoin(argv = process.argv.slice(2), { log = console.log, error = console.error, serve = serveJoined } = {}) {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
     service: { type: 'string' }, name: { type: 'string' }, state: { type: 'string' }, 'bridge-port': { type: 'string' }, weights: { type: 'string' } } });
-  assert(positionals.length === 1, 'Usage: npx reploid join ABCD-EFGH [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]');
+  const stateDirectory = values.state ? path.resolve(values.state) : DEFAULT_STATE_DIRECTORY;
+  if (positionals.length === 0) {
+    const hostFile = path.join(stateDirectory, 'host.json');
+    assert(await fs.access(hostFile).then(() => true, () => false), 'This computer has not joined an account yet. Run the command your browser shows, for example: npx reploid join ABCD-EFGH');
+    await serve(hostFile, { log, error });
+    return null;
+  }
+  assert(positionals.length === 1, 'Usage: npx reploid join [ABCD-EFGH] [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]');
   const bridgePort = values['bridge-port'] === undefined ? DEFAULT_BRIDGE_PORT : Number(values['bridge-port']);
   assert(Number.isSafeInteger(bridgePort) && bridgePort >= 1024 && bridgePort <= 65535, '--bridge-port must be a port from 1024 to 65535');
   const joined = await joinFleetByCode({ code: positionals[0], service: values.service, name: values.name, bridgePort,
-    ...(values.state ? { stateDirectory: path.resolve(values.state) } : {}), ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {}),
+    stateDirectory, ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {}),
     onClaimed: ({ fingerprint }) => error(`This computer's fingerprint is ${fingerprint}.\nConfirm that the browser shows the same fingerprint, then choose Confirm there. Waiting…`) });
-  log(`Paired with ${joined.accountLabel}. Settings: ${joined.hostFile}`);
-  log(`Start serving and answering for this account:\n  node ${path.join(path.dirname(fileURLToPath(import.meta.url)), 'native-host.js')} ${joined.hostFile}`);
+  log(`Paired with ${joined.accountLabel}. Start again later with: npx reploid join${values.state ? ' --state ' + stateDirectory : ''}`);
+  await serve(joined.hostFile, { log, error });
   return joined;
 }
 

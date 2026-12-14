@@ -102,9 +102,10 @@ Shows request outcome, model, peer, token counts, and prefill/decode/first-token
 Provider answer bodies kept for connection-drop recovery expire after 15 minutes (even on an idle host) or count eviction; metadata is retained for 30 days.`,
   share: 'npx reploid share [model] [--weights DIRECTORY] [--supply-limit-gib GiB] [--supply-to COMPUTER_ID]\nOffer verified files to room peers. Repeat --supply-to to restrict uploads to named computers.',
   models: 'npx reploid models\nList the bundled model IDs, shortcuts, supported modes and whole-model weight sources.',
-  join: `npx reploid join ABCD-EFGH [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]
+  join: `npx reploid join [ABCD-EFGH] [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]
 Claim the code your browser shows, print this computer's fingerprint and wait while you confirm it in the browser.
-Then writes an owner-only host configuration that earns service credits for the account by serving and lets the page spend them.`,
+Then downloads the model if it is missing, earns service credits for the account by answering, and lets the page spend them, until Ctrl+C.
+Without a code, starts this already joined computer again.`,
   completion: `npx reploid completion bash|zsh|fish
 Enable Tab for reploid and npx reploid in the current shell:
   source <(npx reploid completion zsh)

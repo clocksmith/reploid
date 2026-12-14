@@ -65,19 +65,22 @@ and [`fleet-account-view.js`](../apps/poolday/ui/pool-home/fleet-account-view.js
    fingerprint. The person compares the two and chooses **Confirm computer**.
    Only then does the ledger enroll the key under the account. The computer
    then writes an owner-only host configuration (`~/.reploid/fleet/host.json`)
-   with the hosted room, its room token and the service URL, and prints the
-   command that starts it (`reploid-fleet-host` in the native package):
+   with the hosted room, its room token and the service URL, downloads the
+   model when it is missing, and serves until Ctrl+C. An interrupted download
+   resumes. To start the same computer again:
 
    ```sh
-   npx reploid-fleet-host ~/.reploid/fleet/host.json
+   npx reploid join
    ```
 
-   Its model entries point at `~/.reploid/weights/<model id>`, where
-   `npx reploid serve` keeps weights.
+   Models are kept at `~/.reploid/weights/<model id>`, shared with
+   `npx reploid serve`. A service manager can run the written configuration with
+   `npx reploid-fleet-host ~/.reploid/fleet/host.json`.
 
 3. **Earn by serving.** The host joins the hosted room and serves the models
    the service credits, through the existing admission, signed receipts and
-   settlement. Each answer it gives another account credits this account.
+   settlement. Each answer it gives another account credits this account. The
+   same computer asks other computers for its owner while it serves.
 4. **Spend in the browser.** **Use for answers** connects the tab to the
    paired host's local bridge. The host gives its bridge secret once to the
    replo.id origin for the code it joined with, so nobody types a secret. The
@@ -342,9 +345,8 @@ three places, and a retained run on the deployed revision still has to pass.
   first model and offers it on start. Before this, the host joined no room until
   a `select` command arrived on its standard input. Each model entry also names
   `provider: "doppler"`; without it the host stopped at load asking for hosted
-  credentials. A whole-model entry whose
-  folder has no model files fails with that folder named; download the model
-  there first.
+  credentials. A model this release does not know has no pinned download: its
+  folder must already hold the files, and starting without them names the folder.
 - **Test the enrolled host, not only the pairing.** The integration test checks
   that every entry `join` writes passes the provider's start check. A qualifying
   run must start the enrolled host from the `host.json` that `join` wrote, serve a

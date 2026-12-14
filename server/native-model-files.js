@@ -369,7 +369,8 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       // overlapping transfers across different suppliers while capping total requester payload slots.
       const fillConcurrency = Math.min(2, policy.maxTransfers, policy.channel.maxPendingRequests);
       const peerGrants = createNativeCustodySlots(fillConcurrency);
-      const originRanges = createNativeCustodySlots(policy.maxPieceAcquisitions);
+      // A pinned origin serves many ranges at once; one at a time, a first download waits mostly on round trips.
+      const originConcurrency = 8, originRanges = createNativeCustodySlots(originConcurrency);
       let supplied = false, waiting = false, originAnnounced = false;
       const peerOffers = (file, whole) => exchange.has(file) || Boolean(whole && exchange.has(whole));
       // Peers are preferred. Without a pinned origin the fill waits for a first supplier and then
@@ -446,7 +447,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const result = await fillWholeModelDirectory({ root, model, manifest: data.manifest, index: data.index, signal,
         onProgress: event => onProgress({ ...event, receiverBackpressure: payloadSlots.getStats() }), acquire,
         // Overlap grants and durable writes under one host-wide signed chunk limit.
-        concurrency: fillConcurrency,
+        concurrency: origin ? originConcurrency : fillConcurrency,
         readMetadata: readPinned,
         release: async file => { for (const piece of file.pieces) await cache.remove(pieceFile(piece)); },
         freeBytes: async directory => { const stat = await fs.statfs(directory); return stat.bavail * stat.bsize; } });
