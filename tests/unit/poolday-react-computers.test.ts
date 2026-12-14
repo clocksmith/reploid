@@ -601,7 +601,7 @@ describe('scoped fleet and private account isolation', () => {
     const services = mountPanel(fixture.host);
     await flushFrame();
 
-    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Details'));
     await act(async () => h.resolveA({ entries: [h.entry('req-a-1', 15)] }));
     expect(document.querySelector('[data-fleet-activity-section]')?.textContent).toContain('Earned 15 credits');
 
@@ -610,7 +610,7 @@ describe('scoped fleet and private account isolation', () => {
     await waitFor(() => expect(document.querySelector('[data-fleet-activity-section]')?.textContent).not.toContain('Earned 15 credits'));
     await flushFrame();
 
-    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Details'));
     await act(async () => h.resolveB({ entries: [h.entry('req-b-1', -4)] }));
     expect(document.querySelector('[data-fleet-activity-section]')?.textContent).toContain('Spent 4 credits');
 
@@ -618,7 +618,7 @@ describe('scoped fleet and private account isolation', () => {
     act(() => fixture.set({}));
     await flushFrame();
     await waitFor(() => expect(document.querySelector('[data-fleet-activity-section]')).not.toBeNull());
-    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Recent activity'));
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Details'));
     const callsBeforeSignOut = h.statement.mock.calls.length;
     h.setCurrent('signed-out');
     act(() => fixture.set({}));

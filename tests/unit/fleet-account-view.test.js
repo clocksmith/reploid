@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFleetAccount } from '../../apps/poolday/host/fleet-account.js';
-import { fleetAccountText, fleetStarterText } from '../../apps/poolday/ui/pool-home/fleet-account-view.js';
+import { fleetBalance, fleetStarterText } from '../../apps/poolday/ui/pool-home/fleet-account-view.js';
 
 const view = (balance, held, debtLimit) => ({ schema: 'reploid.fleet-self-serve/v1', account: { id: 'acct-1', label: 'Reploid account 1', verified: debtLimit > 0 },
   credits: { unit: 'noncash-service-credit', balance, held, available: balance - held, debtLimit, spendable: balance - held + debtLimit }, computers: [], pairings: [] });
@@ -8,11 +8,12 @@ const view = (balance, held, debtLimit) => ({ schema: 'reploid.fleet-self-serve/
 /** A scripted /v1/fleet service: just enough state for the browser's account flow. */
 function service() {
   let token = null, account = null, pairing = null;
-  const calls = [];
+  const calls = [], bodies = [];
   const reply = (status, value) => ({ ok: status < 300, status, json: async () => value });
   const fetchImpl = async (url, init = {}) => {
     const route = new URL(url, 'https://replo.id').pathname, method = init.method || 'GET';
     calls.push(`${method} ${route}`);
+    bodies.push({ method, route, body: init.body ? JSON.parse(init.body) : undefined });
     if (url.startsWith('http://127.0.0.1:')) return reply(200, { token: 'bridge-secret-'.padEnd(40, 'x') });
     if (route === '/v1/fleet/client') return reply(200, { schema: 'reploid.fleet-self-serve/v1', available: true });
     if (!init.headers?.Authorization) return reply(401, { code: 'sign_in_required', error: 'Sign in first.' });
@@ -28,7 +29,7 @@ function service() {
     }
     return reply(404, { error: 'Unknown' });
   };
-  return { fetchImpl, calls, signIn: async () => { token = 'test:alice:verified'; }, getToken: async () => token,
+  return { fetchImpl, calls, bodies, signIn: async () => { token = 'test:alice:verified'; }, getToken: async () => token,
     claimBy: computer => { pairing.state = 'claimed'; pairing.computer = computer; } };
 }
 
@@ -53,10 +54,20 @@ describe('self-serve account in the browser', () => {
     expect(port.state().pairing).toBeNull();
   });
 
-  it('renders the balance, held credits, what can be spent, and the starter credit', () => {
-    expect(fleetAccountText(view(12, 4, 40))).toBe('Balance 12 credits · 4 credits held for unfinished answers · 48 credits can be spent now');
-    expect(fleetAccountText(view(-50, 0, 40))).toBe('Balance -50 credits · 0 credits can be spent now');
+  it('states the balance, held credits and what can be spent as numbers, and the starter credit', () => {
+    expect(fleetBalance(view(12, 4, 40))).toEqual([['Balance', '12'], ['Held', '4'], ['Can spend', '48']]);
+    expect(fleetBalance(view(-50, 0, 40))).toEqual([['Balance', '-50'], ['Can spend', '0']]);
+    expect(fleetBalance(null)).toEqual([]);
     expect(fleetStarterText(view(0, 0, 40))).toContain('down to −40');
     expect(fleetStarterText(view(0, 0, 0))).toContain('No starter credit');
+  });
+
+  it('sends the invite code a new account needs, and only when one was typed', async () => {
+    const remote = service();
+    const port = createFleetAccount({ fetchImpl: remote.fetchImpl, getToken: remote.getToken, signIn: remote.signIn, setTimer: () => 1, clearTimer: () => {} });
+    await port.load(); await port.signIn('google');
+    await port.createAccount('7KQ2-M9XD');
+    await port.createAccount();
+    expect(remote.bodies.filter(row => row.method === 'POST' && row.route === '/v1/fleet/account').map(row => row.body)).toEqual([{ invite: '7KQ2-M9XD' }, {}]);
   });
 });

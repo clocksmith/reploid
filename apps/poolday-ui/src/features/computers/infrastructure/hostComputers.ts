@@ -55,7 +55,7 @@ type Statement = unknown;
 type FleetPort = {
   readonly state: () => unknown;
   readonly signIn: (provider: string) => Promise<unknown>;
-  readonly createAccount: () => Promise<unknown>;
+  readonly createAccount: (invite?: string) => Promise<unknown>;
   readonly startPairing: () => Promise<unknown>;
   readonly confirmPairing: () => Promise<unknown>;
   readonly useThisComputer: () => Promise<unknown>;
@@ -475,7 +475,7 @@ export function createComputersServices(product: { readonly host: object; readon
     },
     fleet: {
       signIn: (provider) => need(session.fleetAccount, 'The account').signIn(provider),
-      createAccount: () => need(session.fleetAccount, 'The account').createAccount(),
+      createAccount: (invite) => need(session.fleetAccount, 'The account').createAccount(invite),
       startPairing: () => need(session.fleetAccount, 'The account').startPairing(),
       confirmPairing: () => need(session.fleetAccount, 'The account').confirmPairing(),
       useThisComputer: () => need(session.fleetAccount, 'The account').useThisComputer(),

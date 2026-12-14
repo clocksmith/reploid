@@ -24,7 +24,6 @@ const OTHER_WORDS = /\b(devices?|peers?|providers?|participants?|hosts?)\b/i;
  * not the answering computer. It leaves this list when it moves to the operator area.
  */
 const OPERATOR_COPY = new Set([
-  'Start its host with the command it prints, then choose Use for answers.',
   'Connect the Reploid host on your computers',
   'The host shows its address and a pairing secret when it starts. Chats can then use your enrolled computers and service credits. Keys stay on the host; this tab remembers the connection.',
   'Host address',

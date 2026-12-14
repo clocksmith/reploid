@@ -35,6 +35,10 @@ export type FleetAccountView =
       readonly hasAccount: boolean;
       readonly accountId?: string;
       readonly status: string;
+      /** The account's numbers as tiles: a term and its value. Empty without an account. */
+      readonly balance: ReadonlyArray<readonly [term: string, value: string]>;
+      /** A new account needs an invite code. */
+      readonly inviteRequired: boolean;
       readonly starter: string;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
       readonly activityKey: string;
@@ -292,7 +296,7 @@ export type ComputersServices = {
   };
   readonly fleet: {
     readonly signIn: (provider: 'google' | 'anonymous') => Promise<unknown>;
-    readonly createAccount: () => Promise<unknown>;
+    readonly createAccount: (invite?: string) => Promise<unknown>;
     readonly startPairing: () => Promise<unknown>;
     readonly confirmPairing: () => Promise<unknown>;
     readonly useThisComputer: () => Promise<unknown>;

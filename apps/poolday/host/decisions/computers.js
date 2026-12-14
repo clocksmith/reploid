@@ -13,7 +13,7 @@ import { localOutputTokenUsage, recordedOutputTokenText, reportedOutputTokenUsag
 import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
-import { fleetAccountText, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
+import { fleetBalance, fleetStarterText } from '../../ui/pool-home/fleet-account-view.js';
 import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
@@ -39,7 +39,10 @@ export function projectFleetAccount(port) {
     signedIn: !!state.signedIn,
     hasAccount: !!account,
     accountId,
-    status: state.busy ? 'Working…' : !state.signedIn ? 'Not signed in' : !account ? 'Signed in · no account yet' : fleetAccountText(account),
+    // With an account the numbers speak; the line is only for sign-in states and work in progress.
+    status: state.busy ? 'Working…' : !state.signedIn ? 'Not signed in' : !account ? 'Signed in · no account yet' : '',
+    balance: fleetBalance(account),
+    inviteRequired: state.client?.accountCreation === 'invite',
     starter: account ? fleetStarterText(account) : '',
     computers: (account?.computers || []).map(row => ({ id: row.participantId, name: row.name || 'Computer',
       status: `${row.fingerprint}${row.revokedAt ? ' · removed' : ''}`, removable: !row.revokedAt })),

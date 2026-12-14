@@ -90,7 +90,8 @@ export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalTh
       loaded = true; changed();
     },
     signIn: kind => act(async () => { await signIn(kind); await readAccount(); }),
-    createAccount: () => act(async () => { account = await call('POST', '/v1/fleet/account', {}); signedIn = true; }),
+    /** `invite` is the code a new account needs while the service is invite-only. */
+    createAccount: invite => act(async () => { account = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); signedIn = true; }),
     refresh: () => act(readAccount),
     /** Re-read the account without marking the view busy: the balance changes as answers settle. */
     async reread() {

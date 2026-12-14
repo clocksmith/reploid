@@ -147,7 +147,7 @@ for (const profile of VIEWPORTS) {
       const account = page.locator('[data-fleet-account]');
       await account.locator('[data-fleet-sign-in-google]').click();
       await account.locator('[data-fleet-create]').click();
-      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
+      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
       await expect(account).toContainText('down to −40');
 
       await account.locator('[data-fleet-pair]').click();
@@ -155,7 +155,7 @@ for (const profile of VIEWPORTS) {
       const pairingCode = dialog.getByText(/^[0-9A-Z]{4}-[0-9A-Z]{4}$/);
       await expect(pairingCode).toBeVisible();
       const code = await pairingCode.textContent();
-      await expect(dialog.locator('[data-fleet-pair-command]')).toHaveText(`npx reploid join ${code}`);
+      await expect(dialog.locator('[data-fleet-pair-command]')).toHaveText(`npx reploid join ${code} --service http://127.0.0.1`); // the test service is not replo.id, so the command names it
       const weightsDirectory = path.join(root, 'weights');
       let printed = null;
       const joining = joinFleetByCode({ code, service: hosted.origin, name: 'Laptop', bridgePort, pollMs: 100,
@@ -231,7 +231,7 @@ for (const profile of VIEWPORTS) {
 
       // The exported statement must independently account for every credit.
       await navigateWorkspace(page, 'computers');
-      await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 11 credits · 51 credits can be spent now', { timeout: 15000 });
+      await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['11', '51'], { timeout: 15000 });
       await account.locator('[data-fleet-activity-section] > summary').click();
       await expect(account.locator('[data-fleet-activity-section]')).toContainText('Spent 9 credits asking');
       await expect(account.locator('[data-fleet-activity-section]')).toContainText('Earned 20 credits serving');
@@ -283,7 +283,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     const account = page.locator('[data-fleet-account]');
     await account.locator('[data-fleet-sign-in-google]').click();
     await account.locator('[data-fleet-create]').click();
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
+    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
 
     await account.locator('[data-fleet-pair]').click();
     const dialog = page.locator('[data-fleet-pair-dialog]');
@@ -314,7 +314,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await page.locator('[data-composer-send]').click();
     await expect(page.locator('[data-message-stream]')).toContainText('Not sent. Not enough service credits: this answer can cost up to 60 and your account can spend 40 now.');
     await navigateWorkspace(page, 'computers');
-    await expect(account.locator('[data-fleet-account-status]')).toHaveText('Balance 0 credits · 40 credits can be spent now');
+    await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['0', '40']);
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();

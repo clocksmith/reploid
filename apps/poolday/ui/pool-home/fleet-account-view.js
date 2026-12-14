@@ -1,16 +1,13 @@
 
 
-const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
-const credits = count => plural(count, 'credit');
 
-/** The account line: balance first, then what is held and what can be spent now including starter credit. */
-export function fleetAccountText(view) {
+/** The account's numbers, as tiles: the balance, what unfinished answers hold (only while something is held), and
+ * what can be spent now including starter credit. */
+export function fleetBalance(view) {
   const row = view?.credits;
-  if (!row) return '';
-  const parts = [`Balance ${credits(row.balance)}`];
-  if (row.held) parts.push(`${credits(row.held)} held for unfinished answers`);
-  parts.push(`${credits(Math.max(0, row.spendable))} can be spent now`);
-  return parts.join(' · ');
+  if (!row) return [];
+  const count = value => value.toLocaleString();
+  return [['Balance', count(row.balance)], ...(row.held ? [['Held', count(row.held)]] : []), ['Can spend', count(Math.max(0, row.spendable))]];
 }
 
 export function fleetStarterText(view) {
