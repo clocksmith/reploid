@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { createFleetClient, startFleetService } from '../../server/fleet/service.js';
+import { joinFleetByCode } from '../../server/fleet/join.js';
 import worker, { LedgerRateLimit, MAX_BODY_BYTES, RATE_LIMITS } from '../../server/fleet/ledger-edge-worker.js';
+import { startSelfServeServer } from '../helpers/self-serve-fleet.js';
 
 const EDGE = 'https://reploid-ledger.reploid.workers.dev';
 const model = { id: 'test-model', identity: 'sha256:' + 'a'.repeat(64) };
@@ -106,12 +108,13 @@ describe('ledger edge Worker', () => {
     expect(Object.keys(seen[0].headers).sort()).toEqual(['accept', 'content-type']);
   });
 
-  it('refuses everything outside the two routes without reaching the binding', async () => {
+  it('refuses everything outside its routes without reaching the binding', async () => {
     const env = environment();
     const refused = [
       ['/', 'GET', 404], ['/v1', 'GET', 404], ['/v1/fleet/', 'POST', 404], ['/v1/fleetx', 'POST', 404], ['/v1/fleet/x', 'GET', 404],
       ['/v1/fleet?x=1', 'POST', 404], ['/v1/fleet/coordinator?x=1', 'GET', 404], ['/v1/fleet/coordinator/', 'GET', 404],
-      ['/v1/fleet/../api', 'GET', 404], ['/v1/fleet/%2e%2e/api', 'GET', 404], ['/v1/fleet/account', 'GET', 404], ['/v1/fleet/join', 'POST', 404],
+      ['/v1/fleet/../api', 'GET', 404], ['/v1/fleet/%2e%2e/api', 'GET', 404], ['/v1/fleet/invites', 'POST', 404], ['/v1/fleet/client?x=1', 'GET', 404],
+      ['/v1/fleet/pairings/pair-1', 'GET', 404], ['/v1/fleet/account', 'DELETE', 405], ['/v1/fleet/join', 'GET', 405], ['/v1/fleet/account', 'GET', 401],
       ['/v1/fleet', 'GET', 405], ['/v1/fleet', 'PUT', 405], ['/v1/fleet', 'DELETE', 405], ['/v1/fleet', 'OPTIONS', 405],
       ['/v1/fleet/coordinator', 'POST', 405], ['/v1/fleet/coordinator', 'OPTIONS', 405]
     ];
@@ -202,5 +205,85 @@ describe('ledger edge Worker', () => {
       expect(JSON.parse(text)).toEqual({ error: 'The ledger is not reachable right now (it may be stopped or locked). Try again later.' });
       expect(text).not.toMatch(/127\.0\.0\.1|18443|internal|html|login/);
     }
+  });
+});
+
+describe('self-serve account routes through the edge', () => {
+  const PAGE = 'https://replo.id';
+  let hosted, env;
+  beforeEach(async () => {
+    hosted = await startSelfServeServer(path.join(root, 'self-serve'), { accountCreation: 'invite',
+      network: { serviceUrl: `${EDGE}/v1/fleet`, pageOrigin: PAGE } });
+    env = { LEDGER_ROUTE: 'enabled', LEDGER_PAGE_ORIGINS: PAGE, LEDGER: binding(hosted.origin), LEDGER_LIMITS: limiters() };
+  });
+  afterEach(async () => { await hosted.close(); });
+  /** A call as the replo.id page makes it: its Origin, the sign-in token, and the address the edge reports. */
+  const page = async (method, route, { token, body, address = '203.0.113.7', origin = PAGE } = {}) => {
+    const response = await call(env, route, { method, headers: { origin, 'cf-connecting-ip': address, 'x-forwarded-for': '10.0.0.1',
+      ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: response.status, cors: response.headers.get('access-control-allow-origin'), value: response.status === 204 ? null : await response.json() };
+  };
+
+  it('lets the page sign up with an invite, pair a computer and read its account, and nobody else\'s page', async () => {
+    expect(await page('OPTIONS', '/v1/fleet/account')).toMatchObject({ status: 204, cors: PAGE });
+    expect(await page('OPTIONS', '/v1/fleet/account', { origin: 'https://elsewhere.example' })).toMatchObject({ status: 403, cors: null });
+    expect(await page('GET', '/v1/fleet/client', { origin: 'https://elsewhere.example' })).toMatchObject({ status: 403, cors: null });
+    expect(await page('GET', '/v1/fleet/client')).toMatchObject({ status: 200, cors: PAGE, value: { accountCreation: 'invite' } });
+    // No token: answered here, readable by the page, and the ledger is not asked.
+    const before = calls.length;
+    expect(await page('GET', '/v1/fleet/account')).toMatchObject({ status: 401, cors: PAGE, value: { code: 'sign_in_required' } });
+    expect(calls.length).toBe(before);
+
+    // The ledger's own refusals arrive with the codes the page acts on, not as an outage.
+    const token = 'test:erin:verified';
+    expect(await page('GET', '/v1/fleet/account', { token })).toMatchObject({ status: 404, cors: PAGE, value: { code: 'account_required' } });
+    expect(await page('POST', '/v1/fleet/account', { token, body: {} })).toMatchObject({ status: 403, value: { code: 'invite_required' } });
+    const { code } = hosted.selfServe.createInvite();
+    const created = await page('POST', '/v1/fleet/account', { token, body: { invite: code } });
+    expect(created).toMatchObject({ status: 200, cors: PAGE, value: { account: { verified: true } } });
+
+    // A computer joins through the same edge; the page confirms the fingerprint it printed.
+    const pairing = (await page('POST', '/v1/fleet/pairings', { token, body: {} })).value;
+    let shown = null;
+    const joining = joinFleetByCode({ code: pairing.code, service: EDGE, name: 'erin-laptop', pollMs: 20,
+      stateDirectory: path.join(root, 'erin'), weightsDirectory: path.join(root, 'weights'), onClaimed: value => { shown = value.fingerprint; },
+      fetchImpl: (url, init) => worker.fetch(new Request(url, { ...init, headers: { ...init.headers, 'cf-connecting-ip': '198.51.100.20' } }), env) });
+    let claimed;
+    for (let tries = 0; tries < 200 && claimed?.state !== 'claimed'; tries++) {
+      claimed = (await page('GET', `/v1/fleet/pairings/${pairing.id}`, { token })).value;
+      if (claimed.state !== 'claimed') await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    expect(claimed.computer.fingerprint).toBe(shown);
+    expect(await page('POST', `/v1/fleet/pairings/${pairing.id}/confirm`, { token, body: { fingerprint: shown } })).toMatchObject({ status: 200 });
+    const joined = await joining;
+    // The shown command names the service, and the computer trusts the page, not the service's origin.
+    expect(pairing.command).toBe(`npx reploid join ${pairing.code} --service ${EDGE}`);
+    expect(JSON.parse(await readFile(joined.hostFile, 'utf8'))).toMatchObject({ serviceUrl: `${EDGE}/v1/fleet`, origin: PAGE, browserBridge: { origins: [PAGE] } });
+    const account = await page('GET', '/v1/fleet/account', { token });
+    expect(account.value.computers.map(row => row.participantId)).toEqual([joined.participantId]);
+    expect(await page('GET', '/v1/fleet/statement', { token })).toMatchObject({ status: 200, cors: PAGE });
+    // The computer routes are not for pages: no CORS on them.
+    expect(calls.filter(row => row.path.startsWith('/v1/fleet/join')).length).toBeGreaterThan(1);
+    expect((await page('POST', '/v1/fleet/join', { body: { participantId: 'peer:x' } })).cors).toBeNull();
+  });
+
+  it('gives the ledger the edge-reported address and the sign-in token only where a session is needed', async () => {
+    const seen = [];
+    env.LEDGER = { async fetch(request) { seen.push({ path: new URL(request.url).pathname, headers: Object.fromEntries(request.headers) });
+      return new Response('{}', { headers: { 'content-type': 'application/json' } }); } };
+    await page('GET', '/v1/fleet/account', { token: 'test:erin:verified' });
+    await page('GET', '/v1/fleet/client', { token: 'test:erin:verified' });
+    await page('POST', '/v1/fleet/join', { token: 'test:erin:verified', body: { participantId: 'peer:x' } });
+    expect(seen.map(row => [row.path, row.headers.authorization ?? null, row.headers['x-forwarded-for']])).toEqual([
+      ['/v1/fleet/account', 'Bearer test:erin:verified', '203.0.113.7'],
+      ['/v1/fleet/client', null, '203.0.113.7'],
+      ['/v1/fleet/join', null, '203.0.113.7']
+    ]);
+    expect(seen.every(row => !('origin' in row.headers) && !('cookie' in row.headers))).toBe(true);
+    // A malformed token never reaches the ledger.
+    const response = await call(env, '/v1/fleet/account', { headers: { authorization: 'Basic abc' } });
+    expect(response.status).toBe(401);
+    expect(seen).toHaveLength(3);
   });
 });

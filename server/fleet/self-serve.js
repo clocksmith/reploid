@@ -26,6 +26,8 @@ export const PAIRING_POLL_SCHEMA = 'reploid.fleet-pairing-poll/v1';
 /** The alphabet of pairing and invite codes (invites.js). */
 export const PAIRING_ALPHABET = CODE_ALPHABET;
 export const PAIRING_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
+/** The page and service a computer assumes when `join` is given no `--service`. */
+export const DEFAULT_SERVICE_ORIGIN = 'https://replo.id';
 /** Who may create an account: someone holding an unused invite code, or anyone who can sign in. */
 export const ACCOUNT_CREATION_MODES = Object.freeze(['invite', 'open']);
 
@@ -74,7 +76,8 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
  * @param {object} input
  * @param {object} input.credits an open-enrollment ledger from openFleetCredits({ openEnrollment: true })
  * @param {string} input.file absolute SQLite path for accounts, pairing codes and rate counters
- * @param {object} input.network what a confirmed computer needs to serve: serviceUrl, signalingUrl, roomId, roomToken
+ * @param {object} input.network what a confirmed computer needs to serve: serviceUrl, signalingUrl, roomId, roomToken,
+ *   and optionally pageOrigin, the page that uses this service when the service is on another origin
  * @param {object} input.starterDebt the debt limit a new account starts with: { verified, unverified }
  * @param {object[]} [input.models] models this service credits, published to paired computers
  * @param {'invite'|'open'} [input.accountCreation] invite codes are required unless this says 'open'
@@ -86,6 +89,11 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
   assert(path.isAbsolute(file), 'Absolute self-serve database path required');
   assert(text(network?.serviceUrl) && text(network?.signalingUrl) && text(network?.roomId) && typeof network?.roomToken === 'string'
     && network.roomToken.length >= 32, 'Hosted fleet network settings and a strong room token required');
+  const serviceOrigin = new URL(network.serviceUrl).origin;
+  const pageOrigin = network.pageOrigin;
+  assert(pageOrigin === undefined || new URL(pageOrigin).origin === pageOrigin, 'network.pageOrigin must be an exact origin, such as https://replo.id');
+  // A service on its own origin is named in the command, so nobody has to find or type its address.
+  const joinCommand = code => `npx reploid join ${code}${serviceOrigin === DEFAULT_SERVICE_ORIGIN ? '' : ` --service ${serviceOrigin}`}`;
   assert(integer(starterDebt?.verified) && integer(starterDebt?.unverified)
     && starterDebt.verified <= credits.policy.maxDebt && starterDebt.unverified <= starterDebt.verified,
   'Starter debt must be explicit, at most the policy debt limit, and no larger for unverified sign-ins');
@@ -234,7 +242,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
         const id = `pair-${randomUUID()}`, createdAt = now();
         try {
           db.prepare("INSERT INTO self_serve_pairings VALUES (?,?,?,?,?,'open',NULL,NULL)").run(id, row.id, sha256(code), createdAt, createdAt + limits.pairingTtlMs);
-          return { ...describePairing(pairingRow(id)), code, command: `npx reploid join ${code}` };
+          return { ...describePairing(pairingRow(id)), code, command: joinCommand(code) };
         } catch (error) { if (!/UNIQUE/.test(error.message)) throw error; }
       }
       refuse('pairing_unavailable', 'Could not create a pairing code. Try again.', 503);
@@ -307,7 +315,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
         if (now() > pairing.confirmed_at + limits.confirmedPollMs) refuse('pairing_closed', 'This pairing finished; the computer already has its settings.', 410);
         const account = ledgerAccount(pairing.account_id);
         return { state: 'confirmed', computerId: account.id, accountLabel: account.name, name: claim.name,
-          network: { serviceUrl: network.serviceUrl, signalingUrl: network.signalingUrl, roomId: network.roomId, roomToken: network.roomToken },
+          network: { serviceUrl: network.serviceUrl, signalingUrl: network.signalingUrl, roomId: network.roomId, roomToken: network.roomToken, ...(pageOrigin ? { pageOrigin } : {}) },
           policy: structuredClone(credits.policy), models: structuredClone(models) };
       }
       if (described.state === 'claimed' && now() > pairing.expires_at) return { state: 'expired' };

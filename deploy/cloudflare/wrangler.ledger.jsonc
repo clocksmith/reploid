@@ -10,7 +10,10 @@
   "preview_urls": false,
   "vars": {
     // "enabled" only by the owner's decision; while "disabled" every request is a 404 and nothing reaches the binding.
-    "LEDGER_ROUTE": "disabled"
+    "LEDGER_ROUTE": "disabled",
+    // The exact page origins that may call the account routes from a browser (comma separated). CORS only: the
+    // sign-in token is the access control.
+    "LEDGER_PAGE_ORIGINS": "https://replo.id"
   },
   // This Worker's own VPC service (tunnel "reploid-ledger"), separate from reploid-fleet-api's. The tunnel has no public
   // hostname and no private-network route: this binding is its only way in.

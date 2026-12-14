@@ -99,8 +99,10 @@ browser this account spends through a paired native host.
 
 ## Routes
 
-All routes are under one prefix on the page's own server. Session routes take
-the existing Firebase ID token as `Authorization: Bearer …`.
+All routes are under one prefix, on the page's own server or on a separate
+account service the hosted page names ([behind the ledger edge
+Worker](#behind-the-ledger-edge-worker)). Session routes take the existing
+Firebase ID token as `Authorization: Bearer …`.
 
 | Route | Caller | Purpose |
 | --- | --- | --- |
@@ -295,6 +297,37 @@ mounts `/v1/fleet` before its general body parser and reads:
   "accountCreation": "invite"
 }
 ```
+
+### Behind the ledger edge Worker
+
+The account service can run on the operator's own machine and be reached
+through the ledger edge Worker
+([`ledger-edge-worker.js`](../server/fleet/ledger-edge-worker.js),
+[`wrangler.ledger.jsonc`](../deploy/cloudflare/wrangler.ledger.jsonc)), which
+forwards exactly the routes above over a tunnel with no public hostname. The
+page then calls another origin, so three settings name each other. All three
+ship off:
+
+| Where | Setting | Shipped value |
+| --- | --- | --- |
+| Worker | `LEDGER_ROUTE` | `"disabled"`: every request is a 404 and nothing reaches the machine |
+| Worker | `LEDGER_PAGE_ORIGINS` | `https://replo.id`: the only page origin given CORS on the account routes |
+| Page | `fleetOrigin` in [`hosted-api.json`](../shared/config/hosted-api.json) | empty: the page asks its own server, which answers 404, so Your account stays hidden |
+| Service configuration | `network.serviceUrl`, `network.pageOrigin` | the Worker's `/v1/fleet` URL and `https://replo.id` |
+
+With `network.serviceUrl` on another origin than replo.id, the code's command
+names it (`npx reploid join 7KQ2-M9XD --service https://…`), so nobody finds or
+types an address. `network.pageOrigin` is what the paired computer trusts: it
+joins signaling as that page and hands its bridge secret only to it.
+
+The Worker passes the sign-in token to the service unread, sets
+`X-Forwarded-For` from the edge-reported address and drops what the caller
+sent. Run the service with `NODE_ENV=production` so it reads that address for
+its per-network limits and refuses the test sign-in. Verifying Firebase tokens
+with the revocation check needs Firebase Admin credentials on that machine.
+
+Nothing here is deployed. Going live is the operator's decision at each of the
+three places, and a retained run on the deployed revision still has to pass.
 
 ### Before the hosted flow can pass
 

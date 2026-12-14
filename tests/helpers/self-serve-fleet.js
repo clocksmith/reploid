@@ -15,7 +15,7 @@ import { createFleetRequester } from '../../server/fleet/requester.js';
 
 export const SELF_SERVE_MODEL = Object.freeze({ id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541' });
 
-export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, verified = 40, unverified = 0, limits = {}, accountCreation = 'open' } = {}) {
+export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, verified = 40, unverified = 0, limits = {}, accountCreation = 'open', network = {} } = {}) {
   return {
     schema: 'reploid.fleet-self-serve-config/v1',
     databaseFile: path.join(root, 'credits.sqlite'),
@@ -25,7 +25,7 @@ export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, 
       maxClockSkewMs: 10000, maxRequestMs: 60000, allowSameOwner: false, wholeModelTerminalCharge: 0 },
     placementPolicy: { maxMeasurementAgeMs: 60000, maxObservationAgeMs: 10000, minResidencyMs: 1000, maxRouteCandidates: 100, queuedRequestsPerReplica: 2 },
     models: [{ ...SELF_SERVE_MODEL }],
-    network: { serviceUrl: 'http://127.0.0.1/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'reploid-swarm-fleet-test' },
+    network: { serviceUrl: 'http://127.0.0.1/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'reploid-swarm-fleet-test', ...network },
     starterDebt: { verified, unverified },
     accountCreation,
     limits

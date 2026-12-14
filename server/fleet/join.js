@@ -17,9 +17,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { signAsParticipant } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { openComputerIdentity } from './computer-identity.js';
-import { keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
+import { DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
 
-export const DEFAULT_SERVICE_ORIGIN = 'https://replo.id';
+export { DEFAULT_SERVICE_ORIGIN };
 export const DEFAULT_BRIDGE_PORT = 18784;
 export const DEFAULT_STATE_DIRECTORY = path.join(os.homedir(), '.reploid', 'fleet');
 const BRIDGE_CLAIM_MS = 60 * 60 * 1000;
@@ -92,6 +92,9 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   await writeOwnerFile(files.roomTokenFile, confirmed.network.roomToken);
   await writeOwnerFile(files.bridgeTokenFile, randomBytes(32).toString('base64url'));
   const policy = confirmed.policy;
+  // The page that uses this service: the service's own origin unless it runs on another one. The host joins
+  // signaling as that page and hands its bridge secret only to it.
+  const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
   const host = {
     schema: 'reploid.fleet-native/v1',
     computerId: confirmed.computerId,
@@ -101,7 +104,7 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     roomTokenFile: files.roomTokenFile,
     signalingUrl: confirmed.network.signalingUrl,
     serviceUrl: confirmed.network.serviceUrl,
-    origin,
+    origin: pageOrigin,
     maxOutputTokens: policy.maxOutputTokens,
     // Whole-model entries for the models this service credits; weights stay where `reploid serve` keeps them.
     // Each entry carries the output bound a credited provider requires at start (execution-admission.js): the
@@ -110,14 +113,14 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     models: confirmed.models.map(model => ({ model: { id: model.id, identity: model.identity, provider: 'doppler', adapterIdentities: model.adapterIdentities ?? [],
       generation: { ...model.generation, maxTokens: outputBound(model, policy) } },
       directory: path.join(weightsDirectory, model.id), mode: 'whole-model' })),
-    browserBridge: { port: bridgePort, tokenFile: files.bridgeTokenFile, origins: [origin],
+    browserBridge: { port: bridgePort, tokenFile: files.bridgeTokenFile, origins: [pageOrigin],
       claim: { codeDigest: createHash('sha256').update(code).digest('hex'), expiresAt: now() + BRIDGE_CLAIM_MS } },
     // Starting the host serves its first model: without a selected model it joins no room and answers nothing.
     ...(confirmed.models.length ? { initialModel: 0, initialContribution: true } : {}),
     daemon: true
   };
   await writeOwnerFile(files.hostFile, JSON.stringify(host, null, 2) + '\n');
-  return { ...files, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint };
+  return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint };
 }
 
 function outputBound(model, policy) {

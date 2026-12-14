@@ -1,7 +1,8 @@
 /**
- * The hosted self-serve account for service credits (`/v1/fleet/*` on the page's own server).
+ * The hosted self-serve account for service credits (`/v1/fleet/*`), on the page's own server unless the hosted
+ * page names a separate account service (`fleetOrigin` in shared/config/hosted-api.json).
  *
- * Off unless the server publishes `GET /v1/fleet/client`. Sign-in is the existing Firebase sign-in; an
+ * Off unless the server publishes `GET /v1/fleet/client`; a service that does not answer leaves it off. Sign-in is the existing Firebase sign-in; an
  * account is created only when the person asks. Pairing shows a single-use code for `npx reploid join`,
  * then the fingerprint the computer printed; the person confirms it here before the key is enrolled.
  * After pairing, "Use for answers" claims the local host's browser-bridge secret once with the same
@@ -9,6 +10,7 @@
  * Balances, prices and outcomes all come from the server's ledger; nothing here computes a charge.
  */
 import { bootstrapPoolFirebaseAuth } from '../../../shared/pool/firebase-auth.js';
+import { hostedFleetOrigin } from '../../../shared/config/hosted-api.js';
 
 const PAIRING_POLL_MS = 2000;
 
@@ -28,7 +30,7 @@ async function defaultSignIn(kind) {
   await flow(auth);
 }
 
-export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalThis), origin = '', getToken = currentToken, signIn = defaultSignIn,
+export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalThis), origin = hostedFleetOrigin(), getToken = currentToken, signIn = defaultSignIn,
   privateComputers = null, onChange = () => {}, setTimer = globalThis.setTimeout?.bind(globalThis), clearTimer = globalThis.clearTimeout?.bind(globalThis) } = {}) {
   let client = null, signedIn = false, account = null, pairing = null, error = '', busy = false, loaded = false, closed = false, timer = null;
   const changed = () => { if (!closed) onChange(); };
