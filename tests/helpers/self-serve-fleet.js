@@ -15,7 +15,7 @@ import { createFleetRequester } from '../../server/fleet/requester.js';
 
 export const SELF_SERVE_MODEL = Object.freeze({ id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541' });
 
-export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, verified = 40, unverified = 0, limits = {} } = {}) {
+export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, verified = 40, unverified = 0, limits = {}, accountCreation = 'open' } = {}) {
   return {
     schema: 'reploid.fleet-self-serve-config/v1',
     databaseFile: path.join(root, 'credits.sqlite'),
@@ -27,6 +27,7 @@ export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, 
     models: [{ ...SELF_SERVE_MODEL }],
     network: { serviceUrl: 'http://127.0.0.1/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'reploid-swarm-fleet-test' },
     starterDebt: { verified, unverified },
+    accountCreation,
     limits
   };
 }

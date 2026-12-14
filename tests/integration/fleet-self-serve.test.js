@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { joinFleetByCode } from '../../server/fleet/join.js';
 import { createFleetClient } from '../../server/fleet/service.js';
@@ -147,4 +148,27 @@ it('rate limits pairing claims from one network', async () => {
     await expect(joinFleetByCode({ code: 'ZZZZ-ZZZZ', service: hosted.origin, stateDirectory: path.join(root, 'guess') })).rejects.toThrow('not valid');
   }
   await expect(joinFleetByCode({ code: 'ZZZZ-ZZZZ', service: hosted.origin, stateDirectory: path.join(root, 'guess') })).rejects.toThrow('Too many pairing attempts');
+});
+
+it('with invites required, the account route takes the code and the operator tool makes and lists codes', async () => {
+  await hosted.close();
+  hosted = await startSelfServeServer(root, { accountCreation: 'invite' });
+  const api = sessionApi(hosted.origin, 'test:carol:verified');
+  expect(await (await fetch(`${hosted.origin}/v1/fleet/client`)).json()).toMatchObject({ accountCreation: 'invite' });
+  await expect(api('POST', '/v1/fleet/account', {})).rejects.toMatchObject({ status: 403, code: 'invite_required' });
+
+  // The operator's tool runs beside the service on the accounts file alone.
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, ['server/fleet/invites.js', path.join(root, 'accounts.sqlite'), ...args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+  const [invite] = run('create', '--note', 'carol');
+  expect(invite.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
+  const created = await api('POST', '/v1/fleet/account', { invite: invite.code });
+  expect(created.account.verified).toBe(true);
+  await expect(sessionApi(hosted.origin, 'test:dave:verified')('POST', '/v1/fleet/account', { invite: invite.code }))
+    .rejects.toMatchObject({ status: 403, code: 'invite_invalid' });
+  expect(run('list')).toEqual([expect.objectContaining({ state: 'used', note: 'carol', accountId: created.account.id })]);
+  // No route makes or lists invites.
+  for (const route of ['/v1/fleet/invites', '/v1/fleet/invite']) {
+    expect((await fetch(hosted.origin + route, { method: 'POST', headers: { authorization: 'Bearer test:carol:verified' } })).status).toBe(404);
+  }
 });

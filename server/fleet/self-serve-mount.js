@@ -45,8 +45,10 @@ export async function openHostedSelfServe(configuration, { roomToken, authentica
     : configuration.coordinatorKeyFile !== undefined ? await openCoordinatorKey(configuration.coordinatorKeyFile) : null, now);
   const credits = await openFleetCredits({ file: configuration.databaseFile, computers: [], policy: configuration.creditPolicy, now, openEnrollment: true });
   try {
+    // Invite-only unless the configuration says "open": a file written before invites existed stays closed.
     const selfServe = await openSelfServeFleet({ credits, file: configuration.accountsFile, models: configuration.models,
-      network: { ...configuration.network, roomToken }, starterDebt: configuration.starterDebt, limits: configuration.limits, now });
+      network: { ...configuration.network, roomToken }, starterDebt: configuration.starterDebt, limits: configuration.limits,
+      accountCreation: configuration.accountCreation, now });
     const fleet = createFleetServiceHandler({ credits, models: configuration.models, placementPolicy: configuration.placementPolicy, now, directory: 'own', coordinator });
     const handle = createSelfServeHttpHandler({ selfServe, fleet, authenticate, coordinator, ...(clientKey ? { clientKey } : {}) });
     return { credits, selfServe, fleet, handle, coordinator, close() { selfServe.close(); credits.close(); } };

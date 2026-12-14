@@ -36,7 +36,8 @@ on one account and spending from another under the same person shows the
 mechanism only; [GOALS.md](../GOALS.md) defines what counts as an independent trade.
 
 Source: [`server/fleet/self-serve.js`](../server/fleet/self-serve.js) (accounts
-and pairing), [`self-serve-http.js`](../server/fleet/self-serve-http.js)
+and pairing), [`invites.js`](../server/fleet/invites.js) (invite codes),
+[`self-serve-http.js`](../server/fleet/self-serve-http.js)
 (routes), [`self-serve-mount.js`](../server/fleet/self-serve-mount.js) (the
 off-by-default hosted mount), [`join.js`](../server/fleet/join.js) (the
 computer's side), [`fleet-account.js`](../apps/poolday/host/fleet-account.js)
@@ -48,7 +49,9 @@ and [`fleet-account-view.js`](../apps/poolday/ui/pool-home/fleet-account-view.js
 1. **Sign in and create the account.** Computers › Your account offers
    **Sign in with Google** or **Continue without an email** (the existing
    Firebase sign-in, anonymous or Google). **Create account** makes one account
-   for that sign-in subject. Asking again returns the same account.
+   for that sign-in subject. Asking again returns the same account. A new
+   account needs an [invite code](#invite-codes) unless the operator has
+   opened account creation.
 2. **Pair a computer.** **Pair a computer** shows a single-use code such as
    `7KQ2-M9XD` and the command for the computer that will serve:
 
@@ -101,8 +104,8 @@ the existing Firebase ID token as `Authorization: Bearer …`.
 
 | Route | Caller | Purpose |
 | --- | --- | --- |
-| `GET /v1/fleet/client` | anyone | Published settings: policy terms, starter debt, pairing lifetime, credited models |
-| `POST /v1/fleet/account`, `GET /v1/fleet/account` | session | Create or read the account: balance, held, debt limit, what can be spent, computers, open codes |
+| `GET /v1/fleet/client` | anyone | Published settings: policy terms, starter debt, pairing lifetime, credited models, and whether a new account needs an invite (`accountCreation`) |
+| `POST /v1/fleet/account`, `GET /v1/fleet/account` | session | Create or read the account: balance, held, debt limit, what can be spent, computers, open codes. Creating takes `{ "invite": "XXXX-XXXX" }` when invites are required |
 | `POST /v1/fleet/pairings` | session | A new single-use code |
 | `GET /v1/fleet/pairings/:id`, `POST …/confirm`, `POST …/cancel` | session | State and claimant fingerprint, confirmation, cancellation |
 | `POST /v1/fleet/join`, `POST /v1/fleet/join/status` | computer, signed by its key | Claim a code; wait for confirmation and receive the room settings |
@@ -131,6 +134,32 @@ the sign-in issuer and subject, never the provider's user ID.
 One limit remains. Placement keeps one capacity observation per ledger account.
 Two serving computers on one account therefore replace each other's
 observations. Both can still request, and the most recent one is placed.
+
+## Invite codes
+
+Account creation is invite-only unless the configuration says
+`"accountCreation": "open"`. A configuration without the setting is invite-only.
+
+- An invite is a code in the pairing alphabet (40 random bits, `XXXX-XXXX`). It
+  creates one account and expires after 14 days (`limits.inviteTtlMs`). Only
+  its SHA-256 is stored, so a code is shown once, when it is made.
+- The operator makes codes on the ledger's own machine. No route makes or
+  lists them:
+
+  ```sh
+  node server/fleet/invites.js /absolute/accounts.sqlite create --count 3 --note "first testers"
+  node server/fleet/invites.js /absolute/accounts.sqlite list
+  ```
+
+  The tool opens only the accounts file, so it runs beside the service.
+- The code is spent in the same transaction that creates the account. A
+  refused attempt spends nothing and still counts against
+  `accountsPerClientPerHour`. An existing account never needs a code again.
+- An invite limits who can open an account. It is not identity: whoever holds
+  an unused code can use it, and the debt limits below still bound what any
+  account can owe.
+- Opening creation later is the one setting. Accounts, balances and the
+  ledger's enrollment journal are untouched, and no migration is needed.
 
 ## Trust and abuse limits
 
@@ -259,7 +288,8 @@ mounts `/v1/fleet` before its general body parser and reads:
     "maxRouteCandidates": 100, "queuedRequestsPerReplica": 2 },
   "models": [{ "id": "qwen-3-5-2b-q4k-ef16-af32", "identity": "sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541" }],
   "network": { "serviceUrl": "https://replo.id/v1/fleet", "signalingUrl": "wss://<signaling host>/signal", "roomId": "reploid-swarm-fleet" },
-  "starterDebt": { "verified": 256, "unverified": 0 }
+  "starterDebt": { "verified": 256, "unverified": 0 },
+  "accountCreation": "invite"
 }
 ```
 

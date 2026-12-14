@@ -4,7 +4,7 @@
  *   POST /v1/fleet                         signed fleet operations (service.js), authenticated by enrolled keys
  *   GET  /v1/fleet/client                  public settings
  *   GET  /v1/fleet/coordinator             the coordinator's public key, for checking settlement statements
- *   POST /v1/fleet/account                 create (or return) the session's account        [session]
+ *   POST /v1/fleet/account                 create (or return) the session's account; `{ invite }` when invites are required [session]
  *   GET  /v1/fleet/account                 balance, held, debt limit, computers, open codes [session]
  *   POST /v1/fleet/pairings                a single-use pairing code                        [session]
  *   GET  /v1/fleet/pairings/:id            its state, and the claiming computer's fingerprint [session]
@@ -92,8 +92,8 @@ export function createSelfServeHttpHandler({ selfServe, fleet, authenticate, coo
       if (route === '/v1/fleet/join' && method === 'POST') return json(response, 200, await selfServe.claim(await readJson(request), { client }));
       if (route === '/v1/fleet/join/status' && method === 'POST') return json(response, 200, await selfServe.poll(await readJson(request), { client }));
       if (route === '/v1/fleet/account' && method === 'POST') {
-        const who = await session(request); await readJson(request);
-        return json(response, 200, await selfServe.createAccount(who, { client }));
+        const who = await session(request), body = await readJson(request);
+        return json(response, 200, await selfServe.createAccount(who, { client, invite: body?.invite }));
       }
       if (route === '/v1/fleet/account' && method === 'GET') return json(response, 200, await selfServe.account(await session(request)));
       if (route === '/v1/fleet/statement' && method === 'GET') return json(response, 200, selfServe.statement(await session(request)));

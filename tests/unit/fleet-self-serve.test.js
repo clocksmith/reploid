@@ -22,7 +22,7 @@ async function open(options = {}) {
     policy: selfServeConfiguration(root).creditPolicy });
   fleet = await openSelfServeFleet({ credits, file: path.join(root, 'accounts.sqlite'), now: () => clock, models: [],
     network: { serviceUrl: 'https://replo.id/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'reploid-swarm-fleet', roomToken: 'r'.repeat(40) },
-    starterDebt: { verified: 40, unverified: 0 }, ...options });
+    starterDebt: { verified: 40, unverified: 0 }, accountCreation: 'open', ...options });
 }
 async function claim(code, key, name = 'Laptop') {
   const body = pairingClaimBody({ code, participantId: key.peerId, publicJwk: key.publicJwk, name, bridgePort: 18784, at: clock, nonce: randomUUID() });
@@ -180,5 +180,45 @@ describe('hosted mount', () => {
     expect(await authenticate('anonymous')).toMatchObject({ subject: 'u1', verified: false });
     expect(await authenticate('google')).toMatchObject({ subject: 'u2', verified: true });
     expect(await authenticate('password')).toMatchObject({ subject: 'u3', verified: false });
+  });
+});
+
+describe('invite codes', () => {
+  const bob = { issuer: 'test', subject: 'bob', verified: true };
+
+  it('gate new accounts by default, work once, and leave existing accounts alone', async () => {
+    await open({ accountCreation: undefined });
+    expect(fleet.client().accountCreation).toBe('invite');
+    await expect(fleet.createAccount(alice)).rejects.toMatchObject({ code: 'invite_required', status: 403 });
+    await expect(fleet.createAccount(alice, { invite: '0000-0000' })).rejects.toMatchObject({ code: 'invite_invalid', status: 403 });
+
+    const { code } = fleet.createInvite({ note: 'first tester' });
+    const created = await fleet.createAccount(alice, { invite: code.toLowerCase().replace('-', ' ') });
+    await expect(fleet.createAccount(bob, { invite: code })).rejects.toMatchObject({ code: 'invite_invalid' });
+    // The account that spent the code needs no code again.
+    expect((await fleet.createAccount(alice)).account.id).toBe(created.account.id);
+    expect(fleet.invites()).toEqual([expect.objectContaining({ state: 'used', note: 'first tester', accountId: created.account.id })]);
+    // Only the hash is kept.
+    expect(JSON.stringify(fleet.invites())).not.toContain(code);
+  });
+
+  it('expire, and a refused attempt still counts against the per-network limit', async () => {
+    await open({ accountCreation: 'invite', limits: { accountsPerClientPerHour: 2, inviteTtlMs: 1000 } });
+    const { code } = fleet.createInvite();
+    clock += 1001;
+    await expect(fleet.createAccount(alice, { client: 'net-a', invite: code })).rejects.toMatchObject({ code: 'invite_invalid' });
+    await expect(fleet.createAccount(alice, { client: 'net-a', invite: 'AAAA-AAAA' })).rejects.toMatchObject({ code: 'invite_invalid' });
+    await expect(fleet.createAccount(alice, { client: 'net-a', invite: fleet.createInvite().code })).rejects.toMatchObject({ code: 'rate_limited' });
+    expect(fleet.invites().map(invite => invite.state).sort()).toEqual(['expired', 'open']);
+  });
+
+  it('are not needed once the operator opens account creation, on the same database', async () => {
+    await open({ accountCreation: 'invite' });
+    const first = await fleet.createAccount(alice, { invite: fleet.createInvite().code });
+    fleet.close(); credits.close();
+    await open({ accountCreation: 'open' });
+    expect(fleet.client().accountCreation).toBe('open');
+    expect((await fleet.account(alice)).account.id).toBe(first.account.id);
+    await expect(fleet.createAccount(bob)).resolves.toMatchObject({ account: { verified: true } });
   });
 });

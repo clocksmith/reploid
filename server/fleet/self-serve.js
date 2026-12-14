@@ -7,6 +7,10 @@
  * account. Earning, spending, settlement and statements are the ledger's own; this module adds no
  * balance, price or outcome. Codes, claims and rate-limit counters live in a separate SQLite file;
  * the ledger's enrollment journal stays the authority for which keys belong to which account.
+ *
+ * New accounts need a single-use invite code unless the operator opens creation (`accountCreation: 'open'`).
+ * Invites are made by the operator on the ledger's own machine (invites.js), never over HTTP; only their hash is
+ * stored. Opening creation later changes that one setting: accounts and balances are untouched.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -14,16 +18,20 @@ import { constants } from 'node:fs';
 import { createHash, randomBytes as cryptoRandomBytes, randomUUID } from 'node:crypto';
 import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { assert, integer, text } from './contract.js';
+import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';
 
 export const SELF_SERVE_SCHEMA = 'reploid.fleet-self-serve/v1';
 export const PAIRING_CLAIM_SCHEMA = 'reploid.fleet-pairing-claim/v1';
 export const PAIRING_POLL_SCHEMA = 'reploid.fleet-pairing-poll/v1';
-/** Crockford base32 without I, L, O and U: 40 bits in eight characters, read aloud without ambiguity. */
-export const PAIRING_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** The alphabet of pairing and invite codes (invites.js). */
+export const PAIRING_ALPHABET = CODE_ALPHABET;
 export const PAIRING_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
+/** Who may create an account: someone holding an unused invite code, or anyone who can sign in. */
+export const ACCOUNT_CREATION_MODES = Object.freeze(['invite', 'open']);
 
 export const DEFAULT_SELF_SERVE_LIMITS = Object.freeze({
   pairingTtlMs: 10 * 60 * 1000,
+  inviteTtlMs: 14 * 24 * 60 * 60 * 1000,
   confirmedPollMs: 24 * 60 * 60 * 1000,
   maxOpenPairings: 3,
   maxKeysPerAccount: 8,
@@ -69,10 +77,12 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
  * @param {object} input.network what a confirmed computer needs to serve: serviceUrl, signalingUrl, roomId, roomToken
  * @param {object} input.starterDebt the debt limit a new account starts with: { verified, unverified }
  * @param {object[]} [input.models] models this service credits, published to paired computers
+ * @param {'invite'|'open'} [input.accountCreation] invite codes are required unless this says 'open'
  */
 export async function openSelfServeFleet({ credits, file, network, starterDebt, models = [], limits: supplied = {},
-  now = Date.now, randomBytes = cryptoRandomBytes }) {
+  accountCreation = 'invite', now = Date.now, randomBytes = cryptoRandomBytes }) {
   assert(credits?.openEnrollment === true, 'Self-serve accounts need an open-enrollment credit ledger');
+  assert(ACCOUNT_CREATION_MODES.includes(accountCreation), 'accountCreation must be "invite" or "open"');
   assert(path.isAbsolute(file), 'Absolute self-serve database path required');
   assert(text(network?.serviceUrl) && text(network?.signalingUrl) && text(network?.roomId) && typeof network?.roomToken === 'string'
     && network.roomToken.length >= 32, 'Hosted fleet network settings and a strong room token required');
@@ -93,6 +103,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     CREATE TABLE IF NOT EXISTS self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,
       created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL, claim TEXT, confirmed_at INTEGER);
     CREATE TABLE IF NOT EXISTS self_serve_rate (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, window));`);
+  const invites = inviteStore(db, { now, randomBytes, ttlMs: limits.inviteTtlMs });
   const transaction = work => {
     db.exec('BEGIN IMMEDIATE');
     try { const result = work(); db.exec('COMMIT'); return result; }
@@ -157,10 +168,11 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
 
   return Object.freeze({
     limits,
+    accountCreation,
     /** Public settings for the browser: no session needed, nothing account-specific. */
     client() {
       const policy = credits.policy;
-      return { schema: SELF_SERVE_SCHEMA, available: true,
+      return { schema: SELF_SERVE_SCHEMA, available: true, accountCreation,
         policy: { unit: policy.unit, version: policy.version, creditsPerOutputToken: policy.creditsPerOutputToken,
           maxOutputTokens: policy.maxOutputTokens, maxDebt: policy.maxDebt, maxTotalDebt: policy.maxTotalDebt ?? null },
         starterDebt: { verified: starterDebt.verified, unverified: starterDebt.unverified },
@@ -168,21 +180,36 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
         models: models.map(model => ({ id: model.id, identity: model.identity })) };
     },
 
-    /** One account per signed-in subject. Repeating the call returns the same account. */
-    async createAccount(session, { client = 'unknown' } = {}) {
+    /**
+     * One account per signed-in subject. Repeating the call returns the same account. In invite mode a new
+     * account spends one unused invite code in the same transaction that creates it; a wrong guess counts
+     * against the per-network limit like any other attempt.
+     */
+    async createAccount(session, { client = 'unknown', invite = null } = {}) {
       const existing = accountRow(session);
       if (existing) return accountView(await upgrade(existing, session));
       limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
+      const code = accountCreation === 'invite' ? normalizePairingCode(invite) : null;
+      if (accountCreation === 'invite' && !code) refuse('invite_required', 'An invite code is needed to create an account.', 403);
       const id = `acct-${randomBytes(12).toString('hex')}`;
       const label = `Reploid account ${id.slice(5, 9).toUpperCase()}`;
       try {
-        db.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run(id, subjectKey(session), now(), session.verified ? 1 : 0, label);
+        transaction(() => {
+          if (code && !invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
+          db.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run(id, subjectKey(session), now(), session.verified ? 1 : 0, label);
+          if (code) invites.spend(code, id);
+        });
       } catch (error) {
-        // A concurrent first call for the same subject created it; return that one.
-        if (!accountRow(session)) throw error;
+        // A concurrent first call for the same subject created it; return that one. Its invite stays unspent.
+        if (error instanceof SelfServeError || !accountRow(session)) throw error;
       }
       return accountView(accountRow(session));
     },
+
+    /** Operator only, never reachable over HTTP: a single-use code for one new account, shown once. */
+    createInvite: options => invites.create(options),
+    /** Operator only: every invite without its code, newest first. */
+    invites: () => invites.list(),
 
     async account(session) { return accountView(await upgrade(requireAccount(session), session)); },
 
@@ -196,9 +223,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
       if (open >= limits.maxOpenPairings) refuse('too_many_pairings', 'Finish or cancel an open pairing code first.', 409);
       limit(`pairing:${row.id}`, 3600000, limits.pairingsPerAccountPerHour, 'Too many pairing codes this hour. Try again later.');
       for (let attempt = 0; attempt < 8; attempt++) {
-        const bytes = randomBytes(8);
-        const raw = [...bytes].map(byte => PAIRING_ALPHABET[byte % 32]).join('');
-        const code = `${raw.slice(0, 4)}-${raw.slice(4)}`;
+        const code = randomCode(randomBytes);
         const id = `pair-${randomUUID()}`, createdAt = now();
         try {
           db.prepare("INSERT INTO self_serve_pairings VALUES (?,?,?,?,?,'open',NULL,NULL)").run(id, row.id, sha256(code), createdAt, createdAt + limits.pairingTtlMs);
