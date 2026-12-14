@@ -8,7 +8,7 @@ export const GENERATED_REPLOID_CLOUD_ACCESS_STATUS = Object.freeze({
   "version": 1,
   "provider": "gemini",
   "model": "gemini-3.5-flash",
-  "generatedAt": "2026-12-07T00:02:21.078Z",
+  "generatedAt": "2026-12-13T00:41:47.475Z",
   "availableLabels": []
 });
 
