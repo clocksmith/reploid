@@ -368,6 +368,14 @@ an explicit migration.
   The account service, ledger, `join` and browser bridge are real. The native
   host behind the bridge is a fixture that returns fixed text.
 
-None of this establishes real inference, WebRTC between real computers, GPU
-cleanup or a deployed service. Those need a physical run against a deployed
-revision.
+- Real-model run, 2026-12-14, from the packaged application at `cbd896ff3`: two
+  accounts, each with its own joined host, on one Mac, with the real page,
+  ledger, signaling, WebRTC and 0.8B model. The first account was refused with
+  nothing earned, earned by answering the second, then spent on an answer from
+  it. A stop and a killed host mid-answer charged nothing; the killed host's hold
+  stayed until it started again. Both exported statements verified offline.
+  In an earlier run one host started without the model and downloaded it.
+  Sign-in was the loopback test one. The run's script and logs are not retained.
+
+This does not establish a trade between separate computers or networks, Google
+sign-in, or a deployed service.
