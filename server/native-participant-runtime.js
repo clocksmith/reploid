@@ -61,7 +61,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
-  requesterModels = null, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false }) {
+  requesterModels = null, requestWhileServing = false, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false }) {
   requireValue(getRtcConfig === null || typeof getRtcConfig === 'function', 'RTC configuration provider must be a function');
   if (localStageWitness) requireValue(roomId && roomId !== bootstrap.publicRoomId && roomToken && ordered && !canonical && typeof localStageWitness.wrap === 'function',
     'Token parity witnesses require a private ordered stage');
@@ -222,7 +222,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     })
   } });
   // A requester asked for no particular model watches every catalog model, so it can use whichever is served.
-  if (!wholeMode && !canonical) wholeRequester = createWholeModelRequester({ mesh, models: requesterModels ?? [model] });
+  // A whole-model server asks other computers only when its host says so: a credit host spends what it earns.
+  if ((!wholeMode || requestWhileServing) && !canonical) wholeRequester = createWholeModelRequester({ mesh, models: requesterModels ?? [model] });
   // Claims read this host's own records only; they never change admission or settlement.
   const observeEarning = () => {
     if (!earning) return;
@@ -348,7 +349,10 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     });
     return Object.freeze({ identity: identity.peerId, roomId, executionClass: roomId === bootstrap.publicRoomId ? 'public-pool' : 'private-pool',
       getState: () => {
-        if (whole) { const state = whole.getState(); return { ...state, ready: state.ready && wholeEarningReady }; }
+        if (whole) {
+          const state = whole.getState();
+          return { ...state, ready: state.ready && wholeEarningReady, ...(wholeRequester ? { models: wholeRequester.getModels() } : {}) };
+        }
         const state = partitions?.getState() ?? { phase: 'idle', ready: false };
         return wholeRequester ? { ...state, models: [...wholeRequester.getModels(), ...(state.models || [])] } : state;
       },

@@ -408,6 +408,8 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
         ...(config.hostCandidatesOnly ? { getRtcConfig: () => ({ iceServers: [], iceTransportPolicy: 'all' }) } : {}),
         cacheDirectory: config.cacheDirectory ?? null, maxCacheBytes: config.maxCacheBytes,
         owner, executionMode: entry.mode, ordered: entry.ordered ?? null,
+        // One computer earns by serving and spends what it earned, without stopping either.
+        requestWhileServing: Boolean(credits),
         ...(tokenWitness && entry.ordered ? { localStageWitness: tokenWitness } : {}),
         rankProviders: () => config.rankProviders === true && providerRanking.order.length ? providerRanking.order : null,
         onModelFill: progress => onChange({ modelFill: progress }),
@@ -682,8 +684,12 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     async browserState() {
       assert(credits, 'Service credits are not configured');
       const network = await credits.call('computers', {});
-      const poolIdentity = 'sha256:' + createHash('sha256').update(JSON.stringify(network.computers.map(row =>
-        [row.id, row.participantIds]))).digest('hex');
+      // What the browser paired with. A fixed enrollment is its exact computers, so any change asks for review. An open
+      // service lists whoever serves now: there it is the service and room, and each request still binds and re-checks
+      // the exact recipient before anything is sent.
+      const poolIdentity = 'sha256:' + createHash('sha256').update(JSON.stringify(network.directory === 'own'
+        ? ['open-directory', config.serviceUrl, config.roomId]
+        : network.computers.map(row => [row.id, row.participantIds]))).digest('hex');
       const available = participant?.getState()?.models || [];
       const configured = [...new Map(config.models.map(entry => [
         [entry.model.id, entry.model.identity, ...partitionAdapterIdentities(entry.model)].join(':'), entry.model

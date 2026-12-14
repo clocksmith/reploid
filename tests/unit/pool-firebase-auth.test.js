@@ -15,6 +15,21 @@ describe('Pool Firebase Auth bootstrap', () => {
     delete globalThis.REPLOID_POOL_FIREBASE_AUTH;
     delete globalThis.REPLOID_POOL_FIREBASE_APP;
     delete globalThis.REPLOID_FIREBASE_SIGN_IN_ANONYMOUSLY;
+    delete globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE;
+  });
+
+  it('opens a Google account already in use instead of failing to link it, only when asked to switch', async () => {
+    vi.stubGlobal('location', { hostname: 'localhost' });
+    globalThis.REPLOID_FIREBASE_APP_MODULE_URL = 'data:text/javascript,export const getApps=()=>[];export const initializeApp=(config)=>({config});';
+    globalThis.REPLOID_FIREBASE_AUTH_MODULE_URL = `data:text/javascript,${encodeURIComponent(`
+      export const getAuth = () => ({ currentUser: { isAnonymous: true } });
+      export class GoogleAuthProvider { static credentialFromError(error) { return error.saved; } }
+      export const linkWithPopup = async () => { throw Object.assign(Error('in use'), { code: 'auth/credential-already-in-use', saved: 'google-credential' }); };
+      export const signInWithCredential = async (auth, credential) => ({ opened: credential });`)}`;
+    const auth = await (await loadBootstrap())();
+    const google = globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE;
+    await expect(google(auth)).rejects.toThrow('already has its own account');
+    await expect(google(auth, { switchAccount: true })).resolves.toEqual({ opened: 'google-credential' });
   });
 
   it('uses public auth metadata on loopback without a Firebase Hosting endpoint', async () => {

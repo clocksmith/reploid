@@ -38,6 +38,7 @@ export function projectFleetAccount(port) {
     available: true,
     busy: !!state.busy,
     signedIn: !!state.signedIn,
+    canVerify: !!state.canVerify,
     hasAccount: !!account,
     accountId,
     // With an account the numbers speak; the line is only for sign-in states and work in progress.

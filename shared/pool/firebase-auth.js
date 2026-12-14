@@ -61,11 +61,17 @@ export async function bootstrapPoolFirebaseAuth() {
       globalThis.REPLOID_POOL_FIREBASE_AUTH = auth;
       globalThis.REPLOID_FIREBASE_SIGN_IN_ANONYMOUSLY = async (nextAuth = auth) => authModule.signInAnonymously(nextAuth);
       // A verified provider for the self-serve credit account. An anonymous user keeps its account by linking.
-      globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async (nextAuth = auth) => {
+      // A Google account already in use cannot be linked: `switchAccount` signs in to it instead, leaving the anonymous user.
+      globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async (nextAuth = auth, { switchAccount = false } = {}) => {
         const provider = new authModule.GoogleAuthProvider();
-        return nextAuth.currentUser?.isAnonymous && authModule.linkWithPopup
-          ? authModule.linkWithPopup(nextAuth.currentUser, provider)
-          : authModule.signInWithPopup(nextAuth, provider);
+        if (!nextAuth.currentUser?.isAnonymous || !authModule.linkWithPopup) return authModule.signInWithPopup(nextAuth, provider);
+        try { return await authModule.linkWithPopup(nextAuth.currentUser, provider); }
+        catch (error) {
+          if (error?.code !== 'auth/credential-already-in-use') throw error;
+          const credential = authModule.GoogleAuthProvider.credentialFromError?.(error);
+          if (!switchAccount || !credential) throw Object.assign(Error('That Google account already has its own account here.'), { code: error.code });
+          return authModule.signInWithCredential(nextAuth, credential);
+        }
       };
       return auth;
     })().catch((error) => {

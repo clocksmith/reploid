@@ -34,6 +34,27 @@ function service() {
 }
 
 describe('self-serve account in the browser', () => {
+  it('still offers Google to a visitor the page signed in anonymously, and opens an account already in use only when none is left behind', async () => {
+    const remote = service(); await remote.signIn();
+    let anonymous = true; const signIn = vi.fn(async () => { anonymous = false; });
+    const port = createFleetAccount({ fetchImpl: remote.fetchImpl, getToken: remote.getToken, isAnonymous: async () => anonymous, signIn });
+    await port.load();
+    expect(port.state()).toMatchObject({ signedIn: true, account: null, canVerify: true });
+    await port.signIn('google');
+    expect(signIn).toHaveBeenLastCalledWith('google', { switchAccount: true });
+    expect(port.state().canVerify).toBe(false);
+    await port.createAccount(); await port.signIn('google');
+    expect(signIn).toHaveBeenLastCalledWith('google', { switchAccount: false });
+  });
+
+  it('says so when the service refuses a sign-in', async () => {
+    const remote = service();
+    const port = createFleetAccount({ fetchImpl: remote.fetchImpl, getToken: async () => null, signIn: async () => {} });
+    await port.load();
+    await expect(port.signIn('google')).rejects.toThrow('did not accept this sign-in');
+    expect(port.state()).toMatchObject({ signedIn: false, busy: false, error: expect.stringContaining('did not accept') });
+  });
+
   it('signs in, creates the account, pairs a computer by confirming its fingerprint, then connects the local host', async () => {
     const remote = service(), privateComputers = { connect: vi.fn(async () => {}) };
     const port = createFleetAccount({ fetchImpl: remote.fetchImpl, getToken: remote.getToken, signIn: remote.signIn, privateComputers, setTimer: () => 1, clearTimer: () => {} });

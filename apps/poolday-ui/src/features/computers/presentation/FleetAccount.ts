@@ -334,9 +334,12 @@ function createAccountAuthControls() {
   const createRow = Stack({ gap: 'sm', children: [inviteSlot, Row({ children: createBtn.element })] });
   const createSlotEl = createSlot();
   const detailsSlot = createSlot();
+  const verifyBtn = createButton({ variant: 'quiet', label: t.account.google, data: { 'data-fleet-verify': true } });
+  const verifyRow = Row({ children: verifyBtn.element });
+  const verifySlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
   return { statusLine, statusSlot, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, invite, setInvite,
-    inviteField, inviteSlot, createRow, createSlotEl, detailsSlot, errorNotice };
+    inviteField, inviteSlot, createRow, createSlotEl, detailsSlot, verifyBtn, verifyRow, verifySlot, errorNotice };
 }
 
 function syncAuthControls(
@@ -381,6 +384,14 @@ function syncAuthControls(
     if (controls.invite.value) controls.setInvite('');
     setChildren(controls.createSlotEl);
   }
+  // The page signs visitors in anonymously by itself, so Google stays on offer until the account is verified.
+  controls.verifyBtn.update({
+    variant: 'quiet',
+    label: t.account.google,
+    onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('google')),
+    data: { 'data-fleet-verify': true },
+  });
+  setChildren(controls.verifySlot, view.canVerify ? controls.verifyRow : null);
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
 }
 
@@ -405,7 +416,7 @@ export function createFleetAccount(
     data: { 'data-fleet-account': true },
     children: Stack({
       gap: 'sm',
-      children: [controls.statusSlot, controls.signInSlot, controls.createSlotEl, controls.detailsSlot, controls.errorNotice.element],
+      children: [controls.statusSlot, controls.signInSlot, controls.createSlotEl, controls.detailsSlot, controls.verifySlot, controls.errorNotice.element],
     }),
   });
 

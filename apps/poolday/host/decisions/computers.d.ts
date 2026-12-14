@@ -26,6 +26,8 @@ export type FleetAccountView =
       readonly available: true;
       readonly busy: boolean;
       readonly signedIn: boolean;
+      /** Signed in anonymously: Google sign-in is still offered, for starter credit. */
+      readonly canVerify: boolean;
       readonly hasAccount: boolean;
       readonly accountId?: string;
       readonly status: string;

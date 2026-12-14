@@ -21,18 +21,23 @@ async function currentToken() {
   return auth?.currentUser?.getIdToken ? auth.currentUser.getIdToken() : null;
 }
 
+/** Whether the current sign-in is anonymous: the page makes one by itself for the public network. */
+async function currentAnonymous() {
+  return (await bootstrapPoolFirebaseAuth().catch(() => null))?.currentUser?.isAnonymous === true;
+}
+
 /** Explicit sign-in: a verified provider (starter credit) or an anonymous one (earn first). */
-async function defaultSignIn(kind) {
+async function defaultSignIn(kind, options) {
   const auth = await bootstrapPoolFirebaseAuth().catch(() => null);
   if (!auth) throw Error('Sign-in is not available on this page.');
   const flow = kind === 'google' ? globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE : globalThis.REPLOID_FIREBASE_SIGN_IN_ANONYMOUSLY;
   if (typeof flow !== 'function') throw Error('That sign-in is not available on this page.');
-  await flow(auth);
+  await flow(auth, options);
 }
 
-export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalThis), origin = hostedFleetOrigin(), getToken = currentToken, signIn = defaultSignIn,
+export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalThis), origin = hostedFleetOrigin(), getToken = currentToken, isAnonymous = currentAnonymous, signIn = defaultSignIn,
   privateComputers = null, onChange = () => {}, setTimer = globalThis.setTimeout?.bind(globalThis), clearTimer = globalThis.clearTimeout?.bind(globalThis) } = {}) {
-  let client = null, signedIn = false, account = null, pairing = null, error = '', busy = false, loaded = false, closed = false, timer = null;
+  let client = null, signedIn = false, anonymous = false, account = null, pairing = null, error = '', busy = false, loaded = false, closed = false, timer = null;
   const changed = () => { if (!closed) onChange(); };
   const call = async (method, route, body, { session = true } = {}) => {
     const token = session ? await getToken() : null;
@@ -51,6 +56,7 @@ export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalTh
     finally { busy = false; changed(); }
   };
   const readAccount = async () => {
+    anonymous = await isAnonymous();
     try { account = await call('GET', '/v1/fleet/account'); signedIn = true; }
     catch (cause) {
       if (cause.code === 'account_required') { account = null; signedIn = true; return; }
@@ -79,7 +85,9 @@ export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalTh
   };
 
   return {
-    state: () => ({ available: client?.available === true, loaded, signedIn, busy, error, client, account: account ? structuredClone(account) : null,
+    state: () => ({ available: client?.available === true, loaded, signedIn, busy, error, client,
+      // An account keeps what it was verified with; before one exists, only the sign-in says.
+      canVerify: signedIn && (account ? account.account?.verified === false : anonymous), account: account ? structuredClone(account) : null,
       pairing: pairing ? structuredClone(pairing) : null }),
     async load() {
       try {
@@ -89,7 +97,12 @@ export function createFleetAccount({ fetchImpl = globalThis.fetch?.bind(globalTh
       } catch { client = null; }
       loaded = true; changed();
     },
-    signIn: kind => act(async () => { await signIn(kind); await readAccount(); }),
+    signIn: kind => act(async () => {
+      // Without a credit account nothing is left behind, so a Google account already in use is simply opened.
+      await signIn(kind, { switchAccount: !account }); await readAccount();
+      // Signed in here, but the service refused the token: say so, or the button looks dead.
+      if (!signedIn) throw Error('The account service did not accept this sign-in. Try again.');
+    }),
     /** `invite` is the code a new account needs while the service is invite-only. */
     createAccount: invite => act(async () => { account = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); signedIn = true; }),
     refresh: () => act(readAccount),

@@ -176,6 +176,7 @@ export const fleetSignedIn = {
   available: true,
   busy: false,
   signedIn: true,
+  canVerify: false,
   hasAccount: true,
   status: '',
   balance: [['Available credits', '1,484'], ['Held', '12']] as ReadonlyArray<readonly [string, string]>,

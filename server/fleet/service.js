@@ -153,7 +153,8 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
           accounts: snapshot.accounts.filter(row => row.id === owner.ownerId),
           journal: snapshot.journal.filter(row => row.account_id === owner.ownerId) };
       }
-      case 'computers': return { at: now(), computers: [...credits.enrollment.byId.values()].map(computer => {
+      // `directory` says the list is who is serving now, so it changes as computers come and go.
+      case 'computers': return { at: now(), ...(directory === 'own' ? { directory } : {}), computers: [...credits.enrollment.byId.values()].map(computer => {
         const observation = observations.get(computer.id);
         const observed = !!observation && now() - observation.observedAt <= placementPolicy.maxObservationAgeMs;
         // A host that serves without following placement reports only its presence: online, with no capacity stated.

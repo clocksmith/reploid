@@ -19,6 +19,8 @@ export interface PeerGenerationMesh extends GenerationProvider {
   refreshAdvertisement(): Record<string, unknown>;
   generate(messages: Message[], onUpdate?: ((chunk: string) => void) | null,
     control?: { requestIdPrefix?: string; offerId?: string | null; privacy?: import('../chat/execution-policy.js').ExecutionPolicy | null; signal?: AbortSignal; modelId?: string; modelIdentity?: string | null; adapterIdentities?: string[]; requestContext?: import('../config/index.js').Json;
+      /** Ask another computer even when this one has the model loaded. */
+      remoteOnly?: boolean;
       /** Per-request generation settings. Only providers that advertise them are considered; refused before disclosure when none does. */
       settings?: GenerationSettingsInput;
       /** Called at most once, before any chunk, with the remote provider's own prompt token count when it reports one.

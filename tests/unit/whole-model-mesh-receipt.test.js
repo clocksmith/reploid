@@ -6,7 +6,7 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { countersignReceipt, createReceiptDraft, signReceiptDraft, verifyReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
 
-async function fixture(tamper = false, measured = true, onReceipt, rewrite = null) {
+async function fixture(tamper = false, measured = true, onReceipt, rewrite = null, bothServe = false) {
   const identities = await Promise.all(['ECDSA', 'Ed25519'].map(algorithm => createSigningIdentity({ algorithm })));
   const handlers = [new Map(), new Map()], wire = [], failures = [];
   const modelIdentity = 'sha256:' + 'a'.repeat(64);
@@ -23,8 +23,8 @@ async function fixture(tamper = false, measured = true, onReceipt, rewrite = nul
       emit(name, value) { for (const fn of listeners.get(name) || []) fn(value); }
     };
     return createPeerGenerationMesh({ config: resolveConfig({ overrides: { mesh: { enabled: true, executeJobs: true, roomId: 'receipt-test' } } }), ports: {
-      instanceId: 'instance-' + i, modelConfig: i ? { id: 'model' } : null,
-      getExecutionState: () => ({ phase: i ? 'ready' : 'idle', modelIdentity, adapterIdentities: [] }),
+      instanceId: 'instance-' + i, modelConfig: i || bothServe ? { id: 'model' } : null,
+      getExecutionState: () => ({ phase: i || bothServe ? 'ready' : 'idle', modelIdentity, adapterIdentities: [] }),
       authorize: async () => true, admitsBeforeDisclosure: true, events, eventBus: events, utils: { generateId: () => crypto.randomUUID() },
       identity: { ensure: async () => identities[i], sync: async () => {}, save: async () => {} },
       onReceipt: i ? onReceipt : undefined,
@@ -63,6 +63,16 @@ it('transports measured usage across identity proof, provider signing and reques
       inputTokens: 7, outputTokens: 3, cleanup: 'settled' });
     expect(await verifyReceipt(result.executionReceipt)).toEqual({ valid: true, providerValid: true, consumerValid: true });
     expect(f.failures).toEqual([]);
+  } finally { await f.close(); }
+});
+it('asks another computer when told to, even with the model loaded here', async () => {
+  const f = await fixture(false, true, undefined, null, true);
+  const ask = extra => f.meshes[0].generate([{ role: 'user', content: 'prompt' }], null, { privacy: openPrivacy(), modelId: 'model', modelIdentity: f.modelIdentity, ...extra });
+  try {
+    expect((await ask({ remoteOnly: true })).executionReceipt).toMatchObject({ provider: f.identities[1].peerId, consumer: f.identities[0].peerId });
+    const sent = f.wire.filter(message => message.type === 'reploid:generation-request').length;
+    await ask();
+    expect(f.wire.filter(message => message.type === 'reploid:generation-request')).toHaveLength(sent);
   } finally { await f.close(); }
 });
 it('rejects transport substitution even when the original provider receipt is valid', async () => {

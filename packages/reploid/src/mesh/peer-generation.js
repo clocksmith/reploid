@@ -1258,7 +1258,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     }
   };
 
-  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, requestIdPrefix = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, onThinking = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined, requiredRecipient = null } = {}) => {
+  const generate = async (messages, onUpdate, { signal, modelId, modelIdentity = null, adapterIdentities = [], requestContext = null, requestIdPrefix = null, privacy = null, offerId = null, settings = undefined, onUsage = undefined, onPhase = undefined, onThinking = undefined, settlement = null, acceptResult = undefined, onDelivery = undefined, requiredRecipient = null, remoteOnly = false } = {}) => {
     if (closed) throw new Error('Mesh is closed');
     privacy = assertAvailableExecutionPolicy(privacy === null && modelConfig
       ? createExecutionPolicy() : requestExecutionPolicy({ privacy }));
@@ -1272,7 +1272,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     const contextId = requestContext?.contextId ?? null;
     if (contextId !== null && (typeof contextId !== 'string' || !contextId || contextId.length > 256)) throw Error('Invalid generation context ID');
     adapterIdentities = adapterSet(adapterIdentities);
-    if (modelConfig) {
+    if (modelConfig && !remoteOnly) {
       const binding = currentModelBinding();
       if (!ready() || !matchesRequestedModel(binding, modelBinding(modelId, modelIdentity))) {
         throw new Error('Requested model is unavailable');

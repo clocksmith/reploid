@@ -272,6 +272,34 @@ it('states the quote and what the requester’s own account can cover in the pai
   } finally { await host?.close(); await service.close(); credits.close(); }
 });
 
+it('keeps its browser paired while other computers come and go on an open service', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'fleet-open-directory-')); roots.push(root);
+  const identity = await openComputerIdentity(path.join(root, 'identity.json')), other = await openComputerIdentity(path.join(root, 'other.json'));
+  const tokenFile = path.join(root, 'room.secret'), model = { id: 'qwen-test', identity: 'sha256:' + 'c'.repeat(64), generation: { maxTokens: 48 } };
+  await fs.writeFile(tokenFile, '0123456789abcdef0123456789abcdef', { mode: 0o600 });
+  const credits = await openFleetCredits({ file: path.join(root, 'credits.sqlite'), computers: [
+    { id: 'laptop', name: 'Laptop', ownerId: 'you', providers: [{ participantId: identity.peerId, publicJwk: identity.publicJwk }] },
+    { id: 'other', name: 'Other', ownerId: 'them', providers: [{ participantId: other.peerId, publicJwk: other.publicJwk }] }],
+  policy: { schema: 'reploid.service-credit-policy/v1', version: 'test/open-1', unit: 'noncash-service-credit', creditsPerOutputToken: 1,
+    maxDebt: 32, maxOutputTokens: 48, maxPendingPerComputer: 4, maxClockSkewMs: 30000, maxRequestMs: 120000, allowSameOwner: false } });
+  const service = await startFleetService({ credits, models: [{ id: model.id, identity: model.identity }], directory: 'own',
+    placementPolicy: { maxObservationAgeMs: 30000, minSwitchHoldMs: 1000, maxGpuUtilization: 0.9, minHostHeadroomBytes: 0 } });
+  let host = null, presence = null;
+  try {
+    host = await openFleetNativeHost({ configuration: { schema: 'reploid.fleet-native/v1', computerId: 'laptop', name: 'Laptop',
+      identityFile: path.join(root, 'identity.json'), roomId: 'fleet-private-test', roomTokenFile: tokenFile, serviceUrl: service.url,
+      maxOutputTokens: 48, models: [{ mode: 'whole-model', model }] },
+    loadRtc: async () => ({ RTCPeerConnection: class {}, RTCSessionDescription: class {}, RTCIceCandidate: class {} }),
+    loadSocket: async () => ({ WebSocket: class {} }), loadGpu: async () => ({ globals: {}, create: () => ({}) }) });
+    const alone = await host.browserState();
+    presence = startFleetPresence({ credits: createFleetClient({ url: service.url, identity: other }), computerId: 'other', participantId: other.peerId });
+    await presence.first;
+    const joined = await host.browserState();
+    expect([alone, joined].map(state => state.computers.length)).toEqual([1, 2]);
+    expect(joined.poolIdentity).toBe(alone.poolIdentity);
+  } finally { presence?.stop(); await host?.close(); await service.close(); credits.close(); }
+});
+
 it('names the folder to download into when a served model has no files yet', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'fleet-missing-model-')); roots.push(root);
   const tokenFile = path.join(root, 'room.secret'), directory = path.join(root, 'weights', 'qwen-test');
