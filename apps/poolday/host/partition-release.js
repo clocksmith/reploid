@@ -19,7 +19,20 @@ export function qualifiedPartitionRoute(model, approvals = policy.approvals) {
   return Array.isArray(approvals) && approvals.some(approval => approval?.partition && Array.isArray(approval.adapterIdentities) && approval.modelId === model.id && approval.modelIdentity === model.identity
     && typeof approval.evidence === 'string' && approval.evidence.trim()
     && canonicalPartitionJson(approval.adapterIdentities) === canonicalPartitionJson(adapterIdentities)
-    && canonicalPartitionJson(approval.partition) === canonicalPartitionJson(partition));
+    && (canonicalPartitionJson(approval.partition) === canonicalPartitionJson(partition) || approvesOrderedRoute(approval.partition, partition)));
+}
+
+/** An ordered route's descriptor carries allocation identities each stage process makes at start (transport,
+ * resident and execution ids), so no reviewed file can equal it across a restart. Its approval instead names
+ * what was reviewed: the plan digest and which participant serves each stage, in stage order. */
+function approvesOrderedRoute(approved, partition) {
+  const stages = partition.route?.stages;
+  return partition.schema === 'reploid.partition-selection/v2' && partition.route?.schema === 'reploid.partition-route/v1'
+    && Object.keys(approved).length === 2 && typeof approved.planId === 'string' && Array.isArray(approved.stages)
+    && approved.planId === partition.planId && partition.route.planId === partition.planId
+    && Array.isArray(stages) && stages.length === approved.stages.length
+    && stages.every((stage, index) => stage?.index === index && stage.participantId === approved.stages[index])
+    && partition.coordinatorId === approved.stages[0];
 }
 
 export const availablePartitionRoute = (model, approvals) => qualifiedPartitionRoute(model, approvals)

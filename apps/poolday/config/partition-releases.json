@@ -10,6 +10,19 @@
         "participantB": "peer:d801587a94d835354900cadd"
       },
       "evidence": "reports/fleet-split/20261201/bee-orin-public-2b.json"
+    },
+    {
+      "modelId": "qwen-3-8-27b-text-q4k-ef16-af32",
+      "modelIdentity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972",
+      "adapterIdentities": [],
+      "partition": {
+        "planId": "sha256:f9e955b8dee8ed364bf96e7ff8fc6a33d0a817f4c8efd5d535ff0d74d2055106",
+        "stages": [
+          "peer:ac40f996349c7def0df32ff5",
+          "peer:5c50b71604d558b27bc4d022"
+        ]
+      },
+      "evidence": "reports/fleet-split/20261214/jupiter-orin-public-pooled-27b.json"
     }
   ]
 }

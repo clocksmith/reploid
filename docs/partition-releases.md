@@ -8,6 +8,8 @@ are unaffected; low-level partition qualification tools remain separate.
 
 An approval records `modelId`, `modelIdentity`, sorted `adapterIdentities`, the exact
 `partition` descriptor, and an `evidence` reference to reviewed release receipts.
+An ordered route's descriptor carries ids its stage processes make at start, so its approval
+states `partition: { planId, stages: [participant ids in stage order] }`; the first stage is the coordinator.
 Changing the artifact, adapters, plan or participant/stage bindings requires a new
 review. Do not populate this policy from a peer's `ready` or `qualified` claim,
 a model's declared execution modes, single-device results, or test-signing receipts.
@@ -41,7 +43,7 @@ used as substitute artifact or geometry evidence.
 | Qwen 3.5 0.8B | No declared partition cut; lists one pinned optional adapter in `availableAdapters`. |
 | Qwen 3.5 2B | Legacy `partitionSplitLayer: 4`; no compact v3 contract. |
 | Inkling 2 Mini | Whole-model execution with explicit generation and load settings. Grounded Writer and Tensor Byte Range are available for individual selection. [Adapter evidence](adapters.md) |
-| Qwen 3.8 27B | Whole model and partition; compact `splitLayers: [1]`, F32 and pinned `a000b91d…d882c`; explicit generation, load and per-stage budgets. A second pinned plan, `partitionPlans.pooled`: `splitLayers: [32]`, pinned `f9e955b8…5106`, 12 GiB per stage, selected by name (`--plan pooled`) on every stage and the requester. Neither plan has a public route approval. |
+| Qwen 3.8 27B | Whole model and partition; compact `splitLayers: [1]`, F32 and pinned `a000b91d…d882c`; explicit generation, load and per-stage budgets. A second pinned plan, `partitionPlans.pooled`: `splitLayers: [32]`, pinned `f9e955b8…5106`, 12 GiB per stage, selected by name (`--plan pooled`) on every stage and the requester. The pooled plan has one public route approval (Jupiter stage 0, Orin stage 1); the default plan has none. |
 | Qwen 3.6 35B A3B | Whole model; explicit generation and load settings, no cut. |
 | Qwen 3.8 Flash-Next | Whole model; explicit generation, load and gather budgets, no cut. |
 

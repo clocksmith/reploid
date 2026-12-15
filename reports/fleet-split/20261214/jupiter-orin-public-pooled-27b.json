@@ -1,0 +1,111 @@
+{
+  "schema": "reploid.public-split-qualification/v1",
+  "checkedAt": "2026-12-15T03:00:00.000Z",
+  "room": "reploid-swarm-public",
+  "modelId": "qwen-3-8-27b-text-q4k-ef16-af32",
+  "modelIdentity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972",
+  "adapterIdentities": [],
+  "partition": {
+    "planId": "sha256:f9e955b8dee8ed364bf96e7ff8fc6a33d0a817f4c8efd5d535ff0d74d2055106",
+    "stages": [
+      "peer:ac40f996349c7def0df32ff5",
+      "peer:5c50b71604d558b27bc4d022"
+    ]
+  },
+  "build": {
+    "reploid": "main 8a851d448 (pooled plan) applied to release 0.2.14",
+    "dopplerx": "0.2.14"
+  },
+  "stages": [
+    {
+      "index": 0,
+      "host": "jupiter",
+      "platform": "linux x64, Radeon 8060S",
+      "layers": [
+        0,
+        31
+      ],
+      "residentWeightBytes": 9414666240,
+      "maxGpuBufferBytes": 12884901888
+    },
+    {
+      "index": 1,
+      "host": "orin",
+      "platform": "linux arm64, Jetson AGX Orin",
+      "layers": [
+        32,
+        63
+      ],
+      "residentWeightBytes": 7587080192,
+      "maxGpuBufferBytes": 12884901888
+    }
+  ],
+  "requester": {
+    "loadsWeights": false,
+    "surface": "native CLI",
+    "host": "mars (third computer)"
+  },
+  "reference": "Expected text is the whole model's answer to the identical request (Jupiter, same night, greedy decoding). The code question's answer, 22, is arithmetically wrong (26 is correct); the whole model and the split give the same wrong answer.",
+  "cases": [
+    {
+      "prompt": "What is the capital of France? Answer in one short sentence.",
+      "expected": "The capital of France is Paris.",
+      "actual": "The capital of France is Paris.",
+      "elapsedMs": 31272
+    },
+    {
+      "prompt": "Python code: values = [2, 5, 8]; result = sum(x * 2 for x in values if x > 3). What is result? Reply with only the number.",
+      "expected": "22",
+      "actual": "22",
+      "elapsedMs": 20756
+    },
+    {
+      "prompt": "Count from 1 to 30, separated by single spaces. Output only the numbers.",
+      "expected": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30",
+      "actual": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30",
+      "elapsedMs": 58572
+    }
+  ],
+  "timing": {
+    "note": "Private room, same build and hosts, 31 prompt tokens, 80 decoded tokens, from the coordinator's execution summary. elapsedMs in cases is command wall time from a congested requester network and includes discovery.",
+    "split": {
+      "decodeMsPerToken": 651.2,
+      "tokensPerSecond": 1.54,
+      "promptStageMs": [
+        1100.9,
+        3264.9
+      ],
+      "perTokenMs": {
+        "stage0": 178.5,
+        "stage1Execution": 352.4,
+        "betweenMachines": 115.3
+      },
+      "stage0Runtime": {
+        "submitWaitMs": 144.3,
+        "encodeMs": 29.2
+      },
+      "stage1Runtime": {
+        "submitWaitMs": 280.7,
+        "encodeMs": 66.2,
+        "logitsReadbackMs": 19.4
+      }
+    },
+    "wholeModelOnStage0Host": {
+      "tokensPerSecond": [
+        4.28,
+        4.52
+      ],
+      "firstTokenMs": [
+        1730,
+        1940
+      ],
+      "source": "provider journal, 31->81 and 31->231 tokens"
+    }
+  },
+  "limits": [
+    "Both hosts can hold the whole model alone, so this run shows the pooled plan working within 12 GiB per stage, not a capacity claim.",
+    "The split decodes about 2.9 times slower than the faster host alone.",
+    "No llama.cpp single-machine baseline was measured.",
+    "Peer-drop behaviour and the phone page were not exercised in this run."
+  ]
+}

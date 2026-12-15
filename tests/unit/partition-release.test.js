@@ -93,3 +93,25 @@ it('uses a named catalog plan on the page only when an approval pins that plan f
     expect(planOf(releasedPartitionCatalog(catalog, [other]))).toBe(base.partitionPlanId);
   }
 });
+
+it('approves an ordered route by plan and stage participants, whatever allocation ids its processes made', () => {
+  const stage = (index, participantId, tag) => ({ index, participantId, transportId: 't-' + tag, residentId: 'stage-' + tag, executionId: 'program-' + tag });
+  const ordered = (tag, ids = ['peer:a', 'peer:b'], planId = 'sha256:plan') => ({ id: 'fixture', identity: 'sha256:model', provider: 'doppler', availability: 'ready', adapters: [],
+    partition: { schema: 'reploid.partition-selection/v2', planId, coordinatorId: ids[0],
+      route: { schema: 'reploid.partition-route/v1', modelId: 'fixture', modelIdentity: 'sha256:model', planId, stages: ids.map((id, index) => stage(index, id, tag + index)) } } });
+  const approval = { modelId: 'fixture', modelIdentity: 'sha256:model', adapterIdentities: [], evidence: 'reports/x.json',
+    partition: { planId: 'sha256:plan', stages: ['peer:a', 'peer:b'] } };
+  expect(qualifiedPartitionRoute(ordered('first'), [approval])).toBe(true);
+  expect(qualifiedPartitionRoute(ordered('after-restart'), [approval])).toBe(true);
+  expect(qualifiedPartitionRoute(ordered('x', ['peer:b', 'peer:a']), [approval])).toBe(false);
+  expect(qualifiedPartitionRoute(ordered('x', ['peer:a', 'peer:c']), [approval])).toBe(false);
+  expect(qualifiedPartitionRoute(ordered('x', ['peer:a', 'peer:b', 'peer:c']), [approval])).toBe(false);
+  expect(qualifiedPartitionRoute(ordered('x', ['peer:a', 'peer:b'], 'sha256:other'), [approval])).toBe(false);
+  expect(qualifiedPartitionRoute({ ...ordered('x'), identity: 'sha256:else' }, [approval])).toBe(false);
+  expect(qualifiedPartitionRoute(ordered('x'), [{ ...approval, partition: { ...approval.partition, extra: 1 } }])).toBe(false);
+  const moved = ordered('x'); moved.partition.coordinatorId = 'peer:b';
+  expect(qualifiedPartitionRoute(moved, [approval])).toBe(false);
+  // A saved selection is still held to the exact current route: a restart is a different route, never a silent substitute.
+  expect(currentPartitionRoute(ordered('first'), [ordered('after-restart')], [approval])).toBe(false);
+  expect(currentPartitionRoute(ordered('first'), [ordered('first')], [approval])).toBe(true);
+});
