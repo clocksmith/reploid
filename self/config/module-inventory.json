@@ -3829,7 +3829,7 @@
     {
       "path": "self/host/partition-release.js",
       "owner": "self",
-      "sha256": "sha256:5cee7d24ad54a2c2e3343cc1a5b72ae8cc57ae18c682f6e6581064e5bfb8dce6",
+      "sha256": "sha256:6f05c2bba8c6750963c92adfd97c5c80decdd181630b560c760ffdf64dbd0ba4",
       "imports": [
         "../config/partition-releases.json",
         "../vendor/reploid/mesh/partitions/partition-contract.js",
@@ -5380,7 +5380,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:fe156c777d3fb71d5d44be937fe444d3bce0efa3eec4b3511ec49c0ecbf4a64f",
+      "sha256": "sha256:f32721243468900a022056632df99c506a0b33c49f7f59f907f0e310fbcae507",
       "imports": []
     },
     {

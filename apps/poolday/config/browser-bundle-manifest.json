@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711670,
-      "sha256": "sha256:eb952a73c376fb2c154b91c16fbaa42a56b6b142abc14d9e6854b1f129edbf9f"
+      "sha256": "sha256:608663ba58c53395c46bec9ddd1f22ef965efdb670fb6a4c27ca9a6f19a81c6e"
     },
     {
       "path": "config/module-registry.json",
@@ -1515,8 +1515,8 @@
     },
     {
       "path": "config/partition-releases.json",
-      "byteLength": 521,
-      "sha256": "sha256:874471a616484da6154cc41200264b312a5e8bba2d1bd24ee9d18cd1b3fe1d7f"
+      "byteLength": 1038,
+      "sha256": "sha256:f3f56d1ad1a4cb6e3c5e5073687e6af70ee40a708b3d785d1871a283c58d838f"
     },
     {
       "path": "config/peer-timing.json",
@@ -2310,8 +2310,8 @@
     },
     {
       "path": "host/partition-release.js",
-      "byteLength": 3778,
-      "sha256": "sha256:5cee7d24ad54a2c2e3343cc1a5b72ae8cc57ae18c682f6e6581064e5bfb8dce6"
+      "byteLength": 4820,
+      "sha256": "sha256:6f05c2bba8c6750963c92adfd97c5c80decdd181630b560c760ffdf64dbd0ba4"
     },
     {
       "path": "host/peer-execution-config.js",
@@ -2561,7 +2561,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:3a216da75f6d23631f9c6dfc851ce62d1a2f50cc5640199d142a9c53b678f2fe"
+      "sha256": "sha256:c50b0a8da2fb57f3445a1cc7d88d84d425532be92e8c1d7a76ee33d526aac57a"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2821,7 +2821,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:72de8dc087e01e6f3d5342e44f731a6b0b8a32fa8727f31bf94aa67fb657dc98"
+      "sha256": "sha256:7e390b0e79c5147b5d88c9ffa018df49e09b8a9d3b0b47680f7a4e0eb05beb84"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4325,8 +4325,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1208619,
-      "sha256": "sha256:fe156c777d3fb71d5d44be937fe444d3bce0efa3eec4b3511ec49c0ecbf4a64f"
+      "byteLength": 1209438,
+      "sha256": "sha256:f32721243468900a022056632df99c506a0b33c49f7f59f907f0e310fbcae507"
     },
     {
       "path": "ui/react/chunks/AskRoute-FQW5FZNC.js",
@@ -13469,5 +13469,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:9f800c1f26f856e251ed1f1694fe7b60299134b9af05d12afed1525f1841b134"
+  "bundleHash": "sha256:bbe71cc063ef1eca405f381c6287d1281f77b859bdafcf9fa3f3338379bc67da"
 }
