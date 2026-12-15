@@ -90,6 +90,10 @@ async function readRecentGpuLogs(logDirectory) {
   })));
 }
 
+// REPLOID_HTTP_HOST names the one address to listen on. A server reached only through a tunnel or a reverse proxy on
+// the same machine sets 127.0.0.1, so nothing on its network reaches the routes directly.
+const listenHost = externalBrain => externalBrain ? '127.0.0.1' : (process.env.REPLOID_HTTP_HOST || undefined);
+
 export async function createProxy() {
 // Simple rate limiter for API stability
 const rateLimiter = createRateLimiter();
@@ -649,6 +653,6 @@ const close = () => closing ??= (async () => {
   const errors = results.filter(result => result.status === 'rejected').map(result => result.reason);
   if (errors.length) { closing = null; throw new AggregateError(errors, 'Proxy cleanup remains unsettled'); }
 })();
-return { app, server, port: PORT, host: externalBrain ? '127.0.0.1' : undefined, close,
+return { app, server, port: PORT, host: listenHost(externalBrain), close,
   startServices: () => POOL_BACKEND_ONLY ? Promise.resolve() : runtimeServices.start() };
 }
