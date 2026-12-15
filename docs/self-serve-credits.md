@@ -309,14 +309,13 @@ through the ledger edge Worker
 ([`ledger-edge-worker.js`](../server/fleet/ledger-edge-worker.js),
 [`wrangler.ledger.jsonc`](../deploy/cloudflare/wrangler.ledger.jsonc)), which
 forwards exactly the routes above over a tunnel with no public hostname. The
-page then calls another origin, so three settings name each other. All three
-ship off:
+page then calls another origin, so three settings name each other:
 
-| Where | Setting | Shipped value |
+| Where | Setting | Value in this repository |
 | --- | --- | --- |
-| Worker | `LEDGER_ROUTE` | `"disabled"`: every request is a 404 and nothing reaches the machine |
+| Worker | `LEDGER_ROUTE` | `"disabled"`: every request is a 404 and nothing reaches the machine. The operator deploys it with `enabled` |
 | Worker | `LEDGER_PAGE_ORIGINS` | `https://replo.id`: the only page origin given CORS on the account routes |
-| Page | `fleetOrigin` in [`hosted-api.json`](../shared/config/hosted-api.json) | empty: the page asks its own server, which answers 404, so Your account stays hidden |
+| Page | `fleetOrigin` in [`hosted-api.json`](../shared/config/hosted-api.json) | the ledger edge Worker's origin. Empty, the page asks its own server, which answers 404, so Your account stays hidden |
 | Service configuration | `network.serviceUrl`, `network.pageOrigin` | the Worker's `/v1/fleet` URL and `https://replo.id` |
 
 With `network.serviceUrl` on another origin than replo.id, the code's command
@@ -335,7 +334,7 @@ to start that way: without the setting, or in production with any address but
 loopback. Verifying Firebase tokens
 with the revocation check needs Firebase Admin credentials on that machine.
 
-Nothing here is deployed. Going live is the operator's decision at each of the
+Going live is the operator's decision at each of the
 three places, and a retained run on the deployed revision still has to pass.
 
 ### Before the hosted flow can pass

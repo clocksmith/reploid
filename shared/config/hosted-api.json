@@ -2,7 +2,7 @@
   "schema": "reploid.hosted-api/v1",
   "apiOrigin": "https://reploid-api.reploid.workers.dev",
   "cloudflareApiOrigin": "https://reploid-api.reploid.workers.dev",
-  "fleetOrigin": "",
+  "fleetOrigin": "https://reploid-ledger.reploid.workers.dev",
   "allowLoopbackOrigins": true,
   "allowedOrigins": [
     "https://replo.id",
