@@ -172,6 +172,20 @@ describe('hosted mount', () => {
       REPLOID_FLEET_ROOM_TOKEN: 'r'.repeat(40), REPLOID_FLEET_TEST_SIGN_IN: 'enabled', K_SERVICE: 'reploid-pool' } })).rejects.toThrow('not permitted in production');
   });
 
+  it('refuses to start where a caller on the machine\'s network could reach the routes around the edge Worker', async () => {
+    const env = { REPLOID_FLEET_SELF_SERVE: 'enabled', REPLOID_FLEET_SELF_SERVE_CONFIG: '/x.json', REPLOID_FLEET_ROOM_TOKEN: 'r'.repeat(40) };
+    const development = { ...env, REPLOID_FLEET_TEST_SIGN_IN: 'enabled' }, production = { ...env, NODE_ENV: 'production' };
+    const readFile = async () => { throw Error('reached the configuration'); }, verifier = async () => async () => ({});
+    const mount = (environment, listenHost) => mountSelfServeFleet(app, { env: environment, readFile, verifier, ...(listenHost ? { listenHost } : {}) });
+    await expect(mount(development)).rejects.toThrow('REPLOID_HTTP_HOST must name the listen address');
+    await expect(mount(production)).rejects.toThrow('REPLOID_HTTP_HOST must name the listen address');
+    await expect(mount(production, '0.0.0.0')).rejects.toThrow('must be a loopback address, not 0.0.0.0');
+    await expect(mount({ ...production, REPLOID_HTTP_HOST: '192.168.1.5' })).rejects.toThrow('must be a loopback address, not 192.168.1.5');
+    // Allowed: a named address in development, loopback in production, and Cloud Run, whose front end is the only caller.
+    for (const allowed of [mount(development, '192.168.1.5'), mount({ ...production, REPLOID_HTTP_HOST: '127.0.0.1' }), mount(production, '::1'),
+      mount({ ...env, K_SERVICE: 'reploid-pool' })]) await expect(allowed).rejects.toThrow('reached the configuration');
+  });
+
   it('gives starter debt only to verified Firebase sign-ins', async () => {
     const authenticate = firebaseSessionAuthenticator(async token => ({
       anonymous: { uid: 'u1', iss: 'i', firebase: { sign_in_provider: 'anonymous' } },

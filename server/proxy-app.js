@@ -358,7 +358,8 @@ const runtimeServices = createProxyRuntimeServices({ localEndpoint: LOCAL_MODEL_
 const textApi = await mountTextApi(app, { env: process.env });
 // Hosted self-serve accounts and fleet credits at /v1/fleet, off unless REPLOID_FLEET_SELF_SERVE=enabled.
 // Like the earning routes they parse their own bounded bodies and refuse the test sign-in in production.
-const selfServeFleet = await mountSelfServeFleet(app, { env: process.env });
+// They also refuse to start unless the listen address is named, and in production loopback (see the mount).
+const selfServeFleet = await mountSelfServeFleet(app, { env: process.env, listenHost: listenHost(process.env.REPLOID_EXTERNAL_BRAIN === 'true') });
 if (selfServeFleet.mounted) console.log(`[Fleet self-serve] Mounted at ${selfServeFleet.prefix} (production: ${selfServeFleet.production})`);
 try {
   const earningRoutes = await mountEarningRoutes(app, { env: process.env });

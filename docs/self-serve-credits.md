@@ -282,7 +282,7 @@ mounts `/v1/fleet` before its general body parser and reads:
 | `REPLOID_FLEET_SELF_SERVE_CONFIG` | absolute path of a `reploid.fleet-self-serve-config/v1` file |
 | `REPLOID_FLEET_ROOM_TOKEN` | the hosted room token, at least 32 characters, from a secret |
 | `REPLOID_FLEET_TEST_SIGN_IN=enabled` | loopback development and tests only; refused in production |
-| `REPLOID_HTTP_HOST` | optional: the one address the application server listens on; `127.0.0.1` [behind the ledger edge Worker](#behind-the-ledger-edge-worker) |
+| `REPLOID_HTTP_HOST` | the one address the application server listens on; `127.0.0.1` [behind the ledger edge Worker](#behind-the-ledger-edge-worker). Outside Cloud Run the service refuses to start without it, and with `NODE_ENV=production` refuses any address but loopback |
 
 ```json
 {
@@ -328,10 +328,11 @@ The Worker passes the sign-in token to the service unread, sets
 `X-Forwarded-For` from the edge-reported address and drops what the caller
 sent. Run the service with `NODE_ENV=production` so it reads that address for
 its per-network limits and refuses the test sign-in. Run it with
-`REPLOID_HTTP_HOST=127.0.0.1` too: without it the application server listens
-on every address, so a caller on the machine's own network reaches the account
-routes without the Worker, skips its rate limits and names any address it
-likes in `X-Forwarded-For`. Verifying Firebase tokens
+`REPLOID_HTTP_HOST=127.0.0.1` too: on every address, a caller on the machine's
+own network would reach the account routes without the Worker, skip its rate
+limits and name any address it likes in `X-Forwarded-For`. The service refuses
+to start that way: without the setting, or in production with any address but
+loopback. Verifying Firebase tokens
 with the revocation check needs Firebase Admin credentials on that machine.
 
 Nothing here is deployed. Going live is the operator's decision at each of the

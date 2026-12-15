@@ -22,9 +22,23 @@ export const SELF_SERVE_TEST_SIGN_IN = 'REPLOID_FLEET_TEST_SIGN_IN';
 /** Optional: the coordinator key (coordinator-key.js) as a secret value, for a host that mounts no key file. */
 export const SELF_SERVE_COORDINATOR_KEY = 'REPLOID_FLEET_COORDINATOR_KEY';
 export const SELF_SERVE_CONFIG_SCHEMA = 'reploid.fleet-self-serve-config/v1';
+/** The application server's listen address (proxy-app.js reads it); these routes refuse to start without one. */
+export const SELF_SERVE_HTTP_HOST = 'REPLOID_HTTP_HOST';
 
 const refuse = message => { throw Error(`Self-serve fleet: ${message}`); };
 const isProduction = env => env.NODE_ENV === 'production' || Boolean(env.K_SERVICE);
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+/**
+ * A caller on the machine's own network must not reach the account routes around the edge Worker: it would skip the
+ * Worker's limits and, in production, name any address in X-Forwarded-For. So outside Cloud Run (where only the
+ * platform's front end reaches the container) the listen address is named, and in production it is loopback.
+ */
+export function checkSelfServeListenHost(host, env = process.env) {
+  if (env.K_SERVICE) return;
+  if (!host) refuse(`${SELF_SERVE_HTTP_HOST} must name the listen address (127.0.0.1 behind the ledger edge Worker)`);
+  if (isProduction(env) && !LOOPBACK.has(host)) refuse(`in production ${SELF_SERVE_HTTP_HOST} must be a loopback address, not ${host}`);
+}
 
 async function firebaseVerifier() {
   const appModule = await import('firebase-admin/app');
@@ -55,7 +69,7 @@ export async function openHostedSelfServe(configuration, { roomToken, authentica
   } catch (error) { credits.close(); throw error; }
 }
 
-export async function mountSelfServeFleet(app, { env = process.env, readFile = fs.readFile, verifier = firebaseVerifier } = {}) {
+export async function mountSelfServeFleet(app, { env = process.env, readFile = fs.readFile, verifier = firebaseVerifier, listenHost = env[SELF_SERVE_HTTP_HOST] } = {}) {
   const value = env[SELF_SERVE_SWITCH];
   if (value === undefined || value === '' || value === 'disabled') return { mounted: false, close() {} };
   if (value !== 'enabled') refuse(`${SELF_SERVE_SWITCH} must be "enabled" or "disabled"`);
@@ -64,6 +78,7 @@ export async function mountSelfServeFleet(app, { env = process.env, readFile = f
   if (!file || !path.isAbsolute(file)) refuse(`${SELF_SERVE_CONFIG} must name an absolute configuration file`);
   const roomToken = env[SELF_SERVE_ROOM_TOKEN];
   if (typeof roomToken !== 'string' || roomToken.length < 32) refuse(`${SELF_SERVE_ROOM_TOKEN} must hold at least 32 characters`);
+  checkSelfServeListenHost(listenHost, env);
   let authenticate;
   if (env[SELF_SERVE_TEST_SIGN_IN] === 'enabled') {
     if (production) refuse('the test sign-in is not permitted in production');
