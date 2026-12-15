@@ -216,7 +216,7 @@ it('rejects unsigned mutations rather than trusting a claimed machine name', asy
 it('accepts bounded clock skew but rejects stale and reordered capacity observations', async () => {
   const observation = { id: 'machine-0', participantId: keys[0].peerId, observedAt: Date.now() + 5000,
     activeRequests: 0, preferences: { enabled: false, models: [] }, measurements: [] };
-  expect(await client.call('observe', observation)).toEqual({ accepted: true });
+  expect(await client.call('observe', observation)).toEqual({ accepted: true, expiresInMs: 10000 });
   await expect(client.call('observe', { ...observation, observedAt: observation.observedAt - 1 })).rejects.toThrow('Older observation');
   await expect(client.call('observe', { ...observation, observedAt: Date.now() - 60000 })).rejects.toThrow('clock-skew');
 });

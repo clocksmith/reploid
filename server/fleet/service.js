@@ -207,7 +207,8 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
         const observation = { ...structuredClone(payload), reportedAt: payload.observedAt, observedAt: now() };
         planFleetPlacement({ computers: [observation], demand: [], models, links: [], policy: placementPolicy, now: now() });
         observations.set(owner.computerId, observation);
-        return { accepted: true };
+        // How long this observation keeps the computer listed, so an idle host can pace its reports to it.
+        return { accepted: true, expiresInMs: placementPolicy.maxObservationAgeMs };
       }
       case 'present': {
         // A serving host's signed "I am here", for one that sends no capacity observation (it follows no placement).

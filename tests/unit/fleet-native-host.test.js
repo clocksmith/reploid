@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { computerFromLedgerRow } from '../../packages/reploid/src/contracts/computer-records.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import os from 'node:os';
 import { PassThrough } from 'node:stream';
 import { EventEmitter } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { runFleetNativeCommands, includeRequesterPresence, withComputerRecords, activeProviderRequests, openComputerIdentity, openFleetNativeHost, createFairLaneScheduler, startFleetPresence } from '../../server/fleet/native-host.js';
+import { runFleetNativeCommands, fleetReconcileDelay, fleetFailureDelay, MAX_FAILURE_WAIT_MS, includeRequesterPresence, withComputerRecords, activeProviderRequests, openComputerIdentity, openFleetNativeHost, createFairLaneScheduler, startFleetPresence } from '../../server/fleet/native-host.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
 const roots = [];
@@ -347,3 +347,48 @@ it('a serving host reports its presence, so a self-serve ledger lists it to anot
   older.stop();
   expect(warnings).toEqual([expect.stringContaining('takes no presence reports')]);
 }, 15000);
+
+it('lets an idle host wait a third of its observation lifetime between ledger rounds, and a busy one keep its interval', () => {
+  // The live ledger lists an observation for 30 seconds: an idle host asks every 10 instead of every 5.
+  expect(fleetReconcileDelay({ pollMs: 5000, observationLifetimeMs: 30000, idle: true })).toBe(10000);
+  expect(fleetReconcileDelay({ pollMs: 5000, observationLifetimeMs: 300000, idle: true })).toBe(100000);
+  expect(fleetReconcileDelay({ pollMs: 5000, observationLifetimeMs: 30000, idle: false })).toBe(5000);
+  // Never faster than the configured interval, and a ledger that states no lifetime changes nothing.
+  expect(fleetReconcileDelay({ pollMs: 5000, observationLifetimeMs: 9000, idle: true })).toBe(5000);
+  expect(fleetReconcileDelay({ pollMs: 5000, observationLifetimeMs: null, idle: true })).toBe(5000);
+  expect([0, 1, 2, 3, 4, 9].map(failures => fleetFailureDelay(5000, failures))).toEqual([5000, 10000, 20000, 40000, 60000, 60000]);
+  expect(fleetFailureDelay(100000, 3)).toBe(100000);
+  expect(MAX_FAILURE_WAIT_MS).toBe(60000);
+});
+
+it('runs one ledger round at a time, paced by the host, and asks a failing ledger less often', async () => {
+  vi.useFakeTimers();
+  try {
+    const input = new PassThrough(), signals = new EventEmitter(), rounds = [], start = Date.now();
+    let fail = false, wait = 10000, running = 0, overlapped = false;
+    const host = {
+      async reconcile() {
+        rounds.push(Date.now() - start); if (++running > 1) overlapped = true;
+        await new Promise(resolve => setTimeout(resolve, 7000)); // slower than pollMs: the old interval would overlap or skip
+        running -= 1; if (fail) throw Error('ledger down');
+      },
+      reconcileDelay: pollMs => Math.max(pollMs, wait), async close() {} };
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const done = runFleetNativeCommands({ host, input, signals, config: { auto: true, pollMs: 5000, daemon: true } });
+    await vi.advanceTimersByTimeAsync(5000 + 7000 + 10000); // first round at pollMs, the next 10 s after it ends
+    expect(rounds).toEqual([5000, 22000]);
+    wait = 0; fail = true;
+    await vi.advanceTimersByTimeAsync(7000 + 10000 + 7000 + 20000 + 7000 + 40000 + 7000 + 60000 + 7000 + 60000);
+    // Each failed round ends 7 s after it starts; the waits after them are 10, 20, 40, 60 and 60 seconds.
+    expect(rounds).toEqual([5000, 22000, 39000, 66000, 113000, 180000, 247000]);
+    fail = false;
+    await vi.advanceTimersByTimeAsync(7000 + 5000);
+    expect(rounds.at(-1)).toBe(259000); // the round at 247000 succeeded, so the wait is back to pollMs
+    expect(overlapped).toBe(false);
+    signals.emit('SIGTERM');
+    await vi.advanceTimersByTimeAsync(7000); await done;
+    const settled = rounds.length;
+    await vi.advanceTimersByTimeAsync(600000);
+    expect(rounds.length).toBe(settled);
+  } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+});

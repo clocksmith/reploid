@@ -442,6 +442,17 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     } catch (error) { lastError = error.message; throw error; }
     finally { preparing = false; drainRequesterQueue(); onChange(state()); }
   }
+  let observationLifetimeMs = null, planAsksChange = false;
+  /**
+   * How long the automatic loop waits before its next round with the ledger. Each round is ledger requests whether
+   * or not anything changed, so a host with no request running or queued, nothing loading and no change asked by
+   * the last plan waits a third of the time the ledger said its observation stays listed, never less than
+   * `pollMs`. A busy host, or one whose ledger states no lifetime, waits `pollMs`.
+   */
+  function reconcileDelay(pollMs) {
+    const idle = requests.size === 0 && laneScheduler.queuedCount() === 0 && !preparing && !planAsksChange;
+    return fleetReconcileDelay({ pollMs, observationLifetimeMs, idle });
+  }
   async function reconcile() {
     assert(credits && config.observationFile, 'Configured credit service and measured envelopes required for automatic placement');
     await reconcileCredits();
@@ -475,8 +486,10 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       hostBytes: residentHostBytes,
       ...(contextCache ? { cachedContexts: contextCache.entries, contextCacheBytes: contextCache.allocatedBytes } : {})
     } : null;
-    await credits.call('observe', observation);
+    const observed = await credits.call('observe', observation);
+    observationLifetimeMs = Number.isSafeInteger(observed?.expiresInMs) && observed.expiresInMs > 0 ? observed.expiresInMs : null;
     const plan = await credits.call('plan', {}), decision = plan.decisions.find(row => row.computerId === config.computerId);
+    planAsksChange = decision?.action === 'stop' || decision?.action === 'prepare';
     if (decision?.action === 'stop' && observation.activeRequests === 0 && participant) {
       presence?.stop(); presence = null;
       await participant.stop();
@@ -563,7 +576,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     if (error && typeof error === 'object' && !error.disconnect) error.disconnect = outcome;
     return outcome;
   }
-  return Object.freeze({ identity, state, select, reconcile, reconcileCredits, textParticipant,
+  return Object.freeze({ identity, state, select, reconcile, reconcileDelay, reconcileCredits, textParticipant,
     /**
      * The inference plan's charge ceiling for a request: capped from the service-credit terms when this host spends
      * credits (the same quote its requester reserves), free when it has no credit service and so no charge path.
@@ -975,18 +988,38 @@ export function createOwnerInference({ host, config }) {
   };
 }
 
+/** The longest the automatic loop waits between rounds while the ledger keeps failing. */
+export const MAX_FAILURE_WAIT_MS = 60000;
+
+/** The wait before a host's next ledger round: `pollMs`, or for an idle host a third of its observation's lifetime if longer. */
+export function fleetReconcileDelay({ pollMs, observationLifetimeMs, idle }) {
+  return idle && Number.isSafeInteger(observationLifetimeMs) && observationLifetimeMs > 0
+    ? Math.max(pollMs, Math.floor(observationLifetimeMs / 3)) : pollMs;
+}
+
+/** The wait after `failures` failed rounds in a row: doubling from `wait`, up to MAX_FAILURE_WAIT_MS (or `wait` if that is longer). */
+export function fleetFailureDelay(wait, failures) {
+  return failures > 0 ? Math.min(Math.max(wait, MAX_FAILURE_WAIT_MS), wait * 2 ** Math.min(failures, 6)) : wait;
+}
+
 export async function runFleetNativeCommands({ host, config, input = process.stdin, signals = process }) {
   const pending = new Set(); let lines = null;
   const ownerGenerate = createOwnerInference({ host, config });
-  let timer = null, browserBridge = null, textApi = null;
+  let timer = null, autoStopped = false, browserBridge = null, textApi = null;
   if (config.auto === true) {
     assert(Number.isSafeInteger(config.pollMs) && config.pollMs >= 1000, 'Explicit bounded placement interval required');
-    let busy = false;
-    timer = setInterval(async () => {
-      if (busy) return; busy = true;
-      try { await host.reconcile(); } catch (error) { process.stderr.write(JSON.stringify({ event: 'fleet-error', error: error.message }) + '\n'); }
-      finally { busy = false; }
-    }, config.pollMs);
+    // One round at a time, the next scheduled when this one ends. A ledger that keeps failing is asked less often,
+    // up to once a minute, so a host does not spend a struggling service's capacity on retries.
+    let failures = 0;
+    const round = async () => {
+      timer = null;
+      try { await host.reconcile(); failures = 0; }
+      catch (error) { failures += 1; process.stderr.write(JSON.stringify({ event: 'fleet-error', error: error.message }) + '\n'); }
+      if (autoStopped) return;
+      const wait = typeof host.reconcileDelay === 'function' ? host.reconcileDelay(config.pollMs) : config.pollMs;
+      timer = setTimeout(round, fleetFailureDelay(wait, failures));
+    };
+    timer = setTimeout(round, config.pollMs);
   }
   let stopped = false, endDaemon;
   const daemonStopped = new Promise(resolve => { endDaemon = resolve; });
@@ -1064,7 +1097,7 @@ export async function runFleetNativeCommands({ host, config, input = process.std
     if (config.daemon === true && !stopped) await daemonStopped;
   } finally {
     signals.removeListener('SIGTERM', stop); signals.removeListener('SIGINT', stop);
-    clearInterval(timer); await textApi?.close(); await browserBridge?.close(); await host.close(); await Promise.allSettled(pending);
+    autoStopped = true; clearTimeout(timer); await textApi?.close(); await browserBridge?.close(); await host.close(); await Promise.allSettled(pending);
   }
 }
 
