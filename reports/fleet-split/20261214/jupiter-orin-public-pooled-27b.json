@@ -106,6 +106,27 @@
     "Both hosts can hold the whole model alone, so this run shows the pooled plan working within 12 GiB per stage, not a capacity claim.",
     "The split decodes about 2.9 times slower than the faster host alone.",
     "No llama.cpp single-machine baseline was measured.",
-    "Peer-drop behaviour and the phone page were not exercised in this run."
-  ]
+    "The page was driven at phone size on a desktop browser; no physical phone was used.",
+    "Retry after a dropped stage was not exercised."
+  ],
+  "phone": {
+    "surface": "https://replo.id at build 44f34c3e0, Chrome driven at 390x844 (phone size) from a third computer; not a physical phone",
+    "steps": "Model chooser, Qwen 3.8 27B, Model details, Distributed \u00b7 2 computers, one question, Send",
+    "answer": {
+      "prompt": "What is the capital of France? Answer in one short sentence.",
+      "text": "The capital of France is Paris.",
+      "answerRow": "Answered by Violet Badger + Garnet Panda \u00b7 Qwen 3.8 27B",
+      "audienceLabel": "Stage readers",
+      "firstTextMs": 16574,
+      "totalMs": 18734,
+      "weightFileRequests": 0
+    },
+    "peerDrop": {
+      "prompt": "Count from 1 to 30, separated by single spaces. Output only the numbers.",
+      "action": "stage 1 process on Orin killed during decoding (03:14:19Z)",
+      "pageShowed": "1 2 3 4 5 6 | This answer could not finish. | Retry | Details",
+      "modelAfter": "Qwen 3.8 27B, Stage readers (unchanged; no other model or route substituted)",
+      "retryNotPressed": true
+    }
+  }
 }
