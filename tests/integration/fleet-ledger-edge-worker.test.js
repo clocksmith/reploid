@@ -8,7 +8,8 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { createFleetClient, startFleetService } from '../../server/fleet/service.js';
 import { joinFleetByCode } from '../../server/fleet/join.js';
-import worker, { LedgerRateLimit, MAX_BODY_BYTES, RATE_LIMITS } from '../../server/fleet/ledger-edge-worker.js';
+import worker, * as edge from '../../server/fleet/ledger-edge-worker.js';
+const { MAX_BODY_BYTES, RATE_BINDINGS, RATE_LIMITS, RATE_PERIOD_SECONDS } = edge;
 import { startSelfServeServer } from '../helpers/self-serve-fleet.js';
 
 const EDGE = 'https://reploid-ledger.reploid.workers.dev';
@@ -16,17 +17,19 @@ const model = { id: 'test-model', identity: 'sha256:' + 'a'.repeat(64) };
 const placementPolicy = { maxMeasurementAgeMs: 60000, maxObservationAgeMs: 10000, minResidencyMs: 1000, maxRouteCandidates: 100, queuedRequestsPerReplica: 2 };
 let root, credits, service, keys, calls;
 
-/** A stand-in for the Durable Object namespace: one real LedgerRateLimit per bucket name; `limits` overrides by bucket prefix. */
-function limiters(limits = {}) {
-  const objects = new Map();
-  return {
-    idFromName: name => name,
-    get: name => ({ async fetch(url, init) {
-      if (!objects.has(name)) objects.set(name, new LedgerRateLimit());
-      const body = JSON.parse(init.body), prefix = name === 'total' ? 'total' : name.slice(0, 1);
-      return objects.get(name).fetch(new Request(url, { method: 'POST', body: JSON.stringify({ ...body, limit: limits[prefix] ?? body.limit }) }));
-    } })
-  };
+/**
+ * Stand-ins for the three Workers rate limiting bindings: each counts per key and refuses past its limit, as the
+ * platform's `limit({ key })` does. `limits` overrides a kind's limit; `seen` records every key asked.
+ */
+function limiters(limits = {}, seen = []) {
+  return Object.fromEntries(Object.entries(RATE_BINDINGS).map(([kind, name]) => {
+    const counts = new Map();
+    return [name, { async limit({ key }) {
+      seen.push(`${kind}:${key}`);
+      counts.set(key, (counts.get(key) || 0) + 1);
+      return { success: counts.get(key) <= (limits[kind] ?? RATE_LIMITS[kind]) };
+    } }];
+  }));
 }
 /** A stand-in for the Workers VPC binding: forwards to `target` (a loopback ledger) and records what arrived. */
 function binding(target) {
@@ -41,7 +44,7 @@ function binding(target) {
 }
 function environment(overrides = {}) {
   return { LEDGER_ROUTE: 'enabled', LEDGER: binding(service.url.replace(/\/v1\/fleet$/, '')),
-    LEDGER_LIMITS: limiters(), ...overrides };
+    ...limiters(), ...overrides };
 }
 const edgeClient = (identity, env) => createFleetClient({ url: `${EDGE}/v1/fleet`, identity,
   fetchImpl: (url, init) => worker.fetch(new Request(url, { ...init, headers: { ...init.headers, 'cf-connecting-ip': '203.0.113.7' } }), env) });
@@ -67,7 +70,15 @@ describe('ledger edge Worker', () => {
   it('is off by default in its deploy config, and off answers 404 without touching the binding', async () => {
     const source = await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../deploy/cloudflare/wrangler.ledger.jsonc'), 'utf8');
     expect(source).toMatch(/"LEDGER_ROUTE": "disabled"/);
-    expect(source).toMatch(/"class_name": "LedgerRateLimit"/);
+    // The limiter costs no Durable Object request: the object it used is deleted by a migration, and the config's
+    // three rate limiting bindings carry exactly the Worker's limits and period.
+    expect(source).not.toMatch(/durable_objects/);
+    expect(source).toMatch(/"tag": "v2", "deleted_classes": \["LedgerRateLimit"\]/);
+    expect(edge.LedgerRateLimit).toBeUndefined();
+    const config = JSON.parse(source.replace(/^\s*\/\/.*$/gm, ''));
+    expect(config.ratelimits.map(row => [row.name, row.simple.limit, row.simple.period])).toEqual(
+      Object.entries(RATE_BINDINGS).map(([kind, name]) => [name, RATE_LIMITS[kind], RATE_PERIOD_SECONDS]));
+    expect(new Set(config.ratelimits.map(row => row.namespace_id)).size).toBe(3);
     for (const env of [environment({ LEDGER_ROUTE: 'disabled' }), environment({ LEDGER_ROUTE: undefined }), {}]) {
       const response = await call(env, '/v1/fleet/coordinator');
       expect(response.status).toBe(404);
@@ -144,7 +155,7 @@ describe('ledger edge Worker', () => {
   });
 
   it('rate limits per address, per participant and in total, and fails closed without limiters', async () => {
-    const byAddress = environment({ LEDGER_LIMITS: limiters({ a: 2 }) });
+    const byAddress = environment(limiters({ address: 2 }));
     const statuses = [];
     for (let index = 0; index < 3; index++) {
       statuses.push((await call(byAddress, '/v1/fleet/coordinator', { headers: { 'cf-connecting-ip': '198.51.100.1' } })).status);
@@ -152,37 +163,34 @@ describe('ledger edge Worker', () => {
     expect(statuses).toEqual([404, 404, 429]);
     expect((await call(byAddress, '/v1/fleet/coordinator', { headers: { 'cf-connecting-ip': '198.51.100.2' } })).status).toBe(404);
 
-    const byParticipant = environment({ LEDGER_LIMITS: limiters({ p: 1 }) });
+    const byParticipant = environment(limiters({ participant: 1 }));
     const post = (env, id) => call(env, '/v1/fleet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: envelope(id) });
     expect((await post(byParticipant, 'peer:a')).status).toBe(400);
     expect((await post(byParticipant, 'peer:a')).status).toBe(429);
     expect((await post(byParticipant, 'peer:b')).status).toBe(400);
 
-    const total = environment({ LEDGER_LIMITS: limiters({ total: 1 }) });
+    const total = environment(limiters({ total: 1 }));
     expect((await call(total, '/v1/fleet/coordinator')).status).toBe(404);
     expect((await call(total, '/v1/fleet/coordinator')).status).toBe(429);
 
     const before = calls.length;
-    expect((await post(environment({ LEDGER_LIMITS: undefined }), 'peer:c')).status).toBe(429);
-    const failing = { idFromName: name => name, get: () => ({ fetch: async () => { throw Error('limiter down'); } }) };
-    expect((await post(environment({ LEDGER_LIMITS: failing }), 'peer:c')).status).toBe(429);
+    for (const name of Object.values(RATE_BINDINGS)) {
+      expect((await post(environment({ [name]: undefined }), 'peer:c')).status).toBe(429);
+      expect((await post(environment({ [name]: { limit: async () => { throw Error('limiter down'); } } }), 'peer:c')).status).toBe(429);
+      expect((await post(environment({ [name]: { limit: async () => ({}) } }), 'peer:c')).status).toBe(429);
+    }
+    expect((await post(environment({ LIMIT_ADDRESS: undefined, LIMIT_PARTICIPANT: undefined, LIMIT_TOTAL: undefined }), 'peer:c')).status).toBe(429);
     expect(RATE_LIMITS).toEqual({ address: 240, participant: 240, total: 1200 });
     expect(calls.length).toBe(before);
   });
 
-  it('counts each bucket in fixed one-minute windows', async () => {
-    const limit = new LedgerRateLimit();
-    const ask = async () => (await (await limit.fetch(new Request('https://limit.internal/', { method: 'POST',
-      body: JSON.stringify({ limit: 2, windowMs: 60000 }) }))).json()).allowed;
-    const realNow = Date.now;
-    try {
-      Date.now = () => 120000;
-      expect([await ask(), await ask(), await ask()]).toEqual([true, true, false]);
-      Date.now = () => 179999;
-      expect(await ask()).toBe(false);
-      Date.now = () => 180000;
-      expect(await ask()).toBe(true);
-    } finally { Date.now = realNow; }
+  it('asks each limiter once per request, keyed by the edge address, the participant and one shared total', async () => {
+    const seen = [], env = environment(limiters({}, seen));
+    await call(env, '/v1/fleet', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7' }, body: envelope('peer:a') });
+    expect(seen).toEqual(['address:198.51.100.7', 'participant:peer:a', 'total:total']);
+    seen.length = 0;
+    await call(env, '/v1/fleet/coordinator');
+    expect(seen).toEqual(['address:unknown', 'total:total']);
   });
 
   it('answers a plain 503 naming no upstream when the ledger is down, locked or answers anything but its JSON', async () => {
@@ -214,7 +222,7 @@ describe('self-serve account routes through the edge', () => {
   beforeEach(async () => {
     hosted = await startSelfServeServer(path.join(root, 'self-serve'), { accountCreation: 'invite',
       network: { serviceUrl: `${EDGE}/v1/fleet`, pageOrigin: PAGE } });
-    env = { LEDGER_ROUTE: 'enabled', LEDGER_PAGE_ORIGINS: PAGE, LEDGER: binding(hosted.origin), LEDGER_LIMITS: limiters() };
+    env = { LEDGER_ROUTE: 'enabled', LEDGER_PAGE_ORIGINS: PAGE, LEDGER: binding(hosted.origin), ...limiters() };
   });
   afterEach(async () => { await hosted.close(); });
   /** A call as the replo.id page makes it: its Origin, the sign-in token, and the address the edge reports. */

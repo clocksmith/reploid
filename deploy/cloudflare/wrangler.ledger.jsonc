@@ -19,8 +19,17 @@
   // hostname and no private-network route: this binding is its only way in.
   "vpc_services": [{ "binding": "LEDGER", "service_id": "01a21a91-a2f3-7580-b1c1-4d8177a0fcac" }],
   // One Durable Object per rate-limit bucket (caller address, participant, total), counters in memory only.
-  "durable_objects": { "bindings": [{ "name": "LEDGER_LIMITS", "class_name": "LedgerRateLimit" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LedgerRateLimit"] }],
+  // Limits and period must equal RATE_LIMITS and RATE_PERIOD_SECONDS in the Worker; a test holds them together.
+  "ratelimits": [
+    { "name": "LIMIT_ADDRESS", "namespace_id": "18443001", "simple": { "limit": 240, "period": 60 } },
+    { "name": "LIMIT_PARTICIPANT", "namespace_id": "18443002", "simple": { "limit": 240, "period": 60 } },
+    { "name": "LIMIT_TOTAL", "namespace_id": "18443003", "simple": { "limit": 1200, "period": 60 } }
+  ],
+  // v1 created the per-bucket limiter object; v2 removes it. Keep both tags: a deployed Worker is at v1.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LedgerRateLimit"] },
+    { "tag": "v2", "deleted_classes": ["LedgerRateLimit"] }
+  ],
   "observability": {
     "enabled": false
   }
