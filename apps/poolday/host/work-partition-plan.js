@@ -27,6 +27,28 @@ export function snapshotWorkPartitionSelection(selected) {
   return { ...selected, partitionPlan: freezeJson({ ...structuredClone(plan), ...(adapters.length ? { adapterIdentities: adapters.map(adapter => adapter.identity) } : {}) }) };
 }
 
+/**
+ * A catalog row may pin further named ordered plans beside its default (`partitionPlans`): the same model and
+ * pieces under other cuts, each with its own Doppler plan digest and per-stage GPU budgets. An operator or a
+ * requester names one. The row's request, digest and budgets are replaced together, so every later check reads
+ * one plan. An unknown name is refused, and nothing here is taken from a peer's offer.
+ */
+export function selectPartitionPlan(models, modelId, name) {
+  const row = models.find(model => model.id === modelId);
+  const named = typeof name === 'string' && row?.partitionPlans && Object.hasOwn(row.partitionPlans, name) ? row.partitionPlans[name] : null;
+  if (!named) throw new Error(`No pinned partition plan "${name}" for ${modelId}`);
+  const cuts = named.partitionRequest?.splitLayers, budgets = named.maxGpuBufferBytes;
+  if (Object.keys(named).some(key => !['partitionRequest', 'partitionPlanId', 'maxGpuBufferBytes'].includes(key))
+    || row.partitionRequest === undefined || !Array.isArray(cuts) || !Array.isArray(budgets) || budgets.length !== cuts.length + 1
+    || !budgets.every(value => Number.isSafeInteger(value) && value > 0)) {
+    throw new Error('A named partition plan requires a request, one pinned plan digest and one GPU budget per stage');
+  }
+  const { partitionPlans, ...base } = row;
+  const selected = snapshotWorkPartitionSelection({ ...base, partitionRequest: structuredClone(named.partitionRequest),
+    partitionPlanId: named.partitionPlanId, partitionRuntime: { ...structuredClone(row.partitionRuntime), maxGpuBufferBytes: [...budgets] } });
+  return models.map(model => model === row ? { ...selected, partitionRequest: structuredClone(named.partitionRequest) } : model);
+}
+
 /** A catalog model participates in ordered routes only through its declared Doppler plan version. */
 const orderedStageCount = model => model?.partitionRequest?.splitLayers?.length + 1 || model?.partitionPlan?.stageCount;
 export const isWorkOrderedModel = model => model?.partitionRequest !== undefined

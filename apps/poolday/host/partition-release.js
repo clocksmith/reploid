@@ -1,5 +1,6 @@
 import policy from '../config/partition-releases.json' with { type: 'json' };
 import { canonicalPartitionJson, partitionAdapterIdentities } from '../../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
+import { selectPartitionPlan } from './work-partition-plan.js';
 
 /** Owner-reviewed public releases, never peer-advertised qualification. An approval
  * binds the exact artifact, adapters and route descriptor (including stage identities).
@@ -36,4 +37,16 @@ export function currentPartitionRoute(model, models, approvals) {
 export function matchesPartitionDisclosure(partition, preview) {
   return typeof partition?.planId === 'string' && !!partition.planId && !!preview && Object.keys(partition).every(key =>
     Object.hasOwn(preview, key) && canonicalPartitionJson(preview[key]) === canonicalPartitionJson(partition[key]));
+}
+
+/** The page's catalog for split routes. A row that pins further named plans uses one of them only when an
+ * owner-reviewed approval names that plan's digest for the same model; otherwise the row's default plan stands.
+ * A requester matches routes by plan digest, so this is where a released pooled plan becomes selectable. */
+export function releasedPartitionCatalog(models, approvals = policy.approvals) {
+  return models.map(model => {
+    const name = Object.keys(model.partitionPlans ?? {}).find(key => Array.isArray(approvals) && approvals.some(approval =>
+      approval?.modelId === model.id && approval.modelIdentity === model.identity
+      && approval.partition?.planId === model.partitionPlans[key].partitionPlanId));
+    return name === undefined ? model : selectPartitionPlan([model], model.id, name)[0];
+  });
 }

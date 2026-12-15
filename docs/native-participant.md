@@ -277,6 +277,23 @@ regular file owned by the participant's user with mode `0600`; the token is read
 once at startup and one trailing newline is removed. Any other path, owner or
 mode stops startup before the identity, modules or network are touched.
 
+### Named catalog plans
+
+A catalog model may pin more than one ordered plan. The row's default plan is used unless `--plan <name>`
+names another from its `partitionPlans`; the request, plan digest and per-stage GPU budgets change together,
+and an unknown name stops startup. Every stage and the requester must name the same plan, because a route
+is matched by plan digest. `--plan` cannot be combined with `--model-config`, whole-model or canonical execution.
+
+The 27B's default plan cuts after layer 1, so its second stage holds 63 of 64 layers and needs a 24 GiB
+budget. `pooled` cuts after layer 32: two stages of 32 layers, each under a 12 GiB budget, so two computers
+that cannot hold the 17 GB model alone can serve it together.
+
+```bash
+npx reploid split 27b --stage 0 --plan pooled   # first computer: embedding and layers 0-31
+npx reploid split 27b --stage 1 --plan pooled   # second computer: layers 32-63 and the output head
+npx reploid ask 27b --plan pooled "Your question"
+```
+
 ### Model and split JSON
 
 `--model-config /absolute/model.json` adds an operator-local model or replaces a

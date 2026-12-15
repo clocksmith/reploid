@@ -39,7 +39,7 @@ export const shortNames = {
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
 const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter(Boolean));
-const askOptions = ['model', 'model-config', 'ordered-config', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const askOptions = ['model', 'model-config', 'ordered-config', 'plan', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
   'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' }, 'show-thinking': { type: 'boolean' } };
@@ -83,7 +83,7 @@ Execution: --participant ID (repeatable) limits who may read the prompt; --allow
 This command runs plaintext only: any other protection is refused before anything is sent, never retried as plaintext.`,
   doctor: 'npx reploid doctor [--signaling-url URL] [--origin URL]\nCheck Node, host RAM, the installed Doppler version, GPU adapter and signaling connectivity.',
   serve: 'npx reploid serve [model] [--weights DIRECTORY] [--no-share-files]\nServe the whole model; without a model, the 0.8B. Missing weights can come from authorized peers or a pinned origin. Catalog providers offer verified files to peers by default.',
-  split: `npx reploid split <model> --stage 0|1 [--weights DIRECTORY]
+  split: `npx reploid split <model> --stage 0|1 [--plan NAME] [--weights DIRECTORY]
 Start one contributor on each computer, using a different stage on each.
 Catalog contributors offer verified files they hold. Use --no-share-files to opt out.
 For a private room, pass these options on both computers and the requester:

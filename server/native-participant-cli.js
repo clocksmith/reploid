@@ -11,7 +11,7 @@ import { readNativeModelConfiguration, catalogWholeRuntime } from './native-mode
 import { openNativeOwnerControls, nativeOwnerStatus, NO_OWNER_POLICY } from './native-owner/controls.js';
 import custodyPolicy from '../shared/config/chat-files.json' with { type: 'json' };
 import fs from 'node:fs/promises';
-import { snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
+import { selectPartitionPlan, snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { installedPackageDirectory, nativeShaderCacheIdentity, openNativeShaderCache } from './native-shader-cache.js';
 import dopplerPin from '../shared/config/doppler-package.json' with { type: 'json' };
@@ -46,6 +46,16 @@ function resolveCliAdapters(model, adapterIds) {
     requireValue(adapter && adapter.baseModelIdentity === model.identity, 'Adapter is not authorized for this exact base artifact');
     return structuredClone(adapter);
   });
+}
+
+
+/** The catalog this process uses: `--plan <name>` swaps the model's default pinned plan for another the catalog pins. */
+function nativePlanModels(values, models) {
+  if (values.plan === undefined) return models;
+  if (values['model-config'] !== undefined || values['execution-mode'] === 'whole-model' || values.canonical) {
+    throw Error('--plan selects a pinned catalog partition; it cannot be combined with --model-config, whole-model or canonical execution.');
+  }
+  return selectPartitionPlan(models, values.model, values.plan);
 }
 
 export async function main({ argv, runOnce, anyModel = false, quiet = false } = {}) {
@@ -101,7 +111,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       'Runtime source config requires compute without file sharing, cache directory or adapter selection');
     sourceRuntime = await openNativeRuntimeSource(values['runtime-source-config']);
   }
-  let configuredModels = models;
+  let configuredModels = nativePlanModels(values, models);
   if (values['model-config'] !== undefined) {
     requireValue(values.room && values.room !== bootstrap.publicRoomId,
       'Operator model configuration requires an explicit private room; public routes require reviewed catalog/release approval');

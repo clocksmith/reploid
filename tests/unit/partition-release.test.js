@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { qualifiedPartitionRoute, availablePartitionRoute, currentPartitionRoute } from '../../apps/poolday/host/partition-release.js';
+import { qualifiedPartitionRoute, availablePartitionRoute, currentPartitionRoute, releasedPartitionCatalog } from '../../apps/poolday/host/partition-release.js';
+import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
@@ -72,4 +73,23 @@ it('allows an approved route but rechecks after asynchronous accounting admissio
 });
 it('rejects a partition smuggled into ordinary model discovery', () => {
   expect(projectChatCatalog({ models: [route], peers: [], partitionModels: [] })).toEqual([]);
+});
+
+it('uses a named catalog plan on the page only when an approval pins that plan for the same model', () => {
+  const base = catalog.find(model => model.partitionPlans?.pooled), pooled = base.partitionPlans.pooled.partitionPlanId;
+  const planOf = models => models.find(model => model.id === base.id).partitionPlanId;
+  expect(planOf(releasedPartitionCatalog(catalog, []))).toBe(base.partitionPlanId);
+  expect(releasedPartitionCatalog(catalog, [])).toEqual(catalog);
+  const approval = { modelId: base.id, modelIdentity: base.identity, adapterIdentities: [], evidence: 'reports/x.json',
+    partition: { schema: 'reploid.partition-selection/v2', planId: pooled, coordinatorId: 'peer:a', route: {} } };
+  const released = releasedPartitionCatalog(catalog, [approval]), row = released.find(model => model.id === base.id);
+  expect(row.partitionPlanId).toBe(pooled);
+  expect(row.partitionRequest.splitLayers).toEqual([32]);
+  expect(row.partitionRuntime.maxGpuBufferBytes).toEqual([12 * 2 ** 30, 12 * 2 ** 30]);
+  expect(released.filter(model => model.id !== base.id)).toEqual(catalog.filter(model => model.id !== base.id));
+  // Another model's approval, another identity, or the default plan's digest leaves the default in place.
+  for (const other of [{ ...approval, modelId: 'other' }, { ...approval, modelIdentity: 'sha256:' + '0'.repeat(64) },
+    { ...approval, partition: { ...approval.partition, planId: base.partitionPlanId } }]) {
+    expect(planOf(releasedPartitionCatalog(catalog, [other]))).toBe(base.partitionPlanId);
+  }
 });

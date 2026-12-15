@@ -6,6 +6,8 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
 participantOptions['no-relay'] = { type: 'boolean', default: false };
 participantOptions['upgrade-socket'] = { type: 'string' };
+// A catalog row's further pinned plan, by name (`partitionPlans`); the row's default plan when absent.
+participantOptions['plan'] = { type: 'string' };
 
 export function nativeWeightSupplyMode(values) {
   if (values['no-share-files'] && values['share-files']) throw Error('Choose --share-files or --no-share-files.');
@@ -36,6 +38,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--execution-mode partition|whole-model] (default: partition; never falls back;
      whole-model fills an incomplete --model-directory from verified peer pieces)
   [--partition-index 0|1] (explicit eligible stage for a two-stage route)
+  [--plan <name>] (another pinned plan of the catalog model, such as pooled; every stage and the requester name the same one)
   [--ordered-config <absolute JSON path>] (explicit stage assignment and ordered limits)
   [--model-config <absolute JSON path>] (pinned operator model and partition request; private rooms only)
   [--runtime-source-config <absolute JSON path>] (hash-pinned local Doppler source and bounded gather;

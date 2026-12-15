@@ -308,6 +308,22 @@
       "activationPrecision": "f32"
     },
     "partitionPlanId": "sha256:a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c",
+    "partitionPlans": {
+      "pooled": {
+        "partitionRequest": {
+          "splitLayers": [
+            32
+          ],
+          "activationDtype": "f32",
+          "activationPrecision": "f32"
+        },
+        "partitionPlanId": "sha256:f9e955b8dee8ed364bf96e7ff8fc6a33d0a817f4c8efd5d535ff0d74d2055106",
+        "maxGpuBufferBytes": [
+          12884901888,
+          12884901888
+        ]
+      }
+    },
     "partitionRuntime": {
       "maxGpuBufferBytes": [
         6442450944,

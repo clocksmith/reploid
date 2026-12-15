@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as native from 'dopplerx/partitions';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
-import { createWorkPartitionPlan } from '../../apps/poolday/host/work-partition-plan.js';
+import { createWorkPartitionPlan, selectPartitionPlan } from '../../apps/poolday/host/work-partition-plan.js';
 import { readNativeModelConfiguration } from '../../server/native-model-config.js';
 import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/config/doppler-local-models.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
@@ -56,4 +56,34 @@ it('reconstructs the pinned 27B ordered contract in browser and native and refus
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+it('selects the pinned pooled 27B plan by name: two 32-layer stages of 12 GiB, the default plan untouched', async () => {
+  const base = catalog.find(model => model.partitionPlanId === pinned);
+  const pooled = 'sha256:f9e955b8dee8ed364bf96e7ff8fc6a33d0a817f4c8efd5d535ff0d74d2055106';
+  const models = selectPartitionPlan(catalog, base.id, 'pooled'), selected = models.find(model => model.id === base.id);
+  assert.equal(models.length, catalog.length);
+  assert.equal(catalog.find(model => model.id === base.id).partitionPlanId, pinned);
+  assert.equal(selected.partitionPlanId, pooled);
+  assert.equal(selected.partitionPlans, undefined);
+  assert.deepEqual(selected.partitionRuntime.maxGpuBufferBytes, [12 * 2 ** 30, 12 * 2 ** 30]);
+  assert.deepEqual(selected.partitionRuntime.runtimeConfig, base.partitionRuntime.runtimeConfig);
+  const bytes = await readFile(new URL('../../shared' + base.source.files.find(file => file.role === 'model-manifest').url, import.meta.url));
+  const manifest = JSON.parse(bytes);
+  const browserPlan = createWorkPartitionPlan(browser, manifest, selected, 0), nativePlan = createWorkPartitionPlan(native, manifest, selected, 1);
+  assert.deepEqual(nativePlan, browserPlan);
+  assert.deepEqual(nativePlan.splitLayers, [32]);
+  assert.deepEqual(nativePlan.partitions.map(stage => stage.layerRange), [[0, 31], [32, 63]]);
+  assert.equal(native.hashLayerPartitionPlan(nativePlan), pooled);
+  // The whole model does not fit one 12 GiB stage budget.
+  const index = JSON.parse(await readFile(new URL('../../shared' + base.source.files.find(file => file.role === 'model-piece-index').url, import.meta.url)));
+  const total = index.files.reduce((sum, file) => sum + (file.size ?? file.bytes ?? 0), 0);
+  assert.ok(total > 12 * 2 ** 30);
+  assert.throws(() => selectPartitionPlan(catalog, base.id, 'missing'), /No pinned partition plan "missing"/);
+  assert.throws(() => selectPartitionPlan(catalog, base.id, 'constructor'), /No pinned partition plan/);
+  assert.throws(() => selectPartitionPlan(catalog, 'inkling-2-mini-text-bf16-af32', 'pooled'), /No pinned partition plan/);
+  const wrong = catalog.map(model => model.id === base.id ? { ...model, partitionPlans: { pooled: { ...model.partitionPlans.pooled, maxGpuBufferBytes: [1] } } } : model);
+  assert.throws(() => selectPartitionPlan(wrong, base.id, 'pooled'), /one GPU budget per stage/);
+  const repinned = catalog.map(model => model.id === base.id ? { ...model, partitionPlans: { pooled: { ...model.partitionPlans.pooled, partitionPlanId: pinned } } } : model);
+  assert.throws(() => createWorkPartitionPlan(native, manifest, selectPartitionPlan(repinned, base.id, 'pooled').find(model => model.id === base.id)), /pinned Doppler plan digest/);
 });

@@ -26,6 +26,7 @@ import { createWorkResidentProvider } from '../providers/work-resident-provider.
 import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
+import { releasedPartitionCatalog } from './partition-release.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
 import { GENERATION_SETTINGS_CAPABILITY } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
@@ -455,7 +456,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           host: 'browser', write: readinessStore.write });
         const mesh = partitionMesh = createPartitions({ canonical: canonical ? { runtime: canonical.runtime,
           coordinatorEpoch: canonical.coordinatorEpoch, participantEpoch: canonical.participantEpoch } : null, identity: consumerIdentity, meshId: activeOptions.config.value.mesh.roomId,
-          models: LOCAL_DOPPLER_MODELS.filter(model => model.source?.files.some(file => file.role === 'model-piece-index')),
+          models: releasedPartitionCatalog(LOCAL_DOPPLER_MODELS.filter(model => model.source?.files.some(file => file.role === 'model-piece-index'))),
           ...bindWorkOrderedParticipation(ordered, consumerIdentity.peerId, ordered ? consumerTransport.getPeerId() : null, partitionPolicy),
           peers: () => (consumerTransport?.getConnectedPeers() || []).map(peer => ({ ...peer, localTransportId: consumerTransport.getPeerId() })),
           createNetwork: openPartitionNetwork,
