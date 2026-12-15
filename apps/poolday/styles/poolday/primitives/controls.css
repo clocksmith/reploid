@@ -197,7 +197,8 @@
 .pool-home .pool-disclosure > :not(summary) { box-sizing: border-box; max-width: calc(100% - (var(--pool-size-16) * 2)); margin: var(--pool-size-16); }
 .pool-home .pool-disclosure > summary span { font-weight: var(--pool-weight-regular); color: var(--pool-color-muted); }
 
-/* Quiet switches: one track and thumb on button[role="switch"]. */
+/* Switches: a visible track and a round thumb on button[role="switch"]. Off is a recessed neutral track with the
+   thumb at the start; on fills the track with the prism primary and the thumb travels to the far end. */
 .pool-home .pool-switch {
   position: relative; flex: none; width: calc(var(--pool-size-48) + var(--pool-size-4)); height: var(--pool-size-48);
   padding: 0; border: 0; border-radius: var(--pool-radius-control);
@@ -206,10 +207,10 @@
 .pool-home .pool-switch::before {
   content: ''; position: absolute; inset-inline: 0; top: 50%; box-sizing: border-box;
   height: calc(var(--pool-size-24) + var(--pool-size-4)); transform: translateY(-50%);
-  border: var(--pool-border-hairline) solid var(--pool-color-line);
-  border-radius: var(--pool-radius-pill); background: var(--pool-color-inset);
-  box-shadow: none; pointer-events: none;
-  transition: background var(--pool-duration-fast);
+  border: var(--pool-border-thin) solid color-mix(in srgb, var(--pool-color-muted) var(--pool-alpha-48), transparent);
+  border-radius: var(--pool-radius-pill); background: var(--pool-color-button-fill); background-origin: border-box;
+  box-shadow: var(--pool-shadow-inset); pointer-events: none;
+  transition: background var(--pool-duration-fast), border-color var(--pool-duration-fast);
 }
 .pool-home .pool-switch > span {
   content: ''; position: absolute; top: 50%; left: var(--pool-size-4);
@@ -218,13 +219,21 @@
   box-shadow: var(--pool-shadow-switch-thumb); pointer-events: none;
   transition: transform var(--pool-duration-base) ease-in-out, background var(--pool-duration-fast);
 }
-.pool-home .pool-switch[aria-checked='true']::before { background: color-mix(in srgb, var(--pool-color-focus) var(--pool-alpha-64), transparent); }
+.pool-home .pool-switch:not(:disabled):hover::before { border-color: var(--pool-color-muted); }
+.pool-home .pool-switch[aria-checked='true']::before {
+  border-color: transparent; background: var(--pool-surface-primary); background-origin: border-box; box-shadow: none;
+}
+/* The thumb ends as far from the track's end as it started from its start. */
 .pool-home .pool-switch[aria-checked='true'] > span {
-  transform: translate(var(--pool-size-16), -50%); background: var(--pool-color-page);
+  transform: translate(var(--pool-size-24), -50%); background: var(--pool-color-switch-thumb-on);
 }
 .pool-home .pool-switch:disabled { opacity: var(--pool-alpha-48); cursor: not-allowed; }
 @media (forced-colors: active) {
   .pool-home .pool-segment:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) { outline: var(--pool-border-thick) solid Highlight; }
+  .pool-home .pool-switch::before { border-color: ButtonText; background: Canvas; }
+  .pool-home .pool-switch > span { background: ButtonText; }
+  .pool-home .pool-switch[aria-checked='true']::before { border-color: Highlight; background: Highlight; }
+  .pool-home .pool-switch[aria-checked='true'] > span { background: HighlightText; }
 }
 
 /* An input group: one field made of several controls (the composer), laid out as a column. */

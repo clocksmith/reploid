@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711670,
-      "sha256": "sha256:608663ba58c53395c46bec9ddd1f22ef965efdb670fb6a4c27ca9a6f19a81c6e"
+      "sha256": "sha256:2ff6ee94c7ed3640e1fbd5f4c9e83dd96734ee87f48abd274ef2fc927e989331"
     },
     {
       "path": "config/module-registry.json",
@@ -3690,8 +3690,8 @@
     },
     {
       "path": "styles/poolday/primitives/controls.css",
-      "byteLength": 12705,
-      "sha256": "sha256:3652086a6587edb3622f4adb92d0d65588473d7e703fd120cea6019f454a3001"
+      "byteLength": 13556,
+      "sha256": "sha256:782767c0056b978c7642c32873fcf20ff1d07916494632e2170312cc2927e25b"
     },
     {
       "path": "styles/poolday/primitives/layout.css",
@@ -3735,8 +3735,8 @@
     },
     {
       "path": "styles/poolday/tokens.css",
-      "byteLength": 9389,
-      "sha256": "sha256:e16fc947f5d27818ece8a46e380c0c29c62486bea958fff20f36c6948ee35187"
+      "byteLength": 9511,
+      "sha256": "sha256:e486a77d45d3d8015d870f53140994ecd36b8dd68d80ab3a4e847d4d64c40b00"
     },
     {
       "path": "styles/proto/components.css",
@@ -4605,8 +4605,8 @@
     },
     {
       "path": "ui/react/design.js",
-      "byteLength": 107497,
-      "sha256": "sha256:652ee2ecb6cf41b14ba3b2d0216062284fdcf3cdfc28fb47364cd20b66b24b99"
+      "byteLength": 107688,
+      "sha256": "sha256:fc85c2c15b06b925278106459570b4ac947bc26ef2b23ab30b9baac08796922b"
     },
     {
       "path": "ui/react/docs.js",
@@ -13469,5 +13469,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:bbe71cc063ef1eca405f381c6287d1281f77b859bdafcf9fa3f3338379bc67da"
+  "bundleHash": "sha256:280b63f3938c372d9ba279c27970aaea6930ec84cbbb45b329ba2655f3e47e18"
 }

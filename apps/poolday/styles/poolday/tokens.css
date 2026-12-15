@@ -99,6 +99,8 @@
   --pool-color-muted: #94a3b8;
   --pool-color-focus: #38bdf8;
   --pool-color-on-primary: #030712;
+  /* The thumb of a switch that is on, over the prism primary in both themes. */
+  --pool-color-switch-thumb-on: #ffffff;
   --pool-color-scrim: rgb(0 0 0 / 48%);
   --pool-color-group: color-mix(in srgb, var(--pool-color-ink) var(--pool-alpha-4), transparent);
   --pool-color-button-fill: rgb(255 255 255 / 12%);
