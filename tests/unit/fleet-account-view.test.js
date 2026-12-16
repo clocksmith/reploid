@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFleetAccount } from '../../apps/poolday/host/fleet-account.js';
+import { createPrivateComputers } from '../../apps/poolday/host/private-computers.js';
 import { creditDetails, creditTiles } from '../../apps/poolday/ui/pool-home/fleet-account-view.js';
 import {
   ACCOUNT_COMPUTER_GRANT_SCHEMA,
@@ -130,9 +131,152 @@ describe('decentralized self-serve account in the browser', () => {
     expect(privateComputers.connect).toHaveBeenCalledWith(
       'http://127.0.0.1:18800',
       expect.stringMatching(/^bridge-secret-/),
-      { accountKeyId: identity.keyId }
+      { accountKeyId: identity.keyId, source: 'self-serve' }
     );
     expect(port.state().pairing).toBeNull();
+  });
+
+  it('prevents a delayed bridge claim from reconnecting an old account after key switch and gates restored self-serve bridges on ownership', async () => {
+    const remote = service();
+    const alice = await makeRootIdentity();
+    const bob = await makeRootIdentity();
+    let stored = alice;
+    let releaseClaim = null;
+    const wrappedFetch = async (url, init) => {
+      if (String(url).startsWith('http://127.0.0.1:') && String(url).endsWith('/claim')) {
+        await new Promise(resolve => { releaseClaim = resolve; });
+      }
+      return remote.fetchImpl(url, init);
+    };
+    const privateComputers = { connect: vi.fn(async () => {}), disconnect: vi.fn(async () => {}), authorizeAccountKey: vi.fn(async () => {}), state: () => ({}) };
+    const port = createFleetAccount({
+      fetchImpl: wrappedFetch,
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => stored,
+      importKeyBundle: async raw => { const parsed = JSON.parse(raw); stored = parsed.keyId === bob.keyId ? bob : alice; return stored; },
+      privateComputers,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await port.load();
+    await port.createAccount('7KQ2-M9XD');
+    await port.startPairing();
+    remote.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await port.refreshPairing();
+    await port.confirmPairing();
+
+    const delayedClaim = port.useThisComputer();
+    await vi.waitFor(() => expect(releaseClaim).toBeTypeOf('function'));
+    await port.importKey(JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: bob.keyId, fingerprint: bob.fingerprint, jwk: bob.privateJwk }));
+    releaseClaim();
+    await delayedClaim;
+    expect(privateComputers.connect).not.toHaveBeenCalled();
+
+    // Restored self-serve bridge stays unverified (models hidden, connected=false) until authorizeAccountKey matches,
+    // disconnects on mismatch, drops untagged legacy records, and leaves manual bridges untouched.
+    const map = new Map();
+    const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) };
+    const mockBridgeFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        schema: 'reploid.fleet-browser/v1',
+        privacyProtocol: 'reploid.paired-route/v3',
+        poolIdentity: 'pool-1',
+        requester: { id: 'c1', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068' },
+        models: [{ id: 'm1', identity: 'sha256:1', availability: 'ready', executionRoutes: [{}] }],
+        computers: []
+      })
+    });
+    const token = 's'.repeat(40);
+    storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'self-serve', accountKeyId: alice.keyId }));
+    const restored = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    await vi.waitFor(() => expect(restored.state().poolIdentity).toBe('pool-1'));
+    expect(restored.state().connected).toBe(false);
+    expect(restored.models()).toEqual([]);
+    await restored.authorizeAccountKey(alice.keyId);
+    expect(restored.state().connected).toBe(true);
+    expect(restored.models()).toHaveLength(1);
+    await restored.authorizeAccountKey(bob.keyId);
+    expect(restored.state().connected).toBe(false);
+    expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
+    restored.close();
+
+    // Untagged legacy record is dropped on load; manual record remains connected across authorizeAccountKey.
+    storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token }));
+    const legacy = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
+    legacy.close();
+    storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'manual' }));
+    const manual = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    await vi.waitFor(() => expect(manual.state().connected).toBe(true));
+    await manual.authorizeAccountKey(bob.keyId);
+    expect(manual.state().connected).toBe(true);
+    manual.close();
+  });
+
+  it('prevents stale pairing polls from regressing confirmed state, rejects non-root-key authMode, and serializes overlapping imports', async () => {
+    // Reject missing or test authMode.
+    const testModePort = createFleetAccount({
+      fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ schema: 'reploid.fleet-self-serve/v1', available: true, authMode: 'test' }) }),
+      origin: 'https://replo.id'
+    });
+    await testModePort.load();
+    expect(testModePort.state().available).toBe(false);
+
+    // Stale refreshPairing returning claimed must NOT regress confirmed or restart polling.
+    const remote = service();
+    const alice = await makeRootIdentity();
+    const bob = await makeRootIdentity();
+    let stored = alice;
+    let releaseStalePoll = null;
+    let holdNextPoll = false;
+    const setTimer = vi.fn(() => 1);
+    const wrappedFetch = async (url, init) => {
+      if (holdNextPoll && String(url).endsWith('/v1/fleet/pairings/pair-1') && (init?.method || 'GET') === 'GET') {
+        holdNextPoll = false;
+        const result = await remote.fetchImpl(url, init);
+        await new Promise(resolve => { releaseStalePoll = resolve; });
+        return result;
+      }
+      return remote.fetchImpl(url, init);
+    };
+    const importOrder = [];
+    const port = createFleetAccount({
+      fetchImpl: wrappedFetch,
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => stored,
+      importKeyBundle: async raw => {
+        const parsed = JSON.parse(raw);
+        importOrder.push(`start:${parsed.keyId}`);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        stored = parsed.keyId === bob.keyId ? bob : alice;
+        importOrder.push(`end:${parsed.keyId}`);
+        return stored;
+      },
+      setTimer,
+      clearTimer: () => {}
+    });
+    await port.load();
+    await port.createAccount('7KQ2-M9XD');
+    await port.startPairing();
+    remote.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await port.refreshPairing();
+    holdNextPoll = true;
+    const stalePoll = port.refreshPairing();
+    await vi.waitFor(() => expect(releaseStalePoll).toBeTypeOf('function'));
+    await port.confirmPairing();
+    expect(port.state().pairing.state).toBe('confirmed');
+    const timersAfterConfirm = setTimer.mock.calls.length;
+    releaseStalePoll();
+    await stalePoll;
+    expect(port.state().pairing.state).toBe('confirmed');
+    expect(setTimer.mock.calls.length).toBe(timersAfterConfirm);
+
+    // Overlapping importKey calls serialize strictly.
+    const b1 = JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: bob.keyId, fingerprint: bob.fingerprint, jwk: bob.privateJwk });
+    const b2 = JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: alice.keyId, fingerprint: alice.fingerprint, jwk: alice.privateJwk });
+    await Promise.all([port.importKey(b1), port.importKey(b2)]);
+    expect(importOrder).toEqual([`start:${bob.keyId}`, `end:${bob.keyId}`, `start:${alice.keyId}`, `end:${alice.keyId}`]);
   });
 
   it('disconnects the previous spending bridge on key switch and discards stale in-flight reads from the old key', async () => {

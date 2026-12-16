@@ -30,7 +30,7 @@ function createMemoryStorage() {
   };
 }
 
-function createMemoryIndexedDb({ failWrite = false, failRead = false } = {}) {
+function createMemoryIndexedDb({ failWrite = false, failRead = false, onBeforeWrite = null } = {}) {
   const stores = new Map();
   return {
     stores,
@@ -42,34 +42,43 @@ function createMemoryIndexedDb({ failWrite = false, failRead = false } = {}) {
           createObjectStore(name) { stores.set(name, new Map()); },
           transaction(name) {
             const store = stores.get(name) || new Map();
+            let pending = 0;
+            let settled = false;
             const tx = {
               error: null,
               objectStore: () => ({
                 get(key) {
+                  pending += 1;
                   const req = {};
                   queueMicrotask(() => {
                     if (failRead) {
+                      settled = true;
                       req.error = new Error('IndexedDB read fault');
                       req.onerror?.();
                       return;
                     }
                     req.result = store.get(key);
                     req.onsuccess?.();
-                    queueMicrotask(() => tx.oncomplete?.());
+                    pending -= 1;
+                    if (!settled && pending === 0) queueMicrotask(() => { if (!settled && pending === 0) { settled = true; tx.oncomplete?.(); } });
                   });
                   return req;
                 },
                 put(value, key) {
+                  pending += 1;
                   const req = {};
                   queueMicrotask(() => {
+                    onBeforeWrite?.(store);
                     if (failWrite) {
+                      settled = true;
                       tx.error = new Error('IndexedDB commit aborted');
                       tx.onabort?.();
                       return;
                     }
                     store.set(key, structuredClone(value));
                     req.onsuccess?.();
-                    queueMicrotask(() => tx.oncomplete?.());
+                    pending -= 1;
+                    if (!settled && pending === 0) queueMicrotask(() => { if (!settled && pending === 0) { settled = true; tx.oncomplete?.(); } });
                   });
                   return req;
                 }
@@ -124,15 +133,79 @@ describe('account root identity & recovery bundles', () => {
     expect(reloaded.keyId).toBe(first.keyId);
     expect(reloaded.publicJwk).toEqual(first.publicJwk);
 
-    // Corrupting the stored record must fail visibly instead of silently regenerating a new identity.
-    idb.stores.get('accountKeys').set('account-root-v1', { broken: true });
+    // Corrupting the stored record—including falsy values—must fail visibly instead of silently regenerating a new identity.
+    for (const corrupt of [{ broken: true }, false, 0, '', null]) {
+      idb.stores.get('accountKeys').set('account-root-v1', corrupt);
+      resetAccountRootIdentityForTests();
+      await expect(getAccountRootIdentity()).rejects.toThrow('unreadable');
+    }
+
+    // Restoring with expectedCurrentKeyId=null and allowOverwriteUnknown=true recovers from a corrupt stored record.
+    const backup = await (async () => {
+      Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
+      Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
+      resetAccountRootIdentityForTests();
+      return exportAccountKeyBundle({ now: 1700000000000 });
+    })();
+    Object.defineProperty(globalThis, 'indexedDB', { value: idb, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true, writable: true });
     resetAccountRootIdentityForTests();
-    await expect(getAccountRootIdentity()).rejects.toThrow('unreadable');
+    await expect(importAccountKeyBundle(backup, { expectedCurrentKeyId: null, allowOverwriteUnknown: false })).rejects.toThrow('unreadable');
+    const recovered = await importAccountKeyBundle(backup, { expectedCurrentKeyId: null, allowOverwriteUnknown: true });
+    expect(recovered.keyId).toBe(backup.keyId);
+
+    // Rejects import when expectedCurrentKeyId no longer matches the persisted key (cross-tab swap).
+    await expect(importAccountKeyBundle(backup, { expectedCurrentKeyId: 'key:' + '0'.repeat(24) })).rejects.toThrow('another tab');
 
     // Aborted IndexedDB write transactions fail visibly instead of succeeding silently.
     Object.defineProperty(globalThis, 'indexedDB', { value: createMemoryIndexedDb({ failWrite: true }), configurable: true, writable: true });
     resetAccountRootIdentityForTests();
     await expect(getAccountRootIdentity()).rejects.toThrow('aborted');
+
+    // Denied localStorage access surfaces visibly when IndexedDB is unavailable.
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() { throw new Error('SecurityError'); }
+    });
+    resetAccountRootIdentityForTests();
+    await expect(getAccountRootIdentity()).rejects.toThrow('localStorage access failed');
+  });
+
+  it('uses an atomic single-transaction IDB check-and-put so a concurrent tab never overwrites an existing root key', async () => {
+    const idb = createMemoryIndexedDb();
+    Object.defineProperty(globalThis, 'indexedDB', { value: idb, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true, writable: true });
+
+    // Pre-generate tab A's record and inject it right before tab B opens its readwrite transaction.
+    const tabAKey = await getAccountRootIdentity();
+    const savedByTabA = idb.stores.get('accountKeys').get('account-root-v1');
+    idb.stores.get('accountKeys').delete('account-root-v1');
+
+    let reads = 0;
+    const racingIdb = {
+      open() {
+        const req = idb.open();
+        const origSuccess = () => req.onsuccess?.();
+        queueMicrotask(() => {
+          const origTx = req.result.transaction.bind(req.result);
+          req.result.transaction = (name, mode) => {
+            reads += 1;
+            // First readonly check sees empty; right before the atomic readwrite put, tab A writes its record.
+            if (mode === 'readwrite' && reads >= 2) {
+              idb.stores.get('accountKeys').set('account-root-v1', savedByTabA);
+            }
+            return origTx(name, mode);
+          };
+          origSuccess();
+        });
+        return req;
+      }
+    };
+    Object.defineProperty(globalThis, 'indexedDB', { value: racingIdb, configurable: true, writable: true });
+    resetAccountRootIdentityForTests();
+    const tabBKey = await getAccountRootIdentity();
+    expect(tabBKey.keyId).toBe(tabAKey.keyId);
   });
 
   it('exports, previews, and imports portable recovery bundles across devices and rejects tampered or non-canonical JWKs', async () => {
@@ -198,13 +271,19 @@ describe('short-lived per-request account session proofs', () => {
     });
     expect(token.length).toBeLessThanOrEqual(2048);
 
+    // Omitting replayCache, replayStore and allowStateless fails closed.
+    await expect(verifyAccountSessionProof(token, {
+      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 500
+    })).rejects.toThrow('Replay protection');
+
     // Proof bound to requestBody must be rejected if reused with a different JSON payload.
     await expect(verifyAccountSessionProof(token, {
       audience,
       method: 'POST',
       path: '/v1/fleet/computers/revoke',
       body: JSON.stringify({ participantId: 'peer:222222222222222222222222' }),
-      now: now + 500
+      now: now + 500,
+      allowStateless: true
     })).rejects.toThrow();
 
     const replayCache = new Map();
@@ -213,7 +292,7 @@ describe('short-lived per-request account session proofs', () => {
       method: 'POST',
       path: '/v1/fleet/computers/revoke',
       body: requestBody,
-      now: now + 1000,
+      now: () => now + 1000,
       replayCache
     });
     expect(verified).toMatchObject({
@@ -225,36 +304,54 @@ describe('short-lived per-request account session proofs', () => {
 
     // Single-use nonce replay is rejected.
     await expect(verifyAccountSessionProof(token, {
-      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 1500, replayCache
+      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: () => now + 1500, replayCache
     })).rejects.toThrow('already used');
+
+    // Clock advancing past expiry during async verification is rejected at atomic replay consumption.
+    const freshExpiring = await createAccountSessionProof({ audience, method: 'GET', path: '/v1/fleet/account', now });
+    let tick = now + 29999;
+    await expect(verifyAccountSessionProof(freshExpiring, {
+      audience,
+      method: 'GET',
+      path: '/v1/fleet/account',
+      now: () => { const current = tick; tick = now + 30001; return current; },
+      replayCache
+    })).rejects.toThrow('expired');
 
     // Audience, method, path, expiry and clock-skew mismatches are rejected.
     const fresh = await createAccountSessionProof({ audience, method: 'GET', path: '/v1/fleet/account', now });
-    await expect(verifyAccountSessionProof(fresh, { audience: 'https://evil.example', method: 'GET', path: '/v1/fleet/account', now })).rejects.toThrow();
-    await expect(verifyAccountSessionProof(fresh, { audience, method: 'POST', path: '/v1/fleet/account', now })).rejects.toThrow();
-    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/statement', now })).rejects.toThrow();
-    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now + 30000 })).rejects.toThrow();
-    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now - 5001 })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(fresh, { audience: 'https://evil.example', method: 'GET', path: '/v1/fleet/account', now, allowStateless: true })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(fresh, { audience, method: 'POST', path: '/v1/fleet/account', now, allowStateless: true })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/statement', now, allowStateless: true })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now + 30000, allowStateless: true })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now - 5001, allowStateless: true })).rejects.toThrow();
 
-    // Non-string nonce representation (array coercion bypass) is rejected.
+    // Properly signed non-string nonce representation (array coercion bypass) is rejected by claims validation before signature verification.
     const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(fresh)));
     expect(decoded.body.schema).toBe(ACCOUNT_SESSION_PROOF_SCHEMA);
+    const arrayNonceClaims = { ...decoded.body, nonce: [decoded.body.nonce] };
+    const canonicalArrayClaims = JSON.stringify(Object.fromEntries(Object.keys(arrayNonceClaims).sort().map(k => [k, arrayNonceClaims[k]])));
+    const validArraySig = toBase64Url(new Uint8Array(await crypto.subtle.sign(
+      { name: 'ECDSA', hash: 'SHA-256' }, identity.keyPair.privateKey, new TextEncoder().encode(canonicalArrayClaims)
+    )));
     const arrayNonceToken = toBase64Url(new TextEncoder().encode(JSON.stringify({
-      ...decoded,
-      body: { ...decoded.body, nonce: [decoded.body.nonce] }
+      body: arrayNonceClaims,
+      publicJwk: decoded.publicJwk,
+      signature: validArraySig
     })));
-    await expect(verifyAccountSessionProof(arrayNonceToken, { audience, method: 'GET', path: '/v1/fleet/account', now })).rejects.toThrow();
+    await expect(verifyAccountSessionProof(arrayNonceToken, { audience, method: 'GET', path: '/v1/fleet/account', now, allowStateless: true }))
+      .rejects.toThrow('Invalid account session proof');
 
     // Tampered path is rejected.
     const tampered = toBase64Url(new TextEncoder().encode(JSON.stringify({
       ...decoded,
       body: { ...decoded.body, path: '/v1/fleet/statement' }
     })));
-    await expect(verifyAccountSessionProof(tampered, { audience, method: 'GET', path: '/v1/fleet/statement', now })).rejects.toThrow('signature');
+    await expect(verifyAccountSessionProof(tampered, { audience, method: 'GET', path: '/v1/fleet/statement', now, allowStateless: true })).rejects.toThrow('signature');
 
     // Oversized or non-base64url token is rejected.
-    await expect(verifyAccountSessionProof('a'.repeat(2049), { audience, method: 'GET', path: '/v1/fleet/account', now })).rejects.toThrow();
-    await expect(verifyAccountSessionProof('bad!token', { audience, method: 'GET', path: '/v1/fleet/account', now })).rejects.toThrow();
+    await expect(verifyAccountSessionProof('a'.repeat(2049), { audience, method: 'GET', path: '/v1/fleet/account', now, allowStateless: true })).rejects.toThrow();
+    await expect(verifyAccountSessionProof('bad!token', { audience, method: 'GET', path: '/v1/fleet/account', now, allowStateless: true })).rejects.toThrow();
 
     // Expired entries are pruned from replayCache when a newer proof arrives.
     const later = now + 31000;

@@ -57,7 +57,7 @@ function resolveHostedAuthenticator(authenticate, configuration, env, now) {
   return authenticate ?? rootKeySessionAuthenticator({ audiences: audiencesFor(configuration, env), now });
 }
 
-const authModeFor = resolvedAuth => (resolvedAuth?.testOnly ? 'test' : 'reploid-root-key');
+const authModeFor = resolvedAuth => resolvedAuth?.authMode ?? 'custom';
 
 /** Open the ledger, accounts and handler from a configuration value. Exported for tests and other hosts. */
 export async function openHostedSelfServe(configuration, { roomToken, authenticate, now = Date.now, clientKey, coordinatorKey = null, env } = {}) {

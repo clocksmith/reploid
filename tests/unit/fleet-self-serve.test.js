@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -8,11 +9,14 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { signAsParticipant } from '../../packages/reploid/src/artifacts/participant-proofs.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { keyFingerprint, normalizePairingCode, openSelfServeFleet, pairingClaimBody, pairingPollBody } from '../../server/fleet/self-serve.js';
-import { mountSelfServeFleet } from '../../server/fleet/self-serve-mount.js';
+import { mountSelfServeFleet, openHostedSelfServe } from '../../server/fleet/self-serve-mount.js';
 import { firebaseSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
+import { joinFleetByCode } from '../../server/fleet/join.js';
+import { runAccountMigration } from '../../server/fleet/migrate-account-key.js';
+import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { createComputerGrant, getAccountRootIdentity, resetAccountRootIdentityForTests, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { createFleetServiceHandler } from '../../server/fleet/service.js';
-import { selfServeConfiguration } from '../helpers/self-serve-fleet.js';
+import { selfServeConfiguration, settleAnswer } from '../helpers/self-serve-fleet.js';
 
 const alice = { issuer: 'test', subject: 'alice', verified: true };
 const anon = { issuer: 'test', subject: 'anon', verified: false };
@@ -318,12 +322,163 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     expect(upgraded.credits.debtLimit).toBe(40);
     expect(upgraded.computers[0].grant).toEqual(grant);
 
-    // Grant survives reopening the SQLite accounts database; revoking computer blocks poll() and purges grant.
+    // Grant survives reopening the SQLite accounts database; revoking computer blocks poll() and deletes SQLite grant row.
     fleet.close(); credits.close();
     await open({ accountCreation: 'open' });
     expect((await fleet.account(rootSession)).computers[0].grant).toEqual(grant);
     await fleet.revoke(rootSession, computer.peerId);
     await expect(poll(pairing.id, computer)).rejects.toMatchObject({ code: 'computer_revoked', status: 403 });
+    const { DatabaseSync } = await import('node:sqlite');
+    const checkDb = new DatabaseSync(path.join(root, 'accounts.sqlite'));
+    try {
+      const remaining = checkDb.prepare('SELECT COUNT(*) AS count FROM self_serve_computer_grants WHERE participant_id=?').get(computer.peerId).count;
+      expect(remaining).toBe(0);
+    } finally { checkDb.close(); }
+  });
+
+  it('recovers an interrupted confirmation after ledger enrollment and after pairing expiry on restart', async () => {
+    await open({ accountCreation: 'open' });
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
+    const created = await fleet.createAccount(rootSession);
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const pairing = fleet.createPairing(rootSession);
+    await claim(pairing.code, computer, 'Interrupted Host');
+    const grant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: computer.peerId, computerName: 'Interrupted Host', issuedAt: clock });
+
+    // Simulate crash right after staging confirming+grant in accounts.sqlite AND enrolling the key in credits.sqlite, before marking confirmed.
+    await credits.enrollAccount({
+      id: created.account.id,
+      name: created.account.label,
+      ownerId: created.account.id,
+      debtLimit: 0,
+      providers: [{ participantId: computer.peerId, publicJwk: computer.publicJwk, name: 'Interrupted Host' }]
+    });
+    const { DatabaseSync } = await import('node:sqlite');
+    const accountsDb = new DatabaseSync(path.join(root, 'accounts.sqlite'));
+    try {
+      accountsDb.prepare('INSERT INTO self_serve_computer_grants VALUES (?,?,?,?)').run(created.account.id, computer.peerId, JSON.stringify(grant), clock);
+      accountsDb.prepare("UPDATE self_serve_pairings SET state='confirming', confirmed_at=? WHERE id=?").run(clock, pairing.id);
+    } finally { accountsDb.close(); }
+
+    // Advance past pairing expiry and reopen: reconciliation must recognize the same-account ledger entry and finish cleanly.
+    clock += fleet.limits.pairingTtlMs + 5000;
+    fleet.close(); credits.close();
+    await open({ accountCreation: 'open' });
+    expect(fleet.pairing(rootSession, pairing.id).state).toBe('confirmed');
+    const polled = await poll(pairing.id, computer);
+    expect(polled).toMatchObject({ state: 'confirmed', computerId: created.account.id, grant });
+  });
+
+  it('serializes concurrent confirmations per account so maxKeysPerAccount cannot be exceeded', async () => {
+    await open({ accountCreation: 'open', limits: { maxKeysPerAccount: 1 } });
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
+    const created = await fleet.createAccount(rootSession);
+    const [firstKey, secondKey] = await Promise.all([createSigningIdentity({ algorithm: 'Ed25519' }), createSigningIdentity({ algorithm: 'Ed25519' })]);
+    const [p1, p2] = [fleet.createPairing(rootSession), fleet.createPairing(rootSession)];
+    await claim(p1.code, firstKey, 'One');
+    await claim(p2.code, secondKey, 'Two');
+    const [g1, g2] = await Promise.all([
+      createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: firstKey.peerId, computerName: 'One', issuedAt: clock }),
+      createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: secondKey.peerId, computerName: 'Two', issuedAt: clock })
+    ]);
+    const settled = await Promise.allSettled([
+      fleet.confirm(rootSession, p1.id, { fingerprint: keyFingerprint(firstKey.peerId), grant: g1 }),
+      fleet.confirm(rootSession, p2.id, { fingerprint: keyFingerprint(secondKey.peerId), grant: g2 })
+    ]);
+    expect(settled.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    const rejected = settled.find(item => item.status === 'rejected');
+    expect(rejected?.reason).toMatchObject({ code: 'too_many_computers', status: 409 });
+    expect(credits.enrollment.byId.get(created.account.id).providers).toHaveLength(1);
+  });
+
+  it('reconciles a pending invite debt upgrade once without overriding a later operator limit reduction', async () => {
+    await open({ accountCreation: 'open' });
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
+    const created = await fleet.createAccount(rootSession);
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const pairing = fleet.createPairing(rootSession);
+    await claim(pairing.code, computer, 'Box');
+    const grant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: computer.peerId, computerName: 'Box', issuedAt: clock });
+    await fleet.confirm(rootSession, pairing.id, { fingerprint: keyFingerprint(computer.peerId), grant });
+
+    const { code } = fleet.createInvite();
+    const upgraded = await fleet.createAccount(rootSession, { invite: code });
+    expect(upgraded.credits.debtLimit).toBe(40);
+
+    // Operator deliberately lowers this account's debt limit; subsequent reads must NOT raise it back to 40.
+    await credits.setDebtLimit(created.account.id, 10);
+    expect((await fleet.account(rootSession)).credits.debtLimit).toBe(10);
+  });
+
+  it('requires decentralized accountKeyId + valid grant in joinFleetByCode by default and preserves preexisting credential files on failure', async () => {
+    const stateDirectory = path.join(root, 'native-preserve');
+    const existingHost = JSON.stringify({ preserved: 'host' });
+    const existingRoom = 'preserved-room-token-00000000000000000000';
+    const existingBridge = 'preserved-bridge-secret-0000000000000000';
+    await (await import('node:fs/promises')).mkdir(stateDirectory, { recursive: true });
+    await writeFile(path.join(stateDirectory, 'host.json'), existingHost);
+    await writeFile(path.join(stateDirectory, 'room-token'), existingRoom);
+    await writeFile(path.join(stateDirectory, 'browser-bridge-secret'), existingBridge);
+
+    // Server omits accountKeyId on claim: default decentralized join must refuse without touching files on disk.
+    await expect(joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory,
+      pollMs: 5,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        return { ok: true, status: 200, json: async () => ({ pairingId: 'pair-1', state: 'claimed', fingerprint: keyFingerprint(body.participantId) }) };
+      }
+    })).rejects.toThrow('valid root account key');
+
+    // Server returns accountKeyId on claim, then a missing grant on confirm: must fail before writing any files.
+    await expect(joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory,
+      pollMs: 5,
+      fetchImpl: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (String(url).endsWith('/v1/fleet/join')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ pairingId: 'pair-1', state: 'claimed', fingerprint: keyFingerprint(body.participantId), accountKeyId: 'key:' + 'a'.repeat(24) })
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            state: 'confirmed',
+            computerId: 'acct-1',
+            network: { serviceUrl: 'https://replo.id/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'room-1', roomToken: 'x'.repeat(40) },
+            policy: { maxOutputTokens: 64 },
+            models: []
+          })
+        };
+      }
+    })).rejects.toThrow('without a signed computer ownership grant');
+
+    expect(await readFile(path.join(stateDirectory, 'host.json'), 'utf8')).toBe(existingHost);
+    expect(await readFile(path.join(stateDirectory, 'room-token'), 'utf8')).toBe(existingRoom);
+    expect(await readFile(path.join(stateDirectory, 'browser-bridge-secret'), 'utf8')).toBe(existingBridge);
+  });
+
+  it('publishes authMode custom for custom authenticators in openHostedSelfServe', async () => {
+    const customHosted = await openHostedSelfServe(selfServeConfiguration(path.join(root, 'custom-auth')), {
+      roomToken: 'r'.repeat(40),
+      authenticate: async () => ({ issuer: 'custom', subject: 'user-1', verified: true })
+    });
+    try {
+      expect(customHosted.selfServe.client().authMode).toBe('custom');
+    } finally {
+      customHosted.close();
+    }
   });
 
   it('grants verified starter credit immediately on invite-mode root-key account creation and persists replay nonces across restart', async () => {
@@ -349,7 +504,8 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     clock += fleet.limits.pairingTtlMs + 1;
     expect(fleet.pairing(rootSession, pairing.id).state).toBe('expired');
 
-    // SQLite replay store persists consumed nonces across database reopen.
+    // SQLite replay store rejects already-expired timestamps and persists consumed nonces across database reopen.
+    expect(fleet.replayStore.consume(`${rootIdentity.keyId}:expired`, clock, clock)).toBe(false);
     expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(true);
     expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(false);
     fleet.close(); credits.close();
@@ -357,7 +513,8 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(false);
   });
 
-  it('upgrades a pre-root-key SQLite database and rebinds a legacy account subject without losing credits or paired computers', async () => {
+  it('migrates a pre-root-key SQLite database via migrate-account-key.js preserving nonzero balance and settled history', async () => {
+    clock = Date.now();
     const legacyAccounts = path.join(root, 'accounts.sqlite');
     const { DatabaseSync } = await import('node:sqlite');
     const legacyDb = new DatabaseSync(legacyAccounts);
@@ -365,25 +522,56 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
       CREATE TABLE self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL, claim TEXT, confirmed_at INTEGER);
       CREATE TABLE self_serve_rate (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, window));`);
     legacyDb.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run('acct-legacy001', 'old-firebase-subject-hash', clock, 1, 'Reploid account LEGC');
+    legacyDb.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run('acct-legacy002', 'old-firebase-subject-hash-2', clock, 1, 'Reploid account LGC2');
     legacyDb.close();
 
-    await open({ accountCreation: 'invite' });
-    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
-    await credits.enrollAccount({
+    // Seed credits.sqlite BEFORE opening the new self-serve layer with a real settled 12-credit transaction.
+    const cfg = selfServeConfiguration(root);
+    const [legacyProvider, legacyConsumer] = await Promise.all([
+      createSigningIdentity({ algorithm: 'Ed25519' }),
+      createSigningIdentity({ algorithm: 'Ed25519' })
+    ]);
+    const seedCredits = await openFleetCredits({ file: path.join(root, 'credits.sqlite'), computers: [], openEnrollment: true, policy: cfg.creditPolicy });
+    await seedCredits.enrollAccount({
       id: 'acct-legacy001',
       name: 'Reploid account LEGC',
       ownerId: 'acct-legacy001',
       debtLimit: 40,
-      providers: [{ participantId: computer.peerId, publicJwk: computer.publicJwk, name: 'Legacy Mac' }]
+      providers: [{ participantId: legacyProvider.peerId, publicJwk: legacyProvider.publicJwk, name: 'Legacy Mac' }]
     });
+    await seedCredits.enrollAccount({
+      id: 'acct-legacy002',
+      name: 'Reploid account LGC2',
+      ownerId: 'acct-legacy002',
+      debtLimit: 40,
+      providers: [{ participantId: legacyConsumer.peerId, publicJwk: legacyConsumer.publicJwk, name: 'Legacy Consumer' }]
+    });
+    const serviceHandler = createFleetServiceHandler({ credits: seedCredits, models: cfg.models, placementPolicy: cfg.placementPolicy, directory: 'own' });
+    const seedServer = http.createServer((req, res) => void serviceHandler.handle(req, res));
+    await new Promise(resolve => seedServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const fleetUrl = `http://127.0.0.1:${seedServer.address().port}/v1/fleet`;
+      await settleAnswer({ fleetUrl, consumer: legacyConsumer, provider: legacyProvider, tokens: 12 });
+    } finally {
+      await new Promise(resolve => { seedServer.close(resolve); seedServer.closeAllConnections(); });
+      seedCredits.close();
+    }
 
+    const logs = [];
     const rootIdentity = await getAccountRootIdentity();
-    const migrated = fleet.rebindAccountSubject('acct-legacy001', rootIdentity.keyId);
-    expect(migrated.account).toMatchObject({ id: 'acct-legacy001', verified: true });
-    expect(migrated.credits.debtLimit).toBe(40);
-    expect(migrated.computers.map(item => item.participantId)).toEqual([computer.peerId]);
+    const listed = await runAccountMigration([legacyAccounts, 'list'], { log: line => logs.push(line) });
+    expect(listed.map(row => row.id)).toEqual(['acct-legacy001', 'acct-legacy002']);
+    await runAccountMigration([legacyAccounts, 'rebind', 'acct-legacy001', rootIdentity.keyId], { log: line => logs.push(line) });
+    expect(logs.some(line => line.includes('Rebound acct-legacy001'))).toBe(true);
 
+    await open({ accountCreation: 'invite' });
     const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
-    expect((await fleet.account(rootSession)).account.id).toBe('acct-legacy001');
+    const recovered = await fleet.account(rootSession);
+    expect(recovered.account).toMatchObject({ id: 'acct-legacy001', verified: true });
+    expect(recovered.credits).toMatchObject({ balance: 12, debtLimit: 40, spendable: 52 });
+    expect(recovered.computers.map(item => item.participantId)).toEqual([legacyProvider.peerId]);
+    const statement = fleet.statement(rootSession);
+    expect(await verifyCreditStatement(statement, { participantIds: [legacyProvider.peerId] }))
+      .toMatchObject({ ok: true, statedBalance: 12, recomputedBalance: 12, uncheckedCount: 0 });
   });
 });

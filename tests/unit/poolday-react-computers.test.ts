@@ -695,6 +695,7 @@ describe('scoped fleet and private account isolation', () => {
     expect(document.querySelector('[data-fleet-sign-in-google]')).toBeNull();
     expect(document.querySelector('[data-fleet-verify]')).toBeNull();
     expect(document.querySelector('[data-fleet-account-status]')?.textContent).toContain('1111-2222');
+    expect(document.querySelector('[data-fleet-key-id]')?.textContent).toContain('key:111122223333444455556666');
 
     const disclosure = document.querySelector('[data-fleet-invite-disclosure]') as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
@@ -717,7 +718,7 @@ describe('scoped fleet and private account isolation', () => {
     await userEvent.paste('{"schema":"reploid.account-key/v1"}');
     expect(restoreBtn.disabled).toBe(false);
     await userEvent.click(restoreBtn);
-    // Replacing a different active fingerprint requires explicit confirmation after preview.
+    // Replacing a different active keyId requires explicit confirmation after preview.
     expect(freshKey.previewKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}');
     expect(freshKey.importKey).not.toHaveBeenCalled();
     const confirmRestore = await waitFor(() => {
@@ -728,8 +729,73 @@ describe('scoped fleet and private account isolation', () => {
     expect(restore.textContent).toContain('1111-2222');
     expect(restore.textContent).toContain('BBBB-BBBB');
     await userEvent.click(confirmRestore);
-    expect(freshKey.importKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}');
+    expect(freshKey.importKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}', {
+      expectedCurrentKeyId: 'key:111122223333444455556666',
+      allowOverwriteUnknown: false
+    });
     services.dispose();
+  });
+
+  it('requires explicit restore confirmation when current key is unknown after storage failure or collides on 8-char fingerprint', async () => {
+    const { fleetAccount } = makeFleetHarness();
+    const brokenStorage = {
+      ...fleetAccount,
+      state: () => ({
+        available: true,
+        signedIn: false,
+        keyId: '',
+        keyFingerprint: '',
+        error: 'Stored account key record is unreadable',
+        client: { accountCreation: 'invite', authMode: 'reploid-root-key' }
+      })
+    };
+    const fixture = fixtureHost();
+    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: brokenStorage } });
+    await chooseTab('devices');
+    const restore = document.querySelector('[data-fleet-restore-disclosure]') as HTMLDetailsElement;
+    await userEvent.click(restore.querySelector('summary')!);
+    await userEvent.click(restore.querySelector('[data-fleet-key-input]') as HTMLTextAreaElement);
+    await userEvent.paste('{"schema":"reploid.account-key/v1"}');
+    await userEvent.click(restore.querySelector('[data-fleet-restore-key]') as HTMLButtonElement);
+    expect(brokenStorage.importKey).not.toHaveBeenCalled();
+    const confirmBtn = await waitFor(() => {
+      const btn = restore.querySelector('[data-fleet-confirm-restore]') as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      return btn!;
+    });
+    await userEvent.click(confirmBtn);
+    expect(brokenStorage.importKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}', {
+      expectedCurrentKeyId: null,
+      allowOverwriteUnknown: true
+    });
+    services.dispose();
+    document.body.innerHTML = '';
+
+    // Same 8-character fingerprint but different full keyId still requires confirmation and displays full key IDs.
+    const sameFp = {
+      ...fleetAccount,
+      previewKey: vi.fn(async () => ({ keyId: 'key:111122229999999999999999', fingerprint: '1111-2222' })),
+      importKey: vi.fn(async () => ({ keyId: 'key:111122229999999999999999', fingerprint: '1111-2222' })),
+      state: () => ({
+        available: true,
+        signedIn: true,
+        keyId: 'key:111122223333444455556666',
+        keyFingerprint: '1111-2222',
+        client: { accountCreation: 'invite', authMode: 'reploid-root-key' }
+      })
+    };
+    const services2 = mountPanel({ chat: { ...fixture.chat, fleetAccount: sameFp } });
+    await chooseTab('devices');
+    const restore2 = document.querySelector('[data-fleet-restore-disclosure]') as HTMLDetailsElement;
+    await userEvent.click(restore2.querySelector('summary')!);
+    await userEvent.click(restore2.querySelector('[data-fleet-key-input]') as HTMLTextAreaElement);
+    await userEvent.paste('{"schema":"reploid.account-key/v1"}');
+    await userEvent.click(restore2.querySelector('[data-fleet-restore-key]') as HTMLButtonElement);
+    expect(sameFp.importKey).not.toHaveBeenCalled();
+    await waitFor(() => expect(restore2.querySelector('[data-fleet-confirm-restore]')).not.toBeNull());
+    expect(restore2.textContent).toContain('key:111122223333444455556666');
+    expect(restore2.textContent).toContain('key:111122229999999999999999');
+    services2.dispose();
   });
 
   it('lets an existing unverified account redeem an invite code from Details', async () => {
@@ -761,6 +827,7 @@ describe('scoped fleet and private account isolation', () => {
     const reqId = 'peer:111111111111111111111111';
     const siblingId = 'peer:444444444444444444444444';
     const meshId = 'peer:222222222222222222222222';
+    const soloPrivateId = 'peer:555555555555555555555555';
     const unobservedId = 'peer:333333333333333333333333';
     const port = {
       state: () => ({
@@ -775,6 +842,7 @@ describe('scoped fleet and private account isolation', () => {
             { participantId: reqId, fingerprint: '1111-1111', name: 'Studio', grant: { schema: 'reploid.account-computer-grant/v1' } },
             { participantId: siblingId, fingerprint: '4444-4444', name: 'Powered Off Sibling' },
             { participantId: meshId, fingerprint: '2222-2222', name: 'Laptop' },
+            { participantId: soloPrivateId, fingerprint: '5555-5555', name: 'Solo Box' },
             { participantId: unobservedId, fingerprint: '3333-3333', name: 'Backup' }
           ]
         }
@@ -786,7 +854,10 @@ describe('scoped fleet and private account isolation', () => {
         connected: true,
         requester: { id: 'c1', participantId: reqId },
         models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
-        computers: [{ id: 'c1', online: true, requester: true, participantIds: [reqId, siblingId], activeRequests: 1 }]
+        computers: [
+          { id: 'c1', online: true, requester: true, participantIds: [reqId, siblingId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 2 },
+          { id: 'c2', online: true, requester: false, participantIds: [soloPrivateId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }
+        ]
       },
       network: {
         connections: [{ id: 'p2', phase: 'connected', channelState: 'open', iceState: 'connected', attemptId: 'try-p2' }],
@@ -802,6 +873,7 @@ describe('scoped fleet and private account isolation', () => {
       { id: reqId, name: 'Studio', status: 'Connected · requester · 1111-1111', online: true, hasGrant: true, removable: true },
       { id: siblingId, name: 'Powered Off Sibling', status: '4444-4444 · Not observed', online: false, hasGrant: false, removable: true },
       { id: meshId, name: 'Laptop', status: 'Online · Qwen 3.5 0.8B · 2222-2222', online: true, hasGrant: false, removable: true },
+      { id: soloPrivateId, name: 'Solo Box', status: 'Online · Qwen 3.5 0.8B · 5555-5555', online: true, hasGrant: false, removable: true },
       { id: unobservedId, name: 'Backup', status: '3333-3333 · Not observed', online: false, hasGrant: false, removable: true }
     ]);
   });

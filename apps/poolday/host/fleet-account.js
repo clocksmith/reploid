@@ -2,7 +2,7 @@
  * The hosted self-serve account for service credits (`/v1/fleet/*`), on the page's own server unless the hosted
  * page names a separate account service (`fleetOrigin` in shared/config/hosted-api.json).
  *
- * Off unless the server publishes `GET /v1/fleet/client`; a service that does not answer leaves it off.
+ * Off unless the server publishes `GET /v1/fleet/client` with `authMode: "reploid-root-key"`.
  * Authentication uses a local ECDSA P-256 account root key stored in this browser (`shared/pool/account-root-proof.js`)
  * with short-lived per-request proofs (`Authorization: Reploid <token>`) bound to method, path, audience, and
  * request body SHA-256, plus portable key backup/restore with generation isolation and bridge invalidation.
@@ -18,6 +18,7 @@ import {
 import { hostedFleetOrigin } from '../../../shared/config/hosted-api.js';
 
 const PAIRING_POLL_MS = 2000;
+const TERMINAL_PAIRING_STATES = new Set(['confirmed', 'cancelled', 'expired']);
 
 function resolveAudience(origin) {
   if (origin) return new URL(origin).origin;
@@ -38,7 +39,7 @@ function createServiceCaller({ fetchImpl, origin, getIdentity, now, cryptoApi })
         path: route.split('?')[0],
         body: serialized,
         getAccountIdentity: async () => identity,
-        now: now(),
+        now,
         cryptoApi
       });
       headers.Authorization = `Reploid ${proof}`;
@@ -57,7 +58,7 @@ function createServiceCaller({ fetchImpl, origin, getIdentity, now, cryptoApi })
   };
 }
 
-async function claimLocalBridge({ fetchImpl, privateComputers, pairing, accountKeyId }) {
+async function claimLocalBridgeSecret({ fetchImpl, privateComputers, pairing }) {
   if (!privateComputers) throw Error('Private computers are not available on this page.');
   if (pairing?.state !== 'confirmed' || !pairing.code) throw Error('Pair the computer first.');
   const url = `http://127.0.0.1:${pairing.computer?.bridgePort || 18784}`;
@@ -70,13 +71,19 @@ async function claimLocalBridge({ fetchImpl, privateComputers, pairing, accountK
   } catch { throw Error('Start the host on that computer first, then try again.'); }
   const value = await response.json().catch(() => ({}));
   if (!response.ok || typeof value.token !== 'string') throw Error(value.error || 'The host did not accept this browser.');
-  await privateComputers.connect(url, value.token, { accountKeyId });
+  return { url, token: value.token };
 }
 
-async function disconnectMismatchedBridge(privateComputers, activeKeyId) {
-  if (!privateComputers?.disconnect || !activeKeyId) return;
+async function syncBridgeOwnership(privateComputers, activeKeyId) {
+  if (!privateComputers) return;
+  if (typeof privateComputers.authorizeAccountKey === 'function') {
+    await privateComputers.authorizeAccountKey(activeKeyId || null);
+    return;
+  }
   const boundKeyId = privateComputers.state?.()?.accountKeyId ?? null;
-  if (boundKeyId && boundKeyId !== activeKeyId) await privateComputers.disconnect();
+  if (boundKeyId && boundKeyId !== activeKeyId && privateComputers.disconnect) {
+    await privateComputers.disconnect();
+  }
 }
 
 async function confirmClaimedPairing({ pairing, ensureIdentity, call, now, cryptoApi }) {
@@ -130,10 +137,10 @@ function resolveFleetOptions(options = {}) {
   return resolved;
 }
 
-function isSupportedClient(nextClient) {
-  return nextClient?.schema === 'reploid.fleet-self-serve/v1'
-    && (!nextClient.authMode || nextClient.authMode === 'reploid-root-key');
-}
+const isSupportedClient = nextClient => (
+  nextClient?.schema === 'reploid.fleet-self-serve/v1'
+  && nextClient.authMode === 'reploid-root-key'
+);
 
 function createPairingPoller({ setTimer, clearTimer, isCurrent, getPairing, onTick }) {
   let timer = null;
@@ -141,36 +148,80 @@ function createPairingPoller({ setTimer, clearTimer, isCurrent, getPairing, onTi
   const start = (expectedId, gen) => {
     stop();
     const current = getPairing();
-    if (!isCurrent(gen) || !current || current.id !== expectedId || !['open', 'claimed'].includes(current.state)) return;
+    if (!isCurrent(gen) || !current || current.id !== expectedId || TERMINAL_PAIRING_STATES.has(current.state)) return;
     timer = setTimer?.(async () => {
       timer = null;
-      if (!isCurrent(gen) || getPairing()?.id !== expectedId) return;
+      const latest = getPairing();
+      if (!isCurrent(gen) || latest?.id !== expectedId || TERMINAL_PAIRING_STATES.has(latest?.state)) return;
       try { await onTick(); } catch { /* The next poll or the person's action retries. */ }
-      if (isCurrent(gen) && getPairing()?.id === expectedId) start(expectedId, gen);
+      const after = getPairing();
+      if (isCurrent(gen) && after?.id === expectedId && !TERMINAL_PAIRING_STATES.has(after?.state)) start(expectedId, gen);
     }, PAIRING_POLL_MS);
   };
   return { start, stop };
 }
 
+async function connectClaimedBridge({ fetchImpl, privateComputers, pairing, activeKeyId, isStillValid, onCleared }) {
+  const claimed = await claimLocalBridgeSecret({ fetchImpl, privateComputers, pairing });
+  if (!isStillValid()) return;
+  await privateComputers.connect(claimed.url, claimed.token, { accountKeyId: activeKeyId, source: 'self-serve' });
+  if (!isStillValid()) {
+    if (privateComputers.state?.()?.accountKeyId === activeKeyId) await privateComputers.disconnect?.();
+    return;
+  }
+  onCleared();
+}
+
+async function cancelActivePairing({ target, call, poller, setCancelled, onCleared }) {
+  poller.stop();
+  if (target && !TERMINAL_PAIRING_STATES.has(target.state)) {
+    setCancelled();
+    await call('POST', `/v1/fleet/pairings/${target.id}/cancel`, {}).catch(() => { /* Local cancel clears UI state even if the remote code already expired. */ });
+  }
+  onCleared();
+}
+
+function createSerializedImportRunner({ act, opts, getIdentity, applyImported, readAccount }) {
+  let queue = Promise.resolve();
+  return (raw, importOptions = {}) => {
+    const run = () => act(async (_opGen, setOpGen) => {
+      const previousKeyId = getIdentity()?.keyId ?? null;
+      const imported = await opts.importKeyBundle(raw, { now: opts.now(), cryptoApi: opts.cryptoApi, ...importOptions });
+      const gen = applyImported(imported);
+      setOpGen(gen);
+      if (previousKeyId !== imported.keyId && opts.privateComputers?.disconnect) await opts.privateComputers.disconnect();
+      await readAccount(gen);
+      return { keyId: imported.keyId, fingerprint: imported.fingerprint };
+    });
+    const next = queue.then(run, run);
+    queue = next.catch(() => { /* Keep import serialization queue alive after a failed restore. */ });
+    return next;
+  };
+}
+
 export function createFleetAccount(options) {
   const opts = resolveFleetOptions(options);
-  let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', busy = false, loaded = false, closed = false, generation = 0;
-  let importQueue = Promise.resolve();
+  let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', loaded = false, closed = false, generation = 0;
+  const activeOps = new Set();
   const changed = () => { if (!closed) opts.onChange(); };
   const isCurrent = gen => !closed && gen === generation;
+  const isBusy = () => [...activeOps].some(op => op.gen === generation);
   const ensureIdentity = async () => (identity ??= await opts.getAccountIdentity({ cryptoApi: opts.cryptoApi }));
   const call = createServiceCaller({ fetchImpl: opts.fetchImpl, origin: opts.origin, getIdentity: ensureIdentity, now: opts.now, cryptoApi: opts.cryptoApi });
   const act = async operation => {
-    busy = true; error = ''; changed();
-    try { return await operation(); }
-    catch (cause) { error = cause.message; throw cause; }
-    finally { busy = false; changed(); }
+    const op = { gen: generation };
+    activeOps.add(op);
+    if (isCurrent(op.gen)) error = '';
+    changed();
+    try { return await operation(op.gen, nextGen => { op.gen = nextGen; }); }
+    catch (cause) { if (isCurrent(op.gen)) error = cause.message; throw cause; }
+    finally { activeOps.delete(op); changed(); }
   };
   const readAccount = async (gen = generation) => {
     try {
       const currentIdentity = await ensureIdentity();
       if (!isCurrent(gen)) return;
-      await disconnectMismatchedBridge(opts.privateComputers, currentIdentity?.keyId);
+      await syncBridgeOwnership(opts.privateComputers, currentIdentity?.keyId);
       const next = await call('GET', '/v1/fleet/account');
       if (!isCurrent(gen)) return;
       account = next; signedIn = true;
@@ -182,75 +233,69 @@ export function createFleetAccount(options) {
     }
   };
   const refreshPairing = async () => {
-    if (!pairing) return null;
+    if (!pairing || TERMINAL_PAIRING_STATES.has(pairing.state)) return pairing;
     const expectedId = pairing.id, gen = generation;
     const next = await call('GET', `/v1/fleet/pairings/${expectedId}`);
-    if (!isCurrent(gen) || pairing?.id !== expectedId) return null;
+    if (!isCurrent(gen) || pairing?.id !== expectedId || TERMINAL_PAIRING_STATES.has(pairing.state)) return pairing;
     pairing = { ...pairing, ...next };
-    if (next.state === 'confirmed') await readAccount(gen);
+    if (next.state === 'confirmed') { poller.stop(); await readAccount(gen); }
     if (isCurrent(gen)) changed();
     return pairing;
   };
   const poller = createPairingPoller({ setTimer: opts.setTimer, clearTimer: opts.clearTimer, isCurrent, getPairing: () => pairing, onTick: refreshPairing });
-  const runSerializedImport = raw => {
-    const run = () => act(async () => {
-      const previousKeyId = identity?.keyId ?? null;
-      const imported = await opts.importKeyBundle(raw, { now: opts.now(), cryptoApi: opts.cryptoApi });
-      const gen = ++generation;
-      identity = imported; account = null; pairing = null; poller.stop();
-      if (previousKeyId !== imported.keyId && opts.privateComputers?.disconnect) await opts.privateComputers.disconnect();
-      await readAccount(gen);
-      return { keyId: imported.keyId, fingerprint: imported.fingerprint };
-    });
-    const next = importQueue.then(run, run);
-    importQueue = next.catch(() => { /* Keep import serialization queue alive after a failed restore. */ });
-    return next;
-  };
+  const runSerializedImport = createSerializedImportRunner({
+    act, opts, getIdentity: () => identity, readAccount,
+    applyImported: imported => { identity = imported; account = null; pairing = null; poller.stop(); return ++generation; }
+  });
 
   return {
-    state: () => projectFleetState({ client, loaded, signedIn, busy, error, identity, account, pairing }),
+    state: () => projectFleetState({ client, loaded, signedIn, busy: isBusy(), error, identity, account, pairing }),
     async load() {
       const gen = generation;
       try {
         const nextClient = await call('GET', '/v1/fleet/client', undefined, { session: false });
         client = isSupportedClient(nextClient) ? nextClient : null;
         if (client) await readAccount(gen);
-      } catch (cause) { if (!client) client = null; else error = cause.message; }
+      } catch (cause) { if (!client) client = null; else if (isCurrent(gen)) error = cause.message; }
       loaded = true; changed();
     },
-    createAccount: invite => act(async () => { const gen = generation, next = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); if (isCurrent(gen)) { account = next; signedIn = true; } }),
+    createAccount: invite => act(async gen => { const next = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); if (isCurrent(gen)) { account = next; signedIn = true; } }),
     previewKey: raw => opts.previewKeyBundle(raw, { cryptoApi: opts.cryptoApi }),
     exportKey: () => opts.exportKeyBundle({ getAccountIdentity: ensureIdentity, now: opts.now(), cryptoApi: opts.cryptoApi }),
     importKey: runSerializedImport,
-    refresh: () => act(() => readAccount(generation)),
+    refresh: () => act(gen => readAccount(gen)),
     async reread() {
-      if (!client?.available || !signedIn || busy) return;
+      if (!client?.available || !signedIn || isBusy()) return;
       const gen = generation;
       try { await readAccount(gen); if (isCurrent(gen)) changed(); } catch { /* The next read retries. */ }
     },
-    startPairing: () => act(async () => { const gen = generation, next = await call('POST', '/v1/fleet/pairings', {}); if (!isCurrent(gen)) return null; pairing = next; poller.start(pairing.id, gen); return pairing; }),
+    startPairing: () => act(async gen => { const next = await call('POST', '/v1/fleet/pairings', {}); if (!isCurrent(gen)) return null; pairing = next; poller.start(pairing.id, gen); return pairing; }),
     refreshPairing: () => act(refreshPairing),
-    confirmPairing: () => act(async () => {
-      const expectedId = pairing?.id, gen = generation;
+    confirmPairing: () => act(async gen => {
+      const expectedId = pairing?.id;
       const confirmed = await confirmClaimedPairing({ pairing, ensureIdentity, call, now: opts.now, cryptoApi: opts.cryptoApi });
       if (!isCurrent(gen) || pairing?.id !== expectedId) return;
       pairing = { ...pairing, ...confirmed }; poller.stop(); await readAccount(gen);
     }),
-    cancelPairing: () => act(async () => {
-      const expectedId = pairing?.id, gen = generation; poller.stop();
-      if (pairing && ['open', 'claimed'].includes(pairing.state)) {
-        await call('POST', `/v1/fleet/pairings/${expectedId}/cancel`, {}).catch(() => { /* Local cancel clears UI state even if the remote code already expired. */ });
-      }
-      if (isCurrent(gen) && pairing?.id === expectedId) pairing = null;
+    cancelPairing: () => act(gen => {
+      const target = pairing, expectedId = target?.id;
+      return cancelActivePairing({
+        target, call, poller,
+        setCancelled: () => { pairing = { ...target, state: 'cancelled' }; changed(); },
+        onCleared: () => { if (isCurrent(gen) && pairing?.id === expectedId) pairing = null; }
+      });
     }),
-    closePairing() { poller.stop(); if (!['open', 'claimed'].includes(pairing?.state)) pairing = null; changed(); },
-    useThisComputer: () => act(async () => {
-      const expectedId = pairing?.id, gen = generation;
-      await claimLocalBridge({ fetchImpl: opts.fetchImpl, privateComputers: opts.privateComputers, pairing, accountKeyId: identity?.keyId ?? null });
-      if (isCurrent(gen) && pairing?.id === expectedId) pairing = null;
+    closePairing() { poller.stop(); if (TERMINAL_PAIRING_STATES.has(pairing?.state)) pairing = null; changed(); },
+    useThisComputer: () => act(gen => {
+      const expectedId = pairing?.id, activeKeyId = identity?.keyId ?? null;
+      return connectClaimedBridge({
+        fetchImpl: opts.fetchImpl, privateComputers: opts.privateComputers, pairing, activeKeyId,
+        isStillValid: () => isCurrent(gen) && identity?.keyId === activeKeyId && (pairing?.id === expectedId || pairing === null),
+        onCleared: () => { if (pairing?.id === expectedId) pairing = null; }
+      });
     }),
     statement: () => call('GET', '/v1/fleet/statement'),
-    revoke: participantId => act(async () => { const gen = generation, next = await call('POST', '/v1/fleet/computers/revoke', { participantId }); if (isCurrent(gen)) account = next; }),
+    revoke: participantId => act(async gen => { const next = await call('POST', '/v1/fleet/computers/revoke', { participantId }); if (isCurrent(gen)) account = next; }),
     close() { closed = true; generation++; poller.stop(); }
   };
 }

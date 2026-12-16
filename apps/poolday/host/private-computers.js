@@ -46,21 +46,61 @@ async function countersignedReceipt(result, { requesterId, recipients, model, me
       && receipt.inputDigest === await hashJson(JSON.parse(JSON.stringify(messages))) ? structuredClone(receipt) : null;
   } catch { return null; }
 }
+const adapterKeyOf = model => (model?.adapters || []).map(adapter => adapter.identity);
+
+function validateBridgeTarget(url, token) {
+  const target = new URL(url);
+  const cleanPath = target.pathname.replace(/\/+$/, '');
+  const loopback = target.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname);
+  const httpsBridge = target.protocol === 'https:' && Boolean(target.hostname);
+  assert((loopback || httpsBridge) && !target.username && !target.password && !target.search && !target.hash
+    && (cleanPath === '' || (/^\/[A-Za-z0-9/_-]+$/.test(cleanPath) && !cleanPath.includes('//')
+      && !cleanPath.split('/').some(part => part === '.' || part === '..'))),
+  'Use the HTTPS or local address from your native Reploid host');
+  assert(typeof token === 'string' && token.length >= 32 && token.length <= 256, 'Enter the pairing secret from your native host');
+  return { url: target.origin + cleanPath, token, loopback };
+}
+
+function projectPrivateModels(snapshot, connected, accountVerified) {
+  if (!accountVerified) return [];
+  return (snapshot?.models || []).map(model => {
+    const adapterIds = adapterKeyOf(model);
+    const ready = connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length;
+    return {
+      ...model,
+      selectionId: adapterIds.length ? `private:${snapshot.requester.participantId}:${model.id}:${adapterIds.join(',')}` : `private:${snapshot.requester.participantId}:${model.id}`,
+      source: undefined,
+      engine: model.engine || 'dopplerx',
+      fleet: { poolIdentity: snapshot.poolIdentity, requester: snapshot.requester },
+      networkAvailability: ready ? model.availability : 'unavailable',
+      availability: ready ? model.availability : 'unavailable',
+      localReady: false, localCached: false, providerIds: []
+    };
+  });
+}
+
+function resolveBridgeConnection(url, token, { accountKeyId = null, source = accountKeyId ? 'self-serve' : 'manual' } = {}) {
+  const resolvedKey = typeof accountKeyId === 'string' && accountKeyId ? accountKeyId : null;
+  const resolvedSource = source === 'self-serve' && resolvedKey ? 'self-serve' : 'manual';
+  return { ...validateBridgeTarget(url, token), source: resolvedSource, accountKeyId: resolvedSource === 'self-serve' ? resolvedKey : null };
+}
+
+function restoreSavedBridge(storage) {
+  try {
+    const saved = JSON.parse(storage?.getItem(KEY) || 'null');
+    if (!saved) return { connection: null, verified: true };
+    if (saved.source === 'manual') return { connection: { ...validateBridgeTarget(saved.url, saved.token), source: 'manual', accountKeyId: null }, verified: true };
+    if (saved.source === 'self-serve' && typeof saved.accountKeyId === 'string' && saved.accountKeyId) {
+      return { connection: { ...validateBridgeTarget(saved.url, saved.token), source: 'self-serve', accountKeyId: saved.accountKeyId }, verified: false };
+    }
+    storage?.removeItem(KEY);
+  } catch { /* An invalid saved pairing grants nothing. */ }
+  return { connection: null, verified: true };
+}
+
 export function createPrivateComputers({ storage = globalThis.sessionStorage, fetchImpl = globalThis.fetch, onChange = () => {} } = {}) {
-  let connection = null, snapshot = null, error = '', busy = false, closed = false, epoch = 0;
+  let connection = null, snapshot = null, error = '', busy = false, closed = false, epoch = 0, accountVerified = true;
   const active = new Map();
-  const validate = (url, token) => {
-    const target = new URL(url);
-    const cleanPath = target.pathname.replace(/\/+$/, '');
-    const loopback = target.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname);
-    const httpsBridge = target.protocol === 'https:' && Boolean(target.hostname);
-    assert((loopback || httpsBridge) && !target.username && !target.password && !target.search && !target.hash
-      && (cleanPath === '' || (/^\/[A-Za-z0-9/_-]+$/.test(cleanPath) && !cleanPath.includes('//')
-        && !cleanPath.split('/').some(part => part === '.' || part === '..'))),
-    'Use the HTTPS or local address from your native Reploid host');
-    assert(typeof token === 'string' && token.length >= 32 && token.length <= 256, 'Enter the pairing secret from your native host');
-    return { url: target.origin + cleanPath, token, loopback };
-  };
   const call = async (route, body = {}, signal = AbortSignal.timeout(10000), target = connection) => {
     assert(target, 'Connect your private computers first');
     const response = await fetchImpl(target.url + route, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${target.token}` },
@@ -69,7 +109,15 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     if (!response.ok) throw Error((await response.json()).error || 'Private host did not respond');
     return response;
   };
-  const state = () => ({ connected: !!connection && !!snapshot && !error, connecting: busy, error, accountKeyId: connection?.accountKeyId ?? null, ...snapshot });
+  const state = () => ({
+    connected: !!connection && !!snapshot && !error && accountVerified,
+    connecting: busy,
+    error,
+    source: connection?.source ?? null,
+    accountKeyId: connection?.accountKeyId ?? null,
+    accountVerified,
+    ...snapshot
+  });
   const refresh = async () => {
     if (!connection || busy || closed) return;
     const version = epoch; busy = true;
@@ -82,33 +130,36 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     } catch (cause) { if (version === epoch) error = cause.message; }
     finally { if (version === epoch) { busy = false; onChange(); } }
   };
-  const adapterKeyOf = model => (model?.adapters || []).map(adapter => adapter.identity);
-  const models = () => (snapshot?.models || []).map(model => {
-    const adapterIds = adapterKeyOf(model);
-    return { ...model,
-      selectionId: adapterIds.length ? `private:${snapshot.requester.participantId}:${model.id}:${adapterIds.join(',')}` : `private:${snapshot.requester.participantId}:${model.id}`,
-      source: undefined,
-      engine: model.engine || 'dopplerx',
-      fleet: { poolIdentity: snapshot.poolIdentity, requester: snapshot.requester },
-      networkAvailability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
-      availability: state().connected && snapshot?.privacyProtocol === ROUTE_PROTOCOL && model.executionRoutes?.length ? model.availability : 'unavailable',
-      localReady: false, localCached: false, providerIds: [] };
-  });
+  const models = () => projectPrivateModels(snapshot, state().connected, accountVerified);
   const timer = setInterval(() => void refresh(), 5000); timer.unref?.();
-  try { const saved = JSON.parse(storage?.getItem(KEY) || 'null'); if (saved) { connection = { ...validate(saved.url, saved.token), accountKeyId: typeof saved.accountKeyId === 'string' ? saved.accountKeyId : null }; void refresh(); } } catch { /* An invalid saved pairing grants nothing. */ }
+  const restored = restoreSavedBridge(storage);
+  connection = restored.connection; accountVerified = restored.verified;
+  if (connection) void refresh();
+  const disconnect = async () => {
+    epoch++; for (const controller of active.values()) controller.abort();
+    connection = null; snapshot = null; busy = false; error = ''; accountVerified = true;
+    storage?.removeItem(KEY); onChange();
+  };
   return { state, models, refresh,
-    async connect(url, token, { accountKeyId = null } = {}) {
+    async authorizeAccountKey(activeKeyId) {
+      if (!connection || connection.source !== 'self-serve') return;
+      if (activeKeyId && connection.accountKeyId === activeKeyId) {
+        if (!accountVerified) { accountVerified = true; onChange(); }
+        return;
+      }
+      await disconnect();
+    },
+    async connect(url, token, options) {
       assert(!closed, 'Private computers are closed');
       assert(!active.size, 'Stop active private requests before reconnecting');
-      const version = ++epoch, target = { ...validate(url, token), accountKeyId: typeof accountKeyId === 'string' ? accountKeyId : null };
-      connection = target; snapshot = null; error = ''; busy = false;
+      const version = ++epoch, target = resolveBridgeConnection(url, token, options);
+      connection = target; snapshot = null; error = ''; busy = false; accountVerified = true;
       await refresh();
       assert(!closed && version === epoch && connection === target, 'Private pairing changed while connecting');
       if (error) { connection = null; throw Error(error); }
-      storage?.setItem(KEY, JSON.stringify({ url: target.url, token: target.token, ...(target.accountKeyId ? { accountKeyId: target.accountKeyId } : {}) })); onChange();
+      storage?.setItem(KEY, JSON.stringify({ url: target.url, token: target.token, source: target.source, ...(target.accountKeyId ? { accountKeyId: target.accountKeyId } : {}) })); onChange();
     },
-    async disconnect() { epoch++; for (const controller of active.values()) controller.abort(); connection = null; snapshot = null; busy = false; error = '';
-      storage?.removeItem(KEY); onChange(); },
+    disconnect,
     async receipt(id) { return (await call('/receipt', { id })).json(); },
     /**
      * One request's signed settlement records with the ledger's record of it (`serviceCredit.id` names the request).

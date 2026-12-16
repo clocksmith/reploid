@@ -25,7 +25,7 @@ async function pairComputer(token, name) {
   await api('POST', '/v1/fleet/account', {});
   const pairing = await api('POST', '/v1/fleet/pairings', {});
   let shown = null;
-  const joining = joinFleetByCode({ code: pairing.code.toLowerCase().replace('-', ' '), service: hosted.origin, name, pollMs: 20,
+  const joining = joinFleetByCode({ code: pairing.code.toLowerCase().replace('-', ' '), service: hosted.origin, name, pollMs: 20, allowLegacyPairing: true,
     stateDirectory: path.join(root, name), weightsDirectory: path.join(root, 'weights'), onClaimed: value => { shown = value.fingerprint; } });
   let claimed;
   for (let tries = 0; tries < 200 && claimed?.state !== 'claimed'; tries++) {
@@ -100,7 +100,7 @@ it('a code works once, only for the browser that confirms the fingerprint, and a
 
   // A second computer on the same account shares its balance.
   const second = await alice.api('POST', '/v1/fleet/pairings', {});
-  const joining = joinFleetByCode({ code: second.code, service: hosted.origin, name: 'alice-desktop', pollMs: 20, stateDirectory: path.join(root, 'alice-2') });
+  const joining = joinFleetByCode({ code: second.code, service: hosted.origin, name: 'alice-desktop', pollMs: 20, allowLegacyPairing: true, stateDirectory: path.join(root, 'alice-2') });
   let claimed;
   do { claimed = await alice.api('GET', `/v1/fleet/pairings/${second.id}`); } while (claimed.state !== 'claimed');
   await alice.api('POST', `/v1/fleet/pairings/${second.id}/confirm`, { fingerprint: claimed.computer.fingerprint });

@@ -42,9 +42,8 @@ function modelLabelFor(state, modelId, modelIdentity) {
 }
 
 function privateRowStatus(row, state) {
-  const model = row.resident ? modelLabelFor(state, null, row.resident.modelIdentity) : '';
-  if (row.resident && row.activeRequests > 0) return model ? `Serving ${model}` : 'Serving';
   if (row.preparing) return 'Loading';
+  const model = row.resident ? modelLabelFor(state, null, row.resident.modelIdentity) : '';
   if (model) return `Online · ${model}`;
   return row.requester ? 'Connected · requester' : 'Online';
 }
@@ -52,11 +51,8 @@ function privateRowStatus(row, state) {
 function livePrivateComputer(state, participantId) {
   const fleet = state?.privateComputers;
   if (!fleet?.connected) return null;
-  if (fleet.requester?.participantId === participantId) {
-    const reqRow = (fleet.computers || []).find(item => item.id === fleet.requester?.id && item.online);
-    const model = reqRow?.resident ? modelLabelFor(state, null, reqRow.resident.modelIdentity) : '';
-    return model ? `Online · ${model}` : 'Connected · requester';
-  }
+  // Requester identity is directly observed on the local bridge; never inherit sibling resident models.
+  if (fleet.requester?.participantId === participantId) return 'Connected · requester';
   const row = (fleet.computers || []).find(item => item.online
     && Array.isArray(item.participantIds) && item.participantIds.length === 1 && item.participantIds[0] === participantId);
   return row ? privateRowStatus(row, state) : null;

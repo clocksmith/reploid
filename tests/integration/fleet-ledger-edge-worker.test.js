@@ -275,7 +275,7 @@ describe('self-serve account routes through the edge', () => {
     // A computer joins through the same edge; the page confirms the fingerprint it printed.
     const pairing = (await page('POST', '/v1/fleet/pairings', { token, body: {} })).value;
     let shown = null;
-    const joining = joinFleetByCode({ code: pairing.code, service: EDGE, name: 'erin-laptop', pollMs: 20,
+    const joining = joinFleetByCode({ code: pairing.code, service: EDGE, name: 'erin-laptop', pollMs: 20, allowLegacyPairing: true,
       stateDirectory: path.join(root, 'erin'), weightsDirectory: path.join(root, 'weights'), onClaimed: value => { shown = value.fingerprint; },
       fetchImpl: (url, init) => worker.fetch(new Request(url, { ...init, headers: { ...init.headers, 'cf-connecting-ip': '198.51.100.20' } }), env) });
     let claimed;

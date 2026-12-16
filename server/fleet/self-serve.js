@@ -15,7 +15,7 @@ import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash, randomBytes as cryptoRandomBytes, randomUUID } from 'node:crypto';
 import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
-import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
+import { MAX_REPLAY_ENTRIES, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { assert, integer, text } from './contract.js';
 import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';
 
@@ -92,6 +92,7 @@ async function openSelfServeDatabase(file) {
       grant_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, participant_id));
     CREATE TABLE IF NOT EXISTS self_serve_replay (nonce_key TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);`);
   try { db.exec('ALTER TABLE self_serve_pairings ADD COLUMN expected_account_key_id TEXT'); } catch { /* additive column already present */ }
+  try { db.exec('ALTER TABLE self_serve_accounts ADD COLUMN pending_debt_limit INTEGER'); } catch { /* additive column already present */ }
   return db;
 }
 
@@ -148,25 +149,28 @@ function storedComputerGrantField(db, accountId, participantId) {
   return row ? { grant: JSON.parse(row.grant_json) } : {};
 }
 
-function createPairingSerializer() {
+function createKeyedSerializer() {
   const tails = new Map();
-  return async (id, work) => {
-    const previous = tails.get(id) ?? Promise.resolve();
-    const current = previous.catch(() => { /* Previous serialized pairing operation already surfaced its own error to its caller. */ }).then(work);
+  return async (key, work) => {
+    const previous = tails.get(key) ?? Promise.resolve();
+    const current = previous.catch(() => { /* Previous serialized operation already surfaced its error to its caller. */ }).then(work);
     const cleanup = current
       .catch(() => { /* Keep lock cleanup detached from the caller-observed rejection. */ })
-      .finally(() => { if (tails.get(id) === cleanup) tails.delete(id); });
-    tails.set(id, cleanup);
+      .finally(() => { if (tails.get(key) === cleanup) tails.delete(key); });
+    tails.set(key, cleanup);
     return current;
   };
 }
 
-function createSqliteReplayStore(db, transaction) {
+function createSqliteReplayStore(db, transaction, maxEntries = MAX_REPLAY_ENTRIES) {
   return Object.freeze({
     consume(scopedKey, expiresAt, at) {
+      if (expiresAt <= at) return false;
       return transaction(() => {
         db.prepare('DELETE FROM self_serve_replay WHERE expires_at <= ?').run(at);
         if (db.prepare('SELECT 1 FROM self_serve_replay WHERE nonce_key=?').get(scopedKey)) return false;
+        const count = db.prepare('SELECT COUNT(*) AS count FROM self_serve_replay').get().count;
+        if (count >= maxEntries) refuse('replay_cache_full', 'Replay protection capacity reached. Try again shortly.', 503);
         db.prepare('INSERT INTO self_serve_replay VALUES (?,?)').run(scopedKey, expiresAt);
         return true;
       });
@@ -174,42 +178,41 @@ function createSqliteReplayStore(db, transaction) {
   });
 }
 
-async function reconcileVerifiedDebtLimit({ credits, starterDebt, row }) {
-  if (!row?.verified) return;
-  if (credits.enrollment.byId.has(row.id) && credits.debtLimitFor(row.id) < starterDebt.verified) {
-    await credits.setDebtLimit(row.id, starterDebt.verified);
+async function reconcilePendingDebtLimit({ db, credits, row }) {
+  if (!row || !Number.isSafeInteger(row.pending_debt_limit)) return row;
+  if (!credits.enrollment.byId.has(row.id)) return row;
+  if (credits.debtLimitFor(row.id) < row.pending_debt_limit) {
+    await credits.setDebtLimit(row.id, row.pending_debt_limit);
   }
+  db.prepare('UPDATE self_serve_accounts SET pending_debt_limit=NULL WHERE id=?').run(row.id);
+  return { ...row, pending_debt_limit: null };
 }
 
 async function redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits }) {
-  if (existing.verified) {
-    await reconcileVerifiedDebtLimit({ credits, starterDebt, row: existing });
-    return existing;
-  }
+  if (existing.verified) return reconcilePendingDebtLimit({ db, credits, row: existing });
   if (invite === null || invite === undefined || invite === '') return existing;
   const code = normalizeInviteInput(invite, false);
   limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
   transaction(() => {
     if (!invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
-    db.prepare('UPDATE self_serve_accounts SET verified=1 WHERE id=?').run(existing.id);
+    db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=? WHERE id=?').run(starterDebt.verified, existing.id);
     invites.spend(code, existing.id);
   });
-  const updated = { ...existing, verified: 1 };
-  await reconcileVerifiedDebtLimit({ credits, starterDebt, row: updated });
-  return updated;
+  return reconcilePendingDebtLimit({ db, credits, row: { ...existing, verified: 1, pending_debt_limit: starterDebt.verified } });
 }
 
 async function enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount }) {
-  const existingOwner = credits.enrollment.byPeer.get(claim.participantId);
-  if (existingOwner && existingOwner !== row.id) {
-    refuse('key_enrolled', 'This computer is already paired with an account.', 409);
-  }
-  const ledger = credits.enrollment.byId.get(row.id) ?? null;
-  if (existingOwner === row.id) {
-    const active = ledger?.providers.some(item => item.participantId === claim.participantId && item.revokedAt === undefined);
-    if (!active) refuse('computer_revoked', 'This computer key was removed from this account.', 409);
+  const existing = credits.enrollment.byPeer.get(claim.participantId);
+  if (existing) {
+    if (existing.computerId !== row.id || existing.ownerId !== row.id) {
+      refuse('key_enrolled', 'This computer is already paired with an account.', 409);
+    }
+    if (existing.revokedAt !== undefined) {
+      refuse('computer_revoked', 'This computer key was removed from this account.', 409);
+    }
     return;
   }
+  const ledger = credits.enrollment.byId.get(row.id) ?? null;
   const activeCount = ledger?.providers.filter(item => item.revokedAt === undefined).length ?? 0;
   if (activeCount >= maxKeysPerAccount) {
     refuse('too_many_computers', `This account already has ${activeCount} computers. Remove one first.`, 409);
@@ -219,25 +222,31 @@ async function enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPe
   else await credits.enrollAccount({ id: row.id, name: row.label, ownerId: row.id, debtLimit: debtFor(!!row.verified), providers: [provider] });
 }
 
-function finalizePairingConfirmation({ db, transaction, row, id, claim, grantJson, confirmedAt, now }) {
+function stagePairingConfirmation({ db, transaction, credits, row, id, claim, grantJson, confirmedAt, now, maxKeysPerAccount }) {
   transaction(() => {
     const fresh = db.prepare('SELECT * FROM self_serve_pairings WHERE id=?').get(id);
     if (!fresh || fresh.account_id !== row.id) refuse('pairing_not_found', 'No such pairing code on this account.', 404);
+    if (fresh.state === 'confirming') return;
     if (fresh.state !== 'claimed' || now() > fresh.expires_at) {
       refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
+    }
+    const existing = credits.enrollment.byPeer.get(claim.participantId);
+    const sameAccountActive = existing && existing.computerId === row.id && existing.ownerId === row.id && existing.revokedAt === undefined;
+    const activeCount = credits.enrollment.byId.get(row.id)?.providers.filter(item => item.revokedAt === undefined).length ?? 0;
+    if (!sameAccountActive && activeCount >= maxKeysPerAccount) {
+      refuse('too_many_computers', `This account already has ${activeCount} computers. Remove one first.`, 409);
     }
     if (grantJson) {
       db.prepare('INSERT OR REPLACE INTO self_serve_computer_grants VALUES (?,?,?,?)').run(row.id, claim.participantId, grantJson, confirmedAt);
     }
-    db.prepare("UPDATE self_serve_pairings SET state='confirmed', confirmed_at=? WHERE id=?").run(confirmedAt, id);
+    db.prepare("UPDATE self_serve_pairings SET state='confirming', confirmed_at=? WHERE id=?").run(confirmedAt, id);
   });
 }
 
-function assertPairingClaimable(fresh, row, now) {
-  if (!fresh || fresh.account_id !== row.id) refuse('pairing_not_found', 'No such pairing code on this account.', 404);
-  if (fresh.state !== 'claimed' || now() > fresh.expires_at) {
-    refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
-  }
+async function finishConfirmingPairing({ db, credits, row, id, claim, debtFor, maxKeysPerAccount }) {
+  await enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount });
+  await reconcilePendingDebtLimit({ db, credits, row });
+  db.prepare("UPDATE self_serve_pairings SET state='confirmed' WHERE id=? AND state='confirming'").run(id);
 }
 
 function validateNetworkOptions(network) {
@@ -275,6 +284,70 @@ function rebindAccountRow(db, transaction, accountId, keyId) {
   });
 }
 
+async function reconcileConfirmingPairingsOnOpen({ db, credits, debtFor, maxKeysPerAccount }) {
+  const rows = db.prepare("SELECT * FROM self_serve_pairings WHERE state='confirming'").all();
+  for (const pairing of rows) {
+    const account = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(pairing.account_id);
+    const claim = pairing.claim ? JSON.parse(pairing.claim) : null;
+    if (!account || !claim) continue;
+    try {
+      await finishConfirmingPairing({ db, credits, row: account, id: pairing.id, claim, debtFor, maxKeysPerAccount });
+    } catch (error) {
+      if (!(error instanceof SelfServeError) || !['key_enrolled', 'computer_revoked', 'too_many_computers'].includes(error.code)) {
+        throw error;
+      }
+      db.prepare("UPDATE self_serve_pairings SET state='cancelled' WHERE id=? AND state='confirming'").run(pairing.id);
+      const enrolled = credits.enrollment.byPeer.get(claim.participantId);
+      if (!enrolled || enrolled.computerId !== account.id || enrolled.revokedAt !== undefined) {
+        db.prepare('DELETE FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').run(account.id, claim.participantId);
+      }
+    }
+  }
+}
+
+function buildConfirmedPollResponse({ db, credits, network, pageOrigin, models, pairing, claim, limits, now }) {
+  if (now() > pairing.confirmed_at + limits.confirmedPollMs) refuse('pairing_closed', 'This pairing finished; the computer already has its settings.', 410);
+  const account = credits.enrollment.byId.get(pairing.account_id) ?? null;
+  const active = account?.providers.some(item => item.participantId === claim.participantId && item.revokedAt === undefined);
+  if (!active) refuse('computer_revoked', 'This computer was removed from the account.', 403);
+  return {
+    state: 'confirmed', computerId: account.id, accountLabel: account.name, name: claim.name,
+    network: { serviceUrl: network.serviceUrl, signalingUrl: network.signalingUrl, roomId: network.roomId, roomToken: network.roomToken, ...(pageOrigin ? { pageOrigin } : {}) },
+    policy: structuredClone(credits.policy), models: structuredClone(models),
+    ...storedComputerGrantField(db, pairing.account_id, claim.participantId)
+  };
+}
+
+function describePairingRow(row, now) {
+  const claim = row.claim ? JSON.parse(row.claim) : null;
+  const state = ['open', 'claimed'].includes(row.state) && now() > row.expires_at ? 'expired' : row.state;
+  return {
+    id: row.id, state, createdAt: row.created_at, expiresAt: row.expires_at,
+    ...(claim ? { computer: { name: claim.name, participantId: claim.participantId, fingerprint: keyFingerprint(claim.participantId), bridgePort: claim.bridgePort ?? null } } : {}),
+    ...(row.confirmed_at ? { confirmedAt: row.confirmed_at } : {})
+  };
+}
+
+function buildAccountView({ db, credits, row, debtFor, now }) {
+  const ledger = credits.enrollment.byId.get(row.id) ?? null;
+  const snapshot = ledger ? credits.snapshot().accounts.find(account => account.id === row.id) : null;
+  const debtLimit = ledger ? credits.debtLimitFor(row.id) : debtFor(!!row.verified);
+  const balance = snapshot?.balance ?? 0, held = snapshot?.held ?? 0;
+  const grants = grantsByComputer(db, row.id);
+  return {
+    schema: SELF_SERVE_SCHEMA,
+    account: { id: row.id, label: row.label, createdAt: row.created_at, verified: !!row.verified },
+    credits: { unit: credits.policy.unit, balance, held, available: balance - held, debtLimit, spendable: balance - held + debtLimit },
+    computers: (ledger?.providers ?? []).map(provider => ({
+      participantId: provider.participantId, fingerprint: keyFingerprint(provider.participantId), name: provider.name ?? null,
+      ...(provider.revokedAt !== undefined ? { revokedAt: provider.revokedAt } : {}),
+      ...(provider.revokedAt === undefined && grants.has(provider.participantId) ? { grant: grants.get(provider.participantId) } : {})
+    })),
+    pairings: db.prepare("SELECT * FROM self_serve_pairings WHERE account_id=? AND state IN ('open','claimed','confirming') ORDER BY created_at DESC")
+      .all(row.id).map(item => describePairingRow(item, now)).filter(pairing => pairing.state !== 'expired')
+  };
+}
+
 /**
  * @param {object} input
  * @param {object} input.credits an open-enrollment ledger from openFleetCredits({ openEnrollment: true })
@@ -284,7 +357,7 @@ function rebindAccountRow(db, transaction, accountId, keyId) {
  * @param {object} input.starterDebt the debt limit a new account starts with: { verified, unverified }
  * @param {object[]} [input.models] models this service credits, published to paired computers
  * @param {'invite'|'open'} [input.accountCreation] invite codes are required unless this says 'open'
- * @param {'reploid-root-key'|'test'} [input.authMode] published client auth mode
+ * @param {'reploid-root-key'|'test'|'custom'} [input.authMode] published client auth mode
  */
 export async function openSelfServeFleet({ credits, file, network, starterDebt, models = [], limits: supplied = {},
   accountCreation = 'invite', authMode = 'reploid-root-key', now = Date.now, randomBytes = cryptoRandomBytes }) {
@@ -293,7 +366,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
 
   const db = await openSelfServeDatabase(file);
   const invites = inviteStore(db, { now, randomBytes, ttlMs: limits.inviteTtlMs });
-  const serializePairing = createPairingSerializer();
+  const serializeAccount = createKeyedSerializer();
   const transaction = work => {
     db.exec('BEGIN IMMEDIATE');
     try { const result = work(); db.exec('COMMIT'); return result; }
@@ -316,39 +389,18 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
   const debtFor = verified => verified ? starterDebt.verified : starterDebt.unverified;
   const ledgerAccount = id => credits.enrollment.byId.get(id) ?? null;
 
+  await reconcileConfirmingPairingsOnOpen({ db, credits, debtFor, maxKeysPerAccount: limits.maxKeysPerAccount });
+
   const upgrade = async (row, session) => {
     if (!row.verified && session.verified) {
-      db.prepare('UPDATE self_serve_accounts SET verified=1 WHERE id=?').run(row.id);
-      row = { ...row, verified: 1 };
+      db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=? WHERE id=?').run(starterDebt.verified, row.id);
+      row = { ...row, verified: 1, pending_debt_limit: starterDebt.verified };
     }
-    await reconcileVerifiedDebtLimit({ credits, starterDebt, row });
-    return row;
+    return reconcilePendingDebtLimit({ db, credits, row });
   };
 
-  const describePairing = row => {
-    const claim = row.claim ? JSON.parse(row.claim) : null;
-    const state = ['open', 'claimed'].includes(row.state) && now() > row.expires_at ? 'expired' : row.state;
-    return { id: row.id, state, createdAt: row.created_at, expiresAt: row.expires_at,
-      ...(claim ? { computer: { name: claim.name, participantId: claim.participantId, fingerprint: keyFingerprint(claim.participantId),
-        bridgePort: claim.bridgePort ?? null } } : {}),
-      ...(row.confirmed_at ? { confirmedAt: row.confirmed_at } : {}) };
-  };
-
-  const accountView = row => {
-    const ledger = ledgerAccount(row.id);
-    const snapshot = ledger ? credits.snapshot().accounts.find(account => account.id === row.id) : null;
-    const debtLimit = ledger ? credits.debtLimitFor(row.id) : debtFor(!!row.verified);
-    const balance = snapshot?.balance ?? 0, held = snapshot?.held ?? 0;
-    const grants = grantsByComputer(db, row.id);
-    return { schema: SELF_SERVE_SCHEMA, account: { id: row.id, label: row.label, createdAt: row.created_at, verified: !!row.verified },
-      credits: { unit: credits.policy.unit, balance, held, available: balance - held, debtLimit, spendable: balance - held + debtLimit },
-      computers: (ledger?.providers ?? []).map(provider => ({ participantId: provider.participantId, fingerprint: keyFingerprint(provider.participantId),
-        name: provider.name ?? null, ...(provider.revokedAt !== undefined ? { revokedAt: provider.revokedAt } : {}),
-        ...(provider.revokedAt === undefined && grants.has(provider.participantId) ? { grant: grants.get(provider.participantId) } : {}) })),
-      pairings: db.prepare("SELECT * FROM self_serve_pairings WHERE account_id=? AND state IN ('open','claimed') ORDER BY created_at DESC")
-        .all(row.id).map(describePairing).filter(pairing => pairing.state !== 'expired') };
-  };
-
+  const describePairing = row => describePairingRow(row, now);
+  const accountView = row => buildAccountView({ db, credits, row, debtFor, now });
   const verifyHostSignature = (body, signature, publicJwk) => verifySignedHostRequest(body, signature, publicJwk, now, limits.maxClockSkewMs);
 
   return Object.freeze({
@@ -380,7 +432,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
       try {
         transaction(() => {
           if (code && !invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
-          db.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run(id, subjectKey(session), now(), verified, label);
+          db.prepare('INSERT INTO self_serve_accounts (id, subject, created_at, verified, label, pending_debt_limit) VALUES (?,?,?,?,?,NULL)').run(id, subjectKey(session), now(), verified, label);
           if (code) invites.spend(code, id);
         });
       } catch (error) {
@@ -389,9 +441,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
       return accountView(accountRow(session));
     },
 
-    /** Operator-only offline migration: rebind an existing account row to a decentralized root key ID. */
     rebindAccountSubject: (accountId, keyId) => accountView(rebindAccountRow(db, transaction, accountId, keyId)),
-
     createInvite: options => invites.create(options),
     invites: () => invites.list(),
     revokeInvite: id => invites.revoke(id),
@@ -402,7 +452,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
       const row = requireAccount(session);
       const keys = ledgerAccount(row.id)?.providers.filter(provider => provider.revokedAt === undefined).length ?? 0;
       if (keys >= limits.maxKeysPerAccount) refuse('too_many_computers', `This account already has ${keys} computers. Remove one first.`, 409);
-      const open = db.prepare("SELECT COUNT(*) AS count FROM self_serve_pairings WHERE account_id=? AND state IN ('open','claimed') AND expires_at>?")
+      const open = db.prepare("SELECT COUNT(*) AS count FROM self_serve_pairings WHERE account_id=? AND state IN ('open','claimed','confirming') AND expires_at>?")
         .get(row.id, now()).count;
       if (open >= limits.maxOpenPairings) refuse('too_many_pairings', 'Finish or cancel an open pairing code first.', 409);
       limit(`pairing:${row.id}`, 3600000, limits.pairingsPerAccountPerHour, 'Too many pairing codes this hour. Try again later.');
@@ -425,8 +475,9 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     },
 
     async cancelPairing(session, id) {
-      return serializePairing(id, () => {
-        const row = requireAccount(session), pairing = pairingRow(id);
+      const row = requireAccount(session);
+      return serializeAccount(row.id, () => {
+        const pairing = pairingRow(id);
         if (!pairing || pairing.account_id !== row.id) refuse('pairing_not_found', 'No such pairing code on this account.', 404);
         if (['open', 'claimed'].includes(pairing.state)) db.prepare("UPDATE self_serve_pairings SET state='cancelled' WHERE id=?").run(id);
         return describePairing(pairingRow(id));
@@ -461,17 +512,24 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     },
 
     async confirm(session, id, { fingerprint, grant } = {}) {
-      return serializePairing(id, async () => {
-        const row = requireAccount(session), pairing = pairingRow(id);
+      const row = requireAccount(session);
+      return serializeAccount(row.id, async () => {
+        const pairing = pairingRow(id);
         if (!pairing || pairing.account_id !== row.id) refuse('pairing_not_found', 'No such pairing code on this account.', 404);
         if (pairing.state === 'confirmed') return describePairing(pairing);
-        assertPairingClaimable(pairing, row, now);
+        if (pairing.state !== 'claimed' && pairing.state !== 'confirming') {
+          refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
+        }
+        if (pairing.state === 'claimed' && now() > pairing.expires_at) {
+          refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
+        }
         const claim = JSON.parse(pairing.claim);
         if (fingerprint !== keyFingerprint(claim.participantId)) refuse('fingerprint_mismatch', 'The fingerprint does not match the computer that claimed this code.', 409);
-        const grantJson = await verifyPairingGrant(grant, session, pairing.expected_account_key_id, claim.participantId);
-        assertPairingClaimable(pairingRow(id), row, now);
-        await enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount: limits.maxKeysPerAccount });
-        finalizePairingConfirmation({ db, transaction, row, id, claim, grantJson, confirmedAt: now(), now });
+        const grantJson = pairing.state === 'confirming'
+          ? null
+          : await verifyPairingGrant(grant, session, pairing.expected_account_key_id, claim.participantId);
+        stagePairingConfirmation({ db, transaction, credits, row, id, claim, grantJson, confirmedAt: now(), now, maxKeysPerAccount: limits.maxKeysPerAccount });
+        await finishConfirmingPairing({ db, credits, row, id, claim, debtFor, maxKeysPerAccount: limits.maxKeysPerAccount });
         return describePairing(pairingRow(id));
       });
     },
@@ -481,18 +539,18 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
       const { signature, ...body } = envelope ?? {};
       assert(body.schema === PAIRING_POLL_SCHEMA && text(body.pairingId) && text(body.participantId) && text(body.nonce)
         && Number.isSafeInteger(body.at), 'Invalid pairing poll');
-      const pairing = pairingRow(body.pairingId), claim = pairing?.claim ? JSON.parse(pairing.claim) : null;
+      let pairing = pairingRow(body.pairingId);
+      const claim = pairing?.claim ? JSON.parse(pairing.claim) : null;
       if (!claim || claim.participantId !== body.participantId) refuse('pairing_not_found', 'No pairing claimed by this computer.', 404);
       await verifyHostSignature(body, signature, claim.publicJwk);
+      if (pairing.state === 'confirming') {
+        const row = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(pairing.account_id);
+        await serializeAccount(pairing.account_id, () => finishConfirmingPairing({ db, credits, row, id: pairing.id, claim, debtFor, maxKeysPerAccount: limits.maxKeysPerAccount }));
+        pairing = pairingRow(body.pairingId);
+      }
       const described = describePairing(pairing);
       if (described.state === 'confirmed') {
-        if (now() > pairing.confirmed_at + limits.confirmedPollMs) refuse('pairing_closed', 'This pairing finished; the computer already has its settings.', 410);
-        const account = ledgerAccount(pairing.account_id);
-        const active = account?.providers.some(item => item.participantId === claim.participantId && item.revokedAt === undefined);
-        if (!active) refuse('computer_revoked', 'This computer was removed from the account.', 403);
-        return { state: 'confirmed', computerId: account.id, accountLabel: account.name, name: claim.name,
-          network: { serviceUrl: network.serviceUrl, signalingUrl: network.signalingUrl, roomId: network.roomId, roomToken: network.roomToken, ...(pageOrigin ? { pageOrigin } : {}) },
-          policy: structuredClone(credits.policy), models: structuredClone(models), ...storedComputerGrantField(db, pairing.account_id, claim.participantId) };
+        return buildConfirmedPollResponse({ db, credits, network, pageOrigin, models, pairing, claim, limits, now });
       }
       return { state: described.state };
     },
@@ -504,12 +562,15 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     },
 
     async revoke(session, participantId) {
-      const row = requireAccount(session), account = ledgerAccount(row.id);
-      const provider = account?.providers.find(item => item.participantId === participantId && item.revokedAt === undefined);
-      if (!provider) refuse('computer_not_found', 'No such computer on this account.', 404);
-      await credits.revokeKey(row.id, participantId);
-      db.prepare('DELETE FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').run(row.id, participantId);
-      return accountView(row);
+      const row = requireAccount(session);
+      return serializeAccount(row.id, async () => {
+        const account = ledgerAccount(row.id);
+        const provider = account?.providers.find(item => item.participantId === participantId && item.revokedAt === undefined);
+        if (!provider) refuse('computer_not_found', 'No such computer on this account.', 404);
+        await credits.revokeKey(row.id, participantId);
+        db.prepare('DELETE FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').run(row.id, participantId);
+        return accountView(row);
+      });
     },
 
     close() { db.close(); }

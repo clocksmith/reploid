@@ -22,7 +22,7 @@ import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { openComputerIdentity } from './computer-identity.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { openFleetNativeHost, runFleetNativeCommands } from './native-host.js';
-import { DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
+import { ACCOUNT_KEY_ID_PATTERN, DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
 
 export { DEFAULT_SERVICE_ORIGIN };
 export const DEFAULT_BRIDGE_PORT = 18784;
@@ -50,15 +50,35 @@ export function serviceOrigin(value = DEFAULT_SERVICE_ORIGIN) {
   return url.origin;
 }
 
-const expectedAccountKeyOf = claimed => (typeof claimed?.accountKeyId === 'string' && claimed.accountKeyId ? claimed.accountKeyId : null);
+const expectedAccountKeyOf = (claimed, allowLegacyPairing) => {
+  const value = typeof claimed?.accountKeyId === 'string' ? claimed.accountKeyId : '';
+  const keyId = ACCOUNT_KEY_ID_PATTERN.test(value) ? value : null;
+  assert(keyId || allowLegacyPairing, 'The account service did not identify a valid root account key for this pairing');
+  return keyId;
+};
 
-async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, expectedComputerId } = {}) {
-  if (grant === undefined || grant === null) {
-    assert(!expectedAccountKeyId, 'The account service confirmed pairing without a signed computer ownership grant');
+async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, expectedComputerId, allowLegacyPairing = false } = {}) {
+  if (!expectedAccountKeyId) {
+    assert(allowLegacyPairing && (grant === undefined || grant === null),
+      'The account service did not identify a valid root account key for this pairing');
     return {};
   }
+  assert(grant !== undefined && grant !== null, 'The account service confirmed pairing without a signed computer ownership grant');
   await verifyComputerGrant(grant, { expectedAccountKeyId, expectedComputerId });
   return { accountGrant: grant };
+}
+
+async function pollUntilConfirmed({ post, identity, pairingId, now, timeoutMs, pollMs, signal }) {
+  const deadline = now() + timeoutMs;
+  for (;;) {
+    signal?.throwIfAborted();
+    assert(now() <= deadline, 'Nobody confirmed this computer in the browser in time. Make a new code and run join again.');
+    const pollBody = pairingPollBody({ pairingId, participantId: identity.peerId, at: now(), nonce: randomUUID() });
+    const state = await post('/v1/fleet/join/status', { ...pollBody, signature: await signAsParticipant(identity, pollBody.schema, pollBody) });
+    if (state.state === 'confirmed') return state;
+    if (['cancelled', 'expired'].includes(state.state)) throw Error(`The pairing was ${state.state} in the browser. Make a new code and run join again.`);
+    await sleep(pollMs, signal);
+  }
 }
 
 /**
@@ -67,7 +87,7 @@ async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, e
  */
 export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE_ORIGIN, stateDirectory = DEFAULT_STATE_DIRECTORY,
   name = os.hostname().slice(0, 64) || 'This computer', bridgePort = DEFAULT_BRIDGE_PORT, weightsDirectory = path.join(os.homedir(), '.reploid', 'weights'),
-  fetchImpl = fetch, now = Date.now, pollMs = 2000, timeoutMs = 10 * 60 * 1000, signal, onClaimed = () => {} }) {
+  fetchImpl = fetch, now = Date.now, pollMs = 2000, timeoutMs = 10 * 60 * 1000, signal, allowLegacyPairing = false, onClaimed = () => {} }) {
   const code = normalizePairingCode(entered);
   assert(code, 'Enter the eight-character code shown in your browser, for example ABCD-EFGH');
   assert(path.isAbsolute(stateDirectory), 'Absolute state directory required');
@@ -85,23 +105,12 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   const claimed = await post('/v1/fleet/join', { ...claimBody, signature: await signAsParticipant(identity, claimBody.schema, claimBody) });
   const fingerprint = keyFingerprint(identity.peerId);
   assert(claimed.fingerprint === fingerprint, 'The service reported another computer’s fingerprint');
-  const expectedAccountKeyId = expectedAccountKeyOf(claimed);
+  const expectedAccountKeyId = expectedAccountKeyOf(claimed, allowLegacyPairing);
   await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
-
-  const deadline = now() + timeoutMs;
-  let confirmed = null;
-  while (!confirmed) {
-    signal?.throwIfAborted();
-    assert(now() <= deadline, 'Nobody confirmed this computer in the browser in time. Make a new code and run join again.');
-    const pollBody = pairingPollBody({ pairingId: claimed.pairingId, participantId: identity.peerId, at: now(), nonce: randomUUID() });
-    const state = await post('/v1/fleet/join/status', { ...pollBody, signature: await signAsParticipant(identity, pollBody.schema, pollBody) });
-    if (state.state === 'confirmed') confirmed = state;
-    else if (['cancelled', 'expired'].includes(state.state)) throw Error(`The pairing was ${state.state} in the browser. Make a new code and run join again.`);
-    else await sleep(pollMs, signal);
-  }
+  const confirmed = await pollUntilConfirmed({ post, identity, pairingId: claimed.pairingId, now, timeoutMs, pollMs, signal });
 
   // Verify the signed ownership grant BEFORE writing room or bridge credentials to disk.
-  const grantField = await verifiedAccountGrantField(confirmed.grant, { expectedAccountKeyId, expectedComputerId: identity.peerId });
+  const grantField = await verifiedAccountGrantField(confirmed.grant, { expectedAccountKeyId, expectedComputerId: identity.peerId, allowLegacyPairing });
   const files = {
     identityFile: path.join(stateDirectory, 'identity.json'),
     roomTokenFile: path.join(stateDirectory, 'room-token'),

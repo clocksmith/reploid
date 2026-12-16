@@ -57,7 +57,7 @@ type FleetPort = {
   readonly createAccount: (invite?: string) => Promise<unknown>;
   readonly previewKey?: (raw: string) => Promise<{ readonly keyId: string; readonly fingerprint: string }>;
   readonly exportKey?: () => Promise<unknown>;
-  readonly importKey?: (raw: string) => Promise<unknown>;
+  readonly importKey?: (raw: string, options?: { readonly expectedCurrentKeyId?: string | null; readonly allowOverwriteUnknown?: boolean }) => Promise<unknown>;
   readonly startPairing: () => Promise<unknown>;
   readonly confirmPairing: () => Promise<unknown>;
   readonly useThisComputer: () => Promise<unknown>;
@@ -564,8 +564,8 @@ function createFleetPort(
       return { raw, ...preview };
     },
     exportKey: async () => saveJson(await need(session.fleetAccount?.exportKey, 'Account key export').call(session.fleetAccount), 'reploid-account-key.json'),
-    importKey: (raw) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, raw),
-    importKeyFile: async (file) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, await file.text()),
+    importKey: (raw, options) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, raw, options),
+    importKeyFile: async (file, options) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, await file.text(), options),
     startPairing: () => need(session.fleetAccount, 'The account').startPairing(),
     confirmPairing: () => need(session.fleetAccount, 'The account').confirmPairing(),
     useThisComputer: () => need(session.fleetAccount, 'The account').useThisComputer(),

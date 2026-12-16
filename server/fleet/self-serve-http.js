@@ -79,7 +79,7 @@ export function rootKeySessionAuthenticator({
 } = {}) {
   const configured = new Set((Array.isArray(audiences) || audiences instanceof Set ? [...audiences] : [audiences])
     .map(tryOrigin).filter(Boolean));
-  return async (token, context = {}) => {
+  return Object.assign(async (token, context = {}) => {
     if (context.scheme && context.scheme !== 'Reploid') throw Error('Root-key session proof required');
     const allowed = resolveAllowedAudiences(configured, context.request, allowLoopbackHost);
     const activeReplayStore = context.replayStore ?? replayStore;
@@ -88,7 +88,7 @@ export function rootKeySessionAuthenticator({
       method: context.method,
       path: context.route,
       bodySha256: context.bodySha256,
-      now: now(),
+      now,
       replayCache: activeReplayStore ? null : replayCache,
       replayStore: activeReplayStore
     });
@@ -101,17 +101,17 @@ export function rootKeySessionAuthenticator({
       fingerprint: verified.fingerprint,
       publicJwk: verified.publicJwk
     };
-  };
+  }, { authMode: 'reploid-root-key' });
 }
 
 /** Firebase ID-token claims to a session. Anonymous sign-ins are accounts too, without starter debt. */
 export function firebaseSessionAuthenticator(verifyIdToken) {
-  return async token => {
+  return Object.assign(async token => {
     const claims = await verifyIdToken(token);
     const provider = claims?.firebase?.sign_in_provider ?? 'unknown';
     const verified = provider !== 'anonymous' && provider !== 'unknown' && (provider !== 'password' || claims.email_verified === true);
     return { issuer: claims.iss || 'firebase', subject: claims.uid || claims.sub, provider, verified };
-  };
+  }, { authMode: 'firebase' });
 }
 
 /**
@@ -121,7 +121,7 @@ export const testSessionAuthenticator = Object.assign(async token => {
   const match = /^test:([a-z0-9-]{1,64}):(verified|anonymous)$/.exec(token);
   if (!match) throw Error('Unrecognized test session');
   return { issuer: 'test', subject: match[1], provider: match[2] === 'verified' ? 'test-verified' : 'anonymous', verified: match[2] === 'verified' };
-}, { testOnly: true });
+}, { testOnly: true, authMode: 'test' });
 
 const sha256Buffer = buffer => createHash('sha256').update(buffer).digest('hex');
 

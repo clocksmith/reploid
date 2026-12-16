@@ -164,10 +164,23 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
 type RestoreState = {
   rawValue: string;
   busy: boolean;
+  currentKeyId: string;
   currentFingerprint: string;
-  pending: { readonly raw: string; readonly fingerprint: string } | null;
+  pending: { readonly raw: string; readonly keyId: string; readonly fingerprint: string } | null;
   previewError: string;
 };
+
+function restoreConfirmText(state: RestoreState): string {
+  if (!state.pending) return '';
+  if (!state.currentKeyId) return t.account.restoreConfirmUnknown(state.pending.fingerprint);
+  const currentLabel = state.currentFingerprint && state.currentFingerprint !== state.pending.fingerprint
+    ? state.currentFingerprint
+    : state.currentKeyId;
+  const nextLabel = state.currentFingerprint && state.currentFingerprint === state.pending.fingerprint
+    ? state.pending.keyId
+    : state.pending.fingerprint;
+  return t.account.restoreConfirm(currentLabel, nextLabel);
+}
 
 function syncKeyRestoreControls(
   state: RestoreState,
@@ -200,7 +213,7 @@ function syncKeyRestoreControls(
   });
   handles.errorNotice.update({ tone: 'error', data: { 'data-fleet-restore-error': true }, children: state.previewError || null });
   if (state.pending) {
-    handles.confirmText.update({ variant: 'caption', children: t.account.restoreConfirm(state.currentFingerprint || 'current', state.pending.fingerprint) });
+    handles.confirmText.update({ variant: 'caption', children: restoreConfirmText(state) });
     handles.confirmBtn.update({ variant: 'primary', label: t.account.confirmRestore, disabled: state.busy, onPress: state.busy ? undefined : actions.onConfirm, data: { 'data-fleet-confirm-restore': true } });
     handles.cancelBtn.update({ variant: 'quiet', label: t.cancel, disabled: state.busy, onPress: state.busy ? undefined : actions.onCancel, data: { 'data-fleet-cancel-restore': true } });
     setChildren(handles.confirmSlot, handles.confirmBlock);
@@ -209,8 +222,52 @@ function syncKeyRestoreControls(
   }
 }
 
+function createRestoreActions(
+  state: RestoreState,
+  getServices: () => ComputersServices,
+  reset: () => void,
+  sync: () => void,
+) {
+  const importOptions = () => (state.currentKeyId
+    ? { expectedCurrentKeyId: state.currentKeyId, allowOverwriteUnknown: false }
+    : { expectedCurrentKeyId: null, allowOverwriteUnknown: true });
+  const stageRestore = async (raw: string, previewed?: { readonly keyId: string; readonly fingerprint: string }) => {
+    state.previewError = '';
+    try {
+      const preview = previewed ?? await getServices().fleet.previewKey(raw);
+      if (!state.currentKeyId || preview.keyId !== state.currentKeyId) {
+        state.pending = { raw, keyId: preview.keyId, fingerprint: preview.fingerprint };
+        sync();
+        return;
+      }
+      await getServices().fleet.importKey(raw, importOptions());
+      reset();
+    } catch (cause) {
+      state.previewError = cause instanceof Error ? cause.message : 'Invalid account key backup.';
+      sync();
+    }
+  };
+  return {
+    stageRestore,
+    onInput: (next: string) => { state.rawValue = next; state.pending = null; state.previewError = ''; sync(); },
+    onStage: () => void stageRestore(state.rawValue.trim()),
+    onConfirm: quiet(async () => {
+      if (!state.pending) return;
+      try {
+        await getServices().fleet.importKey(state.pending.raw, importOptions());
+        reset();
+      } catch (cause) {
+        state.previewError = cause instanceof Error ? cause.message : 'Could not restore account key.';
+        state.pending = null;
+        sync();
+      }
+    }),
+    onCancel: () => { state.pending = null; sync(); },
+  };
+}
+
 function createKeyRestoreControl(getServices: () => ComputersServices) {
-  const state: RestoreState = { rawValue: '', busy: false, currentFingerprint: '', pending: null, previewError: '' };
+  const state: RestoreState = { rawValue: '', busy: false, currentKeyId: '', currentFingerprint: '', pending: null, previewError: '' };
   const restoreBtn = createButton({ variant: 'secondary', label: t.account.restoreAction, disabled: true, data: { 'data-fleet-restore-key': true } });
   const fileBtn = createButton({ variant: 'quiet', label: t.account.restoreFile, data: { 'data-fleet-key-file-btn': true } });
   const confirmText = createText(undefined, { variant: 'caption', children: '' });
@@ -220,31 +277,16 @@ function createKeyRestoreControl(getServices: () => ComputersServices) {
   const confirmSlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-restore-error': true }, children: null });
   const reset = () => { state.rawValue = ''; state.pending = null; state.previewError = ''; disclosure.element.open = false; sync(); };
-  const stageRestore = async (raw: string, previewed?: { readonly fingerprint: string }) => {
-    state.previewError = '';
-    try {
-      const preview = previewed ?? await getServices().fleet.previewKey(raw);
-      if (state.currentFingerprint && preview.fingerprint && preview.fingerprint !== state.currentFingerprint) {
-        state.pending = { raw, fingerprint: preview.fingerprint };
-        sync();
-        return;
-      }
-      await getServices().fleet.importKey(raw);
-      reset();
-    } catch (cause) {
-      state.previewError = cause instanceof Error ? cause.message : 'Invalid account key backup.';
-      sync();
-    }
-  };
+  const actions = createRestoreActions(state, getServices, reset, () => sync());
   const keyArea = createTextArea({
     label: t.account.restoreInput, value: '', placeholder: t.account.restorePlaceholder,
-    rows: 3, data: { 'data-fleet-key-input': true }, onChange: (next) => { state.rawValue = next; state.pending = null; state.previewError = ''; sync(); },
+    rows: 3, data: { 'data-fleet-key-input': true }, onChange: actions.onInput,
   });
   const filePicker = createFilePicker({
     label: t.account.restoreFile, accept: '.json,application/json', data: { 'data-fleet-key-file': true },
     onFiles: (files) => {
       if (!files[0] || state.busy) return;
-      void getServices().fleet.previewKeyFile(files[0]).then((item) => stageRestore(item.raw, item)).catch((cause) => {
+      void getServices().fleet.previewKeyFile(files[0]).then((item) => actions.stageRestore(item.raw, item)).catch((cause) => {
         state.previewError = cause instanceof Error ? cause.message : 'Invalid account key backup.';
         sync();
       });
@@ -259,17 +301,17 @@ function createKeyRestoreControl(getServices: () => ComputersServices) {
     }),
   });
   const handles = { keyArea, fileBtn, filePicker, restoreBtn, confirmSlot, confirmText, confirmBtn, cancelBtn, confirmBlock, errorNotice };
-  const actions = {
-    onInput: (next: string) => { state.rawValue = next; state.pending = null; state.previewError = ''; sync(); },
-    onStage: () => void stageRestore(state.rawValue.trim()),
-    onConfirm: quiet(async () => { if (!state.pending) return; await getServices().fleet.importKey(state.pending.raw); reset(); }),
-    onCancel: () => { state.pending = null; sync(); },
-  };
   const sync = () => syncKeyRestoreControls(state, handles, actions);
   sync();
   return {
     element: disclosure.element,
-    update(busy: boolean, currentFingerprint = '') { state.busy = busy; state.currentFingerprint = currentFingerprint; sync(); },
+    update(busy: boolean, currentKeyId = '', currentFingerprint = '') {
+      if (state.currentKeyId !== currentKeyId) state.pending = null;
+      state.busy = busy;
+      state.currentKeyId = currentKeyId;
+      state.currentFingerprint = currentFingerprint;
+      sync();
+    },
   };
 }
 
@@ -302,7 +344,11 @@ function createRedeemInviteControl(services: ComputersServices) {
 }
 
 function activityFactsFor(view: AvailableFleetAccountView): ReadonlyArray<readonly [string, string]> {
-  return [...(view.keyFingerprint ? [[t.account.keyLabel, view.keyFingerprint] as const] : []), ...view.balanceDetails];
+  return [
+    ...(view.keyFingerprint ? [[t.account.keyLabel, view.keyFingerprint] as const] : []),
+    ...(view.keyId ? [[t.account.keyIdLabel, view.keyId] as const] : []),
+    ...view.balanceDetails,
+  ];
 }
 
 function renderActivityBody(activityView: AvailableFleetAccountView['activity']): DomChild {
@@ -348,7 +394,7 @@ function createActivitySection(
     backupKeyBtn.update({ variant: 'quiet', label: t.account.backupKey, disabled: view.busy, onPress: view.busy ? undefined : quiet(() => services.fleet.exportKey()), data: { 'data-fleet-export-key': true } });
     redeemControl.update(view.busy);
     setChildren(redeemSlot, view.hasAccount && view.verified === false ? redeemControl.element : null);
-    restoreControl.update(view.busy, view.keyFingerprint || '');
+    restoreControl.update(view.busy, view.keyId || '', view.keyFingerprint || '');
     if (open && (!prevOpen || view.activity !== lastActivity)) {
       lastActivity = view.activity;
       setChildren(bodySlot, renderActivityBody(view.activity));
@@ -447,6 +493,8 @@ export type FleetAccountProps = {
 function createAccountSetupControls(getServices: () => ComputersServices) {
   const statusLine = createStatusLine({ muted: false, data: { 'data-fleet-account-status': true }, children: '' });
   const statusSlot = createSlot();
+  const keyIdLine = createText(undefined, { variant: 'caption', muted: true, mono: true, data: { 'data-fleet-key-id': true }, children: '' });
+  const keyIdSlot = createSlot();
   const explainText = Text({ variant: 'caption', muted: true, children: t.account.explain });
   const createBtn = createButton({ variant: 'primary', label: t.account.create, data: { 'data-fleet-create': true } });
   // The code a new account needs while the service is invite-only; typed here, checked by the service.
@@ -470,10 +518,33 @@ function createAccountSetupControls(getServices: () => ComputersServices) {
   const detailsSlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
   return {
-    statusLine, statusSlot, explainText, createBtn, invite, setInvite,
+    statusLine, statusSlot, keyIdLine, keyIdSlot, explainText, createBtn, invite, setInvite,
     inviteBody, inviteDisclosure, inviteGroup, createRow, restoreControl, restoreGroup,
     createSlotEl, detailsSlot, errorNotice,
   };
+}
+
+function syncSignedInAccountSetup(
+  controls: ReturnType<typeof createAccountSetupControls>,
+  view: AvailableFleetAccountView,
+  services: ComputersServices,
+): void {
+  // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
+  const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
+  controls.invite.onChange = () => syncAccountSetup(controls, view, services);
+  controls.createBtn.update({
+    variant: 'primary',
+    label: t.account.create,
+    disabled: !ready,
+    onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
+    data: { 'data-fleet-create': true },
+  });
+  if (view.inviteRequired) {
+    setChildren(controls.inviteDisclosure.body, controls.inviteBody, controls.createRow);
+    setChildren(controls.createSlotEl, controls.keyIdSlot, controls.explainText, controls.inviteGroup, controls.restoreGroup);
+  } else {
+    setChildren(controls.createSlotEl, controls.keyIdSlot, controls.explainText, controls.createRow, controls.restoreGroup);
+  }
 }
 
 function syncAccountSetup(
@@ -483,26 +554,13 @@ function syncAccountSetup(
 ): void {
   controls.statusLine.update({ muted: false, data: { 'data-fleet-account-status': true }, children: view.status });
   setChildren(controls.statusSlot, view.status ? controls.statusLine.element : null);
+  controls.keyIdLine.update({ variant: 'caption', muted: true, mono: true, data: { 'data-fleet-key-id': true }, children: view.keyId ? `${t.account.keyIdLabel}: ${view.keyId}` : '' });
+  setChildren(controls.keyIdSlot, !view.hasAccount && view.keyId ? controls.keyIdLine.element : null);
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
-  controls.restoreControl.update(view.busy, view.keyFingerprint || '');
+  controls.restoreControl.update(view.busy, view.keyId || '', view.keyFingerprint || '');
 
   if (view.signedIn && !view.hasAccount) {
-    // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
-    const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
-    controls.invite.onChange = () => syncAccountSetup(controls, view, services);
-    controls.createBtn.update({
-      variant: 'primary',
-      label: t.account.create,
-      disabled: !ready,
-      onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
-      data: { 'data-fleet-create': true },
-    });
-    if (view.inviteRequired) {
-      setChildren(controls.inviteDisclosure.body, controls.inviteBody, controls.createRow);
-      setChildren(controls.createSlotEl, controls.explainText, controls.inviteGroup, controls.restoreGroup);
-    } else {
-      setChildren(controls.createSlotEl, controls.explainText, controls.createRow, controls.restoreGroup);
-    }
+    syncSignedInAccountSetup(controls, view, services);
     return;
   }
 
@@ -510,7 +568,7 @@ function syncAccountSetup(
   if (controls.invite.value) controls.setInvite('');
   controls.inviteDisclosure.element.open = false;
   if (!view.hasAccount) {
-    setChildren(controls.createSlotEl, controls.explainText, controls.restoreGroup);
+    setChildren(controls.createSlotEl, controls.keyIdSlot, controls.explainText, controls.restoreGroup);
   } else {
     setChildren(controls.createSlotEl);
   }

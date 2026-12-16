@@ -172,6 +172,31 @@ Account creation is invite-only unless the configuration says
 - Opening creation later is the one setting. Accounts, balances and the
   ledger's enrollment journal are untouched, and no migration is needed.
 
+## Migrating a legacy account to a local root key
+
+Existing accounts created under a legacy Firebase subject keep their account ID,
+balance, enrolled computer keys and settlement history untouched in
+`accounts.sqlite` and `credits.sqlite`, and stay inaccessible to root-key auth
+until the operator explicitly rebinds each account:
+
+1. The account holder opens **Computers › Account** in their browser without
+   creating a new account yet and reads the public **Account key ID**
+   (`key:<24 hex chars>`). They send only that public key ID—never their
+   private key backup file—and confirm the eight-character fingerprint out of
+   band with the operator.
+2. On the ledger machine, the operator lists existing accounts and rebinds the
+   chosen account ID to that public key ID (updating only `self_serve_accounts.subject`):
+
+   ```sh
+   node server/fleet/migrate-account-key.js /absolute/accounts.sqlite list
+   node server/fleet/migrate-account-key.js /absolute/accounts.sqlite rebind acct-xxxxxxxx key:0123456789abcdef01234567
+   ```
+
+3. `rebind` refuses unknown account IDs, malformed key IDs and key IDs already
+   bound to another account. After rebinding, refreshing **Computers › Account**
+   recovers the original balance, computer keys and offline-verifiable statement
+   immediately.
+
 ## Trust and abuse limits
 
 Every account, including a fake one, can borrow up to its debt limit. These
