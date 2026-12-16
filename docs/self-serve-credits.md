@@ -46,12 +46,15 @@ and [`fleet-account-view.js`](../apps/poolday/ui/pool-home/fleet-account-view.js
 
 ## The flow
 
-1. **Sign in and create the account.** Computers › Your account offers
-   **Sign in with Google** or **Continue without an email** (the existing
-   Firebase sign-in, anonymous or Google). **Create account** makes one account
-   for that sign-in subject. Asking again returns the same account. A new
-   account needs an [invite code](#invite-codes) unless the operator has
-   opened account creation.
+1. **Local account key and creation.** Computers › Account automatically
+   generates a local ECDSA P-256 account root key in IndexedDB (`Account key
+   XXXX-XXXX`) with zero email or third-party login. Each request sends a
+   short-lived signed `Authorization: Reploid <proof>` (`30 s` TTL, single-use
+   nonce). **Create account** makes one account for that key; asking again
+   returns the same account. A new account needs an [invite code](#invite-codes)
+   unless the operator has opened account creation. **Backup key** and **Restore
+   an account key** export and import portable `reploid.account-key/v1` JSON
+   bundles to move the same account across browsers or phones.
 2. **Pair a computer.** **Pair a computer** shows a single-use code such as
    `7KQ2-M9XD` and the command for the computer that will serve:
 
@@ -104,8 +107,8 @@ browser this account spends through a paired native host.
 
 All routes are under one prefix, on the page's own server or on a separate
 account service the hosted page names ([behind the ledger edge
-Worker](#behind-the-ledger-edge-worker)). Session routes take the existing
-Firebase ID token as `Authorization: Bearer …`.
+Worker](#behind-the-ledger-edge-worker)). Session routes take a per-request
+signed account root proof as `Authorization: Reploid <token>`.
 
 | Route | Caller | Purpose |
 | --- | --- | --- |
@@ -175,12 +178,12 @@ Every account, including a fake one, can borrow up to its debt limit. These
 limits bound that loss; they do not prevent fake accounts.
 
 - **Starter debt.** A new account's debt limit is set by the operator's
-  `starterDebt`. A verified sign-in (`google.com`, or a password account with a
-  verified email) gets `starterDebt.verified`. An anonymous sign-in gets
-  `starterDebt.unverified`, normally 0, so it must earn before it can spend.
+  `starterDebt`. A root-key account that redeems a valid single-use invite code
+  gets `starterDebt.verified`. An uninvited account in `open` mode gets
+  `starterDebt.unverified`, normally 0, so it must earn before it can spend (and
+  can redeem an invite code later to raise its limit once).
   Both are at most the policy's `maxDebt`, and the ledger also caps each
-  account at `maxDebt`. When an anonymous sign-in links Google, the account's
-  limit rises once to the verified amount. Nothing lowers a balance, and
+  account at `maxDebt`. Nothing lowers a balance, and
   credits are conserved: every credit has an equal debit, so starter debt is a
   negative balance, not newly issued credit. A shipped policy that omits
   `maxDebt` gets the ledger's policy default; set `starterDebt.verified` no
@@ -204,10 +207,11 @@ limits bound that loss; they do not prevent fake accounts.
   hold of the full quote before disclosure, and claim-release windows. Signed
   fleet operations are also limited per network address
   (`fleetRequestsPerMinute`, default 600).
-- **Not identity.** An account is a sign-in, not a person. A key is a computer
-  enrollment, not hardware attestation. A copied key acts as its computer
-  until it is removed. A Google account costs something to create, and that
-  cost is the only reason it gets starter debt.
+- **Not identity.** An account is a cryptographic root key, not a person. A
+  computer key is an enrollment paired with a signed `reploid.account-computer-grant/v1`
+  ownership grant, not hardware attestation. A copied key acts as its computer
+  until it is removed. Invite codes and the global debt cap bound starter-credit
+  exposure without requiring Google or any third-party identity provider.
 
 ## What the hosted operator can and cannot see
 
@@ -323,7 +327,7 @@ names it (`npx reploid join 7KQ2-M9XD --service https://…`), so nobody finds o
 types an address. `network.pageOrigin` is what the paired computer trusts: it
 joins signaling as that page and hands its bridge secret only to it.
 
-The Worker passes the sign-in token to the service unread, sets
+The Worker passes the session proof to the service unread, sets
 `X-Forwarded-For` from the edge-reported address and drops what the caller
 sent. Run the service with `NODE_ENV=production` so it reads that address for
 its per-network limits and refuses the test sign-in. Run it with
@@ -331,8 +335,8 @@ its per-network limits and refuses the test sign-in. Run it with
 own network would reach the account routes without the Worker, skip its rate
 limits and name any address it likes in `X-Forwarded-For`. The service refuses
 to start that way: without the setting, or in production with any address but
-loopback. Verifying Firebase tokens
-with the revocation check needs Firebase Admin credentials on that machine.
+loopback. Root-key session proofs verify locally with standard WebCrypto and
+require no Firebase Admin credentials.
 
 Going live is the operator's decision at each of the
 three places, and a retained run on the deployed revision still has to pass.

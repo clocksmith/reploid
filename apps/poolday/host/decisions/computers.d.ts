@@ -26,10 +26,10 @@ export type FleetAccountView =
       readonly available: true;
       readonly busy: boolean;
       readonly signedIn: boolean;
-      /** Signed in anonymously: Google sign-in is still offered, for starter credit. */
-      readonly canVerify: boolean;
       readonly hasAccount: boolean;
       readonly accountId?: string;
+      readonly keyId?: string;
+      readonly keyFingerprint?: string;
       readonly status: string;
       /** Available credits, and Held while something is held. Empty without an account. */
       readonly balance: ReadonlyArray<readonly [term: string, value: string]>;
@@ -37,7 +37,7 @@ export type FleetAccountView =
       readonly inviteRequired: boolean;
       /** Balance and starter credit, for Details. Empty without starter credit. */
       readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
-      readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
+      readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly online?: boolean; readonly hasGrant?: boolean; readonly removable: boolean }>;
       readonly activityKey: string;
       readonly error: string;
       readonly pairing: FleetPairingView | null;
@@ -206,7 +206,7 @@ export function projectComputers(state: State, options?: {
   readonly names?: Readonly<Record<string, string>>;
   readonly selected?: string | null;
 }): ComputersProjection;
-export function projectFleetAccount(port: unknown): FleetAccountView;
+export function projectFleetAccount(port: unknown, state?: State | null): FleetAccountView;
 export function projectPrivateComputers(fleet: unknown): PrivateComputersView;
 export function projectDiagnostic(view: unknown): DiagnosticView;
 export function ownerPairingStatus(current: { readonly status?: string; readonly hostLabel?: string; readonly transportPath?: string | null; readonly readyModel?: string | null } | null | undefined): string;

@@ -29,46 +29,105 @@ const CONNECTION_PATH_LABELS = { relayed: 'Relayed', direct: 'Direct' };
 
 function accountStatus(state) {
   if (state.busy) return 'Working…';
-  if (!state.signedIn) return 'Not signed in';
+  if (!state.signedIn) return 'Account key unavailable';
   if (state.account) return '';
-  return state.canVerify ? 'Browsing as a guest' : 'Signed in';
+  return state.keyFingerprint ? `Account key ${state.keyFingerprint}` : 'Account key ready';
+}
+
+function modelLabelFor(state, modelId, modelIdentity) {
+  const fleetModel = state?.privateComputers?.models?.find(item => item.identity === modelIdentity || item.id === modelId);
+  if (fleetModel?.name) return fleetModel.name;
+  const catalogModel = (state?.models || []).find(item => (modelIdentity && item.identity === modelIdentity) || (modelId && item.id === modelId));
+  return catalogModel?.name || modelId || '';
+}
+
+function livePrivateComputer(state, participantId) {
+  const fleet = state?.privateComputers;
+  if (!fleet?.connected) return null;
+  const row = (fleet.computers || []).find(item => item.online && Array.isArray(item.participantIds) && item.participantIds.includes(participantId));
+  if (!row) return null;
+  const model = row.resident ? modelLabelFor(state, null, row.resident.modelIdentity) : '';
+  if (row.activeRequests > 0) return model ? `Serving ${model}` : 'Serving';
+  if (row.preparing) return 'Loading';
+  return model ? `Online · ${model}` : 'Online';
+}
+
+function meshPeerLabel(peer, state) {
+  const model = peer.model ? modelLabelFor(state, peer.model, peer.modelIdentity) : '';
+  if (peer.readiness === 'executing') return model ? `Serving ${model}` : 'Serving';
+  if (peer.readiness === 'loading') return model ? `Loading ${model}` : 'Loading';
+  return peer.readiness === 'ready' && model ? `Online · ${model}` : 'Online';
+}
+
+function liveMeshComputer(state, participantId) {
+  const peers = [...(state?.network?.consumer?.peers || []), ...(state?.network?.supplier?.peers || [])];
+  const match = peers.find(item => item.identityVerified === true
+    && (item.participantId === participantId || item.computerId === participantId));
+  return match ? meshPeerLabel(match, state) : null;
+}
+
+function projectAccountComputer(row, state) {
+  if (row.revokedAt) {
+    return { id: row.participantId, name: row.name || 'Computer', status: `${row.fingerprint} · Removed`, online: false, hasGrant: false, removable: false };
+  }
+  const live = state ? livePrivateComputer(state, row.participantId) || liveMeshComputer(state, row.participantId) : null;
+  const observedNetwork = Boolean(state?.privateComputers?.connected || state?.network?.consumer?.connectionState === 'connected');
+  const status = live ? `${live} · ${row.fingerprint}` : observedNetwork ? `Offline · ${row.fingerprint}` : row.fingerprint;
+  return {
+    id: row.participantId,
+    name: row.name || 'Computer',
+    status,
+    online: Boolean(live),
+    hasGrant: row.grant?.schema === 'reploid.account-computer-grant/v1',
+    removable: true
+  };
+}
+
+const PAIRING_STATUS_MESSAGES = {
+  open: 'Waiting for the computer…',
+  claimed: 'Check the fingerprint on that computer, then confirm.',
+  confirmed: 'Paired. Start its host, then choose Use for answers.',
+  expired: 'This code expired. Close and make a new one.',
+  cancelled: 'Cancelled.'
+};
+
+function projectFleetPairing(pairing, fleetState) {
+  if (!pairing) return null;
+  return {
+    state: pairing.state,
+    code: pairing.code || '····-····',
+    command: pairing.command || `npx reploid join ${pairing.code}`,
+    computer: pairing.computer?.name || 'Waiting for the computer…',
+    fingerprint: pairing.computer?.fingerprint || '—',
+    status: fleetState.error || PAIRING_STATUS_MESSAGES[pairing.state] || '',
+    canConfirm: !fleetState.busy && pairing.state === 'claimed',
+    confirmed: pairing.state === 'confirmed'
+  };
 }
 
 /** The service-credit account (host/fleet-account.js), as Computers › Your account states it. */
-export function projectFleetAccount(port) {
-  const state = port?.state?.();
-  if (!state?.available) return state?.loaded === false ? { available: false, loading: true } : { available: false };
-  const account = state.account;
-  const pairing = state.pairing;
+export function projectFleetAccount(port, state = null) {
+  const fleetState = port?.state?.();
+  if (!fleetState?.available) return fleetState?.loaded === false ? { available: false, loading: true } : { available: false };
+  const account = fleetState.account;
   const accountId = account ? String(account.account?.id ?? account.id ?? '') : '';
   return {
     available: true,
-    busy: !!state.busy,
-    signedIn: !!state.signedIn,
-    canVerify: !!state.canVerify,
+    busy: !!fleetState.busy,
+    signedIn: !!fleetState.signedIn,
     hasAccount: !!account,
     accountId,
-    // With an account the numbers speak; the line is only for sign-in states and work in progress.
-    status: accountStatus(state),
+    keyId: fleetState.keyId || '',
+    keyFingerprint: fleetState.keyFingerprint || '',
+    // With an account the numbers speak; the line is only for key status and work in progress.
+    status: accountStatus(fleetState),
     balance: creditTiles(account?.credits),
-    inviteRequired: state.client?.accountCreation === 'invite',
+    inviteRequired: fleetState.client?.accountCreation === 'invite',
     balanceDetails: creditDetails(account?.credits),
-    computers: (account?.computers || []).map(row => ({ id: row.participantId, name: row.name || 'Computer',
-      status: `${row.fingerprint}${row.revokedAt ? ' · removed' : ''}`, removable: !row.revokedAt })),
+    computers: (account?.computers || []).map(row => projectAccountComputer(row, state)),
     activityKey: account ? `${accountId}:${account.credits.balance}:${account.credits.held}` : '',
-    error: state.error || '',
-    pairing: pairing ? {
-      state: pairing.state,
-      code: pairing.code || '····-····',
-      command: pairing.command || `npx reploid join ${pairing.code}`,
-      computer: pairing.computer?.name || 'Waiting for the computer…',
-      fingerprint: pairing.computer?.fingerprint || '—',
-      status: state.error ? state.error : ({ open: 'Waiting for the computer…', claimed: 'Check the fingerprint on that computer, then confirm.',
-        confirmed: 'Paired. Start its host, then choose Use for answers.', expired: 'This code expired. Close and make a new one.',
-        cancelled: 'Cancelled.' }[pairing.state] || ''),
-      canConfirm: !state.busy && pairing.state === 'claimed',
-      confirmed: pairing.state === 'confirmed'
-    } : null
+    error: fleetState.error || '',
+    pairing: projectFleetPairing(fleetState.pairing, fleetState)
   };
 }
 

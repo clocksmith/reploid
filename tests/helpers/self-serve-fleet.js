@@ -9,7 +9,8 @@ import { randomUUID } from 'node:crypto';
 import { createReceiptDraft, signReceiptDraft, countersignReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
 import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/whole-model-receipt.js';
 import { openHostedSelfServe } from '../../server/fleet/self-serve-mount.js';
-import { testSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
+import { rootKeySessionAuthenticator, testSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
+import { createAccountSessionProof, deriveAccountKeyId } from '../../shared/pool/account-root-proof.js';
 import { createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 
@@ -33,14 +34,44 @@ export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, 
 }
 
 export async function startSelfServeServer(root, options = {}) {
-  const hosted = await openHostedSelfServe(selfServeConfiguration(root, options), {
-    roomToken: 'room-token-for-the-self-serve-fleet-test-000000', authenticate: testSessionAuthenticator });
+  const { authenticate = testSessionAuthenticator, ...configOptions } = options;
+  const hosted = await openHostedSelfServe(selfServeConfiguration(root, configOptions), {
+    roomToken: 'room-token-for-the-self-serve-fleet-test-000000', authenticate });
   const server = http.createServer((request, response) => void hosted.handle(request, response));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   return { ...hosted, origin, fleetUrl: `${origin}/v1/fleet`,
     async close() { await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); hosted.close(); } };
 }
+
+export async function createTestRootIdentity() {
+  const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const [publicJwk, privateJwk] = await Promise.all([
+    crypto.subtle.exportKey('jwk', keyPair.publicKey),
+    crypto.subtle.exportKey('jwk', keyPair.privateKey)
+  ]);
+  const derived = await deriveAccountKeyId(publicJwk);
+  return { ...derived, privateJwk, keyPair };
+}
+
+/** A root-key authenticated call (`Authorization: Reploid <proof>`), as the browser makes it. */
+export function rootKeySessionApi(origin, identity, { audience = origin } = {}) {
+  return async (method, route, body) => {
+    const proof = await createAccountSessionProof({
+      audience,
+      method,
+      path: route.split('?')[0],
+      getAccountIdentity: async () => identity
+    });
+    const response = await fetch(origin + route, { method, headers: { authorization: `Reploid ${proof}`, 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const value = await response.json();
+    if (!response.ok) throw Object.assign(Error(value.error), { status: response.status, code: value.code });
+    return value;
+  };
+}
+
+export { rootKeySessionAuthenticator };
 
 /** A session-authenticated call, as the browser makes it. */
 export function sessionApi(origin, token) {

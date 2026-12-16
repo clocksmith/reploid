@@ -17,7 +17,8 @@ import { openComputerIdentity } from "../../server/fleet/computer-identity.js";
 import { createAdapterPublicationFixture } from "../fixtures/adapter-publication.js";
 import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
 import { measureWholeModelReceipt } from "../../packages/reploid/src/artifacts/whole-model-receipt.js";
-import { SELF_SERVE_MODEL, sessionApi, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
+import { SELF_SERVE_MODEL, createTestRootIdentity, rootKeySessionApi, rootKeySessionAuthenticator, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
+import { ACCOUNT_KEY_BUNDLE_SCHEMA, verifyComputerGrant } from "../../shared/pool/account-root-proof.js";
 import { navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
@@ -90,12 +91,15 @@ function fakeNativeHost({ fleetUrl, identity, computerId, name, provider, maximu
 for (const profile of VIEWPORTS) {
   test(`${profile.name}: clean profile defaults, join host/model config, credited whole-model answer, and reload opt-outs`, async ({ browser, baseURL }) => {
     const root = await mkdtemp(path.join(os.tmpdir(), `self-serve-journey-${profile.name}-`));
-    const hosted = await startSelfServeServer(root);
+    const origin = new URL(baseURL).origin;
+    const hosted = await startSelfServeServer(root, {
+      authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+      unverified: 40
+    });
     const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });
     const page = await context.newPage();
     let bridge = null;
     try {
-      const origin = new URL(baseURL).origin;
       const bridgePort = await freePort();
       const bridgeOrigin = `http://127.0.0.1:${bridgePort}`;
       // Isolate from public mesh/weights while forwarding /v1/fleet to the loopback self-serve fixture
@@ -109,12 +113,6 @@ for (const profile of VIEWPORTS) {
         return url.origin === origin || url.origin === bridgeOrigin ? route.continue() : route.abort();
       });
       await page.routeWebSocket('**/*', socket => socket.close());
-      await page.addInitScript(() => {
-        globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
-        globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
-          auth.currentUser = { uid: 'newcomer', isAnonymous: false, getIdToken: async () => 'test:newcomer:verified' };
-        };
-      });
 
       await page.goto('/');
       await page.locator('[data-chat-workspace]').waitFor();
@@ -144,10 +142,10 @@ for (const profile of VIEWPORTS) {
       await expect(files).not.toBeChecked();
       expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
 
-      // Pair the account with the computer whose fingerprint the native join printed.
+      // Pair the account with the computer whose fingerprint the native join printed (no Google sign-in).
       await selectComputersTab(page, 'devices');
       const account = page.locator('[data-fleet-account]');
-      await account.locator('[data-fleet-sign-in-google]').click();
+      await expect(account.locator('[data-fleet-sign-in-google]')).toHaveCount(0);
       await account.locator('[data-fleet-create]').click();
       await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
       await expect(account.locator('[data-fleet-balance] dt')).toHaveText(['Available credits']);
@@ -190,9 +188,13 @@ for (const profile of VIEWPORTS) {
       expect((await stat(joined.roomTokenFile)).mode & 0o777).toBe(0o600);
       expect((await stat(joined.hostFile)).mode & 0o777).toBe(0o600);
 
-      // The paired computer earns from a second signed account, then spends from the browser.
+      // The paired computer earns from a second root-key account, then spends from the browser.
       const identity = JSON.parse(await readFile(joined.identityFile, 'utf8'));
-      const otherApi = sessionApi(hosted.origin, 'test:other:verified');
+      expect(host.accountGrant).toBeTruthy();
+      expect(await verifyComputerGrant(host.accountGrant, { expectedComputerId: identity.peerId }))
+        .toMatchObject({ computerParticipantId: identity.peerId, role: 'worker' });
+      const otherIdentity = await createTestRootIdentity();
+      const otherApi = rootKeySessionApi(hosted.origin, otherIdentity);
       await otherApi('POST', '/v1/fleet/account', {});
       const otherPairing = await otherApi('POST', '/v1/fleet/pairings', {});
       const otherJoin = joinFleetByCode({ code: otherPairing.code, service: hosted.origin, name: 'Another person', pollMs: 50,
@@ -245,6 +247,12 @@ for (const profile of VIEWPORTS) {
       const statement = JSON.parse(await readFile(await saved.path(), 'utf8'));
       expect(await verifyCreditStatement(statement, { participantIds: [identity.peerId] }))
         .toMatchObject({ ok: true, statedBalance: 11, recomputedBalance: 11, uncheckedCount: 0 });
+      const keyDownload = page.waitForEvent('download');
+      await account.locator('[data-fleet-export-key]').click();
+      const savedKey = await keyDownload;
+      expect(savedKey.suggestedFilename()).toBe('reploid-account-key.json');
+      const keyBundle = JSON.parse(await readFile(await savedKey.path(), 'utf8'));
+      expect(keyBundle).toMatchObject({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: host.accountGrant.accountKeyId });
     } finally {
       await context.close();
       await bridge?.close();
@@ -256,12 +264,15 @@ for (const profile of VIEWPORTS) {
 
 test('an account that cannot cover the quote sees why before Send and nothing is charged', async ({ browser, baseURL }) => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'self-serve-refusal-'));
-  const hosted = await startSelfServeServer(root);
+  const origin = new URL(baseURL).origin;
+  const hosted = await startSelfServeServer(root, {
+    authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+    unverified: 40
+  });
   const context = await browser.newContext({ ...VIEWPORTS[0].contextOptions, serviceWorkers: 'block' });
   const page = await context.newPage();
   let bridge = null;
   try {
-    const origin = new URL(baseURL).origin;
     const bridgePort = await freePort();
     const bridgeOrigin = `http://127.0.0.1:${bridgePort}`;
     await page.route('**/*', async route => {
@@ -273,19 +284,13 @@ test('an account that cannot cover the quote sees why before Send and nothing is
       return url.origin === origin || url.origin === bridgeOrigin ? route.continue() : route.abort();
     });
     await page.routeWebSocket('**/*', socket => socket.close());
-    await page.addInitScript(() => {
-      globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
-      globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
-        auth.currentUser = { uid: 'limited', isAnonymous: false, getIdToken: async () => 'test:limited:verified' };
-      };
-    });
 
     await page.goto('/');
     await page.locator('[data-chat-workspace]').waitFor();
     await navigateWorkspace(page, 'computers');
     await selectComputersTab(page, 'devices');
     const account = page.locator('[data-fleet-account]');
-    await account.locator('[data-fleet-sign-in-google]').click();
+    await expect(account.locator('[data-fleet-sign-in-google]')).toHaveCount(0);
     await account.locator('[data-fleet-create]').click();
     await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
 
@@ -337,12 +342,15 @@ const DESKTOP_AND_NARROW = [
 for (const profile of DESKTOP_AND_NARROW) {
   test(`${profile.name}: flagship zero-weights paid adapter flow with keyboard navigation, mid-request disconnect failover, explicit re-approval, and offline receipt verification`, async ({ browser, baseURL }) => {
     const root = await mkdtemp(path.join(os.tmpdir(), `flagship-paid-failover-${profile.name}-`));
-    const hosted = await startSelfServeServer(root);
+    const origin = new URL(baseURL).origin;
+    const hosted = await startSelfServeServer(root, {
+      authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+      unverified: 40
+    });
     const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });
     const page = await context.newPage();
     let bridge = null, fleetService = null, credits = null;
     try {
-      const origin = new URL(baseURL).origin;
       const bridgePort = await freePort();
       const bridgeOrigin = `http://127.0.0.1:${bridgePort}`;
       await page.route('**/*', async route => {
@@ -354,19 +362,13 @@ for (const profile of DESKTOP_AND_NARROW) {
         return url.origin === origin || url.origin === bridgeOrigin ? route.continue() : route.abort();
       });
       await page.routeWebSocket('**/*', socket => socket.close());
-      await page.addInitScript(() => {
-        globalThis.REPLOID_FIREBASE_AUTH = { currentUser: null, authStateReady: async () => {} };
-        globalThis.REPLOID_FIREBASE_SIGN_IN_WITH_GOOGLE = async auth => {
-          auth.currentUser = { uid: 'flagship-user', isAnonymous: false, getIdToken: async () => 'test:flagship:verified' };
-        };
-      });
 
       await page.goto('/');
       await page.locator('[data-chat-workspace]').waitFor();
       await navigateWorkspace(page, 'computers');
       await selectComputersTab(page, 'devices');
       const account = page.locator('[data-fleet-account]');
-      await account.locator('[data-fleet-sign-in-google]').click();
+      await expect(account.locator('[data-fleet-sign-in-google]')).toHaveCount(0);
       await account.locator('[data-fleet-create]').click();
       await account.locator('[data-fleet-pair]').click();
       const pairDialog = page.locator('[data-fleet-pair-dialog]');

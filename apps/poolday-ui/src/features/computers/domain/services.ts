@@ -32,10 +32,10 @@ export type FleetAccountView =
       readonly available: true;
       readonly busy: boolean;
       readonly signedIn: boolean;
-      /** Signed in anonymously: Google sign-in is still offered, for starter credit. */
-      readonly canVerify: boolean;
       readonly hasAccount: boolean;
       readonly accountId?: string;
+      readonly keyId?: string;
+      readonly keyFingerprint?: string;
       readonly status: string;
       /** Available credits, and Held while something is held. Empty without an account. */
       readonly balance: ReadonlyArray<readonly [term: string, value: string]>;
@@ -43,7 +43,7 @@ export type FleetAccountView =
       readonly inviteRequired: boolean;
       /** Balance and starter credit, for Details. Empty without starter credit. */
       readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
-      readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly removable: boolean }>;
+      readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly online?: boolean; readonly hasGrant?: boolean; readonly removable: boolean }>;
       readonly activityKey: string;
       readonly activity?: ScopedReadView<ReadonlyArray<CreditActivity>>;
       readonly error: string;
@@ -308,8 +308,10 @@ export type ComputersServices = {
     readonly cancelPreparation: () => Promise<unknown>;
   };
   readonly fleet: {
-    readonly signIn: (provider: 'google' | 'anonymous') => Promise<unknown>;
     readonly createAccount: (invite?: string) => Promise<unknown>;
+    readonly exportKey: () => Promise<void>;
+    readonly importKey: (raw: string) => Promise<unknown>;
+    readonly importKeyFile: (file: File) => Promise<unknown>;
     readonly startPairing: () => Promise<unknown>;
     readonly confirmPairing: () => Promise<unknown>;
     readonly useThisComputer: () => Promise<unknown>;

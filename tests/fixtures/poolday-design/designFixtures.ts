@@ -179,18 +179,19 @@ export const fleetSignedIn = {
   available: true,
   busy: false,
   signedIn: true,
-  canVerify: false,
   hasAccount: true,
+  keyId: 'key:a1b2c3d4e5f60718293a4b5c',
+  keyFingerprint: 'A1B2-C3D4',
   status: '',
   balance: [['Available credits', '1,484'], ['Held', '12']] as ReadonlyArray<readonly [string, string]>,
   inviteRequired: false,
   balanceDetails: [['Balance', '1,240'], ['Starter credit', '256']] as ReadonlyArray<readonly [string, string]>,
-  computers: [{ id: 'studio', name: 'Studio desktop', status: 'Online · serving Gemma 27B', removable: true }],
+  computers: [{ id: 'studio', name: 'Studio desktop', status: 'Online · Gemma 27B · 5C0E-CD2F', online: true, hasGrant: true, removable: true }],
   activityKey: 'fleet-1',
   error: '',
   pairing: null,
 };
-export const fleetSignedOut = { ...fleetSignedIn, signedIn: false, hasAccount: false, status: 'Not signed in', balance: [], computers: [] };
+export const fleetSignedOut = { ...fleetSignedIn, hasAccount: false, status: 'Account key A1B2-C3D4', balance: [], balanceDetails: [], computers: [] };
 
 export const networkPeers: Partial<ComputersView> = {
   readiness: '2 computers ready',

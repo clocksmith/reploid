@@ -25,7 +25,7 @@ Outputs: the [app entry](src/main-app.ts) (`initPoolHome`, `mountPoolday`) built
 - Answer on lists ready models first. Selecting a ready model, including through Chat on Network or `/models`, preserves the draft and its privacy restrictions. Downloads show their size for review.
 - Independent threads retain history, permissions and attempts; failures, Stop and unsettled cleanup stay visible.
 - Computers opens on Network. Contribute (`?view=computers&tab=contribute`) owns the four switches and download review. Discovery and participation default on and respect saved choices. Settings manages storage.
-- My Devices & Account (`?view=computers&tab=devices`) groups desktop pairing and sign-in. Pair a desktop in the privacy sheet opens the pairing form directly with `&pair=open`.
+- Account (`?view=computers&tab=devices`) groups desktop pairing and the decentralized local account key (backup, restore, credits, and paired computers). Pair a desktop in the privacy sheet opens the pairing form directly with `&pair=open`.
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance

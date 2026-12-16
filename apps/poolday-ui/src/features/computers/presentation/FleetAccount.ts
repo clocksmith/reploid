@@ -10,6 +10,7 @@ import {
   createDisclosure,
   createFacts,
   createField,
+  createFilePicker,
   createList,
   createListItem,
   createNotice,
@@ -17,6 +18,7 @@ import {
   createStats,
   createStatusLine,
   createText,
+  createTextArea,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -159,7 +161,72 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
   return { element: sheet.element, update };
 }
 
-/** Everything past the number and the computers: balance, starter credit, activity and the statement. */
+function syncKeyRestoreControls(
+  state: { rawValue: string; busy: boolean },
+  handles: {
+    keyArea: ReturnType<typeof createTextArea>;
+    fileBtn: ReturnType<typeof createButton>;
+    filePicker: ReturnType<typeof createFilePicker>;
+    restoreBtn: ReturnType<typeof createButton>;
+  },
+  onInput: (next: string) => void,
+  onRestore: () => void,
+): void {
+  const hasText = state.rawValue.trim().length > 0;
+  handles.keyArea.update({
+    label: t.account.restoreInput, value: state.rawValue, placeholder: t.account.restorePlaceholder,
+    rows: 3, disabled: state.busy, data: { 'data-fleet-key-input': true }, onChange: onInput,
+  });
+  handles.fileBtn.update({
+    variant: 'quiet', label: t.account.restoreFile, disabled: state.busy,
+    onPress: state.busy ? undefined : () => handles.filePicker.open(), data: { 'data-fleet-key-file-btn': true },
+  });
+  handles.restoreBtn.update({
+    variant: 'secondary', label: t.account.restoreAction, disabled: state.busy || !hasText,
+    onPress: state.busy || !hasText ? undefined : onRestore, data: { 'data-fleet-restore-key': true },
+  });
+}
+
+function createKeyRestoreControl(getServices: () => ComputersServices) {
+  const state = { rawValue: '', busy: false };
+  const restoreBtn = createButton({ variant: 'secondary', label: t.account.restoreAction, disabled: true, data: { 'data-fleet-restore-key': true } });
+  const fileBtn = createButton({ variant: 'quiet', label: t.account.restoreFile, data: { 'data-fleet-key-file-btn': true } });
+  const resetAfterRestore = () => { state.rawValue = ''; disclosure.element.open = false; sync(); };
+  const keyArea = createTextArea({
+    label: t.account.restoreInput, value: '', placeholder: t.account.restorePlaceholder,
+    rows: 3, data: { 'data-fleet-key-input': true }, onChange: (next) => { state.rawValue = next; sync(); },
+  });
+  const filePicker = createFilePicker({
+    label: t.account.restoreFile, accept: '.json,application/json', data: { 'data-fleet-key-file': true },
+    onFiles: (files) => {
+      if (!files[0] || state.busy) return;
+      void getServices().fleet.importKeyFile(files[0]).then(resetAfterRestore).catch(() => { /* Host errors are projected into view.error. */ });
+    },
+    children: fileBtn.element,
+  });
+  const disclosure = createDisclosure({
+    summary: t.account.restoreTitle, quiet: true, data: { 'data-fleet-restore-disclosure': true },
+    children: Stack({
+      gap: 'sm',
+      children: [Text({ variant: 'caption', muted: true, children: t.account.restoreHelp }), Row({ children: [filePicker.element] }), keyArea.element, Row({ children: [restoreBtn.element] })],
+    }),
+  });
+  const onRestore = quiet(async () => { await getServices().fleet.importKey(state.rawValue.trim()); resetAfterRestore(); });
+  const sync = () => syncKeyRestoreControls(state, { keyArea, fileBtn, filePicker, restoreBtn }, (next) => { state.rawValue = next; sync(); }, onRestore);
+  sync();
+  return { element: disclosure.element, update(busy: boolean) { state.busy = busy; sync(); } };
+}
+
+function activityFactsFor(view: AvailableFleetAccountView): ReadonlyArray<readonly [string, string]> {
+  return [...(view.keyFingerprint ? [[t.account.keyLabel, view.keyFingerprint] as const] : []), ...view.balanceDetails];
+}
+
+function renderActivityBody(activityView: AvailableFleetAccountView['activity']): DomChild {
+  if (activityView?.error) return Text({ variant: 'small', muted: true, children: activityView.error });
+  return activityView?.data ? ActivityList({ rows: activityView.data, empty: t.account.noActivity }) : null;
+}
+
+/** Everything past the number and the computers: account key, balance, starter credit, activity, statement and key backup. */
 function createActivitySection(
   scope: Scope,
   services: ComputersServices,
@@ -168,60 +235,37 @@ function createActivitySection(
   const bodySlot = createSlot();
   const balanceFacts = createFacts(scope, { items: [] });
   const balanceSlot = createSlot();
+  const backupKeyBtn = createButton({ variant: 'quiet', label: t.account.backupKey, onPress: quiet(() => services.fleet.exportKey()), data: { 'data-fleet-export-key': true } });
+  const restoreControl = createKeyRestoreControl(() => services);
   const children: DomChild[] = [
     balanceSlot,
     bodySlot,
     Row({
       children: [
-        Button({
-          variant: 'quiet',
-          label: t.account.saveStatement,
-          onPress: quiet(() => services.fleet.saveStatement()),
-          data: { 'data-fleet-statement': true },
-        }),
+        Button({ variant: 'quiet', label: t.account.saveStatement, onPress: quiet(() => services.fleet.saveStatement()), data: { 'data-fleet-statement': true } }),
+        backupKeyBtn.element,
         Button({ variant: 'quiet', label: t.account.statementOperator, href: '/operator', data: { 'data-operator-link': true } }),
       ],
     }),
+    restoreControl.element,
   ];
-  const disclosure = createDisclosure({
-    quiet: true,
-    summary: t.account.details,
-    open: false,
-    onToggle,
-    data: { 'data-fleet-activity-section': true },
-    children,
-  });
-
+  const disclosure = createDisclosure({ quiet: true, summary: t.account.details, open: false, onToggle, data: { 'data-fleet-activity-section': true }, children });
   let prevOpen = false;
   let lastActivity: AvailableFleetAccountView['activity'] | undefined;
 
   const update = (view: AvailableFleetAccountView, open: boolean): void => {
-    balanceFacts.update({ items: view.balanceDetails });
-    setChildren(balanceSlot, view.balanceDetails.length ? balanceFacts.element : null);
+    const facts = activityFactsFor(view);
+    balanceFacts.update({ items: facts });
+    setChildren(balanceSlot, facts.length ? balanceFacts.element : null);
+    backupKeyBtn.update({ variant: 'quiet', label: t.account.backupKey, disabled: view.busy, onPress: view.busy ? undefined : quiet(() => services.fleet.exportKey()), data: { 'data-fleet-export-key': true } });
+    restoreControl.update(view.busy);
     if (open && (!prevOpen || view.activity !== lastActivity)) {
       lastActivity = view.activity;
-      const activity = view.activity?.data ?? null;
-      const activityError = view.activity?.error ?? '';
-      setChildren(
-        bodySlot,
-        activityError
-          ? Text({ variant: 'small', muted: true, children: activityError })
-          : activity
-            ? ActivityList({ rows: activity, empty: t.account.noActivity })
-            : null,
-      );
+      setChildren(bodySlot, renderActivityBody(view.activity));
     }
     prevOpen = open;
-    disclosure.update({
-      quiet: true,
-      summary: t.account.details,
-      open,
-      onToggle,
-      data: { 'data-fleet-activity-section': true },
-      children,
-    });
+    disclosure.update({ quiet: true, summary: t.account.details, open, onToggle, data: { 'data-fleet-activity-section': true }, children });
   };
-
   return { element: disclosure.element, update };
 }
 
@@ -310,18 +354,11 @@ export type FleetAccountProps = {
   readonly services: ComputersServices;
 };
 
-function createAccountAuthControls() {
+function createAccountSetupControls(getServices: () => ComputersServices) {
   const statusLine = createStatusLine({ muted: false, data: { 'data-fleet-account-status': true }, children: '' });
   const statusSlot = createSlot();
-  const googleBtn = createButton({ variant: 'primary', label: t.account.google, data: { 'data-fleet-sign-in-google': true } });
-  const guestBtn = createButton({ variant: 'quiet', label: t.account.guest, data: { 'data-fleet-sign-in-guest': true } });
-  const signInBlock = Stack({
-    gap: 'sm',
-    data: { 'data-fleet-sign-in': true },
-    children: [Text({ variant: 'caption', muted: true, children: t.account.explain }), Row({ children: [googleBtn.element, guestBtn.element] })],
-  });
-  const signInSlot = createSlot();
-  const createBtn = createButton({ label: t.account.create, data: { 'data-fleet-create': true } });
+  const explainText = Text({ variant: 'caption', muted: true, children: t.account.explain });
+  const createBtn = createButton({ variant: 'primary', label: t.account.create, data: { 'data-fleet-create': true } });
   // The code a new account needs while the service is invite-only; typed here, checked by the service.
   const invite = { value: '', onChange: (): void => undefined };
   const inviteProps = () => ({
@@ -337,62 +374,34 @@ function createAccountAuthControls() {
     summary: t.account.haveInvite, quiet: true, data: { 'data-fleet-invite-disclosure': true }, children: inviteBody,
   });
   const inviteGroup = List({ children: inviteDisclosure.element });
+  const restoreControl = createKeyRestoreControl(getServices);
+  const restoreGroup = List({ children: restoreControl.element });
   const createSlotEl = createSlot();
   const detailsSlot = createSlot();
-  const verifyBtn = createButton({ variant: 'primary', label: t.account.google, data: { 'data-fleet-verify': true } });
-  const verifyRow = Row({ children: verifyBtn.element });
-  const verifySlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
-  return { statusLine, statusSlot, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, invite, setInvite,
-    inviteBody, inviteDisclosure, inviteGroup, createRow, createSlotEl, detailsSlot, verifyBtn, verifyRow, verifySlot, errorNotice };
+  return {
+    statusLine, statusSlot, explainText, createBtn, invite, setInvite,
+    inviteBody, inviteDisclosure, inviteGroup, createRow, restoreControl, restoreGroup,
+    createSlotEl, detailsSlot, errorNotice,
+  };
 }
 
-function syncSignIn(
-  controls: ReturnType<typeof createAccountAuthControls>,
+function syncAccountSetup(
+  controls: ReturnType<typeof createAccountSetupControls>,
   view: AvailableFleetAccountView,
   services: ComputersServices,
 ): void {
   controls.statusLine.update({ muted: false, data: { 'data-fleet-account-status': true }, children: view.status });
   setChildren(controls.statusSlot, view.status ? controls.statusLine.element : null);
-  if (!view.signedIn) {
-    controls.googleBtn.update({
-      variant: 'primary',
-      label: t.account.google,
-      onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('google')),
-      data: { 'data-fleet-sign-in-google': true },
-    });
-    controls.guestBtn.update({
-      variant: 'quiet',
-      label: t.account.guest,
-      onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('anonymous')),
-      data: { 'data-fleet-sign-in-guest': true },
-    });
-    setChildren(controls.signInSlot, controls.signInBlock);
-  } else {
-    setChildren(controls.signInSlot);
-  }
-  // The page signs visitors in anonymously by itself, so Google stays on offer until the account is verified.
-  controls.verifyBtn.update({
-    variant: 'primary',
-    label: t.account.google,
-    onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('google')),
-    data: { 'data-fleet-verify': true },
-  });
-  setChildren(controls.verifySlot, view.canVerify ? controls.verifyRow : null);
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
-}
+  controls.restoreControl.update(view.busy);
 
-function syncAccountCreation(
-  controls: ReturnType<typeof createAccountAuthControls>,
-  view: AvailableFleetAccountView,
-  services: ComputersServices,
-): void {
   if (view.signedIn && !view.hasAccount) {
     // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
     const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
-    controls.invite.onChange = () => syncAccountCreation(controls, view, services);
+    controls.invite.onChange = () => syncAccountSetup(controls, view, services);
     controls.createBtn.update({
-      variant: view.canVerify ? 'secondary' : 'primary',
+      variant: 'primary',
       label: t.account.create,
       disabled: !ready,
       onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
@@ -400,19 +409,26 @@ function syncAccountCreation(
     });
     if (view.inviteRequired) {
       setChildren(controls.inviteDisclosure.body, controls.inviteBody, controls.createRow);
-      setChildren(controls.createSlotEl, controls.inviteGroup);
-    } else setChildren(controls.createSlotEl, controls.createRow);
+      setChildren(controls.createSlotEl, controls.explainText, controls.inviteGroup, controls.restoreGroup);
+    } else {
+      setChildren(controls.createSlotEl, controls.explainText, controls.createRow, controls.restoreGroup);
+    }
+    return;
+  }
+
+  controls.invite.onChange = () => undefined;
+  if (controls.invite.value) controls.setInvite('');
+  controls.inviteDisclosure.element.open = false;
+  if (!view.hasAccount) {
+    setChildren(controls.createSlotEl, controls.explainText, controls.restoreGroup);
   } else {
-    controls.invite.onChange = () => undefined;
-    if (controls.invite.value) controls.setInvite('');
-    controls.inviteDisclosure.element.open = false;
     setChildren(controls.createSlotEl);
   }
 }
 
 /**
  * Creates an updatable FleetAccount handle preserving account-scoped details across updates
- * and remounting details cleanly on account switch.
+ * and remounting details cleanly on account or key switch.
  */
 export function createFleetAccount(
   scope: Scope,
@@ -425,7 +441,7 @@ export function createFleetAccount(
   let currentAccountKey: string | null = null;
   let sectionMounted = false;
 
-  const controls = createAccountAuthControls();
+  const controls = createAccountSetupControls(() => props.services);
   const unavailable = Section({
     title: t.account.title,
     children: Text({ variant: 'small', muted: true, children: t.account.unavailable }),
@@ -435,7 +451,7 @@ export function createFleetAccount(
     data: { 'data-fleet-account': true },
     children: Stack({
       gap: 'sm',
-      children: [controls.statusSlot, controls.signInSlot, controls.verifySlot, controls.createSlotEl, controls.detailsSlot, controls.errorNotice.element],
+      children: [controls.statusSlot, controls.createSlotEl, controls.detailsSlot, controls.errorNotice.element],
     }),
   });
 
@@ -457,10 +473,9 @@ export function createFleetAccount(
       return;
     }
     if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
-    syncSignIn(controls, view, services);
-    syncAccountCreation(controls, view, services);
+    syncAccountSetup(controls, view, services);
     if (view.hasAccount) {
-      const accountKey = `${view.signedIn ? 'in' : 'out'}:${view.accountId || 'account'}`;
+      const accountKey = `${view.signedIn ? 'in' : 'out'}:${view.keyId || ''}:${view.accountId || 'account'}`;
       if (accountKey !== currentAccountKey || !detailsHandle) {
         disposeDetails();
         currentAccountKey = accountKey;
@@ -480,9 +495,9 @@ export function createFleetAccount(
 }
 
 /**
- * Computers > Your account: sign in, create the service-credit account (with an invite code while the service
- * asks for one), see the available credits, pair a computer by code, and open Details for the balance, recent
- * activity and the statement. Every number is the server ledger's.
+ * Computers > Account: local cryptographic account key (no email or third-party login), create the
+ * service-credit account, see available credits and live P2P status of paired computers, pair a computer
+ * by code, back up or restore your account key, and open Details for balance, activity and statement.
  */
 export function FleetAccount(props: FleetAccountProps, scope: Scope): HTMLDivElement {
   return createFleetAccount(scope, props).element;

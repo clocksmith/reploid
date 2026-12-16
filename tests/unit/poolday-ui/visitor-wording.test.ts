@@ -20,11 +20,9 @@ const FILES = [
 const OTHER_WORDS = /\b(devices?|peers?|providers?|participants?|hosts?)\b/i;
 
 /**
- * The account tab groups personal devices, and operator copy names the native Reploid host program.
- * Neither term describes the computer that answers a prompt.
+ * Operator copy names the native Reploid host program; it does not describe the computer that answers a prompt.
  */
 const ACCOUNT_AND_OPERATOR_COPY = new Set([
-  'My Devices & Account',
   'Connect the Reploid host on your computers',
   'The host shows its address and a pairing secret when it starts. Chats can then use your enrolled computers and service credits. Keys stay on the host; this tab remembers the connection.',
   'Host address',

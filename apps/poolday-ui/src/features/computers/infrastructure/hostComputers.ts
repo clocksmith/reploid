@@ -54,8 +54,9 @@ type State = Record<string, unknown> & {
 type Statement = unknown;
 type FleetPort = {
   readonly state: () => unknown;
-  readonly signIn: (provider: string) => Promise<unknown>;
   readonly createAccount: (invite?: string) => Promise<unknown>;
+  readonly exportKey?: () => Promise<unknown>;
+  readonly importKey?: (raw: string) => Promise<unknown>;
   readonly startPairing: () => Promise<unknown>;
   readonly confirmPairing: () => Promise<unknown>;
   readonly useThisComputer: () => Promise<unknown>;
@@ -144,7 +145,7 @@ const need = <T>(value: T | null | undefined, what: string): T => {
 const activityRows = (rows: ReadonlyArray<{ at: number; requestId: string; text: string }>): CreditActivity[] =>
   rows.map((row, index) => ({ key: `${row.requestId ?? index}:${index}`, text: row.text, at: Number.isFinite(row.at) ? new Date(row.at).toLocaleString() : null }));
 
-const fleetScopeOf = (view: FleetAccountView): string => (view.available && view.signedIn && view.hasAccount ? view.accountId || 'account' : '');
+const fleetScopeOf = (view: FleetAccountView): string => (view.available && view.signedIn && view.hasAccount ? `${view.keyId || ''}:${view.accountId || 'account'}` : '');
 const privateScopeOf = (view: PrivateComputersView): string => (view.available && view.connected ? view.requesterId || 'connected' : '');
 
 async function readFleetActivity(session: Session): Promise<ReadonlyArray<CreditActivity>> {
@@ -260,8 +261,9 @@ export function createComputersServices(product: { readonly host: object; readon
   };
 
   const syncReads = (state?: State) => {
-    const fleet = host$.projectFleetAccount(session.fleetAccount);
-    const priv = host$.projectPrivateComputers((state ?? session.getState()).privateComputers);
+    const current = state ?? session.getState();
+    const fleet = host$.projectFleetAccount(session.fleetAccount, current);
+    const priv = host$.projectPrivateComputers(current.privateComputers);
     const privScope = privateScopeOf(priv);
     if (privScope !== lastPrivateScope) {
       lastPrivateScope = privScope;
@@ -282,7 +284,7 @@ export function createComputersServices(product: { readonly host: object; readon
     const issue = base.networkIssue || actionError;
     const { networkIssue: _unused, privateComputers: basePrivate, ...rest } = base;
     void _unused;
-    const fleetBase = host$.projectFleetAccount(session.fleetAccount);
+    const fleetBase = host$.projectFleetAccount(session.fleetAccount, state);
     const fleet: FleetAccountView = fleetBase.available
       ? { ...fleetBase, activity: fleetActivity.snapshotFor(fleetScopeOf(fleetBase)) }
       : fleetBase;
@@ -475,22 +477,7 @@ export function createComputersServices(product: { readonly host: object; readon
       pause: () => weightAct(() => need(session.pauseWeightSupply, 'Weight supply').call(session)),
       resume: () => weightAct(() => need(session.resumeWeightSupply, 'Weight supply').call(session)),
     },
-    fleet: {
-      signIn: (provider) => need(session.fleetAccount, 'The account').signIn(provider),
-      createAccount: (invite) => need(session.fleetAccount, 'The account').createAccount(invite),
-      startPairing: () => need(session.fleetAccount, 'The account').startPairing(),
-      confirmPairing: () => need(session.fleetAccount, 'The account').confirmPairing(),
-      useThisComputer: () => need(session.fleetAccount, 'The account').useThisComputer(),
-      cancelPairing: () => need(session.fleetAccount, 'The account').cancelPairing(),
-      closePairing: () => session.fleetAccount?.closePairing(),
-      revoke: (id) => need(session.fleetAccount, 'The account').revoke(id),
-      activity: () => readFleetActivity(session),
-      setActivityOpen: (open) => {
-        const fleet = host$.projectFleetAccount(session.fleetAccount);
-        fleetActivity.setOpen(open, fleetScopeOf(fleet), fleet.available ? fleet.activityKey : '');
-      },
-      saveStatement: async () => saveJson(await need(session.fleetAccount, 'The account').statement(), 'reploid-account-statement.json'),
-    },
+    fleet: createFleetPort(session, fleetActivity),
     owner: {
       parseLink: (value) => parseOwnerPairingUrl(value),
       pair: (target, { signal } = {}) => need(session.ownerPairing, 'Desktop pairing').pair({ ...target, ...(signal ? { signal } : {}) }),
@@ -561,6 +548,30 @@ export function createComputersServices(product: { readonly host: object; readon
   function projectView() {
     return store.getSnapshot();
   }
+}
+
+function createFleetPort(
+  session: Session,
+  fleetActivity: { readonly setOpen: (open: boolean, scope: string, key: string) => void },
+): ComputersServices['fleet'] {
+  return {
+    createAccount: (invite) => need(session.fleetAccount, 'The account').createAccount(invite),
+    exportKey: async () => saveJson(await need(session.fleetAccount?.exportKey, 'Account key export').call(session.fleetAccount), 'reploid-account-key.json'),
+    importKey: (raw) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, raw),
+    importKeyFile: async (file) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, await file.text()),
+    startPairing: () => need(session.fleetAccount, 'The account').startPairing(),
+    confirmPairing: () => need(session.fleetAccount, 'The account').confirmPairing(),
+    useThisComputer: () => need(session.fleetAccount, 'The account').useThisComputer(),
+    cancelPairing: () => need(session.fleetAccount, 'The account').cancelPairing(),
+    closePairing: () => session.fleetAccount?.closePairing(),
+    revoke: (id) => need(session.fleetAccount, 'The account').revoke(id),
+    activity: () => readFleetActivity(session),
+    setActivityOpen: (open) => {
+      const fleet = host$.projectFleetAccount(session.fleetAccount, session.getState());
+      fleetActivity.setOpen(open, fleetScopeOf(fleet), fleet.available ? fleet.activityKey : '');
+    },
+    saveStatement: async () => saveJson(await need(session.fleetAccount, 'The account').statement(), 'reploid-account-statement.json'),
+  };
 }
 
 function createInvitesPort(session: Session): ComputersServices['invites'] {

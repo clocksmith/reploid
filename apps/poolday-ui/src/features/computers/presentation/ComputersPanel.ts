@@ -132,7 +132,7 @@ export function createComputersPanel(
   return { element, update(next) { apply(next, props); } };
 }
 
-/** Network shows providers for the current filter. Contribute and My Devices & Account stay on this page. */
+/** Network shows providers for the current filter. Contribute and Account stay on this page. */
 export function ComputersPanel(props: ComputersPanelProps, scope: Scope): HTMLDivElement {
   return createComputersPanel(scope, props).element;
 }

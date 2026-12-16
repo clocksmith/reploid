@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@reploid/poolday-
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
-import { OPERATION_APPROVAL_REQUIRED, operationSelection, preparationCancel, projectComputers } from '../../apps/poolday/host/decisions/computers.js';
+import { OPERATION_APPROVAL_REQUIRED, operationSelection, preparationCancel, projectComputers, projectFleetAccount } from '../../apps/poolday/host/decisions/computers.js';
 import { parseComputer, weightSupplyOfferFromInventory } from '../../packages/reploid/src/contracts/computer-records.js';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
 import { localOffers } from '../fixtures/local-offers.js';
@@ -655,9 +655,12 @@ describe('scoped fleet and private account isolation', () => {
     }));
     const fleetAccount = {
       state: () => (current === 'signed-out'
-        ? { available: true, signedIn: false, busy: false, error: '', account: null, pairing: null }
-        : { available: true, signedIn: true, busy: false, error: '', account: accounts[current], pairing: null }),
-      signIn: vi.fn(async () => undefined), createAccount: vi.fn(async () => undefined), startPairing: vi.fn(), confirmPairing: vi.fn(),
+        ? { available: true, signedIn: false, busy: false, error: '', keyId: '', keyFingerprint: '', account: null, pairing: null }
+        : { available: true, signedIn: true, busy: false, error: '', keyId: `key:${current.repeat(24)}`, keyFingerprint: current === 'a' ? 'AAAA-AAAA' : 'BBBB-BBBB', account: accounts[current], pairing: null }),
+      createAccount: vi.fn(async () => undefined),
+      exportKey: vi.fn(async () => ({ schema: 'reploid.account-key/v1', keyId: 'key:aaaaaaaaaaaaaaaaaaaaaaaa', fingerprint: 'AAAA-AAAA' })),
+      importKey: vi.fn(async () => ({ keyId: 'key:bbbbbbbbbbbbbbbbbbbbbbbb', fingerprint: 'BBBB-BBBB' })),
+      startPairing: vi.fn(), confirmPairing: vi.fn(),
       useThisComputer: vi.fn(), cancelPairing: vi.fn(), closePairing: vi.fn(), revoke: vi.fn(),
       reread: vi.fn(async () => undefined), statement,
     };
@@ -673,17 +676,27 @@ describe('scoped fleet and private account isolation', () => {
     window.requestAnimationFrame(() => resolve());
   }));
 
-  it('lets a guest sign in independently of optional invite entry and validates it before creation', async () => {
+  it('offers local account-key setup with invite validation and key restore, without Google sign-in', async () => {
     const { fleetAccount } = makeFleetHarness();
-    const guest = { ...fleetAccount, state: () => ({ available: true, signedIn: true, canVerify: true, client: { accountCreation: 'invite' } }) };
+    const freshKey = {
+      ...fleetAccount,
+      state: () => ({
+        available: true,
+        signedIn: true,
+        keyId: 'key:111122223333444455556666',
+        keyFingerprint: '1111-2222',
+        client: { accountCreation: 'invite', authMode: 'reploid-root-key' }
+      })
+    };
     const fixture = fixtureHost();
-    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: guest } });
+    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: freshKey } });
     await chooseTab('devices');
+    expect(document.querySelector('[data-fleet-sign-in-google]')).toBeNull();
+    expect(document.querySelector('[data-fleet-verify]')).toBeNull();
+    expect(document.querySelector('[data-fleet-account-status]')?.textContent).toContain('1111-2222');
+
     const disclosure = document.querySelector('[data-fleet-invite-disclosure]') as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
-    await userEvent.click(document.querySelector('[data-fleet-verify]') as HTMLElement);
-    expect(guest.signIn).toHaveBeenCalledWith('google');
-    expect(guest.createAccount).not.toHaveBeenCalled();
     await userEvent.click(disclosure.querySelector('summary')!);
     const field = disclosure.querySelector('[data-fleet-invite]') as HTMLInputElement;
     const create = disclosure.querySelector('[data-fleet-create]') as HTMLButtonElement;
@@ -692,8 +705,63 @@ describe('scoped fleet and private account isolation', () => {
     await userEvent.type(field, '5678');
     expect(create.disabled).toBe(false);
     await userEvent.click(create);
-    expect(guest.createAccount).toHaveBeenCalledWith('1234-5678');
+    expect(freshKey.createAccount).toHaveBeenCalledWith('1234-5678');
+
+    const restore = document.querySelector('[data-fleet-restore-disclosure]') as HTMLDetailsElement;
+    await userEvent.click(restore.querySelector('summary')!);
+    const keyInput = restore.querySelector('[data-fleet-key-input]') as HTMLTextAreaElement;
+    const restoreBtn = restore.querySelector('[data-fleet-restore-key]') as HTMLButtonElement;
+    expect(restoreBtn.disabled).toBe(true);
+    await userEvent.click(keyInput);
+    await userEvent.paste('{"schema":"reploid.account-key/v1"}');
+    expect(restoreBtn.disabled).toBe(false);
+    await userEvent.click(restoreBtn);
+    expect(freshKey.importKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}');
     services.dispose();
+  });
+
+  it('tracks live P2P mesh and private-host online status on paired computers', () => {
+    const onlineId = 'peer:111111111111111111111111';
+    const meshId = 'peer:222222222222222222222222';
+    const offlineId = 'peer:333333333333333333333333';
+    const port = {
+      state: () => ({
+        available: true,
+        signedIn: true,
+        keyId: 'key:aaaaaaaaaaaaaaaaaaaaaaaa',
+        keyFingerprint: 'AAAA-AAAA',
+        account: {
+          account: { id: 'acct-1' },
+          credits: { balance: 10, held: 0, available: 10, debtLimit: 40 },
+          computers: [
+            { participantId: onlineId, fingerprint: '1111-1111', name: 'Studio', grant: { schema: 'reploid.account-computer-grant/v1' } },
+            { participantId: meshId, fingerprint: '2222-2222', name: 'Laptop' },
+            { participantId: offlineId, fingerprint: '3333-3333', name: 'Backup' }
+          ]
+        }
+      })
+    };
+    const projected = projectFleetAccount(port, {
+      models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
+      privateComputers: {
+        connected: true,
+        models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
+        computers: [{ id: 'c1', online: true, participantIds: [onlineId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }]
+      },
+      network: {
+        consumer: {
+          connectionState: 'connected',
+          peers: [{ peerId: 'p2', identityVerified: true, participantId: meshId, readiness: 'ready', model: 'qwen-0-8b', modelIdentity: 'sha256:model1' }]
+        }
+      }
+    });
+    expect(projected.available).toBe(true);
+    if (!projected.available) return;
+    expect(projected.computers).toEqual([
+      { id: onlineId, name: 'Studio', status: 'Serving Qwen 3.5 0.8B · 1111-1111', online: true, hasGrant: true, removable: true },
+      { id: meshId, name: 'Laptop', status: 'Online · Qwen 3.5 0.8B · 2222-2222', online: true, hasGrant: false, removable: true },
+      { id: offlineId, name: 'Backup', status: 'Offline · 3333-3333', online: false, hasGrant: false, removable: true }
+    ]);
   });
 
   it('clears stale FleetAccount activity across account switch and ignores late responses', async () => {
