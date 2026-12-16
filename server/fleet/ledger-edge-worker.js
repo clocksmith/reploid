@@ -56,6 +56,8 @@ const UNAVAILABLE = 'The ledger is not reachable right now (it may be stopped or
 // The ledger's own answers, passed with their JSON so the page and `join` can act on the code they carry.
 const PASSED_STATUSES = new Set([200, 400, 401, 403, 404, 405, 409, 410, 413, 429, 503]);
 const BEARER = /^Bearer [\x21-\x7e]{1,8192}$/;
+const REPLOID_PROOF = /^Reploid [A-Za-z0-9_-]{1,2048}$/;
+const validSessionAuth = value => BEARER.test(value) || REPLOID_PROOF.test(value);
 const UNKNOWN = { error: 'Unknown fleet endpoint' };
 
 function json(status, value, extra = {}) {
@@ -154,8 +156,9 @@ export default {
     const headers = { accept: 'application/json', ...(address ? { 'x-forwarded-for': address } : {}) };
     if (kind === SESSION) {
       const authorization = request.headers.get('authorization') || '';
-      if (!BEARER.test(authorization)) return json(401, { error: 'Sign in first.', code: 'sign_in_required' }, cors);
+      if (!validSessionAuth(authorization)) return json(401, { error: 'Sign in first.', code: 'sign_in_required' }, cors);
       headers.authorization = authorization;
+      headers['x-reploid-forwarded-origin'] = url.origin;
     }
     let body = null;
     if (request.method === 'POST') {

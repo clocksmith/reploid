@@ -17,6 +17,7 @@ import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash, randomBytes as cryptoRandomBytes, randomUUID } from 'node:crypto';
 import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { assert, integer, text } from './contract.js';
 import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';
 
@@ -72,6 +73,85 @@ export const pairingPollBody = ({ pairingId, participantId, at, nonce }) => ({ s
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
+async function openSelfServeDatabase(file) {
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  const handle = await fs.open(file, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
+  try {
+    assert((await handle.stat()).isFile(), 'Self-serve database must be a regular file');
+    // Owner-only also when an older run or another tool created the file with a wider mode; SQLite gives its
+    // write-ahead files the database file's mode.
+    await handle.chmod(0o600);
+  } finally { await handle.close(); }
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(file);
+  db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS self_serve_accounts (id TEXT PRIMARY KEY, subject TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL,
+      verified INTEGER NOT NULL, label TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,
+      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL, claim TEXT, confirmed_at INTEGER);
+    CREATE TABLE IF NOT EXISTS self_serve_rate (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, window));
+    CREATE TABLE IF NOT EXISTS self_serve_computer_grants (account_id TEXT NOT NULL, participant_id TEXT NOT NULL,
+      grant_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, participant_id));`);
+  return db;
+}
+
+async function verifySignedHostRequest(body, signature, publicJwk, now, maxClockSkewMs) {
+  assert(Math.abs(now() - body.at) <= maxClockSkewMs, 'Pairing request is outside the clock-skew bound; check this computer’s clock');
+  const normalized = normalizeParticipantPublicKey(publicJwk);
+  assert(normalized && !Object.hasOwn(publicJwk, 'd') && await participantIdFor(normalized) === body.participantId,
+    'Pairing key does not match its participant identity');
+  assert(await verifyParticipantSignature(normalized, body.schema, body, signature), 'Invalid pairing signature');
+  return normalized;
+}
+
+function normalizeInviteInput(invite, required) {
+  const supplied = invite !== null && invite !== undefined && invite !== '';
+  if (!supplied) {
+    if (required) refuse('invite_required', 'An invite code is needed to create an account.', 403);
+    return null;
+  }
+  const code = normalizePairingCode(invite);
+  if (!code) refuse(required ? 'invite_required' : 'invite_invalid',
+    required ? 'An invite code is needed to create an account.' : 'That invite code is not valid. Codes work once and expire.', 403);
+  return code;
+}
+
+async function verifyOptionalGrant(grant, session, participantId) {
+  if (grant === undefined || grant === null) return null;
+  if (!session?.keyId) refuse('invalid_grant', 'Signed computer grants require a root-key session.', 400);
+  try {
+    await verifyComputerGrant(grant, { expectedAccountKeyId: session.keyId, expectedComputerId: participantId });
+  } catch (error) {
+    refuse('invalid_grant', error.message || 'Invalid computer grant.', 400);
+  }
+  return JSON.stringify(grant);
+}
+
+function grantsByComputer(db, accountId) {
+  const rows = db.prepare('SELECT participant_id, grant_json FROM self_serve_computer_grants WHERE account_id=?').all(accountId);
+  return new Map(rows.map(row => [row.participant_id, JSON.parse(row.grant_json)]));
+}
+
+function storedComputerGrantField(db, accountId, participantId) {
+  const row = db.prepare('SELECT grant_json FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').get(accountId, participantId);
+  return row ? { grant: JSON.parse(row.grant_json) } : {};
+}
+
+async function redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits }) {
+  if (existing.verified || invite === null || invite === undefined || invite === '') return existing;
+  const code = normalizeInviteInput(invite, false);
+  limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
+  transaction(() => {
+    if (!invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
+    db.prepare('UPDATE self_serve_accounts SET verified=1 WHERE id=?').run(existing.id);
+    invites.spend(code, existing.id);
+  });
+  if (credits.enrollment.byId.has(existing.id) && credits.debtLimitFor(existing.id) < starterDebt.verified) {
+    await credits.setDebtLimit(existing.id, starterDebt.verified);
+  }
+  return { ...existing, verified: 1 };
+}
+
 /**
  * @param {object} input
  * @param {object} input.credits an open-enrollment ledger from openFleetCredits({ openEnrollment: true })
@@ -100,22 +180,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
   const limits = Object.freeze({ ...DEFAULT_SELF_SERVE_LIMITS, ...supplied });
   for (const [name, value] of Object.entries(limits)) assert(integer(value) && value > 0, `Invalid self-serve limit ${name}`);
 
-  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const handle = await fs.open(file, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
-  try {
-    assert((await handle.stat()).isFile(), 'Self-serve database must be a regular file');
-    // Owner-only also when an older run or another tool created the file with a wider mode; SQLite gives its
-    // write-ahead files the database file's mode.
-    await handle.chmod(0o600);
-  } finally { await handle.close(); }
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(file);
-  db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA journal_mode=WAL;
-    CREATE TABLE IF NOT EXISTS self_serve_accounts (id TEXT PRIMARY KEY, subject TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL,
-      verified INTEGER NOT NULL, label TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,
-      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL, claim TEXT, confirmed_at INTEGER);
-    CREATE TABLE IF NOT EXISTS self_serve_rate (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, window));`);
+  const db = await openSelfServeDatabase(file);
   const invites = inviteStore(db, { now, randomBytes, ttlMs: limits.inviteTtlMs });
   const transaction = work => {
     db.exec('BEGIN IMMEDIATE');
@@ -162,22 +227,17 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     const snapshot = ledger ? credits.snapshot().accounts.find(account => account.id === row.id) : null;
     const debtLimit = ledger ? credits.debtLimitFor(row.id) : debtFor(!!row.verified);
     const balance = snapshot?.balance ?? 0, held = snapshot?.held ?? 0;
+    const grants = grantsByComputer(db, row.id);
     return { schema: SELF_SERVE_SCHEMA, account: { id: row.id, label: row.label, createdAt: row.created_at, verified: !!row.verified },
       credits: { unit: credits.policy.unit, balance, held, available: balance - held, debtLimit, spendable: balance - held + debtLimit },
       computers: (ledger?.providers ?? []).map(provider => ({ participantId: provider.participantId, fingerprint: keyFingerprint(provider.participantId),
-        name: provider.name ?? null, ...(provider.revokedAt !== undefined ? { revokedAt: provider.revokedAt } : {}) })),
+        name: provider.name ?? null, ...(provider.revokedAt !== undefined ? { revokedAt: provider.revokedAt } : {}),
+        ...(grants.has(provider.participantId) ? { grant: grants.get(provider.participantId) } : {}) })),
       pairings: db.prepare("SELECT * FROM self_serve_pairings WHERE account_id=? AND state IN ('open','claimed') ORDER BY created_at DESC")
         .all(row.id).map(describePairing).filter(pairing => pairing.state !== 'expired') };
   };
 
-  const verifyHostSignature = async (body, signature, publicJwk) => {
-    assert(Math.abs(now() - body.at) <= limits.maxClockSkewMs, 'Pairing request is outside the clock-skew bound; check this computer’s clock');
-    const normalized = normalizeParticipantPublicKey(publicJwk);
-    assert(normalized && !Object.hasOwn(publicJwk, 'd') && await participantIdFor(normalized) === body.participantId,
-      'Pairing key does not match its participant identity');
-    assert(await verifyParticipantSignature(normalized, body.schema, body, signature), 'Invalid pairing signature');
-    return normalized;
-  };
+  const verifyHostSignature = (body, signature, publicJwk) => verifySignedHostRequest(body, signature, publicJwk, now, limits.maxClockSkewMs);
 
   return Object.freeze({
     limits,
@@ -185,7 +245,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     /** Public settings for the browser: no session needed, nothing account-specific. */
     client() {
       const policy = credits.policy;
-      return { schema: SELF_SERVE_SCHEMA, available: true, accountCreation,
+      return { schema: SELF_SERVE_SCHEMA, available: true, accountCreation, authMode: 'reploid-root-key',
         policy: { unit: policy.unit, version: policy.version, creditsPerOutputToken: policy.creditsPerOutputToken,
           maxOutputTokens: policy.maxOutputTokens, maxDebt: policy.maxDebt, maxTotalDebt: policy.maxTotalDebt ?? null },
         starterDebt: { verified: starterDebt.verified, unverified: starterDebt.unverified },
@@ -200,17 +260,20 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
      */
     async createAccount(session, { client = 'unknown', invite = null } = {}) {
       const existing = accountRow(session);
-      if (existing) return accountView(await upgrade(existing, session));
+      if (existing) {
+        const redeemed = await redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits });
+        return accountView(await upgrade(redeemed, session));
+      }
       // A missing or malformed code guesses nothing, so it is refused before it can use up the network's attempts.
-      const code = accountCreation === 'invite' ? normalizePairingCode(invite) : null;
-      if (accountCreation === 'invite' && !code) refuse('invite_required', 'An invite code is needed to create an account.', 403);
+      const code = normalizeInviteInput(invite, accountCreation === 'invite');
       limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
       const id = `acct-${randomBytes(12).toString('hex')}`;
       const label = `Reploid account ${id.slice(5, 9).toUpperCase()}`;
+      const verified = session.verified || Boolean(code) ? 1 : 0;
       try {
         transaction(() => {
           if (code && !invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
-          db.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run(id, subjectKey(session), now(), session.verified ? 1 : 0, label);
+          db.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run(id, subjectKey(session), now(), verified, label);
           if (code) invites.spend(code, id);
         });
       } catch (error) {
@@ -288,17 +351,22 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     },
 
     /** The person confirms the fingerprint they see on their computer; only now is the key enrolled. */
-    async confirm(session, id, { fingerprint } = {}) {
+    async confirm(session, id, { fingerprint, grant } = {}) {
       const row = requireAccount(session), pairing = pairingRow(id);
       if (!pairing || pairing.account_id !== row.id) refuse('pairing_not_found', 'No such pairing code on this account.', 404);
       if (pairing.state === 'confirmed') return describePairing(pairing);
       if (pairing.state !== 'claimed' || now() > pairing.expires_at) refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
       const claim = JSON.parse(pairing.claim);
       if (fingerprint !== keyFingerprint(claim.participantId)) refuse('fingerprint_mismatch', 'The fingerprint does not match the computer that claimed this code.', 409);
+      const grantJson = await verifyOptionalGrant(grant, session, claim.participantId);
       const provider = { participantId: claim.participantId, publicJwk: claim.publicJwk, name: claim.name };
       if (ledgerAccount(row.id)) await credits.enrollKey(row.id, provider);
       else await credits.enrollAccount({ id: row.id, name: row.label, ownerId: row.id, debtLimit: debtFor(!!row.verified), providers: [provider] });
-      db.prepare("UPDATE self_serve_pairings SET state='confirmed', confirmed_at=? WHERE id=?").run(now(), id);
+      const confirmedAt = now();
+      if (grantJson) {
+        db.prepare('INSERT OR REPLACE INTO self_serve_computer_grants VALUES (?,?,?,?)').run(row.id, claim.participantId, grantJson, confirmedAt);
+      }
+      db.prepare("UPDATE self_serve_pairings SET state='confirmed', confirmed_at=? WHERE id=?").run(confirmedAt, id);
       return describePairing(pairingRow(id));
     },
 
@@ -317,7 +385,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
         const account = ledgerAccount(pairing.account_id);
         return { state: 'confirmed', computerId: account.id, accountLabel: account.name, name: claim.name,
           network: { serviceUrl: network.serviceUrl, signalingUrl: network.signalingUrl, roomId: network.roomId, roomToken: network.roomToken, ...(pageOrigin ? { pageOrigin } : {}) },
-          policy: structuredClone(credits.policy), models: structuredClone(models) };
+          policy: structuredClone(credits.policy), models: structuredClone(models), ...storedComputerGrantField(db, pairing.account_id, claim.participantId) };
       }
       if (described.state === 'claimed' && now() > pairing.expires_at) return { state: 'expired' };
       return { state: described.state };

@@ -344,6 +344,20 @@ export async function verifyReceiptRecord(record = {}) {
   };
 }
 
+export {
+  ACCOUNT_KEY_BUNDLE_SCHEMA,
+  ACCOUNT_SESSION_PROOF_SCHEMA,
+  ACCOUNT_COMPUTER_GRANT_SCHEMA,
+  deriveAccountKeyId,
+  getAccountRootIdentity,
+  exportAccountKeyBundle,
+  importAccountKeyBundle,
+  createAccountSessionProof,
+  verifyAccountSessionProof,
+  createComputerGrant,
+  verifyComputerGrant
+} from './account-root-proof.js';
+
 export default {
   createPoolSdk,
   getDefaultPoolClientId,

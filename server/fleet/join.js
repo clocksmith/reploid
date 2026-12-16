@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Readable } from 'node:stream';
 import { signAsParticipant } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { openComputerIdentity } from './computer-identity.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { openFleetNativeHost, runFleetNativeCommands } from './native-host.js';
@@ -47,6 +48,12 @@ export function serviceOrigin(value = DEFAULT_SERVICE_ORIGIN) {
   assert(url.protocol === 'https:' || url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname),
     'The Reploid service must use HTTPS (or loopback HTTP for local development)');
   return url.origin;
+}
+
+async function verifiedAccountGrantField(grant, expectedComputerId) {
+  if (grant === undefined || grant === null) return {};
+  await verifyComputerGrant(grant, { expectedComputerId });
+  return { accountGrant: grant };
 }
 
 /**
@@ -99,6 +106,7 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   // The page that uses this service: the service's own origin unless it runs on another one. The host joins
   // signaling as that page and hands its bridge secret only to it.
   const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
+  const grantField = await verifiedAccountGrantField(confirmed.grant, identity.peerId);
   const host = {
     schema: 'reploid.fleet-native/v1',
     computerId: confirmed.computerId,
@@ -120,12 +128,13 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     cacheDirectory: path.join(stateDirectory, 'model-cache'),
     browserBridge: { port: bridgePort, tokenFile: files.bridgeTokenFile, origins: [pageOrigin],
       claim: { codeDigest: createHash('sha256').update(code).digest('hex'), expiresAt: now() + BRIDGE_CLAIM_MS } },
+    ...grantField,
     // Starting the host serves its first model: without a selected model it joins no room and answers nothing.
     ...(confirmed.models.length ? { initialModel: 0, initialContribution: true } : {}),
     daemon: true
   };
   await writeOwnerFile(files.hostFile, JSON.stringify(host, null, 2) + '\n');
-  return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint };
+  return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint, ...grantField };
 }
 
 /** The pinned files of a model this release knows, so a computer without them downloads and verifies them on start. */

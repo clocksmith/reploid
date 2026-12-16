@@ -10,7 +10,16 @@ import { createFleetClient, startFleetService } from '../../server/fleet/service
 import { joinFleetByCode } from '../../server/fleet/join.js';
 import worker, * as edge from '../../server/fleet/ledger-edge-worker.js';
 const { MAX_BODY_BYTES, RATE_BINDINGS, RATE_LIMITS, RATE_PERIOD_SECONDS } = edge;
-import { startSelfServeServer } from '../helpers/self-serve-fleet.js';
+import { startSelfServeServer, selfServeConfiguration } from '../helpers/self-serve-fleet.js';
+import { openHostedSelfServe } from '../../server/fleet/self-serve-mount.js';
+import http from 'node:http';
+import {
+  createAccountSessionProof,
+  createComputerGrant,
+  getAccountRootIdentity,
+  resetAccountRootIdentityForTests,
+  verifyComputerGrant
+} from '../../shared/pool/account-root-proof.js';
 
 const EDGE = 'https://reploid-ledger.reploid.workers.dev';
 const model = { id: 'test-model', identity: 'sha256:' + 'a'.repeat(64) };
@@ -305,5 +314,117 @@ describe('self-serve account routes through the edge', () => {
     const response = await call(env, '/v1/fleet/account', { headers: { authorization: 'Basic abc' } });
     expect(response.status).toBe(401);
     expect(seen).toHaveLength(3);
+  });
+
+  it('forwards Authorization: Reploid proofs with x-reploid-forwarded-origin, rejects invalid/replayed proofs, and persists signed computer grants in host.json', async () => {
+    resetAccountRootIdentityForTests();
+    const rootHosted = await openHostedSelfServe(selfServeConfiguration(path.join(root, 'root-key-self-serve'), {
+      accountCreation: 'invite',
+      network: { serviceUrl: `${EDGE}/v1/fleet`, pageOrigin: PAGE }
+    }), { roomToken: 'room-token-for-the-root-key-edge-test-000000' });
+    const rootServer = http.createServer((req, res) => void rootHosted.handle(req, res));
+    await new Promise(resolve => rootServer.listen(0, '127.0.0.1', resolve));
+    const rootOrigin = `http://127.0.0.1:${rootServer.address().port}`;
+    const rootCalls = [];
+    const rootEnv = {
+      LEDGER_ROUTE: 'enabled',
+      LEDGER_PAGE_ORIGINS: PAGE,
+      LEDGER: {
+        async fetch(request) {
+          const url = new URL(request.url);
+          rootCalls.push({ method: request.method, path: url.pathname, headers: Object.fromEntries(request.headers) });
+          return fetch(new URL(url.pathname, rootOrigin), {
+            method: request.method,
+            headers: request.headers,
+            ...(request.method === 'POST' ? { body: await request.arrayBuffer() } : {})
+          });
+        }
+      },
+      ...limiters()
+    };
+
+    try {
+      const identity = await getAccountRootIdentity();
+      // Malformed or oversized Reploid proofs are rejected at the edge without touching the ledger.
+      for (const badAuth of ['Reploid bad!chars', `Reploid ${'a'.repeat(2049)}`, 'Reploid ']) {
+        const refused = await call(rootEnv, '/v1/fleet/account', { headers: { origin: PAGE, authorization: badAuth } });
+        expect(refused.status).toBe(401);
+      }
+      expect(rootCalls).toEqual([]);
+
+      const signedPage = async (method, route, body) => {
+        const proof = await createAccountSessionProof({ audience: EDGE, method, path: route, getAccountIdentity: async () => identity });
+        const response = await call(rootEnv, route, {
+          method,
+          headers: {
+            origin: PAGE,
+            'cf-connecting-ip': '203.0.113.9',
+            authorization: `Reploid ${proof}`,
+            ...(body === undefined ? {} : { 'content-type': 'application/json' })
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) })
+        });
+        return { status: response.status, proof, value: await response.json() };
+      };
+
+      const { code } = rootHosted.selfServe.createInvite();
+      const created = await signedPage('POST', '/v1/fleet/account', { invite: code });
+      expect(created.status).toBe(200);
+      expect(created.value.account.verified).toBe(true);
+      expect(created.value.credits.debtLimit).toBe(40);
+      expect(rootCalls[0].headers.authorization).toMatch(/^Reploid [A-Za-z0-9_-]+$/);
+      expect(rootCalls[0].headers['x-reploid-forwarded-origin']).toBe(EDGE);
+
+      // Replaying the exact same single-use Reploid proof is refused with 401.
+      const replayed = await call(rootEnv, '/v1/fleet/account', {
+        method: 'POST',
+        headers: { origin: PAGE, 'cf-connecting-ip': '203.0.113.9', authorization: `Reploid ${created.proof}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ invite: code })
+      });
+      expect(replayed.status).toBe(401);
+
+      // Pair a computer with a signed reploid.account-computer-grant/v1 and verify join.js saves accountGrant in host.json.
+      const pairing = (await signedPage('POST', '/v1/fleet/pairings', {})).value;
+      let shown = null;
+      const joining = joinFleetByCode({
+        code: pairing.code,
+        service: EDGE,
+        name: 'suby-worker',
+        pollMs: 20,
+        stateDirectory: path.join(root, 'suby-worker'),
+        weightsDirectory: path.join(root, 'weights'),
+        onClaimed: value => { shown = value.fingerprint; },
+        fetchImpl: (url, init) => worker.fetch(new Request(url, { ...init, headers: { ...init.headers, 'cf-connecting-ip': '198.51.100.25' } }), rootEnv)
+      });
+
+      let claimed;
+      for (let tries = 0; tries < 200 && claimed?.state !== 'claimed'; tries++) {
+        claimed = (await signedPage('GET', `/v1/fleet/pairings/${pairing.id}`)).value;
+        if (claimed.state !== 'claimed') await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      expect(claimed.computer.fingerprint).toBe(shown);
+
+      const grant = await createComputerGrant({
+        accountIdentity: identity,
+        computerParticipantId: claimed.computer.participantId,
+        computerName: claimed.computer.name
+      });
+      const confirmed = await signedPage('POST', `/v1/fleet/pairings/${pairing.id}/confirm`, { fingerprint: shown, grant });
+      expect(confirmed.status).toBe(200);
+
+      const joined = await joining;
+      const savedHost = JSON.parse(await readFile(joined.hostFile, 'utf8'));
+      expect(savedHost.accountGrant).toEqual(grant);
+      expect(await verifyComputerGrant(savedHost.accountGrant, { expectedAccountKeyId: identity.keyId, expectedComputerId: joined.participantId }))
+        .toMatchObject({ computerParticipantId: joined.participantId });
+
+      const account = await signedPage('GET', '/v1/fleet/account');
+      expect(account.status).toBe(200);
+      expect(account.value.computers[0].grant).toEqual(grant);
+    } finally {
+      resetAccountRootIdentityForTests();
+      await new Promise(resolve => { rootServer.close(resolve); rootServer.closeAllConnections(); });
+      rootHosted.close();
+    }
   });
 });

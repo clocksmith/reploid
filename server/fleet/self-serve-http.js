@@ -21,11 +21,74 @@
 import { SelfServeError } from './self-serve.js';
 import { answerCoordinatorKey } from './service.js';
 import { bearerToken } from '../pool/http-admission.js';
+import { verifyAccountSessionProof } from '../../shared/pool/account-root-proof.js';
+
+const REPLOID_AUTH = /^Reploid\s+([A-Za-z0-9_-]{1,2048})$/;
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const json = (response, status, value) => {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
   response.end(JSON.stringify(value));
 };
+
+function parseSessionAuth(request) {
+  const header = String(request.headers.authorization || '').trim();
+  const reploid = REPLOID_AUTH.exec(header);
+  if (reploid) return { scheme: 'Reploid', token: reploid[1] };
+  const bearer = bearerToken(request);
+  return bearer ? { scheme: 'Bearer', token: bearer } : null;
+}
+
+function tryOrigin(value) {
+  try { return value ? new URL(String(value)).origin : null; } catch { return null; }
+}
+
+function loopbackOriginForHost(hostHeader) {
+  if (typeof hostHeader !== 'string' || !hostHeader.trim()) return null;
+  try {
+    const url = new URL(`http://${hostHeader.trim()}`);
+    return LOOPBACK_HOSTS.has(url.hostname) ? url.origin : null;
+  } catch { return null; }
+}
+
+function resolveAllowedAudiences(configured, request) {
+  const allowed = new Set(configured);
+  const forwarded = tryOrigin(request?.headers?.['x-reploid-forwarded-origin']);
+  const hostOrigin = loopbackOriginForHost(request?.headers?.host);
+  if (allowed.size === 0) {
+    if (forwarded) allowed.add(forwarded);
+    if (hostOrigin) allowed.add(hostOrigin);
+  } else if (hostOrigin && [...allowed].some(origin => LOOPBACK_HOSTS.has(new URL(origin).hostname))) {
+    allowed.add(hostOrigin);
+  }
+  return allowed;
+}
+
+/** Verify per-request ECDSA P-256 `Authorization: Reploid <proof>` sessions without Google/Firebase. */
+export function rootKeySessionAuthenticator({ audiences = [], now = Date.now, replayCache = new Map() } = {}) {
+  const configured = new Set((Array.isArray(audiences) || audiences instanceof Set ? [...audiences] : [audiences])
+    .map(tryOrigin).filter(Boolean));
+  return async (token, context = {}) => {
+    if (context.scheme && context.scheme !== 'Reploid') throw Error('Root-key session proof required');
+    const allowed = resolveAllowedAudiences(configured, context.request);
+    const verified = await verifyAccountSessionProof(token, {
+      audience: allowed,
+      method: context.method,
+      path: context.route,
+      now: now(),
+      replayCache
+    });
+    return {
+      issuer: 'reploid-root-key',
+      subject: verified.keyId,
+      provider: 'reploid-root-key',
+      verified: false,
+      keyId: verified.keyId,
+      fingerprint: verified.fingerprint,
+      publicJwk: verified.publicJwk
+    };
+  };
+}
 
 /** Firebase ID-token claims to a session. Anonymous sign-ins are accounts too, without starter debt. */
 export function firebaseSessionAuthenticator(verifyIdToken) {
@@ -60,11 +123,11 @@ export function createSelfServeHttpHandler({ selfServe, fleet, authenticate, coo
     if (!length) return {};
     try { return JSON.parse(Buffer.concat(chunks)); } catch { throw new SelfServeError('body_invalid', 'Request body must be JSON'); }
   };
-  const session = async request => {
-    const token = bearerToken(request);
-    if (!token) throw new SelfServeError('sign_in_required', 'Sign in first.', 401);
+  const session = async (request, route) => {
+    const auth = parseSessionAuth(request);
+    if (!auth) throw new SelfServeError('sign_in_required', 'Sign in first.', 401);
     try {
-      const value = await authenticate(token);
+      const value = await authenticate(auth.token, { scheme: auth.scheme, method: request.method, route, request });
       if (!value?.subject) throw Error('No subject');
       return value;
     } catch { throw new SelfServeError('sign_in_required', 'Your sign-in expired. Sign in again.', 401); }
@@ -92,22 +155,22 @@ export function createSelfServeHttpHandler({ selfServe, fleet, authenticate, coo
       if (route === '/v1/fleet/join' && method === 'POST') return json(response, 200, await selfServe.claim(await readJson(request), { client }));
       if (route === '/v1/fleet/join/status' && method === 'POST') return json(response, 200, await selfServe.poll(await readJson(request), { client }));
       if (route === '/v1/fleet/account' && method === 'POST') {
-        const who = await session(request), body = await readJson(request);
+        const who = await session(request, route), body = await readJson(request);
         return json(response, 200, await selfServe.createAccount(who, { client, invite: body?.invite }));
       }
-      if (route === '/v1/fleet/account' && method === 'GET') return json(response, 200, await selfServe.account(await session(request)));
-      if (route === '/v1/fleet/statement' && method === 'GET') return json(response, 200, selfServe.statement(await session(request)));
+      if (route === '/v1/fleet/account' && method === 'GET') return json(response, 200, await selfServe.account(await session(request, route)));
+      if (route === '/v1/fleet/statement' && method === 'GET') return json(response, 200, selfServe.statement(await session(request, route)));
       if (route === '/v1/fleet/pairings' && method === 'POST') {
-        const who = await session(request); await readJson(request);
+        const who = await session(request, route); await readJson(request);
         return json(response, 200, selfServe.createPairing(who));
       }
       if (route === '/v1/fleet/computers/revoke' && method === 'POST') {
-        const who = await session(request), body = await readJson(request);
+        const who = await session(request, route), body = await readJson(request);
         return json(response, 200, await selfServe.revoke(who, body.participantId));
       }
       const pairing = /^\/v1\/fleet\/pairings\/(pair-[0-9a-f-]{36})(?:\/(confirm|cancel))?$/.exec(route);
       if (pairing) {
-        const who = await session(request), [, id, action] = pairing;
+        const who = await session(request, route), [, id, action] = pairing;
         if (!action && method === 'GET') return json(response, 200, selfServe.pairing(who, id));
         if (action === 'confirm' && method === 'POST') return json(response, 200, await selfServe.confirm(who, id, await readJson(request)));
         if (action === 'cancel' && method === 'POST') { await readJson(request); return json(response, 200, selfServe.cancelPairing(who, id)); }

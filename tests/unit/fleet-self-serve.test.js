@@ -10,6 +10,7 @@ import { openFleetCredits } from '../../server/fleet/credits.js';
 import { keyFingerprint, normalizePairingCode, openSelfServeFleet, pairingClaimBody, pairingPollBody } from '../../server/fleet/self-serve.js';
 import { mountSelfServeFleet } from '../../server/fleet/self-serve-mount.js';
 import { firebaseSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
+import { createComputerGrant, getAccountRootIdentity, resetAccountRootIdentityForTests, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { createFleetServiceHandler } from '../../server/fleet/service.js';
 import { selfServeConfiguration } from '../helpers/self-serve-fleet.js';
 
@@ -253,5 +254,85 @@ describe('invite codes', () => {
     expect(fleet.client().accountCreation).toBe('open');
     expect((await fleet.account(alice)).account.id).toBe(first.account.id);
     await expect(fleet.createAccount(bob)).resolves.toMatchObject({ account: { verified: true } });
+  });
+});
+
+describe('decentralized root-key accounts, invite starter credit, and signed computer grants', () => {
+  afterEach(() => { resetAccountRootIdentityForTests(); });
+
+  it('publishes authMode reploid-root-key and grants starter credit via single-use invite without Google', async () => {
+    await open({ accountCreation: 'open' });
+    expect(fleet.client().authMode).toBe('reploid-root-key');
+
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = {
+      issuer: 'reploid-root-key',
+      subject: rootIdentity.keyId,
+      provider: 'reploid-root-key',
+      verified: false,
+      keyId: rootIdentity.keyId,
+      fingerprint: rootIdentity.fingerprint,
+      publicJwk: rootIdentity.publicJwk
+    };
+
+    // Without an invite in open mode, root-key accounts start earn-first (verified=false, debtLimit=0).
+    const initial = await fleet.createAccount(rootSession);
+    expect(initial.account.verified).toBe(false);
+    expect(initial.credits.debtLimit).toBe(0);
+
+    // Pair a computer so the account exists in the credit ledger before upgrading via invite.
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const pairing = fleet.createPairing(rootSession);
+    await claim(pairing.code, computer, 'Studio');
+    const grant = await createComputerGrant({
+      accountIdentity: rootIdentity,
+      computerParticipantId: computer.peerId,
+      computerName: 'Studio',
+      issuedAt: clock
+    });
+
+    // Reject a tampered or wrong-computer grant before enrolling anything.
+    const wrongPeer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const wrongGrant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: wrongPeer.peerId, issuedAt: clock });
+    await expect(fleet.confirm(rootSession, pairing.id, { fingerprint: keyFingerprint(computer.peerId), grant: wrongGrant }))
+      .rejects.toMatchObject({ code: 'invalid_grant', status: 400 });
+    expect(credits.enrollment.byPeer.has(computer.peerId)).toBe(false);
+
+    // Confirm with valid grant: stored in SQLite and returned in both accountView and poll().
+    await fleet.confirm(rootSession, pairing.id, { fingerprint: keyFingerprint(computer.peerId), grant });
+    const polled = await poll(pairing.id, computer);
+    expect(polled.state).toBe('confirmed');
+    expect(polled.grant).toEqual(grant);
+    expect(await verifyComputerGrant(polled.grant, { expectedAccountKeyId: rootIdentity.keyId, expectedComputerId: computer.peerId }))
+      .toMatchObject({ computerParticipantId: computer.peerId });
+
+    // Redeeming a valid invite on the existing unverified root-key account upgrades verified + ledger debtLimit.
+    await expect(fleet.createAccount(rootSession, { invite: '0000-0000' })).rejects.toMatchObject({ code: 'invite_invalid', status: 403 });
+    const { code } = fleet.createInvite({ note: 'root-key starter' });
+    const upgraded = await fleet.createAccount(rootSession, { invite: code });
+    expect(upgraded.account.verified).toBe(true);
+    expect(upgraded.credits.debtLimit).toBe(40);
+    expect(upgraded.computers[0].grant).toEqual(grant);
+
+    // Grant survives reopening the SQLite accounts database.
+    fleet.close(); credits.close();
+    await open({ accountCreation: 'open' });
+    expect((await fleet.account(rootSession)).computers[0].grant).toEqual(grant);
+  });
+
+  it('grants verified starter credit immediately on invite-mode root-key account creation', async () => {
+    await open({ accountCreation: 'invite' });
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = {
+      issuer: 'reploid-root-key',
+      subject: rootIdentity.keyId,
+      provider: 'reploid-root-key',
+      verified: false,
+      keyId: rootIdentity.keyId
+    };
+    const { code } = fleet.createInvite();
+    const created = await fleet.createAccount(rootSession, { invite: code });
+    expect(created.account.verified).toBe(true);
+    expect(created.credits.debtLimit).toBe(40);
   });
 });
