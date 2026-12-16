@@ -5380,7 +5380,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:24630bca837d45e34f511a8a7dd73f3aa54f257998e66508d7571748fd56f8ca",
+      "sha256": "sha256:621eb366bffb03955dfd5b77fda5c6bc4f3f3041878690d818e63e4b85a585ac",
       "imports": []
     },
     {
@@ -19568,9 +19568,10 @@
     {
       "path": "vendor/reploid/mesh/partitions/automatic-ordered-partitions.js",
       "owner": "vendor",
-      "sha256": "sha256:a772fd8a26d3abaa34bef7883360a68206dcdc3d2745c0368c5dbe108cdb0685",
+      "sha256": "sha256:553debd9016754aefbbdc57e6ab2fd99641d63b9454cc14b9a3693cb6644e42f",
       "imports": [
         "../../chat/execution-policy.js",
+        "../../observation.js",
         "../preparation-progress.js",
         "./partition-attempt-queue.js",
         "./partition-chat.js",
@@ -19593,9 +19594,10 @@
     {
       "path": "vendor/reploid/mesh/partitions/automatic-partitions.js",
       "owner": "vendor",
-      "sha256": "sha256:0ff6156cee90d1b92d42b73cb27f09db954a3441f58bc1de30b16c80e0c5118e",
+      "sha256": "sha256:5d2fe7c28e806b24ebf4addde6eb92f75f63ef6a75baa5d57c9c8e4f93e1d5fa",
       "imports": [
         "../../chat/execution-policy.js",
+        "../../observation.js",
         "../preparation-progress.js",
         "./automatic-ordered-partitions.js",
         "./partition-chat.js",
@@ -19690,8 +19692,9 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-discovery.js",
       "owner": "vendor",
-      "sha256": "sha256:2dfd4cb19535e0665b31868539c0ea11c28ce182d312e83430c9808b052f9ca0",
+      "sha256": "sha256:df4729687a211c3ef4ae2ed19d20f540f2bbe443ce5551b147af2a4bac6e924e",
       "imports": [
+        "../../observation.js",
         "../../transport/partition-data-channel.js",
         "./partition-contract.js"
       ]

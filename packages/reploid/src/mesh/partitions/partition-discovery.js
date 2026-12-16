@@ -1,3 +1,4 @@
+import { notifyObservers } from '../../observation.js';
 import { createPartitionDataChannel } from '../../transport/partition-data-channel.js';
 import { assertPartition as assert, validateOrderedPartitionCapability, isOrderedPartitionEntryModel } from './partition-contract.js';
 
@@ -38,7 +39,7 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       reason: closed ? 'closed' : !peer.description ? peer.reason || 'unobserved'
         : now() >= expiresAt ? 'expired' : 'observed', description: structuredClone(peer.description) };
   });
-  const notify = () => onChange(snapshot());
+  const notify = () => notifyObservers([onChange], snapshot);
   function refreshPeer(peer) {
     if (peer.pending) return peer.pending;
     const revision = peer.revision;
@@ -72,8 +73,7 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       if (closed) return;
       connections.set(transportId, peer);
       // Observe newly opened channels right away instead of waiting a full poll interval.
-      refreshPeer(peer).then(() => (closed ? undefined : notify()))
-        .catch(() => { /* Keep discovery alive if an observer throws or rejects during eager notification. */ });
+      refreshPeer(peer).then(() => { if (!closed) notify(); });
     }
   });
   return Object.freeze({

@@ -1,3 +1,4 @@
+import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
 import { partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution } from './partition-contract.js';
 import { publicPreparationProgress, createPreparationProgressObserver } from '../preparation-progress.js';
@@ -102,7 +103,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
     ...(auto ? { assignment: structuredClone(assignment), stagePreparationFailures: [...unavailableStages]
       .map(index => ({ index, code: 'RESOURCE_EXHAUSTED' })) } : {}),
     ...(ranking ? { routeObservations: observations.snapshot(), routeOutcomes: observations.snapshotRoutes() } : {}) });
-  const notify = () => { onChange(getState()); for (const listener of listeners) listener(getModels()); };
+  const notify = () => { notifyObservers([onChange], getState); notifyObservers(listeners, getModels); };
   // A bounded device queue is advertised with capacity; it is present only when configured.
   const residentCapacity = () => program ? (({ active, availableSlots, closed, device: shared }) => ({ active, availableSlots, closed,
     ...(shared?.maxQueued === undefined ? {} : { queued: shared.queued, maxQueued: shared.maxQueued }) }))(
@@ -472,7 +473,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
   }
   quicken();
   return Object.freeze({ getState, getModels,
-    subscribe(listener) { listeners.add(listener); listener(getModels()); return () => listeners.delete(listener); },
+    subscribe(listener) { listeners.add(listener); notifyObservers([listener], getModels); return () => listeners.delete(listener); },
     async contribute(modelId, approved, adapters) {
       assert(approved === true && (stage || auto) && !closed, 'Approve an explicitly assigned stage before contributing');
       assert(!offer && !stopping && !debt.size && !program, 'Previous ordered contribution must settle before replacement');

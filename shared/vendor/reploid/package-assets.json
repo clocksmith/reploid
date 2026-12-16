@@ -1304,8 +1304,8 @@
     },
     {
       "path": "mesh/partitions/automatic-ordered-partitions.js",
-      "bytes": 47341,
-      "sha256": "a772fd8a26d3abaa34bef7883360a68206dcdc3d2745c0368c5dbe108cdb0685"
+      "bytes": 47413,
+      "sha256": "553debd9016754aefbbdc57e6ab2fd99641d63b9454cc14b9a3693cb6644e42f"
     },
     {
       "path": "mesh/partitions/automatic-partitions.d.ts",
@@ -1314,8 +1314,8 @@
     },
     {
       "path": "mesh/partitions/automatic-partitions.js",
-      "bytes": 21339,
-      "sha256": "0ff6156cee90d1b92d42b73cb27f09db954a3441f58bc1de30b16c80e0c5118e"
+      "bytes": 21411,
+      "sha256": "5d2fe7c28e806b24ebf4addde6eb92f75f63ef6a75baa5d57c9c8e4f93e1d5fa"
     },
     {
       "path": "mesh/partitions/partition-attempt-evidence.d.ts",
@@ -1404,8 +1404,8 @@
     },
     {
       "path": "mesh/partitions/partition-discovery.js",
-      "bytes": 7193,
-      "sha256": "2dfd4cb19535e0665b31868539c0ea11c28ce182d312e83430c9808b052f9ca0"
+      "bytes": 7148,
+      "sha256": "df4729687a211c3ef4ae2ed19d20f540f2bbe443ce5551b147af2a4bac6e924e"
     },
     {
       "path": "mesh/partitions/partition-entry-publication.d.ts",

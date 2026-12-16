@@ -1,3 +1,4 @@
+import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
 import { partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution } from './partition-contract.js';
 import { publicPreparationProgress, createPreparationProgressObserver } from '../preparation-progress.js';
@@ -50,7 +51,7 @@ export function createAutomaticPartitions({ identity, meshId, models, policy, pe
     acquisition: program?.getReceipt?.() || null, models: getModels(),
     reservations: program?.resident.getState().reservations || null, attempts: chat?.getState().attempts || [],
     unsettledOwners: unsettledOwners.size });
-  const notify = () => { onChange(getState()); for (const listener of listeners) listener(getModels()); };
+  const notify = () => { notifyObservers([onChange], getState); notifyObservers(listeners, getModels); };
   const service = {
     getModels: () => chat?.getModels() || [],
     async refresh(options) { await tick(); return chat?.refresh(options); },
@@ -203,7 +204,7 @@ export function createAutomaticPartitions({ identity, meshId, models, policy, pe
   }
   const timer = setInterval(tick, config.pollMs);
   return Object.freeze({ getState, getModels,
-    subscribe(listener) { listeners.add(listener); listener(getModels()); return () => listeners.delete(listener); },
+    subscribe(listener) { listeners.add(listener); notifyObservers([listener], getModels); return () => listeners.delete(listener); },
     async contribute(modelId, approved, adapters) {
       assert(approved === true && !closed, 'Approve partition computation before contributing');
       assert(!stopping && !unsettledOwners.size, 'Previous contribution must settle before replacement');

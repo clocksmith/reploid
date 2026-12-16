@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { createAutomaticPartitions } from '../../packages/reploid/src/mesh/partitions/automatic-partitions.js';
 import { createPartitionDiscovery } from '../../packages/reploid/src/mesh/partitions/partition-discovery.js';
 
 it('refreshes an established contributor while another public neighbor is still connecting', async () => {
@@ -118,9 +120,10 @@ it('observes a newly opened peer immediately on onPeer and deduplicates an overl
   } finally { await discovery.close(); }
 });
 
-it.each(['sync', 'async'])('rejects null model entries in legacy descriptions and contains %s observer errors on eager onPeer notification', async kind => {
+it.each(['sync', 'async'])('rejects null model entries in legacy descriptions and contains %s observer errors on eager onPeer and refresh', async kind => {
   const unhandled = [];
   const onUnhandled = reason => unhandled.push(reason);
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   process.on('unhandledRejection', onUnhandled);
   let networkOptions;
   const discovery = createPartitionDiscovery({ identity: { peerId: 'requester' }, catalog: [{ id: 'm' }],
@@ -132,12 +135,53 @@ it.each(['sync', 'async'])('rejects null model entries in legacy descriptions an
   networkOptions.onPeer('transport-bad', { participantId: 'stage-bad', description: null, observedAt: 0, revision: 0,
     endpoint: { async request() { return bad; } } });
   try {
+    await discovery.refresh();
     await new Promise(resolve => setTimeout(resolve, 25));
     expect(discovery.getModels()).toEqual([]);
     expect(discovery.getSnapshot()[0]).toMatchObject({ available: false, reason: 'description-unavailable' });
     expect(unhandled).toEqual([]);
   } finally {
     process.off('unhandledRejection', onUnhandled);
+    errorSpy.mockRestore();
     await discovery.close();
+  }
+});
+
+it.each(['legacy', 'ordered'])('contains async observer rejections through createAutomaticPartitions (%s mode) on eager onPeer and poll refresh', async mode => {
+  const unhandled = [];
+  const onUnhandled = reason => unhandled.push(reason);
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  process.on('unhandledRejection', onUnhandled);
+  const identity = await createSigningIdentity({ algorithm: 'ECDSA' });
+  const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64) };
+  let controlNet;
+  const owner = createAutomaticPartitions({
+    identity, meshId: 'mesh', models: [model],
+    ordered: mode === 'ordered' ? { stage: null, maxRouteBytes: 4096, maxSelectionSteps: 8, maxRoutes: 8 } : null,
+    policy: { pollMs: 20, maxPeers: 4, maxStageOffersPerPeer: 2, connectTimeoutMs: 100, grantMs: 10000,
+      limits: { maxAttempts: 4 }, inputLimits: { descriptorTtlMs: 10000 }, receiver: {} },
+    peers: () => [],
+    createNetwork: options => {
+      if (options.label === 'reploid-partitions-control') controlNet = options;
+      return { async close() {}, async connect() { throw new Error('unused'); } };
+    },
+    loadProgram: async () => { throw new Error('unused'); },
+    onChange: async () => { throw new Error('async onChange boom'); },
+  });
+  const healthy = vi.fn();
+  owner.subscribe(async () => { throw new Error('async subscriber boom'); });
+  owner.subscribe(healthy);
+  controlNet.onPeer('transport-a', {
+    participantId: 'peer:' + '1'.repeat(24), description: null, observedAt: 0, revision: 0,
+    endpoint: { async request() { return { participantId: 'peer:' + '1'.repeat(24), models: [], index: 0, phase: 'ready' }; } },
+  });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 60));
+    expect(healthy).toHaveBeenCalled();
+    expect(unhandled).toEqual([]);
+  } finally {
+    await owner.close();
+    process.off('unhandledRejection', onUnhandled);
+    errorSpy.mockRestore();
   }
 });
