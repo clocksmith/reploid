@@ -229,19 +229,20 @@ function createOperationRunner({ getGen, isCurrent, getPairingSeq, bumpPairingSe
   return { act, isBusy };
 }
 
-function createAccountReader({ ensureIdentity, call, isCurrent, privateComputers, onAccount, onUnauthenticated }) {
+function createAccountReader({ ensureIdentity, call, isCurrent, nextAccountSeq, isLatestAccountSeq, privateComputers, onAccount, onUnauthenticated }) {
   return async gen => {
+    const reqSeq = nextAccountSeq();
     try {
       const currentIdentity = await ensureIdentity(gen);
-      if (!isCurrent(gen)) return;
+      if (!isCurrent(gen) || !isLatestAccountSeq(reqSeq)) return;
       const next = await call('GET', '/v1/fleet/account');
-      if (!isCurrent(gen)) return;
+      if (!isCurrent(gen) || !isLatestAccountSeq(reqSeq)) return;
       const activeIds = (next.computers || []).filter(item => item.revokedAt === undefined).map(item => item.participantId);
       await syncBridgeOwnership(privateComputers, currentIdentity?.keyId, activeIds);
-      if (!isCurrent(gen)) return;
+      if (!isCurrent(gen) || !isLatestAccountSeq(reqSeq)) return;
       onAccount(next);
     } catch (cause) {
-      if (!isCurrent(gen)) return;
+      if (!isCurrent(gen) || !isLatestAccountSeq(reqSeq)) return;
       if (cause.code === 'account_required' || cause.code === 'sign_in_required') {
         onUnauthenticated(cause.code === 'account_required');
         await syncBridgeOwnership(privateComputers, null);
@@ -254,7 +255,7 @@ function createAccountReader({ ensureIdentity, call, isCurrent, privateComputers
 
 export function createFleetAccount(options) {
   const opts = resolveFleetOptions(options);
-  let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', loaded = false, closed = false, generation = 0, pairingSeq = 0;
+  let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', loaded = false, closed = false, generation = 0, pairingSeq = 0, accountSeq = 0;
   const changed = () => { if (!closed) opts.onChange(); };
   const isCurrent = gen => !closed && gen === generation;
   const activeParticipantIds = () => (account?.computers || []).filter(item => item.revokedAt === undefined).map(item => item.participantId);
@@ -270,7 +271,7 @@ export function createFleetAccount(options) {
   };
   const call = createServiceCaller({ fetchImpl: opts.fetchImpl, origin: opts.origin, getIdentity: () => ensureIdentity(generation), now: opts.now, cryptoApi: opts.cryptoApi });
   const readAccount = createAccountReader({
-    ensureIdentity, call, isCurrent, privateComputers: opts.privateComputers,
+    ensureIdentity, call, isCurrent, nextAccountSeq: () => ++accountSeq, isLatestAccountSeq: seq => seq === accountSeq, privateComputers: opts.privateComputers,
     onAccount: next => { account = next; signedIn = true; },
     onUnauthenticated: isAccountRequired => { account = null; signedIn = isAccountRequired; pairing = null; pairingSeq += 1; poller.stop(); }
   });
@@ -301,7 +302,7 @@ export function createFleetAccount(options) {
       } catch (cause) { if (!client) client = null; else if (isCurrent(gen)) error = cause.message; }
       loaded = true; changed();
     },
-    createAccount: invite => act(async gen => { const next = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); if (isCurrent(gen)) { account = next; signedIn = true; } }),
+    createAccount: invite => act(async gen => { const next = await call('POST', '/v1/fleet/account', invite ? { invite } : {}); if (isCurrent(gen)) { accountSeq += 1; account = next; signedIn = true; } }),
     previewKey: raw => opts.previewKeyBundle(raw, { cryptoApi: opts.cryptoApi }),
     exportKey: () => opts.exportKeyBundle({ getAccountIdentity: () => ensureIdentity(generation), now: opts.now(), cryptoApi: opts.cryptoApi }),
     importKey: runSerializedImport,
@@ -349,7 +350,7 @@ export function createFleetAccount(options) {
     statement: () => call('GET', '/v1/fleet/statement'),
     revoke: participantId => act(async gen => {
       const next = await call('POST', '/v1/fleet/computers/revoke', { participantId });
-      if (isCurrent(gen)) { account = next; await syncBridgeOwnership(opts.privateComputers, identity?.keyId, activeParticipantIds()); }
+      if (isCurrent(gen)) { accountSeq += 1; account = next; await syncBridgeOwnership(opts.privateComputers, identity?.keyId, activeParticipantIds()); }
     }),
     close() { closed = true; generation++; pairingSeq += 1; poller.stop(); }
   };

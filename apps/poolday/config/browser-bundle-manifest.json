@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 712005,
-      "sha256": "sha256:c63919febdf21e4a14e08173687d9d1ae07e5d8a9885b8273608fb37cf3cf33f"
+      "sha256": "sha256:78da4940b1bf2662aa21c008a7ef96325db1528998698d68553ae1bedb327901"
     },
     {
       "path": "config/module-registry.json",
@@ -2230,8 +2230,8 @@
     },
     {
       "path": "host/fleet-account.js",
-      "byteLength": 17145,
-      "sha256": "sha256:93729e8a96ab0193c9265b159f7da98fd0cb0fb13a498793ccaa3a01deacee07"
+      "byteLength": 17475,
+      "sha256": "sha256:f3c78ad52858323b55211856fc47b197fa9fe3dc1161220277dffbc7f56a4b73"
     },
     {
       "path": "host/governed-chat-adapters.js",
@@ -2561,7 +2561,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:c351208474093277e3157900a7c8380012e1876db4f7b82a3dd3df54549074ec"
+      "sha256": "sha256:5709d772b0563d95d7f461a2313412c540af983a3eca1ae6f39067cf54d3a0aa"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2821,7 +2821,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:1ff17dc031942bb9fea5f664dc96e12bdabe30e7b17e3c6b8d50ea473cdea6b7"
+      "sha256": "sha256:36fa1930f52868eaff71b6bb06e0f186100a54161c4585ee472f900402d7cc7c"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4330,8 +4330,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1229797,
-      "sha256": "sha256:3db4249094ce01b01de8225489e79000b80520d78809531a5978d0fb4de5e484"
+      "byteLength": 1229938,
+      "sha256": "sha256:b1821b0ae028be34fb11de5cc08fbb723a3b45f67afb252b2e6140fa86a84c20"
     },
     {
       "path": "ui/react/chunks/AskRoute-5BKLVGKL.js",
@@ -13474,5 +13474,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:63804ea288ee50e5e90b96cf595fad03929c38958daf63a15760f5f38e1eee7a"
+  "bundleHash": "sha256:70b98d9e4d50177053b3b85bf29243f116baaed38e46528ba8ecd120be982f74"
 }

@@ -323,6 +323,58 @@ describe('decentralized self-serve account in the browser', () => {
     expect(revStorage.getItem('reploid.private-computers:v2')).toBeNull();
     revPrivate.close();
 
+    // Out-of-order stale background account read released AFTER revoke() during pending /state must NOT reverse revocation or activate the bridge.
+    let releaseBgRead = null;
+    let holdBgRead = false;
+    let releaseRevState = null;
+    const oooMap = new Map();
+    const oooStorage = { getItem: k => oooMap.get(k) ?? null, setItem: (k, v) => oooMap.set(k, v), removeItem: k => oooMap.delete(k) };
+    const oooPrivate = createPrivateComputers({
+      storage: oooStorage,
+      fetchImpl: async () => { await new Promise(resolve => { releaseRevState = resolve; }); return mockBridgeFetch(); }
+    });
+    const remoteOoo = service();
+    const portOoo = createFleetAccount({
+      fetchImpl: async (url, init) => {
+        if (holdBgRead && String(url).endsWith('/v1/fleet/account') && (init?.method || 'GET') === 'GET') {
+          holdBgRead = false;
+          const res = await remoteOoo.fetchImpl(url, init);
+          await new Promise(resolve => { releaseBgRead = resolve; });
+          return res;
+        }
+        return remoteOoo.fetchImpl(url, init);
+      },
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      privateComputers: oooPrivate,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await portOoo.load();
+    await portOoo.createAccount('7KQ2-M9XD');
+    await portOoo.startPairing();
+    remoteOoo.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await portOoo.refreshPairing();
+    await portOoo.confirmPairing();
+
+    // 1. Start delayed background read (sees active computer); 2. Start useThisComputer holding /state; 3. Complete revoke(); 4. Release stale read then /state.
+    holdBgRead = true;
+    const staleBg = portOoo.reread();
+    await vi.waitFor(() => expect(releaseBgRead).toBeTypeOf('function'));
+    const pendingAct = portOoo.useThisComputer();
+    await vi.waitFor(() => expect(releaseRevState).toBeTypeOf('function'));
+    await portOoo.revoke('peer:5c0ecd2fd5fd8a105a4f8068');
+    expect(portOoo.state().account.computers[0].revokedAt).toEqual(expect.any(Number));
+    releaseBgRead();
+    await staleBg;
+    expect(portOoo.state().account.computers[0].revokedAt).toEqual(expect.any(Number));
+    releaseRevState();
+    await pendingAct;
+    expect(oooPrivate.state().connected).toBe(false);
+    expect(oooPrivate.models()).toEqual([]);
+    expect(oooStorage.getItem('reploid.private-computers:v2')).toBeNull();
+    oooPrivate.close();
+
     // Cancelling pairing while bridge /claim is pending prevents connecting the cancelled pairing.
     let releaseCancelledClaim = null;
     const cancelBridge = { connect: vi.fn(async () => {}), disconnect: vi.fn(async () => {}), authorizeAccountKey: vi.fn(async () => {}), state: () => ({}) };
