@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711670,
-      "sha256": "sha256:2ff6ee94c7ed3640e1fbd5f4c9e83dd96734ee87f48abd274ef2fc927e989331"
+      "sha256": "sha256:d264750ee273bba0b06f4955544bad1deca190b2ed3b3f78ac439c7b5a15252b"
     },
     {
       "path": "config/module-registry.json",
@@ -2075,8 +2075,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 114649,
-      "sha256": "sha256:864ff043feb76155baeda1cf9a4651acb39d0d237384a8e860292cb6f93153c1"
+      "byteLength": 114898,
+      "sha256": "sha256:0760a91c19df3042f6e23564356fbfe446b3698b38d72310dc3c296a83a2266a"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2180,8 +2180,8 @@
     },
     {
       "path": "host/decisions/transcript.js",
-      "byteLength": 28537,
-      "sha256": "sha256:e57e4b3e510c085de819b5dda33e3ccece58e3f4902543c70cd7e80574b7c407"
+      "byteLength": 28657,
+      "sha256": "sha256:aa7a652a02040bf91e75ef66f57bf475cf8205b8fb579fdc67395fca98047b17"
     },
     {
       "path": "host/device-capability.js",
@@ -2561,7 +2561,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:c50b0a8da2fb57f3445a1cc7d88d84d425532be92e8c1d7a76ee33d526aac57a"
+      "sha256": "sha256:cbf0c5838ce128bec7ce842d310d5905bde1a1820279b52a661466c06593d339"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2821,7 +2821,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:7e390b0e79c5147b5d88c9ffa018df49e09b8a9d3b0b47680f7a4e0eb05beb84"
+      "sha256": "sha256:1fc1af23166e22a99295408c5f265cd866c20ced074d671110c25c3276e371e0"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3656,7 +3656,7 @@
     {
       "path": "sitemap.xml",
       "byteLength": 464,
-      "sha256": "sha256:d4cb712efc00227578571535e0055275fa479c974007c7437639e2187a7bb754"
+      "sha256": "sha256:65c037aa4562b4328c7620414c4b11f7b41d8c709d2157d5bcc7f370fd8dc669"
     },
     {
       "path": "styles/audit.css",
@@ -3680,8 +3680,8 @@
     },
     {
       "path": "styles/poolday/primitives/base.css",
-      "byteLength": 7841,
-      "sha256": "sha256:2e1a2b16bb4517040ff555df686c4d2a607e6b436a548a2a3d1bbe0e1ef7b5d4"
+      "byteLength": 7965,
+      "sha256": "sha256:8f8735ae3e7cb0b49ed688ebd6960912471dfb2d67163b54472b61896a63cd1e"
     },
     {
       "path": "styles/poolday/primitives/choices.css",
@@ -3735,8 +3735,8 @@
     },
     {
       "path": "styles/poolday/tokens.css",
-      "byteLength": 9511,
-      "sha256": "sha256:e486a77d45d3d8015d870f53140994ecd36b8dd68d80ab3a4e847d4d64c40b00"
+      "byteLength": 9744,
+      "sha256": "sha256:8bf456826b5ace818bf3e10768825ffaeaef7671378a957abf1bf5f7fec8dd31"
     },
     {
       "path": "styles/proto/components.css",
@@ -4325,8 +4325,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1209438,
-      "sha256": "sha256:f32721243468900a022056632df99c506a0b33c49f7f59f907f0e310fbcae507"
+      "byteLength": 1209830,
+      "sha256": "sha256:451f6999dfa6f5207957d422bb709598c2fd2dc94b6c8f70c110767e51937f66"
     },
     {
       "path": "ui/react/chunks/AskRoute-FQW5FZNC.js",
@@ -13469,5 +13469,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:280b63f3938c372d9ba279c27970aaea6930ec84cbbb45b329ba2655f3e47e18"
+  "bundleHash": "sha256:7bff24ffe93e95e613ed8c10faf50c314413dc5db509fb7470b70c56a373a340"
 }
