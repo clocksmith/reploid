@@ -22,6 +22,8 @@ charter states what it owns and guarantees; the table only says where to look.
 | reploid/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/CATSCAN.md) |
 | reploid/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/CATSCAN.md) |
 | reploid/errors | Shared local operational error identity; domain codes and wire validation remain owned by their components |  |
+| reploid/cancellation | The one abort race: stop awaiting borrowed work on abort or deadline; the work itself keeps running until its owner settles it |  |
+| reploid/contracts | Canonical computer, offer, connection-assistance and operation-role records, their identifiers and older wire forms |  |
 | reploid/config | Immutable configuration resolution and provenance |  |
 | reploid/config/schema.json | Executed structural configuration schema |  |
 | reploid/config/profiles/local.json | Explicit local-only profile asset |  |
