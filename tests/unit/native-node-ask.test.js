@@ -148,7 +148,8 @@ it('without a model, waits a moment after the first advertisement so a smaller m
 it('without a model and no ready provider, says so and sends nothing', async () => {
   const generate = vi.fn();
   await expect(askMesh({ roomId: 'room', getState: () => ({ models: [] }), generate }, { name: 'Tiny' }, 'q',
-    { signal: new AbortController().signal, report: vi.fn(), anyModel: true, discoveryMs: 50 })).rejects.toThrow('No ready provider for any model in room room');
+    { signal: new AbortController().signal, report: vi.fn(), anyModel: true, discoveryMs: 50 }))
+    .rejects.toThrow('No ready provider for any model in room room. Check who is ready with reploid peers, or run reploid doctor.');
   expect(generate).not.toHaveBeenCalled();
 });
 

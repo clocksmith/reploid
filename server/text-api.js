@@ -10,6 +10,15 @@ import { createExecutionPolicy, assertAvailableExecutionPolicy } from '../shared
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 
 export const TEXT_API_PATHS = Object.freeze(['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/models', TEXT_RECOVERY_PATH]);
+function writeJson(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...extraHeaders });
+  res.end(JSON.stringify(body));
+}
+function writeApiError(res, status, message, code = null, extraHeaders = {}) {
+  writeJson(res, status, {
+    error: { message, type: status < 500 ? 'invalid_request_error' : 'server_error', param: null, code }
+  }, extraHeaders);
+}
 export function createTextApi({ participant, authenticate, authorize, accounting, production = true, allowUnbilledTest = false, statelessPrefixCache = undefined, privatePartitionApprovals, executionPolicyFor = null }) {
   if (!participant || typeof authenticate !== 'function' || typeof authorize !== 'function') throw Error('Text API requires requester authentication and authorization');
   if (typeof accounting?.run !== 'function' && (production || !allowUnbilledTest)) throw Error('Text API requires accounted execution; unbilled tests must be explicit');
@@ -79,20 +88,19 @@ export function createTextApi({ participant, authenticate, authorize, accounting
   const completions = createChatCompletions(options), responses = createResponses(options), messages = createMessages(options);
   const recovery = createTextRecovery({ participant, authenticate, authorize, accounting });
   const listing = new Set(); let closed = false;
-  const json = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   return Object.freeze({
     async handle(req, res) {
       let path;
       try { path = new URL(req.url || '/', 'http://localhost').pathname; }
-      catch { return json(res, 400, { error: { message: 'Invalid API route' } }); }
+      catch { return writeApiError(res, 400, 'Invalid API route'); }
       if (path === '/v1/chat/completions') return completions.handle(req, res);
       if (path === '/v1/responses') return responses.handle(req, res);
       if (path === '/v1/messages') return messages.handle(req, res);
       if (path === TEXT_RECOVERY_PATH) return recovery.handle(req, res);
-      if (path !== '/v1/models') return json(res, 404, { error: { message: 'Unsupported API route' } });
-      if (closed) return json(res, 503, { error: { message: 'Text API is closed' } });
-      if (listing.size >= policy.inputLimits.maxConcurrentAttempts) return json(res, 429, { error: { message: 'Model listing admission unavailable' } });
-      if (req.method !== 'GET') { res.writeHead(405, { allow: 'GET' }); res.end(); return; }
+      if (path !== '/v1/models') return writeApiError(res, 404, 'Unsupported API route');
+      if (closed) return writeApiError(res, 503, 'Text API is closed');
+      if (listing.size >= policy.inputLimits.maxConcurrentAttempts) return writeApiError(res, 429, 'Model listing admission unavailable');
+      if (req.method !== 'GET') return writeApiError(res, 405, 'Method not allowed; use GET', null, { allow: 'GET' });
       const controller = new AbortController(), { signal } = controller;
       listing.add(controller);
       const cancel = () => controller.abort(Error('Model listing disconnected'));
@@ -100,9 +108,9 @@ export function createTextApi({ participant, authenticate, authorize, accounting
       req.once('aborted', cancel); res.once('close', cancel);
       try {
         const principal = await authenticate(req, { signal }); signal.throwIfAborted();
-        if (typeof principal?.subject !== 'string' || !principal.subject || principal.subject.length > 512) return json(res, 401, { error: { message: 'Authentication required' } });
+        if (typeof principal?.subject !== 'string' || !principal.subject || principal.subject.length > 512) return writeApiError(res, 401, 'Authentication required', 'unauthorized');
         if (await authorize({ action: 'models.list', principal: Object.freeze({ subject: principal.subject }), signal }) !== true) {
-          return json(res, 403, { error: { message: 'Model listing denied' } });
+          return writeApiError(res, 403, 'Model listing denied', 'permission_denied');
         }
         signal.throwIfAborted();
         const rows = (requester.getState().models || []).filter(model => !model.canonical
@@ -112,13 +120,13 @@ export function createTextApi({ participant, authenticate, authorize, accounting
           const value = { id: model.selectionId || model.id, object: 'model', owned_by: 'reploid',
             model_identity: model.identity, adapter_identities: partitionAdapterIdentities(model) };
           if (variants.has(value.id) && JSON.stringify(variants.get(value.id)) !== JSON.stringify(value)) {
-            return json(res, 409, { error: { message: 'Model id has ambiguous execution identity' } });
+            return writeApiError(res, 409, 'Model id has ambiguous execution identity');
           }
           variants.set(value.id, value);
         }
-        json(res, 200, { object: 'list', data: [...variants.values()] });
+        writeJson(res, 200, { object: 'list', data: [...variants.values()] });
       } catch (error) {
-        if (!res.destroyed && !res.writableEnded) json(res, 503, { error: { message: error.message } });
+        if (!res.destroyed && !res.writableEnded) writeApiError(res, 503, error.message);
       } finally { clearTimeout(timer); listing.delete(controller); req.removeListener('aborted', cancel); res.removeListener('close', cancel); }
     },
     async close() {

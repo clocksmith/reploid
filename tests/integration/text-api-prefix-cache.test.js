@@ -227,6 +227,32 @@ it('reuses GenerationContext across stateless multi-turn /v1/chat/completions re
   expect(rOff2.headers.get('x-reploid-reused-prefix-tokens')).toBe('0');
   expect((await rOff2.json()).usage.prompt_tokens_details).toBeUndefined();
   expect(usedContextIds.slice(4)).toEqual([3, 4]);
+
+  // /v1/messages surfaces cache_read_input_tokens on prefix reuse hits and omits it on misses.
+  const msgRoute = await mountRoute(createMessages, '/v1/messages', participant);
+  const msgHeaders = { 'anthropic-version': '2023-06-01' };
+  const msgTurn1 = [{ role: 'user', content: 'First.' }];
+  const msgTurn2 = [...msgTurn1, { role: 'assistant', content: 'ok' }, { role: 'user', content: 'Second.' }];
+  const msgTurn3 = [...msgTurn1, { role: 'assistant', content: 'EDITED' }, { role: 'user', content: 'Third.' }];
+
+  const m1 = await msgRoute.post({ model: model.id, max_tokens: 64, system: 'Rules.', messages: msgTurn1 }, 'dave', msgHeaders);
+  expect(m1.status).toBe(200);
+  const mb1 = await m1.json();
+  expect(m1.headers.get('x-reploid-reused-prefix-tokens')).toBe('0');
+  expect(mb1.usage).toEqual({ input_tokens: 10, output_tokens: 1 });
+
+  const m2 = await msgRoute.post({ model: model.id, max_tokens: 64, system: 'Rules.', messages: msgTurn2 }, 'dave', msgHeaders);
+  expect(m2.status).toBe(200);
+  const mb2 = await m2.json();
+  expect(m2.headers.get('x-reploid-reused-prefix-tokens')).toBe('10');
+  expect(m2.headers.get('x-reploid-prefill-computed-tokens')).toBe('10');
+  expect(mb2.usage).toEqual({ input_tokens: 20, output_tokens: 1, cache_read_input_tokens: 10 });
+
+  const m3 = await msgRoute.post({ model: model.id, max_tokens: 64, system: 'Rules.', messages: msgTurn3 }, 'dave', msgHeaders);
+  expect(m3.status).toBe(200);
+  const mb3 = await m3.json();
+  expect(m3.headers.get('x-reploid-reused-prefix-tokens')).toBe('0');
+  expect(mb3.usage).toEqual({ input_tokens: 20, output_tokens: 1 });
 });
 
 it('falls back to a fresh threadId when two identical stateless requests run concurrently', async () => {

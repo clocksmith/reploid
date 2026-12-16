@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { afterEach, expect, it, vi } from 'vitest';
 import { mountTextApi } from '../../server/text-api-mount.js';
+import { createTextApi } from '../../server/text-api.js';
 import { createTrialAdmission, TRIAL_COLLECTIONS } from '../../server/trial-admission.js';
 import { createMemoryLedgerBackend } from '../../server/ledger/memory-store.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
@@ -124,4 +125,55 @@ it('hides unapproved distributed routes from the public API and refuses direct r
     ['/v1/responses', { model: split.id, input: 'hello', store: false }]
   ]) expect((await f.send(path, body)).status).toBe(503);
   expect(f.participant.generate).not.toHaveBeenCalled();
+});
+
+it('returns consistent UTF-8 JSON error envelopes across /v1/models and top-level routes', async () => {
+  let allowModels = true;
+  const participant = { getState: () => ({ models: [model] }), generate: vi.fn() };
+  const api = createTextApi({
+    participant,
+    authenticate,
+    authorize: async ({ action }) => (action === 'models.list' ? allowModels : true),
+    production: false,
+    allowUnbilledTest: true,
+  });
+  const server = http.createServer(api.handle);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  owners.push(async () => { await api.close(); server.closeIdleConnections(); await new Promise(resolve => server.close(resolve)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const ok = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get('content-type')).toBe('application/json; charset=utf-8');
+
+  const unauth = await fetch(base + '/v1/models');
+  expect(unauth.status).toBe(401);
+  expect(unauth.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await unauth.json()).toEqual({
+    error: { message: 'Authentication required', type: 'invalid_request_error', param: null, code: 'unauthorized' },
+  });
+
+  allowModels = false;
+  const denied = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  expect(denied.status).toBe(403);
+  expect(denied.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await denied.json()).toEqual({
+    error: { message: 'Model listing denied', type: 'invalid_request_error', param: null, code: 'permission_denied' },
+  });
+  allowModels = true;
+
+  const wrongMethod = await fetch(base + '/v1/models', { method: 'POST', headers: { authorization: 'Bearer fixture' } });
+  expect(wrongMethod.status).toBe(405);
+  expect(wrongMethod.headers.get('allow')).toBe('GET');
+  expect(wrongMethod.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await wrongMethod.json()).toEqual({
+    error: { message: 'Method not allowed; use GET', type: 'invalid_request_error', param: null, code: null },
+  });
+
+  const missing = await fetch(base + '/v1/unknown', { headers: { authorization: 'Bearer fixture' } });
+  expect(missing.status).toBe(404);
+  expect(missing.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await missing.json()).toEqual({
+    error: { message: 'Unsupported API route', type: 'invalid_request_error', param: null, code: null },
+  });
 });

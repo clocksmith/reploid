@@ -89,15 +89,15 @@ export async function askMesh(participant, model, prompt, { signal, report = con
     }
   } catch (error) {
     signal.throwIfAborted();
-    if (discovery.aborted) throw Error(anyModel ? `No ready provider for any model in room ${participant.roomId}. Check discovery with reploid connect.`
-      : `No ready provider for ${model.name} in room ${participant.roomId}. Check discovery with reploid connect.`);
+    if (discovery.aborted) throw Error(anyModel ? `No ready provider for any model in room ${participant.roomId}. Check who is ready with reploid peers, or run reploid doctor.`
+      : `No ready provider for ${model.name} in room ${participant.roomId}. Check who is ready with reploid peers, or run reploid doctor.`);
     throw error;
   }
   if (anyModel) { model = route; report(`Asking ${route.name}, the smallest model a ready provider serves.`); }
   // Checked again right before anything is created or sent: past the expiry, or for another artifact, nothing is.
   if (sendIntent && sendIntentRefusal(sendIntent, { now: Date.now(), selectionRevision: sendIntent.selectionRevision,
     artifact: sendIntentArtifact({ identity: route.identity, adapterIdentities: partitionAdapterIdentities(route) }) })) {
-    throw Error(`No ready provider for ${model?.name ?? 'any model'} in room ${participant.roomId}. Check discovery with reploid connect.`);
+    throw Error(`No ready provider for ${model?.name ?? 'any model'} in room ${participant.roomId}. Check who is ready with reploid peers, or run reploid doctor.`);
   }
   const threadId = sendIntent?.threadId ?? randomUUID(), attemptId = randomUUID();
   const stages = route.partition && [...new Set(route.partition.route?.stages?.map(stage => stage.participantId)
