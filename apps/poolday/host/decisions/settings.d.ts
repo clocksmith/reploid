@@ -20,6 +20,46 @@ export type RoutePreferenceView = {
   readonly options: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked: boolean; readonly disabled: boolean }>;
 };
 
+export type WebSearchView = {
+  readonly requested: boolean;
+  readonly effective: boolean | null;
+  readonly recipientKey: string;
+  readonly credentialId: string;
+  readonly builtInProvider: string;
+  readonly enabled: boolean;
+  readonly disabled: boolean;
+  readonly reason: string;
+  readonly fix: string | null;
+  readonly disclosure: string;
+  readonly url: string;
+  readonly tool: string;
+  readonly tokenPlaceholder: string;
+  readonly status: string;
+};
+export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly storageUnavailable?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
+export type BrowserSearchState = { readonly attached: boolean; readonly granted: boolean; readonly serviceMatches: boolean; readonly service: { readonly host: string }; readonly storageUnavailable?: boolean; readonly requested: boolean; readonly enabled: boolean };
+export type BrowserSearchView = {
+  readonly title: string;
+  readonly help: string;
+  readonly disclosure: string;
+  readonly reason: string;
+  readonly requested: boolean;
+  readonly enabled: boolean;
+  readonly disabled: boolean;
+};
+export type SearchStatus = { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
+
+export type CreditAccountView = {
+  readonly ready: boolean;
+  readonly balance: string;
+  readonly topUps: ReadonlyArray<{ readonly id: string; readonly label: string }>;
+  readonly checkout: string | null;
+  readonly spendingLimit: number | null;
+  readonly quote: string;
+  readonly journal: ReadonlyArray<{ readonly id: string; readonly type: string; readonly text: string }>;
+  readonly status: string;
+};
+
 export type SignInView = {
   readonly formShown: boolean;
   readonly signedIn: boolean;
