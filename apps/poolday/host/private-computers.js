@@ -85,6 +85,23 @@ function resolveBridgeConnection(url, token, { accountKeyId = null, source = acc
   return { ...validateBridgeTarget(url, token), source: resolvedSource, accountKeyId: resolvedSource === 'self-serve' ? resolvedKey : null };
 }
 
+const isAllowedBridgeRequester = (snapshot, allowedParticipantIds) => {
+  if (!Array.isArray(allowedParticipantIds)) return true;
+  const requesterId = snapshot?.requester?.participantId ?? null;
+  return Boolean(requesterId && allowedParticipantIds.includes(requesterId));
+};
+
+async function verifyRestoredSelfServeBridge({ getState, activeKeyId, allowedParticipantIds, refresh, disconnect, markVerified }) {
+  const initial = getState();
+  if (!initial.connection || initial.connection.source !== 'self-serve') return;
+  if (!activeKeyId || initial.connection.accountKeyId !== activeKeyId) { await disconnect(); return; }
+  if (!initial.snapshot) await refresh();
+  const after = getState();
+  if (after.closed || after.epoch !== initial.epoch || after.connection !== initial.connection) return;
+  if (!isAllowedBridgeRequester(after.snapshot, allowedParticipantIds)) { await disconnect(); return; }
+  markVerified();
+}
+
 function restoreSavedBridge(storage) {
   try {
     const saved = JSON.parse(storage?.getItem(KEY) || 'null');
@@ -131,24 +148,21 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     finally { if (version === epoch) { busy = false; onChange(); } }
   };
   const models = () => projectPrivateModels(snapshot, state().connected, accountVerified);
-  const timer = setInterval(() => void refresh(), 5000); timer.unref?.();
+  const timer = setInterval(() => { if (accountVerified) void refresh(); }, 5000); timer.unref?.();
   const restored = restoreSavedBridge(storage);
   connection = restored.connection; accountVerified = restored.verified;
-  if (connection) void refresh();
+  if (connection && accountVerified) void refresh();
   const disconnect = async () => {
     epoch++; for (const controller of active.values()) controller.abort();
     connection = null; snapshot = null; busy = false; error = ''; accountVerified = true;
     storage?.removeItem(KEY); onChange();
   };
   return { state, models, refresh,
-    async authorizeAccountKey(activeKeyId) {
-      if (!connection || connection.source !== 'self-serve') return;
-      if (activeKeyId && connection.accountKeyId === activeKeyId) {
-        if (!accountVerified) { accountVerified = true; onChange(); }
-        return;
-      }
-      await disconnect();
-    },
+    authorizeAccountKey: (activeKeyId, { allowedParticipantIds = null } = {}) => verifyRestoredSelfServeBridge({
+      getState: () => ({ closed, epoch, connection, snapshot }),
+      activeKeyId, allowedParticipantIds, refresh, disconnect,
+      markVerified: () => { if (!accountVerified) { accountVerified = true; onChange(); } }
+    }),
     async connect(url, token, options) {
       assert(!closed, 'Private computers are closed');
       assert(!active.size, 'Stop active private requests before reconnecting');

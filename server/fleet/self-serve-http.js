@@ -143,31 +143,35 @@ async function readBoundedPayload(request, limit) {
   }
 }
 
-export function createSelfServeHttpHandler({ selfServe, fleet, authenticate, coordinator = null, clientKey = request => request.socket?.remoteAddress || 'unknown',
-  maxBodyBytes = 65536, fleetMaxBodyBytes = 1048576, fleetRequestsPerMinute = 600 }) {
-  const fleetCounts = new Map();
-  const readJson = async (request, limit = maxBodyBytes) => (await readBoundedPayload(request, limit)).body;
+function createSessionResolver({ selfServe, authenticate, maxBodyBytes }) {
   const session = async (request, route, bodySha256 = sha256Buffer(Buffer.alloc(0))) => {
     const auth = parseSessionAuth(request);
     if (!auth) throw new SelfServeError('sign_in_required', 'Sign in first.', 401);
     try {
       const value = await authenticate(auth.token, {
-        scheme: auth.scheme,
-        method: request.method,
-        route,
-        bodySha256,
-        request,
+        scheme: auth.scheme, method: request.method, route, bodySha256, request,
         replayStore: selfServe?.replayStore ?? null
       });
       if (!value?.subject) throw Error('No subject');
       return value;
-    } catch { throw new SelfServeError('sign_in_required', 'Your sign-in expired. Sign in again.', 401); }
+    } catch (error) {
+      if (error instanceof SelfServeError && error.status >= 500) throw error;
+      throw new SelfServeError('sign_in_required', 'Your sign-in expired. Sign in again.', 401);
+    }
   };
   const sessionWithBody = async (request, route) => {
     const payload = await readBoundedPayload(request, maxBodyBytes);
     const who = await session(request, route, payload.bodySha256);
     return { who, body: payload.body };
   };
+  return { session, sessionWithBody };
+}
+
+export function createSelfServeHttpHandler({ selfServe, fleet, authenticate, coordinator = null, clientKey = request => request.socket?.remoteAddress || 'unknown',
+  maxBodyBytes = 65536, fleetMaxBodyBytes = 1048576, fleetRequestsPerMinute = 600 }) {
+  const fleetCounts = new Map();
+  const readJson = async (request, limit = maxBodyBytes) => (await readBoundedPayload(request, limit)).body;
+  const { session, sessionWithBody } = createSessionResolver({ selfServe, authenticate, maxBodyBytes });
 
   return async function handle(request, response) {
     const url = new URL(request.originalUrl || request.url || '/', 'http://local');

@@ -93,6 +93,7 @@ async function openSelfServeDatabase(file) {
     CREATE TABLE IF NOT EXISTS self_serve_replay (nonce_key TEXT PRIMARY KEY, expires_at INTEGER NOT NULL);`);
   try { db.exec('ALTER TABLE self_serve_pairings ADD COLUMN expected_account_key_id TEXT'); } catch { /* additive column already present */ }
   try { db.exec('ALTER TABLE self_serve_accounts ADD COLUMN pending_debt_limit INTEGER'); } catch { /* additive column already present */ }
+  try { db.exec('ALTER TABLE self_serve_accounts ADD COLUMN pending_debt_seq INTEGER'); } catch { /* additive column already present */ }
   return db;
 }
 
@@ -178,27 +179,56 @@ function createSqliteReplayStore(db, transaction, maxEntries = MAX_REPLAY_ENTRIE
   });
 }
 
-async function reconcilePendingDebtLimit({ db, credits, row }) {
-  if (!row || !Number.isSafeInteger(row.pending_debt_limit)) return row;
-  if (!credits.enrollment.byId.has(row.id)) return row;
-  if (credits.debtLimitFor(row.id) < row.pending_debt_limit) {
-    await credits.setDebtLimit(row.id, row.pending_debt_limit);
+const PERMANENT_ENROLL_CODES = new Set(['key_enrolled', 'computer_revoked', 'too_many_computers']);
+
+function cleanupCancelledConfirming({ db, credits, accountId, pairingId, participantId }) {
+  db.prepare("UPDATE self_serve_pairings SET state='cancelled' WHERE id=? AND state='confirming'").run(pairingId);
+  const enrolled = credits.enrollment.byPeer.get(participantId);
+  if (!enrolled || enrolled.computerId !== accountId || enrolled.revokedAt !== undefined) {
+    db.prepare('DELETE FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').run(accountId, participantId);
   }
-  db.prepare('UPDATE self_serve_accounts SET pending_debt_limit=NULL WHERE id=?').run(row.id);
-  return { ...row, pending_debt_limit: null };
 }
 
-async function redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits }) {
-  if (existing.verified) return reconcilePendingDebtLimit({ db, credits, row: existing });
+function hasRecordedDebtUpgrade(credits, accountId, targetLimit, sinceSeq) {
+  const log = credits.enrollmentLog(accountId);
+  const start = Number.isSafeInteger(sinceSeq) && sinceSeq >= 0 ? sinceSeq : 0;
+  for (let i = start; i < log.length; i += 1) {
+    const entry = log[i];
+    if (entry.kind === 'debt-limit' && entry.entry?.debtLimit >= targetLimit) return true;
+    if (entry.kind === 'computer' && entry.entry?.debtLimit >= targetLimit) return true;
+  }
+  return false;
+}
+
+async function reconcilePendingDebtLimit({ db, credits, row }) {
+  if (!row || !Number.isSafeInteger(row.pending_debt_limit)) return row;
+  const fresh = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(row.id);
+  if (!fresh || !Number.isSafeInteger(fresh.pending_debt_limit)) return fresh ?? row;
+  if (!credits.enrollment.byId.has(fresh.id)) return fresh;
+  const alreadyRecorded = hasRecordedDebtUpgrade(credits, fresh.id, fresh.pending_debt_limit, fresh.pending_debt_seq);
+  if (!alreadyRecorded && credits.debtLimitFor(fresh.id) < fresh.pending_debt_limit) {
+    await credits.setDebtLimit(fresh.id, fresh.pending_debt_limit);
+  }
+  db.prepare('UPDATE self_serve_accounts SET pending_debt_limit=NULL, pending_debt_seq=NULL WHERE id=?').run(fresh.id);
+  return { ...fresh, pending_debt_limit: null, pending_debt_seq: null };
+}
+
+async function redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits, serializeAccount }) {
+  if (existing.verified) return serializeAccount(existing.id, () => reconcilePendingDebtLimit({ db, credits, row: existing }));
   if (invite === null || invite === undefined || invite === '') return existing;
   const code = normalizeInviteInput(invite, false);
   limit(`account:${client}`, 3600000, limits.accountsPerClientPerHour, 'Too many new accounts from this network. Try again later.');
-  transaction(() => {
-    if (!invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
-    db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=? WHERE id=?').run(starterDebt.verified, existing.id);
-    invites.spend(code, existing.id);
+  return serializeAccount(existing.id, async () => {
+    const latest = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(existing.id) ?? existing;
+    if (latest.verified) return reconcilePendingDebtLimit({ db, credits, row: latest });
+    const debtSeq = credits.enrollment.byId.has(latest.id) ? credits.enrollmentLog(latest.id).length : 0;
+    transaction(() => {
+      if (!invites.redeemable(code)) refuse('invite_invalid', 'That invite code is not valid. Codes work once and expire.', 403);
+      db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=?, pending_debt_seq=? WHERE id=?').run(starterDebt.verified, debtSeq, latest.id);
+      invites.spend(code, latest.id);
+    });
+    return reconcilePendingDebtLimit({ db, credits, row: { ...latest, verified: 1, pending_debt_limit: starterDebt.verified, pending_debt_seq: debtSeq } });
   });
-  return reconcilePendingDebtLimit({ db, credits, row: { ...existing, verified: 1, pending_debt_limit: starterDebt.verified } });
 }
 
 async function enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount }) {
@@ -222,6 +252,23 @@ async function enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPe
   else await credits.enrollAccount({ id: row.id, name: row.label, ownerId: row.id, debtLimit: debtFor(!!row.verified), providers: [provider] });
 }
 
+function assertStageEnrollmentEligible(credits, row, participantId, maxKeysPerAccount) {
+  const existing = credits.enrollment.byPeer.get(participantId);
+  if (existing) {
+    if (existing.computerId !== row.id || existing.ownerId !== row.id) {
+      refuse('key_enrolled', 'This computer is already paired with an account.', 409);
+    }
+    if (existing.revokedAt !== undefined) {
+      refuse('computer_revoked', 'This computer key was removed from this account.', 409);
+    }
+    return;
+  }
+  const activeCount = credits.enrollment.byId.get(row.id)?.providers.filter(item => item.revokedAt === undefined).length ?? 0;
+  if (activeCount >= maxKeysPerAccount) {
+    refuse('too_many_computers', `This account already has ${activeCount} computers. Remove one first.`, 409);
+  }
+}
+
 function stagePairingConfirmation({ db, transaction, credits, row, id, claim, grantJson, confirmedAt, now, maxKeysPerAccount }) {
   transaction(() => {
     const fresh = db.prepare('SELECT * FROM self_serve_pairings WHERE id=?').get(id);
@@ -230,12 +277,7 @@ function stagePairingConfirmation({ db, transaction, credits, row, id, claim, gr
     if (fresh.state !== 'claimed' || now() > fresh.expires_at) {
       refuse('pairing_not_claimed', 'No computer has claimed this code yet, or it expired.', 409);
     }
-    const existing = credits.enrollment.byPeer.get(claim.participantId);
-    const sameAccountActive = existing && existing.computerId === row.id && existing.ownerId === row.id && existing.revokedAt === undefined;
-    const activeCount = credits.enrollment.byId.get(row.id)?.providers.filter(item => item.revokedAt === undefined).length ?? 0;
-    if (!sameAccountActive && activeCount >= maxKeysPerAccount) {
-      refuse('too_many_computers', `This account already has ${activeCount} computers. Remove one first.`, 409);
-    }
+    assertStageEnrollmentEligible(credits, row, claim.participantId, maxKeysPerAccount);
     if (grantJson) {
       db.prepare('INSERT OR REPLACE INTO self_serve_computer_grants VALUES (?,?,?,?)').run(row.id, claim.participantId, grantJson, confirmedAt);
     }
@@ -244,7 +286,14 @@ function stagePairingConfirmation({ db, transaction, credits, row, id, claim, gr
 }
 
 async function finishConfirmingPairing({ db, credits, row, id, claim, debtFor, maxKeysPerAccount }) {
-  await enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount });
+  try {
+    await enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount });
+  } catch (error) {
+    if (error instanceof SelfServeError && PERMANENT_ENROLL_CODES.has(error.code)) {
+      cleanupCancelledConfirming({ db, credits, accountId: row.id, pairingId: id, participantId: claim.participantId });
+    }
+    throw error;
+  }
   await reconcilePendingDebtLimit({ db, credits, row });
   db.prepare("UPDATE self_serve_pairings SET state='confirmed' WHERE id=? AND state='confirming'").run(id);
 }
@@ -293,14 +342,7 @@ async function reconcileConfirmingPairingsOnOpen({ db, credits, debtFor, maxKeys
     try {
       await finishConfirmingPairing({ db, credits, row: account, id: pairing.id, claim, debtFor, maxKeysPerAccount });
     } catch (error) {
-      if (!(error instanceof SelfServeError) || !['key_enrolled', 'computer_revoked', 'too_many_computers'].includes(error.code)) {
-        throw error;
-      }
-      db.prepare("UPDATE self_serve_pairings SET state='cancelled' WHERE id=? AND state='confirming'").run(pairing.id);
-      const enrolled = credits.enrollment.byPeer.get(claim.participantId);
-      if (!enrolled || enrolled.computerId !== account.id || enrolled.revokedAt !== undefined) {
-        db.prepare('DELETE FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').run(account.id, claim.participantId);
-      }
+      if (!(error instanceof SelfServeError) || !PERMANENT_ENROLL_CODES.has(error.code)) throw error;
     }
   }
 }
@@ -391,13 +433,15 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
 
   await reconcileConfirmingPairingsOnOpen({ db, credits, debtFor, maxKeysPerAccount: limits.maxKeysPerAccount });
 
-  const upgrade = async (row, session) => {
-    if (!row.verified && session.verified) {
-      db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=? WHERE id=?').run(starterDebt.verified, row.id);
-      row = { ...row, verified: 1, pending_debt_limit: starterDebt.verified };
+  const upgrade = (row, session) => serializeAccount(row.id, async () => {
+    let latest = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(row.id) ?? row;
+    if (!latest.verified && session.verified) {
+      const debtSeq = credits.enrollment.byId.has(latest.id) ? credits.enrollmentLog(latest.id).length : 0;
+      db.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=?, pending_debt_seq=? WHERE id=?').run(starterDebt.verified, debtSeq, latest.id);
+      latest = { ...latest, verified: 1, pending_debt_limit: starterDebt.verified, pending_debt_seq: debtSeq };
     }
-    return reconcilePendingDebtLimit({ db, credits, row });
-  };
+    return reconcilePendingDebtLimit({ db, credits, row: latest });
+  });
 
   const describePairing = row => describePairingRow(row, now);
   const accountView = row => buildAccountView({ db, credits, row, debtFor, now });
@@ -421,7 +465,7 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
     async createAccount(session, { client = 'unknown', invite = null } = {}) {
       const existing = accountRow(session);
       if (existing) {
-        const redeemed = await redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits });
+        const redeemed = await redeemInviteOnExisting({ db, invites, transaction, credits, starterDebt, existing, invite, limit, client, limits, serializeAccount });
         return accountView(await upgrade(redeemed, session));
       }
       const code = normalizeInviteInput(invite, accountCreation === 'invite');

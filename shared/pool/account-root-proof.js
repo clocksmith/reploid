@@ -171,11 +171,68 @@ const normalizePath = value => {
   return value.replace(/\/+$/, '') || '/';
 };
 
+let localKeyLock = Promise.resolve();
+
 const withAccountKeyLock = async operation => {
-  const locks = globalThis.navigator?.locks;
-  if (typeof locks?.request === 'function') return locks.request(LOCK_NAME, operation);
-  return operation();
+  const run = async () => {
+    const locks = globalThis.navigator?.locks;
+    if (typeof locks?.request === 'function') return locks.request(LOCK_NAME, operation);
+    return operation();
+  };
+  const next = localKeyLock.then(run, run);
+  localKeyLock = next.catch(() => { /* Keep in-process account-key lock chain alive after errors. */ });
+  return next;
 };
+
+const isReadableKeyRecord = record => (
+  isPlainObject(record)
+  && isPlainObject(record.privateJwk)
+  && record.privateJwk.kty === 'EC'
+  && record.privateJwk.crv === 'P-256'
+  && isCanonicalBase64Url(record.privateJwk.x, P256_COORD_BYTES)
+  && isCanonicalBase64Url(record.privateJwk.y, P256_COORD_BYTES)
+  && isCanonicalBase64Url(record.privateJwk.d, P256_COORD_BYTES)
+);
+
+function evaluateAtomicReplace({ found, current, expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown }) {
+  if (expectedCurrentKeyId === undefined || !found) return null;
+  const readable = isReadableKeyRecord(current);
+  if (expectedCurrentKeyId === null) {
+    if (readable) return new Error('Active account key changed in another tab; review and confirm again.');
+    return allowOverwriteUnknown === true
+      ? null
+      : new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+  }
+  if (!readable) {
+    return allowOverwriteUnknown === true
+      ? null
+      : new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+  }
+  const keyMatches = typeof current.keyId === 'string'
+    ? current.keyId === expectedCurrentKeyId
+    : Boolean(expectedCoords && current.privateJwk.x === expectedCoords.x && current.privateJwk.y === expectedCoords.y);
+  return keyMatches ? null : new Error('Active account key changed in another tab; review and confirm again.');
+}
+
+function readIdbEntryInTx(store, onLoaded, onError) {
+  let hasKey = null;
+  let hasValue = false;
+  let value;
+  const finish = () => { if (hasKey !== null && hasValue) onLoaded(hasKey, value); };
+  if (typeof store.getKey === 'function') {
+    const keyReq = store.getKey(DB_KEY);
+    keyReq.onerror = () => onError(keyReq.error || new Error('Account key IndexedDB read failed'));
+    keyReq.onsuccess = () => { hasKey = keyReq.result !== undefined; finish(); };
+  }
+  const valReq = store.get(DB_KEY);
+  valReq.onerror = () => onError(valReq.error || new Error('Account key IndexedDB read failed'));
+  valReq.onsuccess = () => {
+    value = valReq.result;
+    if (typeof store.getKey !== 'function') hasKey = value !== undefined;
+    hasValue = true;
+    finish();
+  };
+}
 
 const openAccountDb = () => new Promise((resolve, reject) => {
   if (!globalThis.indexedDB) { resolve(null); return; }
@@ -193,14 +250,9 @@ async function readIdbRecord() {
   try {
     const result = await new Promise((resolve, reject) => {
       const tx = db.transaction(DB_STORE, 'readonly');
-      const request = tx.objectStore(DB_STORE).get(DB_KEY);
       let found = false;
       let record;
-      request.onsuccess = () => {
-        found = request.result !== undefined;
-        record = request.result;
-      };
-      request.onerror = () => reject(request.error || new Error('Account key IndexedDB read failed'));
+      readIdbEntryInTx(tx.objectStore(DB_STORE), (exists, val) => { found = exists; record = val; }, reject);
       tx.oncomplete = () => resolve({ found, record });
       tx.onerror = () => reject(tx.error || new Error('Account key IndexedDB read transaction failed'));
       tx.onabort = () => reject(tx.error || new Error('Account key IndexedDB read transaction aborted'));
@@ -209,7 +261,12 @@ async function readIdbRecord() {
   } finally { db.close(); }
 }
 
-async function putIdbRecordAtomic(candidate, { onlyIfAbsent = false } = {}) {
+async function putIdbRecordAtomic(candidate, {
+  onlyIfAbsent = false,
+  expectedCurrentKeyId = undefined,
+  expectedCoords = null,
+  allowOverwriteUnknown = false
+} = {}) {
   const db = await openAccountDb();
   if (!db) return { supported: false, record: candidate };
   try {
@@ -217,23 +274,25 @@ async function putIdbRecordAtomic(candidate, { onlyIfAbsent = false } = {}) {
       const tx = db.transaction(DB_STORE, 'readwrite');
       const store = tx.objectStore(DB_STORE);
       let finalRecord = candidate;
+      let rejected = false;
+      const fail = err => { if (!rejected) { rejected = true; try { tx.abort?.(); } catch { /* ignore abort failure */ } reject(err); } };
       const write = () => {
         const putReq = store.put(candidate, DB_KEY);
-        putReq.onerror = () => reject(putReq.error || new Error('Account key IndexedDB write failed'));
+        putReq.onerror = () => fail(putReq.error || new Error('Account key IndexedDB write failed'));
       };
-      if (onlyIfAbsent) {
-        const getReq = store.get(DB_KEY);
-        getReq.onerror = () => reject(getReq.error || new Error('Account key IndexedDB read failed'));
-        getReq.onsuccess = () => {
-          if (getReq.result !== undefined) finalRecord = getReq.result;
-          else write();
-        };
+      if (onlyIfAbsent || expectedCurrentKeyId !== undefined) {
+        readIdbEntryInTx(store, (found, current) => {
+          if (onlyIfAbsent && found) { finalRecord = current; return; }
+          const mismatch = evaluateAtomicReplace({ found, current, expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown });
+          if (mismatch) { fail(mismatch); return; }
+          write();
+        }, fail);
       } else {
         write();
       }
-      tx.oncomplete = () => resolve(finalRecord);
-      tx.onerror = () => reject(tx.error || new Error('Account key IndexedDB commit failed'));
-      tx.onabort = () => reject(tx.error || new Error('Account key IndexedDB commit aborted'));
+      tx.oncomplete = () => { if (!rejected) resolve(finalRecord); };
+      tx.onerror = () => fail(tx.error || new Error('Account key IndexedDB commit failed'));
+      tx.onabort = () => fail(tx.error || new Error('Account key IndexedDB commit aborted'));
     });
     return { supported: true, record };
   } finally { db.close(); }
@@ -324,8 +383,11 @@ async function generateCandidateRecord(cryptoApi) {
     cryptoApi.subtle.exportKey('jwk', keyPair.publicKey),
     cryptoApi.subtle.exportKey('jwk', keyPair.privateKey)
   ]);
+  const publicJwk = normalizePublicEcJwk({ kty: rawPub.kty, crv: rawPub.crv, x: rawPub.x, y: rawPub.y });
+  const { keyId } = await deriveAccountKeyId(publicJwk, cryptoApi);
   return {
-    publicJwk: normalizePublicEcJwk({ kty: rawPub.kty, crv: rawPub.crv, x: rawPub.x, y: rawPub.y }),
+    keyId,
+    publicJwk,
     privateJwk: normalizePrivateEcJwk(rawPriv),
     createdAt: new Date().toISOString()
   };
@@ -342,6 +404,8 @@ async function loadStoredIdentity(cryptoApi) {
       clearFallbackRecord();
       return hydrateIdentity(saved.record, cryptoApi);
     }
+    const latestFallback = readFallbackRecord();
+    if (latestFallback.found) return hydrateIdentity(latestFallback.record, cryptoApi);
     writeFallbackRecord(candidate);
     return hydrateIdentity(candidate, cryptoApi);
   });
@@ -405,26 +469,35 @@ export async function exportAccountKeyBundle({
   });
 }
 
-async function verifyExpectedStoredKey(expectedCurrentKeyId, allowOverwriteUnknown, cryptoApi) {
-  if (expectedCurrentKeyId === undefined) return;
-  let existing;
+async function resolveExpectedCoordsForLegacyRecord(expectedCurrentKeyId, cryptoApi) {
+  if (typeof expectedCurrentKeyId !== 'string') return null;
   try {
-    existing = await readExistingStoredEntry();
-  } catch (cause) {
-    if (!allowOverwriteUnknown) throw cause;
-    return;
+    const existing = await readExistingStoredEntry();
+    if (!existing.found || !isReadableKeyRecord(existing.record) || typeof existing.record.keyId === 'string') return null;
+    const hydrated = await hydrateIdentity(existing.record, cryptoApi);
+    return hydrated.keyId === expectedCurrentKeyId ? { x: hydrated.publicJwk.x, y: hydrated.publicJwk.y } : null;
+  } catch { return null; }
+}
+
+function writeFallbackChecked(record, { expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown }) {
+  if (expectedCurrentKeyId !== undefined) {
+    let fallback;
+    try {
+      fallback = readFallbackRecord();
+    } catch (cause) {
+      if (allowOverwriteUnknown !== true) throw cause;
+      fallback = { found: true, record: null };
+    }
+    const mismatch = evaluateAtomicReplace({
+      found: fallback.found,
+      current: fallback.record,
+      expectedCurrentKeyId,
+      expectedCoords,
+      allowOverwriteUnknown
+    });
+    if (mismatch) throw mismatch;
   }
-  if (!existing.found) return;
-  let storedKeyId = null;
-  try {
-    storedKeyId = (await hydrateIdentity(existing.record, cryptoApi)).keyId;
-  } catch (cause) {
-    if (!allowOverwriteUnknown) throw cause;
-    return;
-  }
-  if (storedKeyId !== expectedCurrentKeyId) {
-    throw new Error('Active account key changed in another tab; review and confirm again.');
-  }
+  writeFallbackRecord(record);
 }
 
 export async function importAccountKeyBundle(raw, {
@@ -435,18 +508,25 @@ export async function importAccountKeyBundle(raw, {
 } = {}) {
   const api = resolveCrypto(cryptoApi);
   const { imported, keyId, fingerprint } = await parseAndValidateKeyBundle(raw, api);
+  const strictOverwrite = allowOverwriteUnknown === true;
   return withAccountKeyLock(async () => {
-    await verifyExpectedStoredKey(expectedCurrentKeyId, allowOverwriteUnknown, api);
+    const expectedCoords = await resolveExpectedCoordsForLegacyRecord(expectedCurrentKeyId, api);
     const record = {
+      keyId,
       publicJwk: imported.publicJwk,
       privateJwk: imported.privateJwk,
       createdAt: new Date(readClock(now)).toISOString()
     };
     if (globalThis.indexedDB) {
-      await putIdbRecordAtomic(record, { onlyIfAbsent: false });
+      await putIdbRecordAtomic(record, {
+        onlyIfAbsent: false,
+        expectedCurrentKeyId,
+        expectedCoords,
+        allowOverwriteUnknown: strictOverwrite
+      });
       clearFallbackRecord();
     } else {
-      writeFallbackRecord(record);
+      writeFallbackChecked(record, { expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown: strictOverwrite });
     }
     const identity = Object.freeze({
       keyId,
@@ -534,13 +614,12 @@ const hasValidSessionClaims = (body, allowedAudiences, method, path, expectedBod
   && hasValidSessionLifetime(body, now)
 );
 
-function consumeReplayKey({ replayCache, replayStore, allowStateless, scopedKey, expiresAt, now }) {
+async function consumeReplayKey({ replayCache, replayStore, allowStateless, scopedKey, expiresAt, now }) {
   const currentNow = readClock(now);
   if (expiresAt <= currentNow) throw new Error('Account session proof expired');
   if (typeof replayStore?.consume === 'function') {
-    if (!replayStore.consume(scopedKey, expiresAt, currentNow)) {
-      throw new Error('Account session proof nonce already used');
-    }
+    const consumed = await replayStore.consume(scopedKey, expiresAt, currentNow);
+    if (consumed !== true) throw new Error('Account session proof nonce already used');
     return;
   }
   if (replayCache instanceof Map) {
@@ -552,7 +631,7 @@ function consumeReplayKey({ replayCache, replayStore, allowStateless, scopedKey,
     replayCache.set(scopedKey, expiresAt);
     return;
   }
-  if (!allowStateless) {
+  if (allowStateless !== true) {
     throw new Error('Replay protection (replayCache or replayStore) is required unless allowStateless is explicitly true');
   }
 }
@@ -592,7 +671,7 @@ export async function verifyAccountSessionProof(token, {
   if (!await verifyBodySignature(claims, publicJwk, record.signature, api)) {
     throw new Error('Invalid account session proof signature');
   }
-  consumeReplayKey({ replayCache, replayStore, allowStateless, scopedKey: `${keyId}:${claims.nonce}`, expiresAt: claims.expiresAt, now });
+  await consumeReplayKey({ replayCache, replayStore, allowStateless, scopedKey: `${keyId}:${claims.nonce}`, expiresAt: claims.expiresAt, now });
   return { keyId, fingerprint, publicJwk, audience: claims.audience, nonce: claims.nonce, expiresAt: claims.expiresAt };
 }
 

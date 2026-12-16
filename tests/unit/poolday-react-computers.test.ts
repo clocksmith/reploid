@@ -823,7 +823,7 @@ describe('scoped fleet and private account isolation', () => {
     services.dispose();
   });
 
-  it('tracks live participant-specific P2P and private-host status without overstating shared rows or unobserved computers', () => {
+  it('tracks live participant-specific P2P and private-host status without overstating shared rows or unobserved computers', async () => {
     const reqId = 'peer:111111111111111111111111';
     const siblingId = 'peer:444444444444444444444444';
     const meshId = 'peer:222222222222222222222222';
@@ -855,8 +855,9 @@ describe('scoped fleet and private account isolation', () => {
         requester: { id: 'c1', participantId: reqId },
         models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
         computers: [
-          { id: 'c1', online: true, requester: true, participantIds: [reqId, siblingId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 2 },
-          { id: 'c2', online: true, requester: false, participantIds: [soloPrivateId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }
+          { id: 'c1', online: true, requester: true, participantIds: [reqId, siblingId], observedParticipantId: reqId, resident: { modelIdentity: 'sha256:model1' }, activeRequests: 2 },
+          { id: 'c2', online: true, requester: false, participantIds: [soloPrivateId], observedParticipantId: soloPrivateId, resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 },
+          { id: 'c3', online: true, requester: false, participantIds: [unobservedId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }
         ]
       },
       network: {
@@ -876,6 +877,16 @@ describe('scoped fleet and private account isolation', () => {
       { id: soloPrivateId, name: 'Solo Box', status: 'Online · Qwen 3.5 0.8B · 5555-5555', online: true, hasGrant: false, removable: true },
       { id: unobservedId, name: 'Backup', status: '3333-3333 · Not observed', online: false, hasGrant: false, removable: true }
     ]);
+
+    // Aggregate activeRequests in projectPrivateComputers reports 'Active' rather than claiming 'Serving'.
+    const { projectPrivateComputers } = await import('../../apps/poolday/host/decisions/computers.js');
+    const priv = projectPrivateComputers({
+      connected: true,
+      requester: { id: 'c1', name: 'Studio' },
+      models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
+      computers: [{ id: 'c2', name: 'Solo Box', online: true, resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }]
+    });
+    expect(priv.available && priv.computers[0].status).toBe('Active');
   });
 
   it('clears stale FleetAccount activity across account switch and ignores late responses', async () => {

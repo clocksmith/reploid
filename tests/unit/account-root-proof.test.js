@@ -32,6 +32,7 @@ function createMemoryStorage() {
 
 function createMemoryIndexedDb({ failWrite = false, failRead = false, onBeforeWrite = null } = {}) {
   const stores = new Map();
+  let rwChain = Promise.resolve();
   return {
     stores,
     open() {
@@ -40,46 +41,85 @@ function createMemoryIndexedDb({ failWrite = false, failRead = false, onBeforeWr
         const db = {
           objectStoreNames: { contains: name => stores.has(name) },
           createObjectStore(name) { stores.set(name, new Map()); },
-          transaction(name) {
+          transaction(name, mode = 'readonly') {
             const store = stores.get(name) || new Map();
             let pending = 0;
             let settled = false;
+            let releaseTx = () => {};
+            const gate = mode === 'readwrite'
+              ? (() => {
+                const prev = rwChain;
+                let done;
+                rwChain = new Promise(resolve => { done = resolve; });
+                releaseTx = done;
+                return prev;
+              })()
+              : Promise.resolve();
+            const finishTx = (callback) => {
+              if (settled) return;
+              settled = true;
+              releaseTx();
+              callback?.();
+            };
+            const scheduleComplete = () => {
+              if (!settled && pending === 0) {
+                queueMicrotask(() => { if (!settled && pending === 0) finishTx(() => tx.oncomplete?.()); });
+              }
+            };
             const tx = {
               error: null,
+              abort() { finishTx(() => tx.onabort?.()); },
               objectStore: () => ({
+                getKey(key) {
+                  pending += 1;
+                  const req = {};
+                  gate.then(() => queueMicrotask(() => {
+                    if (settled) return;
+                    if (failRead) {
+                      req.error = new Error('IndexedDB read fault');
+                      finishTx(() => req.onerror?.());
+                      return;
+                    }
+                    req.result = store.has(key) ? key : undefined;
+                    req.onsuccess?.();
+                    pending -= 1;
+                    scheduleComplete();
+                  }));
+                  return req;
+                },
                 get(key) {
                   pending += 1;
                   const req = {};
-                  queueMicrotask(() => {
+                  gate.then(() => queueMicrotask(() => {
+                    if (settled) return;
                     if (failRead) {
-                      settled = true;
                       req.error = new Error('IndexedDB read fault');
-                      req.onerror?.();
+                      finishTx(() => req.onerror?.());
                       return;
                     }
                     req.result = store.get(key);
                     req.onsuccess?.();
                     pending -= 1;
-                    if (!settled && pending === 0) queueMicrotask(() => { if (!settled && pending === 0) { settled = true; tx.oncomplete?.(); } });
-                  });
+                    scheduleComplete();
+                  }));
                   return req;
                 },
                 put(value, key) {
                   pending += 1;
                   const req = {};
-                  queueMicrotask(() => {
+                  gate.then(() => queueMicrotask(() => {
+                    if (settled) return;
                     onBeforeWrite?.(store);
                     if (failWrite) {
-                      settled = true;
                       tx.error = new Error('IndexedDB commit aborted');
-                      tx.onabort?.();
+                      finishTx(() => tx.onabort?.());
                       return;
                     }
                     store.set(key, structuredClone(value));
                     req.onsuccess?.();
                     pending -= 1;
-                    if (!settled && pending === 0) queueMicrotask(() => { if (!settled && pending === 0) { settled = true; tx.oncomplete?.(); } });
-                  });
+                    scheduleComplete();
+                  }));
                   return req;
                 }
               })
@@ -133,8 +173,8 @@ describe('account root identity & recovery bundles', () => {
     expect(reloaded.keyId).toBe(first.keyId);
     expect(reloaded.publicJwk).toEqual(first.publicJwk);
 
-    // Corrupting the stored record—including falsy values—must fail visibly instead of silently regenerating a new identity.
-    for (const corrupt of [{ broken: true }, false, 0, '', null]) {
+    // Corrupting the stored record—including falsy values and stored undefined—must fail visibly instead of silently regenerating a new identity.
+    for (const corrupt of [{ broken: true }, false, 0, '', null, undefined]) {
       idb.stores.get('accountKeys').set('account-root-v1', corrupt);
       resetAccountRootIdentityForTests();
       await expect(getAccountRootIdentity()).rejects.toThrow('unreadable');
@@ -208,6 +248,41 @@ describe('account root identity & recovery bundles', () => {
     expect(tabBKey.keyId).toBe(tabAKey.keyId);
   });
 
+  it('atomically rejects a competing lockless IDB restore with stale expectedCurrentKeyId and serializes concurrent localStorage init', async () => {
+    // Generate three distinct valid bundles off-IDB first.
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
+    const makeBundle = async () => {
+      Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
+      resetAccountRootIdentityForTests();
+      return exportAccountKeyBundle({ now: 1700000000000 });
+    };
+    const [b1, b2] = [await makeBundle(), await makeBundle()];
+
+    const idb = createMemoryIndexedDb();
+    Object.defineProperty(globalThis, 'indexedDB', { value: idb, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true, writable: true });
+    resetAccountRootIdentityForTests();
+    const original = await getAccountRootIdentity();
+
+    const outcomes = await Promise.allSettled([
+      importAccountKeyBundle(b1, { expectedCurrentKeyId: original.keyId }),
+      importAccountKeyBundle(b2, { expectedCurrentKeyId: original.keyId })
+    ]);
+    expect(outcomes.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    const rejected = outcomes.find(item => item.status === 'rejected');
+    expect(rejected?.reason?.message).toContain('another tab');
+
+    // Concurrent localStorage initialization without Web Locks produces one identical root.
+    Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
+    resetAccountRootIdentityForTests();
+    const p1 = getAccountRootIdentity();
+    resetAccountRootIdentityForTests();
+    const p2 = getAccountRootIdentity();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1.keyId).toBe(r2.keyId);
+  });
+
   it('exports, previews, and imports portable recovery bundles across devices and rejects tampered or non-canonical JWKs', async () => {
     Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
@@ -271,10 +346,18 @@ describe('short-lived per-request account session proofs', () => {
     });
     expect(token.length).toBeLessThanOrEqual(2048);
 
-    // Omitting replayCache, replayStore and allowStateless fails closed.
+    // Omitting replayCache, replayStore and allowStateless (or passing non-boolean truthy "false") fails closed.
     await expect(verifyAccountSessionProof(token, {
       audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 500
     })).rejects.toThrow('Replay protection');
+    await expect(verifyAccountSessionProof(token, {
+      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 500, allowStateless: 'false'
+    })).rejects.toThrow('Replay protection');
+    // Asynchronous replayStore returning false is awaited and rejected rather than treated as truthy.
+    await expect(verifyAccountSessionProof(token, {
+      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 500,
+      replayStore: { consume: async () => false }
+    })).rejects.toThrow('already used');
 
     // Proof bound to requestBody must be rejected if reused with a different JSON payload.
     await expect(verifyAccountSessionProof(token, {

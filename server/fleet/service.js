@@ -39,6 +39,38 @@ export async function startFleetService({ credits, models, placementPolicy, port
     close: () => new Promise((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeIdleConnections(); }) };
 }
 
+function resolveComputerLiveness(computer, { observations, presence, placementPolicy, now }) {
+  const activeProviders = computer.providers.filter(provider => provider.revokedAt === undefined);
+  const activeSet = new Set(activeProviders.map(provider => provider.participantId));
+  const observation = observations.get(computer.id);
+  const maxAge = placementPolicy.maxObservationAgeMs;
+  const observed = !!observation && activeSet.has(observation.participantId) && now() - observation.observedAt <= maxAge;
+  const presentEntry = presence.get(computer.id);
+  const present = !!presentEntry && activeSet.has(presentEntry.participantId) && now() - presentEntry.observedAt <= maxAge;
+  const observedAt = observed ? observation.observedAt : present ? presentEntry.observedAt : observation?.observedAt ?? null;
+  const observedParticipantId = observed ? observation.participantId : present ? presentEntry.participantId : null;
+  return { activeProviders, observation, observed, online: observed || present, observedAt, observedParticipantId };
+}
+
+function projectDirectoryComputer(computer, { observations, presence, placementPolicy, directory, owner, now }) {
+  const live = resolveComputerLiveness(computer, { observations, presence, placementPolicy, now });
+  if (directory === 'own' && computer.id !== owner.computerId && !live.online) return null;
+  const row = {
+    id: computer.id, name: computer.name,
+    participantIds: (directory === 'full' ? computer.providers : live.activeProviders).map(provider => provider.participantId),
+    online: live.online,
+    observedAt: live.observedAt,
+    ...(live.observedParticipantId ? { observedParticipantId: live.observedParticipantId } : {}),
+    ...(live.observed ? {
+      activeRequests: live.observation.activeRequests, preparing: live.observation.preparing === true, resident: live.observation.resident,
+      preferences: live.observation.preferences, freeGpuBytes: live.observation.freeGpuBytes, freeHostBytes: live.observation.freeHostBytes,
+      maxStorageBufferBindingSize: live.observation.maxStorageBufferBindingSize
+    } : {})
+  };
+  const accountId = directory === 'full' || computer.id === owner.computerId ? computer.ownerId : null;
+  return { ...row, computer: computerRecords.computerFromLedgerRow(row, { accountId, observationMaxAgeMs: placementPolicy.maxObservationAgeMs }) };
+}
+
 /**
  * The signed fleet operations as one request handler, for its own server or a hosted mount at `POST /v1/fleet`.
  * `directory: 'own'` is for a self-serve ledger: `snapshot` returns only the caller's account and `computers`
@@ -154,25 +186,13 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
           journal: snapshot.journal.filter(row => row.account_id === owner.ownerId) };
       }
       // `directory` says the list is who is serving now, so it changes as computers come and go.
-      case 'computers': return { at: now(), ...(directory === 'own' ? { directory } : {}), computers: [...credits.enrollment.byId.values()].map(computer => {
-        const observation = observations.get(computer.id);
-        const observed = !!observation && now() - observation.observedAt <= placementPolicy.maxObservationAgeMs;
-        // A host that serves without following placement reports only its presence: online, with no capacity stated.
-        const present = presence.has(computer.id) && now() - presence.get(computer.id) <= placementPolicy.maxObservationAgeMs;
-        const online = observed || present;
-        // A self-serve directory lists the caller's own account and accounts serving now, never the whole enrollment.
-        if (directory === 'own' && computer.id !== owner.computerId && !online) return null;
-        const row = { id: computer.id, name: computer.name, participantIds: computer.providers
-          .filter(provider => directory === 'full' || provider.revokedAt === undefined).map(provider => provider.participantId),
-          online, observedAt: observed ? observation.observedAt : present ? presence.get(computer.id) : observation?.observedAt ?? null,
-          ...(observed ? { activeRequests: observation.activeRequests, preparing: observation.preparing === true, resident: observation.resident,
-            preferences: observation.preferences, freeGpuBytes: observation.freeGpuBytes, freeHostBytes: observation.freeHostBytes,
-            maxStorageBufferBindingSize: observation.maxStorageBufferBindingSize } : {}) };
-        // The same computer as the canonical record (contracts/computer-records.js), beside the fields older clients read.
-        // Its account is stated to the full directory and to the account's own computer only.
-        const accountId = directory === 'full' || computer.id === owner.computerId ? computer.ownerId : null;
-        return { ...row, computer: computerRecords.computerFromLedgerRow(row, { accountId, observationMaxAgeMs: placementPolicy.maxObservationAgeMs }) };
-      }).filter(Boolean) };
+      case 'computers': return {
+        at: now(),
+        ...(directory === 'own' ? { directory } : {}),
+        computers: [...credits.enrollment.byId.values()]
+          .map(computer => projectDirectoryComputer(computer, { observations, presence, placementPolicy, directory, owner, now }))
+          .filter(Boolean)
+      };
       case 'terms': {
         const model = models.find(row => row.id === payload.id && row.identity === payload.identity);
         assert(model, 'Model is not enabled for this service');
@@ -216,7 +236,7 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
         assert(payload?.id === owner.computerId && payload.participantId === signer, 'Cannot report another computer');
         assert(Number.isSafeInteger(payload.observedAt) && Math.abs(payload.observedAt - now()) <= credits.policy.maxClockSkewMs,
           'Presence report is outside the clock-skew bound');
-        presence.set(owner.computerId, now());
+        presence.set(owner.computerId, { observedAt: now(), participantId: signer });
         return { accepted: true, expiresInMs: placementPolicy.maxObservationAgeMs };
       }
       case 'demand':

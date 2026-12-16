@@ -172,36 +172,80 @@ describe('decentralized self-serve account in the browser', () => {
     await delayedClaim;
     expect(privateComputers.connect).not.toHaveBeenCalled();
 
-    // Restored self-serve bridge stays unverified (models hidden, connected=false) until authorizeAccountKey matches,
-    // disconnects on mismatch, drops untagged legacy records, and leaves manual bridges untouched.
+    // Restored self-serve bridge must NOT contact /state before authorization, disconnects on account_required (rebind) or revoked computer,
+    // drops untagged legacy records, and leaves independently authorized manual bridges untouched across key switches.
     const map = new Map();
     const storage = { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) };
-    const mockBridgeFetch = async () => ({
-      ok: true,
-      json: async () => ({
-        schema: 'reploid.fleet-browser/v1',
-        privacyProtocol: 'reploid.paired-route/v3',
-        poolIdentity: 'pool-1',
-        requester: { id: 'c1', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068' },
-        models: [{ id: 'm1', identity: 'sha256:1', availability: 'ready', executionRoutes: [{}] }],
-        computers: []
-      })
-    });
+    let bridgeStateCalls = 0;
+    const mockBridgeFetch = async () => {
+      bridgeStateCalls += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          schema: 'reploid.fleet-browser/v1',
+          privacyProtocol: 'reploid.paired-route/v3',
+          poolIdentity: 'pool-1',
+          requester: { id: 'c1', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068' },
+          models: [{ id: 'm1', identity: 'sha256:1', availability: 'ready', executionRoutes: [{}] }],
+          computers: []
+        })
+      };
+    };
     const token = 's'.repeat(40);
     storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'self-serve', accountKeyId: alice.keyId }));
     const restored = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
-    await vi.waitFor(() => expect(restored.state().poolIdentity).toBe('pool-1'));
+    await new Promise(resolve => setTimeout(resolve, 15));
+    expect(bridgeStateCalls).toBe(0);
     expect(restored.state().connected).toBe(false);
     expect(restored.models()).toEqual([]);
-    await restored.authorizeAccountKey(alice.keyId);
-    expect(restored.state().connected).toBe(true);
-    expect(restored.models()).toHaveLength(1);
-    await restored.authorizeAccountKey(bob.keyId);
-    expect(restored.state().connected).toBe(false);
+    // Account lookup returning account_required (e.g. after operator rebind) disconnects without sending bearer token to /state.
+    await restored.authorizeAccountKey(null);
+    expect(bridgeStateCalls).toBe(0);
     expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
     restored.close();
 
-    // Untagged legacy record is dropped on load; manual record remains connected across authorizeAccountKey.
+    // Matching key + active participant authorizes; revoked participant disconnects.
+    storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'self-serve', accountKeyId: alice.keyId }));
+    const restored2 = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    await restored2.authorizeAccountKey(alice.keyId, { allowedParticipantIds: ['peer:5c0ecd2fd5fd8a105a4f8068'] });
+    expect(restored2.state().connected).toBe(true);
+    expect(restored2.models()).toHaveLength(1);
+    await restored2.authorizeAccountKey(alice.keyId, { allowedParticipantIds: [] });
+    expect(restored2.state().connected).toBe(false);
+    expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
+    restored2.close();
+
+    // Cancelling pairing while bridge /claim is pending prevents connecting the cancelled pairing.
+    let releaseCancelledClaim = null;
+    const cancelBridge = { connect: vi.fn(async () => {}), disconnect: vi.fn(async () => {}), authorizeAccountKey: vi.fn(async () => {}), state: () => ({}) };
+    const remote2 = service();
+    const port2 = createFleetAccount({
+      fetchImpl: async (url, init) => {
+        if (String(url).startsWith('http://127.0.0.1:') && String(url).endsWith('/claim')) {
+          await new Promise(resolve => { releaseCancelledClaim = resolve; });
+        }
+        return remote2.fetchImpl(url, init);
+      },
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      privateComputers: cancelBridge,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await port2.load();
+    await port2.createAccount('7KQ2-M9XD');
+    await port2.startPairing();
+    remote2.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await port2.refreshPairing();
+    await port2.confirmPairing();
+    const pendingUse = port2.useThisComputer();
+    await vi.waitFor(() => expect(releaseCancelledClaim).toBeTypeOf('function'));
+    await port2.cancelPairing();
+    releaseCancelledClaim();
+    await pendingUse;
+    expect(cancelBridge.connect).not.toHaveBeenCalled();
+
+    // Untagged legacy record is dropped on load; manual record stays connected even across key import.
     storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token }));
     const legacy = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
     expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
@@ -209,9 +253,36 @@ describe('decentralized self-serve account in the browser', () => {
     storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'manual' }));
     const manual = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
     await vi.waitFor(() => expect(manual.state().connected).toBe(true));
-    await manual.authorizeAccountKey(bob.keyId);
+    const portManual = createFleetAccount({
+      fetchImpl: remote.fetchImpl,
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      importKeyBundle: async () => bob,
+      privateComputers: manual,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await portManual.load();
+    await portManual.importKey(JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: bob.keyId, fingerprint: bob.fingerprint, jwk: bob.privateJwk }));
     expect(manual.state().connected).toBe(true);
     manual.close();
+
+    // Delayed initial identity lookup resolving after importKey must NOT overwrite the imported root.
+    let releaseSlowInit = null;
+    const portRace = createFleetAccount({
+      fetchImpl: remote.fetchImpl,
+      origin: 'https://replo.id',
+      getAccountIdentity: () => new Promise(resolve => { releaseSlowInit = () => resolve(alice); }),
+      importKeyBundle: async () => bob,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    const slowLoad = portRace.load();
+    await vi.waitFor(() => expect(releaseSlowInit).toBeTypeOf('function'));
+    await portRace.importKey(JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: bob.keyId, fingerprint: bob.fingerprint, jwk: bob.privateJwk }));
+    releaseSlowInit();
+    await slowLoad;
+    expect(portRace.state().keyId).toBe(bob.keyId);
   });
 
   it('prevents stale pairing polls from regressing confirmed state, rejects non-root-key authMode, and serializes overlapping imports', async () => {
@@ -277,6 +348,37 @@ describe('decentralized self-serve account in the browser', () => {
     const b2 = JSON.stringify({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: alice.keyId, fingerprint: alice.fingerprint, jwk: alice.privateJwk });
     await Promise.all([port.importKey(b1), port.importKey(b2)]);
     expect(importOrder).toEqual([`start:${bob.keyId}`, `end:${bob.keyId}`, `start:${alice.keyId}`, `end:${alice.keyId}`]);
+
+    // An obsolete pairing's late failure does NOT pollute the newer pairing's error state within the same generation.
+    let rejectOldPoll = null;
+    let pairingCounter = 0;
+    const errPort = createFleetAccount({
+      fetchImpl: async (url, init) => {
+        const route = new URL(url, 'https://replo.id').pathname;
+        if (route === '/v1/fleet/pairings' && init?.method === 'POST') {
+          pairingCounter += 1;
+          return { ok: true, status: 200, json: async () => ({ id: `pair-${pairingCounter}`, state: 'open', code: 'ABCD-EFGH', command: 'npx reploid join ABCD-EFGH' }) };
+        }
+        if (route === '/v1/fleet/pairings/pair-1' && (init?.method || 'GET') === 'GET') {
+          return new Promise((_resolve, reject) => { rejectOldPoll = () => reject(new Error('Obsolete pairing failed')); });
+        }
+        if (route === '/v1/fleet/pairings/pair-1/cancel') return { ok: true, status: 200, json: async () => ({ id: 'pair-1', state: 'cancelled' }) };
+        return remote.fetchImpl(url, init);
+      },
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await errPort.load();
+    await errPort.startPairing();
+    const oldPoll = errPort.refreshPairing();
+    await vi.waitFor(() => expect(rejectOldPoll).toBeTypeOf('function'));
+    await errPort.cancelPairing();
+    await errPort.startPairing();
+    rejectOldPoll();
+    await expect(oldPoll).rejects.toThrow('Obsolete pairing failed');
+    expect(errPort.state().error).toBe('');
   });
 
   it('disconnects the previous spending bridge on key switch and discards stale in-flight reads from the old key', async () => {
@@ -337,9 +439,10 @@ describe('decentralized self-serve account in the browser', () => {
     await staleReread;
     expect(port.state()).toMatchObject({ account: null, keyId: bob.keyId, keyFingerprint: bob.fingerprint });
 
-    // Creating Bob's account and then restoring Alice recovers Alice's exact account.
+    // Creating Bob's account, binding Bob's bridge, and then restoring Alice disconnects Bob's bridge and recovers Alice's exact account.
     await port.createAccount();
     expect(port.state().account.account.id).not.toBe(aliceAccountId);
+    await privateComputers.connect('http://127.0.0.1:18800', 'b'.repeat(40), { accountKeyId: bob.keyId, source: 'self-serve' });
     await port.importKey(JSON.stringify(aliceBundle));
     expect(privateComputers.disconnect).toHaveBeenCalledTimes(2);
     expect(port.state().account.account.id).toBe(aliceAccountId);

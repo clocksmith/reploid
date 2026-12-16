@@ -53,13 +53,13 @@ export function serviceOrigin(value = DEFAULT_SERVICE_ORIGIN) {
 const expectedAccountKeyOf = (claimed, allowLegacyPairing) => {
   const value = typeof claimed?.accountKeyId === 'string' ? claimed.accountKeyId : '';
   const keyId = ACCOUNT_KEY_ID_PATTERN.test(value) ? value : null;
-  assert(keyId || allowLegacyPairing, 'The account service did not identify a valid root account key for this pairing');
+  assert(keyId || allowLegacyPairing === true, 'The account service did not identify a valid root account key for this pairing');
   return keyId;
 };
 
 async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, expectedComputerId, allowLegacyPairing = false } = {}) {
   if (!expectedAccountKeyId) {
-    assert(allowLegacyPairing && (grant === undefined || grant === null),
+    assert(allowLegacyPairing === true && (grant === undefined || grant === null),
       'The account service did not identify a valid root account key for this pairing');
     return {};
   }
@@ -68,62 +68,78 @@ async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, e
   return { accountGrant: grant };
 }
 
-async function pollUntilConfirmed({ post, identity, pairingId, now, timeoutMs, pollMs, signal }) {
+const isTransientPollError = error => !Number.isInteger(error?.status) || error.status === 429 || error.status >= 500;
+
+async function readPendingJoin(pendingFile, { origin, code, participantId }) {
+  try {
+    const saved = JSON.parse(await fs.readFile(pendingFile, 'utf8'));
+    if (saved?.schema === 'reploid.pending-join/v1' && saved.origin === origin && saved.participantId === participantId
+      && typeof saved.pairingId === 'string' && (!code || saved.code === code)) {
+      return saved;
+    }
+  } catch { /* No resumable pending pairing on disk. */ }
+  return null;
+}
+
+async function clearPendingJoin(pendingFile) {
+  await fs.rm(pendingFile, { force: true }).catch(() => { /* Pending pairing file already absent. */ });
+}
+
+async function pollUntilConfirmed({ post, identity, pairingId, now, timeoutMs, pollMs, signal, onTerminal = null }) {
   const deadline = now() + timeoutMs;
   for (;;) {
     signal?.throwIfAborted();
     assert(now() <= deadline, 'Nobody confirmed this computer in the browser in time. Make a new code and run join again.');
     const pollBody = pairingPollBody({ pairingId, participantId: identity.peerId, at: now(), nonce: randomUUID() });
-    const state = await post('/v1/fleet/join/status', { ...pollBody, signature: await signAsParticipant(identity, pollBody.schema, pollBody) });
+    let state;
+    try {
+      state = await post('/v1/fleet/join/status', { ...pollBody, signature: await signAsParticipant(identity, pollBody.schema, pollBody) });
+    } catch (error) {
+      if (isTransientPollError(error) && now() + pollMs <= deadline) { await sleep(pollMs, signal); continue; }
+      if ([403, 404, 410].includes(error?.status)) await onTerminal?.();
+      throw error;
+    }
     if (state.state === 'confirmed') return state;
-    if (['cancelled', 'expired'].includes(state.state)) throw Error(`The pairing was ${state.state} in the browser. Make a new code and run join again.`);
+    if (['cancelled', 'expired'].includes(state.state)) {
+      await onTerminal?.();
+      throw Error(`The pairing was ${state.state} in the browser. Make a new code and run join again.`);
+    }
     await sleep(pollMs, signal);
   }
 }
 
-/**
- * Claim, wait for confirmation, then write the host configuration. Returns the written paths and identity.
- * `onClaimed({ fingerprint, expiresAt })` runs once the code is claimed, before waiting.
- */
-export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE_ORIGIN, stateDirectory = DEFAULT_STATE_DIRECTORY,
-  name = os.hostname().slice(0, 64) || 'This computer', bridgePort = DEFAULT_BRIDGE_PORT, weightsDirectory = path.join(os.homedir(), '.reploid', 'weights'),
-  fetchImpl = fetch, now = Date.now, pollMs = 2000, timeoutMs = 10 * 60 * 1000, signal, allowLegacyPairing = false, onClaimed = () => {} }) {
-  const code = normalizePairingCode(entered);
+async function claimOrResumePairing({ pendingFile, origin, code, identity, name, bridgePort, allowLegacyPairing, post, now, onClaimed }) {
+  const fingerprint = keyFingerprint(identity.peerId);
+  const saved = await readPendingJoin(pendingFile, { origin, code, participantId: identity.peerId });
+  if (saved) {
+    const expectedAccountKeyId = expectedAccountKeyOf({ accountKeyId: saved.expectedAccountKeyId }, allowLegacyPairing);
+    await onClaimed({ fingerprint, expiresAt: saved.expiresAt, pairingId: saved.pairingId, accountKeyId: expectedAccountKeyId });
+    return { pairingId: saved.pairingId, code: saved.code, expectedAccountKeyId, fingerprint };
+  }
   assert(code, 'Enter the eight-character code shown in your browser, for example ABCD-EFGH');
-  assert(path.isAbsolute(stateDirectory), 'Absolute state directory required');
-  const origin = serviceOrigin(service);
-  const identity = await openComputerIdentity(path.join(stateDirectory, 'identity.json'));
-  const post = async (route, body) => {
-    const response = await fetchImpl(origin + route, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000) });
-    const answer = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(Error(answer.error || `Reploid service answered ${response.status}`), { code: answer.code, status: response.status });
-    return answer;
-  };
   const claimBody = pairingClaimBody({ code, participantId: identity.peerId, publicJwk: identity.publicJwk, name: String(name).trim().slice(0, 64),
     bridgePort, at: now(), nonce: randomUUID() });
   const claimed = await post('/v1/fleet/join', { ...claimBody, signature: await signAsParticipant(identity, claimBody.schema, claimBody) });
-  const fingerprint = keyFingerprint(identity.peerId);
   assert(claimed.fingerprint === fingerprint, 'The service reported another computer’s fingerprint');
   const expectedAccountKeyId = expectedAccountKeyOf(claimed, allowLegacyPairing);
   await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
-  const confirmed = await pollUntilConfirmed({ post, identity, pairingId: claimed.pairingId, now, timeoutMs, pollMs, signal });
+  await writeOwnerFile(pendingFile, JSON.stringify({
+    schema: 'reploid.pending-join/v1', origin, code, pairingId: claimed.pairingId,
+    participantId: identity.peerId, expectedAccountKeyId, expiresAt: claimed.expiresAt
+  }) + '\n');
+  return { pairingId: claimed.pairingId, code, expectedAccountKeyId, fingerprint };
+}
 
-  // Verify the signed ownership grant BEFORE writing room or bridge credentials to disk.
-  const grantField = await verifiedAccountGrantField(confirmed.grant, { expectedAccountKeyId, expectedComputerId: identity.peerId, allowLegacyPairing });
-  const files = {
-    identityFile: path.join(stateDirectory, 'identity.json'),
-    roomTokenFile: path.join(stateDirectory, 'room-token'),
-    bridgeTokenFile: path.join(stateDirectory, 'browser-bridge-secret'),
-    hostFile: path.join(stateDirectory, 'host.json')
-  };
-  await writeOwnerFile(files.roomTokenFile, confirmed.network.roomToken);
-  await writeOwnerFile(files.bridgeTokenFile, randomBytes(32).toString('base64url'));
+function normalizeOptionalCode(entered) {
+  if (entered === undefined || entered === null || entered === '') return null;
+  const code = normalizePairingCode(entered);
+  assert(code, 'Enter the eight-character code shown in your browser, for example ABCD-EFGH');
+  return code;
+}
+
+function buildJoinedHostConfig({ confirmed, files, pageOrigin, weightsDirectory, stateDirectory, bridgePort, code, grantField, now }) {
   const policy = confirmed.policy;
-  // The page that uses this service: the service's own origin unless it runs on another one. The host joins
-  // signaling as that page and hands its bridge secret only to it.
-  const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
-  const host = {
+  return {
     schema: 'reploid.fleet-native/v1',
     computerId: confirmed.computerId,
     name: confirmed.name,
@@ -149,8 +165,53 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     ...(confirmed.models.length ? { initialModel: 0, initialContribution: true } : {}),
     daemon: true
   };
+}
+
+/**
+ * Claim, wait for confirmation, then write the host configuration. Returns the written paths and identity.
+ * `onClaimed({ fingerprint, expiresAt })` runs once the code is claimed, before waiting.
+ */
+export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE_ORIGIN, stateDirectory = DEFAULT_STATE_DIRECTORY,
+  name = os.hostname().slice(0, 64) || 'This computer', bridgePort = DEFAULT_BRIDGE_PORT, weightsDirectory = path.join(os.homedir(), '.reploid', 'weights'),
+  fetchImpl = fetch, now = Date.now, pollMs = 2000, timeoutMs = 10 * 60 * 1000, signal, allowLegacyPairing = false, onClaimed = () => {} }) {
+  const legacyAllowed = allowLegacyPairing === true;
+  const code = normalizeOptionalCode(entered);
+  assert(path.isAbsolute(stateDirectory), 'Absolute state directory required');
+  const origin = serviceOrigin(service);
+  const identity = await openComputerIdentity(path.join(stateDirectory, 'identity.json'));
+  const pendingFile = path.join(stateDirectory, 'pending-join.json');
+  const post = async (route, body) => {
+    const response = await fetchImpl(origin + route, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000) });
+    const answer = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(Error(answer.error || `Reploid service answered ${response.status}`), { code: answer.code, status: response.status });
+    return answer;
+  };
+  const active = await claimOrResumePairing({ pendingFile, origin, code, identity, name, bridgePort, allowLegacyPairing: legacyAllowed, post, now, onClaimed });
+  const confirmed = await pollUntilConfirmed({
+    post, identity, pairingId: active.pairingId, now, timeoutMs, pollMs, signal,
+    onTerminal: () => clearPendingJoin(pendingFile)
+  });
+
+  // Verify the signed ownership grant BEFORE writing room or bridge credentials to disk.
+  const grantField = await verifiedAccountGrantField(confirmed.grant, {
+    expectedAccountKeyId: active.expectedAccountKeyId, expectedComputerId: identity.peerId, allowLegacyPairing: legacyAllowed
+  });
+  const files = {
+    identityFile: path.join(stateDirectory, 'identity.json'),
+    roomTokenFile: path.join(stateDirectory, 'room-token'),
+    bridgeTokenFile: path.join(stateDirectory, 'browser-bridge-secret'),
+    hostFile: path.join(stateDirectory, 'host.json')
+  };
+  await writeOwnerFile(files.roomTokenFile, confirmed.network.roomToken);
+  await writeOwnerFile(files.bridgeTokenFile, randomBytes(32).toString('base64url'));
+  // The page that uses this service: the service's own origin unless it runs on another one. The host joins
+  // signaling as that page and hands its bridge secret only to it.
+  const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
+  const host = buildJoinedHostConfig({ confirmed, files, pageOrigin, weightsDirectory, stateDirectory, bridgePort, code: active.code, grantField, now });
   await writeOwnerFile(files.hostFile, JSON.stringify(host, null, 2) + '\n');
-  return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint, ...grantField };
+  await clearPendingJoin(pendingFile);
+  return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint: active.fingerprint, ...grantField };
 }
 
 /** The pinned files of a model this release knows, so a computer without them downloads and verifies them on start. */
@@ -190,19 +251,31 @@ async function serveJoined(hostFile, { log, error }) {
   await runFleetNativeCommands({ host, config, input: Readable.from([]) });
 }
 
+async function resumeOrServeJoined({ stateDirectory, values, bridgePort, log, error, serve }) {
+  const hostFile = path.join(stateDirectory, 'host.json');
+  if (await fs.access(hostFile).then(() => true, () => false)) {
+    await serve(hostFile, { log, error });
+    return null;
+  }
+  const pending = await fs.readFile(path.join(stateDirectory, 'pending-join.json'), 'utf8').then(text => JSON.parse(text), () => null);
+  assert(pending?.schema === 'reploid.pending-join/v1', 'This computer has not joined an account yet. Run the command your browser shows, for example: npx reploid join ABCD-EFGH');
+  const resumed = await joinFleetByCode({
+    code: pending.code, service: values.service || pending.origin, name: values.name, bridgePort,
+    stateDirectory, ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {})
+  });
+  log(`Paired with ${resumed.accountLabel}. Start again later with: npx reploid join${values.state ? ' --state ' + stateDirectory : ''}`);
+  await serve(resumed.hostFile, { log, error });
+  return resumed;
+}
+
 export async function runJoin(argv = process.argv.slice(2), { log = console.log, error = console.error, serve = serveJoined } = {}) {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
     service: { type: 'string' }, name: { type: 'string' }, state: { type: 'string' }, 'bridge-port': { type: 'string' }, weights: { type: 'string' } } });
   const stateDirectory = values.state ? path.resolve(values.state) : DEFAULT_STATE_DIRECTORY;
-  if (positionals.length === 0) {
-    const hostFile = path.join(stateDirectory, 'host.json');
-    assert(await fs.access(hostFile).then(() => true, () => false), 'This computer has not joined an account yet. Run the command your browser shows, for example: npx reploid join ABCD-EFGH');
-    await serve(hostFile, { log, error });
-    return null;
-  }
-  assert(positionals.length === 1, 'Usage: npx reploid join [ABCD-EFGH] [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]');
   const bridgePort = values['bridge-port'] === undefined ? DEFAULT_BRIDGE_PORT : Number(values['bridge-port']);
   assert(Number.isSafeInteger(bridgePort) && bridgePort >= 1024 && bridgePort <= 65535, '--bridge-port must be a port from 1024 to 65535');
+  if (positionals.length === 0) return resumeOrServeJoined({ stateDirectory, values, bridgePort, log, error, serve });
+  assert(positionals.length === 1, 'Usage: npx reploid join [ABCD-EFGH] [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]');
   const joined = await joinFleetByCode({ code: positionals[0], service: values.service, name: values.name, bridgePort,
     stateDirectory, ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {}),
     onClaimed: ({ fingerprint }) => error(`This computer's fingerprint is ${fingerprint}.\nConfirm that the browser shows the same fingerprint, then choose Confirm there. Waiting…`) });

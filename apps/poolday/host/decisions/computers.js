@@ -53,8 +53,7 @@ function livePrivateComputer(state, participantId) {
   if (!fleet?.connected) return null;
   // Requester identity is directly observed on the local bridge; never inherit sibling resident models.
   if (fleet.requester?.participantId === participantId) return 'Connected · requester';
-  const row = (fleet.computers || []).find(item => item.online
-    && Array.isArray(item.participantIds) && item.participantIds.length === 1 && item.participantIds[0] === participantId);
+  const row = (fleet.computers || []).find(item => item.online && item.observedParticipantId === participantId);
   return row ? privateRowStatus(row, state) : null;
 }
 
@@ -171,7 +170,7 @@ export function projectPrivateComputers(fleet) {
       const online = fleet.connected && row.online;
       const queued = row.queuedRequests > 0 ? ` · ${row.queuedRequests} queued` : '';
       const status = !online ? 'Offline' : row.requester && !row.resident ? `Online · requester${queued}`
-        : row.activeRequests > 0 ? `Serving${queued}` : row.preparing ? 'Loading'
+        : row.activeRequests > 0 ? `Active${queued}` : row.preparing ? 'Loading'
           : row.preferences?.enabled === false ? 'Paused' : row.resident ? 'Ready' : row.requester ? 'Online · requester' : 'Online · no model loaded';
       const model = fleet.models?.find(item => item.identity === row.resident?.modelIdentity);
       const facts = [

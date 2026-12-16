@@ -10,11 +10,11 @@ import { signAsParticipant } from '../../packages/reploid/src/artifacts/particip
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { keyFingerprint, normalizePairingCode, openSelfServeFleet, pairingClaimBody, pairingPollBody } from '../../server/fleet/self-serve.js';
 import { mountSelfServeFleet, openHostedSelfServe } from '../../server/fleet/self-serve-mount.js';
-import { firebaseSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
+import { createSelfServeHttpHandler, firebaseSessionAuthenticator, rootKeySessionAuthenticator } from '../../server/fleet/self-serve-http.js';
 import { joinFleetByCode } from '../../server/fleet/join.js';
 import { runAccountMigration } from '../../server/fleet/migrate-account-key.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
-import { createComputerGrant, getAccountRootIdentity, resetAccountRootIdentityForTests, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
+import { createAccountSessionProof, createComputerGrant, getAccountRootIdentity, resetAccountRootIdentityForTests, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { createFleetServiceHandler } from '../../server/fleet/service.js';
 import { selfServeConfiguration, settleAnswer } from '../helpers/self-serve-fleet.js';
 
@@ -163,6 +163,20 @@ describe('signed directory', () => {
 
     clock += placementPolicy.maxObservationAgeMs + 1;
     expect(await listed()).toEqual([{ id: 'mine', online: false, participantIds: [mine.peerId] }]);
+
+    // Revoking the reporting sibling stops attributing presence to a remaining silent sibling on the same account.
+    const silentSibling = await createSigningIdentity({ algorithm: 'Ed25519' });
+    credits.close();
+    credits = await openFleetCredits({ file: path.join(root, 'credits-sib.sqlite'), computers: [], openEnrollment: true, now: () => clock, policy: selfServeConfiguration(root).creditPolicy });
+    await credits.enrollAccount({ id: 'acct-1', name: 'A', ownerId: 'acct-1', debtLimit: 0, providers: [{ participantId: mine.peerId, publicJwk: mine.publicJwk }] });
+    await credits.enrollKey('acct-1', { participantId: silentSibling.peerId, publicJwk: silentSibling.publicJwk });
+    const sibSvc = createFleetServiceHandler({ credits, models: [], placementPolicy, now: () => clock, directory: 'own' });
+    await sibSvc.invoke(mine.peerId, 'present', { id: 'acct-1', participantId: mine.peerId, observedAt: clock });
+    expect((await sibSvc.invoke(silentSibling.peerId, 'computers', {})).computers[0]).toMatchObject({ online: true, observedParticipantId: mine.peerId });
+    await credits.revokeKey('acct-1', mine.peerId);
+    const afterRevoke = (await sibSvc.invoke(silentSibling.peerId, 'computers', {})).computers[0];
+    expect(afterRevoke.online).toBe(false);
+    expect(afterRevoke.observedParticipantId).toBeUndefined();
   });
 });
 
@@ -408,9 +422,128 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     const upgraded = await fleet.createAccount(rootSession, { invite: code });
     expect(upgraded.credits.debtLimit).toBe(40);
 
-    // Operator deliberately lowers this account's debt limit; subsequent reads must NOT raise it back to 40.
-    await credits.setDebtLimit(created.account.id, 10);
-    expect((await fleet.account(rootSession)).credits.debtLimit).toBe(10);
+    // Operator deliberately lowers this account's debt limit; subsequent reads—even if pending marker cleanup was interrupted—must NOT raise it back.
+    await credits.setDebtLimit(created.account.id, 7);
+    const { DatabaseSync } = await import('node:sqlite');
+    const dbCheck = new DatabaseSync(path.join(root, 'accounts.sqlite'));
+    try {
+      dbCheck.prepare('UPDATE self_serve_accounts SET pending_debt_limit=40, pending_debt_seq=1 WHERE id=?').run(created.account.id);
+    } finally { dbCheck.close(); }
+    fleet.close(); credits.close();
+    await open({ accountCreation: 'open' });
+    expect((await fleet.account(rootSession)).credits.debtLimit).toBe(7);
+    expect(credits.enrollmentLog(created.account.id).filter(row => row.kind === 'debt-limit').map(row => row.entry.debtLimit)).toEqual([40, 7]);
+  });
+
+  it('rejects revoked second claim cleanly without leaving confirming state or orphaned grants, and preserves 503 replay_cache_full over HTTP', async () => {
+    await open({ accountCreation: 'open' });
+    const rootIdentity = await getAccountRootIdentity();
+    const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
+    const created = await fleet.createAccount(rootSession);
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const [p1, p2] = [fleet.createPairing(rootSession), fleet.createPairing(rootSession)];
+    await claim(p1.code, computer, 'Box');
+    await claim(p2.code, computer, 'Box');
+    const grant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: computer.peerId, computerName: 'Box', issuedAt: clock });
+    await fleet.confirm(rootSession, p1.id, { fingerprint: keyFingerprint(computer.peerId), grant });
+    await fleet.revoke(rootSession, computer.peerId);
+    await expect(fleet.confirm(rootSession, p2.id, { fingerprint: keyFingerprint(computer.peerId), grant }))
+      .rejects.toMatchObject({ code: 'computer_revoked', status: 409 });
+    expect(fleet.pairing(rootSession, p2.id).state).not.toBe('confirming');
+    const { DatabaseSync } = await import('node:sqlite');
+    const dbCheck = new DatabaseSync(path.join(root, 'accounts.sqlite'));
+    try {
+      expect(dbCheck.prepare('SELECT COUNT(*) AS count FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').get(created.account.id, computer.peerId).count).toBe(0);
+    } finally { dbCheck.close(); }
+
+    // 503 replay_cache_full from replayStore is preserved as HTTP 503 rather than masked as HTTP 401.
+    const fullStore = { consume() { throw Object.assign(new Error('Full'), { name: 'SelfServeError', code: 'replay_cache_full', status: 503 }); } };
+    const handler = createSelfServeHttpHandler({
+      selfServe: { ...fleet, replayStore: { consume: () => { throw new (fleet.constructor?.SelfServeError || Error)('full'); } } },
+      fleet: { handle() {} },
+      authenticate: rootKeySessionAuthenticator({ audiences: ['https://replo.id'], now: () => clock, replayStore: fullStore })
+    });
+    // Use real SelfServeError via direct replayStore hook.
+    const { SelfServeError } = await import('../../server/fleet/self-serve.js');
+    const realHandler = createSelfServeHttpHandler({
+      selfServe: { ...fleet, replayStore: { consume() { throw new SelfServeError('replay_cache_full', 'Full', 503); } } },
+      fleet: { handle() {} },
+      authenticate: rootKeySessionAuthenticator({ audiences: ['https://replo.id'], now: () => clock })
+    });
+    const proof = await createAccountSessionProof({ audience: 'https://replo.id', method: 'GET', path: '/v1/fleet/account', getAccountIdentity: async () => rootIdentity, now: () => clock });
+    const req = Object.assign(new (await import('node:stream')).Readable({ read() { this.push(null); } }), {
+      method: 'GET', url: '/v1/fleet/account', headers: { authorization: `Reploid ${proof}` }, socket: { remoteAddress: '127.0.0.1' }
+    });
+    let status = 0;
+    const res = { headersSent: false, writeHead(code) { status = code; }, end() {} };
+    await realHandler(req, res);
+    expect(status).toBe(503);
+    expect(handler).toBeTypeOf('function');
+  });
+
+  it('requires literal allowLegacyPairing === true and resumes native join across transient poll failures via pending-join.json', async () => {
+    const stateDirectory = path.join(root, 'native-resume');
+    const rootIdentity = await getAccountRootIdentity();
+    let pollCalls = 0;
+    let firstParticipantId = null;
+
+    // String "false" must NOT enable legacy unsigned enrollment.
+    await expect(joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory: path.join(root, 'strict-legacy'),
+      allowLegacyPairing: 'false',
+      pollMs: 5,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        return { ok: true, status: 200, json: async () => ({ pairingId: 'pair-1', state: 'claimed', fingerprint: keyFingerprint(body.participantId) }) };
+      }
+    })).rejects.toThrow('valid root account key');
+
+    // First run claims pairing, hits an abort on poll before confirmation, preserving pending-join.json.
+    const controller = new AbortController();
+    await expect(joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory,
+      pollMs: 5,
+      signal: controller.signal,
+      fetchImpl: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (String(url).endsWith('/v1/fleet/join')) {
+          firstParticipantId = body.participantId;
+          return { ok: true, status: 200, json: async () => ({ pairingId: 'pair-resume', state: 'claimed', fingerprint: keyFingerprint(body.participantId), accountKeyId: rootIdentity.keyId }) };
+        }
+        controller.abort(new Error('interrupted'));
+        return { ok: false, status: 503, json: async () => ({ error: 'Temporary outage' }) };
+      }
+    })).rejects.toThrow('interrupted');
+
+    // Second run resumes saved pairingId (never re-claims!), retries a transient 503, and writes host.json once confirmed.
+    const grant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: firstParticipantId, computerName: 'Resumed', issuedAt: clock });
+    let claimCalls = 0;
+    const resumed = await joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory,
+      pollMs: 5,
+      fetchImpl: async (url) => {
+        if (String(url).endsWith('/v1/fleet/join')) { claimCalls += 1; throw new Error('should resume without re-claiming'); }
+        pollCalls += 1;
+        if (pollCalls === 1) return { ok: false, status: 503, json: async () => ({ error: 'Transient 503' }) };
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            state: 'confirmed', computerId: 'acct-resumed', accountLabel: 'Resumed', name: 'Resumed',
+            network: { serviceUrl: 'https://replo.id/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'room-1', roomToken: 'r'.repeat(40) },
+            policy: { maxOutputTokens: 32 }, models: [], grant
+          })
+        };
+      }
+    });
+    expect(claimCalls).toBe(0);
+    expect(pollCalls).toBe(2);
+    expect(JSON.parse(await readFile(resumed.hostFile, 'utf8')).accountGrant).toEqual(grant);
   });
 
   it('requires decentralized accountKeyId + valid grant in joinFleetByCode by default and preserves preexisting credential files on failure', async () => {
