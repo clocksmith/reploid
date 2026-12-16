@@ -145,6 +145,18 @@ describe('entailment review', () => {
     expect(await queue.status(packet.id)).toMatchObject({ reviews: 1, complete: true });
   });
 
+  it('prevents concurrent review() calls from enqueuing duplicate packets', async () => {
+    const { packet, claimSupport } = await packetFor();
+    const queue = createHumanReviewQueue();
+    const results = await Promise.allSettled([
+      queue.review(packet, { generator: GENERATOR, claimSupport }),
+      queue.review(packet, { generator: GENERATOR, claimSupport }),
+    ]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find(result => result.status === 'rejected').reason.message).toMatch(/already queued/);
+    expect(await queue.pending()).toHaveLength(1);
+  });
+
   it('queues the packet for two blinded human reviewers, and lets a third reviewer decide their disagreements', async () => {
     const { packet, claimSupport, sha256 } = await packetFor();
     const queue = createHumanReviewQueue({ now: () => AT });

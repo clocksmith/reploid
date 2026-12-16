@@ -347,8 +347,9 @@ function createPinnedTlsFetch(ca) {
 async function readFleetJson(response) {
   try { return await response.json(); }
   catch {
+    const status = Number.isInteger(response.status) && response.status >= 400 ? response.status : 502;
     throw Object.assign(Error(`Fleet service answered ${response.status} with non-JSON body`),
-      { code: 'FLEET_UNAVAILABLE', status: response.status });
+      { code: 'FLEET_UNAVAILABLE', status });
   }
 }
 

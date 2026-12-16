@@ -444,8 +444,8 @@
     },
     {
       "path": "artifacts/custody/exchange.js",
-      "bytes": 40932,
-      "sha256": "8dea5a5e39a53201f9090e811b668ff3c5a12d965a06cd6f946787b7093c6216"
+      "bytes": 40997,
+      "sha256": "78888c961b47deeb1aa1bc4df6aa23c702826708adaa499650b22d9ae49441c2"
     },
     {
       "path": "artifacts/custody/piece-acquisition.d.ts",
@@ -1404,8 +1404,8 @@
     },
     {
       "path": "mesh/partitions/partition-discovery.js",
-      "bytes": 6910,
-      "sha256": "2163789a7e8250019d30787bb6f2f46c63be4451117509131602ba43b514a497"
+      "bytes": 7177,
+      "sha256": "3727792ca74c0810d007d8c1bfbd2b8a44a121897942aaf8896475a063aa7ff9"
     },
     {
       "path": "mesh/partitions/partition-entry-publication.d.ts",
@@ -1899,8 +1899,8 @@
     },
     {
       "path": "retrieval/review-queue.js",
-      "bytes": 5233,
-      "sha256": "8f539c60f1cfd5a2459acbbb5b11b5a153d02736a902e6496a2d1fd8f549c818"
+      "bytes": 5541,
+      "sha256": "433316733eccbb092a45863eb1f3a8078ed8a37d6fec7c5dc37ba880935eaa62"
     },
     {
       "path": "retrieval/search-tool.js",

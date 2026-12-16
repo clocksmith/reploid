@@ -219,6 +219,12 @@ describe('ledger edge Worker', () => {
       fetchImpl: async () => new Response(html, { status: 502, headers: { 'content-type': 'text/html' } }),
     });
     await expect(nonJsonClient.call('snapshot', {})).rejects.toMatchObject({ code: 'FLEET_UNAVAILABLE', status: 502 });
+    const okHtmlClient = createFleetClient({
+      url: `${EDGE}/v1/fleet`,
+      identity: keys[0],
+      fetchImpl: async () => new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }),
+    });
+    await expect(okHtmlClient.call('snapshot', {})).rejects.toMatchObject({ code: 'FLEET_UNAVAILABLE', status: 502 });
   });
 });
 

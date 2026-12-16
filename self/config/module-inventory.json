@@ -5380,7 +5380,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:94f1900f63f6ded3b63cb293a551dafb591cb69eff64e399f4f77ed5eb0cb648",
+      "sha256": "sha256:333c0b68f5d0e5c4f2060cc35f69660bd433b76c30db896a6f217286dad9ea2b",
       "imports": []
     },
     {
@@ -18851,7 +18851,7 @@
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
       "owner": "vendor",
-      "sha256": "sha256:8dea5a5e39a53201f9090e811b668ff3c5a12d965a06cd6f946787b7093c6216",
+      "sha256": "sha256:78888c961b47deeb1aa1bc4df6aa23c702826708adaa499650b22d9ae49441c2",
       "imports": [
         "../../cancellation.js",
         "../../contracts/computer-records.js",
@@ -19690,7 +19690,7 @@
     {
       "path": "vendor/reploid/mesh/partitions/partition-discovery.js",
       "owner": "vendor",
-      "sha256": "sha256:2163789a7e8250019d30787bb6f2f46c63be4451117509131602ba43b514a497",
+      "sha256": "sha256:3727792ca74c0810d007d8c1bfbd2b8a44a121897942aaf8896475a063aa7ff9",
       "imports": [
         "../../transport/partition-data-channel.js",
         "./partition-contract.js"
@@ -20246,7 +20246,7 @@
     {
       "path": "vendor/reploid/retrieval/review-queue.js",
       "owner": "vendor",
-      "sha256": "sha256:8f539c60f1cfd5a2459acbbb5b11b5a153d02736a902e6496a2d1fd8f549c818",
+      "sha256": "sha256:433316733eccbb092a45863eb1f3a8078ed8a37d6fec7c5dc37ba880935eaa62",
       "imports": [
         "./support-review.js"
       ]

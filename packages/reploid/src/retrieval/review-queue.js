@@ -16,6 +16,7 @@ export function createHumanReviewQueue({ store = memory(), now = Date.now, requi
   const loaded = store.load();
   assert(!loaded || loaded.schema === REVIEW_QUEUE_SCHEMA && Array.isArray(loaded.entries), 'Invalid stored review queue');
   const entries = copy(loaded?.entries || []);
+  const queueing = new Set();
   const save = () => store.save({ schema: REVIEW_QUEUE_SCHEMA, entries });
   const entry = id => { const found = entries.find(item => item.packet.id === id); assert(found, 'Review packet not found'); return found; };
   const disagreements = async item => {
@@ -28,12 +29,19 @@ export function createHumanReviewQueue({ store = memory(), now = Date.now, requi
     id: 'reploid.human-support-review', version: '1', kind: 'human-queue',
     /** Reviewer interface: queues the packet and returns null, because human judgments arrive later through submit(). */
     async review(packet, { generator, claimSupport }) {
-      validateGenerator(generator);
-      assert(!entries.some(item => item.packet.id === packet.id), 'Review packet already queued');
-      entries.push({ packet: copy(packet), sha256: await supportPacketHash(packet), generator: validateGenerator(generator),
-        claimSupport: copy(claimSupport), queuedAt: now(), judgments: [] });
-      save();
-      return null;
+      const checkedGenerator = validateGenerator(generator);
+      assert(!entries.some(item => item.packet.id === packet.id) && !queueing.has(packet.id), 'Review packet already queued');
+      queueing.add(packet.id);
+      try {
+        const sha256 = await supportPacketHash(packet);
+        assert(!entries.some(item => item.packet.id === packet.id), 'Review packet already queued');
+        entries.push({ packet: copy(packet), sha256, generator: checkedGenerator,
+          claimSupport: copy(claimSupport), queuedAt: now(), judgments: [] });
+        save();
+        return null;
+      } finally {
+        queueing.delete(packet.id);
+      }
     },
     /** Packets still needing a review, without their sealed generator identity. */
     async pending() {

@@ -142,7 +142,7 @@ function routeOnlyStageRows(byParticipant, existingRows, { catalog, shortName, s
   for (const [participantId, info] of byParticipant) {
     if (!info.ready || seen.has(participantId) || participantId === self.participantId) continue;
     const named = namedModel(catalog, info.modelId, [info.modelIdentity].filter(value => SHA256.test(value)));
-    extra.push({ participantId, shortId: participantId.slice(5, 13), identityVerified: true, sameIdentity: false, peerId: participantId,
+    extra.push({ participantId, shortId: participantId.slice(5, 13), identityVerified: false, sameIdentity: false, peerId: null,
       role: 'provider', advertisedRole: null, model: named.entry?.id ?? plain(info.modelId), short: named.entry ? shortName(named.entry.id) : null,
       modelIdentity: SHA256.test(info.modelIdentity) ? info.modelIdentity : null, inCatalog: named.entry !== null, earlierRelease: named.earlier,
       serves: 'stage', stage: info.index, state: 'ready', detail: null, freeSlots: null, queuedJobs: null, sharesFiles: null,
@@ -210,12 +210,12 @@ export function meshRoster(observed = {}, { model = null, planId = null, self = 
   const key = row => [STATES.indexOf(row.state), order(row.model), row.stage ?? -1];
   const rows = (model ? all.filter(row => row.model === model) : all).sort((a, b) => {
     const left = key(a), right = key(b), at = left.findIndex((value, index) => value !== right[index]);
-    return at < 0 ? (a.participantId ?? a.peerId).localeCompare(b.participantId ?? b.peerId) : left[at] - right[at];
+    return at < 0 ? (a.participantId ?? a.peerId ?? '').localeCompare(b.participantId ?? b.peerId ?? '') : left[at] - right[at];
   });
   // A model asked for by name is counted even when nobody serves it.
   const modelIds = [...new Set([...(model ? [model] : []), ...rows.map(row => row.model).filter(Boolean)])]
     .sort((a, b) => order(a) - order(b) || a.localeCompare(b));
-  const listed = new Set(all.map(row => row.peerId));
+  const listed = new Set(all.map(row => row.peerId).filter(Boolean));
   return { schema: PEERS_SCHEMA, capturedAt: new Date(now).toISOString(), model,
     summary: { computers: rows.length, visible: all.length, ready: rows.filter(row => row.state === 'ready').length,
       // Connections that are open or opening and have sent no advertisement yet.
@@ -253,6 +253,9 @@ function hardwareText(hardware) {
   return family || (reported(hardware.description) ? hardware.description : null);
 }
 
+const idLabel = row => (row.identityVerified ? row.shortId : row.shortId ? `${row.shortId} (via route)` : '(unproven)')
+  + (row.sameIdentity ? ' (yours)' : '');
+
 /** The summary line, then one table row per computer. */
 export function peersText({ model, summary, rows }) {
   const label = entry => entry.short ?? entry.model;
@@ -263,8 +266,7 @@ export function peersText({ model, summary, rows }) {
   if (rows.length) {
     const cells = rows.map(row => [row.role, row.short ?? '-', row.model ?? '-', row.serves === 'stage' ? `stage ${row.stage ?? '?'}` : row.serves ?? '-',
       STATE_TEXT[row.state](row), String(row.freeSlots ?? (row.serves ? '?' : '-')), row.sharesFiles === true ? 'Yes' : row.sharesFiles === false ? 'No' : '?',
-      row.reploidVersion ?? '-', hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs),
-      (row.shortId ?? '(unproven)') + (row.sameIdentity ? ' (yours)' : '')]);
+      row.reploidVersion ?? '-', hardwareText(row.hardware)?.slice(0, 40) ?? '-', ago(row.lastSeenMs), idLabel(row)]);
     cells.unshift(['ROLE', 'SHORT', 'MODEL', 'SERVES', 'STATE', 'FREE', 'FILES', 'REPLOID', 'HARDWARE', 'LAST SEEN', 'ID']);
     const widths = cells[0].map((_, i) => Math.max(...cells.map(row => row[i].length)));
     lines.push('', ...cells.map(row => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()));

@@ -117,3 +117,27 @@ it('observes a newly opened peer immediately on onPeer and deduplicates an overl
     expect(changed).toHaveBeenCalled();
   } finally { await discovery.close(); }
 });
+
+it('rejects null model entries in legacy descriptions and contains observer errors on eager onPeer notification', async () => {
+  const unhandled = [];
+  const onUnhandled = reason => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  let networkOptions;
+  const discovery = createPartitionDiscovery({ identity: { peerId: 'requester' }, catalog: [{ id: 'm' }],
+    policy: { maxPeers: 4, connectTimeoutMs: 100, inputLimits: { descriptorTtlMs: 1000 } },
+    peers: () => [], describe: () => ({}),
+    onChange: () => { throw new Error('observer boom'); },
+    createNetwork: options => { networkOptions = options; return { async close() {} }; } });
+  const bad = { participantId: 'stage-bad', models: [null], index: 0, phase: 'ready' };
+  networkOptions.onPeer('transport-bad', { participantId: 'stage-bad', description: null, observedAt: 0, revision: 0,
+    endpoint: { async request() { return bad; } } });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    expect(discovery.getModels()).toEqual([]);
+    expect(discovery.getSnapshot()[0]).toMatchObject({ available: false, reason: 'description-unavailable' });
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+    await discovery.close();
+  }
+});

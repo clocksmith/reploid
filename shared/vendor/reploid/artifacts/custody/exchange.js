@@ -259,18 +259,20 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       const selected = rangeDescriptor(descriptor, message.range);
       if (!Number.isSafeInteger(descriptor.sizeBytes) || descriptor.sizeBytes > fileLimit(descriptor)
         || reserved + selected.sizeBytes > policy.maxSupplyBytes) throw new Error('File contribution limit reached');
-      const epoch = supplyEpoch; preparing++;
+      const epoch = supplyEpoch, artifactKey = key(descriptor);
+      const stillOffered = () => supply && epoch === supplyEpoch && offered.some(item => key(item) === artifactKey);
+      preparing++;
       try {
         if (ports.authorizeRequester) {
           if (await ports.authorizeRequester(peer, lifetime.signal) !== true) throw new Error('File requester is not permitted');
           live();
-          if (!supply || epoch !== supplyEpoch) throw new Error('File contribution stopped');
+          if (!stillOffered()) throw new Error('File contribution stopped');
         }
         budgetState();
         const reservation = await ports.supplyBudget.reserve(selected.sizeBytes);
         reserved = Math.max(reserved, budgetState(reservation).reservedBytes);
         budgetState(); live();
-        if (!supply || epoch !== supplyEpoch) throw new Error('File contribution stopped');
+        if (!stillOffered()) throw new Error('File contribution stopped');
         const controls = { signal: lifetime.signal };
         const range = message.range;
         let bytes = range && ports.readIndexedRange ? await ports.readIndexedRange(descriptor, range, controls) : null;
@@ -281,7 +283,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
         }
         if (range) await verifyArtifact(selected, bytes);
         live();
-        if (!supply || epoch !== supplyEpoch) throw new Error('File contribution stopped');
+        if (!stillOffered()) throw new Error('File contribution stopped');
         const artifact = { artifactId: selected.path, path: selected.path, role: selected.role,
           sizeBytes: bytes.byteLength, hash: await hashBytes(bytes) };
         const artifacts = [artifact], chunks = [];
@@ -309,15 +311,15 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
           readChunk: async (_, chunk) => bytes.slice(chunk.offset, chunk.offset + chunk.sizeBytes), now });
         const certificates = { requester: bound(message.requesterCertificate, message.requester) ? structuredClone(message.requesterCertificate) : null,
           supplier: await ownCertificate() };
-        if (closed || !supply || epoch !== supplyEpoch) { supplier.close(); throw new Error('File contribution stopped'); }
+        if (closed || !stillOffered()) { supplier.close(); throw new Error('File contribution stopped'); }
         const timer = setTimeout(() => { supplier.close(); suppliers.delete(authorization.transferId); }, Math.max(0, authorization.expiresAt - now()));
-        suppliers.set(authorization.transferId, { supplier, peer, timer, key: key(descriptor) });
+        suppliers.set(authorization.transferId, { supplier, peer, timer, key: artifactKey });
         let requesterParticipant;
         try {
           requesterParticipant = await verifiedParticipant(certificates.requester);
           const authorizationHash = await hash(authorization);
           // Stop, withdrawal or expiry can revoke this supplier during verification.
-          if (closed || !supply || epoch !== supplyEpoch || suppliers.get(authorization.transferId)?.supplier !== supplier) {
+          if (closed || !stillOffered() || suppliers.get(authorization.transferId)?.supplier !== supplier) {
             throw new Error('File contribution stopped');
           }
           issued.set(authorization.transferId, { peer, artifact: selected, artifactHash: artifact.hash, grantedAt: now(),

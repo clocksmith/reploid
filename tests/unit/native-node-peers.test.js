@@ -118,13 +118,15 @@ describe('reploid peers: the roster', () => {
       ['c-first', 'stage', 0, 'ready'],
       ['c-last', 'stage', 1, 'ready'],
     ]);
-    // Even if Stage 1 has not sent a peer advert at all, the askable route still makes it visible.
+    // Even if Stage 1 has not sent a peer advert at all, the askable route still makes it visible,
+    // without claiming a directly verified connection or substituting participantId for transport peerId.
     const routeOnly = roster([peers[0]], { stages: [stage0], routes: [route] }, { model: 'large-model', executionClass: 'private-pool' });
     expect(routeOnly.summary).toMatchObject({ computers: 2, ready: 2 });
-    expect(routeOnly.rows.map(entry => [entry.participantId, entry.serves, entry.stage, entry.state])).toEqual([
-      [identity('6'), 'stage', 0, 'ready'],
-      [identity('4'), 'stage', 1, 'ready'],
+    expect(routeOnly.rows.map(entry => [entry.participantId, entry.peerId, entry.identityVerified, entry.serves, entry.stage, entry.state])).toEqual([
+      [identity('6'), 'c-first', true, 'stage', 0, 'ready'],
+      [identity('4'), null, false, 'stage', 1, 'ready'],
     ]);
+    expect(peersText(routeOnly)).toContain('44444444 (via route)');
   });
 
   it('filters split stages and routes by planId when --plan is explicitly selected', () => {

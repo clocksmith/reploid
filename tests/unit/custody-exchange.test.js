@@ -387,6 +387,34 @@ it.each(['close', 'stopSupply'])('withholds a grant if %s runs during authorizat
   } finally { resume.resolve(); f.close(); }
 });
 
+it('withholds a grant if the file is withdrawn by partial inventory replacement during readArtifact', async () => {
+  const reading = Promise.withResolvers(), resume = Promise.withResolvers();
+  const grants = [];
+  const f = await fixture({
+    sendResult: (_, peer, type, payload) => {
+      if (type === 'reploid:custody-response' && payload.authorization) grants.push(payload);
+      return true;
+    }
+  });
+  const [a, b] = f.owners;
+  const other = { ...f.file, path: 'other.bin', hash: 'b'.repeat(64) };
+  f.reads.mockImplementationOnce(async () => {
+    reading.resolve(); await resume.promise; return f.bytes.slice();
+  });
+  try {
+    b.offer([f.file, other]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    const acquisition = Promise.allSettled([a.acquire(f.file, { signal: AbortSignal.timeout(2000) })]);
+    await reading.promise;
+    b.offer([other], { revoke: false });
+    resume.resolve();
+    const [result] = await acquisition;
+    expect(result.status).toBe('rejected');
+    expect(grants).toEqual([]);
+    expect(f.deliveries).toEqual([]);
+    expect(b.getState().activeSupply).toBe(0);
+  } finally { resume.resolve(); f.close(); }
+});
+
 it('bounds inventory retention independently of connected peer count', async () => {
   const f = await fixture({ count: 3, maxPeers: 1 });
   try {
