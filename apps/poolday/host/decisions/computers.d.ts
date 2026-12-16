@@ -21,7 +21,7 @@ export type FleetPairingView = {
 };
 
 export type FleetAccountView =
-  | { readonly available: false }
+  | { readonly available: false; readonly loading?: boolean }
   | {
       readonly available: true;
       readonly busy: boolean;
@@ -65,10 +65,13 @@ export type PeerView = {
   readonly phase: PeerPhase;
   readonly state: string;
   readonly model: string;
+  /** A ready whole-model selection on this connection, as admitted by the chat catalog. */
+  readonly chatSelectionId?: string | null;
   readonly hardware: string | null;
   readonly detail: string;
   readonly progress: { readonly value: number; readonly max: number } | null;
   readonly quiet: boolean;
+  readonly folded?: boolean;
   readonly blocked: boolean;
   readonly reachable: boolean;
   readonly eligibility: string;
@@ -93,7 +96,11 @@ export type DeviceView = {
   readonly summary: string;
   /** The models stored on this computer: an asset, not an offer. */
   readonly downloaded: string;
-  /** Why this browser cannot answer or store models, while a contribution switch is on. */
+  readonly hasDownload: boolean;
+  readonly localUnavailable: boolean;
+  readonly active: boolean;
+  readonly hasUsage: boolean;
+  /** Why this browser cannot answer locally or why its stored model failed to load. */
   readonly unavailable: string;
   /** The defaults and how to opt out. */
   readonly disclosure: string;
@@ -191,7 +198,7 @@ export type ComputersProjection = {
   readonly production: ProductionView;
 };
 
-export type ComputersFilter = { readonly providerIds: ReadonlyArray<string>; readonly label: string } | { readonly model: object };
+export type ComputersFilter = { readonly providerIds: ReadonlyArray<string>; readonly label: string; readonly selectionId?: string } | { readonly model: object };
 type State = Record<string, unknown>;
 
 export function projectComputers(state: State, options?: {

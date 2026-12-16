@@ -10,6 +10,9 @@ export type WorkspaceLocation = {
   readonly view: WorkspaceView;
   /** The Threads drawer is open beside an end drawer. */
   readonly threads: boolean;
+  /** Network is the default when opening Computers from the main navigation. */
+  readonly tab?: 'network' | 'contribute' | 'devices';
+  readonly pairingOpen?: boolean;
 };
 
 /**
@@ -36,7 +39,7 @@ export function navigate(current: WorkspaceLocation, pressed: WorkspaceView, wid
   if (pressed === 'threads') {
     if (wide && current.view === 'conversation') return { view: 'conversation', threads: !threads };
     // Computers and Settings stay beneath the phone's drawer.
-    if (current.view === 'computers' || current.view === 'settings') return { view: current.view, threads: !threads };
+    if (current.view === 'computers' || current.view === 'settings') return { ...current, threads: !threads };
     return { view: threads ? 'chat' : 'threads', threads: false };
   }
   if (pressed === 'conversation') {
@@ -52,6 +55,6 @@ export const restore = (location: WorkspaceLocation, wide: boolean): WorkspaceLo
 
 /** Closing one drawer leaves the other as it was. */
 export function close(current: WorkspaceLocation, drawer: 'threads' | 'end'): WorkspaceLocation {
-  if (drawer === 'threads') return isEndView(current.view) ? { view: current.view, threads: false } : { view: 'chat', threads: false };
+  if (drawer === 'threads') return isEndView(current.view) ? { ...current, threads: false } : { view: 'chat', threads: false };
   return { view: threadsOpen(current) ? 'threads' : 'chat', threads: false };
 }

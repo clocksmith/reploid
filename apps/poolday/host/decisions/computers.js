@@ -14,7 +14,7 @@ import { formatByteSize } from './byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { creditDetails, creditTiles } from '../../ui/pool-home/fleet-account-view.js';
-import { hasBrowserModelOrigin, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
+import { hasBrowserModelOrigin, modelExecutionState, modelFamilies, modelVariantLabel, modelVariants } from '../../ui/components/model-select.js';
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
 import { automaticSharingModel, modelKey, localBindingLimitMessage } from './model-state.js';
@@ -27,10 +27,17 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value.toLocaleString() : 'Not reported';
 const CONNECTION_PATH_LABELS = { relayed: 'Relayed', direct: 'Direct' };
 
+function accountStatus(state) {
+  if (state.busy) return 'Working…';
+  if (!state.signedIn) return 'Not signed in';
+  if (state.account) return '';
+  return state.canVerify ? 'Browsing as a guest' : 'Signed in';
+}
+
 /** The service-credit account (host/fleet-account.js), as Computers › Your account states it. */
 export function projectFleetAccount(port) {
   const state = port?.state?.();
-  if (!state?.available) return { available: false };
+  if (!state?.available) return state?.loaded === false ? { available: false, loading: true } : { available: false };
   const account = state.account;
   const pairing = state.pairing;
   const accountId = account ? String(account.account?.id ?? account.id ?? '') : '';
@@ -42,7 +49,7 @@ export function projectFleetAccount(port) {
     hasAccount: !!account,
     accountId,
     // With an account the numbers speak; the line is only for sign-in states and work in progress.
-    status: state.busy ? 'Working…' : !state.signedIn ? 'Not signed in' : !account ? 'Signed in · no account yet' : '',
+    status: accountStatus(state),
     balance: creditTiles(account?.credits),
     inviteRequired: state.client?.accountCreation === 'invite',
     balanceDetails: creditDetails(account?.credits),
@@ -215,21 +222,75 @@ const bestOffer = offers => offers.filter(Boolean).sort((a, b) => READINESS_RANK
  */
 const computeText = offer => ({ ready: 'Ready', preparing: 'Preparing' })[offer?.readiness] || '';
 
-/** The roster rows, one per computer, filtered to one model's serving computers when a filter is set (network-controls.js renderPeerRows). */
-function peerRows(state, filter, names, selected) {
-  const selection = selectionFacts(state, selected);
-  // Each connection's weight-supply offer is its announced file inventory (custody exchange getState().offers); its
-  // inference offer comes from its own advertisement.
-  const fileOffers = new Map((state.network?.files?.offers || []).filter(offer => offer?.connectionId).map(offer => [offer.connectionId, offer]));
-  const serves = peer => !filter || (peer.executionType === 'whole-model' && !peer.blocked
-    && (!filter.model || peer.modelId === filter.model.id && peer.modelIdentity === filter.model.identity) && filter.providers.includes(peer.id));
-  const keys = computerKeys(state);
+/** Only the chat catalog's sendable connections get a shortcut, never an advertised name or a busy provider. */
+function readySelections(models, selectionId) {
+  const byConnection = new Map();
+  for (const model of models || []) {
+    if (model.partition || model.fleet || modelExecutionState(model, 'network').status !== 'ready') continue;
+    if (selectionId ? modelKey(model) !== selectionId : model.adapters?.length) continue;
+    for (const id of model.reachableProviderIds || []) byConnection.set(id, model);
+  }
+  return byConnection;
+}
+
+function rosterGroups(state, keys) {
   const groups = new Map();
   for (const peer of projectNetworkPeers(state)) {
     const key = keys.get(peer.id)?.key || 'connection:' + peer.id;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(peer);
   }
+  return groups;
+}
+
+function computerIdsByLabel(computers) {
+  const byLabel = new Map();
+  for (const { own, label } of computers) {
+    if (!byLabel.has(label)) byLabel.set(label, []);
+    byLabel.get(label).push(own.id);
+  }
+  return byLabel;
+}
+
+const hasChatCatalog = state => state.models?.some(model => Array.isArray(model.reachableProviderIds));
+
+function readyChatModel(peer, admitted, chosen, blocked) {
+  if (blocked || !chosen.reachable || peer.phase !== 'ready' || peer.executionType !== 'whole-model') return null;
+  return admitted && admitted.id === peer.modelId && admitted.identity === peer.modelIdentity ? admitted : null;
+}
+
+function peerTone(phase) {
+  if (['ready', 'executing'].includes(phase)) return 'ready';
+  return ['loading', 'preparing', 'connecting', 'connected', 'waiting'].includes(phase) ? 'pending' : 'unavailable';
+}
+
+function peerReadiness(peer, { chatModel, catalog, filtered, sharingFiles }) {
+  const stageReady = peer.phase === 'ready' && peer.executionType === 'partition';
+  const unavailable = catalog && !chatModel && peer.phase === 'ready' && !stageReady;
+  const inactive = !SERVING.includes(peer.phase) && !['model-mismatch', 'unknown-model-version'].includes(peer.phase);
+  return {
+    status: stageReady ? 'Stage ready' : unavailable ? 'Unavailable' : peer.status,
+    tone: unavailable ? 'unavailable' : peerTone(peer.phase),
+    model: chatModel ? modelVariantLabel(chatModel) : peer.model,
+    chatSelectionId: chatModel ? modelKey(chatModel) : null,
+    quiet: inactive && !sharingFiles,
+    // One prepared stage cannot answer a whole chat. Keep it with file-only and idle offers.
+    folded: !filtered && (stageReady || unavailable || inactive),
+  };
+}
+
+/** The roster rows, one per computer, filtered to one model's serving computers when a filter is set (network-controls.js renderPeerRows). */
+function peerRows(state, filter, names, selected) {
+  const selection = selectionFacts(state, selected);
+  const ready = readySelections(state.models, filter?.selectionId);
+  const catalog = hasChatCatalog(state);
+  // Each connection's weight-supply offer is its announced file inventory (custody exchange getState().offers); its
+  // inference offer comes from its own advertisement.
+  const fileOffers = new Map((state.network?.files?.offers || []).filter(offer => offer?.connectionId).map(offer => [offer.connectionId, offer]));
+  const serves = peer => !filter || (peer.executionType === 'whole-model' && !peer.blocked
+    && (!filter.model || peer.modelId === filter.model.id && peer.modelIdentity === filter.model.identity) && filter.providers.includes(peer.id));
+  const keys = computerKeys(state);
+  const groups = rosterGroups(state, keys);
   const computers = [...groups].map(([key, members]) => {
     const inference = new Map(members.map(peer => [peer.id, rosterInferenceOffer(peer)]));
     const offers = [bestOffer([...inference.values()]), members.map(peer => fileOffers.get(peer.id)).find(Boolean) || null].filter(Boolean);
@@ -245,17 +306,13 @@ function peerRows(state, filter, names, selected) {
     const choices = new Map(members.map(peer => [peer.id, selection(peer.id)]));
     const routable = id => !!choices.get(id).facts.some(([term, value]) => term.startsWith('Ready for') && value === 'Yes');
     // The connection routing considers for the selected model (it serves a model), else the computer's own connection.
-    const primary = members.find(peer => routable(peer.id)) || members.find(peer => SERVING.includes(peer.phase))
+    const primary = members.find(peer => ready.has(peer.id)) || members.find(peer => routable(peer.id)) || members.find(peer => SERVING.includes(peer.phase))
       || members.find(peer => peer.phase === 'model-mismatch') || members.find(peer => peer.modelId) || members.find(peer => keys.get(peer.id)?.participantId === key) || members[0];
     // The computer is named by its own connection: the one holding the key every other connection links to.
     const own = members.find(peer => keys.get(peer.id)?.participantId === key) || primary;
     return { key, members, primary, own, label: computerLabel(state, keys.get(own.id)?.key || own.id), choices, record, offers: record?.offers ?? offers, inference };
   }).filter(computer => computer.members.some(serves));
-  const byLabel = new Map();
-  for (const { own, label } of computers) {
-    if (!byLabel.has(label)) byLabel.set(label, []);
-    byLabel.get(label).push(own.id);
-  }
+  const byLabel = computerIdsByLabel(computers);
   const views = computers.map(({ key, members, primary: peer, own, label, choices, record, offers, inference }) => {
     const same = byLabel.get(label);
     let suffix = 6;
@@ -268,6 +325,7 @@ function peerRows(state, filter, names, selected) {
     const contribution = peer.contribution;
     const chosen = choices.get(peer.id);
     const blocked = members.some(member => member.blocked === true);
+    const chatModel = readyChatModel(peer, ready.get(peer.id), chosen, blocked);
     return {
       id: peer.id,
       rosterId: key,
@@ -281,16 +339,12 @@ function peerRows(state, filter, names, selected) {
       ...rosterOffers({ compute: members.map(member => member.phase === 'model-mismatch' ? member.status : computeText(inference.get(member.id))).sort((a, b) => (b === 'Ready') - (a === 'Ready'))[0] || '',
         files: sharingFiles ? 'Sharing' : '' }),
       name: same.length > 1 ? `${label} · connection ${own.id.slice(-suffix)}` : label,
-      status: peer.status,
-      tone: ['ready', 'executing'].includes(peer.phase) ? 'ready'
-        : ['loading', 'preparing', 'connecting', 'connected', 'waiting'].includes(peer.phase) ? 'pending' : 'unavailable',
+      ...peerReadiness(peer, { chatModel, catalog, filtered: !!filter, sharingFiles }),
       phase: peer.phase || 'connected',
       state: peer.state,
-      model: peer.model,
       hardware: hardwareText(peer.hardware),
       detail: serving && peer.phase === 'ready' ? (peer.partitionIndex === null ? '' : peer.detail) : peer.detail,
       progress: peer.progress ? { value: peer.progress.value, max: peer.progress.max } : null,
-      quiet: !serving && !sharingFiles && !['model-mismatch', 'unknown-model-version'].includes(peer.phase),
       blocked,
       identity,
       // Every connection of this computer, its own first: a block covers each, a name is saved for the first.
@@ -314,8 +368,7 @@ function peerRows(state, filter, names, selected) {
         ['Attempt ID', peer.attemptId || 'Not reported'], ['Model ID', peer.modelIdentity || 'Not reported']]
     };
   });
-  // Serving computers lead on first display. The mounted roster keeps those positions on later updates.
-  return [...views.filter(row => !row.quiet), ...views.filter(row => row.quiet)];
+  return views.sort((a, b) => Number(!!b.chatSelectionId) - Number(!!a.chatSelectionId) || Number(a.folded) - Number(b.folded));
 }
 
 function localRosterUsage(state) {
@@ -348,7 +401,7 @@ function localRosterRow(state, network, device) {
     id: 'this-computer', name: 'This computer', status: device.summary.replace(/^· /, ''),
     phase: needsModelUpdate(network) ? 'model-mismatch' : contribution.phase || 'idle', state: contribution.phase || 'idle',
     tone: needsModelUpdate(network) ? 'unavailable' : contribution.ready ? 'ready' : contribution.phase === 'loading' ? 'pending' : 'unavailable',
-    model: model?.name || modelId || 'None sharing',
+    model: model?.name || modelId || 'No model shared',
     hardware: hardwareText(contribution.hardware || state.localModel?.hardware), detail: '', progress: null,
     quiet: false, blocked: false, reachable: !!connected, eligibility: '', selection: [],
     sharingFiles: device.sharingFiles, offers: device.offers, identity: '', members: [], localName: '', blockNote: '',
@@ -365,12 +418,14 @@ const unavailablePlace = state => state.zeroRequesterWeights ? 'on this computer
 const needsModelUpdate = network => network.sharing && ['replaced', 'different', 'removed'].includes(network.modelRelease);
 
 /** Why an enabled Answer requests switch serves nothing; '' when a downloaded model could be served. */
-const answeringBlocked = (state, network, downloaded) => network.paused ? 'Public network is off'
-  : state.localDownloadIssue || state.localGraphics?.status === 'unavailable' ? 'unavailable ' + unavailablePlace(state) : downloaded.length ? '' : 'no model is downloaded';
+const answeringBlocked = (state, network, inventory) => network.paused ? 'Public network is off'
+  : inventory.localUnavailable ? 'unavailable ' + unavailablePlace(state)
+    : inventory.unavailable ? 'the downloaded model cannot run here' : inventory.hasDownload ? '' : 'no model is downloaded';
 
 /** The Answer requests switch while it is on and serves nothing. A model that is downloaded is not awaited. */
-const idleComputeLabel = (state, network, downloaded) => network.paused ? 'Waiting for Public network'
-  : state.localDownloadIssue || state.localGraphics?.status === 'unavailable' ? 'On · unavailable ' + unavailablePlace(state) : downloaded.length ? 'On · not answering yet' : 'On · waiting for a downloaded model';
+const idleComputeLabel = (state, network, inventory) => network.paused ? 'Waiting for Public network'
+  : inventory.localUnavailable ? 'On · unavailable ' + unavailablePlace(state)
+    : inventory.hasDownload ? 'On · not answering yet' : 'On · waiting for a downloaded model';
 
 /**
  * What this computer answers with now and, beside it, whose files it shares. A switch that is on without a served
@@ -399,6 +454,26 @@ function contributionDisclosure(network, { computeOn, filesOn, introductions }) 
   const allOn = computeOn && filesOn && introductions;
   const defaults = network.contributionChosen !== false ? '' : allOn ? 'On by default. ' : 'Some switches start on. ';
   return defaults + 'Uses only downloaded models while this tab is open. Choices are saved.';
+}
+
+/** A stored model that exceeded a GPU limit has files here but cannot be offered for inference. */
+function localInventory(state) {
+  const downloaded = projectProduction(state).local.map(model => model.name || model.id);
+  const stored = (state.models || []).filter(model => model.localStored && !model.partition && !model.adapters?.length);
+  const filesHere = [...new Set([...downloaded, ...stored.map(model => model.name || model.id)])];
+  return {
+    downloaded: filesHere.length ? `Downloaded here: ${filesHere.join(' · ')}` : 'No model is downloaded here.',
+    hasDownload: filesHere.length > 0,
+    localUnavailable: !!state.localDownloadIssue || !!state.zeroRequesterWeights || state.localGraphics?.status === 'unavailable',
+    unavailable: state.localDownloadIssue || (!downloaded.length && stored[0]?.localLoadError) || '',
+  };
+}
+
+function contributionActivity(network, { sharingFiles, cleanupPending, usage }) {
+  return {
+    active: !!(network.sharing || network.stopping || sharingFiles || cleanupPending || network.contribution?.phase === 'loading'),
+    hasUsage: [usage?.supplied, usage?.consumed].some(row => row && row.available !== false && (row.outputTokens > 0 || row.unmeasured || row.requests > 0)),
+  };
 }
 
 /** "This computer": what it shares, what it recorded and how far its preparation got (network-controls.js). */
@@ -430,21 +505,21 @@ function deviceView(state, network) {
   const computeOn = network.computeEnabled ?? (!!computeOffer && !computeOffer.paused);
   // Four facts the pane keeps apart: the saved choice (the switches), what is downloaded here, what this computer
   // answers with right now, and file sharing. A switch that is on is not a model that is being served.
-  const downloaded = projectProduction(state).local.map(model => model.name || model.id);
+  const inventory = localInventory(state);
   const computeLabel = network.stopping ? 'Stopping' : cleanupPending ? 'Cleanup not confirmed' : needsModelUpdate(network) ? 'Needs update' : network.sharing
     ? (network.contribution?.phase === 'loading' ? preparationStatus(network.contribution.progress).status
       : ({ ready: 'Ready', executing: 'Working', failed: 'Failed', waiting: 'Waiting for another contributor' }[network.contribution?.phase] || 'Sharing'))
-    : computeOn ? idleComputeLabel(state, network, downloaded) : 'Not sharing';
+    : computeOn ? idleComputeLabel(state, network, inventory) : 'Not sharing';
   // The same switch Settings shows: the weight-supply offer stands while filesEnabled is on (work-swarm.js).
   const filesOn = network.files?.enabled ?? (!!filesOffer && !filesOffer.paused), filesLabel = fileSharingStatus(network);
   const introductions = network.introductionAssistance ?? network.connectionAssistance?.enabled === true;
   return {
-    summary: servingSummary(network, { computeOn, filesOn, computeLabel, blocked: answeringBlocked(state, network, downloaded), sharedName, sharingFiles,
+    summary: servingSummary(network, { computeOn, filesOn, computeLabel, blocked: answeringBlocked(state, network, inventory), sharedName, sharingFiles,
       offerPaused: !!(computeOffer?.paused || filesOffer?.paused), cleanupPending }),
     graphics: state.localGraphics?.message || '',
     showChatLink: ['unknown', 'unavailable'].includes(state.localGraphics?.status),
-    downloaded: downloaded.length ? `Downloaded here: ${downloaded.join(' · ')}` : 'No model is downloaded here.',
-    unavailable: computeOn || filesOn ? state.localDownloadIssue || '' : '',
+    ...inventory,
+    ...contributionActivity(network, { sharingFiles, cleanupPending, usage }),
     disclosure: contributionDisclosure(network, { computeOn, filesOn, introductions }),
     localComputer: [id ? computerLabel(state, id) : null, hardwareText(hardware) ? `Reported GPU: ${hardwareText(hardware)}` : 'GPU not reported'].filter(Boolean).join(' · '),
     supplied: tokens.provided,
@@ -583,21 +658,31 @@ export function projectDiagnostic(view) {
   };
 }
 
+/** A filter names a model or the computers Answer on counted for a particular selection. */
+function rosterFilter(state, filter) {
+  if (!filter) return null;
+  const current = filter.model && (state.models || []).find(row => !row.partition && !row.fleet
+    && modelKey(row) === modelKey(filter.model) && sameModelVariant(row, filter.model));
+  return {
+    model: filter.model ?? null,
+    providers: filter.model ? current?.providerIds || [] : filter.providerIds || [],
+    selectionId: filter.selectionId ?? modelKey(filter.model),
+  };
+}
+
 /**
- * The whole pane from one labelled chat state. `filter` is { model } from Answer on's computer count; `names` are this computer's local computer names;
+ * The whole pane from one labelled chat state. `names` are this computer's local computer names.
  * `selected` is the selection the composer would send with, which each roster row is judged against.
  */
 export function projectComputers(state, { filter = null, names, selected = null } = {}) {
   const network = state.network || {};
-  // A filter names a model ({ model }: its current providers) or the computers Answer on counted ({ providerIds, label }).
-  const current = filter?.model && (state.models || []).find(row => !row.partition && !row.fleet
-    && modelKey(row) === modelKey(filter.model) && sameModelVariant(row, filter.model));
-  const providers = filter?.model ? current?.providerIds || [] : filter?.providerIds || [];
-  const peers = peerRows(state, filter ? { model: filter.model ?? null, providers } : null, names, selected);
+  const peers = peerRows(state, rosterFilter(state, filter), names, selected);
   const phase = state => peers.filter(peer => peer.phase === state).length;
-  const quiet = peers.filter(peer => peer.quiet).length;
+  const quiet = peers.filter(peer => peer.folded).length;
   const device = deviceView(state, network);
-  const ready = phase('ready') + phase('executing');
+  // A raw swarm snapshot has no catalog. The product has one, and counts only its ready connections.
+  const ready = hasChatCatalog(state)
+    ? peers.filter(peer => peer.chatSelectionId).length : phase('ready') + phase('executing');
   const connection = connectionView(network, { ready, forModel: !!filter, searching: state.discoveryPhase === 'searching' });
   return {
     connection,
@@ -611,7 +696,7 @@ export function projectComputers(state, { filter = null, names, selected = null 
     localPeer: localRosterRow(state, network, device),
     empty: peers.length ? '' : filter ? 'No computer offers this model right now. Show all computers to choose another.'
       : 'No computers are connected yet. They appear here as they join.',
-    quiet: quiet ? { show: `Show ${plural(quiet, 'other')} (connecting or idle)`, hide: `Hide ${plural(quiet, 'other')}` } : null,
+    quiet: quiet ? { show: `Show ${plural(quiet, 'other computer')}`, hide: `Hide ${plural(quiet, 'other computer')}` } : null,
     // An error kept from before discovery came up is not shown beside a switch that reports a working connection.
     networkIssue: network.discoveryScope !== 'private' && /invit/i.test(network.error || '')
       ? (connection.statesReadiness ? '' : 'Public discovery could not connect. Retry the connection.') : network.error || '',

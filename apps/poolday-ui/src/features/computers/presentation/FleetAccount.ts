@@ -1,6 +1,7 @@
 import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   Button,
+  List,
   Row,
   Section,
   Stack,
@@ -320,7 +321,7 @@ function createAccountAuthControls() {
     children: [Text({ variant: 'caption', muted: true, children: t.account.explain }), Row({ children: [googleBtn.element, guestBtn.element] })],
   });
   const signInSlot = createSlot();
-  const createBtn = createButton({ variant: 'primary', label: t.account.create, data: { 'data-fleet-create': true } });
+  const createBtn = createButton({ label: t.account.create, data: { 'data-fleet-create': true } });
   // The code a new account needs while the service is invite-only; typed here, checked by the service.
   const invite = { value: '', onChange: (): void => undefined };
   const inviteProps = () => ({
@@ -330,19 +331,23 @@ function createAccountAuthControls() {
   });
   const inviteField = createField(inviteProps());
   const setInvite = (value: string): void => { invite.value = value; inviteField.update(inviteProps()); };
-  const inviteSlot = createSlot();
-  const createRow = Stack({ gap: 'sm', children: [inviteSlot, Row({ children: createBtn.element })] });
+  const createRow = Row({ children: createBtn.element });
+  const inviteBody = Stack({ gap: 'sm', children: [Text({ variant: 'caption', muted: true, children: t.account.inviteHelp }), inviteField.element] });
+  const inviteDisclosure = createDisclosure({
+    summary: t.account.haveInvite, quiet: true, data: { 'data-fleet-invite-disclosure': true }, children: inviteBody,
+  });
+  const inviteGroup = List({ children: inviteDisclosure.element });
   const createSlotEl = createSlot();
   const detailsSlot = createSlot();
-  const verifyBtn = createButton({ variant: 'quiet', label: t.account.google, data: { 'data-fleet-verify': true } });
+  const verifyBtn = createButton({ variant: 'primary', label: t.account.google, data: { 'data-fleet-verify': true } });
   const verifyRow = Row({ children: verifyBtn.element });
   const verifySlot = createSlot();
   const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-error': true }, children: null });
   return { statusLine, statusSlot, googleBtn, guestBtn, signInBlock, signInSlot, createBtn, invite, setInvite,
-    inviteField, inviteSlot, createRow, createSlotEl, detailsSlot, verifyBtn, verifyRow, verifySlot, errorNotice };
+    inviteBody, inviteDisclosure, inviteGroup, createRow, createSlotEl, detailsSlot, verifyBtn, verifyRow, verifySlot, errorNotice };
 }
 
-function syncAuthControls(
+function syncSignIn(
   controls: ReturnType<typeof createAccountAuthControls>,
   view: AvailableFleetAccountView,
   services: ComputersServices,
@@ -366,33 +371,43 @@ function syncAuthControls(
   } else {
     setChildren(controls.signInSlot);
   }
-  if (view.signedIn && !view.hasAccount) {
-    // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
-    const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
-    controls.invite.onChange = () => syncAuthControls(controls, view, services);
-    controls.createBtn.update({
-      variant: 'primary',
-      label: t.account.create,
-      disabled: !ready,
-      onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
-      data: { 'data-fleet-create': true },
-    });
-    setChildren(controls.inviteSlot, view.inviteRequired ? controls.inviteField.element : null);
-    setChildren(controls.createSlotEl, controls.createRow);
-  } else {
-    controls.invite.onChange = () => undefined;
-    if (controls.invite.value) controls.setInvite('');
-    setChildren(controls.createSlotEl);
-  }
   // The page signs visitors in anonymously by itself, so Google stays on offer until the account is verified.
   controls.verifyBtn.update({
-    variant: 'quiet',
+    variant: 'primary',
     label: t.account.google,
     onPress: view.busy ? undefined : quiet(() => services.fleet.signIn('google')),
     data: { 'data-fleet-verify': true },
   });
   setChildren(controls.verifySlot, view.canVerify ? controls.verifyRow : null);
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
+}
+
+function syncAccountCreation(
+  controls: ReturnType<typeof createAccountAuthControls>,
+  view: AvailableFleetAccountView,
+  services: ComputersServices,
+): void {
+  if (view.signedIn && !view.hasAccount) {
+    // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.
+    const ready = !view.inviteRequired || controls.invite.value.replace(/[^0-9a-z]/gi, '').length === 8;
+    controls.invite.onChange = () => syncAccountCreation(controls, view, services);
+    controls.createBtn.update({
+      variant: view.canVerify ? 'secondary' : 'primary',
+      label: t.account.create,
+      disabled: !ready,
+      onPress: view.busy || !ready ? undefined : quiet(() => services.fleet.createAccount(controls.invite.value.trim() || undefined)),
+      data: { 'data-fleet-create': true },
+    });
+    if (view.inviteRequired) {
+      setChildren(controls.inviteDisclosure.body, controls.inviteBody, controls.createRow);
+      setChildren(controls.createSlotEl, controls.inviteGroup);
+    } else setChildren(controls.createSlotEl, controls.createRow);
+  } else {
+    controls.invite.onChange = () => undefined;
+    if (controls.invite.value) controls.setInvite('');
+    controls.inviteDisclosure.element.open = false;
+    setChildren(controls.createSlotEl);
+  }
 }
 
 /**
@@ -411,12 +426,16 @@ export function createFleetAccount(
   let sectionMounted = false;
 
   const controls = createAccountAuthControls();
+  const unavailable = Section({
+    title: t.account.title,
+    children: Text({ variant: 'small', muted: true, children: t.account.unavailable }),
+  });
   const section = Section({
     title: t.account.title,
     data: { 'data-fleet-account': true },
     children: Stack({
       gap: 'sm',
-      children: [controls.statusSlot, controls.signInSlot, controls.createSlotEl, controls.detailsSlot, controls.verifySlot, controls.errorNotice.element],
+      children: [controls.statusSlot, controls.signInSlot, controls.verifySlot, controls.createSlotEl, controls.detailsSlot, controls.errorNotice.element],
     }),
   });
 
@@ -433,11 +452,13 @@ export function createFleetAccount(
     const { view, services } = props;
     if (!view.available) {
       disposeDetails();
-      if (sectionMounted) { sectionMounted = false; setChildren(rootSlot); }
+      sectionMounted = false;
+      setChildren(rootSlot, view.loading ? null : unavailable);
       return;
     }
     if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
-    syncAuthControls(controls, view, services);
+    syncSignIn(controls, view, services);
+    syncAccountCreation(controls, view, services);
     if (view.hasAccount) {
       const accountKey = `${view.signedIn ? 'in' : 'out'}:${view.accountId || 'account'}`;
       if (accountKey !== currentAccountKey || !detailsHandle) {

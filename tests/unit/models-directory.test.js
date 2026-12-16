@@ -9,16 +9,10 @@ import {
 } from '../../apps/poolday/host/decisions/models.js';
 import { modelSlugForPath, routeForPath } from '../../apps/poolday-ui/src/features/shell/domain/routes.js';
 import { ANSWER_CHOICE_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/answer-choice.js';
-
-function memoryStorage() {
-  const map = new Map();
-  return {
-    getItem: (key) => (map.has(key) ? map.get(key) : null),
-    setItem: (key, value) => map.set(key, String(value)),
-    removeItem: (key) => map.delete(key),
-    raw: map,
-  };
-}
+import { CANONICAL_CHAT_MODELS, createChatSession } from '../../apps/poolday/host/chat-session.js';
+import { createChatTestService } from '../fixtures/chat-service.js';
+import { openConversation } from '../fixtures/conversation-view.js';
+import { memoryStorage } from '../helpers/memory-storage.js';
 
 const SAMPLE_MODELS = [
   {
@@ -132,6 +126,102 @@ describe('projectModelDirectory and createModelsController', () => {
     expect(loading.models[0]).toMatchObject({ availability: 'Preparing', tone: 'pending' });
     expect(missing.selected).toBeNull();
     expect(missing.notFoundId).toBe('no-such-model');
+  });
+
+  it('counts only reachable computers with capacity and distinguishes downloaded files from a loaded model', () => {
+    const model = SAMPLE_MODELS[0];
+    const live = projectModelDirectory({
+      models: [{ ...model, providerIds: ['idle', 'busy', 'available'], reachableProviderIds: ['available'] }],
+      network: { consumer: { peers: ['idle', 'busy', 'available'].map(id => ({
+        peerId: id, model: model.id, modelIdentity: model.identity, name: `Computer ${id}`,
+      })) } },
+    });
+    expect(live.models[0]).toMatchObject({ availability: 'Ready', providerCount: 1, providers: ['Computer available'] });
+    const stale = { ...model, reachableProviderIds: [] };
+    expect(projectModelDirectory({ models: [stale] }).models[0]).toMatchObject({ availability: 'Unavailable', providerCount: 0 });
+    const cached = { ...model, networkAvailability: 'unavailable', localCached: true };
+    expect(projectModelDirectory({ models: [cached] }).models[0]).toMatchObject({
+      availability: 'Downloaded', providerCount: 0, localCached: true,
+    });
+    expect(projectModelDirectory({ models: [{ ...cached, localReady: true }] }).models[0])
+      .toMatchObject({ availability: 'Ready', providerCount: 0 });
+  });
+
+  it('does not navigate to a different model when an adapter disappears or browser storage refuses the pick', async () => {
+    const storage = memoryStorage(), onOpenChat = vi.fn();
+    const controller = createModelsController({ chat: { getState: () => ({ models: SAMPLE_MODELS }) } }, { storage, onOpenChat });
+    await controller.askModel(SAMPLE_MODELS[0].id, 'missing');
+    expect(storage.getItem(ANSWER_CHOICE_STORAGE_KEY)).toBeNull();
+    expect(controller.getSnapshot().chatError).toBeTruthy();
+    storage.setItem = () => { throw new Error('Storage blocked'); };
+    await controller.askModel(SAMPLE_MODELS[0].id);
+    expect(onOpenChat).not.toHaveBeenCalled();
+    expect(controller.getSnapshot().chatError).toBeTruthy();
+    controller.dispose();
+  });
+
+  it('keeps remote answers disabled when choosing a model advertised on the network', async () => {
+    const storage = memoryStorage(), onOpenChat = vi.fn();
+    const chat = { getState: () => ({ models: SAMPLE_MODELS, remoteAnswersEnabled: false }) };
+    const controller = createModelsController({ chat }, { storage, onOpenChat });
+    await controller.askModel(SAMPLE_MODELS[0].id);
+    expect(onOpenChat).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(storage.getItem(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({
+      selectionId: SAMPLE_MODELS[0].id, picked: true, route: 'device',
+    });
+    controller.dispose();
+  });
+
+  it('uses the paired desktop as the initial destination and waits for the previous thread selection to save', async () => {
+    const storage = memoryStorage(), onOpenChat = vi.fn();
+    const save = Promise.withResolvers();
+    const chat = {
+      getState: () => ({ models: SAMPLE_MODELS, selectedId: 'prior', ownerPairing: { status: 'online', hostParticipantId: 'desktop' } }),
+      select: vi.fn(() => save.promise),
+    };
+    const controller = createModelsController({ chat }, { storage, onOpenChat });
+    const opening = controller.askModel(SAMPLE_MODELS[0].id);
+    expect(chat.select).toHaveBeenCalledWith(null);
+    expect(onOpenChat).not.toHaveBeenCalled();
+    save.resolve();
+    await opening;
+    expect(onOpenChat).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(storage.getItem(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({
+      picked: true, route: 'named', privacy: { recipients: { kind: 'named', ids: ['desktop'] } },
+    });
+    controller.dispose();
+  });
+
+  it('keeps both drafts when reopening the chat session through the directory', async () => {
+    const storage = memoryStorage(), service = createChatTestService(), onOpenChat = vi.fn();
+    const models = CANONICAL_CHAT_MODELS.slice(0, 2);
+    const open = () => createChatSession({ storage, service, models, fetchEvidence: null });
+    const first = open(), initial = openConversation(first, { storage });
+    initial.controller.setDraft('New question');
+    const prior = await first.createThread({ model: models[1], sharingScope: 'local' });
+    initial.controller.setDraft('Follow-up');
+    initial.dispose();
+    await first.close();
+
+    const chat = open(), directory = createModelsController({ chat }, { storage, onOpenChat });
+    expect(chat.getState().selectedId).toBe(prior);
+    await directory.askModel(models[0].id);
+    expect(onOpenChat).toHaveBeenCalledOnce();
+    directory.dispose();
+    await chat.close();
+
+    const restored = open(), view = openConversation(restored, { storage });
+    try {
+      expect(view.snapshot()).toMatchObject({
+        selectedId: null,
+        composer: { draft: 'New question', chip: { selectionId: models[0].id } },
+      });
+      expect(restored.getDraft(prior).text).toBe('Follow-up');
+      expect(service.calls).toHaveLength(0);
+    } finally {
+      view.dispose();
+      await restored.close();
+    }
   });
 
   it('deduplicates local HF requests and votes and hands off explicit Ask picks to chat', () => {

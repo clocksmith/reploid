@@ -71,7 +71,7 @@ describe('Conversation workspace', () => {
     c().setDraft('Keep this question');
     // The chip names the thread's protection: a new local conversation is Standard protection on your computers only.
     expect(composer().privacy.label).toBe('Who can read it: Standard · Your computers');
-    expect(composer().privacy.caption).toBe('Runs on this computer');
+    expect(composer().privacy.caption).toBe('This computer');
     // Opening it from under an open Answer on sheet closes the sheet first.
     const advanced = () => { c().openSheet(); expect(sheet().open).toBe(true); c().openPrivacy(); expect(sheet().open).toBe(false); };
     advanced();
@@ -103,7 +103,7 @@ describe('Conversation workspace', () => {
     expect(composer().chip.source).toBe('Contributors');
     // Standard on approved computers: the chip shows "Standard".
     expect(composer().privacy.label).toBe('Who can read it: Standard');
-    expect(composer().privacy.caption).toBe('Computer can read');
+    expect(composer().privacy.caption).toBe('Shared computer');
     expect(composer().draft).toBe('Keep this question');
     expect(session.getState().activeThread.messages).toHaveLength(0);
   });

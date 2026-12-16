@@ -1,6 +1,6 @@
 // CUJ-04: Contribute compute and model files (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
-import { workspaceControl, navigateWorkspace } from "../fixtures/workspace-navigation.js";
+import { workspaceControl, navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
 import { privateRoom, chooseDownloadModel, confirmFileDownload } from "../fixtures/current-contribution.js";
 import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -36,6 +36,8 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
 
+    await expect(panel.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+    await selectComputersTab(page, 'devices');
     // Connect a desktop opens its link field.
     const pairing = panel.locator('[data-owner-pairing]');
     await pairing.locator(':scope > summary').click();
@@ -44,6 +46,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.locator('[data-owner-pairing-status]')).not.toBeEmpty();
     await expect(panel.locator('[data-pairing-manual]')).toHaveAttribute('open', '');
 
+    await selectComputersTab(page, 'network');
     // Public network: the discovery switch states its connection; external traffic is blocked, so none is found.
     await expect(panel.getByRole('switch', { name: 'Public network' })).toBeVisible();
     await expect(panel.locator('[data-peer-readiness]')).toHaveCount(0);
@@ -56,6 +59,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await details.getByRole('button', { name: 'Close' }).click();
 
     // This computer: the contribution switches and the models this computer could share.
+    await selectComputersTab(page, 'contribute');
     await panel.locator('[data-production-device] > summary').click();
     // No GPU here: Answer requests is drawn off and disabled (c28b91a5e); the saved default stays on.
     await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'false');
@@ -126,6 +130,7 @@ for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 
     await expect(panel).toBeVisible({ timeout: 30000 });
     await watchBox(panel);
     await page.waitForTimeout(2500);
+    await selectComputersTab(page, 'contribute');
     await panel.locator('[data-production-device] > summary').click();
     await panel.getByRole('switch', { name: 'Help computers connect' }).focus();
     await page.waitForTimeout(500);
@@ -238,10 +243,17 @@ for (const width of [320, 390]) {
     await offline(page, baseURL);
     await contributorFixture(page, { models: [contributorModel('small', 'Small', { providerIds: ['remote-a'] }), contributorModel('large', 'Large')],
       network: { sharing: false, computeEnabled: true, contributionChosen: false, introductionAssistance: true, files: { enabled: true, sharing: false } } });
+    await selectComputersTab(page, 'contribute');
     const device = pane(page).locator('[data-this-computer]');
     // Opted in is not serving: the switches are on, nothing is downloaded and nothing is answered.
     const disclosure = device.locator('[data-contribution-disclosure]');
     await expect(disclosure).toBeVisible();
+    const download = device.locator('[data-download-local-model]');
+    await download.click();
+    await expect(page.locator('[data-download-confirm]')).toBeVisible();
+    expect(await page.evaluate(() => window.contributor.commands)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(download).toBeFocused();
     // The models it could share say what choosing one does and what Suggested means.
     await device.locator('[data-production-device] > summary').focus();
     await page.keyboard.press('Enter');
@@ -265,13 +277,13 @@ for (const width of [320, 390]) {
     })).toBe(true);
     await page.keyboard.press('Space');
     await expect(answer).toHaveAttribute('aria-checked', 'false');
-    // Pause all turns off what is still on; then the page says both stay off.
-    const pause = device.getByRole('button', { name: 'Pause all' });
-    await pause.focus();
-    await page.keyboard.press('Enter');
-    await expect(device.getByRole('switch', { name: 'Share model files' })).toHaveAttribute('aria-checked', 'false');
-    await expect(pause).toHaveCount(0);
-    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['pause-all']]);
+    // No active offer to pause. Both saved choices still work independently.
+    await expect(device.locator('[data-device-pause-all]')).toHaveCount(0);
+    const files = device.getByRole('switch', { name: 'Share model files' });
+    await files.focus();
+    await page.keyboard.press('Space');
+    await expect(files).toHaveAttribute('aria-checked', 'false');
+    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['files', false]]);
     expect(await fits(page)).toBe(true);
     expect(errors).toEqual([]);
   });
@@ -283,6 +295,7 @@ for (const width of [320, 390]) {
       contributorModel('large', 'Large', { localCached: true })],
     network: { sharing: true, computeEnabled: true, contributionChosen: false, contribution: { modelId: 'small', phase: 'ready', ready: true, completed: 0 },
       files: { enabled: true, sharing: true, mode: 'cached-only', model: { id: 'small', name: 'Small' } }, localOffers: [{ kind: 'inference', paused: false }, { kind: 'weight-supply', paused: false }] } });
+    await selectComputersTab(page, 'contribute');
     const device = pane(page).locator('[data-this-computer]');
     await device.locator('[data-production-device] > summary').click();
     // The automatic choice is the first downloaded model in catalog order, not the suggested one.
@@ -301,6 +314,12 @@ for (const width of [320, 390]) {
     await device.getByRole('switch', { name: 'Answer requests' }).focus();
     await page.keyboard.press('Space');
     await expect(device.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'false');
+    const pause = device.getByRole('button', { name: 'Pause all' });
+    await pause.focus();
+    await page.keyboard.press('Enter');
+    await expect(device.getByRole('switch', { name: 'Share model files' })).toHaveAttribute('aria-checked', 'false');
+    await expect(pause).toHaveCount(0);
+    expect(await page.evaluate(() => window.contributor.commands)).toEqual([['compute', false], ['pause-all']]);
     expect(await fits(page)).toBe(true);
   });
 }
@@ -311,8 +330,11 @@ test('a browser that cannot run models says so on the Answer requests switch at 
   const issue = 'This browser cannot run models locally. Use a browser with WebGPU or reconnect to network capacity.';
   await contributorFixture(page, { localDownloadIssue: issue, models: [contributorModel('small', 'Small', { providerIds: ['remote-a'] }), contributorModel('large', 'Large')],
     network: { sharing: false, computeEnabled: true, contributionChosen: false, files: { enabled: true, sharing: false } } });
+  await selectComputersTab(page, 'contribute');
   const device = pane(page).locator('[data-this-computer]');
   await expect(device.locator('[data-device-unavailable]')).toHaveText(issue);
+  await expect(device.locator('[data-run-on-desktop]')).toBeVisible();
+  await expect(device.locator('[data-device-pause-all], [data-download-local-model]')).toHaveCount(0);
   await device.locator('[data-production-device] > summary').click();
   await expect(device.locator('[data-production-model="small"]')).toBeDisabled();
   expect(await fits(page)).toBe(true);
@@ -326,6 +348,7 @@ test('a contributor picks a LoRA inside its base model\'s review at 390px, by ke
   const lora = { ...base, selectionId: 'small/ner', name: 'Small NER', adapters: [{ id: 'ner', name: 'NER', identity: 'sha256:' + 'b'.repeat(64) }] };
   await contributorFixture(page, { models: [base, lora, contributorModel('large', 'Large')],
     network: { sharing: false, computeEnabled: true, contributionChosen: false, files: { enabled: true, sharing: false } } });
+  await selectComputersTab(page, 'contribute');
   const device = pane(page).locator('[data-this-computer]');
   await device.locator('[data-production-device] > summary').click();
   // The family shows once, as its base model.
@@ -359,6 +382,7 @@ for (const width of [320, 390, 1280]) {
     await expect(page.locator('[data-react-shell] [data-chat-workspace]')).toBeVisible({ timeout: 30000 });
     await (await workspaceControl(page, 'computers')).click();
     const panel = pane(page);
+    await selectComputersTab(page, 'contribute');
     await panel.locator('[data-production-device] > summary').click();
     const row = panel.locator('[data-production-model]').first();
     const name = (await row.innerText()).split('\n')[0].trim();
@@ -393,13 +417,13 @@ for (const width of [320, 390, 1280]) {
 
 /**
  * Journey 3 acceptance (docs/first-visit-journeys.md, "Contribution acceptance"): a visitor downloads a model
- * without opting in, explicitly offers storage, compute or both, reaches Ready, another peer sees and uses the
+ * after opting out of sharing, explicitly offers storage, compute or both, reaches Ready, another peer sees and uses the
  * offer, and Pause withdraws it. Real page, real catalog model files and, for compute, real WebGPU inference on
  * this machine, in a private room on the local signaling server. Nothing reaches the public mesh.
  *
  *   REPLOID_E2E_CONTRIBUTION=1 REPLOID_E2E_BASE_URL=http://localhost:<port> REPLOID_E2E_MODEL_CACHE=<dir> \
  *   REPLOID_E2E_SHOTS=<dir> npx playwright test --config tests/playwright.config.js \
- *     tests/e2e/contribution-journey.spec.js --project chromium
+ *     tests/e2e/cuj-04-contribute.spec.js --project chromium -g 'contribution-journey'
  *
  * It uses the smallest catalog model (about 1.2 GB). REPLOID_E2E_MODEL_CACHE keeps the catalog-origin bytes on disk
  * so each fresh browser profile is served them locally after the first download; every byte is still verified by the
@@ -482,12 +506,9 @@ async function openPane(page, section) {
   return pane;
 }
 
-async function closePanes(page) {
-  for (const close of await page.locator('[data-close-inspector]:visible').all()) await close.click().catch(() => {});
-}
-
 async function openThisComputer(page) {
   await openPane(page, 'participants');
+  await selectComputersTab(page, 'contribute');
   const device = page.locator('[data-production-device]');
   if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
   await expect(page.locator('[data-this-computer]')).toBeVisible();
@@ -499,8 +520,8 @@ async function openThisComputer(page) {
  */
 async function modelRow(page) {
   await openThisComputer(page);
-  const row = page.locator(`[data-production-model="${MODEL}"]`);
-  if (!await row.count()) {
+  const row = page.locator(`[data-production-model="${MODEL}"]:visible`);
+  if (!await row.isVisible()) {
     const options = page.locator('[data-production-model-options]');
     await expect(options).toBeVisible({ timeout: 15 * 60000 });
     await options.click();
@@ -515,48 +536,50 @@ async function closeModelSheet(page) {
   await expect(sheet).toBeHidden();
 }
 
-/** "This computer" (Computers) and "Share model files" (Settings), as a visitor reads them. */
+/** The two independent choices and the actual offers are now together under Contribute. */
 async function deviceState(page) {
   await openThisComputer(page);
-  const state = await page.evaluate(() => {
+  return page.evaluate(() => {
     const text = selector => document.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
     const fact = (root, term) => [...(root?.querySelectorAll('dt') || [])].find(dt => dt.textContent.trim() === term)?.nextElementSibling?.textContent?.trim() ?? null;
     return { offers: fact(document.querySelector('[data-this-computer]'), 'Offers'),
-      deviceFiles: document.querySelector('[data-toggle-device-files]')?.getAttribute('aria-checked') ?? null, summary: document.querySelector('[data-this-computer] p')?.textContent?.trim() ?? null, sharing: text('[data-tab-sharing-summary]'),
+      summary: text('[data-contribution-summary] p'), sharing: text('[data-tab-sharing-summary]'),
+      notice: text('[data-contribution-disclosure]'), pause: Boolean(document.querySelector('[data-device-pause-all]')),
+      files: document.querySelector('[data-toggle-device-files]')?.getAttribute('aria-checked') ?? null,
+      filesStatus: text('[data-device-files-row] [id$="-status"]') ?? text('[data-device-files-row]'),
       compute: document.querySelector('[data-toggle-contribution]')?.getAttribute('aria-checked') ?? null,
       computeStatus: text('[data-compute-sharing-row] [id$="-status"]') ?? text('[data-compute-sharing-row]'),
       progress: text('[data-contribution-progress]'), history: text('[data-production-history-count]') };
   });
-  await openPane(page, 'settings');
-  Object.assign(state, await page.evaluate(() => ({
-    files: document.querySelector('[data-toggle-file-contribution]')?.getAttribute('aria-checked') ?? null,
-    filesStatus: document.querySelector('[data-file-sharing-row] [id$="-status"]')?.textContent?.trim()
-      ?? document.querySelector('[data-file-sharing-row]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
-    filesProgress: document.querySelector('[data-file-progress]')?.textContent?.trim() ?? null })));
-  return state;
 }
 
-/** Answer on → the model → Download, with no sharing choice ticked. Resolves once the model is stored. */
+/** Contribute → Download a local model. Pick the exact model and opt out of both defaults in review. */
 async function downloadWithoutSharing(peer) {
   const { page } = peer;
-  await closePanes(page);
-  await page.locator('[data-open-model]').click();
-  await expect(page.locator('[data-model-picker]')).toBeVisible();
-  await page.locator(`[data-execution-choice=local]`).click();
-  await page.locator(`[data-model-choice="${MODEL}"]`).first().click();
-  const action = page.locator('[data-change-model]');
-  await expect(action).toHaveAttribute('data-answer-action', 'download');
-  await action.click();
+  await openThisComputer(page);
+  await page.locator('[data-download-local-model]').click();
+  const models = page.locator('[data-download-model]');
+  const model = models.locator(`input[value="${MODEL}"]`);
+  const folded = models.locator('details:not([open])').filter({ has: page.locator(`input[value="${MODEL}"]`) });
+  if (await folded.isVisible()) await folded.locator(':scope > summary').click();
+  await model.check();
+  await expect(model).toBeChecked();
+  for (const value of ['compute', 'files']) {
+    const option = page.locator(`[data-download-${value}] input`);
+    await expect(option).toBeChecked();
+    await option.uncheck();
+  }
   const confirm = page.locator('[data-download-confirm]');
   await expect(confirm).toBeEnabled({ timeout: 60000 });
+  const label = await confirm.textContent();
   const ticked = await page.evaluate(() => ['compute', 'files'].filter(value => document.querySelector(`[data-download-${value}] input`)?.checked));
   await shot(page, `${peer.label}-1a-download-dialog`);
   await confirm.click();
   await expect(page.locator('[data-download-confirm]')).toBeHidden();
-  // Stored: "This computer" lists the model as Downloaded or Ready.
-  await expect(await modelRow(page)).toContainText(/Downloaded|Ready/, { timeout: 15 * 60000 });
+  await expect(page.locator('[data-device-downloaded]')).toBeVisible({ timeout: 15 * 60000 });
+  await expect(await modelRow(page)).toContainText(/Downloaded|Ready/);
   await closeModelSheet(page);
-  return { ticked };
+  return { ticked, label };
 }
 
 /** Computers → Choose a model to share → the model → tick exactly `offer` → confirm. */
@@ -564,12 +587,12 @@ async function enable(peer, offer) {
   const { page } = peer;
   await (await modelRow(page)).click();
   const confirm = page.locator('[data-download-confirm]');
-  await expect(confirm).toBeEnabled({ timeout: 60000 });
   for (const value of ['compute', 'files']) {
     const box = page.locator(`[data-download-${value}] input`);
     if (await box.isChecked() !== offer.includes(value)) await box.click();
     if (offer.includes(value)) await expect(box).toBeChecked(); else await expect(box).not.toBeChecked();
   }
+  await expect(confirm).toBeEnabled({ timeout: 60000 });
   const dialog = { confirm: await confirm.textContent(), explanation: await textOf(page, '[data-download-explanation]') };
   await shot(page, `${peer.label}-2a-enable-dialog`);
   await confirm.click();
@@ -586,13 +609,14 @@ async function waitDevice(page, test, timeout) {
 /** The roster row B shows for A, found by A's local computer label. */
 async function rosterRow(observer, contributorName) {
   await openPane(observer.page, 'participants');
-  // Idle or connecting computers are folded behind "Show N other (connecting or idle)".
+  await selectComputersTab(observer.page, 'network');
+  // A computer offering files alone stays folded with idle computers.
   const quiet = observer.page.locator('[data-quiet-computers]');
   if (await quiet.isVisible() && await quiet.getAttribute('aria-expanded') !== 'true') await quiet.click();
   return observer.page.evaluate(name => {
     const text = node => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const pane = document.querySelector('[data-inspector-pane="participants"]');
-    const rows = [...pane.querySelectorAll('[data-computer-id]')];
+    const rows = [...pane.querySelectorAll('[data-computer-id]:not([data-computer-id="this-computer"])')];
     // A name is "<words> · <four hex>"; the observer may show the words only or with the suffix.
     const row = rows.find(node => text(node.querySelector('[data-computer-name]')).startsWith(name));
     const offers = row?.getAttribute('data-computer-offers') ?? null;
@@ -607,15 +631,17 @@ async function localName(page) {
   return (await textOf(page, '[data-local-computer]'))?.split(' · ').slice(0, 2).join(' · ') ?? '';
 }
 
-/** B: Answer on → Contributors → the model; the computer and model rows say whether anyone offers it. */
+/** Read the actual ready model choice. The network selector itself stays usable with an empty roster. */
 async function contributorChoice(peer) {
   const { page } = peer;
-  await closePanes(page);
+  if (!await page.locator('[data-chat-workspace]').isVisible()) await navigateWorkspace(page, 'chat');
   await page.locator('[data-open-model]').click();
   await expect(page.locator('[data-model-picker]')).toBeVisible();
   const choice = page.locator('[data-execution-choice=network]');
+  await choice.locator('input').check();
   const label = (await choice.textContent())?.replace(/\s+/g, ' ').trim();
-  const enabled = await choice.locator('input').isEnabled().catch(() => false);
+  const model = page.locator(`[data-choice-group=ready] [data-model-choice="${MODEL}"] input`);
+  const enabled = await model.isVisible() && await model.isEnabled();
   return { label, enabled };
 }
 
@@ -624,29 +650,15 @@ async function askContributor(peer) {
   const { page } = peer;
   const { label, enabled } = await contributorChoice(peer);
   if (!enabled) { await page.keyboard.press('Escape'); return { label, status: 'contributors unavailable' }; }
-  await page.locator('[data-execution-choice=network]').click();
-  const model = page.locator(`[data-model-choice="${MODEL}"]`).first();
-  if (await model.count()) await model.click();
-  const action = page.locator('[data-change-model]');
-  // Choosing the model can close the picker itself, detaching the action between these checks.
-  if (await action.isVisible() && await action.isEnabled({ timeout: 2000 }).catch(() => false)) await action.click({ timeout: 5000 }).catch(() => {});
-  const picker = page.locator('[data-model-picker]');
-  if (await picker.isVisible()) {
-    const close = page.locator('[data-model-picker-close]');
-    await close.click({ timeout: 5000 }).catch(() => page.keyboard.press('Escape'));
-    if (!await picker.isHidden({ timeout: 5000 }).catch(() => false)) {
-      const action = await textOf(page, '[data-change-model]');
-      await page.keyboard.press('Escape');
-      return { label, status: 'not sent: the model picker stayed open', action };
-    }
-  }
-  await page.locator('[data-composer-field] textarea, textarea').first().fill('Name one primary color.');
+  await page.locator(`[data-choice-group=ready] [data-model-choice="${MODEL}"] input`).click();
+  await expect(page.locator('[data-model-picker]')).toBeHidden();
+  await page.locator('[data-composer-input]').fill('Name one primary color.');
   await page.locator('[data-composer-send]').click();
   const allow = page.locator('[data-remote-permission] [data-remote-permission-allow]');
   const trigger = page.locator('[data-execution-trigger]').last();
   await expect.poll(async () => {
     if (await allow.isVisible()) await allow.click();
-    const status = await trigger.getAttribute('aria-label').catch(() => null);
+    const status = await trigger.count() ? await trigger.getAttribute('aria-label') : null;
     const failure = await textOf(page, '[data-system-status]');
     return failure || (status && /^(Complete|Failed|Stopped|Interrupted|Disconnected)/.test(status) ? status : '');
   }, { timeout: 5 * 60000, intervals: [2000] }).not.toBe('');
@@ -688,7 +700,7 @@ async function acquirePieces(browser, viewport, room, label) {
   return result;
 }
 
-/** Pause is one place: Computers, This computer, Pause all (both offers). Settings' switch reads the same state. */
+/** Pause all withdraws the active offers from the Contribute tab. */
 async function pauseOffer(peer) {
   const { page } = peer;
   await openThisComputer(page);
@@ -712,24 +724,26 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
       const a = await openPeer(browser, viewport, room, `${id}-A`);
       const b = await openPeer(browser, viewport, room, `${id}-B`);
       try {
-        // 1. Download without opting in.
+        // 1. Fresh profiles share cached resources by default. Opt out before storing anything.
         const fresh = await deviceState(a.page);
-        record(1, 'Fresh device offers nothing before any choice', fresh.compute === 'false' && fresh.files === 'false' ? 'pass' : 'fail', fresh);
+        record(1, 'Fresh choices are on, but an empty cache offers nothing',
+          fresh.compute === 'true' && fresh.files === 'true' && fresh.notice && !fresh.sharing && fresh.offers === null && !fresh.pause ? 'pass' : 'fail', fresh);
         const downloaded = await downloadWithoutSharing(a);
-        record(1, 'The download dialog ticks no sharing choice and its button says Download model', downloaded.ticked.length === 0 ? 'pass' : 'fail', downloaded);
+        record(1, 'Opting out of both choices offers a download without sharing',
+          downloaded.ticked.length === 0 && downloaded.label === 'Download model' ? 'pass' : 'fail', downloaded);
         const afterDownload = await deviceState(a.page);
         await shot(a.page, `${id}-A-1b-after-download`);
         record(1, 'After the download the device offers nothing (compute off, files off)',
           afterDownload.compute === 'false' && afterDownload.files === 'false' && !afterDownload.sharing ? 'pass' : 'fail', afterDownload);
-        record(1, 'The page says the device is not contributing (not "Paused" for a device that never contributed)',
-          /Not sharing/.test(afterDownload.summary ?? '') ? 'pass' : 'fail', { summary: afterDownload.summary });
+        record(1, 'The summary reflects the explicit opt-out after storing the model',
+          afterDownload.summary === 'Paused' && !afterDownload.pause && afterDownload.offers === null ? 'pass' : 'fail', afterDownload);
         const aName = await localName(a.page);
         const rosterBefore = await rosterRow(b, aName.split(' · ')[0]);
         await shot(b.page, `${id}-B-1c-roster-before`);
         record(1, 'Second peer: the roster does not show the device as ready', !/^Ready/.test(rosterBefore.status ?? '') ? 'pass' : 'fail', rosterBefore);
         if (compute) {
           const choice = await contributorChoice(b); await b.page.keyboard.press('Escape');
-          record(1, 'Second peer: no contributor is available for an answer', !choice.enabled || /None available/.test(choice.label ?? '') ? 'pass' : 'fail', choice);
+          record(1, 'Second peer: no contributor is available for an answer', !choice.enabled ? 'pass' : 'fail', choice);
         }
         if (files) {
           const pieces = await acquirePieces(browser, viewport, room, `${id}-C1`);
@@ -747,13 +761,15 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         const wantOffer = (seen) => !!seen && /Compute/.test(seen) === compute && /Model files/.test(seen) === files;
         record(2, 'The page states what the device offers (compute, files or both)',
           wantOffer(ready.offers) && (!compute || /· compute/.test(ready.sharing ?? '')) && (!files || /· files/.test(ready.sharing ?? '')) ? 'pass' : 'fail', { offers: ready.offers, sharing: ready.sharing });
-        record(2, 'The page states whether the offer is available', /Ready|Sharing/.test(ready.summary ?? '') ? 'pass' : 'fail', { summary: ready.summary });
+        record(2, 'The page states whether the offer is available',
+          (compute ? /^Ready to answer/ : /· sharing /i).test(ready.summary ?? '') ? 'pass' : 'fail', { summary: ready.summary });
         if (!compute) record(2, 'Storage only never starts compute', ready.compute === 'false' && !/compute/.test(ready.sharing ?? '') ? 'pass' : 'fail', ready);
         // A contributing browser joins as a separate supplier connection, linked to its requester key; This computer
         // keeps the requester's name, which other peers give the one row for both connections.
         const servingName = await localName(a.page);
         await shot(a.page, `${id}-A-2c-this-computer`);
-        record(2, 'This computer names the connection other peers see serving', 'pass', { before: aName, serving: servingName });
+        record(2, 'This computer names the connection other peers see serving',
+          aName && aName === servingName ? 'pass' : 'fail', { before: aName, serving: servingName });
         await save();
 
         // 3. The second peer sees the offer and uses it.
@@ -797,8 +813,8 @@ for (const [viewportName, viewport] of Object.entries(VIEWPORTS)) {
         const paused = await waitDevice(a.page, s => s.compute === 'false' && s.files === 'false' && !s.sharing, 2 * 60000);
         await shot(a.page, `${id}-A-4a-paused`);
         record(4, 'The page shows the device paused', /Paused/.test(paused.summary ?? '') ? 'pass' : 'fail', paused);
-        record(4, 'Nothing is offered after Pause', paused.compute === 'false' && paused.files === 'false' && !paused.sharing && paused.offers === 'Nothing' ? 'pass' : 'fail', paused);
-        record(4, 'The Settings file switch mirrors the Computers one (one state)', paused.files === paused.deviceFiles ? 'pass' : 'fail', { settings: paused.files, computers: paused.deviceFiles });
+        record(4, 'Nothing is offered after Pause', paused.compute === 'false' && paused.files === 'false' && !paused.sharing && paused.offers === null ? 'pass' : 'fail', paused);
+        record(4, 'Pause all is hidden after both offers stop', !paused.pause ? 'pass' : 'fail', paused);
         let rowsAfter = [];
         const withdrawn = row => !row.found || row.offers === 'Nothing';
         await expect.poll(async () => {

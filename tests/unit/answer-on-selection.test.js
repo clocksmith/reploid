@@ -43,7 +43,7 @@ describe('Answer on selection', () => {
     expect(locationForModel(pooled, 'local', { block: 'own-devices' })).toBe('local');
     expect(modelForLocation([stored, pooled], pooled, 'local')).toBe(stored);
     const state = { discoveryPhase: 'observed' };
-    expect(describeAnswerChoice(pooled, 'network', { state }).label).toBe('Answer with your private computers');
+    expect(describeAnswerChoice(pooled, 'network', { state }).label).toBe('Use pooled');
     const blocked = describeAnswerChoice(pooled, 'local', { state, block: 'own-devices' });
     expect(blocked).toMatchObject({ action: 'use-contributors', label: 'Use private computers' });
     expect(blocked.issue).toMatch(/Switch to your private pool/);
@@ -61,8 +61,8 @@ describe('Answer on selection', () => {
   it('never leaves a dead button: every stuck choice names its reason and the action that fixes it', () => {
     const state = { discoveryPhase: 'observed' };
     const ready = describeAnswerChoice(stored, 'local', { state });
-    expect(ready).toEqual({ issue: null, action: 'commit', label: 'Answer on this computer' });
-    expect(describeAnswerChoice(shared, 'network', { state }).label).toBe('Answer with contributors');
+    expect(ready).toEqual({ issue: null, action: 'commit', label: 'Use stored' });
+    expect(describeAnswerChoice(shared, 'network', { state }).label).toBe('Use shared');
     expect(describeAnswerChoice(shared, 'network', { state, sending: true }).label).toBe('Send to contributors');
 
     // The owner's state: this computer pressed with a public-network model.

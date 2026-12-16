@@ -33,6 +33,7 @@ const NETWORK_METADATA = EXECUTION_BACKENDS['doppler-plaintext/v1'].metadata.fil
 
 const NOTHING_LEAVES = 'Nothing leaves this computer.';
 const ANSWERING = 'The answering computer can read your prompt.';
+const pinnedOr = fallback => ({ reader }) => reader ? `${reader} can read your prompt.` : fallback;
 const STAGES = 'Computers on this route can read the input for their own stages.';
 const sendingTo = ({ operator }) => `Sending to ${operator}. Its operator can read your prompt.`;
 const BLOCKED_SHEET = 'Nothing leaves this computer unless you choose Use contributors.';
@@ -41,7 +42,7 @@ const BLOCKED_SHEET = 'Nothing leaves this computer unless you choose Use contri
 const WORDING = Object.freeze({
   'unavailable-mode': { composer: 'The required computation mode is unavailable.', audience: 'Unavailable' },
   local: {
-    composer: NOTHING_LEAVES, audience: 'Runs on this computer', sheet: NOTHING_LEAVES,
+    composer: NOTHING_LEAVES, audience: 'This computer', sheet: NOTHING_LEAVES,
     route: 'This computer runs the whole model. Nothing leaves it.',
     'own-devices': 'This computer runs it; nothing leaves it.',
     alternative: 'Stays on this computer.',
@@ -51,7 +52,7 @@ const WORDING = Object.freeze({
     preset: ({ desktop }) => `Only this computer and ${desktop} can read your prompt. Relays can see timing and message sizes.`
   },
   operator: {
-    composer: sendingTo, audience: 'Paired reader', sheet: sendingTo,
+    composer: sendingTo, audience: ({ invited }) => invited ? 'Invited computer' : 'Your desktop', sheet: sendingTo,
     invite: ({ operator }) => `This runs on ${operator}. Its operator can read your prompt.`,
     outcome: ({ operator }) => `Only ${operator} may read your messages. Choose a model it runs.`,
     alternative: ({ operator }) => `The operator of ${operator} can read this conversation.`
@@ -64,13 +65,13 @@ const WORDING = Object.freeze({
     sheet: BLOCKED_SHEET,
     outcome: 'Only your computers can read this chat. Switch to your private pool to let it answer.'
   },
-  named: { audience: 'Named readers', composer: 'Named computers can read your prompt.' },
-  stages: { audience: 'Stage readers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
+  named: { audience: 'Named computers', composer: 'Named computers can read your prompt.' },
+  stages: { audience: 'Several computers', composer: STAGES, sheet: STAGES, 'split-note': ({ stageCount }) => splitReadersLine(stageCount) },
   'stages-edges': { 'split-note': SPLIT_DISPLAY['requester-edges'].line },
-  'could-read': { audience: 'Computer can read', composer: 'A computer on the network could read your prompt.' },
-  pool: { sheet: 'The answering computer in your private pool can read your prompt.' },
+  'could-read': { audience: 'Shared computer', composer: pinnedOr('A computer on the network could read your prompt.') },
+  pool: { audience: 'Private pool', sheet: 'The answering computer in your private pool can read your prompt.' },
   answering: {
-    composer: ANSWERING, audience: 'Computer can read', sheet: ANSWERING,
+    composer: pinnedOr(ANSWERING), audience: 'Shared computer', sheet: ANSWERING,
     outcome: 'The answering computer reads your messages.',
     alternative: 'The operator of the computer that answers can read this conversation.',
     protection: PROTECTION_DISPLAY.plaintext.line,
@@ -106,7 +107,7 @@ export function promptExposure(facts) {
 /**
  * The sentence `site` shows for these facts.
  * @param {{ site: string, computation?: string, local?: boolean, desktop?: string|null, operator?: string|null,
- *   blocked?: boolean, named?: boolean, stages?: boolean, edges?: boolean, stageCount?: number, usable?: boolean, pool?: boolean }} facts
+ *   reader?: string, invited?: boolean, blocked?: boolean, named?: boolean, stages?: boolean, edges?: boolean, stageCount?: number, usable?: boolean, pool?: boolean }} facts
  */
 export function promptDisclosure({ site, ...facts }) {
   if (!DISCLOSURE_SITES.includes(site)) throw new Error(`Unknown disclosure site: ${site}`);

@@ -18,7 +18,21 @@ export function readLocation(): WorkspaceLocation {
   const url = new URL(window.location.href);
   const rawView = url.searchParams.get('view');
   const defaultView = url.pathname.replace(/\/+$/, '') === '/network' ? 'computers' : 'chat';
-  return { view: rawView ? parseView(rawView) : defaultView, threads: url.searchParams.get('threads') === 'open' };
+  const view = rawView ? parseView(rawView) : defaultView;
+  const tab = url.searchParams.get('tab');
+  const threads = url.searchParams.get('threads') === 'open';
+  if (view === 'computers' && (tab === 'devices' || tab === 'contribute')) {
+    return { view, threads, tab, pairingOpen: tab === 'devices' && url.searchParams.get('pair') === 'open' };
+  }
+  return { view, threads };
+}
+
+function writeComputersParams(params: URLSearchParams, location: WorkspaceLocation) {
+  const tab = location.view === 'computers' ? location.tab : undefined;
+  if (tab && tab !== 'network') params.set('tab', tab);
+  else params.delete('tab');
+  if (tab === 'devices' && location.pairingOpen) params.set('pair', 'open');
+  else if (params.get('pair') === 'open') params.delete('pair');
 }
 
 /** The address of a location, keeping the room and other parameters; a pairing link's hash is dropped. */
@@ -32,6 +46,7 @@ export function hrefFor(location: WorkspaceLocation): string {
   else url.searchParams.set('view', location.view);
   if (location.threads && location.view !== 'chat' && location.view !== 'threads') url.searchParams.set('threads', 'open');
   else url.searchParams.delete('threads');
+  writeComputersParams(url.searchParams, location);
   return url.pathname + url.search + url.hash;
 }
 

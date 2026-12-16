@@ -4,6 +4,7 @@ import { createSlot, keyedList, setChildren, type DomChild, type Scope } from '@
 import {
   Button,
   Disclosure,
+  Grow,
   Icon,
   Row,
   Section,
@@ -18,6 +19,7 @@ import {
   createList,
   createListItem,
   createProgress,
+  createRow,
   createScopedSlot,
   createStatusLine,
   createText,
@@ -146,28 +148,37 @@ type PeerRowItem = {
   readonly model: string;
   readonly local: boolean;
   readonly onPress: () => void;
+  readonly onChatModel?: (selectionId: string) => void;
 };
 
 function createPeerRow(initial: PeerRowItem) {
   let current = initial;
   const nameText = createText(undefined, { as: 'span', variant: 'small', data: { 'data-computer-name': true }, children: initial.peer.name });
+  const modelText = createText(undefined, { as: 'span', variant: 'small', data: { 'data-computer-model': true }, children: initial.model });
   const statusBadge = createBadge({ tone: initial.peer.tone, data: { 'data-computer-status': true }, children: initial.peer.status.split(':', 1)[0] });
-  const trailing: DomChild[] = [statusBadge.element, Icon({ name: 'next', size: 'sm' })];
+  const chevron = Icon({ name: 'next', size: 'sm' });
+  const trailing: DomChild[] = [statusBadge.element, chevron];
   const item = createListItem({ compact: true, opensDialog: true, title: nameText.element, status: '', label: '', trailing, onPress: () => current.onPress() });
+  const details = Grow({ children: item.element });
+  const chat = createButton({ label: t.network.chat });
+  const row = createRow({ wrap: false, children: details });
 
   const update = (next: PeerRowItem): void => {
     current = next;
     const { peer, model, local } = next;
+    const selection = peer.chatSelectionId;
     const summary = [peer.sharingFiles ? t.network.sharingFiles : '', model].filter(Boolean).join(' · ');
-    nameText.update({ as: 'span', variant: 'small', data: { 'data-computer-name': true }, children: peer.name });
+    nameText.update({ as: 'span', variant: selection ? 'caption' : 'small', data: { 'data-computer-name': true }, children: peer.name });
+    modelText.update({ as: 'span', variant: selection ? 'small' : 'caption', data: { 'data-computer-model': true }, children: model });
     statusBadge.update({ tone: peer.tone, data: { 'data-computer-status': true }, children: peer.status.split(':', 1)[0] });
+    const fileNote = peer.sharingFiles ? ` · ${t.network.sharingFiles}` : '';
     item.update({
-      compact: true,
+      compact: !selection,
       opensDialog: true,
-      title: nameText.element,
-      status: summary,
+      title: selection ? [modelText.element, '\u2002', statusBadge.element] : nameText.element,
+      status: local && !peer.sharingFiles && peer.phase === 'idle' ? null : [selection ? nameText.element : modelText.element, fileNote],
       label: `${peer.name}, ${peer.status} · ${summary} · ${t.network.details}`,
-      trailing,
+      trailing: selection ? chevron : trailing,
       onPress: () => current.onPress(),
       data: {
         'data-computer-id': peer.id, 'data-computer-details': true, 'data-computer-offers': peer.offers,
@@ -176,10 +187,17 @@ function createPeerRow(initial: PeerRowItem) {
         'data-quiet': String(peer.quiet), 'data-computer-reachable': String(peer.reachable), 'data-computer-eligibility': peer.eligibility,
       },
     });
+    if (selection && next.onChatModel) {
+      chat.update({
+        label: t.network.chat, accessibleLabel: t.network.chatWith(model),
+        data: { 'data-computer-chat': selection }, onPress: () => current.onChatModel?.(selection),
+      });
+    }
+    row.update({ wrap: false, children: [details, selection && next.onChatModel ? chat.element : null] });
   };
 
   update(initial);
-  return { element: item.element, update };
+  return { element: row.element, update };
 }
 
 type PeerDetailsProps = {
@@ -280,6 +298,12 @@ function createPeerDetails(
       handles.connFacts.element,
       Text({ variant: 'small', children: t.network.contribution }),
       handles.usageFacts.element,
+      Disclosure({
+        quiet: true,
+        summary: t.network.usageHelp,
+        data: { 'data-computer-usage-help': true },
+        children: Text({ variant: 'small', muted: true, children: t.network.usageScope }),
+      }),
       idsDisclosure,
       prefsSlot,
     ],
@@ -292,6 +316,7 @@ type RosterProps = {
   readonly services: ComputersServices;
   readonly onError: (message: string) => void;
   readonly showQuiet: boolean;
+  readonly onChatModel?: (selectionId: string) => void;
 };
 
 function findSelectedPeer(
@@ -315,7 +340,9 @@ function createOrderTracker() {
     const present = new Set(peers.map(rosterId));
     for (const id of order.keys()) if (!present.has(id)) order.delete(id);
     for (const id of present) if (!order.has(id)) order.set(id, position++);
-    return [...peers].sort((a, b) => (order.get(rosterId(a)) ?? 0) - (order.get(rosterId(b)) ?? 0));
+    // Preserve focus and order within each group when discovery publishes another snapshot.
+    return [...peers].sort((a, b) => Number(!!b.chatSelectionId) - Number(!!a.chatSelectionId)
+      || Number(!!a.folded) - Number(!!b.folded) || (order.get(rosterId(a)) ?? 0) - (order.get(rosterId(b)) ?? 0));
   };
 }
 
@@ -345,7 +372,8 @@ function createComputerRoster(
     const id = rosterId(peer);
     const model = modelOf(peer);
     const summary = model.label === t.network.lastModel ? `${model.label}: ${model.value}` : model.value;
-    return { peer, local: isLocal, model: summary, onPress: () => { selection = { roster: id, connection: peer.id }; sync(); } };
+    return { peer, local: isLocal, model: summary, onChatModel: props.onChatModel,
+      onPress: () => { selection = { roster: id, connection: peer.id }; sync(); } };
   };
 
   const localSlot = createSlot();
@@ -375,9 +403,11 @@ function createComputerRoster(
       else localRow.update(item);
     } else if (localRow) { localRow = null; setChildren(localSlot); }
 
-    const visible = orderedPeers(view.peers).filter((peer) => showQuiet || !peer.quiet);
-    if (view.empty) { emptyText.update({ variant: 'small', muted: true, children: view.empty }); setChildren(emptySlot, emptyText.element); peersList.update([]); }
-    else { setChildren(emptySlot); peersList.update(visible.map((peer) => toRowItem(peer, false))); }
+    const visible = orderedPeers(view.peers).filter((peer) => showQuiet || !(peer.folded ?? peer.quiet));
+    const empty = view.empty || (visible.length === 0 && view.connection.on ? t.network.noProviders : '');
+    emptyText.update({ variant: 'small', muted: true, children: empty });
+    setChildren(emptySlot, empty ? emptyText.element : null);
+    peersList.update(visible.map((peer) => toRowItem(peer, false)));
 
     const selected = findSelectedPeer(view, selection);
     if (!selected && selection !== null) selection = null;
@@ -390,7 +420,7 @@ function createComputerRoster(
   };
 
   sync();
-  const element = Stack({ gap: 'xs', children: [Stack({ gap: 'xs', data: { 'data-insp-device-list': true }, children: [localSlot, emptySlot, peersContainer] }), dialog.element] });
+  const element = Stack({ gap: 'xs', children: [Stack({ gap: 'xs', data: { 'data-insp-device-list': true }, children: [emptySlot, peersContainer, localSlot] }), dialog.element] });
   return { element, update(next) { props = next; sync(); } };
 }
 
@@ -399,6 +429,7 @@ export type PublicNetworkProps = {
   readonly services: ComputersServices;
   readonly onClearFilter: () => void;
   readonly onError: (message: string) => void;
+  readonly onChatModel?: (selectionId: string) => void;
 };
 
 function createPublicNetworkHandles(
@@ -424,15 +455,9 @@ function createPublicNetworkHandles(
   const roster = createComputerRoster(scope, { ...props, showQuiet: false });
   const quietBtn = createButton({ variant: 'quiet', label: '', onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
   const quietRow = Row({ children: quietBtn.element });
-  const usageHelpDisclosure = Disclosure({
-    quiet: true,
-    summary: t.network.usageHelp,
-    data: { 'data-computer-usage-help': true },
-    children: Text({ variant: 'small', muted: true, children: t.network.usageScope }),
-  });
   const inviteRow = Row({ children: Button({ variant: 'quiet', label: t.network.invite, onPress: () => void getServices().network.copyInvite(), data: { 'data-mesh-invite': true } }) });
   const list = createList({ children: null });
-  return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, readinessText, roster, quietBtn, quietRow, usageHelpDisclosure, inviteRow, list };
+  return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, readinessText, roster, quietBtn, quietRow, inviteRow, list };
 }
 
 function syncPublicNetworkHandles(
@@ -464,7 +489,6 @@ function syncPublicNetworkHandles(
       view.peers.length > 0 && view.readinessDetail ? h.readinessText.element : null,
       h.roster.element,
       view.quiet ? h.quietRow : null,
-      view.peers.length > 0 ? h.usageHelpDisclosure : null,
       view.connection.privateScope ? h.inviteRow : null,
     ],
   });

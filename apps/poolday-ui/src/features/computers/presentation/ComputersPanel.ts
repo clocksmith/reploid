@@ -1,6 +1,7 @@
 import type { Scope } from '@reploid/poolday-dom';
-import { Stack, createNotice, type ControlHandle } from '@reploid/poolday-ui';
-import type { ComputersFilter, ComputersServices } from '../domain/services';
+import { Stack, createNotice, createScopedSlot, createSingleChoice, type ControlHandle } from '@reploid/poolday-ui';
+import { computers as t } from '../../../l10n/computers';
+import type { ComputersFilter, ComputersServices, ComputersView } from '../domain/services';
 import { createFleetAccount } from './FleetAccount';
 import { createPublicNetwork } from './PublicNetwork';
 import { createThisComputer } from './ThisComputer';
@@ -9,111 +10,111 @@ import { createYourComputers } from './YourComputers';
 export type { ComputersFilter };
 export { PairingLinkDialog, createPairingLinkDialog } from './PairingLinkDialog';
 
+export type ComputersTab = 'network' | 'contribute' | 'devices';
 export type ComputersPanelProps = {
   readonly services: ComputersServices;
   readonly filter: ComputersFilter | null;
   readonly selectedModel?: string | null;
   readonly onClearFilter: () => void;
+  readonly tab?: ComputersTab;
+  readonly onTabChange?: (tab: ComputersTab) => void;
+  readonly pairingOpen?: boolean;
+  readonly onPairDesktop?: () => void;
+  readonly onChatModel?: (selectionId: string) => void;
   readonly onStartSharing?: (modelId: string | null) => void;
   /** Opens a new chat answered by the paired desktop. */
   readonly onAskPaired?: () => void;
 };
 
-type PanelHandles = ReturnType<typeof createPanelHandles>;
+const tabs = (['network', 'contribute', 'devices'] as const).map((value) => ({
+  value, title: t.tabs[value], data: { 'data-computers-tab': value },
+}));
 
-function createPanelHandles(
-  scope: Scope,
-  props: ComputersPanelProps,
-  onError: (msg: string) => void,
-) {
-  const view = props.services.getView();
-  const onStartSharing = props.onStartSharing ?? (() => undefined);
+function devicesProps(props: ComputersPanelProps, view: ComputersView) {
+  // Pairing is always available. Private host setup stays behind Technical details until connected.
+  const advanced = Boolean(props.services.technicalDetails?.getState()) || Boolean(view.ownerPairing?.paired)
+    || Boolean(view.privateComputers.available && view.privateComputers.connected);
+  return { view, services: props.services, advanced, onAskPaired: props.onAskPaired, pairingOpen: props.pairingOpen };
+}
+
+function createDevices(scope: Scope, initial: ReturnType<typeof devicesProps>) {
+  const devices = createYourComputers(scope, initial);
+  const account = createFleetAccount(scope, { view: initial.view.fleet, services: initial.services });
   return {
-    thisComputer: createThisComputer(scope, { view, services: props.services, onStartSharing }),
-    publicNetwork: createPublicNetwork(scope, {
-      view,
-      services: props.services,
-      onClearFilter: props.onClearFilter,
-      onError,
-    }),
-    yourComputers: createYourComputers(scope, { view, services: props.services, advanced: false, onAskPaired: props.onAskPaired }),
-    fleetAccount: createFleetAccount(scope, { view: view.fleet, services: props.services }),
-    networkNotice: createNotice({
-      data: { 'data-network-message': true },
-      children: view.message || null,
-    }),
-    errorNotice: createNotice({
-      tone: 'error',
-      data: { 'data-inspector-error': true },
-      children: null,
-    }),
+    element: Stack({ gap: 'lg', children: [devices.element, account.element] }),
+    update(next: ReturnType<typeof devicesProps>) {
+      devices.update(next);
+      account.update({ view: next.view.fleet, services: next.services });
+    },
   };
 }
 
-function syncPanelHandles(
-  handles: PanelHandles,
-  props: ComputersPanelProps,
-  error: string,
-  onError: (msg: string) => void,
-): void {
-  const view = props.services.getView();
-  const onStartSharing = props.onStartSharing ?? (() => undefined);
-  handles.thisComputer.update({ view, services: props.services, onStartSharing });
-  handles.publicNetwork.update({
-    view,
-    services: props.services,
-    onClearFilter: props.onClearFilter,
-    onError,
-  });
-  // Owner, 2026-12-11: pairing a computer is visible without Technical details; only the plumbing waits for it.
-  const advanced =
-    Boolean(props.services.technicalDetails?.getState()) ||
-    Boolean(view.ownerPairing?.paired) ||
-    Boolean(view.privateComputers.available && view.privateComputers.connected);
-  handles.yourComputers.update({ view, services: props.services, advanced, onAskPaired: props.onAskPaired });
-  handles.fleetAccount.update({ view: view.fleet, services: props.services });
-  handles.networkNotice.update({
-    data: { 'data-network-message': true },
-    children: view.message || null,
-  });
-  handles.errorNotice.update({
-    tone: 'error',
-    data: { 'data-inspector-error': true },
-    children: error || null,
-  });
-}
-
-/**
- * Creates an updatable ComputersPanel handle subscribing to `services` on `scope` and updating
- * This computer, Public network, Your computers, and Your account in place.
- */
+/** Only the visible section holds dialogs, diagnostics and account reads. A discovery update keeps its controls. */
 export function createComputersPanel(
   scope: Scope,
   initialProps: ComputersPanelProps,
 ): ControlHandle<HTMLDivElement, ComputersPanelProps> {
   let props = initialProps;
+  let active = props.tab ?? 'network';
   let error = '';
-  let subscribedServices: ComputersServices | null = null;
   let subScope: Scope | null = null;
+  const content = createScopedSlot(scope);
+  const message = createNotice({ data: { 'data-network-message': true }, children: null });
+  const problem = createNotice({ tone: 'error', data: { 'data-inspector-error': true }, children: null });
 
-  const setError = (nextError: string): void => {
-    error = nextError;
+  const setError = (next: string): void => {
+    error = next;
     syncView();
   };
+  const choose = (tab: ComputersTab): void => {
+    if (tab === active) return;
+    if (!props.onTabChange || !props.tab) {
+      active = tab;
+      error = '';
+      syncView();
+    }
+    props.onTabChange?.(tab);
+  };
+  const tabProps = () => ({
+    label: t.tabs.label, layout: 'segmented' as const, fullWidth: true, options: tabs, value: active, onChange: choose,
+    data: { 'data-computers-tabs': true },
+  });
+  const selector = createSingleChoice<ComputersTab>(tabProps());
 
-  const handles = createPanelHandles(scope, initialProps, setError);
-  const syncView = (): void => syncPanelHandles(handles, props, error, setError);
+  const syncView = (): void => {
+    const { services } = props;
+    const view = services.getView();
+    selector.update(tabProps());
+    if (active === 'network') {
+      const next = { view, services, onClearFilter: props.onClearFilter, onError: setError, onChatModel: props.onChatModel };
+      content.show(active, (s) => createPublicNetwork(s, next), (handle) => handle.update(next));
+    } else if (active === 'contribute') {
+      const next = { view, services, onStartSharing: props.onStartSharing ?? (() => undefined), onPairDesktop: props.onPairDesktop };
+      content.show(active, (s) => createThisComputer(s, next), (handle) => handle.update(next));
+    } else {
+      const next = devicesProps(props, view);
+      content.show(active, (s) => createDevices(s, next), (handle) => handle.update(next));
+    }
+    message.update({ data: { 'data-network-message': true }, children: view.message || null });
+    problem.update({ tone: 'error', data: { 'data-inspector-error': true }, children: error || null });
+  };
 
-  const applyProps = (next: ComputersPanelProps, prev: ComputersPanelProps | null): void => {
+  const apply = (next: ComputersPanelProps, prev: ComputersPanelProps | null): void => {
     props = next;
+    if (next.tab && next.tab !== active) {
+      active = next.tab;
+      error = '';
+    }
     const servicesChanged = !prev || prev.services !== next.services;
+    if (servicesChanged) {
+      subScope?.dispose();
+      content.clear();
+    }
     if (servicesChanged || prev.filter !== next.filter) next.services.setFilter(next.filter);
-    if (servicesChanged || (prev.selectedModel ?? null) !== (next.selectedModel ?? null)) {
+    if (servicesChanged || prev.selectedModel !== next.selectedModel) {
       next.services.setSelectedModel(next.selectedModel ?? null);
     }
-    if (subscribedServices !== next.services) {
-      subScope?.dispose();
-      subscribedServices = next.services;
+    if (servicesChanged) {
       subScope = scope.child();
       subScope.subscribe(next.services.subscribe, syncView);
       if (next.services.technicalDetails) subScope.subscribe(next.services.technicalDetails.subscribe, syncView);
@@ -122,35 +123,16 @@ export function createComputersPanel(
     syncView();
   };
 
-  applyProps(initialProps, null);
-
+  apply(initialProps, null);
   const element = Stack({
-    gap: 'xl',
+    gap: 'lg',
     data: { 'data-computers': true },
-    children: [
-      handles.thisComputer.element,
-      handles.publicNetwork.element,
-      handles.yourComputers.element,
-      handles.fleetAccount.element,
-      handles.networkNotice.element,
-      handles.errorNotice.element,
-    ],
+    children: [selector.element, content.element, message.element, problem.element],
   });
-
-  return {
-    element,
-    update(next) {
-      applyProps(next, props);
-    },
-  };
+  return { element, update(next) { apply(next, props); } };
 }
 
-/**
- * The Computers page: this computer, the public network, your computers and pairing, then your account. `filter` narrows the
- * roster to the computers serving one model (from Answer on); Show all computers clears it. `onStartSharing` opens
- * the reviewed download and sharing dialog for a model, or for no model in particular. `selectedModel` is the
- * selection the composer would send with: each computer on the public network is judged against it.
- */
+/** Network shows providers for the current filter. Contribute and My Devices & Account stay on this page. */
 export function ComputersPanel(props: ComputersPanelProps, scope: Scope): HTMLDivElement {
   return createComputersPanel(scope, props).element;
 }

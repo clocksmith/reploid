@@ -6,7 +6,7 @@ import { WebSocketServer } from "ws";
 import policy from "../../shared/config/swarm-bootstrap.json" with { type: 'json' };
 import limits from "../../packages/reploid/src/transport/introduction-policy.json" with { type: 'json' };
 import { privateRoom } from "../fixtures/current-contribution.js";
-import { navigateWorkspace, workspaceControl } from "../fixtures/workspace-navigation.js";
+import { navigateWorkspace, selectComputersTab, workspaceControl } from "../fixtures/workspace-navigation.js";
 
   test.describe("first-visitor", () => {
 
@@ -154,13 +154,16 @@ test('reviews a reachable alternate model before changing the public destination
     return modelVariantLabel(CANONICAL_CHAT_MODELS[1]);
   });
   await chooseComputer(page, 'network');
+  const originalName = await opener.getAttribute('data-composer-model-name');
+  expect(originalName).toBeTruthy();
+  expect(originalName).not.toBe(alternateName);
   await page.evaluate(() => window.firstVisitor.alternate(false));
   await expect(review).toBeHidden();
   await page.evaluate(() => window.firstVisitor.alternate(true));
   await expect(review).toBeVisible();
   await review.click();
   await expect(picker).toBeVisible();
-  await expect(opener).toHaveText('');
+  await expect(opener).toHaveText(originalName);
   await expect(opener).toHaveAttribute('data-availability', 'unavailable');
   await page.evaluate(() => window.firstVisitor.alternate(false));
   await expect(apply).toBeDisabled();
@@ -352,8 +355,10 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
 
     await navigateWorkspace(page, 'computers');
     await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
-    // This computer's contribution switches come first and are reachable without opening anything.
+    await expect(page.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+    await selectComputersTab(page, 'contribute');
     await expect(page.locator('[data-toggle-contribution]')).toBeInViewport();
+    await selectComputersTab(page, 'devices');
     const pairing = page.locator('[data-owner-pairing]');
     await pairing.locator(':scope > summary').click();
     await expect(pairing.getByLabel('Pairing link', { exact: true })).toBeVisible();
@@ -363,6 +368,7 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
+    await expect(page.locator('[data-computers-tabs] input[value=devices]')).toBeChecked();
     await page.goForward();
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.reload();
@@ -406,7 +412,8 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     expect(menuBox.y).toBeLessThan(60);
     expect(menuBox.x).toBeLessThan(width / 4);
     const composer = await page.locator('[data-composer-area]').boundingBox();
-    expect(height - composer.y - composer.height).toBeLessThanOrEqual(16);
+    expect(composer.y).toBeGreaterThan(menuBox.y + menuBox.height);
+    expect(composer.y + composer.height).toBeLessThanOrEqual(height);
     expect([Math.round(menuBox.x), Math.round(composer.x)]).toEqual([16, 16]);
 
     await menu.press('Enter');

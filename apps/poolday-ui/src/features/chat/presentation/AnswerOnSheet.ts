@@ -12,6 +12,8 @@ import {
   SingleChoice,
   Stack,
   Text,
+  type ChoiceGroup,
+  type ChoiceOption,
   type ControlHandle,
   type DialogProps,
 } from '@reploid/poolday-ui';
@@ -20,12 +22,10 @@ import type {
   ComputerChoice,
   ConversationCommands,
   ModelRow,
-  ModelSection,
   SheetView,
 } from '../domain/conversation';
 import { conversation as t } from '../../../l10n/conversation';
 import { createAdapterChoices } from './AdapterChoices';
-import { modelFamilyGroups } from './modelFamilyGroups';
 
 type OpenSheet = Extract<SheetView, { readonly open: true }>;
 
@@ -42,16 +42,13 @@ export type AnswerOnSheetProps = {
 
 function answerModelGroups(
   rows: readonly ModelRow[],
-  sections: readonly ModelSection[],
-  selected: string | null,
   onInspectProviders: (key: string) => void,
-) {
-  const families = modelFamilyGroups(
-    rows.map((row) => ({
-      family: row.family,
-      usageTier: row.usageTier,
-      readyNow: row.readyNow,
-      featured: row.featured,
+): ChoiceGroup<string>[] {
+  const ready: ChoiceOption<string>[] = [];
+  const catalog: ChoiceOption<string>[] = [];
+  for (const row of rows) {
+    const group = row.readyNow ? ready : catalog;
+    group.push({
       value: row.value,
       title: row.title,
       status: row.status,
@@ -67,13 +64,21 @@ function answerModelGroups(
             },
           }
         : {}),
-    })),
-    selected,
-  );
-  const emptyGroups = sections
-    .filter((section) => section.empty)
-    .map((section) => ({ ...section, options: [] }));
-  return [...families, ...emptyGroups];
+    });
+  }
+  const groups: ChoiceGroup<string>[] = [];
+  if (ready.length) groups.push({ id: 'ready', label: t.sheet.readyModels, options: ready });
+  if (catalog.length) {
+    const selected = rows.find((row) => row.checked && !row.readyNow);
+    groups.push({
+      id: 'catalog',
+      label: t.sheet.catalog(catalog.length),
+      ...(selected ? { note: selected.title } : {}),
+      options: catalog,
+      folded: true,
+    });
+  }
+  return groups;
 }
 
 function isReportedCount(value: string): boolean {
@@ -195,7 +200,6 @@ function toSheetShellProps(
     onClose: () => getCommands().closeSheet(),
     closeLabel: t.close,
     presentation: props.presentation ?? 'modal',
-    tall: true,
     footerStatus: open?.outcome.issue
       ? Text({
           as: 'span',
@@ -223,17 +227,25 @@ type SheetState = {
 
 function createModelControls(state: SheetState) {
   const modelNoteSlot = createSlot();
+  const pick = (value: string, input = { browsing: false }) => {
+    const row = state.rows.find((item) => item.value === value);
+    if (!row || row.disabled) return;
+    const { commands, sheet } = state.current;
+    // Enter confirms the exact adapter being previewed. Arrow keys only browse.
+    if (!input.browsing && row.checked && sheet.open && sheet.selectedKey !== value) {
+      if (sheet.outcome.action === 'commit' && !sheet.outcome.disabled) commands.commitSheet();
+      return;
+    }
+    const chooseAdapter = row.adapterOptions?.length && (!row.readyNow || value.startsWith('private:')) && !row.checked;
+    commands.pickModel(value, chooseAdapter ? { browsing: true } : input);
+  };
   const modelChoice = createSingleChoice<string>({
     label: t.sheet.model,
     labelHidden: true,
     density: 'compact',
     value: null,
-    onChange: (value, input) => {
-      const row = state.rows.find((item) => item.value === value);
-      state.current.commands.pickModel(value, row?.adapterOptions?.length ? { browsing: true } : input);
-    },
-    onCommit: (value) =>
-      value === state.selectedRow?.value ? state.current.commands.commitSheet() : state.current.commands.pickModel(value),
+    onChange: pick,
+    onCommit: pick,
     groups: [],
     data: { 'data-next-model': true },
   });
@@ -245,7 +257,7 @@ function createModelControls(state: SheetState) {
     onChange: (value) => state.current.commands.pickModel(value, { browsing: true }),
   });
   const adapterAdvanced = createDisclosure({
-    summary: t.privacy.advanced,
+    summary: t.sheet.adapters,
     quiet: true,
     open: false,
     onToggle: (isOpen) => {
@@ -254,7 +266,7 @@ function createModelControls(state: SheetState) {
     data: { 'data-adapter-advanced': true },
     children: adapterChoices.element,
   });
-  return { modelNoteSlot, modelChoice, optionalDownloadSlot, adapterSlot, adapterChoices, adapterAdvanced };
+  return { modelNoteSlot, modelChoice, pick, optionalDownloadSlot, adapterSlot, adapterChoices, adapterAdvanced };
 }
 
 function createSheetControls(scope: Scope | undefined, state: SheetState) {
@@ -280,6 +292,7 @@ function createSheetControls(scope: Scope | undefined, state: SheetState) {
   const detailsContent = Stack({ gap: 'sm' });
   const detailsDisclosure = createDisclosure({
     summary: t.sheet.details,
+    quiet: true,
     onToggle: (isOpen) => state.current.commands.setSheetDetails(isOpen),
     data: { 'data-model-details': true },
     children: detailsContent,
@@ -292,20 +305,18 @@ function createSheetControls(scope: Scope | undefined, state: SheetState) {
     data: { 'data-open-models-catalog': true },
   });
   const bodyStack = Stack({
-    gap: 'md',
+    gap: 'sm',
     children: [
-      Section({ title: t.sheet.computer, note: computerNote.element, children: computerChoice.element }),
-      Section({
-        title: t.sheet.model,
-        note: model.modelNoteSlot,
-        children: [model.modelChoice.element, model.optionalDownloadSlot, browseCatalogLink],
-      }),
+      model.modelNoteSlot,
+      model.modelChoice.element,
       model.adapterSlot,
+      Section({ title: t.sheet.computer, note: computerNote.element, children: computerChoice.element }),
+      model.optionalDownloadSlot,
       routeAltSlot,
       detailsDisclosure.element,
     ],
   });
-  return { footerBtn, computerNote, computerChoice, ...model, routeAltSlot, detailsContent, bodyStack };
+  return { footerBtn, browseCatalogLink, computerNote, computerChoice, ...model, routeAltSlot, detailsContent, bodyStack };
 }
 
 function updateAdapterSlot(
@@ -334,7 +345,7 @@ function updateAdapterSlot(
     setChildren(controls.adapterSlot, controls.adapterChoices.element);
   } else {
     controls.adapterAdvanced.update({
-      summary: t.privacy.advanced,
+      summary: t.sheet.adapters,
       quiet: true,
       open: state.adapterAdvancedOpen,
       data: { 'data-adapter-advanced': true },
@@ -363,14 +374,10 @@ function updateModelControls(
     labelHidden: true,
     density: 'compact',
     value: selected,
-    onChange: (value, input) => {
-      const row = state.rows.find((item) => item.value === value);
-      state.current.commands.pickModel(value, row?.adapterOptions?.length ? { browsing: true } : input);
-    },
-    onCommit: (value) =>
-      value === state.selectedRow?.value ? state.current.commands.commitSheet() : state.current.commands.pickModel(value),
+    onChange: controls.pick,
+    onCommit: controls.pick,
     groups,
-    autoFocusChecked: (next.presentation ?? 'modal') !== 'inline',
+    autoFocusChecked: Boolean(state.selectedRow?.readyNow) && next.presentation !== 'inline',
     data: { 'data-next-model': true },
   });
   setChildren(
@@ -398,7 +405,7 @@ function updateOpenSheetControls(
   state.rows = sections.flatMap((section) => section.rows);
   state.selectedRow = state.rows.find((row) => row.checked);
   const selected = state.selectedRow?.value ?? null;
-  const groups = answerModelGroups(state.rows, sections, selected, (key) => state.current.onInspectProviders(key));
+  const groups = answerModelGroups(state.rows, (key) => state.current.onInspectProviders(key));
 
   controls.computerNote.update({
     as: 'span',
@@ -419,6 +426,12 @@ function updateOpenSheetControls(
   updateModelControls(controls, state, next, open, selected, groups);
   setChildren(controls.routeAltSlot, buildRouteAlternatives(next.routeAlternatives ?? [], () => state.current.commands));
   setChildren(controls.detailsContent, ...buildDetailsNodes(open, () => state.current.commands));
+}
+
+function needsReview(open: OpenSheet | null): boolean {
+  if (!open) return false;
+  const action = open.outcome.action;
+  return open.reviewChoice || Boolean(action && action !== 'commit');
 }
 
 function shouldSkipSheetUpdate(prev: AnswerOnSheetProps | null, next: AnswerOnSheetProps, wasOpen: boolean): boolean {
@@ -454,15 +467,16 @@ export function createAnswerOnSheet(
     prev = next;
     wasOpen = next.sheet.open;
     const open = next.sheet.open ? (next.sheet as OpenSheet) : null;
+    if (open) updateOpenSheetControls(controls, state, next, open);
     controls.footerBtn.update({
       variant: 'primary',
       label: open?.outcome.label ?? '',
       onPress: open && !open.outcome.disabled ? () => state.current.commands.runSheetAction() : undefined,
       data: { 'data-change-model': true, 'data-answer-action': open?.outcome.action ?? '' },
     });
-    if (open) updateOpenSheetControls(controls, state, next, open);
     sheetHandle.update(
-      toSheetShellProps(next, open, controls.footerBtn.element, open ? controls.bodyStack : null, () => state.current.commands),
+      toSheetShellProps(next, open, needsReview(open) ? controls.footerBtn.element : controls.browseCatalogLink,
+        open ? controls.bodyStack : null, () => state.current.commands),
     );
   };
 
@@ -478,9 +492,8 @@ export function createAnswerOnSheet(
 }
 
 /**
- * "Answer on": one computer and one model, judged together. A computer tap applies at once and keeps the sheet
- * open on that computer; models with adapters stay open for the adapter choice.
- * The reason the selection cannot answer sits at the start of the footer and the primary says what it does.
+ * Ready models apply directly. The catalog, adapters and computer choices stay available for explicit overrides.
+ * Only staged changes, reviewed downloads and recoveries need an action in the footer.
  */
 export function AnswerOnSheet(props: AnswerOnSheetProps, scope?: Scope): HTMLElement {
   return createAnswerOnSheet(scope, props).element;

@@ -20,10 +20,11 @@ const FILES = [
 const OTHER_WORDS = /\b(devices?|peers?|providers?|participants?|hosts?)\b/i;
 
 /**
- * Operator copy that still sits in the Computers pane: it names the native Reploid host program,
- * not the answering computer. It leaves this list when it moves to the operator area.
+ * The account tab groups personal devices, and operator copy names the native Reploid host program.
+ * Neither term describes the computer that answers a prompt.
  */
-const OPERATOR_COPY = new Set([
+const ACCOUNT_AND_OPERATOR_COPY = new Set([
+  'My Devices & Account',
   'Connect the Reploid host on your computers',
   'The host shows its address and a pairing secret when it starts. Chats can then use your enrolled computers and service credits. Keys stay on the host; this tab remembers the connection.',
   'Host address',
@@ -43,7 +44,7 @@ function otherWords(source: string): string[] {
   const found: string[] = [];
   for (const match of withoutComments(source).matchAll(STRING)) {
     const text = match[1] ?? match[2] ?? match[3] ?? '';
-    if (isCopy(text) && OTHER_WORDS.test(text) && !OPERATOR_COPY.has(text)) found.push(text);
+    if (isCopy(text) && OTHER_WORDS.test(text) && !ACCOUNT_AND_OPERATOR_COPY.has(text)) found.push(text);
   }
   return found;
 }
@@ -60,8 +61,8 @@ describe('visitor copy names the answering machine a computer', () => {
       .toEqual(['Reset to this device.', 'Host can read', 'Help peers connect']);
   });
 
-  it('keeps every operator exception in use', () => {
+  it('keeps every account and operator exception in use', () => {
     const computers = readFileSync(resolve(process.cwd(), 'apps/poolday-ui/src/l10n/computers.ts'), 'utf8');
-    for (const line of OPERATOR_COPY) expect(computers).toContain(line);
+    for (const line of ACCOUNT_AND_OPERATOR_COPY) expect(computers).toContain(line);
   });
 });

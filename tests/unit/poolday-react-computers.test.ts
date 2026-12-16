@@ -12,6 +12,7 @@ import { localOffers } from '../fixtures/local-offers.js';
 import { createComputersServices } from '../../apps/poolday-ui/src/features/computers/infrastructure/hostComputers';
 import {
   ComputersPanel,
+  type ComputersTab,
   PairingLinkDialog,
   createComputersPanel,
   createPairingLinkDialog,
@@ -61,6 +62,8 @@ const mountPanel = (host: object, filter = null as null | { providerIds: string[
   );
   return services;
 };
+
+const chooseTab = (tab: ComputersTab) => userEvent.click(document.querySelector(`[data-computers-tabs] input[value="${tab}"]`) as HTMLElement);
 
 describe('Computers decisions', () => {
   // Four separate facts: the saved choice (a switch), what is downloaded, what is answered with now, and file sharing.
@@ -174,6 +177,34 @@ describe('Computers host decisions the pane only calls', () => {
 });
 
 describe('Computers pane', () => {
+  it('opens desktop pairing without starting a request or changing a sharing choice', async () => {
+    const fixture = fixtureHost({ localGraphics: { status: 'unavailable', message: 'No GPU' } });
+    const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
+    const onPairDesktop = vi.fn();
+    const onTabChange = vi.fn();
+    const props = { services, filter: null, onClearFilter: vi.fn(), onPairDesktop, onTabChange };
+    let panel!: ReturnType<typeof createComputersPanel>;
+    render((scope) => {
+      panel = createComputersPanel(scope, { ...props, tab: 'network' });
+      return PooldayRoot({ children: panel.element }, scope);
+    });
+    expect(document.querySelector('[data-this-computer], [data-owner-pairing]')).toBeNull();
+    await chooseTab('contribute');
+    expect(onTabChange).toHaveBeenCalledWith('contribute');
+    panel.update({ ...props, tab: 'contribute' });
+    expect(document.querySelector('[data-mesh-connect], [data-download-local-model]')).toBeNull();
+    await userEvent.click(document.querySelector('[data-run-on-desktop]') as HTMLElement);
+    expect(onPairDesktop).toHaveBeenCalledOnce();
+    panel.update({ ...props, tab: 'devices', pairingOpen: true });
+    const owner = document.querySelector('[data-owner-pairing]') as HTMLDetailsElement;
+    expect(owner.open).toBe(true);
+    expect(document.querySelector('[data-this-computer]')).toBeNull();
+    expect(fixture.chat.ownerPairing.pair).not.toHaveBeenCalled();
+    expect(fixture.chat.setComputeContribution).not.toHaveBeenCalled();
+    expect(fixture.chat.setCachedFileContribution).not.toHaveBeenCalled();
+    services.dispose();
+  });
+
   it('connects and disconnects discovery through the host and shows its state', async () => {
     const fixture = fixtureHost({ network: { consumer: { connectionState: 'disconnected', peers: [] } } });
     mountPanel(fixture.host);
@@ -193,11 +224,11 @@ describe('Computers pane', () => {
     mountPanel(fixture.host);
     const rows = () => [...document.querySelectorAll('[data-insp-device-list] [data-computer-id]')];
     const initial = rows();
-    expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['this-computer', 'peer-a', 'peer-b']);
-    await userEvent.click(initial[1] as HTMLElement);
+    expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['peer-a', 'peer-b', 'this-computer']);
+    await userEvent.click(initial[0] as HTMLElement);
     const details = screen.getByRole('dialog');
     act(() => fixture.set({ network: network([peer('peer-b', 'ready'), peer('peer-a', 'executing')]) }));
-    await waitFor(() => expect(initial[1]?.getAttribute('data-peer-phase')).toBe('executing'));
+    await waitFor(() => expect(initial[0]?.getAttribute('data-peer-phase')).toBe('executing'));
     expect(rows()).toEqual(initial);
     expect(details.hasAttribute('open')).toBe(true);
   });
@@ -209,6 +240,7 @@ describe('Computers pane', () => {
       fixture.set({ localGraphics: { status: 'checking', message: 'Checking graphics…' } });
     });
     mountPanel({ chat: { ...fixture.chat, checkLocalGraphics } });
+    await chooseTab('contribute');
     const toggle = screen.getByRole('switch', { name: 'Answer requests' }) as HTMLButtonElement;
     expect(toggle.disabled).toBe(true);
     expect(toggle.getAttribute('aria-checked')).toBe('false');
@@ -232,6 +264,7 @@ describe('Computers pane', () => {
   it('turns compute contribution and peer introductions on through the host', async () => {
     const fixture = fixtureHost();
     mountPanel(fixture.host);
+    await chooseTab('contribute');
     await userEvent.click(screen.getByText('Activity'));
     await userEvent.click(screen.getByRole('switch', { name: 'Answer requests' }));
     expect(fixture.chat.setComputeContribution).toHaveBeenCalledWith(true);
@@ -242,6 +275,7 @@ describe('Computers pane', () => {
   it('controls model files and compute for this computer in one place, and pauses both at once', async () => {
     const fixture = fixtureHost({ network: { consumer: { connectionState: 'connected', peers: [] }, files: { enabled: false } } });
     mountPanel(fixture.host);
+    await chooseTab('contribute');
     await userEvent.click(screen.getByText('Activity'));
     expect(screen.queryByRole('button', { name: 'Pause all' })).toBeNull();
     await userEvent.click(screen.getByRole('switch', { name: 'Share model files' }));
@@ -260,7 +294,8 @@ describe('Computers pane', () => {
     let approve: (value: { hostLabel: string }) => void = () => undefined;
     fixture.chat.ownerPairing.pair.mockImplementation(() => new Promise((resolve) => (approve = resolve)));
     mountPanel(fixture.host);
-    await userEvent.click(screen.getByText('Pair a computer'));
+    await chooseTab('devices');
+    await userEvent.click(document.querySelector('[data-owner-pairing] summary') as HTMLElement);
     const link = `https://replo.id/#${new URLSearchParams({ pair: 'B'.repeat(24), host: `peer:${'a'.repeat(24)}`, name: 'Studio' })}`;
     await userEvent.type(screen.getByLabelText('Pairing link'), link);
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -273,7 +308,7 @@ describe('Computers pane', () => {
     mountPanel(fixture.host, { providerIds: ['peer-b'], label: 'Qwen 3.5 0.8B' });
     expect(screen.getByRole('button', { name: 'Show all computers' })).toBeTruthy();
     expect([...document.querySelectorAll('[data-computer-id]')].map(row => row.getAttribute('data-computer-id')))
-      .toEqual(['this-computer', 'peer-b']);
+      .toEqual(['peer-b', 'this-computer']);
   });
 });
 
@@ -420,6 +455,45 @@ describe('the roster against the selected model', () => {
     expect(rows.every((row) => row.eligibility === '' && row.selection.length === 1 && row.selection[0]?.[0] === 'Reachable')).toBe(true);
   });
 
+  it('leads with the exact sendable model and removes Chat when the connection loses capacity', async () => {
+    const fixture = fixtureHost({ ...state, network: { ...state.network, files: { offers: sharingFiles(['requester-only']) } } });
+    const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
+    const onChatModel = vi.fn();
+    render((scope) => PooldayRoot({
+      children: ComputersPanel({ services, filter: null, onClearFilter: vi.fn(), onChatModel }, scope),
+    }, scope));
+    const actions = () => [...document.querySelectorAll<HTMLElement>('[data-computer-chat]')];
+    expect(document.querySelector('[data-computer-id]')?.getAttribute('data-computer-id')).toBe('free');
+    expect(actions().map((button) => button.dataset.computerChat)).toEqual(['qwen-0-8b']);
+    expect(document.querySelector('[data-computer-id="requester-only"]')).toBeNull();
+    await userEvent.click(actions()[0]!);
+    expect(onChatModel).toHaveBeenCalledWith('qwen-0-8b');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(document.querySelector('[data-quiet-computers]') as HTMLElement);
+    expect(document.querySelector('[data-computer-id="requester-only"]')).not.toBeNull();
+    expect(actions()).toHaveLength(1);
+    act(() => fixture.set({ models: catalog.map((model: object) => ({ ...model, reachableProviderIds: [] })) }));
+    await waitFor(() => expect(actions()).toHaveLength(0));
+    expect(onChatModel).toHaveBeenCalledOnce();
+    services.dispose();
+  });
+
+  it('keeps a prepared stage out of the list of whole models that can answer a chat', () => {
+    const stage = { transportId: 'free', available: true, description: {
+      phase: 'ready', index: 0, offer: { id: 'qwen-0-8b', identity: IDENTITY },
+    } };
+    const view = projectComputers({ ...state, network: { ...state.network, partitionPeers: [stage] } });
+    expect(view.peers.find((row) => row.id === 'free')).toMatchObject({ folded: true, chatSelectionId: null });
+  });
+
+  it('keeps an exact filtered variant and never substitutes another choice on the same computer', () => {
+    const variant = { ...catalog[0], selectionId: 'qwen-0-8b/adapter', adapters: [{ identity: OTHER }] };
+    const filter = { providerIds: ['free'], label: 'Variant', selectionId: variant.selectionId };
+    const choices = projectComputers({ ...state, models: [...catalog, variant] }, { filter });
+    expect(choices.peers.map((row) => row.chatSelectionId)).toEqual([variant.selectionId]);
+    expect(projectComputers(state, { filter }).peers[0]?.chatSelectionId).toBeNull();
+  });
+
   it('shows reachability and readiness without listing exclusion reasons', async () => {
     const fixture = fixtureHost(state);
     const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
@@ -457,8 +531,12 @@ describe('the roster against the selected model', () => {
     const fixture = fixtureHost({ automaticDownloads: true, computerUsage: { supplied: { available: true, outputTokens: 120 }, consumed: { available: true, outputTokens: 45 } } });
     (fixture.chat as Record<string, unknown>).setAutomaticDownloads = vi.fn(async () => undefined);
     mountPanel(fixture.host);
+    await chooseTab('contribute');
     const section = document.querySelector('[data-this-computer]') as HTMLElement;
     expect((document.querySelector('[data-production-device]') as HTMLDetailsElement).open).toBe(false);
+    const summary = section.querySelector('[data-contribution-summary]')?.textContent;
+    expect(summary).toContain('120');
+    expect(summary).toContain('45');
     const autoToggle = within(section).getByRole('switch', { name: /Automatic model downloads/ });
     expect(autoToggle.getAttribute('aria-checked')).toBe('true');
     await userEvent.click(autoToggle);
@@ -546,7 +624,8 @@ describe('pairing link', () => {
       PooldayRoot({ children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined }, scope) }, scope);
     const view = render(build);
     view.rerender(build);
-    await userEvent.click(screen.getByText('Pair a computer'));
+    await chooseTab('devices');
+    await userEvent.click(document.querySelector('[data-owner-pairing] summary') as HTMLElement);
     const link = `https://replo.id/#${new URLSearchParams({ pair: 'B'.repeat(24), host: `peer:${'a'.repeat(24)}`, name: 'Studio' })}`;
     await userEvent.type(screen.getByLabelText('Pairing link'), link);
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -578,7 +657,7 @@ describe('scoped fleet and private account isolation', () => {
       state: () => (current === 'signed-out'
         ? { available: true, signedIn: false, busy: false, error: '', account: null, pairing: null }
         : { available: true, signedIn: true, busy: false, error: '', account: accounts[current], pairing: null }),
-      signIn: vi.fn(), createAccount: vi.fn(), startPairing: vi.fn(), confirmPairing: vi.fn(),
+      signIn: vi.fn(async () => undefined), createAccount: vi.fn(async () => undefined), startPairing: vi.fn(), confirmPairing: vi.fn(),
       useThisComputer: vi.fn(), cancelPairing: vi.fn(), closePairing: vi.fn(), revoke: vi.fn(),
       reread: vi.fn(async () => undefined), statement,
     };
@@ -594,11 +673,35 @@ describe('scoped fleet and private account isolation', () => {
     window.requestAnimationFrame(() => resolve());
   }));
 
+  it('lets a guest sign in independently of optional invite entry and validates it before creation', async () => {
+    const { fleetAccount } = makeFleetHarness();
+    const guest = { ...fleetAccount, state: () => ({ available: true, signedIn: true, canVerify: true, client: { accountCreation: 'invite' } }) };
+    const fixture = fixtureHost();
+    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: guest } });
+    await chooseTab('devices');
+    const disclosure = document.querySelector('[data-fleet-invite-disclosure]') as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    await userEvent.click(document.querySelector('[data-fleet-verify]') as HTMLElement);
+    expect(guest.signIn).toHaveBeenCalledWith('google');
+    expect(guest.createAccount).not.toHaveBeenCalled();
+    await userEvent.click(disclosure.querySelector('summary')!);
+    const field = disclosure.querySelector('[data-fleet-invite]') as HTMLInputElement;
+    const create = disclosure.querySelector('[data-fleet-create]') as HTMLButtonElement;
+    await userEvent.type(field, '1234-');
+    expect(create.disabled).toBe(true);
+    await userEvent.type(field, '5678');
+    expect(create.disabled).toBe(false);
+    await userEvent.click(create);
+    expect(guest.createAccount).toHaveBeenCalledWith('1234-5678');
+    services.dispose();
+  });
+
   it('clears stale FleetAccount activity across account switch and ignores late responses', async () => {
     const h = makeFleetHarness();
     const fixture = fixtureHost();
     (fixture.chat as Record<string, unknown>).fleetAccount = h.fleetAccount;
     const services = mountPanel(fixture.host);
+    await chooseTab('devices');
     await flushFrame();
 
     await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Details'));
@@ -654,6 +757,7 @@ describe('scoped fleet and private account isolation', () => {
   it('polls PrivateComputers credits every 10 s, clears on disconnect, and ignores late host responses', async () => {
     const h = makePrivateHostHarness();
     const services = mountPanel(h.fixture.host);
+    await chooseTab('devices');
     await flushFrame();
 
     // The number is read without opening Details.
@@ -691,9 +795,10 @@ describe('scoped fleet and private account isolation', () => {
 });
 
 describe('pairing is offered without Technical details', () => {
-  it('shows Pair a computer on a fresh Computers pane (owner, 2026-12-11)', () => {
+  it('shows desktop pairing on the devices tab without enabling technical details', async () => {
     localStorage.clear();
     mountPanel(fixtureHost().host);
+    await chooseTab('devices');
     expect(document.querySelector('[data-owner-pairing]')).not.toBeNull();
   });
 });

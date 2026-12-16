@@ -1,18 +1,21 @@
 import {
   createSlot,
   keyedList,
+  nextId,
   setChildren,
   type DomChild,
   type Scope,
 } from '@reploid/poolday-dom';
 import {
   ConversationLayout,
+  createBadge,
   createChip,
   createNotice,
   createStoreBinding,
   createTranscript,
   Row,
   Stack,
+  StatusLine,
   Text,
   type ControlHandle,
 } from '@reploid/poolday-ui';
@@ -30,13 +33,14 @@ import { createComposerBar } from './ComposerBar';
 import { createMessage, type MessageActions } from './MessagesView';
 
 /** Computers narrowed to the ones serving one model, as the composition opens them. */
-export type ProvidersFilter = { readonly providerIds: ReadonlyArray<string>; readonly label: string };
+export type ProvidersFilter = { readonly providerIds: ReadonlyArray<string>; readonly label: string; readonly selectionId?: string };
 
 export type ChatWorkspaceProps = {
   readonly port: ConversationPort;
   readonly header?: DomChild;
   readonly handover?: DomChild;
   readonly onOpenComputers?: (filter?: ProvidersFilter) => void;
+  readonly onPairDesktop?: () => void;
   readonly onOpenDetails?: (attemptId?: string) => void;
 };
 
@@ -68,10 +72,32 @@ function createStarters(scope: Scope | undefined, getPort: () => ConversationPor
     },
   );
   scope?.onCleanup(() => list.dispose());
-  // What this is, in the owner's words, above the empty composer; it leaves once the conversation has a message.
-  const intro = Text({ variant: 'small', muted: true, data: { 'data-chat-intro': true }, children: t.intro });
-  const footer = Stack({ gap: 'sm', children: [intro, row] });
-  return { row, list, intro, footer };
+  const intro = Text({ as: 'h1', variant: 'title', data: { 'data-chat-intro': true }, children: t.intro });
+  const badge = createBadge({ children: null });
+  const availability = StatusLine({ id: nextId('chat-availability'), children: badge.element });
+  const footer = Stack({ gap: 'md', children: [Stack({ gap: 'sm', children: [intro, availability] }), row] });
+  return { list, intro, badge, availability, footer };
+}
+
+function updateAvailability(
+  { intro, badge, availability }: ReturnType<typeof createStarters>,
+  { chip, status, readyModelCount: count, nextAction, alternative }: ConversationSnapshot['composer'],
+  empty: boolean,
+): string | undefined {
+  intro.hidden = !empty;
+  // Only the first wait moves to the live region. Queued sends and recovery notices stay by their actions.
+  const discovering = empty && chip.findingFirst && !!status.text && status.text === chip.name && !nextAction && !alternative;
+  badge.element.hidden = !empty || (!discovering && count === null);
+  if (discovering) {
+    badge.update({ tone: 'pending', data: { 'data-model-status': true }, children: status.text });
+    return availability.id;
+  }
+  badge.update({
+    tone: count ? 'ready' : 'unavailable',
+    data: { 'data-ready-model-count': count ?? undefined },
+    children: count === null ? null : t.readyModels(count),
+  });
+  return undefined;
 }
 
 function createWorkspaceDialogs(scope: Scope | undefined, port: ConversationPort, snapshot: ConversationSnapshot) {
@@ -212,7 +238,7 @@ function updateWorkspaceView(
   const starter = snapshot.composer.startingPrompt;
   const empty = snapshot.messages.length === 0;
   h.syncStarters(starter);
-  h.starters.intro.hidden = !empty;
+  const discoveryStatusId = updateAvailability(h.starters, snapshot.composer, empty);
   h.messagesList.update(snapshot.messages);
   h.transcript.update({
     label: t.messages,
@@ -225,6 +251,7 @@ function updateWorkspaceView(
   h.errorNotice.update({ tone: 'error', data: { 'data-chat-error': true }, children: snapshot.composer.error || null });
   h.composerBar.update({
     composer: snapshot.composer,
+    discoveryStatusId,
     draftKey: snapshot.selectedId,
     commands: port,
     focusSignal: focus.target === 'composer' ? focus.seq : 0,
@@ -238,10 +265,10 @@ function updateWorkspaceView(
     onInspectProviders: (key) => {
       const filter = port.modelProviders(key);
       port.closeSheet();
-      if (filter) props.onOpenComputers?.(filter);
+      if (filter) props.onOpenComputers?.({ ...filter, selectionId: key });
     },
   });
-  h.privacyDialog.update({ privacy: snapshot.privacy, commands: port });
+  h.privacyDialog.update({ privacy: snapshot.privacy, commands: port, onPairDesktop: props.onPairDesktop });
   h.downloadDialog.update({ download: snapshot.download, commands: port });
   h.renameDialog.update({ rename: snapshot.rename, commands: port });
   h.carryForwardDialog.update({ carry: snapshot.carryForward, commands: port });

@@ -1,7 +1,7 @@
 export declare const MODEL_REQUESTS_DRAFT_KEY: string;
 export declare const MODEL_VOTES_DRAFT_KEY: string;
 
-export type ModelAvailabilityStatus = 'Ready' | 'Preparing' | 'Queued' | 'Unavailable';
+export type ModelAvailabilityStatus = 'Ready' | 'Downloaded' | 'Preparing' | 'Queued' | 'Unavailable';
 export type ModelTone = 'neutral' | 'ready' | 'pending' | 'unavailable' | 'error';
 
 export type ModelAdapterSummary = {
@@ -63,6 +63,7 @@ export type ModelDirectorySnapshot = {
   readonly notFoundId: string | null;
   readonly requests: ReadonlyArray<ModelRequestRecord>;
   readonly formError: string;
+  readonly chatError: string;
 };
 
 export type ModelsController = {
@@ -71,7 +72,7 @@ export type ModelsController = {
   readonly dispose: () => void;
   readonly syncSlug: (slug: string | null) => void;
   readonly selectModel: (slug: string | null) => void;
-  readonly askModel: (modelId: string, adapterId?: string | null) => void;
+  readonly askModel: (modelId: string, adapterId?: string | null) => Promise<void>;
   readonly shareModel: (modelId: string) => void;
   readonly toggleVote: (voteKey: string) => void;
   readonly submitRequest: (draft: ModelRequestDraftInput) => { readonly ok: boolean; readonly error?: string };
@@ -86,9 +87,9 @@ export function projectModelDirectory(
     readonly requests?: ReadonlyArray<Record<string, unknown>>;
     readonly votes?: ReadonlyArray<string>;
   },
-): Omit<ModelDirectorySnapshot, 'formError'>;
+): Omit<ModelDirectorySnapshot, 'formError' | 'chatError'>;
 export function createModelsController(
-  host: { readonly chat?: { readonly getState?: () => Record<string, unknown>; readonly subscribe?: (listener: () => void) => () => void } },
+  host: { readonly chat?: { readonly getState?: () => Record<string, unknown>; readonly subscribe?: (listener: () => void) => () => void; readonly select?: (threadId: null) => void | Promise<void> } },
   options?: {
     readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
     readonly initialSlug?: string | null;

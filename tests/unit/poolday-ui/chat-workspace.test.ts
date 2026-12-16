@@ -53,7 +53,7 @@ describe('ChatWorkspace', () => {
     await userEvent.click(within(picker).getByRole('radio', { name: 'This computer' }));
     await closeSheet();
     await waitFor(() => expect(answerOn().getAttribute('data-composer-model-source')).toBe('This computer'));
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this computer');
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Nothing leaves this computer.');
     await send('Explain ocean tides.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'local-webgpu' } }]);
@@ -70,25 +70,29 @@ describe('ChatWorkspace', () => {
     const demo = mount();
     await waitFor(() => expect(answerOn().getAttribute('data-composer-model-source')).toBe('Contributors'));
     expect(answerOn().getAttribute('data-availability')).toBe('ready');
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Computer can read');
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('The answering computer can read your prompt.');
     expect(document.querySelector('[data-composer-selected-model]')?.textContent).toBe('Qwen 3.5 2B');
     expect((await openSheet()).querySelector('[data-sheet-disclosure]')?.textContent).toBe('The answering computer can read your prompt.');
     await closeSheet();
     await send('Pick 3 light comedies.');
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Pick 3 light comedies.')).toBeTruthy());
     expect(demo.chat.getState().activeThread?.attempts).toMatchObject([{ execution: { placement: 'peer-whole-request' } }]);
-    // After the answer, the computer that answered is named by the message box; the model stays in the label and the sheet.
+    // After the answer, the reader is named alongside the still-visible selected model.
     const trigger = transcript().querySelector('[data-execution-trigger]')?.textContent ?? '';
     const name = /^Answered by (.+) · Qwen 3\.5 2B$/.exec(trigger)?.[1];
     expect(name).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
-    await waitFor(() => expect(answerOn().textContent).toBe(name));
-    expect(document.querySelector('[data-composer-audience]')?.getAttribute('aria-label')).toContain(name as string);
+    await waitFor(() => expect(document.querySelector('[data-composer-audience]')?.textContent).toContain(name as string));
+    expect(answerOn().textContent).toBe('Qwen 3.5 2B');
+    expect(document.querySelector('[data-open-privacy]')?.getAttribute('aria-label')).toContain(name as string);
   });
 
   it('reviews a download directly on picking an undownloaded local model: size shows before download', async () => {
     const demo = mount();
     const picker = await openSheet();
     await userEvent.click(within(picker).getByRole('radio', { name: 'This computer' }));
+    const catalog = picker.querySelector<HTMLDetailsElement>('[data-choice-group="catalog"]')!;
+    expect(catalog.open).toBe(false);
+    await userEvent.click(catalog.querySelector('summary')!);
     await userEvent.click(within(picker).getByRole('radio', { name: 'Qwen 3.5 0.8B' }));
     const dialog = document.querySelector('[data-model-dialog]') as HTMLElement;
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
@@ -106,7 +110,7 @@ describe('ChatWorkspace', () => {
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(true));
     await userEvent.click(within(dialog).getByRole('switch', { name: /Device only/ }));
     await waitFor(() => expect(dialog.hasAttribute('open')).toBe(false));
-    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Runs on this computer');
+    expect(document.querySelector('[data-composer-audience]')?.textContent).toBe('Nothing leaves this computer.');
   });
 
   it('keeps the chosen model and computer when a new thread starts', async () => {
@@ -125,9 +129,8 @@ describe('ChatWorkspace', () => {
   });
 
   it('shows the starters in the transcript, its one scroll area, never in the composer or the announced log', async () => {
-    mount();
-    // One optional example on an empty conversation (898cf9805).
-    await waitFor(() => expect(document.querySelectorAll('[data-starting-prompt]').length).toBe(1));
+    const demo = mount();
+    await waitFor(() => expect(document.querySelectorAll('[data-starting-prompt]').length).toBe(3));
     const starters = document.querySelector('[data-starting-prompts]') as HTMLElement;
     expect(starters.closest('[data-chat-transcript]')).not.toBeNull();
     expect(starters.closest('[data-composer-area]')).toBeNull();
@@ -137,8 +140,35 @@ describe('ChatWorkspace', () => {
     expect(intro.hidden).toBe(false);
     expect(intro.compareDocumentPosition(starters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(transcript().contains(intro)).toBe(false);
-    await userEvent.click(document.querySelectorAll('[data-starting-prompt]')[0] as HTMLElement);
-    expect((composer() as HTMLTextAreaElement).value).toMatch(/^(Suggest|Pick|Recommend) 3 /);
+    const chips = [...starters.querySelectorAll<HTMLButtonElement>('[data-starting-prompt]')];
+    expect(new Set(chips.map(button => button.textContent)).size).toBe(3);
+    for (const chip of chips) {
+      await userEvent.click(chip);
+      expect((composer() as HTMLTextAreaElement).value).toBe(chip.textContent);
+      expect(document.activeElement).toBe(composer());
+      expect(demo.chat.getState().activeThread).toBeNull();
+      expect(chips.every(button => button.tabIndex === -1)).toBe(true);
+      await userEvent.clear(composer());
+    }
+  });
+
+  it('shows discovery once and replaces it with the number of distinct ready models, keeping the draft', async () => {
+    const demo = mount({ searching: true, stored: false });
+    const status = document.querySelector('[data-model-status]')?.textContent;
+    expect(status).toBeTruthy();
+    expect(answerOn().textContent).not.toContain(status as string);
+    expect(document.querySelector('[data-composer-selected-model]')).toBeNull();
+    const badge = document.querySelector('[data-model-status]') as HTMLElement;
+    expect(badge.hidden).toBe(false);
+    expect(document.querySelector('[data-composer-status-row]')).toBeNull();
+    expect(composer().getAttribute('aria-describedby')?.split(' ')).toContain(badge.closest('[role="status"]')?.id);
+    await userEvent.type(composer(), 'Still editing');
+    await act(() => demo.contributorsArrive());
+    await waitFor(() => expect(badge.dataset.readyModelCount).toBe('2'));
+    expect(badge.hidden).toBe(false);
+    expect(document.querySelector('[data-model-status]')).toBeNull();
+    expect((composer() as HTMLTextAreaElement).value).toBe('Still editing');
+    expect(document.querySelector('[data-composer-selected-model]')?.textContent).toBe(answerOn().dataset.composerModelName);
   });
 
   it('queues a first Send while computers are found, asks nothing, and sends when one arrives', async () => {
@@ -152,7 +182,8 @@ describe('ChatWorkspace', () => {
     // Type and send is the whole journey (FIRST-02, docs/critical-user-journeys.md): no sheet asks where this should run.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy());
     expect(sheet().hasAttribute('open')).toBe(false);
-    expect(document.querySelector('[data-model-status]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-model-status]')).toHaveLength(1);
+    expect(document.querySelector('[data-composer-status-row] [data-model-status]')).not.toBeNull();
     await act(() => demo.contributorsArrive());
     await waitFor(() => expect(within(transcript()).getByText('A synthetic answer to: Explain ocean tides.')).toBeTruthy());
   });

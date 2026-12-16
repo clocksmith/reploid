@@ -20,7 +20,7 @@ function mountPanel(chat: Record<string, unknown>, technicalDetails = true) {
   const session = { getState: () => ({ models: [], network: {} }), subscribe: () => () => undefined, ...chat };
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   const view = render((scope) =>
-    PooldayRoot({ children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined }, scope) }, scope),
+    PooldayRoot({ children: ComputersPanel({ services, tab: 'devices', filter: null, onClearFilter: () => undefined }, scope) }, scope),
   );
   return { ...view, query: (selector: string) => view.container.querySelector(selector) as HTMLElement };
 }
@@ -102,7 +102,7 @@ it('lists and creates guest invites across scope remount and disposes cleanly', 
   const session = { getState: () => ({ models: [], network: {} }), subscribe: () => () => undefined, circleInvites };
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   const build = (scope: Parameters<typeof ComputersPanel>[1]) =>
-    PooldayRoot({ children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined }, scope) }, scope);
+    PooldayRoot({ children: ComputersPanel({ services, tab: 'devices', filter: null, onClearFilter: () => undefined }, scope) }, scope);
   technicalDetailsPreference.set(true);
   const view = render(build);
   view.rerender(build);

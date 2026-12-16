@@ -84,6 +84,7 @@ type SingleChoiceListProps<T extends string> = SingleChoiceCommonProps<T> & {
 
 type SingleChoiceSegmentedProps<T extends string> = SingleChoiceCommonProps<T> & {
   readonly layout: 'segmented';
+  readonly fullWidth?: boolean;
   readonly density?: never;
   readonly options: ReadonlyArray<ChoiceOption<T>>;
   readonly labelHidden?: never;
@@ -107,6 +108,8 @@ export type MultiChoiceProps<T extends string> = {
 
 export type ToggleProps = {
   readonly title: string;
+  /** Place a short status beside the title when space permits. */
+  readonly compact?: boolean;
   readonly status?: DomChild;
   readonly help?: string;
   readonly checked: boolean;
@@ -497,7 +500,7 @@ function applySingleSegmented<T extends string>(
   clearRowCache(state.optionRows);
   clearRowCache(state.groupRows);
   state.labelEl.remove();
-  state.element.className = 'pool-segmented';
+  state.element.className = cx('pool-segmented', next.fullWidth && 'pool-segmented-full');
   setAttr(state.element, 'aria-label', next.label);
   state.element.removeAttribute('aria-labelledby');
   const items: SegmentRowParams<T>[] = next.options.map((option) => ({
@@ -710,12 +713,13 @@ type ToggleRefs = {
 };
 
 function syncToggleLabelArea(refs: ToggleRefs, next: ToggleProps): void {
+  refs.element.classList.toggle('pool-toggle-compact', Boolean(next.compact));
   const rowTextProps = {
     title: next.title,
     titleId: `${refs.id}-title`,
     status: next.status,
     statusId: `${refs.id}-status`,
-    alwaysStatus: !next.help,
+    alwaysStatus: !next.help && !next.compact,
   };
   if (!refs.rowText) {
     refs.rowText = createRowText(rowTextProps);

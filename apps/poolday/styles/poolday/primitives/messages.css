@@ -37,10 +37,22 @@
   display: flex;
   flex-direction: column;
 }
-/* Suggestions for an empty conversation sit at the end of the transcript, just above the composer, and scroll with it. */
+/* On an empty thread the intro and composer share the available space. Only the transcript can
+   shrink and scroll, so the field stays reachable when the keyboard opens or text is enlarged. */
+.pool-home .pool-conversation:has(> .pool-transcript > .pool-transcript-footer) { gap: var(--pool-size-8); }
+.pool-home .pool-transcript:has(> .pool-transcript-footer) { flex: 0 1 auto; margin-block-start: auto; }
+.pool-home .pool-transcript:has(> .pool-transcript-footer) ~ .pool-conversation-composer { margin-block-end: auto; }
+.pool-home .pool-workspace[data-compact] .pool-transcript:has(> .pool-transcript-footer) { flex: 1; }
+.pool-home .pool-workspace[data-compact] .pool-transcript-footer .pool-row:has(> .pool-concealed) { display: none; }
 .pool-home .pool-transcript-footer { flex: none; margin-block-start: auto; padding-block: var(--pool-size-8); }
-.pool-home .pool-transcript-footer .pool-row { flex-wrap: wrap; }
-.pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; text-align: start; white-space: normal; }
+.pool-home .pool-transcript-footer .pool-stack { align-items: center; text-align: center; }
+.pool-home .pool-transcript-footer .pool-title { font-size: var(--pool-text-display); text-wrap: balance; }
+.pool-home .pool-transcript-footer .pool-row { justify-content: center; }
+.pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; white-space: normal; }
+@media (max-width: 40em) {
+  .pool-home .pool-transcript-footer .pool-title { font-size: var(--pool-text-xl); }
+  .pool-home .pool-transcript-footer .pool-row { flex-direction: column; align-items: stretch; }
+}
 /* Normal block flow avoids laying out the whole flex list when the final answer grows. */
 .pool-home .pool-transcript-log { display: flow-root; flex: none; padding-block: var(--pool-size-16); }
 .pool-home .pool-transcript-log > * + * { margin-block-start: var(--pool-size-32); }
@@ -140,6 +152,8 @@
 .pool-home .pool-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--pool-size-4); inline-size: 100%; min-inline-size: 0; }
 .pool-home .pool-toolbar > :last-child { margin-inline-start: auto; }
 .pool-home .pool-toolbar :is([data-composer-send], [data-composer-stop]) { flex: none; min-inline-size: var(--pool-size-44); }
+.pool-home .pool-conversation-composer > .pool-stack > .pool-row { justify-content: center; color: var(--pool-color-muted); }
+.pool-home .pool-conversation-composer > .pool-stack > .pool-row > .pool-caption { overflow-wrap: anywhere; text-wrap: pretty; }
 
 @media (max-width: 760px) {
   .pool-home .pool-conversation { gap: var(--pool-space-page-gap); }
@@ -189,19 +203,29 @@
 /* pool-swap holds alternatives in one place, sized for the largest. */
 .pool-home .pool-swap { display: grid; }
 .pool-home .pool-swap > * { grid-area: 1 / 1; min-inline-size: 0; }
-/* The compact toolbar keeps its tap targets in one row without clipping the fixed controls. */
-.pool-home .pool-toolbar-compact > .pool-selector { overflow: hidden; white-space: nowrap; }
-.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part:first-of-type { flex: 0 1 auto; }
+/* In compact pickers the label can wrap, but the chevron and the Send target always have space. */
+.pool-home .pool-toolbar-compact > .pool-selector {
+  flex: 0 1 auto;
+  gap: var(--pool-size-4);
+  padding-inline: var(--pool-size-12);
+  border-color: var(--pool-color-line);
+  border-radius: var(--pool-radius-pill);
+  background: var(--pool-color-raised);
+}
+.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-chevron { display: grid; }
+.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part { flex: 0 1 auto; }
+.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+@media (max-width: 30em) {
+  .pool-home .pool-toolbar-compact > .pool-selector { padding: var(--pool-size-4) var(--pool-size-8); }
+  .pool-home .pool-toolbar-compact > .pool-selector .pool-selector-parts { font-size: var(--pool-text-xs); }
+}
 /* In the composer's toolbar, labelled controls keep one line; the selector takes what is left and truncates. */
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) { flex: 0 1 auto; min-inline-size: var(--pool-size-44); white-space: nowrap; }
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) > span:last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Reader disclosure keeps its text before the model label consumes the spare width. */
-.pool-home .pool-toolbar > .pool-button[data-composer-audience] { flex-shrink: 0; max-inline-size: 60%; white-space: normal; }
-.pool-home .pool-toolbar > .pool-button[data-composer-audience] > span:last-child { overflow: visible; overflow-wrap: anywhere; }
-/* A named answering computer stays whole beside the message box; its reader line wraps instead. */
-.pool-home .pool-toolbar > .pool-button[data-composer-computer] { flex-shrink: 0; }
-.pool-home .pool-toolbar:has(> [data-composer-computer]) > .pool-button[data-composer-audience] { flex-shrink: 1; }
-.pool-home .pool-toolbar:has(> [data-composer-computer]) > .pool-button[data-composer-audience] > span:last-child { overflow-wrap: normal; }
 .pool-home .pool-toolbar > .pool-icon { flex: none; }
 .pool-home .pool-thinking {
   color: var(--pool-color-muted);

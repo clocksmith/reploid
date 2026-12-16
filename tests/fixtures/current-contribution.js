@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { navigateWorkspace } from './workspace-navigation.js';
+import { navigateWorkspace, selectComputersTab } from './workspace-navigation.js';
 
 /** Shared steps for the real model-contribution and private-room browser journeys. */
 export const CACHED_COMPUTE_DEFAULT = 'On · waiting for a downloaded model';
@@ -28,6 +28,7 @@ export async function openComputers(page) {
     await navigateWorkspace(page, 'computers');
   }
   await expect(page.locator('[data-inspector-pane="participants"]')).toBeVisible();
+  await selectComputersTab(page, 'contribute');
   const device = page.locator('[data-production-device]');
   if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
 }
@@ -113,7 +114,7 @@ export async function waitContributionReady(page, { timeout = 600000, log = null
 export async function chooseModel(page, selectionId, { timeout = 60000 } = {}) {
   await page.locator('[data-open-model]').click();
   await expect(page.locator('[data-model-picker]')).toBeVisible();
-  const choice = page.locator(`[data-model-picker] .chat-model-choices input[value="${selectionId}"]`).filter({ visible: true });
+  const choice = page.locator(`[data-model-picker] [data-next-model] input[value="${selectionId}"]`).filter({ visible: true });
   await expect(choice).toBeVisible({ timeout });
   await expect(choice).toBeEnabled({ timeout });
   await choice.click();

@@ -684,7 +684,7 @@ test('two open tabs share the file-sharing choice without downloading model byte
   await context.routeWebSocket('**/*', socket => socket.close());
   const room = privateRoom('shared-settings');
   const files = async tab => {
-    await tab.goto(room + '&view=computers');
+    await tab.goto(room + '&view=computers&tab=contribute');
     const device = tab.locator('[data-production-device]');
     if (!await device.evaluate(node => node.open)) await device.locator(':scope > summary').click();
     return tab.locator('[data-toggle-device-files]');
@@ -706,7 +706,7 @@ test('a saved Pause all holds across a reload on the real host', async ({ page, 
   const origin = new URL(baseURL).origin;
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
-  await page.goto(privateRoom('pause-all-reload') + '&view=computers');
+  await page.goto(privateRoom('pause-all-reload') + '&view=computers&tab=contribute');
   const answer = page.locator('[data-toggle-contribution]'), files = page.locator('[data-toggle-device-files]');
   const pause = page.locator('[data-device-pause-all]');
   // No GPU here: Answer requests is drawn off and disabled (c28b91a5e); its saved default is still on.
@@ -714,10 +714,14 @@ test('a saved Pause all holds across a reload on the real host', async ({ page, 
   await expect(answer).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
   await expect(files).toBeChecked();
-  await pause.click();
-  await expect(answer).not.toBeChecked();
-  await expect(files).not.toBeChecked();
+  // An idle computer has no Pause all action. Apply a saved pause using the real swarm,
+  // just as an active contributor does, then load the page from those settings.
   await expect(pause).toHaveCount(0);
+  await page.evaluate(async () => {
+    const { createWorkSwarm } = await import('/host/work-swarm.js');
+    const swarm = createWorkSwarm({ storage: localStorage });
+    try { await swarm.pauseContribution(); } finally { await swarm.close(); }
+  });
   expect(await page.evaluate(() => [localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'), localStorage.getItem('REPLOID_PRODUCER_FILES_CHOICE')]))
     .toEqual(['false', 'false']);
   await page.reload();

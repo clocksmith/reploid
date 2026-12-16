@@ -6,6 +6,7 @@ import type { ComputersView, CreditActivity, PairingTarget } from '../../../apps
 export const composer: ComposerView = {
   draft: '',
   answerOnLabel: 'Answer on',
+  readyModelCount: 1,
   files: [],
   attachmentsPending: false,
   attachmentHelp: false,
@@ -15,7 +16,7 @@ export const composer: ComposerView = {
   route: { destination: 'device', computer: 'This computer', restricted: false, status: 'ready', send: 'dispatch' },
   stop: { visible: false },
   chip: { visible: true, caption: false, findingFirst: false, source: 'This computer', name: 'Qwen 3.5 2B', availability: 'ready', label: 'Answer on This computer · Qwen 3.5 2B, Ready', activity: 'ready', executionSource: 'local', selectionId: 'qwen-2b' },
-  privacy: { label: 'Who can read it: Only your computers', caption: 'Runs on this computer', exposure: 'device', disabled: false },
+  privacy: { label: 'Who can read it: Only your computers', caption: 'This computer', exposure: 'device', disabled: false },
   status: { text: '' },
   acquisition: { text: '', progress: null },
   nextAction: null,
@@ -25,8 +26,8 @@ export const composer: ComposerView = {
   routeAlternatives: [],
   executionSettingsReset: false,
   startingPrompt: {
-    text: 'Suggest 3 clever sci-fi movies under two hours.',
-    texts: ['Suggest 3 clever sci-fi movies under two hours.', 'Pick 3 light comedy shows with 30-minute episodes.', 'Recommend 3 terrible ’80s movies.'],
+    text: 'Pick 3 sci-fi movies.',
+    texts: ['Pick 3 sci-fi movies.', 'Write a sitcom scene.', 'How do films fake rain?'],
     inert: false,
   },
   error: '',
@@ -36,6 +37,9 @@ export const composer: ComposerView = {
 
 export const composerFinding: ComposerView = {
   ...composer,
+  readyModelCount: null,
+  privacy: { label: 'Who can read it: Standard', caption: 'Shared computer', exposure: 'readers', disabled: false },
+  disclosure: 'A computer on the network could read your prompt.',
   placeholder: 'Message…',
   send: { visible: true, disabled: false, mode: 'queue' },
   route: { destination: 'contributors', computer: 'Contributors', restricted: false, status: 'waiting', send: 'queue' },
@@ -44,21 +48,20 @@ export const composerFinding: ComposerView = {
 };
 
 export const composerQueued: ComposerView = {
-  ...composer,
+  ...composerFinding,
   draft: 'Explain ocean tides.',
   placeholder: 'Message…',
   chip: { ...composer.chip, source: 'Contributors', name: 'Gemma 27B', availability: 'waiting', label: 'Answer on Contributors · Gemma 27B, Finding computers', activity: 'idle' },
-  privacy: { label: 'Who can read it: Standard', caption: 'Computer can read', exposure: 'readers', disabled: false },
   status: { text: 'Waiting for a computer running Gemma 27B…' },
   nextAction: 'cancel-queued',
   send: { visible: true, disabled: true, mode: 'none' },
   route: { destination: 'contributors', computer: 'Contributors', restricted: false, status: 'queued', send: 'none' },
-  disclosure: 'A computer on the network could read your prompt.',
   startingPrompt: composer.startingPrompt ? { ...composer.startingPrompt, inert: true } : null,
 };
 
 export const composerDownloading: ComposerView = {
   ...composer,
+  readyModelCount: null,
   chip: { ...composer.chip, name: 'Qwen 3.5 0.8B', availability: 'unavailable', label: 'Answer on This computer · Qwen 3.5 0.8B, Unavailable', activity: 'idle' },
   status: { text: '' },
   acquisition: { text: 'Downloading Qwen 3.5 0.8B · 35%', progress: { value: 224000000, max: 640000000 } },

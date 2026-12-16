@@ -28,7 +28,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { navigateWorkspace } from '../tests/fixtures/workspace-navigation.js';
+import { navigateWorkspace, selectComputersTab } from '../tests/fixtures/workspace-navigation.js';
 import { verifyReceipt } from '../packages/reploid/src/artifacts/receipt.js';
 
 const { values } = parseArgs({ options: { url: { type: 'string', default: 'https://replo.id' },
@@ -335,24 +335,45 @@ try {
       connection: doc.querySelector('[data-mesh-connect]')?.getAttribute('data-connection-label') ?? '', readiness: text(doc.querySelector('[data-peer-readiness]')),
       listed: [...doc.querySelectorAll('[data-insp-device-list] [data-computer-id]')].filter(visible).map(node => {
         const offers = node.getAttribute('data-computer-offers');
-        const summary = node.querySelector('.pool-row-status');
-        const model = visible(summary) ? text(summary).replace(/^Sharing files · /, '') : '';
+        const summary = node.querySelector('[data-computer-model]');
+        const model = visible(summary) ? text(summary) : '';
         return {
           name: text(node.querySelector('[data-computer-name]')), status: text(node.querySelector('[data-computer-status]')),
           ...(offers === null ? {} : { Offers: offers, Model: model }),
           ...Object.fromEntries(Object.entries(facts(node)).filter(([fact]) => /^(Offers|Model|Reachable|Ready for |Why not used)/.test(fact)))
         };
       }),
-      contribute: { shown: visible(doc.querySelector('[data-production-device] > summary')), heading: text(doc.querySelector('[data-production-device] > summary')),
-        answering: doc.querySelector('[data-toggle-contribution]')?.getAttribute('aria-checked') ?? null,
-        state: text(doc.querySelector('[data-compute-sharing-row] [id$="-status"]')), models: doc.querySelectorAll('[data-production-model]').length },
       sendWhileOpen: !sendButton ? 'absent' : sendButton.disabled ? 'disabled' : top === sendButton || sendButton.contains(top) ? 'usable' : 'covered by the view'
     };
   });
   const view = result.computers;
   if (!view.listed.some(row => row.status === 'Ready' && row.Model)) fail('the Computers view lists no ready computer with what it serves');
-  if (!view.contribute.shown || view.contribute.models === 0) fail('the Computers view shows no way to contribute this computer');
-  if (view.contribute.answering !== 'true' || !view.contribute.state.startsWith('On · waiting for a downloaded model')) fail('a fresh device should allow cached answers and report that it has no downloaded model');
+  await selectComputersTab(page, 'contribute');
+  await page.locator('[data-contribution-disclosure]').waitFor({ state: 'visible', timeout: 15000 });
+  await shot('contribute');
+  view.contribute = await page.evaluate(() => {
+    const one = selector => globalThis.document.querySelector(selector);
+    const visible = node => Boolean(node?.getClientRects().length);
+    const answer = one('[data-toggle-contribution]'), notice = one('[data-contribution-disclosure]');
+    const otherSwitches = [...one('[data-this-computer]').querySelectorAll('[role=switch]')].filter(node => node !== answer);
+    return {
+      shown: visible(answer) && visible(notice) && Boolean(notice.compareDocumentPosition(answer) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING),
+      heading: notice.textContent.trim(), answering: answer?.getAttribute('aria-checked'), disabled: answer?.disabled,
+      state: one('[data-compute-sharing-row] [id$="-status"]')?.textContent.trim() ?? '',
+      otherDefaults: otherSwitches.filter(visible).map(node => node.getAttribute('aria-checked')),
+      download: visible(one('[data-download-local-model]')), desktop: visible(one('[data-run-on-desktop]')),
+      limitation: visible(one('[data-device-unavailable]')), defaultOff: globalThis.localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE') === 'false',
+      models: globalThis.document.querySelectorAll('[data-production-model]').length,
+    };
+  });
+  const contribution = view.contribute;
+  if (!contribution.shown || !/on by default/i.test(contribution.heading)) fail('the contribution defaults are not visible before the controls');
+  if (contribution.otherDefaults.length < 3 || !contribution.otherDefaults.every(value => value === 'true')) fail('file sharing, downloads and connection help should default on');
+  if (contribution.disabled) {
+    if (contribution.answering !== 'false' || !contribution.desktop || !contribution.limitation || contribution.defaultOff) fail('an unsupported browser should explain its limitation and offer desktop setup');
+  } else if (contribution.answering !== 'true' || !contribution.state.startsWith('On · waiting for a downloaded model') || !contribution.download || !contribution.models) {
+    fail('a fresh capable device should allow cached answers and offer a model download without starting one');
+  }
   if (view.sendWhileOpen === 'disabled') fail('Send is disabled while the Computers view is open');
   // Chat is a primary destination, including after a visit to Settings or Computers.
   await navigateWorkspace(page, 'chat');

@@ -1,4 +1,4 @@
-export type ModelAvailabilityStatus = 'Ready' | 'Preparing' | 'Queued' | 'Unavailable';
+export type ModelAvailabilityStatus = 'Ready' | 'Downloaded' | 'Preparing' | 'Queued' | 'Unavailable';
 export type ModelTone = 'neutral' | 'ready' | 'pending' | 'unavailable' | 'error';
 
 export type ModelAdapterSummary = {
@@ -60,6 +60,7 @@ export type ModelDirectorySnapshot = {
   readonly notFoundId: string | null;
   readonly requests: ReadonlyArray<ModelRequestRecord>;
   readonly formError: string;
+  readonly chatError: string;
 };
 
 export type ModelsServices = {

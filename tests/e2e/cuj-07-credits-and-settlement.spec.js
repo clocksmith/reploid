@@ -18,7 +18,7 @@ import { createAdapterPublicationFixture } from "../fixtures/adapter-publication
 import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
 import { measureWholeModelReceipt } from "../../packages/reploid/src/artifacts/whole-model-receipt.js";
 import { SELF_SERVE_MODEL, sessionApi, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
-import { navigateWorkspace } from "../fixtures/workspace-navigation.js";
+import { navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
 
@@ -121,6 +121,7 @@ for (const profile of VIEWPORTS) {
 
       // The browser preferences survive reload independently of the native host paired below.
       await navigateWorkspace(page, 'computers');
+      await selectComputersTab(page, 'contribute');
       const device = page.locator('[data-this-computer]');
       const answers = device.getByRole('switch', { name: 'Answer requests' });
       const files = device.getByRole('switch', { name: 'Share model files' });
@@ -144,6 +145,7 @@ for (const profile of VIEWPORTS) {
       expect(await page.evaluate(() => localStorage.getItem('REPLOID_PRODUCER_COMPUTE_CHOICE'))).not.toBe('false');
 
       // Pair the account with the computer whose fingerprint the native join printed.
+      await selectComputersTab(page, 'devices');
       const account = page.locator('[data-fleet-account]');
       await account.locator('[data-fleet-sign-in-google]').click();
       await account.locator('[data-fleet-create]').click();
@@ -231,6 +233,7 @@ for (const profile of VIEWPORTS) {
 
       // The exported statement must independently account for every credit.
       await navigateWorkspace(page, 'computers');
+      await selectComputersTab(page, 'devices');
       await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['51'], { timeout: 15000 });
       await account.locator('[data-fleet-activity-section] > summary').click();
       await expect(account.locator('[data-fleet-activity-section]')).toContainText('Spent 9 credits asking');
@@ -280,6 +283,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await page.goto('/');
     await page.locator('[data-chat-workspace]').waitFor();
     await navigateWorkspace(page, 'computers');
+    await selectComputersTab(page, 'devices');
     const account = page.locator('[data-fleet-account]');
     await account.locator('[data-fleet-sign-in-google]').click();
     await account.locator('[data-fleet-create]').click();
@@ -314,6 +318,7 @@ test('an account that cannot cover the quote sees why before Send and nothing is
     await page.locator('[data-composer-send]').click();
     await expect(page.locator('[data-message-stream]')).toContainText('Not sent. Not enough service credits: this answer can cost up to 60 and your account can spend 40 now.');
     await navigateWorkspace(page, 'computers');
+    await selectComputersTab(page, 'devices');
     await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -359,6 +364,7 @@ for (const profile of DESKTOP_AND_NARROW) {
       await page.goto('/');
       await page.locator('[data-chat-workspace]').waitFor();
       await navigateWorkspace(page, 'computers');
+      await selectComputersTab(page, 'devices');
       const account = page.locator('[data-fleet-account]');
       await account.locator('[data-fleet-sign-in-google]').click();
       await account.locator('[data-fleet-create]').click();

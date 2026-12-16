@@ -1,6 +1,8 @@
 import { createSlot, keyedList, nextId, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
+  Button,
   EmptyState,
+  Grow,
   Icon,
   List,
   Row,
@@ -388,31 +390,83 @@ function createWeightSupply(scope: Scope, initial: WeightSupplyProps): ControlHa
   return { element: root, update(next) { props = next; sync(); } };
 }
 
-function createDeviceFacts(scope: Scope, initial: ComputersView['device']) {
-  const summaryText = createText(scope, { variant: 'small', children: initial.summary.replace(/^·\s*/, '') });
-  const localText = createText(scope, { variant: 'caption', muted: true, data: { 'data-local-computer': true }, children: initial.localComputer });
-  const unavailableText = createText(scope, { variant: 'caption', data: { 'data-device-unavailable': true }, children: initial.unavailable });
-  const unavailableSlot = createSlot();
-  const element = Stack({ gap: 'xs', children: [summaryText.element, localText.element, unavailableSlot] });
-
-  const update = (device: ComputersView['device']): void => {
-    summaryText.update({ variant: 'small', children: device.summary.replace(/^·\s*/, '') });
-    localText.update({ variant: 'caption', muted: true, data: { 'data-local-computer': true }, children: device.localComputer });
-    if (device.unavailable) { unavailableText.update({ variant: 'caption', data: { 'data-device-unavailable': true }, children: device.unavailable }); setChildren(unavailableSlot, unavailableText.element); }
-    else setChildren(unavailableSlot);
-  };
-  update(initial);
-  return { element, update };
-}
-
 export type ThisComputerProps = {
   readonly view: ComputersView;
   readonly services: ComputersServices;
   readonly onStartSharing: (modelId: string | null) => void;
+  readonly onPairDesktop?: () => void;
 };
 
+function deviceSetup({ device, production }: ComputersView) {
+  if (device.active || production.progress) return null;
+  if (device.localUnavailable) return 'desktop';
+  if (device.hasDownload) return null;
+  return production.models.some((model) => !model.disabled) ? 'download' : 'empty';
+}
+
+function deviceSummaryText(device: ComputersView['device'], setup: ReturnType<typeof deviceSetup>) {
+  const unavailable = device.unavailable || (device.localUnavailable ? device.graphics || t.device.unavailable : '');
+  const summary = (!device.active && unavailable) || device.summary.replace(/^·\s*/, '');
+  const description = device.active && unavailable ? unavailable : device.hasDownload ? device.downloaded
+    : setup === 'download' ? t.device.review : setup === 'empty' ? t.device.noDownloads : '';
+  return { summary, description, unavailable };
+}
+
+/** A download opens the existing review. No switch, model or permission changes on this screen's behalf. */
+function createDeviceSummary(scope: Scope) {
+  const summary = createText(scope, { variant: 'small' });
+  const detail = createText(scope, { variant: 'caption', muted: true });
+  const detailSlot = createSlot();
+  const usage = createText(scope, { variant: 'caption', muted: true, data: { 'data-contribution-usage': true } });
+  const usageSlot = createSlot();
+  const progress = createText(scope, { variant: 'small', data: { 'data-contribution-progress': true } });
+  const progressSlot = createSlot();
+  const action = createSlot();
+  const download = createButton({ label: t.device.download });
+  const pair = createButton({ label: t.device.desktop });
+  const install = Button({ variant: 'primary', label: t.device.desktop, href: t.owner.getReploidUrl,
+    external: true, data: { 'data-run-on-desktop': true } });
+  const retry = createButton({ label: t.device.retryStop });
+  const pause = createButton({ label: t.device.pauseAll });
+  const element = Row({
+    gap: 'md', justify: 'between', data: { 'data-contribution-summary': true },
+    children: [Grow({ children: Stack({ gap: 'xs', children: [summary.element, detailSlot, usageSlot, progressSlot] }) }), action],
+  });
+
+  const update = ({ view, services, onStartSharing, onPairDesktop }: ThisComputerProps): void => {
+    const { device, ownerPairing } = view;
+    const setup = deviceSetup(view);
+    const text = deviceSummaryText(device, setup);
+    summary.update({ variant: 'small', data: { 'data-device-unavailable': Boolean(text.unavailable) }, children: text.summary });
+    detail.update({ variant: 'caption', muted: true, data: { 'data-device-downloaded': device.hasDownload }, children: text.description });
+    setChildren(detailSlot, text.description ? detail.element : null);
+    if (device.hasUsage) usage.update({ variant: 'caption', muted: true, data: { 'data-contribution-usage': true },
+      children: t.device.usageSummary(device.supplied, device.consumed) });
+    setChildren(usageSlot, device.hasUsage ? usage.element : null);
+    progress.update({ variant: 'small', data: { 'data-contribution-progress': true }, children: device.progress });
+    setChildren(progressSlot, device.progress ? progress.element : null);
+
+    if (device.retryStop) {
+      retry.update({ label: t.device.retryStop, onPress: device.retryStopDisabled ? undefined : () => void services.device.retryStop(),
+        data: { 'data-retry-contribution-stop': true } });
+      setChildren(action, retry.element);
+    } else if (device.active && device.pauseAll) {
+      pause.update({ label: t.device.pauseAll, onPress: () => void services.device.pauseAll(), data: { 'data-device-pause-all': true } });
+      setChildren(action, pause.element);
+    } else if (setup === 'desktop') {
+      pair.update({ variant: 'primary', label: t.device.desktop, onPress: onPairDesktop, data: { 'data-run-on-desktop': true } });
+      setChildren(action, ownerPairing && !ownerPairing.paired && onPairDesktop ? pair.element : install);
+    } else if (setup === 'download') {
+      download.update({ variant: 'primary', label: t.device.download, hasPopup: 'dialog',
+        onPress: () => onStartSharing(null), data: { 'data-download-local-model': true } });
+      setChildren(action, download.element);
+    } else setChildren(action);
+  };
+  return { element, update };
+}
+
 function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onToggle: (next: boolean) => void) {
-    const usageScopeText = createText(scope, { variant: 'caption', muted: true, data: { 'data-device-usage-scope': true } });
+  const usageScopeText = createText(scope, { variant: 'caption', muted: true, data: { 'data-device-usage-scope': true } });
   const usageErrorNotice = createNotice({ tone: 'error', data: { 'data-device-usage-error': true }, children: null });
   const weightSupplySlot = createScopedSlot(scope);
   const production = createProduction(scope, { view: props.view.production, services: props.services, onStartSharing: props.onStartSharing });
@@ -420,64 +474,72 @@ function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onTog
   const limitsSlot = createSlot();
   const toolsList = createList({ children: null });
   const toolsSlot = createSlot();
-  const disclosureBody = Stack({ gap: 'md', children: [usageScopeText.element, usageErrorNotice.element, weightSupplySlot.element, production.element, limitsSlot, toolsSlot] });
-
+  const localText = createText(scope, { variant: 'caption', muted: true, data: { 'data-local-computer': true } });
+  const sharingSummaryText = createText(scope, { variant: 'small', data: { 'data-tab-sharing-summary': true } });
+  const sharingSummarySlot = createSlot();
+  const usageFacts = createFacts(scope, { items: [] });
+  const disclosureBody = Stack({ gap: 'md', children: [localText.element, sharingSummarySlot, usageFacts.element,
+    usageScopeText.element, usageErrorNotice.element, weightSupplySlot.element, production.element, limitsSlot, toolsSlot] });
+  const help = createFacts(scope, { items: [] });
+  const toggle = (title: string) => createToggle({ title, compact: true, checked: false, onChange: () => undefined });
+  const { choices } = props.services;
   return {
     deviceList: createList({ children: null }),
-    sharingSummaryText: createText(scope, { variant: 'small', data: { 'data-tab-sharing-summary': true } }),
-    sharingSummarySlot: createSlot(),
-    deviceFacts: createDeviceFacts(scope, props.view.device),
-    answerToggle: createToggle({ title: props.services.choices.answerRequests.label, help: props.services.choices.answerRequests.help, checked: props.view.device.computeOn, onChange: () => undefined, controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } }),
-    filesToggle: createToggle({ title: props.services.choices.shareModelFiles.label, help: props.services.choices.shareModelFiles.help, checked: props.view.device.filesOn, onChange: () => undefined, controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } }),
-    autoToggle: createToggle({ title: props.services.choices.automaticDownloads.label, help: props.services.choices.automaticDownloads.help, checked: Boolean(props.view.device.automaticDownloads), onChange: () => undefined, controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } }),
-    introToggle: createToggle({ title: props.services.choices.helpPeersConnect.label, help: props.services.choices.helpPeersConnect.help, checked: props.view.device.introductions, onChange: () => undefined, data: { 'data-toggle-introductions': true } }),
-    summaryFacts: createFacts(scope, { items: [] }),
-    downloadedText: createText(scope, { variant: 'caption', muted: true, data: { 'data-device-downloaded': true } }),
+    summary: createDeviceSummary(scope),
+    answerToggle: toggle(choices.answerRequests.label),
+    filesToggle: toggle(choices.shareModelFiles.label),
+    autoToggle: toggle(choices.automaticDownloads.label),
+    introToggle: toggle(choices.helpPeersConnect.label),
     disclosureText: createText(scope, { variant: 'caption', muted: true, data: { 'data-contribution-disclosure': true } }),
-    progressText: createText(scope, { variant: 'small', data: { 'data-contribution-progress': true } }),
-    progressSlot: createSlot(),
-    retryStopBtn: createButton({ label: t.device.retryStop, data: { 'data-retry-contribution-stop': true } }),
-    pauseAllBtn: createButton({ variant: 'quiet', label: t.device.pauseAll, data: { 'data-device-pause-all': true } }),
-    actionsSlot: createSlot(),
+    help,
+    about: createDisclosure({ quiet: true, summary: t.device.controlsHelp, children: help.element }),
+    localText, sharingSummaryText, sharingSummarySlot, usageFacts,
     usageScopeText, usageErrorNotice, weightSupplySlot, production, limitsText, limitsSlot,
     toolsList, toolsSlot, disclosureBody,
     contributeDisclosure: createDisclosure({ quiet: true, summary: t.device.contribute, open: false, onToggle, data: { 'data-production-device': true }, children: disclosureBody }),
   };
 }
 
-function syncDeviceSwitchesAndSummary(
-  h: ReturnType<typeof createThisComputerHandles>,
-  view: ComputersView,
-  services: ComputersServices,
-): void {
-  const device = view.device;
-  if (device.sharingSummary) { h.sharingSummaryText.update({ variant: 'small', data: { 'data-tab-sharing-summary': true }, children: device.sharingSummary }); setChildren(h.sharingSummarySlot, h.sharingSummaryText.element); }
-  else setChildren(h.sharingSummarySlot);
-  h.deviceFacts.update(device);
-  const computeUnavailable = device.computeDisabled || Boolean(device.unavailable) || /unavailable in this browser/i.test(device.computeLabel || '');
-  // The switch is drawn off while this browser cannot answer, and the line above already says "Not answering:
-  // unavailable…". Its own line gives the reason once, not "On · unavailable…" beside a switch that is off.
-  const unavailableLabel = computeUnavailable ? /^On · (unavailable .+)$/i.exec(device.computeLabel || '')?.[1] : undefined;
-  const computeStatus = unavailableLabel
-    ? device.graphics || unavailableLabel.charAt(0).toUpperCase() + unavailableLabel.slice(1)
-    : [device.computeLabel, device.graphics].filter(Boolean).join(' · ');
-  h.answerToggle.update({ title: services.choices.answerRequests.label, help: services.choices.answerRequests.help, status: computeStatus, checked: computeUnavailable ? false : device.computeOn, disabled: computeUnavailable, onChange: (on) => void services.device.setCompute(on), controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true } });
-  h.filesToggle.update({ title: services.choices.shareModelFiles.label, help: services.choices.shareModelFiles.help, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled, onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true } });
-  if (device.automaticDownloads !== null) {
-    h.autoToggle.update({ title: services.choices.automaticDownloads.label, help: services.choices.automaticDownloads.help, checked: device.automaticDownloads, onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true }, data: { 'data-automatic-downloads-row': true } });
-  }
-  h.introToggle.update({ title: services.choices.helpPeersConnect.label, help: services.choices.helpPeersConnect.help, checked: device.introductions, onChange: (on) => void services.network.setIntroductions(on), data: { 'data-toggle-introductions': true } });
-  h.deviceList.update({ children: [h.deviceFacts.element, h.answerToggle.element, h.filesToggle.element, device.automaticDownloads !== null ? h.autoToggle.element : null, h.introToggle.element] });
-  h.summaryFacts.update({ items: [[t.device.offers, device.offers], [t.device.supplied, device.supplied], [t.device.consumed, device.consumed]] });
-  h.downloadedText.update({ variant: 'caption', muted: true, data: { 'data-device-downloaded': true }, children: device.downloaded });
+function syncDeviceSwitchesAndSummary(h: ReturnType<typeof createThisComputerHandles>, props: ThisComputerProps): void {
+  const { view: { device }, services } = props;
+  const { choices } = services;
+  h.summary.update(props);
   h.disclosureText.update({ variant: 'caption', muted: true, data: { 'data-contribution-disclosure': true }, children: device.disclosure });
-  if (device.progress) { h.progressText.update({ variant: 'small', data: { 'data-contribution-progress': true }, children: device.progress }); setChildren(h.progressSlot, h.progressText.element); }
-  else setChildren(h.progressSlot);
-  if (device.retryStop || device.pauseAll) {
-    h.retryStopBtn.update({ label: t.device.retryStop, onPress: device.retryStopDisabled ? undefined : () => void services.device.retryStop(), data: { 'data-retry-contribution-stop': true } });
-    h.pauseAllBtn.update({ variant: 'quiet', label: t.device.pauseAll, onPress: () => void services.device.pauseAll(), data: { 'data-device-pause-all': true } });
-    setChildren(h.actionsSlot, Row({ children: [device.retryStop ? h.retryStopBtn.element : null, device.pauseAll ? h.pauseAllBtn.element : null] }));
-  } else setChildren(h.actionsSlot);
+  // An unsupported browser's saved preference stays intact. The summary gives the reason once.
+  const disabled = device.computeDisabled || device.localUnavailable;
+  h.answerToggle.update({
+    compact: true, title: choices.answerRequests.label, status: device.localUnavailable ? undefined : device.computeLabel,
+    checked: !disabled && device.computeOn, disabled, onChange: (on) => void services.device.setCompute(on),
+    controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true },
+  });
+  h.filesToggle.update({
+    compact: true, title: choices.shareModelFiles.label, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled,
+    onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true },
+  });
+  if (device.automaticDownloads !== null) {
+    h.autoToggle.update({
+      compact: true, title: choices.automaticDownloads.label, checked: device.automaticDownloads,
+      onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true },
+      data: { 'data-automatic-downloads-row': true },
+    });
+  }
+  h.introToggle.update({
+    compact: true, title: choices.helpPeersConnect.label, checked: device.introductions,
+    onChange: (on) => void services.network.setIntroductions(on), data: { 'data-toggle-introductions': true },
+  });
+  const settings = [choices.answerRequests, choices.shareModelFiles,
+    ...(device.automaticDownloads !== null ? [choices.automaticDownloads] : []), choices.helpPeersConnect];
+  h.help.update({ items: settings.map(({ label, help }) => [label, help] as const) });
+  h.deviceList.update({ children: [h.disclosureText.element, h.answerToggle.element, h.filesToggle.element,
+    device.automaticDownloads !== null ? h.autoToggle.element : null, h.introToggle.element, h.about.element] });
+
+  h.localText.update({ variant: 'caption', muted: true, data: { 'data-local-computer': true }, children: device.localComputer });
+  h.sharingSummaryText.update({ variant: 'small', data: { 'data-tab-sharing-summary': true }, children: device.sharingSummary });
+  setChildren(h.sharingSummarySlot, device.sharingSummary ? h.sharingSummaryText.element : null);
+  h.usageFacts.update({ items: [
+    ...(device.active ? [[t.device.offers, device.offers] as const] : []),
+    [t.device.supplied, device.supplied], [t.device.consumed, device.consumed],
+  ] });
 }
 
 function syncThisComputerBody(
@@ -509,11 +571,7 @@ function syncThisComputerBody(
   return nextDiag;
 }
 
-/**
- * This computer: what it answers with now and its contribution switches, always in view, with what is downloaded here,
- * the defaults and the way to opt out under them; then what it recorded, the models it can share and how one is chosen, its
- * limits and the GPU check. Specialized jobs live on the operator page.
- */
+/** Status and reviewed setup, followed by the saved choices. Usage and technical data live under Activity. */
 export function createThisComputer(scope: Scope, initialProps: ThisComputerProps): ControlHandle<HTMLElement, ThisComputerProps> {
   let props = initialProps;
   let open = false;
@@ -527,7 +585,7 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
   const sync = (): void => {
     if (props.view.production.attention && !attention) open = true;
     attention = props.view.production.attention;
-    syncDeviceSwitchesAndSummary(h, props.view, props.services);
+    syncDeviceSwitchesAndSummary(h, props);
     if (open) {
       diagnosticEntry = syncThisComputerBody(scope, h, props, open, diagnosticEntry, disposeDiag);
     }
@@ -541,28 +599,7 @@ export function createThisComputer(scope: Scope, initialProps: ThisComputerProps
     children: Stack({
       gap: 'md',
       data: { 'data-this-computer': true },
-      children: [
-        Stack({
-          gap: 'sm',
-          children: [
-            h.sharingSummarySlot,
-            h.disclosureText.element,
-            h.deviceList.element,
-            List({
-              children: Stack({
-                gap: 'sm',
-                children: [
-                  h.summaryFacts.element,
-                  h.downloadedText.element,
-                  h.progressSlot,
-                  h.actionsSlot,
-                ],
-              }),
-            }),
-          ],
-        }),
-        List({ children: h.contributeDisclosure.element }),
-      ],
+      children: [List({ children: h.summary.element }), h.deviceList.element, List({ children: h.contributeDisclosure.element })],
     }),
   });
   return { element, update(next) { props = next; sync(); } };

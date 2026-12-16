@@ -13,8 +13,10 @@ import {
   createNotice,
   createProgress,
   createRow,
+  createSelectorButton,
   createText,
   createTextArea,
+  Icon,
   Row,
   Stack,
   Toolbar,
@@ -27,6 +29,8 @@ import { nextActionProps } from './nextAction';
 export type ComposerBarProps = {
   /** Send and Stop share one fixed composer slot. */
   readonly composer: ComposerView;
+  /** The empty chat's live availability line already states the initial search. */
+  readonly discoveryStatusId?: string;
   readonly draftKey?: string | null;
   readonly commands: ConversationCommands;
   readonly focusSignal: number;
@@ -157,8 +161,8 @@ function createStatusHandles(scope: Scope | undefined, statusId: string) {
 }
 
 function createToolbarHandles(getCurrent: () => ComposerBarProps) {
-  const modelBtn = createButton({ variant: 'quiet', label: '' });
-  const privacyBtn = createButton({ variant: 'quiet', label: '' });
+  const modelBtn = createSelectorButton({ label: '', parts: [], onPress: () => getCurrent().commands.openSheet() });
+  const privacyBtn = createSelectorButton({ label: '', parts: [], onPress: () => getCurrent().commands.openPrivacy() });
   const stopBtn = createIconButton({
     variant: 'primary',
     label: t.stop,
@@ -183,6 +187,11 @@ function createToolbarHandles(getCurrent: () => ComposerBarProps) {
 
 function createComposerHandles(scope: Scope | undefined, getCurrent: () => ComposerBarProps) {
   const statusId = nextId('composer-status');
+  const audienceId = nextId('composer-audience');
+  const audience = createText(scope, { as: 'span', variant: 'caption', id: audienceId });
+  const localIcon = Icon({ name: 'privacy', size: 'sm' });
+  const sharedIcon = Icon({ name: 'exposed', size: 'sm' });
+  const disclosure = Row({ gap: 'xs', wrap: false, children: [localIcon, sharedIcon, audience.element] });
   const contextId = nextId('composer-context');
   const contextDetailId = nextId('composer-context-detail');
   const status = createStatusHandles(scope, statusId);
@@ -221,11 +230,16 @@ function createComposerHandles(scope: Scope | undefined, getCurrent: () => Compo
   });
   const root = Stack({
     gap: 'sm',
-    children: [status.statusSlot, consentSlot, contextSlot, resetSlot, inputGroup.element],
+    children: [status.statusSlot, consentSlot, contextSlot, resetSlot, inputGroup.element, disclosure],
   });
 
   return {
     statusId,
+    audienceId,
+    audience,
+    localIcon,
+    sharedIcon,
+    disclosure,
     contextId,
     contextDetailId,
     ...status,
@@ -289,15 +303,16 @@ function updateStatusArea(
   h: ReturnType<typeof createComposerHandles>,
   composer: ComposerView,
   getCommands: () => ConversationCommands,
-): { readonly statusTextValue: string } {
+  discoveryStatusId?: string,
+): string | undefined {
   const { acquisition } = composer;
   const statusTextValue = composer.status.text || acquisition.text;
   const showProgress = !composer.status.text && acquisition.progress !== null;
   const showStatus = Boolean(statusTextValue) || showProgress || composer.nextAction !== null || !!composer.alternative;
 
-  if (!showStatus) {
+  if (discoveryStatusId || !showStatus) {
     setChildren(h.statusSlot);
-    return { statusTextValue };
+    return discoveryStatusId;
   }
 
   const rowNodes: DomChild[] = [];
@@ -314,7 +329,7 @@ function updateStatusArea(
   }
   setChildren(h.statusRow, ...rowNodes);
   if (h.statusRow.parentElement !== h.statusSlot) setChildren(h.statusSlot, h.statusRow);
-  return { statusTextValue };
+  return statusTextValue ? h.statusId : undefined;
 }
 
 const SEND_LABELS: Record<'dispatch' | 'queue' | 'choose' | 'none', string> = {
@@ -341,7 +356,7 @@ function swapAction(h: ReturnType<typeof createComposerHandles>, next: HTMLButto
 function updateSendStopAction(
   h: ReturnType<typeof createComposerHandles>,
   composer: ComposerView,
-  statusTextValue: string,
+  statusId: string | undefined,
   getCommands: () => ConversationCommands,
 ): void {
   if (composer.stop.visible) {
@@ -360,7 +375,7 @@ function updateSendStopAction(
     variant: sendMode === 'dispatch' ? 'primary' : 'quiet',
     label: SEND_LABELS[sendMode],
     icon: 'send',
-    describedBy: statusTextValue ? h.statusId : undefined,
+    describedBy: statusId,
     onPress: sendMode === 'none' ? undefined : () => getCommands().send(),
     data: { 'data-composer-send': true, 'data-send-mode': sendMode },
   });
@@ -370,44 +385,49 @@ function updateSendStopAction(
 function updateComposerToolbar(
   h: ReturnType<typeof createComposerHandles>,
   next: ComposerBarProps,
-  statusTextValue: string,
+  statusId: string | undefined,
   getCommands: () => ConversationCommands,
 ): void {
   const { composer } = next;
   const { chip } = composer;
 
+  // During initial discovery the live status line already describes the wait. The button still opens the picker.
+  const model = chip.findingFirst ? '' : chip.name;
   h.modelBtn.update({
-    variant: 'quiet',
-    label: chip.computer || chip.name || composer.answerOnLabel,
-    accessibleLabel: chip.label,
-    icon: composer.route.destination === 'contributors' ? 'peers' : 'device',
-    hasPopup: 'dialog',
-    onPress: chip.visible ? () => getCommands().openSheet() : undefined,
-    describedBy: statusTextValue ? h.statusId : undefined,
+    label: model ? chip.label : `${composer.answerOnLabel}, ${t.model}`,
+    parts: [{ text: model || t.model }],
+    disabled: !chip.visible,
+    onPress: () => getCommands().openSheet(),
+    describedBy: statusId,
     focusSignal: next.answerOnFocus,
     data: {
       'data-open-model': true,
       'data-composer-model-source': chip.source,
-      'data-composer-model-name': chip.name,
+      'data-composer-model-name': model,
       'data-availability': chip.availability,
-      ...(chip.name ? { 'data-composer-selected-model': true } : {}),
+      ...(model ? { 'data-composer-selected-model': true } : {}),
       ...(chip.computer ? { 'data-composer-computer': chip.computer } : {}),
     },
   });
-  const sameReader = !!chip.computer && composer.privacy.caption === t.namedReader(chip.computer);
   h.privacyBtn.update({
-    variant: 'quiet',
-    // The adjacent picker already names this same reader. Keep the permission visible without printing the name twice.
-    label: sameReader ? t.canReadMessages : composer.privacy.caption,
-    accessibleLabel: sameReader ? `${composer.privacy.label}. ${composer.privacy.caption}.`
-      : `${composer.privacy.label}. ${composer.disclosure}`,
-    // A shield only while the prompt stays on this computer; an eye when another computer can read it.
-    icon: composer.privacy.exposure === 'device' ? 'privacy' : 'exposed',
-    hasPopup: 'dialog',
-    onPress: composer.privacy.disabled ? undefined : () => getCommands().openPrivacy(),
-    data: { 'data-open-privacy': true, 'data-composer-audience': true },
+    label: `${composer.privacy.label}. ${composer.privacy.caption}. ${composer.disclosure}`,
+    parts: [{ text: composer.privacy.caption }],
+    disabled: composer.privacy.disabled,
+    onPress: () => getCommands().openPrivacy(),
+    data: { 'data-open-privacy': true },
   });
-  updateSendStopAction(h, composer, statusTextValue, getCommands);
+  // The full sentence stays readable even on phones. A private pool already shows it in its consent notice.
+  h.disclosure.hidden = !!composer.consent || !composer.disclosure;
+  h.localIcon.hidden = composer.privacy.exposure !== 'device';
+  h.sharedIcon.hidden = composer.privacy.exposure === 'device';
+  h.audience.update({
+    id: composer.consent ? undefined : h.audienceId,
+    variant: 'caption',
+    muted: true,
+    data: { 'data-composer-audience': !h.disclosure.hidden },
+    children: h.disclosure.hidden ? '' : composer.disclosure,
+  });
+  updateSendStopAction(h, composer, statusId, getCommands);
 }
 
 /**
@@ -424,9 +444,9 @@ export function createComposerBar(
 
   const apply = (next: ComposerBarProps) => {
     const { composer } = next;
-    const { statusTextValue } = updateStatusArea(h, composer, () => current.commands);
+    const statusId = updateStatusArea(h, composer, () => current.commands, next.discoveryStatusId);
     if (composer.consent) {
-      h.consentDisclosure.update({ variant: 'small', data: { 'data-consent-disclosure': true }, children: composer.consent.disclosure });
+      h.consentDisclosure.update({ id: h.audienceId, variant: 'small', data: { 'data-consent-disclosure': true, 'data-composer-audience': true }, children: composer.consent.disclosure });
       h.consentCeiling.update({ variant: 'small', data: { 'data-consent-ceiling': true }, children: composer.consent.ceiling });
       h.consentDisconnect.update({ variant: 'small', muted: true, data: { 'data-consent-disconnect': true }, children: composer.consent.disconnect });
       h.consentNotice.update({ tone: 'neutral', data: { 'data-composer-consent': true }, children: h.consentBody });
@@ -460,10 +480,11 @@ export function createComposerBar(
       onChange: (value) => current.commands.setDraft(value),
       onSubmit: () => current.commands.send(),
       focusSignal: next.focusSignal,
-      describedBy: [...(statusTextValue ? [h.statusId] : []), ...contextIds].join(' ') || undefined,
+      describedBy: [...(statusId ? [statusId] : []), ...contextIds,
+        ...(composer.disclosure || composer.consent ? [h.audienceId] : [])].join(' ') || undefined,
       data: { 'data-composer-input': true },
     });
-    updateComposerToolbar(h, next, statusTextValue, () => current.commands);
+    updateComposerToolbar(h, next, statusId, () => current.commands);
     h.inputGroup.update({
       activity: 'idle',
       data: { 'data-composer-field': true, 'data-execution-source': composer.chip.executionSource },

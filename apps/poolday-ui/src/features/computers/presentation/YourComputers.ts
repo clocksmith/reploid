@@ -32,7 +32,7 @@ const quietPrivate = (work: () => Promise<unknown>) => () =>
   void work().catch(() => { /* Command error is projected into view.error by hostComputers. */ });
 
 type OwnerPairingView = NonNullable<ComputersView['ownerPairing']>;
-type OwnerPairingProps = { readonly view: OwnerPairingView; readonly services: ComputersServices; readonly onAsk?: () => void };
+type OwnerPairingProps = { readonly view: OwnerPairingView; readonly services: ComputersServices; readonly onAsk?: () => void; readonly pairingOpen?: boolean };
 type OwnerFields = { readonly hostParticipantId: string; readonly code: string; readonly hostLabel: string; readonly roomId: string };
 type OwnerState = { open: boolean; manualOpen: boolean; link: string; fields: OwnerFields; status: string };
 
@@ -61,7 +61,7 @@ function createOwnerFormHandles(
         children: [
           Row({ gap: 'sm', children: [
             Text({ variant: 'small', children: t.owner.install }),
-            Button({ variant: 'quiet', label: t.owner.getReploid, href: t.owner.getReploidUrl, external: true, data: { 'data-get-reploid': true } }),
+            Button({ label: t.owner.getReploid, href: t.owner.getReploidUrl, external: true, data: { 'data-get-reploid': true } }),
           ] }),
           Text({ variant: 'small', children: t.owner.scan }),
         ],
@@ -119,7 +119,7 @@ function submitOwnerPairing(
 
 function createOwnerPairing(scope: Scope, initial: OwnerPairingProps): ControlHandle<HTMLDivElement, OwnerPairingProps> {
   let props = initial;
-  const state: OwnerState = { open: false, manualOpen: false, link: '', fields: { hostParticipantId: '', code: '', hostLabel: '', roomId: '' }, status: '' };
+  const state: OwnerState = { open: Boolean(initial.pairingOpen), manualOpen: false, link: '', fields: { hostParticipantId: '', code: '', hostLabel: '', roomId: '' }, status: '' };
   const rootSlot = createSlot();
   let diag: { scope: Scope; handle: ReturnType<typeof createConnectionDiagnostics>; key: string } | null = null;
   const diagSlot = createSlot();
@@ -149,7 +149,7 @@ function createOwnerPairing(scope: Scope, initial: OwnerPairingProps): ControlHa
   const setField = (name: keyof OwnerFields) => (v: string) => { state.fields = { ...state.fields, [name]: v }; sync(); };
   const onConnect = () => submitOwnerPairing(scope, props.services, state, sync);
   const form = createOwnerFormHandles(state, onLink, onConnect, setField, (next) => { state.manualOpen = next; sync(); });
-  const unpairedDisclosure = createDisclosure({ quiet: true, summary: t.diagnostics.pair, status: initial.view.status, open: state.open, onToggle: (next) => { state.open = next; sync(); }, data: { 'data-owner-pairing': true }, children: form.unpairedBody });
+  const unpairedDisclosure = createDisclosure({ quiet: true, summary: t.owner.title, open: state.open, onToggle: (next) => { state.open = next; sync(); }, data: { 'data-owner-pairing': true }, children: form.unpairedBody });
 
   const disposeDiag = (): void => { diag?.scope.dispose(); diag = null; setChildren(diagSlot); };
   scope.onCleanup(disposeDiag);
@@ -169,11 +169,18 @@ function createOwnerPairing(scope: Scope, initial: OwnerPairingProps): ControlHa
     disposeDiag();
     if (wasPaired !== false) { wasPaired = false; setChildren(rootSlot, unpairedDisclosure.element); }
     syncOwnerFormHandles(form, view, state, onLink, onConnect, setField, (next) => { state.manualOpen = next; sync(); });
-    unpairedDisclosure.update({ quiet: true, summary: t.diagnostics.pair, status: view.status, open: state.open, onToggle: (next) => { state.open = next; sync(); }, data: { 'data-owner-pairing': true }, children: form.unpairedBody });
+    unpairedDisclosure.update({ quiet: true, summary: t.owner.title, status: view.busy ? view.status : undefined, open: state.open, onToggle: (next) => { state.open = next; sync(); }, data: { 'data-owner-pairing': true }, children: form.unpairedBody });
   };
 
   sync();
-  return { element: rootSlot, update(next) { props = next; sync(); } };
+  return {
+    element: rootSlot,
+    update(next) {
+      if (next.pairingOpen && !props.pairingOpen) state.open = true;
+      props = next;
+      sync();
+    },
+  };
 }
 
 type AvailablePrivateComputersView = Extract<PrivateComputersView, { available: true }>;
@@ -420,6 +427,7 @@ function createGuestInvites(scope: Scope, initialServices: ComputersServices) {
 }
 
 export type YourComputersProps = { readonly view: ComputersView; readonly services: ComputersServices; readonly advanced: boolean;
+  readonly pairingOpen?: boolean;
   /** Opens a new chat answered by the paired desktop. */
   readonly onAskPaired?: () => void };
 
@@ -470,7 +478,7 @@ export function createYourComputers(scope: Scope, initialProps: YourComputersPro
       return;
     }
     if (!sectionMounted) { sectionMounted = true; setChildren(rootSlot, section); }
-    ownerEntry = syncDirectChild(scope, Boolean(view.ownerPairing), ownerEntry, createOwnerPairing, { view: view.ownerPairing!, services, onAsk: props.onAskPaired });
+    ownerEntry = syncDirectChild(scope, Boolean(view.ownerPairing), ownerEntry, createOwnerPairing, { view: view.ownerPairing!, services, onAsk: props.onAskPaired, pairingOpen: props.pairingOpen });
     privateEntry = syncDirectChild(scope, showPrivate, privateEntry, createPrivateComputers, { view: privateView as AvailablePrivateComputersView, services });
     invitesEntry = syncDirectChild(scope, showInvites, invitesEntry, createGuestInvites, services);
     list.update({ children: [ownerEntry?.handle.element ?? null, privateEntry?.handle.element ?? null, invitesEntry?.handle.element ?? null] });

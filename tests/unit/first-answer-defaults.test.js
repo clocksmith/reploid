@@ -58,6 +58,83 @@ function fixture({ storage = null, session: reuse = null, draft = null } = {}) {
 }
 const chip = f => f.view.composer().chip;
 
+describe('Chat from the public network', () => {
+  it('prepares the exact ready model, keeping the draft until Send', async () => {
+    const storage = memoryStorage(), f = fixture({ storage });
+    f.publish({ ...observed, models: [served(SMALL), served(MEDIUM)] });
+    f.c.setDraft('Still editing');
+    f.c.chatWithModel(key(MEDIUM));
+    await vi.waitFor(() => expect(chip(f).selectionId).toBe(key(MEDIUM)));
+    expect(f.view.composer().draft).toBe('Still editing');
+    expect(f.view.sheet().open).toBe(false);
+    expect(f.sent).toEqual([]);
+    expect(f.created).toEqual([]);
+    expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toMatchObject({ selectionId: key(MEDIUM), route: 'contributors', picked: true });
+    f.c.send();
+    await vi.waitFor(() => expect(f.sent).toHaveLength(1));
+    expect(f.created[0]).toMatchObject({ model: { identity: MEDIUM.identity }, executionLocation: 'network' });
+  });
+
+  it('rejects a provider that lost its route before the click', () => {
+    const f = fixture();
+    f.publish({ ...observed, models: [served(SMALL), { ...served(MEDIUM), reachableProviderIds: [] }] });
+    f.c.setDraft('Not ready to send');
+    f.c.chatWithModel(key(MEDIUM));
+    expect(f.view.composer().error).toContain('no longer available');
+    expect(chip(f).selectionId).toBe(key(SMALL));
+    expect(f.view.composer().draft).toBe('Not ready to send');
+    expect(f.sent).toEqual([]);
+  });
+
+  it('keeps a device-only draft local until an explicit change of computer', () => {
+    const local = { selectionId: key(SMALL), identity: SMALL.identity, route: 'device', picked: true };
+    const storage = memoryStorage({ [ANSWER_CHOICE_STORAGE_KEY]: JSON.stringify(local) });
+    const f = fixture({ storage });
+    f.publish({ ...observed, models: [{ ...SMALL, localReady: true, localCached: true }, served(MEDIUM)] });
+    f.c.setDraft('Personal draft');
+    f.c.chatWithModel(key(MEDIUM));
+    expect(f.view.checkedComputer()).toBe('local');
+    expect(f.view.composer().disclosure).toBe('Nothing leaves this computer.');
+    expect(f.view.composer().draft).toBe('Personal draft');
+    expect(JSON.parse(storage.values.get(ANSWER_CHOICE_STORAGE_KEY))).toEqual(local);
+    expect(f.api.downloadLocalModel).not.toHaveBeenCalled();
+    expect(f.sent).toEqual([]);
+  });
+
+  it('keeps the recipient restriction and existing thread when a shared model is chosen', () => {
+    const f = fixture();
+    const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['paired-computer'] } });
+    const thread = { id: 'personal', model: SMALL, privacy, permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+      grants: [], messages: [], attempts: [] };
+    f.publish({ ...observed, models: [served(SMALL), served(MEDIUM)], threads: [thread], activeThread: thread, selectedId: thread.id });
+    f.c.setDraft('Only for my desktop');
+    f.c.chatWithModel(key(MEDIUM));
+    expect(f.view.composer().error).toContain('restricted to your chosen computers');
+    expect(f.view.sheet().open).toBe(false);
+    expect(f.state().activeThread).toMatchObject({ id: thread.id, privacy, model: { identity: SMALL.identity } });
+    expect(f.view.composer().draft).toBe('Only for my desktop');
+    expect(f.sent).toEqual([]);
+    expect(f.created).toEqual([]);
+  });
+});
+
+it('counts ready models independently of adapters, duplicate placements, pending computers and offline picks', () => {
+  const f = fixture();
+  const count = () => f.view.composer().readyModelCount;
+  expect(count()).toBeNull();
+  const busy = { ...served(MEDIUM), networkAvailability: 'busy', availability: 'busy' };
+  const variant = { ...served(SMALL), selectionId: 'adapter', adapters: [{ id: 'variant' }] };
+  const otherRoute = { ...served(SMALL), selectionId: 'split', partition: { planId: 'test' } };
+  f.publish({ ...observed, models: [served(SMALL), variant, otherRoute, busy] });
+  expect(count()).toBe(1);
+  f.publish({ models: [served(SMALL), served(MEDIUM)] });
+  expect(count()).toBe(2);
+  f.publish({ models: [SMALL, busy] });
+  expect(count()).toBeNull();
+  f.publish({ models: [SMALL, MEDIUM] });
+  expect(count()).toBe(0);
+});
+
 it('sends a first visitor\'s question to the model the composer names, with no sheet and no stored pick', async () => {
   const storage = memoryStorage(), f = fixture({ storage });
   f.publish({ ...observed, models: [SMALL, served(MEDIUM)] });
@@ -66,7 +143,7 @@ it('sends a first visitor\'s question to the model the composer names, with no s
   expect(f.view.composer().disclosure).toBe('The answering computer can read your prompt.');
   // Before any answer, no computer is named: placement chooses it.
   expect(chip(f).computer).toBe('');
-  expect(f.view.composer().privacy.caption).toBe('Computer can read');
+  expect(f.view.composer().privacy.caption).toBe('Shared computer');
   expect(f.view.composer().status.text).not.toMatch(/credit|cost/i);
   expect(f.view.composer().nextAction).toBeNull();
   f.view.send('First question');
@@ -754,7 +831,7 @@ describe('the computer that answers, by the message box', () => {
     const name = computerName(participantLabel('participant-peer'));
     expect(chip(f).computer).toBe(name);
     expect(chip(f).label).toBe(`Answer on ${name} · ${MEDIUM.name}, Ready`);
-    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    expect(f.view.composer().disclosure).toBe(`${name} can read your prompt.`);
     expect(f.view.composer().status.text).not.toMatch(/offline/);
   });
 
@@ -768,7 +845,7 @@ describe('the computer that answers, by the message box', () => {
     expect(f.view.composer().nextLabels.retry).toBe('Retry');
     // The conversation stays with its computer: the composer still names it, and Send is off.
     expect(chip(f).computer).toBe(name);
-    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    expect(f.view.composer().disclosure).toBe(`${name} can read your prompt.`);
     expect(f.view.composer().send.disabled).toBe(true);
     // "Ask another computer" is offered for a typed draft only.
     expect(f.view.composer().alternative).toBeNull();
@@ -807,7 +884,7 @@ describe('a conversation pinned to its computer (attempt-computer.js conversatio
     f.publish({ ...observed, models: [serving(MEDIUM, ['peer-other', 'peer'])], threads: [thread], selectedId: thread.id, activeThread: thread });
     expect(chip(f).computer).toBe(name);
     expect(chip(f).label).toBe(`Answer on ${name} · ${MEDIUM.name}, Ready`);
-    expect(composer(f).privacy.caption).toBe(`${name} can read this`);
+    expect(composer(f).disclosure).toBe(`${name} can read your prompt.`);
     expect(composer(f).send.disabled).toBe(false);
     f.view.send('Follow-up');
     await vi.waitFor(() => expect(f.sent).toHaveLength(1));
@@ -932,7 +1009,7 @@ describe('a reply that stopped before its answer: the computer it was sent to', 
     const thread = stopped('peer', MEDIUM);
     f.publish({ ...observed, models: [served(MEDIUM)], threads: [thread], selectedId: thread.id, activeThread: thread });
     expect(chip(f).computer).toBe(name);
-    expect(f.view.composer().privacy.caption).toBe(`${name} can read this`);
+    expect(f.view.composer().disclosure).toBe(`${name} can read your prompt.`);
     // Its Retry runs: the host pins it to that computer (chat-session.js retry).
     expect(reply(f).retry).toMatchObject({ attemptId: 'at', disabled: false });
     expect(reply(f).recovery).toBeNull();
@@ -940,7 +1017,7 @@ describe('a reply that stopped before its answer: the computer it was sent to', 
     const unknown = stopped('peer', MEDIUM, { recipient: null });
     f.publish({ threads: [unknown], selectedId: unknown.id, activeThread: unknown });
     expect(chip(f).computer).toBe('');
-    expect(f.view.composer().privacy.caption).toBe('Computer can read');
+    expect(f.view.composer().privacy.caption).toBe('Shared computer');
   });
 
   it('says the computer is offline, offers Retry (reconnect) and a separate "Ask another computer", never re-routing unasked', () => {

@@ -23,7 +23,7 @@ import { openConversation, subscribeConversation } from '../features/chat/presen
 import { createThreadsPanel } from '../features/chat/presentation/ThreadsPanel';
 import type { ComputersServices } from '../features/computers/domain/services';
 import { createComputersServices } from '../features/computers/infrastructure/hostComputers';
-import { createComputersPanel, PairingLinkDialog, type ComputersFilter } from '../features/computers/presentation/ComputersPanel';
+import { createComputersPanel, PairingLinkDialog, type ComputersFilter, type ComputersTab } from '../features/computers/presentation/ComputersPanel';
 import type { DetailsServices } from '../features/details/domain/services';
 import { createDetailsServices } from '../features/details/infrastructure/hostDetails';
 import { createConversationDetailsPanel } from '../features/details/presentation/ConversationDetailsPanel';
@@ -103,6 +103,8 @@ type PageRenderState = {
   readonly detailsNode: HTMLDivElement | null;
   readonly sharingError: string | null;
   readonly computersFilter: ComputersFilter | null;
+  readonly computersTab: ComputersTab;
+  readonly pairingOpen: boolean;
   readonly conversation: ConversationSnapshot;
 };
 
@@ -123,6 +125,9 @@ type PageManagerDeps = {
   readonly settings: SettingsServices;
   readonly onPressThreads: () => void;
   readonly onOpenComputers: (filter?: ComputersFilter) => void;
+  readonly onTabChange: (tab: ComputersTab) => void;
+  readonly onChatModel: (selectionId: string) => void;
+  readonly onPairDesktop: () => void;
   readonly onAskPaired: () => void;
   readonly onOpenDetails: (attemptId?: string) => void;
   readonly onCloseEnd: () => void;
@@ -153,6 +158,7 @@ function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRende
     header: state.isPhone ? undefined : desktopHeaderRow,
     handover: handoverNotice,
     onOpenComputers: deps.onOpenComputers,
+    onPairDesktop: deps.onPairDesktop,
     onOpenDetails: deps.onOpenDetails,
   });
   const detailsSheet = createSheet(pageScope, {
@@ -186,6 +192,7 @@ function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRende
           header: next.isPhone ? undefined : desktopHeaderRow,
           handover: handoverNotice,
           onOpenComputers: deps.onOpenComputers,
+          onPairDesktop: deps.onPairDesktop,
           onOpenDetails: deps.onOpenDetails,
         });
         setChildren(sheetSlot, next.isPhone ? detailsSheet.element : null);
@@ -208,14 +215,20 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
     data: { 'data-start-sharing-error': true },
     children: state.sharingError,
   });
-  const computersPanel = createComputersPanel(pageScope, {
+  const panelProps = (page: PageRenderState) => ({
     services: deps.computers,
-    filter: state.computersFilter,
-    selectedModel: state.conversation.composer.chip.selectionId,
+    filter: page.computersFilter,
+    tab: page.computersTab,
+    pairingOpen: page.pairingOpen,
+    selectedModel: page.conversation.composer.chip.selectionId,
+    onTabChange: deps.onTabChange,
+    onChatModel: deps.onChatModel,
+    onPairDesktop: deps.onPairDesktop,
     onClearFilter: deps.onClearFilter,
     onStartSharing: deps.port.startSharing,
     onAskPaired: deps.onAskPaired,
   });
+  const computersPanel = createComputersPanel(pageScope, panelProps(state));
   // Choosing a model here opens its review here. Chat mounts its own while it is the page.
   const downloadDialog = createDownloadDialog(pageScope, {
     download: state.conversation.download,
@@ -234,14 +247,7 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
         data: { 'data-start-sharing-error': true },
         children: next.sharingError,
       });
-      computersPanel.update({
-        services: deps.computers,
-        filter: next.computersFilter,
-        selectedModel: next.conversation.composer.chip.selectionId,
-        onClearFilter: deps.onClearFilter,
-        onStartSharing: deps.port.startSharing,
-        onAskPaired: deps.onAskPaired,
-      });
+      computersPanel.update(panelProps(next));
       downloadDialog.update({ download: next.conversation.download, commands: deps.port });
     },
   };
@@ -460,6 +466,30 @@ function conversationAffectsWorkspace(
   );
 }
 
+function computerActions(
+  port: ConversationPort,
+  go: (next: WorkspaceLocation) => void,
+  setFilter: (filter: ComputersFilter | null) => void,
+): Pick<PageManagerDeps, 'onOpenComputers' | 'onTabChange' | 'onPairDesktop' | 'onChatModel' | 'onAskPaired'> {
+  const chat = () => go({ view: 'chat', threads: false });
+  return {
+    onOpenComputers: (filter) => {
+      setFilter(filter ?? null);
+      go({ view: 'computers', threads: false });
+    },
+    onTabChange: (tab) => go({ view: 'computers', threads: false, tab }),
+    onPairDesktop: () => go({ view: 'computers', threads: false, tab: 'devices', pairingOpen: true }),
+    onChatModel: (selectionId) => {
+      port.chatWithModel(selectionId);
+      chat();
+    },
+    onAskPaired: () => {
+      port.askPairedDesktop();
+      chat();
+    },
+  };
+}
+
 /**
  * The open product: three real full-page destinations (Chat, Computers, Settings) driven by the
  * header on desktop and one drawer on phones, which also holds Threads. Details
@@ -488,6 +518,7 @@ export function ProductWorkspace(
   writeLocation(location, { replace: true });
 
   const go = (next: WorkspaceLocation, { replace = false } = {}): void => {
+    if (next.view !== 'computers' || (next.tab && next.tab !== 'network')) computersFilter = null;
     writeLocation(next, { replace });
     location = next;
     render();
@@ -508,10 +539,8 @@ export function ProductWorkspace(
     render();
   });
 
-  askPaired = () => {
-    port.askPairedDesktop();
-    go({ view: 'chat', threads: false });
-  };
+  const openComputer = computerActions(port, go, (filter) => { computersFilter = filter; });
+  askPaired = openComputer.onAskPaired;
   const actions: ChromeActions = { hrefOf, press, leaveDrawer, closeDrawer, onThreadsDone };
   const chrome = createWorkspaceChrome(scope, port, location, isPhone, actions, product.host);
   const detailsManager = createDetailsManager(scope, details, port);
@@ -523,11 +552,7 @@ export function ProductWorkspace(
     computers,
     settings,
     onPressThreads: () => press('threads'),
-    onOpenComputers: (filter) => {
-      computersFilter = filter ?? null;
-      go({ view: 'computers', threads: false });
-    },
-    onAskPaired: () => askPaired(),
+    ...openComputer,
     onOpenDetails: (attemptId) => {
       inspected = attemptId ?? null;
       go(navigate(location, 'conversation', isWide()));
@@ -551,6 +576,8 @@ export function ProductWorkspace(
       detailsNode: detailsManager.sync(detailsOpen, inspected, conversation.draftContext),
       sharingError: errorRaisedOn(page, conversation.composer.error),
       computersFilter,
+      computersTab: location.tab ?? 'network',
+      pairingOpen: location.pairingOpen ?? false,
       conversation,
     };
   };

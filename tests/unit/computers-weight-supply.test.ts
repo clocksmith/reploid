@@ -59,7 +59,7 @@ function fakeSession(initial: Supply | null, { offers = [offer(40 * MIB)] }: { o
 function mountPanel(session: object) {
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   const view = render((scope) =>
-    PooldayRoot({ children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined }, scope) }, scope),
+    PooldayRoot({ children: ComputersPanel({ services, tab: 'contribute', filter: null, onClearFilter: () => undefined }, scope) }, scope),
   );
   return { ...view, query: (selector: string) => view.container.querySelector(selector) as HTMLElement | null };
 }

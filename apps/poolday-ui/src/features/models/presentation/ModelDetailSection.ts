@@ -1,5 +1,3 @@
-import { preferredDisclosure } from '@reploid/poolday-ui';
-import { strings } from '../../../l10n/strings';
 import type { Scope } from '@reploid/poolday-dom';
 import {
   Badge,
@@ -7,14 +5,15 @@ import {
   createButton,
   Facts,
   List,
-  ListItem,
   Notice,
+  preferredDisclosure,
   Row,
   Section,
   Stack,
   Text,
 } from '@reploid/poolday-ui';
 import { modelsStrings as t } from '../../../l10n/models';
+import { strings } from '../../../l10n/strings';
 import type { ModelPageEntry, ModelsServices } from '../domain/models';
 
 function buildCopyButton(scope: Scope, model: ModelPageEntry, services: ModelsServices): HTMLElement {
@@ -48,13 +47,14 @@ function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsSer
   return Row({
     gap: 'sm',
     children: [
-      Button({
+      model.availability === 'Ready' || model.availability === 'Downloaded' ? Button({
         variant: 'primary',
         size: 'action',
-        label: t.askModel,
+        label: model.availability === 'Ready' ? t.askModel : t.chooseModel,
+        accessibleLabel: model.availability === 'Ready' ? t.chatWith(model.name) : undefined,
         onPress: () => services.askModel(model.id),
-        data: { 'data-model-ask': model.id },
-      }),
+        data: model.availability === 'Ready' ? { 'data-model-ask': model.id } : { 'data-model-choose': model.id },
+      }) : null,
       Button({
         variant: 'quiet',
         label: t.shareModel,
@@ -75,40 +75,35 @@ function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsSer
 function buildCheckpointFacts(model: ModelPageEntry): HTMLElement {
   return Facts({
     items: [
-      [t.facts.availability, model.availability],
       [t.facts.providers, model.providerLabel],
       [t.facts.localCache, model.localCached ? t.cachedHere : t.notCachedHere],
       [t.facts.size, model.size],
-      [t.facts.executionModes, model.executionModes],
-      [t.facts.declaredContext, model.declaredContext],
-      [t.facts.expectedLatency, model.expectedLatency],
-      [t.facts.qualityEvidence, model.qualityEvidence],
     ],
   });
 }
 
-function buildAdaptersSection(model: ModelPageEntry, services: ModelsServices): HTMLElement {
-  const items = model.adapters.length > 0
-    ? model.adapters.map((adapter) =>
-      ListItem({
-        title: adapter.name,
-        status: adapter.purpose,
-        trailing: Row({
-          gap: 'xs',
-          children: [
-            Badge({ tone: adapter.hasReceipt ? 'ready' : 'neutral', children: adapter.evaluationLabel }),
-            Button({
-              variant: 'quiet',
-              label: t.askWithAdapter,
-              onPress: () => services.askModel(model.id, adapter.id),
-              data: { 'data-model-ask-adapter': adapter.id },
-            }),
-          ],
-        }),
-        data: { 'data-model-adapter': adapter.id },
+function buildAdaptersSection(model: ModelPageEntry, services: ModelsServices): HTMLElement | null {
+  if (!model.adapters.length) return null;
+  const items = model.adapters.map((adapter) => Stack({
+    gap: 'xs',
+    data: { 'data-model-adapter': adapter.id },
+    children: [
+      Text({ variant: 'subheading', wrapAnywhere: true, children: adapter.name }),
+      Text({ variant: 'small', wrapAnywhere: true, children: adapter.purpose }),
+      Row({
+        justify: 'between',
+        children: [
+          Text({ variant: 'caption', muted: true, wrapAnywhere: true, children: adapter.evaluationLabel }),
+          Button({
+            label: t.askWithAdapter,
+            accessibleLabel: t.chooseAdapter(adapter.name),
+            onPress: () => services.askModel(model.id, adapter.id),
+            data: { 'data-model-ask-adapter': adapter.id },
+          }),
+        ],
       }),
-    )
-    : ListItem({ title: t.noAdapters });
+    ],
+  }));
   return Section({
     title: t.adaptersSection,
     children: List({ children: items }),
@@ -128,6 +123,10 @@ export function ModelDetailSection(
       [t.facts.identity, Text({ as: 'code', variant: 'small', mono: true, children: model.identity })],
       [t.facts.quantization, model.quantization],
       [t.facts.runtime, model.runtime],
+      [t.facts.executionModes, model.executionModes],
+      [t.facts.declaredContext, model.declaredContext],
+      [t.facts.expectedLatency, model.expectedLatency],
+      [t.facts.qualityEvidence, model.qualityEvidence],
       ...(model.providers.length ? [[t.facts.providers, model.providers.join(', ')] as const] : []),
       ...model.adapters.map(adapter => [adapter.name, adapter.identity] as const),
     ] }),
@@ -150,13 +149,11 @@ export function ModelDetailSection(
           Badge({ tone: model.tone, children: model.availability, data: { 'data-model-availability': model.availability } }),
         ],
       }),
-      Text({ variant: 'heading', as: 'h2', children: model.name }),
+      Text({ variant: 'heading', as: 'h2', wrapAnywhere: true, children: model.name }),
       buildActionRow(scope, model, services),
+      Text({ variant: 'small', muted: true, children: t.requestNote }),
       Notice({ tone: 'neutral', children: model.disclosure, data: { 'data-model-disclosure': true } }),
-      Section({
-        title: t.checkpointSection,
-        children: buildCheckpointFacts(model),
-      }),
+      buildCheckpointFacts(model),
       buildAdaptersSection(model, services),
       technical,
     ],

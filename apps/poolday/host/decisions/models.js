@@ -5,8 +5,9 @@
  */
 import { adapterEvidence } from '../../ui/pool-home/model-adapters.js';
 import { compatibleAdapters, storedHere } from '../chat-view.js';
-import { writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
-import { computerCountLabel, modelServingComputers } from '../../ui/components/model-select.js';
+import { findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
+import { computerCountLabel, modelExecutionState } from '../../ui/components/model-select.js';
+import { policyForPreset } from '../../ui/pool-home/privacy-controls.js';
 
 export const MODEL_REQUESTS_DRAFT_KEY = 'reploid.model-requests.draft.v1';
 export const MODEL_VOTES_DRAFT_KEY = 'reploid.model-votes.draft.v1';
@@ -21,6 +22,7 @@ const EXECUTION_MODE_LABELS = {
 
 const AVAILABILITY_TONES = {
   Ready: 'ready',
+  Downloaded: 'neutral',
   Preparing: 'pending',
   Queued: 'pending',
   Unavailable: 'unavailable',
@@ -69,12 +71,18 @@ export function parseHuggingFaceModelUrl(raw) {
   };
 }
 
+function networkStatus(model) {
+  const { status } = modelExecutionState(model, 'network');
+  // A stale advertisement alone does not make a provider reachable.
+  return status === 'ready' && !model.fleet && model.reachableProviderIds?.length === 0 ? 'unavailable' : status;
+}
+
 function modelAvailability(model) {
-  const net = model.networkAvailability || model.availability;
+  const net = networkStatus(model);
   if (net === 'ready' || model.localReady) return 'Ready';
   if (net === 'busy') return 'Queued';
   if (net === 'loading' || net === 'preparing') return 'Preparing';
-  if (storedHere(model)) return 'Ready';
+  if (storedHere(model)) return 'Downloaded';
   return 'Unavailable';
 }
 
@@ -87,6 +95,11 @@ function formatExecutionModes(model) {
 function formatDeclaredContext(contextLength) {
   if (!Number.isSafeInteger(contextLength) || contextLength <= 0) return 'Unknown';
   return `${contextLength.toLocaleString()} tokens (declared catalog value; not a qualified envelope)`;
+}
+
+function reportedPeers(state) {
+  const peers = state.network?.consumer?.peers ?? state.peers;
+  return Array.isArray(peers) ? peers : [];
 }
 
 function matchingPeers(model, peers = []) {
@@ -108,14 +121,17 @@ function collectFriendlyPeerNames(peers) {
 }
 
 function collectProviders(model, peers = []) {
+  // Only the session's reachable providers have a free slot. Older snapshots list advertised peers only.
   const matched = matchingPeers(model, peers);
-  const rawIds = Array.isArray(model.providerIds) ? model.providerIds.filter((id) => typeof id === 'string' && id) : [];
-  const peerIds = matched.map((peer) => peer.peerId).filter((id) => typeof id === 'string' && id);
-  const providerCount = Math.max(modelServingComputers(model), new Set([...rawIds, ...peerIds]).size);
+  const advertised = Array.isArray(model.providerIds) ? model.providerIds : [];
+  const candidates = Array.isArray(model.reachableProviderIds) ? model.reachableProviderIds
+    : [...advertised, ...matched.map(peer => peer.peerId)];
+  const ids = new Set(candidates.filter(id => typeof id === 'string' && id));
+  const providerCount = networkStatus(model) === 'ready' ? ids.size : 0;
   return {
     providerCount,
-    providers: collectFriendlyPeerNames(matched),
-    providerLabel: providerCount > 0 ? `${computerCountLabel(providerCount)} ready` : 'None ready right now',
+    providers: providerCount ? collectFriendlyPeerNames(matched.filter(peer => ids.has(peer.peerId))) : [],
+    providerLabel: providerCount > 0 ? `${computerCountLabel(providerCount)} ready` : 'None ready',
   };
 }
 
@@ -123,17 +139,61 @@ function resolveAskTarget(chatModels, modelId, adapterId) {
   const rawModel = baseCatalogModels(chatModels).find((m) => m.id === modelId);
   if (!rawModel) return null;
   if (!adapterId) return rawModel;
-  const variant = chatModels.find(
-    (m) => m.id === modelId && !m.partition && m.adapters?.some((a) => a.id === adapterId),
-  );
-  if (variant) return variant;
   const adapter = compatibleAdapters(rawModel).find((a) => a.id === adapterId);
-  if (!adapter) return rawModel;
+  if (!adapter) return null;
+  const variant = chatModels.find(m => m.id === modelId && m.identity === rawModel.identity && !m.partition
+    && m.adapters?.length === 1 && m.adapters[0].id === adapterId && m.adapters[0].identity === adapter.identity);
+  if (variant) return variant;
   return {
     ...rawModel,
     selectionId: `${rawModel.id}/${adapter.id}`,
     name: adapter.name || rawModel.name,
     adapters: [adapter],
+  };
+}
+
+function chatRoute(state, model, previous) {
+  if (previous?.route === 'device' || state.remoteAnswersEnabled === false) return 'device';
+  if (storedHere(model) && networkStatus(model) !== 'ready') return 'device';
+  return 'contributors';
+}
+
+/** A directory action chooses a model, never broader readers. Chat rechecks availability before sending. */
+function saveChatChoice(storage, state, model) {
+  const previous = readAnswerChoice(storage);
+  const owner = state.ownerPairing?.status === 'online' && state.ownerPairing.hostParticipantId;
+  let privacy = previous?.privacy;
+  if (!previous && owner) privacy = policyForPreset('own-devices', null, [owner]);
+  const route = chatRoute(state, model, previous);
+  writeAnswerChoice(storage, model, route, true, privacy);
+  const saved = readAnswerChoice(storage);
+  return saved?.picked && findAnswerChoice(saved, [model]) && saved.route === (privacy ? 'named' : route)
+    && JSON.stringify(saved.privacy) === JSON.stringify(privacy);
+}
+
+function createChatShortcut(chat, storage, onOpenChat, onError) {
+  let opening = false;
+  let disposed = false;
+  return {
+    dispose() { disposed = true; },
+    async askModel(modelId, adapterId = null) {
+      if (opening || disposed) return;
+      const state = chat?.getState?.() || {};
+      const model = resolveAskTarget(state.models || [], modelId, adapterId);
+      if (!model) return onError('This model is no longer listed. Choose another model.');
+      opening = true;
+      try {
+        // An active conversation owns its original model. Leave it intact and open the new-chat draft.
+        if (state.selectedId != null) await chat.select(null);
+        if (disposed) return;
+        if (saveChatChoice(storage, state, model)) onOpenChat();
+        else onError('This browser could not save the selection. Choose the model in Chat.');
+      } catch {
+        if (!disposed) onError('Could not open a new chat. Try again.');
+      } finally {
+        opening = false;
+      }
+    },
   };
 }
 
@@ -183,7 +243,7 @@ function projectModelEntry(model, peers, votesSet, chatState) {
     localCached,
     expectedLatency: 'Unknown (not measured on this route)',
     qualityEvidence: 'Unqualified (no frozen held-out quality receipt linked)',
-    disclosure: 'Plaintext route: the answering computer can read your prompt and answer. Shown again before Send.',
+    disclosure: 'When you use the network, the answering computer can read your prompt and reply.',
     adapters: compatibleAdapters(model).map(adapter => projectAdapterRow(adapter, chatState)),
     voteKey: `model:${model.id}`,
     voted: votesSet.has(`model:${model.id}`),
@@ -194,7 +254,7 @@ function projectModelEntry(model, peers, votesSet, chatState) {
 /** Project the live catalog, per-model page selection, and local request/vote drafts. */
 export function projectModelDirectory(chatState = {}, { selectedId = null, requests = [], votes = [] } = {}) {
   const votesSet = new Set(Array.isArray(votes) ? votes : []);
-  const peers = Array.isArray(chatState.peers) ? chatState.peers : [];
+  const peers = reportedPeers(chatState);
   const models = baseCatalogModels(chatState.models || []).map((model) => projectModelEntry(model, peers, votesSet, chatState));
   const selected = selectedId ? (models.find((entry) => entry.id === selectedId) ?? null) : null;
   const notFoundId = selectedId && !selected ? selectedId : null;
@@ -240,19 +300,35 @@ export function createModelsController(host, {
   const listeners = new Set();
   let selectedId = initialSlug || null;
   let requests = readJsonList(storage, MODEL_REQUESTS_DRAFT_KEY);
-  let votes = new Set(readJsonList(storage, MODEL_VOTES_DRAFT_KEY).filter((item) => typeof item === 'string'));
+  const votes = new Set(readJsonList(storage, MODEL_VOTES_DRAFT_KEY).filter((item) => typeof item === 'string'));
   let formError = '';
+  let chatError = '';
   let snapshot = null;
 
   const project = () => ({
     ...projectModelDirectory(host?.chat?.getState?.() || {}, { selectedId, requests, votes: [...votes] }),
     formError,
+    chatError,
   });
   const notify = () => {
     snapshot = project();
     for (const listener of listeners) listener();
   };
-  const unsubscribe = host?.chat?.subscribe?.(() => notify()) ?? (() => {});
+  const chat = createChatShortcut(host?.chat, storage, onOpenChat, error => { chatError = error; notify(); });
+  const syncSlug = slug => {
+    const next = slug || null;
+    if (next === selectedId) return;
+    selectedId = next;
+    formError = '';
+    chatError = '';
+    notify();
+  };
+  const saveRequests = () => {
+    writeJson(storage, MODEL_REQUESTS_DRAFT_KEY, requests);
+    writeJson(storage, MODEL_VOTES_DRAFT_KEY, [...votes]);
+    notify();
+  };
+  const unsubscribe = host?.chat?.subscribe?.(notify) ?? (() => {});
   snapshot = project();
 
   return {
@@ -262,33 +338,16 @@ export function createModelsController(host, {
       return () => listeners.delete(listener);
     },
     dispose() {
+      chat.dispose();
       unsubscribe();
       listeners.clear();
     },
-    syncSlug(slug) {
-      const next = slug || null;
-      if (next === selectedId) return;
-      selectedId = next;
-      formError = '';
-      notify();
-    },
+    syncSlug,
     selectModel(slug) {
-      const next = slug || null;
-      if (next !== selectedId) {
-        selectedId = next;
-        formError = '';
-        notify();
-      }
-      onNavigateModel(next);
+      syncSlug(slug);
+      onNavigateModel(selectedId);
     },
-    askModel(modelId, adapterId = null) {
-      const chatState = host?.chat?.getState?.() || {};
-      const targetModel = resolveAskTarget(chatState.models || [], modelId, adapterId);
-      if (!targetModel) return;
-      const route = targetModel.networkAvailability === 'ready' || !storedHere(targetModel) ? 'contributors' : 'device';
-      writeAnswerChoice(storage, targetModel, route, true);
-      onOpenChat();
-    },
+    askModel: chat.askModel,
     shareModel() {
       onOpenComputers();
     },
@@ -307,10 +366,8 @@ export function createModelsController(host, {
           ? requests.map((item, idx) => (idx === existingIndex ? record : item))
           : [record, ...requests];
         votes.add(`request:${record.repoKey}`);
-        writeJson(storage, MODEL_REQUESTS_DRAFT_KEY, requests);
-        writeJson(storage, MODEL_VOTES_DRAFT_KEY, [...votes]);
         formError = '';
-        notify();
+        saveRequests();
         return { ok: true, request: record };
       } catch (error) {
         formError = error?.message || String(error);
@@ -321,9 +378,7 @@ export function createModelsController(host, {
     removeRequest(repoKey) {
       requests = requests.filter((item) => item.repoKey !== repoKey);
       votes.delete(`request:${repoKey}`);
-      writeJson(storage, MODEL_REQUESTS_DRAFT_KEY, requests);
-      writeJson(storage, MODEL_VOTES_DRAFT_KEY, [...votes]);
-      notify();
+      saveRequests();
     },
   };
 }

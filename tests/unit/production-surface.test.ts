@@ -29,7 +29,7 @@ function mount(session: object, onStartSharing = vi.fn()) {
   const services = createComputersServices({ host: { chat: session }, earning: Promise.resolve(null) });
   render((scope) =>
     PooldayRoot({
-      children: ComputersPanel({ services, filter: null, onClearFilter: () => undefined, onStartSharing }, scope),
+      children: ComputersPanel({ services, tab: 'contribute', filter: null, onClearFilter: () => undefined, onStartSharing }, scope),
     }),
   );
   return { services, onStartSharing };
@@ -106,6 +106,20 @@ it('opens reviewed setup without silently authorizing computation', async () => 
   expect(session.setSharing).not.toHaveBeenCalled();
 });
 
+it('offers download review before any sharing when the defaults are on and the cache is empty', async () => {
+  const snapshot = { models: [model], network: { computeEnabled: true, contributionChosen: false,
+    introductionAssistance: true, files: { enabled: true, sharing: false } },
+    computerUsage: { supplied: { available: true, outputTokens: 0 }, consumed: { available: true, outputTokens: 0 } } };
+  const session = sessionOf(snapshot, { setSharing: vi.fn(), setFileSharing: vi.fn() });
+  const { onStartSharing } = mount(session);
+  expect(document.querySelector('[data-contribution-disclosure]')?.textContent).toBe(projectComputers(snapshot).device.disclosure);
+  expect(document.querySelector('[data-device-pause-all], [data-contribution-usage], [data-run-on-desktop]')).toBeNull();
+  await userEvent.click(document.querySelector('[data-download-local-model]') as HTMLElement);
+  expect(onStartSharing).toHaveBeenCalledWith(null);
+  expect(session.setSharing).not.toHaveBeenCalled();
+  expect(session.setFileSharing).not.toHaveBeenCalled();
+});
+
 it('starts with model actions and hides empty production counters', () => {
   const view = projectComputers({ models: [model], network: {} });
   expect(view.production.models.map((row: { name: string }) => row.name)).toEqual(['Model']);
@@ -113,6 +127,14 @@ it('starts with model actions and hides empty production counters', () => {
   expect(view.production.local).toEqual([]);
   // A device that never chose to contribute is not paused: it offers nothing.
   expect(view.device.summary).toBe('· Not sharing');
+});
+
+it('shows a local load failure without offering to download the same stored model again', () => {
+  const localLoadError = 'Model exceeds the graphics memory limit.';
+  mount(sessionOf({ models: [{ ...model, localStored: true, localLoadError }], network: { computeEnabled: true } }));
+  expect(document.querySelector('[data-device-unavailable]')?.textContent).toBe(localLoadError);
+  expect(document.querySelector('[data-device-downloaded]')?.textContent).toContain(model.name);
+  expect(document.querySelector('[data-download-local-model], [data-device-pause-all]')).toBeNull();
 });
 
 it('keeps one composer picker that changes the model and computer without starting work, preserving the draft', async () => {
@@ -149,10 +171,10 @@ it('puts the status and contribution switches of this computer first, and keeps 
   expect(view.device.consumed).toBe('9');
   expect(view.device.computeOn).toBe(true);
   mount(session);
-  // This computer leads the page; the network's roster, pairing and the account follow it.
+  // The contribution controls own this tab. The roster is on Network, without a second scroll.
   const pane = document.querySelector('[data-computers]') ?? document.body;
-  const order = [...pane.querySelectorAll('[data-insp-device-list], [data-production-device]')].map(node => node.hasAttribute('data-insp-device-list') ? 'roster' : 'device');
-  expect(order).toEqual(['device', 'roster']);
+  expect(pane.querySelector('[data-insp-device-list]')).toBeNull();
+  expect(pane.querySelector('[data-computers-tabs] input:checked')?.getAttribute('value')).toBe('contribute');
   // The switches need no disclosure; usage and the models to share stay folded.
   expect((document.querySelector('[data-production-device]') as HTMLDetailsElement).open).toBe(false);
   expect(document.querySelector('[data-production-device] [data-toggle-contribution]')).toBeNull();

@@ -40,8 +40,14 @@ const ownDevicesFor = ({ context, route, editable, checked }) => {
   const desktop = context.desktop?.label ?? null;
   const choice = ownDevicesChoice({ desktop, route, editable, checked });
   return editable ? { ...choice, status: route === 'local' ? 'No other computer is involved.'
-    : desktop ? 'Include your paired desktop.' : 'Pair a desktop in Computers.' } : choice;
+    : desktop ? 'Include your paired desktop.' : 'No paired desktop.' } : choice;
 };
+function personalComputerOptions(own, context, state, route, split, editable) {
+  return {
+    ownDevicesOption: option(own),
+    canPairDesktop: editable && !context.desktop && route !== 'local' && !split && !state.guestAccess?.hostParticipantId
+  };
+}
 const deviceOnlyFor = (routes, editable) => {
   const localRoute = routes.find(row => row.value === 'local');
   const available = !!(localRoute && !localRoute.disabled);
@@ -135,7 +141,7 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
         routes,
         deviceOnlyOption: deviceOnlyFor(routes, editable),
         splitModelChoice: !routes.length || !context.model?.partition && (state.models ?? []).some(model => availablePartitionRoute(model)),
-        ownDevicesOption: option(own),
+        ...personalComputerOptions(own, context, state, route, split, editable),
         splitNote: !split || !routes.length ? '' : promptDisclosure({ site: 'split-note', stages: true, edges: route === 'split-local-edges', stageCount: stageCount(context.model) }),
         preset, note: noteFor(preset, { desktop }),
         notes: Object.fromEntries(['standard', 'own-devices'].map(name => [name, noteFor(name, { desktop })]))

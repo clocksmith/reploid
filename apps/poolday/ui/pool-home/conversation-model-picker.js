@@ -1,5 +1,5 @@
 /** Model-picker presentation only. Selection and execution remain with the caller. */
-import { isDownloadableBaseModel, modelExecutionState, modelVariantKey } from '../components/model-select.js';
+import { isDownloadableBaseModel, modelExecutionState, modelVariantKey, modelVariantLabel } from '../components/model-select.js';
 import { allowsOpenPlaintext } from './privacy-controls.js';
 import { formatByteSize } from '../../host/decisions/byte-size.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
@@ -90,8 +90,8 @@ export function describeAnswerChoice(model, location, { state = {}, block = null
   const acquiring = model && state.acquisition?.modelId === model.id ? state.acquisition : null;
   const desktop = side !== 'local' && choice === 'desktop' && locked ? locked.label : null;
   const remote = model?.fleet ? 'your private computers' : 'contributors';
-  const label = side === 'local' ? `${sending ? 'Send' : 'Answer'} on this computer`
-    : desktop ? `${sending ? 'Send to' : 'Answer on'} ${desktop}` : sending ? `Send to ${remote}` : `Answer with ${remote}`;
+  const label = sending ? (side === 'local' ? 'Send on this computer' : `Send to ${desktop || remote}`)
+    : model ? `Use ${modelVariantLabel(model) || model.id}` : 'Choose a model';
   const useRemote = model?.fleet ? 'Use private computers' : 'Use contributors';
   const ready = { issue: null, action: 'commit', label };
   const stuck = text => ({ issue: text, action: null, label: ready.label });

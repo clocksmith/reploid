@@ -30,7 +30,7 @@ import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-
 import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
-import { disclosureCase, promptDisclosure, promptExposure } from './prompt-disclosure.js';
+import { promptDisclosure, promptExposure } from './prompt-disclosure.js';
 import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { answeringNames, createTranscript, sentToName } from './transcript.js';
 import { attemptComputerIds, attemptPin, conversationPin } from './attempt-computer.js';
@@ -46,7 +46,6 @@ import { createSendIntentStore } from '../send-intents.js';
 export { relativeTime } from './threads.js';
 export { creditCapText };
 import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
-import chatPrompts from '../../config/chat-prompts.json' with { type: 'json' };
 
 const busyAcquisition = state => state.acquisition?.phase === 'downloading';
 const modelIdentity = model => JSON.stringify([modelKey(model), model?.identity, (model?.adapters || []).map(adapter => adapter.identity)]);
@@ -72,6 +71,37 @@ export function pickStartingPrompts(prompts, random = Math.random, count = 3) {
     picked.push(pool[i]);
   }
   return picked;
+}
+
+// One recommendation, one writing task and one question. The visible chip is the entire editable draft.
+const starterGroups = [
+  ['Pick 3 sci-fi movies.', 'Pick 3 mystery shows.', 'Suggest 3 heist films.'],
+  ['Write a sitcom scene.', 'Pitch a spy movie.', 'Write a film trailer.'],
+  ['How do films fake rain?', 'How do movie stunts work?', 'How is film music made?']
+];
+
+function readyPublicSelection(model) {
+  return !!model && servesPublicAnswers(model) && model.networkAvailability === 'ready' && !!model.reachableProviderIds?.length;
+}
+
+function readyBaseModel(model, local) {
+  if (model.adapters?.length || model.fleet || model.partition) return false;
+  return local ? modelExecutionState(model, 'local').status === 'ready'
+    : readyPublicSelection(model);
+}
+
+// Count distinct ready base models on the current route. A public offer says nothing about
+// capacity on a paired or restricted computer. Only a settled, empty public search reports zero.
+function readyModelCount(models, route, privacy, { startingHidden, statusHidden, nextAction, acquisitionText, errorText }) {
+  if (startingHidden || !statusHidden || nextAction || acquisitionText || errorText || privacy.computation !== 'plaintext') return null;
+  if (route.destination === 'contributors' && route.status === 'unavailable') {
+    return models.some(servesPublicAnswers) ? null : 0;
+  }
+  if (route.status !== 'ready' || !['device', 'contributors'].includes(route.destination)) return null;
+  const local = route.destination === 'device';
+  const ready = new Set();
+  for (const model of models) if (readyBaseModel(model, local)) ready.add(model.id);
+  return ready.size || null;
 }
 
 function namedFleetExecutor(state, selectedModel, execution) {
@@ -108,6 +138,63 @@ function describeAnswerLimits(state, detailModel, catalogModels) {
 const publicCapacity = (model, execution) => execution.status !== 'busy' ? null : model?.capacityUnknown ? 'unknown' : 'busy';
 const capacityLabel = capacity => capacity === 'unknown' ? 'Capacity not reported' : 'Busy';
 const sheetReadinessLocation = (side, block, pressed) => side === 'network' && (block || pressed === 'desktop') ? null : side;
+
+/** Recheck the route on click, since the roster may have changed while Computers was open. */
+function networkChatTarget(state, key, pin, { local, restricted }) {
+  const model = findModelSelection(state.models, key, modelKey(pin) === key ? pin : null);
+  if (!readyPublicSelection(model) || state.remoteAnswersEnabled === false) {
+    return { error: 'That model is no longer available on the network. Your selection is unchanged.' };
+  }
+  if (!local && restricted) {
+    return { error: 'This chat is restricted to your chosen computers. Review who can read it before using a shared model.' };
+  }
+  // Device-only drafts keep their local route and open a review for the selected model.
+  return { model, local };
+}
+
+const desktopModelId = model => typeof model === 'string' ? model : model?.id ?? null;
+
+function personalDestination({ ownerPairing: owner, guestAccess: guest }, invite) {
+  if (!invite && owner?.status === 'online' && owner.hostParticipantId) {
+    return { id: owner.hostParticipantId, label: OWN_DESKTOP, readyModel: desktopModelId(owner.readyModel), status: 'online', guest: false };
+  }
+  return invitedDestination(guest, invite);
+}
+
+function invitedDestination(guest, invite) {
+  const id = invite?.hostPeerId || guest?.hostParticipantId;
+  if (!id) return null;
+  const current = guest?.hostParticipantId === id ? guest : null;
+  return { id, label: describeCircleHost(invite?.hostLabel || guest?.hostLabel, id).hostLabel,
+    readyModel: desktopModelId(current?.readyModel), status: current ? current.status : 'invited', guest: true };
+}
+
+function answerComputerStatus(computer, state, { locked, selected, canDownload, block, discovering }) {
+  if (computer === 'desktop') {
+    const status = { online: 'Ready', pairing: 'Connecting…', joining: 'Connecting…', connecting: 'Connecting…', offline: 'Offline', invited: 'Tap Join' };
+    return status[locked?.status] || 'Not connected';
+  }
+  if (computer === 'local') {
+    if (modelExecutionState(selected, 'local').usable) return 'Ready';
+    return selected && canDownloadModelHere(selected, state, canDownload) ? 'Download required' : 'No local model';
+  }
+  if (block === 'own-devices') return 'Off for this thread';
+  return contributorStatus(selected, discovering, () => (state.models || []).some(model => modelExecutionState(model, 'network').usable));
+}
+
+function answerComputers(state, options) {
+  const { locked, pressed, changingModel } = options;
+  const lockedComputers = changingModel || !!state.activeThread?.closed || (state.runningIds || []).includes(state.selectedId);
+  const peers = state.network?.consumer?.peers || [];
+  const computerTokens = computer => computer === 'local' ? localOutputTokenUsage(state.computerUsage)
+    : reportedOutputTokenUsage(computer === 'desktop' && locked
+      ? peers.find(peer => peer.peerId === locked.id)?.contribution : null);
+  return [
+    { choice: 'local', title: 'This computer' },
+    ...(locked ? [{ choice: 'desktop', title: locked.guest ? locked.label : OWN_DESKTOP_TITLE }] : []),
+    ...(locked?.guest ? [] : [{ choice: 'network', title: 'Contributors' }])
+  ].map(row => ({ ...row, status: answerComputerStatus(row.choice, state, options), outputTokens: computerTokens(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
+}
 
 function contributorStatus(selected, discovering, anyServes) {
   const execution = modelExecutionState(selected, 'network');
@@ -307,8 +394,8 @@ export function createConversationController(session, {
   let sendAfterDestination = false, pickerChoice = null, stagedDestination = null;
   let sheet = { open: false, title: WEB_SETTINGS.answerChoice.label };
   let attachmentHelp = false, focus = { target: null, seq: 0 };
-  // One optional example on a genuinely empty, writable conversation. Keep the pick stable for this view.
-  const startingPrompts = pickStartingPrompts(chatPrompts, random, 1);
+  // Keep the examples stable through discovery and every edit of this draft.
+  const startingPrompts = starterGroups.flatMap(group => pickStartingPrompts(group, random, 1));
   const startingPrompt = startingPrompts[0] || '';
   const localPolicy = createExecutionPolicy();
   const openPolicy = () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] }, computation: 'plaintext' });
@@ -349,19 +436,7 @@ export function createConversationController(session, {
   /** Such a visitor's Send, pressed while computers are being found, waits for whichever model turns up: none is named yet. */
   const waitsForAnyModel = state => anyPublicModel(state) && (!choice.model || choice.automatic);
 
-  const lockedDestination = state => {
-    const owner = state.ownerPairing, invite = viewState.guestInvite, guest = state.guestAccess;
-    const modelId = model => typeof model === 'string' ? model : model?.id ?? null;
-    if (owner?.status === 'online' && owner.hostParticipantId && !invite) {
-      return { id: owner.hostParticipantId, label: OWN_DESKTOP, readyModel: modelId(owner.readyModel), status: 'online', guest: false };
-    }
-    if (invite || guest?.hostParticipantId) {
-      const id = invite?.hostPeerId || guest.hostParticipantId, same = guest?.hostParticipantId === id;
-      return { id, label: describeCircleHost(invite?.hostLabel || guest?.hostLabel, id).hostLabel,
-        readyModel: same ? modelId(guest.readyModel) : null, status: same ? guest.status : 'invited', guest: true };
-    }
-    return null;
-  };
+  const lockedDestination = state => personalDestination(state, viewState.guestInvite);
   const destinationKey = state => {
     const policy = explicitPrivacy(state), locked = lockedDestination(state);
     return policy.placement === 'local-only' || policy.recipients.kind === 'none' ? 'device'
@@ -664,23 +739,7 @@ export function createConversationController(session, {
     const discovering = state.discoveryPhase === 'searching' || (state.discoveryPhase === 'observed' && !state.peerDiscoveryTimedOut);
     const side = pickerLocation === 'local' ? 'local' : 'network';
     const pressed = side === 'local' ? 'local' : pickerChoice === 'desktop' && locked ? 'desktop' : 'network';
-    const runsHere = model => modelExecutionState(model, 'local').usable, runsOnNetwork = model => modelExecutionState(model, 'network').usable;
-    const lockedComputers = changingModel || !!state.activeThread?.closed || (state.runningIds || []).includes(state.selectedId);
-    const computerState = computer => {
-      if (computer === 'desktop') return { online: 'Ready', pairing: 'Connecting…', joining: 'Connecting…', connecting: 'Connecting…', offline: 'Offline', invited: 'Tap Join' }[locked?.status] || 'Not connected';
-      if (computer === 'local') return runsHere(selected) ? 'Ready' : selected && canDownloadModelHere(selected, state, canDownload) ? 'Download required' : 'No local model';
-      if (block === 'own-devices') return 'Off for this thread';
-      return contributorStatus(selected, discovering, () => (state.models || []).some(runsOnNetwork));
-    };
-    const peers = state.network?.consumer?.peers || [];
-    const computerTokens = computer => computer === 'local' ? localOutputTokenUsage(state.computerUsage)
-      : reportedOutputTokenUsage(computer === 'desktop' && locked
-        ? peers.find(peer => peer.peerId === locked.id)?.contribution : null);
-    const computers = [
-      { choice: 'local', title: 'This computer' },
-      ...(locked ? [{ choice: 'desktop', title: locked.guest ? locked.label : OWN_DESKTOP_TITLE }] : []),
-      ...(locked?.guest ? [] : [{ choice: 'network', title: 'Contributors' }])
-    ].map(row => ({ ...row, status: computerState(row.choice), outputTokens: computerTokens(row.choice), checked: row.choice === pressed, disabled: lockedComputers }));
+    const computers = answerComputers(state, { pressed, block, locked, selected, discovering, canDownload, changingModel });
     const alternative = !locked && !block ? recoverySharedModel(state, modelKey(pickerModel), side, explicitPrivacy(state)) : null;
     const outcome = describeAnswerChoice(selected || (pickerModel ? unavailableModelChoice(pickerModel) : null), side,
       { state, block, canDownload, choice: pressed === 'desktop' ? 'desktop' : null, locked, sending: sendAfterDestination, alternative, searching: discovering });
@@ -700,6 +759,7 @@ export function createConversationController(session, {
     const changeDisabled = changingModel || !outcome.action || attachmentReader.pending || (!!recoverySelection && !matchesRecovery(state));
     return {
       open: true, title: sheet.title, computers, disclosure, threadNote: !!state.activeThread, sections,
+      reviewChoice: pickerTouched || sendAfterDestination,
       selectedKey: modelKey(pickerModel),
       outcome: { issue: outcome.issue || '', action: outcome.action || '', label: outcome.label, disabled: changeDisabled },
       facts: detailModel ? describeModelChoice(state)(detailModel).facts || modelFacts(detailModel) : '',
@@ -890,10 +950,10 @@ export function createConversationController(session, {
     else if (answering?.routeChanged && idleHere) statusText = 'The computer that would answer changed.';
     else if (pin?.kind === 'local' && !pin.available && idleHere) statusText = requestedModel?.localLoadError || 'Model not downloaded yet.';
     // The pre-send notice names the pinned computer: what the person is told is exactly where Send goes.
-    const answeringNamed = answering ? answering.name : '';
+    const lockedHost = lockedDestination(state), answeringNamed = answering ? answering.name : '';
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
     const unavailableReason = statusText;
-    const audienceFacts = { computation: privacy.computation,
+    const audienceFacts = { computation: privacy.computation, reader: answeringNamed, invited: !!lockedHost?.guest,
       local: privacy.recipients.kind === 'none' && !usable || location === 'local' || execution.usable && execution.source === 'local' && !blocked,
       operator: pairedOperator(state), named: privacy.recipients.kind === 'named', stages: !!selectedModel?.partition,
       usable, pool: !!selectedModel?.fleet };
@@ -914,7 +974,7 @@ export function createConversationController(session, {
       || catalogModels.find(model => modelKey(model) === current) || requestedModel;
     // The one resolved route: where the request goes, whether it can go now, and what Send does. The placeholder,
     // the chip, the disclosure, the status line and the next action all read it.
-    const lockedHost = lockedDestination(state), destination = currentRoute(state);
+    const destination = currentRoute(state);
     const runsHereNow = destination === 'device' || location === 'local' || execution.usable && execution.source === 'local' && !blocked;
     const findingFirst = settling || (freshVisitor || waitsForAnyModel(state)) && !(thread?.model || choice.model) && phase === 'searching' && !execution.usable;
     const computerName = runsHereNow ? 'This computer' : destination === 'desktop' ? (lockedHost?.guest ? lockedHost.label : OWN_DESKTOP_TITLE)
@@ -982,6 +1042,7 @@ export function createConversationController(session, {
       || thread?.closed || runningIds.includes(thread?.id) || state.comparisonPhase);
     const composer = {
       answerOnLabel: WEB_SETTINGS.answerChoice.label,
+      readyModelCount: readyModelCount(models, route, privacy, { startingHidden, statusHidden, nextAction, acquisitionText, errorText }),
       draft: draftText, files: files.map(file => ({ name: file.name, size: file.size ?? file.text?.length ?? 0 })), attachmentsPending: attachmentReader.pending,
       attachmentHelp: attachmentHelp || files.length > 0, attachmentHelpText: ATTACHMENT_HELP,
       placeholder: 'Message…',
@@ -998,7 +1059,7 @@ export function createConversationController(session, {
         selectionId: current || null,
         source: findingFirst ? '' : activeModel ? computerName : '',
         name: findingFirst ? 'Finding computers…' : activeModel ? modelVariantLabel(activeModel) : '',
-        // The computer that will answer (or answered last), when exactly one is known; the model stays in the sheet.
+        // The computer that will answer (or answered last), when exactly one is known.
         computer: findingFirst || !activeModel ? '' : answeringNamed,
         availability, label: modelDigest ? `Answer on ${answeringNamed && activeModel ? `${answeringNamed} · ${modelVariantLabel(activeModel)}` : modelDigest}, ${availabilityText}`
           : findingFirst ? 'Answer on, Finding computers' : 'Answer on',
@@ -1006,9 +1067,7 @@ export function createConversationController(session, {
       },
       // The chip beside "Answer on" always names the thread's protection (and "Your computers" when it runs only there).
       privacy: { label: `Who can read it: ${named.label}`,
-        // A pinned conversation can be read only by its computer, whether or not it can answer this moment.
-        caption: answeringNamed && ['answering', 'could-read'].includes(disclosureCase(audienceFacts)) ? `${answeringNamed} can read this`
-          : promptDisclosure({ site: 'audience', ...audienceFacts }),
+        caption: promptDisclosure({ site: 'audience', ...audienceFacts }),
         exposure: promptExposure(audienceFacts), disabled: privacyDisabled },
       status: { text: statusHidden ? '' : statusText },
       acquisition: { text: acquisitionText, progress },
@@ -1272,6 +1331,27 @@ export function createConversationController(session, {
     }
   };
   const resumeAfterChoice = () => { if (sendAfterDestination) { sendAfterDestination = false; submitDraft(); } };
+  /** Computers can select a live public model. It cannot opt a chat into public execution or send its draft. */
+  const chatWithModel = key => {
+    const state = sessionState;
+    if (privacyDisabledNow() || changingModel || submitting() || attachmentReader.pending) {
+      error('This conversation cannot change models right now.'); return;
+    }
+    const target = networkChatTarget(state, key, pinnedSelection(state), {
+      local: destinationKey(state) === 'device', restricted: blockFor(state) || !allowsOpenPlaintext(explicitPrivacy(state))
+    });
+    if (target.error) { error(target.error); return; }
+    sendAfterDestination = false;
+    openPicker();
+    pickerTouched = true;
+    pickerPicked = true;
+    pickerModel = target.model;
+    if (target.local) { notify(); return; }
+    pickerLocation = 'network';
+    pickerChoice = 'contributors';
+    sheet = { ...sheet, open: false };
+    commitPickerChoice();
+  };
   function commitPickerChoice() {
     if (changingModel || attachmentReader.pending) return;
     const next = modelKey(pickerModel), picked = pickerPicked;
@@ -1482,6 +1562,7 @@ export function createConversationController(session, {
         .catch(() => notify());
     },
     // The "Answer on" sheet.
+    chatWithModel,
     openSheet() { if (!privacyDisabledNow()) { sendAfterDestination = false; openPicker(); notify(); } },
     closeSheet() { sendAfterDestination = false; closePicker(); },
     setSheetDetails(open) { sheet = { ...sheet, detailsOpen: open }; notify(); },
@@ -1506,20 +1587,23 @@ export function createConversationController(session, {
     /** A model row: `browsing` (arrow keys) stages it without committing; a tap, click or Enter applies it. */
     pickModel(key, { browsing = false } = {}) {
       stopModelLookup();
+      const state = sessionState;
+      const selected = findModelSelection(state.models, key, modelKey(pickerModel) === key ? pickerModel : null);
+      if (!selected) { notify(); return; }
       pickerRevision++;
       if (modelKey(recoverySelection) !== key) recoverySelection = null;
       pickerTouched = true; pickerModelImplied = false;
-      const state = sessionState;
-      pickerModel = findModelSelection(state.models, key, modelKey(pickerModel) === key ? pickerModel : null) || pickerModel;
-      pickerPicked = modelKey(pickerModel) === key;
+      pickerModel = selected;
+      pickerPicked = true;
       const side = locationForModel(pickerModel, pickerLocation, { block: blockFor(state), choice: pickerChoice });
       const moved = side !== (pickerLocation === 'local' ? 'local' : 'network');
       if (moved) { pickerLocation = side; pickerChoice = side === 'local' ? 'device' : 'contributors'; stagedDestination = side === 'network' ? 'contributors' : null; }
       notify();
       const usable = modelExecutionState(pickerModel, pickerLocation).usable;
       maybeLookUpPickedModel(state, key, browsing, usable);
-      if ((!moved || pickerModel?.fleet) && !browsing && pickerModel && usable && !recoverySelection) commitPickerChoice();
-      else if (!browsing && pickerModel && !usable && pickerLocation === 'local' && !pickerModel.adapters?.length && downloadableHere(pickerModel, state) && !busyAcquisition(state) && !recoverySelection) downloadHere();
+      if (browsing || recoverySelection || sendAfterDestination) return;
+      if ((!moved || selected.fleet) && usable && snapshot.sheet.outcome?.action === 'commit') commitPickerChoice();
+      else if (!usable && pickerLocation === 'local' && !selected.adapters?.length && downloadableHere(selected, state) && !busyAcquisition(state)) downloadHere();
     },
     commitSheet() { commitPickerChoice(); },
     runSheetAction() { runAnswerAction(snapshot.sheet.open ? snapshot.sheet.outcome.action || 'commit' : 'commit'); },

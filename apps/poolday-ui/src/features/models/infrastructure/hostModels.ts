@@ -4,7 +4,7 @@ import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-
 import { createModelsController, type ModelsController } from '../../../../../poolday/host/decisions/models.js';
 import type { ModelDirectorySnapshot, ModelsServices } from '../domain/models';
 
-type Product = { readonly host: { readonly chat?: { readonly getState?: () => Record<string, unknown>; readonly subscribe?: (listener: () => void) => () => void } } };
+type Product = { readonly host: Parameters<typeof createModelsController>[0] };
 type ModelsOptions = { readonly readSlug?: (pathname: string) => string | null };
 
 function roomUrlFor(pathname: string): string {
@@ -38,6 +38,7 @@ export function createModelsServices(product: Product, { readSlug = () => null }
     onOpenComputers: () => {
       const target = new URL(roomUrlFor('/'), window.location.origin);
       target.searchParams.set('view', 'computers');
+      target.searchParams.set('tab', 'contribute');
       window.location.assign(target.pathname + target.search);
     },
   });

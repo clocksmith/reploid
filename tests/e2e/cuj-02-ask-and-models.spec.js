@@ -1,7 +1,7 @@
 /* global documentSession */
 // CUJ-02: Ask, follow-up, attachments, and model selection (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
-import { navigateWorkspace, workspaceControl } from "../fixtures/workspace-navigation.js";
+import { navigateWorkspace, selectComputersTab, workspaceControl } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { LOCAL_DOPPLER_MODELS } from "../../shared/config/doppler-local-models.js";
 import { readFile } from "node:fs/promises";
@@ -122,7 +122,7 @@ test('scripted first visit: late capacity preserves draft, Send authorizes befor
   await expect(page.locator('[data-message-role="assistant"]')).toContainText('Scripted answer');
   await expect(page.locator('[data-composer-stop]')).toBeHidden();
   await navigateWorkspace(page, 'computers');
-  await page.locator('[data-production-device]').getByText('Activity').click();
+  await selectComputersTab(page, 'contribute');
   // No GPU here: Answer requests is drawn off and disabled (c28b91a5e) while its saved default stays on.
   const contribution = page.getByRole('switch', { name: 'Answer requests' });
   await expect(contribution).not.toBeChecked();
@@ -323,12 +323,48 @@ async function localOnly(page, baseURL) {
   await page.routeWebSocket('**/*', socket => socket.close());
 }
 
+test('Network opens the chosen model in Chat without sending the draft', async ({ page, baseURL }) => {
+  await localOnly(page, baseURL);
+  await page.goto('/');
+  await installTwoContributors(page);
+  const target = await page.evaluate(() => window.fixture.models[1]);
+  const input = page.locator('[data-composer-input]');
+  const draft = 'Keep this question until I send it';
+  await input.fill(draft);
+  await navigateWorkspace(page, 'computers');
+  const chat = page.locator(`[data-computer-chat="${target.selectionId || target.id}"]`);
+  await expect(chat).toBeVisible();
+  await chat.click();
+  await expect(page.locator('[data-open-model]')).toHaveAttribute('data-composer-model-name', target.name);
+  await expect(page.locator('[data-model-picker]')).toBeHidden();
+  await expect(input).toHaveValue(draft);
+  expect(await page.evaluate(() => window.fixture.asked)).toEqual([]);
+  await send(page, draft);
+  expect(await page.evaluate(() => window.fixture.asked)).toEqual([target.id]);
+  await page.evaluate(() => window.fixture.close());
+});
+
+test('Pair a desktop opens its form directly from privacy and Back restores the draft', async ({ page, baseURL }) => {
+  await localOnly(page, baseURL);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/');
+  const input = page.locator('[data-composer-input]');
+  await input.fill('Unsent question');
+  await page.locator('[data-open-privacy]').click();
+  await page.locator('[data-privacy-pair-desktop]').click();
+  await expect(page.locator('[data-owner-pairing-link-field]')).toBeVisible();
+  await expect(page.locator('[data-computers-tabs] input[value="devices"]')).toBeChecked();
+  await page.goBack();
+  await expect(input).toHaveValue('Unsent question');
+  await expect(page.locator('[data-privacy-dialog]')).toBeHidden();
+});
+
 test('an admission refusal shows one capacity recovery without silently changing model or sending', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await localOnly(page, baseURL);
   await page.goto('/'); await installTwoContributors(page);
   const [first, other] = await page.evaluate(() => window.fixture.models.map(({ id, name }) => ({ id, name })));
-  const audience = page.locator('[data-composer-audience] > span:last-child');
+  const audience = page.locator('[data-composer-audience]');
   const expectDisclosureFits = async () => {
     await expect(audience).toBeVisible();
     expect(await audience.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
@@ -369,8 +405,9 @@ test('New thread and the next visit keep the model and computer chosen in Answer
   expect(defaultId).not.toBe(other.id);
   // Choose the other model on Contributors, as a person would.
   await chip.click();
-  await page.locator('[data-execution-choice=network]').click();
-  await page.locator(`[data-model-picker] [data-next-model] input[value="${other.id}"]`).click();
+  await expect(page.locator('[data-change-model]')).toHaveCount(0);
+  await expect(page.locator('[data-execution-choice=network] input')).toBeChecked();
+  await page.locator(`[data-model-picker] [data-choice-group=ready] input[value="${other.id}"]`).click();
   await expect(page.locator('[data-model-picker]')).toBeHidden();
   await expect(chip).toHaveAttribute('aria-label', new RegExp(`^Answer on Contributors · ${other.name}`));
   await send(page, 'First question');
@@ -733,7 +770,7 @@ test('operator tools have their own page, and Computers does not show them', asy
   await open(page, '/operator');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('[data-operator-statement]')).toContainText('node server/fleet/credit-statement.js statement.json');
-  await open(page, '/?view=computers');
+  await open(page, '/?view=computers&tab=contribute');
   await expect(page.locator('[data-this-computer]')).toBeVisible();
   await expect(page.locator('[data-specialized-jobs]')).toHaveCount(0);
   await expect(page.getByText('credit-statement.js')).toHaveCount(0);
@@ -1114,9 +1151,10 @@ test('"Who can read it?" answers first, offers one audience control and keeps th
   const dialog = page.locator('[data-privacy-dialog]');
   await expect(dialog.getByRole('heading')).toHaveCount(1);
   await expect(dialog.locator('[data-privacy-answer]')).toHaveText(/can read|could read|Nothing leaves/);
-  await expect(dialog.getByRole('switch')).toHaveCount(2);
+  await expect(dialog.getByRole('switch')).toHaveCount(1);
+  await expect(dialog.locator('[data-privacy-pair-desktop]')).toBeEnabled();
   await expect(dialog.getByRole('radio')).toHaveCount(0);
-  const left = await dialog.evaluate(node => ['[data-privacy-answer]', '[data-device-only-choice] .pool-row-title', '[data-participant-choices] .pool-row-title', '[data-privacy-detail] > summary .pool-row-title, [data-privacy-detail] > summary']
+  const left = await dialog.evaluate(node => ['[data-privacy-answer]', '[data-device-only-choice] .pool-row-title', '[data-privacy-participant-label]', '[data-privacy-detail] > summary .pool-row-title, [data-privacy-detail] > summary']
     .map(selector => { const target = node.querySelector(selector); const range = document.createRange(); range.selectNodeContents(target); return Math.round(range.getBoundingClientRect().left); }));
   expect(Math.max(...left) - Math.min(...left)).toBeLessThanOrEqual(1);
   // The answer follows what is staged, before Apply. Unavailable split routes are not controls.
@@ -1240,7 +1278,7 @@ for (const [width, largeText] of [[390, false], [320, true]]) {
         await page.locator('[data-composer-input]').fill('Pick 3 classic films to watch with kids.');
         const send = page.locator('[data-composer-send]');
         await expect(send).toHaveAttribute('data-send-mode', 'queue');
-        const disclosure = page.locator('[data-composer-audience] > span:last-child');
+        const disclosure = page.locator('[data-composer-audience]');
         await expect(disclosure).toBeVisible();
         expect(await disclosure.evaluate(text => text.scrollWidth <= text.clientWidth + 1)).toBe(true);
         await send.click();
@@ -1361,7 +1399,8 @@ async function expectReadableAnswerOn(page) {
 /** Every starter is a movie or show question, fully shown above the composer, and never under it. */
 async function expectStartersClear(page) {
   const chips = page.locator('[data-starting-prompt]');
-  await expect(chips).toHaveCount(1);
+  await expect(chips).toHaveCount(3);
+  expect(new Set(await chips.allTextContents()).size).toBe(3);
   for (const chip of await chips.all()) {
     await expect(chip).toHaveText(/\b(movies?|films?|shows?|series|miniseries|sitcom|episodes?|documentar(y|ies)|specials|musicals)\b/i);
     await chip.scrollIntoViewIfNeeded();

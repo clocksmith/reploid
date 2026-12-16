@@ -42,6 +42,8 @@ export type ComposerView = {
   readonly attachmentHelp: boolean;
   readonly attachmentHelpText: string;
   readonly answerOnLabel: string;
+  /** Distinct ready models for an empty conversation, null while discovery or another notice takes precedence. */
+  readonly readyModelCount: number | null;
   readonly placeholder: string;
   readonly send: { readonly visible: boolean; readonly disabled: boolean; readonly mode: SendMode };
   readonly route: AskRoute;
@@ -136,6 +138,8 @@ export type SheetView =
     readonly disconnect: string;
   } | null;
       readonly threadNote: boolean;
+      /** A changed route, keyboard preview or explicit recovery still needs a named action. */
+      readonly reviewChoice: boolean;
       readonly sections: ReadonlyArray<ModelSection>;
       readonly selectedKey: string | null;
       readonly outcome: { readonly issue: string; readonly action: OutcomeAction | ''; readonly label: string; readonly disabled: boolean };
@@ -164,6 +168,7 @@ export type PrivacyView = {
   readonly routes: ReadonlyArray<PrivacyOption<PrivacyRoute>>;
   readonly deviceOnlyOption: PrivacyOption<'device-only'>;
   readonly ownDevicesOption: PrivacyOption<'own-devices'>;
+  readonly canPairDesktop: boolean;
   /** How many computers can read a plaintext split, or the requester-edges line; empty otherwise. */
   readonly splitNote: string;
   readonly splitModelChoice?: boolean;
@@ -311,6 +316,7 @@ export type ConversationCommands = {
   readonly takeRouteAlternative: (key: RouteAlternativeKey) => void;
   readonly joinHost: () => void;
   readonly openSheet: () => void;
+  readonly chatWithModel: (selectionId: string) => void;
   readonly closeSheet: () => void;
   readonly setSheetDetails: (open: boolean) => void;
   readonly pickComputer: (choice: ComputerChoice) => void;

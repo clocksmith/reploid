@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { hostedApiUrl } from '../shared/config/hosted-api.js';
-import { workspaceControl, navigateWorkspace } from '../tests/fixtures/workspace-navigation.js';
+import { workspaceControl, navigateWorkspace, selectComputersTab } from '../tests/fixtures/workspace-navigation.js';
 import { workspaceNavigationIssue } from './deploy-surface-layout.js';
 
 const args = process.argv.slice(2);
@@ -16,12 +16,13 @@ if (!baseUrl) {
 // Deployment checks exercise the real application without injecting a model.
 // The separate distributed test proves acquisition, generation and recovery.
 const routes = args.includes('--quick')
-  ? ['/', '/network', '/ask']
-  : ['/', '/work', '/network', '/improve', '/examples', '/ask', '/compute', '/records', '/history'];
+  ? ['/', '/network', '/models', '/ask']
+  : ['/', '/work', '/network', '/models', '/improve', '/examples', '/ask', '/compute', '/records', '/history'];
 const requiredSelectors = {
   '/': '[data-composer-area]',
   '/work': '[data-composer-area]',
   '/network': '[data-network-workspace]',
+  '/models': '[data-route-page-content="models"]',
   // Past attempts render only once this visitor has some; a fresh release visitor has none.
   '/improve': '[data-route-page-content="improve"]',
   '/examples': '[data-pool-home-ask-form]',
@@ -168,11 +169,16 @@ const checkNetworkInspector = async (routePage) => {
   await expect(computers).toHaveAttribute('aria-current', 'page');
   if (routePage.viewportSize().width <= PHONE_MAX_WIDTH) await routePage.keyboard.press('Escape');
   await expect(participants.locator('h1').first()).toHaveText('Computers');
+  await expect(participants.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+  await expect(participants.locator('[data-insp-device-list]')).toBeVisible();
+  await selectComputersTab(routePage, 'contribute');
   // Computers owns contribution and model file sharing; both default on (opt-out).
   await expectContributionDefault(participants.locator('[data-toggle-contribution]'));
   const fileSharing = participants.locator('[data-toggle-device-files]');
   await expect(fileSharing).toBeVisible();
   await expect(fileSharing).toHaveAttribute('aria-checked', 'true');
+  await selectComputersTab(routePage, 'devices');
+  await expect(participants.locator('[data-owner-pairing]')).toBeVisible();
   await navigateWorkspace(routePage, 'settings');
   const settings = routePage.locator('[data-inspector-pane="settings"]');
   await expect(settings).toBeVisible();
@@ -232,6 +238,7 @@ try {
   await expect(page.locator('[data-mesh-invite]')).toBeHidden();
   // Compute sharing and cached file sharing, both in Computers, default on (opt-out).
   await navigateWorkspace(page, 'computers');
+  await selectComputersTab(page, 'contribute');
   const computersPane = page.locator('[data-inspector-pane="participants"]');
   await expectContributionDefault(computersPane.locator('[data-toggle-contribution]'));
   await expect(computersPane.locator('[data-toggle-device-files]')).toHaveAttribute('aria-checked', 'true');

@@ -2,6 +2,7 @@ import { createSlot, setChildren, type DomChild, type Scope } from '@reploid/poo
 import {
   Button,
   createApprovalDialog,
+  createButton,
   createDisclosure,
   createField,
   createMultiChoice,
@@ -10,6 +11,7 @@ import {
   createText,
   createTextArea,
   createToggle,
+  Row,
   Section,
   Stack,
   Text,
@@ -32,6 +34,7 @@ import { modelFamilyGroups } from './modelFamilyGroups';
 export type PrivacyDialogProps = {
   readonly privacy: PrivacyView;
   readonly commands: ConversationCommands;
+  readonly onPairDesktop?: (() => void) | undefined;
   readonly presentation?: 'modal' | 'inline';
 };
 
@@ -103,6 +106,14 @@ function createPrivacyControls(scope: Scope | undefined, getCommands: () => Conv
     controlData: { 'data-privacy-own-devices': true },
     data: { 'data-participant-choices': true },
   });
+  const participantSlot = createSlot();
+  const pairButton = createButton({ label: t.privacy.pairDesktop });
+  const pairLabel = createText(scope, { as: 'span', children: '', data: { 'data-privacy-participant-label': true } });
+  const pairRow = Row({
+    justify: 'between',
+    data: { 'data-participant-choices': true },
+    children: [pairLabel.element, pairButton.element],
+  });
   const routeSlot = createSlot();
   const routeChoice = createSingleChoice<PrivacyRoute>({
     label: t.privacy.route,
@@ -136,12 +147,16 @@ function createPrivacyControls(scope: Scope | undefined, getCommands: () => Conv
   });
   const body = Stack({
     gap: 'md',
-    children: [answer.element, deviceOnly.element, ownDevices.element, advanced.element],
+    children: [answer.element, deviceOnly.element, participantSlot, advanced.element],
   });
   return {
     answer,
     deviceOnly,
     ownDevices,
+    participantSlot,
+    pairButton,
+    pairLabel,
+    pairRow,
     routeSlot,
     routeChoice,
     pickModelSlot,
@@ -238,6 +253,7 @@ function updatePrivacyControls(
   controls: ReturnType<typeof createPrivacyControls>,
   privacy: PrivacyView,
   getCommands: () => ConversationCommands,
+  onPairDesktop: PrivacyDialogProps['onPairDesktop'],
 ): void {
   const local = privacy.route === 'local';
   controls.answer.update({ data: { 'data-privacy-answer': true }, children: privacy.answer });
@@ -259,6 +275,20 @@ function updatePrivacyControls(
     controlData: { 'data-privacy-own-devices': true },
     data: { 'data-participant-choices': true },
   });
+  const pair = privacy.canPairDesktop && onPairDesktop;
+  if (pair) {
+    controls.pairLabel.update({ as: 'span', children: privacy.ownDevicesOption.title, data: { 'data-privacy-participant-label': true } });
+    controls.pairButton.update({
+      variant: 'secondary',
+      label: t.privacy.pairDesktop,
+      data: { 'data-privacy-pair-desktop': true },
+      onPress: privacy.applying ? undefined : () => {
+        getCommands().closePrivacy();
+        pair();
+      },
+    });
+  }
+  setChildren(controls.participantSlot, pair ? controls.pairRow : controls.ownDevices.element);
   updatePrivacyAdvanced(controls, privacy, getCommands);
 }
 
@@ -284,7 +314,7 @@ export function createPrivacyDialog(
     mounted = true;
     prevPrivacy = next.privacy;
     wasOpen = next.privacy.open;
-    if (next.privacy.open) updatePrivacyControls(controls, next.privacy, () => current.commands);
+    if (next.privacy.open) updatePrivacyControls(controls, next.privacy, () => current.commands, next.onPairDesktop);
     dialog.update(toPrivacyApprovalProps(next, controls.body, () => current.commands));
   };
 

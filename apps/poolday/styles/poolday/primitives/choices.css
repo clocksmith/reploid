@@ -157,6 +157,13 @@
 .pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
 .pool-home .pool-toggle-row:not(:has(> .pool-switch:disabled)) { cursor: pointer; }
 .pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
+.pool-home .pool-toggle-row.pool-toggle-compact { min-block-size: var(--pool-size-48); }
+.pool-home .pool-toggle-compact .pool-row-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--pool-size-12);
+}
 
 /* Action rows: a whole-row button or link; destinations end in a chevron. */
 .pool-home .pool-action-row { cursor: pointer; background: transparent; font: inherit; inline-size: 100%; }
@@ -286,6 +293,7 @@
 
 /* Sections and groups. A panel is a column of sections; a section is a heading over one group of rows. */
 .pool-home .pool-section { display: grid; gap: var(--pool-size-8); min-inline-size: 0; }
+.pool-home .pool-segmented-full,
 .pool-home .pool-section > .pool-segmented, .pool-home .pool-section > * > .pool-segmented { inline-size: 100%; max-inline-size: none; }
 .pool-home .pool-section-title {
   margin: 0;

@@ -18,3 +18,8 @@ export async function navigateWorkspace(page, destination) {
   const control = await workspaceControl(page, destination);
   await control.click();
 }
+
+/** Use the same on-page controls as a visitor, including when the address opened a particular tab. */
+export async function selectComputersTab(page, tab) {
+  await page.locator(`[data-computers-tabs] input[value="${tab}"]`).check();
+}

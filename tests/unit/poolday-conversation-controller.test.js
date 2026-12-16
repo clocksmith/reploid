@@ -98,7 +98,7 @@ describe('conversation controller', () => {
     expect(composer.optionalAction).toBe('download-local');
     expect(composer.chip.source).toBe('Contributors');
     expect(composer.chip.availability).toBe('unavailable');
-    expect(composer.privacy).toMatchObject({ caption: 'Computer can read', exposure: 'readers' });
+    expect(composer.privacy).toMatchObject({ caption: 'Shared computer', exposure: 'readers' });
     expect(composer.send.disabled).toBe(true);
     controller.dispose();
   });
@@ -218,12 +218,12 @@ describe('conversation controller', () => {
     expect(privacy.protections.filter(row => row.disabled).map(row => row.value)).toEqual(['secret-sharing', 'homomorphic', 'attested']);
     expect(privacy.ownDevicesOption.disabled).toBe(true);
     controller.pickRoute('auto');
-    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Runs on this computer', exposure: 'device' });
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'This computer', exposure: 'device' });
     controller.applyPrivacy();
     await tick();
     privacy = controller.getSnapshot().privacy;
     expect(privacy.open).toBe(false);
-    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Computer can read', exposure: 'readers' });
+    expect(controller.getSnapshot().composer.privacy).toMatchObject({ caption: 'Shared computer', exposure: 'readers' });
     controller.openPrivacy();
     controller.pickProtection('homomorphic');
     controller.applyPrivacy();

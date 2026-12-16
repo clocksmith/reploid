@@ -20,10 +20,12 @@ Outputs: the [app entry](src/main-app.ts) (`initPoolHome`, `mountPoolday`) built
 
 ## Invariants
 - Layers follow [the architecture rules](../../scripts/poolday-ui-architecture.json); features never import each other.
-- Threads open at the start side, details, Computers or Settings at the end; the address records both, so Back and Forward work. Both stay open only where they fit beside the reading column. Selection never cancels work.
-- Chat opens without capacity; Send enforces readiness and disclosure. A download the person picks shows its size before approval.
+- Chat, Computers and Settings are separate pages. Threads and conversation details open in drawers. The address records the page, drawer and Computers tab for Back and Forward.
+- Chat opens during discovery. A starter fills the draft. Send enforces readiness and keeps the reader disclosure visible.
+- Answer on lists ready models first. Selecting a ready model, including through Chat on Network or `/models`, preserves the draft and its privacy restrictions. Downloads show their size for review.
 - Independent threads retain history, permissions and attempts; failures, Stop and unsettled cleanup stay visible.
-- Computers controls participation. Settings manages storage. Discovery and cached contribution default on and respect saved choices. A picked download needs approval; the automatic download, on by default ([GOALS](../../GOALS.md)), is approved through its Settings switch rather than per download.
+- Computers opens on Network. Contribute (`?view=computers&tab=contribute`) owns the four switches and download review. Discovery and participation default on and respect saved choices. Settings manages storage.
+- My Devices & Account (`?view=computers&tab=devices`) groups desktop pairing and sign-in. Pair a desktop in the privacy sheet opens the pairing form directly with `&pair=open`.
 - Labels never imply stronger evidence than the record.
 
 ## Acceptance
