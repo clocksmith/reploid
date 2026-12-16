@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 711678,
-      "sha256": "sha256:d6802f46e604d11cb27a94305ee30eee4f7741d7dc1bce8427f6fd1ebfba2d0c"
+      "sha256": "sha256:151cf7221fc28168af53032a4559a8aaaf6c701ec6ad5fb6dfbc5fe906b252dd"
     },
     {
       "path": "config/module-registry.json",
@@ -2561,7 +2561,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:4c7167c2eb3747b72f5981739e00b1649e31701b71591babac71870a20b01463"
+      "sha256": "sha256:f21ea37d510cd71cb246866c9e99ed528cc1ae75052380f86715c840877caac1"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2821,7 +2821,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:1e110a4241652a3cb34d6d3569a6863330026bdd24774e46503a3b6c09599de5"
+      "sha256": "sha256:29b8beb12c3a9c7f5eb5677d024efb70224c44371d31338ca34a1e20bff9ad15"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4325,8 +4325,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1216280,
-      "sha256": "sha256:333c0b68f5d0e5c4f2060cc35f69660bd433b76c30db896a6f217286dad9ea2b"
+      "byteLength": 1216498,
+      "sha256": "sha256:24630bca837d45e34f511a8a7dd73f3aa54f257998e66508d7571748fd56f8ca"
     },
     {
       "path": "ui/react/chunks/AskRoute-HZM6RQKD.js",
@@ -12350,8 +12350,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
-      "byteLength": 40997,
-      "sha256": "sha256:78888c961b47deeb1aa1bc4df6aa23c702826708adaa499650b22d9ae49441c2"
+      "byteLength": 41504,
+      "sha256": "sha256:47abc36cc195f32d1266f45b765655af8bd0eba054ebc3ce1b5658aa1f7b958f"
     },
     {
       "path": "vendor/reploid/artifacts/custody/piece-acquisition.js",
@@ -12855,8 +12855,8 @@
     },
     {
       "path": "vendor/reploid/mesh/partitions/partition-discovery.js",
-      "byteLength": 7177,
-      "sha256": "sha256:3727792ca74c0810d007d8c1bfbd2b8a44a121897942aaf8896475a063aa7ff9"
+      "byteLength": 7193,
+      "sha256": "sha256:2dfd4cb19535e0665b31868539c0ea11c28ce182d312e83430c9808b052f9ca0"
     },
     {
       "path": "vendor/reploid/mesh/partitions/partition-entry-publication.js",
@@ -13096,7 +13096,7 @@
     {
       "path": "vendor/reploid/package-assets.json",
       "byteLength": 72088,
-      "sha256": "sha256:5942312d3c0752a3132d80172570633f0fa1ac131caa81770ea6745b1671be35"
+      "sha256": "sha256:98141258eae35fe2194fda804e991f99e2cbb7b893b584126ecc85033ffb135f"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -13180,8 +13180,8 @@
     },
     {
       "path": "vendor/reploid/retrieval/review-queue.js",
-      "byteLength": 5541,
-      "sha256": "sha256:433316733eccbb092a45863eb1f3a8078ed8a37d6fec7c5dc37ba880935eaa62"
+      "byteLength": 5598,
+      "sha256": "sha256:5f4bc333ca081086e3fafabeb8686618e612a71f9c2b08e37de452d538cad2b7"
     },
     {
       "path": "vendor/reploid/retrieval/search-tool.js",
@@ -13469,5 +13469,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:c0384798a4c01013b21316770dcebaa3d5da0bc783009644c78e53dc7399fd7a"
+  "bundleHash": "sha256:304f864baa6896422c9e579ef37fe536ae8e5d959a3170ac763e9633e6640700"
 }

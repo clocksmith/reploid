@@ -72,8 +72,8 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       if (closed) return;
       connections.set(transportId, peer);
       // Observe newly opened channels right away instead of waiting a full poll interval.
-      refreshPeer(peer).then(() => { if (!closed) notify(); })
-        .catch(() => { /* Keep discovery alive if an observer throws during eager notification. */ });
+      refreshPeer(peer).then(() => (closed ? undefined : notify()))
+        .catch(() => { /* Keep discovery alive if an observer throws or rejects during eager notification. */ });
     }
   });
   return Object.freeze({

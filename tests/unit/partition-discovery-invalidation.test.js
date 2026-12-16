@@ -118,7 +118,7 @@ it('observes a newly opened peer immediately on onPeer and deduplicates an overl
   } finally { await discovery.close(); }
 });
 
-it('rejects null model entries in legacy descriptions and contains observer errors on eager onPeer notification', async () => {
+it.each(['sync', 'async'])('rejects null model entries in legacy descriptions and contains %s observer errors on eager onPeer notification', async kind => {
   const unhandled = [];
   const onUnhandled = reason => unhandled.push(reason);
   process.on('unhandledRejection', onUnhandled);
@@ -126,7 +126,7 @@ it('rejects null model entries in legacy descriptions and contains observer erro
   const discovery = createPartitionDiscovery({ identity: { peerId: 'requester' }, catalog: [{ id: 'm' }],
     policy: { maxPeers: 4, connectTimeoutMs: 100, inputLimits: { descriptorTtlMs: 1000 } },
     peers: () => [], describe: () => ({}),
-    onChange: () => { throw new Error('observer boom'); },
+    onChange: kind === 'sync' ? () => { throw new Error('observer boom'); } : async () => { throw new Error('observer boom'); },
     createNetwork: options => { networkOptions = options; return { async close() {} }; } });
   const bad = { participantId: 'stage-bad', models: [null], index: 0, phase: 'ready' };
   networkOptions.onPeer('transport-bad', { participantId: 'stage-bad', description: null, observedAt: 0, revision: 0,

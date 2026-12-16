@@ -56,7 +56,8 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     operation.finally(() => { operations.delete(operation); supplyOperations.delete(operation); }).catch(() => {});
     return operation;
   };
-  let offered = [], supply = false, supplyEpoch = 0, reserved = 0, preparing = 0, acquiring = 0, closed = false;
+  const offeredGenerations = new Map();
+  let offered = [], supply = false, supplyEpoch = 0, offerGeneration = 0, reserved = 0, preparing = 0, acquiring = 0, closed = false;
   const key = artifact => JSON.stringify([artifact.path, artifact.role, artifact.hash, artifact.hashAlgorithm, artifact.sizeBytes]);
   // Relative paths of plain segments: signed catalogs name program files under artifacts/... (full-model
   // seeding offers them); never absolute, empty, '.' or '..' segments. Storage is keyed by hash, not path.
@@ -161,7 +162,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     return untilAborted(ready, signal);
   };
   const revokeSupply = () => {
-    supply = false; supplyEpoch++;
+    supply = false; supplyEpoch++; offeredGenerations.clear();
     for (const entry of suppliers.values()) { clearTimeout(entry.timer); entry.supplier.close(); }
     suppliers.clear();
   };
@@ -259,8 +260,9 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       const selected = rangeDescriptor(descriptor, message.range);
       if (!Number.isSafeInteger(descriptor.sizeBytes) || descriptor.sizeBytes > fileLimit(descriptor)
         || reserved + selected.sizeBytes > policy.maxSupplyBytes) throw new Error('File contribution limit reached');
-      const epoch = supplyEpoch, artifactKey = key(descriptor);
-      const stillOffered = () => supply && epoch === supplyEpoch && offered.some(item => key(item) === artifactKey);
+      const epoch = supplyEpoch, artifactKey = key(descriptor), artifactGeneration = offeredGenerations.get(artifactKey);
+      const stillOffered = () => supply && epoch === supplyEpoch && artifactGeneration !== undefined
+        && offeredGenerations.get(artifactKey) === artifactGeneration;
       preparing++;
       try {
         if (ports.authorizeRequester) {
@@ -519,13 +521,17 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       // must not interrupt another piece's delivery. Only grants for withdrawn files are closed.
       if (!revoke && supply) {
         const kept = new Set(replacement.map(key));
+        for (const k of offeredGenerations.keys()) if (!kept.has(k)) offeredGenerations.delete(k);
+        for (const k of kept) if (!offeredGenerations.has(k)) offeredGenerations.set(k, ++offerGeneration);
         for (const [transferId, entry] of suppliers) if (!kept.has(entry.key)) { clearTimeout(entry.timer); entry.supplier.close(); suppliers.delete(transferId); }
         offered = replacement; announce(); notify(); return;
       }
       // Revoke old grants, but publish only the complete replacement. A transient
       // empty inventory can make peers reject acquisition of a still-offered file.
       // Inventory changes and stop/restart do not renew this owner's allowance.
-      revokeSupply(); offered = replacement; supply = true; announce(); notify();
+      revokeSupply(); offered = replacement;
+      for (const item of replacement) offeredGenerations.set(key(item), ++offerGeneration);
+      supply = true; announce(); notify();
     },
     stopSupply,
     /** Announce the files this participant is fetching (demand for weight supply); an empty list withdraws it. */

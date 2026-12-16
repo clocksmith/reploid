@@ -157,6 +157,20 @@ describe('entailment review', () => {
     expect(await queue.pending()).toHaveLength(1);
   });
 
+  it('snapshots packet id and contents before hashing so caller mutations cannot corrupt digest or lock the queue', async () => {
+    const { packet, claimSupport, sha256 } = await packetFor();
+    const originalId = packet.id, originalText = packet.claims[0].text;
+    const queue = createHumanReviewQueue({ requiredReviews: 1 });
+    const pending = queue.review(packet, { generator: GENERATOR, claimSupport });
+    packet.id = 'mutated-packet-id';
+    packet.claims[0].text = 'Mutated claim text';
+    await pending;
+    expect(queue.packet(originalId).claims[0].text).toBe(originalText);
+    const [queued] = await queue.pending();
+    expect(queued.sha256).toBe(sha256);
+    await expect(queue.submit(judgment(queued.packet, sha256, human('reviewer-a'), {}))).resolves.toMatchObject({ complete: true });
+  });
+
   it('queues the packet for two blinded human reviewers, and lets a third reviewer decide their disagreements', async () => {
     const { packet, claimSupport, sha256 } = await packetFor();
     const queue = createHumanReviewQueue({ now: () => AT });

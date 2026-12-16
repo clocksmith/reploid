@@ -30,17 +30,18 @@ export function createHumanReviewQueue({ store = memory(), now = Date.now, requi
     /** Reviewer interface: queues the packet and returns null, because human judgments arrive later through submit(). */
     async review(packet, { generator, claimSupport }) {
       const checkedGenerator = validateGenerator(generator);
-      assert(!entries.some(item => item.packet.id === packet.id) && !queueing.has(packet.id), 'Review packet already queued');
-      queueing.add(packet.id);
+      const snapshot = copy(packet), savedClaimSupport = copy(claimSupport), id = snapshot.id;
+      assert(!entries.some(item => item.packet.id === id) && !queueing.has(id), 'Review packet already queued');
+      queueing.add(id);
       try {
-        const sha256 = await supportPacketHash(packet);
-        assert(!entries.some(item => item.packet.id === packet.id), 'Review packet already queued');
-        entries.push({ packet: copy(packet), sha256, generator: checkedGenerator,
-          claimSupport: copy(claimSupport), queuedAt: now(), judgments: [] });
+        const sha256 = await supportPacketHash(snapshot);
+        assert(!entries.some(item => item.packet.id === id), 'Review packet already queued');
+        entries.push({ packet: snapshot, sha256, generator: checkedGenerator,
+          claimSupport: savedClaimSupport, queuedAt: now(), judgments: [] });
         save();
         return null;
       } finally {
-        queueing.delete(packet.id);
+        queueing.delete(id);
       }
     },
     /** Packets still needing a review, without their sealed generator identity. */

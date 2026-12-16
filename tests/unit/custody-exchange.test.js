@@ -387,7 +387,7 @@ it.each(['close', 'stopSupply'])('withholds a grant if %s runs during authorizat
   } finally { resume.resolve(); f.close(); }
 });
 
-it('withholds a grant if the file is withdrawn by partial inventory replacement during readArtifact', async () => {
+it.each([false, true])('withholds a grant if the file is withdrawn by partial inventory replacement during readArtifact (reoffered=%s)', async reoffer => {
   const reading = Promise.withResolvers(), resume = Promise.withResolvers();
   const grants = [];
   const f = await fixture({
@@ -406,6 +406,7 @@ it('withholds a grant if the file is withdrawn by partial inventory replacement 
     const acquisition = Promise.allSettled([a.acquire(f.file, { signal: AbortSignal.timeout(2000) })]);
     await reading.promise;
     b.offer([other], { revoke: false });
+    if (reoffer) b.offer([f.file, other], { revoke: false });
     resume.resolve();
     const [result] = await acquisition;
     expect(result.status).toBe('rejected');
