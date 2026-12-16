@@ -34,6 +34,8 @@
 }
 @media (max-width: 760px) {
   .pool-home {
+    /* Keep the same artwork, but avoid viewport-fixed backgrounds on touch browsers. */
+    background-attachment: scroll;
     --pool-param-app-bar-gap: var(--pool-size-8);
     --pool-param-app-bar-inset: max(var(--pool-param-app-bar-gap), env(safe-area-inset-bottom));
     padding-left: max(var(--pool-size-16), env(safe-area-inset-left));

@@ -171,5 +171,11 @@
   .pool-home {
     --pool-space-page-gap: var(--pool-size-16);
     --pool-space-page-gutter: var(--pool-size-16);
+    /* Avoid live backdrop sampling while touch scrolling on phones. */
+    --pool-surface-backdrop: none;
+  }
+  :root.pool-page[data-reploid-theme='light'],
+  .pool-home[data-pool-theme='light'] {
+    --pool-surface-backdrop: none;
   }
 }

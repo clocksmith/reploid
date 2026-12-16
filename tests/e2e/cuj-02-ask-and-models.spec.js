@@ -1428,3 +1428,27 @@ test.describe('@ui policy-compare-citation-viewer', () => {
     await expect(sendButton).toBeEnabled();
   });
 });
+
+test('@ui phone chat avoids viewport-fixed artwork and backdrop filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const workspace = page.locator('[data-chat-workspace]');
+  await expect(workspace).toBeVisible();
+  const home = page.locator('.pool-home').first();
+  const paint = () => home.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      attachment: style.backgroundAttachment,
+      image: style.backgroundImage,
+      backdrop: style.getPropertyValue('--pool-surface-backdrop').trim(),
+    };
+  });
+  const phone = await paint();
+  expect(phone.attachment).not.toContain('fixed');
+  expect(phone.image).toContain('radial-gradient');
+  expect(phone.backdrop).toBe('none');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktop = await paint();
+  expect(desktop.attachment).toContain('fixed');
+  expect(desktop.backdrop).toContain('blur(');
+});
