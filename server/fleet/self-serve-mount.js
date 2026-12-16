@@ -3,9 +3,11 @@
  *
  * REPLOID_FLEET_SELF_SERVE=enabled turns it on; REPLOID_FLEET_SELF_SERVE_CONFIG names an absolute
  * `reploid.fleet-self-serve-config/v1` file (policy, models, database paths, network); the room token
- * comes only from REPLOID_FLEET_ROOM_TOKEN (a secret, never a file in this repository). Sessions use the
- * existing Firebase sign-in. In production (NODE_ENV=production or a Cloud Run K_SERVICE) the test sign-in
- * is refused. Mount before any general body parser: these routes parse their own bounded bodies.
+ * comes only from REPLOID_FLEET_ROOM_TOKEN (a secret, never a file in this repository). Production sessions
+ * use decentralized ECDSA P-256 account root proofs (`Authorization: Reploid <proof>`) with SQLite-backed
+ * replay protection and no Firebase Admin credentials. In production (NODE_ENV=production or a Cloud Run
+ * K_SERVICE) the test sign-in is refused. Mount before any general body parser: these routes parse their own
+ * bounded bodies.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -44,7 +46,6 @@ export function checkSelfServeListenHost(host, env = process.env) {
 function audiencesFor(configuration, env = {}) {
   const list = [];
   if (configuration?.network?.serviceUrl) list.push(new URL(configuration.network.serviceUrl).origin);
-  if (configuration?.network?.pageOrigin) list.push(new URL(configuration.network.pageOrigin).origin);
   for (const item of String(env[SELF_SERVE_AUDIENCES] || '').split(',')) {
     const trimmed = item.trim();
     if (trimmed) list.push(new URL(trimmed).origin);
@@ -56,22 +57,21 @@ function resolveHostedAuthenticator(authenticate, configuration, env, now) {
   return authenticate ?? rootKeySessionAuthenticator({ audiences: audiencesFor(configuration, env), now });
 }
 
+const authModeFor = resolvedAuth => (resolvedAuth?.testOnly ? 'test' : 'reploid-root-key');
+
 /** Open the ledger, accounts and handler from a configuration value. Exported for tests and other hosts. */
 export async function openHostedSelfServe(configuration, { roomToken, authenticate, now = Date.now, clientKey, coordinatorKey = null, env } = {}) {
   if (configuration?.schema !== SELF_SERVE_CONFIG_SCHEMA) refuse(`configuration must use schema ${SELF_SERVE_CONFIG_SCHEMA}`);
   for (const name of ['databaseFile', 'accountsFile']) if (!path.isAbsolute(configuration[name] || '')) refuse(`${name} must be an absolute path`);
   const resolvedAuth = resolveHostedAuthenticator(authenticate, configuration, env, now);
-  // The coordinator key is configured, never made here: the secret value, or the configuration's `coordinatorKeyFile`.
-  // Without either the ledger runs as before and signs no settlement statements.
   if (coordinatorKey && configuration.coordinatorKeyFile !== undefined) refuse('name the coordinator key once: the secret or coordinatorKeyFile, not both');
   const coordinator = await coordinatorFor(coordinatorKey ? await coordinatorKeyFromSecret(coordinatorKey)
     : configuration.coordinatorKeyFile !== undefined ? await openCoordinatorKey(configuration.coordinatorKeyFile) : null, now);
   const credits = await openFleetCredits({ file: configuration.databaseFile, computers: [], policy: configuration.creditPolicy, now, openEnrollment: true });
   try {
-    // Invite-only unless the configuration says "open": a file written before invites existed stays closed.
     const selfServe = await openSelfServeFleet({ credits, file: configuration.accountsFile, models: configuration.models,
       network: { ...configuration.network, roomToken }, starterDebt: configuration.starterDebt, limits: configuration.limits,
-      accountCreation: configuration.accountCreation, now });
+      accountCreation: configuration.accountCreation, authMode: authModeFor(resolvedAuth), now });
     const fleet = createFleetServiceHandler({ credits, models: configuration.models, placementPolicy: configuration.placementPolicy, now, directory: 'own', coordinator });
     const handle = createSelfServeHttpHandler({ selfServe, fleet, authenticate: resolvedAuth, coordinator, ...(clientKey ? { clientKey } : {}) });
     return { credits, selfServe, fleet, handle, coordinator, close() { selfServe.close(); credits.close(); } };

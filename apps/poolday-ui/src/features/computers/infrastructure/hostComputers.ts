@@ -55,6 +55,7 @@ type Statement = unknown;
 type FleetPort = {
   readonly state: () => unknown;
   readonly createAccount: (invite?: string) => Promise<unknown>;
+  readonly previewKey?: (raw: string) => Promise<{ readonly keyId: string; readonly fingerprint: string }>;
   readonly exportKey?: () => Promise<unknown>;
   readonly importKey?: (raw: string) => Promise<unknown>;
   readonly startPairing: () => Promise<unknown>;
@@ -556,6 +557,12 @@ function createFleetPort(
 ): ComputersServices['fleet'] {
   return {
     createAccount: (invite) => need(session.fleetAccount, 'The account').createAccount(invite),
+    previewKey: (raw) => need(session.fleetAccount?.previewKey, 'Account key preview').call(session.fleetAccount, raw),
+    previewKeyFile: async (file) => {
+      const raw = await file.text();
+      const preview = await need(session.fleetAccount?.previewKey, 'Account key preview').call(session.fleetAccount, raw);
+      return { raw, ...preview };
+    },
     exportKey: async () => saveJson(await need(session.fleetAccount?.exportKey, 'Account key export').call(session.fleetAccount), 'reploid-account-key.json'),
     importKey: (raw) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, raw),
     importKeyFile: async (file) => need(session.fleetAccount?.importKey, 'Account key restore').call(session.fleetAccount, await file.text()),

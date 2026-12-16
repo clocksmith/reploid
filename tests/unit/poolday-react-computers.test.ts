@@ -658,6 +658,7 @@ describe('scoped fleet and private account isolation', () => {
         ? { available: true, signedIn: false, busy: false, error: '', keyId: '', keyFingerprint: '', account: null, pairing: null }
         : { available: true, signedIn: true, busy: false, error: '', keyId: `key:${current.repeat(24)}`, keyFingerprint: current === 'a' ? 'AAAA-AAAA' : 'BBBB-BBBB', account: accounts[current], pairing: null }),
       createAccount: vi.fn(async () => undefined),
+      previewKey: vi.fn(async () => ({ keyId: 'key:bbbbbbbbbbbbbbbbbbbbbbbb', fingerprint: 'BBBB-BBBB' })),
       exportKey: vi.fn(async () => ({ schema: 'reploid.account-key/v1', keyId: 'key:aaaaaaaaaaaaaaaaaaaaaaaa', fingerprint: 'AAAA-AAAA' })),
       importKey: vi.fn(async () => ({ keyId: 'key:bbbbbbbbbbbbbbbbbbbbbbbb', fingerprint: 'BBBB-BBBB' })),
       startPairing: vi.fn(), confirmPairing: vi.fn(),
@@ -716,14 +717,51 @@ describe('scoped fleet and private account isolation', () => {
     await userEvent.paste('{"schema":"reploid.account-key/v1"}');
     expect(restoreBtn.disabled).toBe(false);
     await userEvent.click(restoreBtn);
+    // Replacing a different active fingerprint requires explicit confirmation after preview.
+    expect(freshKey.previewKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}');
+    expect(freshKey.importKey).not.toHaveBeenCalled();
+    const confirmRestore = await waitFor(() => {
+      const btn = restore.querySelector('[data-fleet-confirm-restore]') as HTMLButtonElement | null;
+      expect(btn).not.toBeNull();
+      return btn!;
+    });
+    expect(restore.textContent).toContain('1111-2222');
+    expect(restore.textContent).toContain('BBBB-BBBB');
+    await userEvent.click(confirmRestore);
     expect(freshKey.importKey).toHaveBeenCalledWith('{"schema":"reploid.account-key/v1"}');
     services.dispose();
   });
 
-  it('tracks live P2P mesh and private-host online status on paired computers', () => {
-    const onlineId = 'peer:111111111111111111111111';
+  it('lets an existing unverified account redeem an invite code from Details', async () => {
+    const { fleetAccount } = makeFleetHarness();
+    const unverified = {
+      ...fleetAccount,
+      state: () => ({
+        available: true,
+        signedIn: true,
+        keyId: 'key:111122223333444455556666',
+        keyFingerprint: '1111-2222',
+        account: { account: { id: 'acct-u', verified: false }, credits: { balance: 0, held: 0, available: 0, debtLimit: 0, spendable: 0 }, computers: [] }
+      })
+    };
+    const fixture = fixtureHost();
+    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: unverified } });
+    await chooseTab('devices');
+    await userEvent.click(within(document.querySelector('[data-fleet-activity-section]') as HTMLElement).getByText('Details'));
+    const redeem = document.querySelector('[data-fleet-redeem-disclosure]') as HTMLDetailsElement;
+    expect(redeem).not.toBeNull();
+    await userEvent.click(redeem.querySelector('summary')!);
+    await userEvent.type(redeem.querySelector('[data-fleet-redeem-invite]') as HTMLInputElement, '7KQ2-M9XD');
+    await userEvent.click(redeem.querySelector('[data-fleet-redeem-btn]') as HTMLButtonElement);
+    expect(unverified.createAccount).toHaveBeenCalledWith('7KQ2-M9XD');
+    services.dispose();
+  });
+
+  it('tracks live participant-specific P2P and private-host status without overstating shared rows or unobserved computers', () => {
+    const reqId = 'peer:111111111111111111111111';
+    const siblingId = 'peer:444444444444444444444444';
     const meshId = 'peer:222222222222222222222222';
-    const offlineId = 'peer:333333333333333333333333';
+    const unobservedId = 'peer:333333333333333333333333';
     const port = {
       state: () => ({
         available: true,
@@ -731,12 +769,13 @@ describe('scoped fleet and private account isolation', () => {
         keyId: 'key:aaaaaaaaaaaaaaaaaaaaaaaa',
         keyFingerprint: 'AAAA-AAAA',
         account: {
-          account: { id: 'acct-1' },
+          account: { id: 'acct-1', verified: true },
           credits: { balance: 10, held: 0, available: 10, debtLimit: 40 },
           computers: [
-            { participantId: onlineId, fingerprint: '1111-1111', name: 'Studio', grant: { schema: 'reploid.account-computer-grant/v1' } },
+            { participantId: reqId, fingerprint: '1111-1111', name: 'Studio', grant: { schema: 'reploid.account-computer-grant/v1' } },
+            { participantId: siblingId, fingerprint: '4444-4444', name: 'Powered Off Sibling' },
             { participantId: meshId, fingerprint: '2222-2222', name: 'Laptop' },
-            { participantId: offlineId, fingerprint: '3333-3333', name: 'Backup' }
+            { participantId: unobservedId, fingerprint: '3333-3333', name: 'Backup' }
           ]
         }
       })
@@ -745,22 +784,25 @@ describe('scoped fleet and private account isolation', () => {
       models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
       privateComputers: {
         connected: true,
+        requester: { id: 'c1', participantId: reqId },
         models: [{ id: 'qwen-0-8b', name: 'Qwen 3.5 0.8B', identity: 'sha256:model1' }],
-        computers: [{ id: 'c1', online: true, participantIds: [onlineId], resident: { modelIdentity: 'sha256:model1' }, activeRequests: 1 }]
+        computers: [{ id: 'c1', online: true, requester: true, participantIds: [reqId, siblingId], activeRequests: 1 }]
       },
       network: {
+        connections: [{ id: 'p2', phase: 'connected', channelState: 'open', iceState: 'connected', attemptId: 'try-p2' }],
         consumer: {
           connectionState: 'connected',
-          peers: [{ peerId: 'p2', identityVerified: true, participantId: meshId, readiness: 'ready', model: 'qwen-0-8b', modelIdentity: 'sha256:model1' }]
+          peers: [{ peerId: 'p2', identityVerified: true, participantId: meshId, attemptId: 'try-p2', readiness: 'ready', model: 'qwen-0-8b', modelIdentity: 'sha256:model1' }]
         }
       }
     });
     expect(projected.available).toBe(true);
     if (!projected.available) return;
     expect(projected.computers).toEqual([
-      { id: onlineId, name: 'Studio', status: 'Serving Qwen 3.5 0.8B · 1111-1111', online: true, hasGrant: true, removable: true },
+      { id: reqId, name: 'Studio', status: 'Connected · requester · 1111-1111', online: true, hasGrant: true, removable: true },
+      { id: siblingId, name: 'Powered Off Sibling', status: '4444-4444 · Not observed', online: false, hasGrant: false, removable: true },
       { id: meshId, name: 'Laptop', status: 'Online · Qwen 3.5 0.8B · 2222-2222', online: true, hasGrant: false, removable: true },
-      { id: offlineId, name: 'Backup', status: 'Offline · 3333-3333', online: false, hasGrant: false, removable: true }
+      { id: unobservedId, name: 'Backup', status: '3333-3333 · Not observed', online: false, hasGrant: false, removable: true }
     ]);
   });
 

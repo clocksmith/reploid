@@ -27,6 +27,7 @@ export type FleetAccountView =
       readonly busy: boolean;
       readonly signedIn: boolean;
       readonly hasAccount: boolean;
+      readonly verified?: boolean;
       readonly accountId?: string;
       readonly keyId?: string;
       readonly keyFingerprint?: string;

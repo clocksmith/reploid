@@ -34,12 +34,19 @@ export function selfServeConfiguration(root, { maxDebt = 40, maxTotalDebt = 60, 
 }
 
 export async function startSelfServeServer(root, options = {}) {
-  const { authenticate = testSessionAuthenticator, ...configOptions } = options;
-  const hosted = await openHostedSelfServe(selfServeConfiguration(root, configOptions), {
-    roomToken: 'room-token-for-the-self-serve-fleet-test-000000', authenticate });
-  const server = http.createServer((request, response) => void hosted.handle(request, response));
+  const { authenticate = null, authMode = 'test', extraAudiences = [], ...configOptions } = options;
+  let server = null;
+  let hosted = null;
+  const resolveAuth = (hostedOrigin) => authenticate ?? (authMode === 'root-key'
+    ? rootKeySessionAuthenticator({ audiences: [...extraAudiences, hostedOrigin] })
+    : testSessionAuthenticator);
+  server = http.createServer((request, response) => void hosted.handle(request, response));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
+  hosted = await openHostedSelfServe(selfServeConfiguration(root, configOptions), {
+    roomToken: 'room-token-for-the-self-serve-fleet-test-000000',
+    authenticate: resolveAuth(origin)
+  });
   return { ...hosted, origin, fleetUrl: `${origin}/v1/fleet`,
     async close() { await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }); hosted.close(); } };
 }
@@ -57,14 +64,16 @@ export async function createTestRootIdentity() {
 /** A root-key authenticated call (`Authorization: Reploid <proof>`), as the browser makes it. */
 export function rootKeySessionApi(origin, identity, { audience = origin } = {}) {
   return async (method, route, body) => {
+    const serialized = body === undefined ? '' : JSON.stringify(body);
     const proof = await createAccountSessionProof({
       audience,
       method,
       path: route.split('?')[0],
+      body: serialized,
       getAccountIdentity: async () => identity
     });
-    const response = await fetch(origin + route, { method, headers: { authorization: `Reploid ${proof}`, 'content-type': 'application/json' },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const response = await fetch(origin + route, { method, headers: { authorization: `Reploid ${proof}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: serialized }) });
     const value = await response.json();
     if (!response.ok) throw Object.assign(Error(value.error), { status: response.status, code: value.code });
     return value;

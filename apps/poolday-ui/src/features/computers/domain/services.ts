@@ -33,6 +33,7 @@ export type FleetAccountView =
       readonly busy: boolean;
       readonly signedIn: boolean;
       readonly hasAccount: boolean;
+      readonly verified?: boolean;
       readonly accountId?: string;
       readonly keyId?: string;
       readonly keyFingerprint?: string;
@@ -309,6 +310,8 @@ export type ComputersServices = {
   };
   readonly fleet: {
     readonly createAccount: (invite?: string) => Promise<unknown>;
+    readonly previewKey: (raw: string) => Promise<{ readonly keyId: string; readonly fingerprint: string }>;
+    readonly previewKeyFile: (file: File) => Promise<{ readonly raw: string; readonly keyId: string; readonly fingerprint: string }>;
     readonly exportKey: () => Promise<void>;
     readonly importKey: (raw: string) => Promise<unknown>;
     readonly importKeyFile: (file: File) => Promise<unknown>;

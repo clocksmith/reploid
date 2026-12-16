@@ -69,7 +69,7 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     if (!response.ok) throw Error((await response.json()).error || 'Private host did not respond');
     return response;
   };
-  const state = () => ({ connected: !!connection && !!snapshot && !error, connecting: busy, error, ...snapshot });
+  const state = () => ({ connected: !!connection && !!snapshot && !error, connecting: busy, error, accountKeyId: connection?.accountKeyId ?? null, ...snapshot });
   const refresh = async () => {
     if (!connection || busy || closed) return;
     const version = epoch; busy = true;
@@ -95,17 +95,17 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
       localReady: false, localCached: false, providerIds: [] };
   });
   const timer = setInterval(() => void refresh(), 5000); timer.unref?.();
-  try { const saved = JSON.parse(storage?.getItem(KEY) || 'null'); if (saved) { connection = validate(saved.url, saved.token); void refresh(); } } catch { /* An invalid saved pairing grants nothing. */ }
+  try { const saved = JSON.parse(storage?.getItem(KEY) || 'null'); if (saved) { connection = { ...validate(saved.url, saved.token), accountKeyId: typeof saved.accountKeyId === 'string' ? saved.accountKeyId : null }; void refresh(); } } catch { /* An invalid saved pairing grants nothing. */ }
   return { state, models, refresh,
-    async connect(url, token) {
+    async connect(url, token, { accountKeyId = null } = {}) {
       assert(!closed, 'Private computers are closed');
       assert(!active.size, 'Stop active private requests before reconnecting');
-      const version = ++epoch, target = validate(url, token);
+      const version = ++epoch, target = { ...validate(url, token), accountKeyId: typeof accountKeyId === 'string' ? accountKeyId : null };
       connection = target; snapshot = null; error = ''; busy = false;
       await refresh();
       assert(!closed && version === epoch && connection === target, 'Private pairing changed while connecting');
       if (error) { connection = null; throw Error(error); }
-      storage?.setItem(KEY, JSON.stringify({ url: target.url, token: target.token })); onChange();
+      storage?.setItem(KEY, JSON.stringify({ url: target.url, token: target.token, ...(target.accountKeyId ? { accountKeyId: target.accountKeyId } : {}) })); onChange();
     },
     async disconnect() { epoch++; for (const controller of active.values()) controller.abort(); connection = null; snapshot = null; busy = false; error = '';
       storage?.removeItem(KEY); onChange(); },

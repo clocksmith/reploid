@@ -50,9 +50,14 @@ export function serviceOrigin(value = DEFAULT_SERVICE_ORIGIN) {
   return url.origin;
 }
 
-async function verifiedAccountGrantField(grant, expectedComputerId) {
-  if (grant === undefined || grant === null) return {};
-  await verifyComputerGrant(grant, { expectedComputerId });
+const expectedAccountKeyOf = claimed => (typeof claimed?.accountKeyId === 'string' && claimed.accountKeyId ? claimed.accountKeyId : null);
+
+async function verifiedAccountGrantField(grant, { expectedAccountKeyId = null, expectedComputerId } = {}) {
+  if (grant === undefined || grant === null) {
+    assert(!expectedAccountKeyId, 'The account service confirmed pairing without a signed computer ownership grant');
+    return {};
+  }
+  await verifyComputerGrant(grant, { expectedAccountKeyId, expectedComputerId });
   return { accountGrant: grant };
 }
 
@@ -80,7 +85,8 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   const claimed = await post('/v1/fleet/join', { ...claimBody, signature: await signAsParticipant(identity, claimBody.schema, claimBody) });
   const fingerprint = keyFingerprint(identity.peerId);
   assert(claimed.fingerprint === fingerprint, 'The service reported another computer’s fingerprint');
-  await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId });
+  const expectedAccountKeyId = expectedAccountKeyOf(claimed);
+  await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
 
   const deadline = now() + timeoutMs;
   let confirmed = null;
@@ -94,6 +100,8 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
     else await sleep(pollMs, signal);
   }
 
+  // Verify the signed ownership grant BEFORE writing room or bridge credentials to disk.
+  const grantField = await verifiedAccountGrantField(confirmed.grant, { expectedAccountKeyId, expectedComputerId: identity.peerId });
   const files = {
     identityFile: path.join(stateDirectory, 'identity.json'),
     roomTokenFile: path.join(stateDirectory, 'room-token'),
@@ -106,7 +114,6 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   // The page that uses this service: the service's own origin unless it runs on another one. The host joins
   // signaling as that page and hands its bridge secret only to it.
   const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
-  const grantField = await verifiedAccountGrantField(confirmed.grant, identity.peerId);
   const host = {
     schema: 'reploid.fleet-native/v1',
     computerId: confirmed.computerId,

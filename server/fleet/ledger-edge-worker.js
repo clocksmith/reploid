@@ -13,7 +13,8 @@
  *   session    /v1/fleet/account, /statement, /pairings[/:id[/confirm|/cancel]], /computers/revoke
  * Everything else is answered here. POST bodies must be JSON objects within the route's size bound and are forwarded
  * byte for byte. Nothing from the caller's headers is passed on except, on session routes, the `Authorization:
- * Bearer` sign-in token, which the ledger verifies; this Worker checks only its shape. The caller's address goes to
+ * Reploid <proof>` root-key session proof (or legacy `Bearer` token), which the ledger verifies; this Worker checks
+ * only its shape and forwards the Worker's own origin in `x-reploid-forwarded-origin`. The caller's address goes to
  * the ledger as X-Forwarded-For, set here from the edge-reported address, never from what the caller sent, so the
  * ledger's per-network limits see real networks. Requests are rate limited per edge-reported client address, per
  * participant (signed and computer routes) and in total, by three Workers rate limiting bindings whose limits are

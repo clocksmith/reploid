@@ -291,6 +291,10 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
       issuedAt: clock
     });
 
+    // Root-key confirmations require a signed computer ownership grant.
+    await expect(fleet.confirm(rootSession, pairing.id, { fingerprint: keyFingerprint(computer.peerId) }))
+      .rejects.toMatchObject({ code: 'grant_required', status: 400 });
+
     // Reject a tampered or wrong-computer grant before enrolling anything.
     const wrongPeer = await createSigningIdentity({ algorithm: 'Ed25519' });
     const wrongGrant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: wrongPeer.peerId, issuedAt: clock });
@@ -314,13 +318,15 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     expect(upgraded.credits.debtLimit).toBe(40);
     expect(upgraded.computers[0].grant).toEqual(grant);
 
-    // Grant survives reopening the SQLite accounts database.
+    // Grant survives reopening the SQLite accounts database; revoking computer blocks poll() and purges grant.
     fleet.close(); credits.close();
     await open({ accountCreation: 'open' });
     expect((await fleet.account(rootSession)).computers[0].grant).toEqual(grant);
+    await fleet.revoke(rootSession, computer.peerId);
+    await expect(poll(pairing.id, computer)).rejects.toMatchObject({ code: 'computer_revoked', status: 403 });
   });
 
-  it('grants verified starter credit immediately on invite-mode root-key account creation', async () => {
+  it('grants verified starter credit immediately on invite-mode root-key account creation and persists replay nonces across restart', async () => {
     await open({ accountCreation: 'invite' });
     const rootIdentity = await getAccountRootIdentity();
     const rootSession = {
@@ -334,5 +340,50 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     const created = await fleet.createAccount(rootSession, { invite: code });
     expect(created.account.verified).toBe(true);
     expect(created.credits.debtLimit).toBe(40);
+
+    // Claimed pairing transitions to expired once expiresAt passes.
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const pairing = fleet.createPairing(rootSession);
+    const claimed = await claim(pairing.code, computer, 'Temp');
+    expect(claimed.accountKeyId).toBe(rootIdentity.keyId);
+    clock += fleet.limits.pairingTtlMs + 1;
+    expect(fleet.pairing(rootSession, pairing.id).state).toBe('expired');
+
+    // SQLite replay store persists consumed nonces across database reopen.
+    expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(true);
+    expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(false);
+    fleet.close(); credits.close();
+    await open({ accountCreation: 'invite' });
+    expect(fleet.replayStore.consume(`${rootIdentity.keyId}:nonce-1`, clock + 30000, clock)).toBe(false);
+  });
+
+  it('upgrades a pre-root-key SQLite database and rebinds a legacy account subject without losing credits or paired computers', async () => {
+    const legacyAccounts = path.join(root, 'accounts.sqlite');
+    const { DatabaseSync } = await import('node:sqlite');
+    const legacyDb = new DatabaseSync(legacyAccounts);
+    legacyDb.exec(`CREATE TABLE self_serve_accounts (id TEXT PRIMARY KEY, subject TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, verified INTEGER NOT NULL, label TEXT NOT NULL);
+      CREATE TABLE self_serve_pairings (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, state TEXT NOT NULL, claim TEXT, confirmed_at INTEGER);
+      CREATE TABLE self_serve_rate (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, window));`);
+    legacyDb.prepare('INSERT INTO self_serve_accounts VALUES (?,?,?,?,?)').run('acct-legacy001', 'old-firebase-subject-hash', clock, 1, 'Reploid account LEGC');
+    legacyDb.close();
+
+    await open({ accountCreation: 'invite' });
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    await credits.enrollAccount({
+      id: 'acct-legacy001',
+      name: 'Reploid account LEGC',
+      ownerId: 'acct-legacy001',
+      debtLimit: 40,
+      providers: [{ participantId: computer.peerId, publicJwk: computer.publicJwk, name: 'Legacy Mac' }]
+    });
+
+    const rootIdentity = await getAccountRootIdentity();
+    const migrated = fleet.rebindAccountSubject('acct-legacy001', rootIdentity.keyId);
+    expect(migrated.account).toMatchObject({ id: 'acct-legacy001', verified: true });
+    expect(migrated.credits.debtLimit).toBe(40);
+    expect(migrated.computers.map(item => item.participantId)).toEqual([computer.peerId]);
+
+    const rootSession = { issuer: 'reploid-root-key', subject: rootIdentity.keyId, provider: 'reploid-root-key', verified: false, keyId: rootIdentity.keyId };
+    expect((await fleet.account(rootSession)).account.id).toBe('acct-legacy001');
   });
 });

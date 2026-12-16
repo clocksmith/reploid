@@ -41,15 +41,25 @@ function modelLabelFor(state, modelId, modelIdentity) {
   return catalogModel?.name || modelId || '';
 }
 
+function privateRowStatus(row, state) {
+  const model = row.resident ? modelLabelFor(state, null, row.resident.modelIdentity) : '';
+  if (row.resident && row.activeRequests > 0) return model ? `Serving ${model}` : 'Serving';
+  if (row.preparing) return 'Loading';
+  if (model) return `Online · ${model}`;
+  return row.requester ? 'Connected · requester' : 'Online';
+}
+
 function livePrivateComputer(state, participantId) {
   const fleet = state?.privateComputers;
   if (!fleet?.connected) return null;
-  const row = (fleet.computers || []).find(item => item.online && Array.isArray(item.participantIds) && item.participantIds.includes(participantId));
-  if (!row) return null;
-  const model = row.resident ? modelLabelFor(state, null, row.resident.modelIdentity) : '';
-  if (row.activeRequests > 0) return model ? `Serving ${model}` : 'Serving';
-  if (row.preparing) return 'Loading';
-  return model ? `Online · ${model}` : 'Online';
+  if (fleet.requester?.participantId === participantId) {
+    const reqRow = (fleet.computers || []).find(item => item.id === fleet.requester?.id && item.online);
+    const model = reqRow?.resident ? modelLabelFor(state, null, reqRow.resident.modelIdentity) : '';
+    return model ? `Online · ${model}` : 'Connected · requester';
+  }
+  const row = (fleet.computers || []).find(item => item.online
+    && Array.isArray(item.participantIds) && item.participantIds.length === 1 && item.participantIds[0] === participantId);
+  return row ? privateRowStatus(row, state) : null;
 }
 
 function meshPeerLabel(peer, state) {
@@ -60,8 +70,12 @@ function meshPeerLabel(peer, state) {
 }
 
 function liveMeshComputer(state, participantId) {
-  const peers = [...(state?.network?.consumer?.peers || []), ...(state?.network?.supplier?.peers || [])];
-  const match = peers.find(item => item.identityVerified === true
+  const network = state?.network || {};
+  const consumerPeers = network.consumer?.peers || [];
+  const connections = network.connections ?? network.consumer?.connections;
+  const open = reachablePeerIds({ peers: consumerPeers, connections });
+  const match = consumerPeers.find(item => item.identityVerified === true
+    && open.has(item.peerId)
     && (item.participantId === participantId || item.computerId === participantId));
   return match ? meshPeerLabel(match, state) : null;
 }
@@ -72,7 +86,7 @@ function projectAccountComputer(row, state) {
   }
   const live = state ? livePrivateComputer(state, row.participantId) || liveMeshComputer(state, row.participantId) : null;
   const observedNetwork = Boolean(state?.privateComputers?.connected || state?.network?.consumer?.connectionState === 'connected');
-  const status = live ? `${live} · ${row.fingerprint}` : observedNetwork ? `Offline · ${row.fingerprint}` : row.fingerprint;
+  const status = live ? `${live} · ${row.fingerprint}` : observedNetwork ? `${row.fingerprint} · Not observed` : row.fingerprint;
   return {
     id: row.participantId,
     name: row.name || 'Computer',
@@ -116,6 +130,7 @@ export function projectFleetAccount(port, state = null) {
     busy: !!fleetState.busy,
     signedIn: !!fleetState.signedIn,
     hasAccount: !!account,
+    verified: account ? account.account?.verified === true : false,
     accountId,
     keyId: fleetState.keyId || '',
     keyFingerprint: fleetState.keyFingerprint || '',

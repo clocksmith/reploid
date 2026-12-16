@@ -1,11 +1,9 @@
 /**
  * Decentralized ECDSA P-256 account root identity, portable recovery bundles,
- * short-lived per-request session proofs (`Authorization: Reploid <token>`),
- * and self-certifying computer grants. Works in both browsers and Node 22+.
+ * short-lived per-request session proofs (`Authorization: Reploid <token>`) with
+ * request-body SHA-256 binding and replay defense, and self-certifying computer grants.
+ * Works standalone in browsers and Node 22+ with zero vendor deep imports.
  */
-import { canonicalize } from '../vendor/reploid/artifacts/canonical-json.js';
-import { fromBase64Url, isParticipantId, toBase64Url } from '../vendor/reploid/artifacts/identity.js';
-import { sha256HexUnprefixed } from '../vendor/reploid/artifacts/signatures.js';
 
 export const ACCOUNT_KEY_BUNDLE_SCHEMA = 'reploid.account-key/v1';
 export const ACCOUNT_SESSION_PROOF_SCHEMA = 'reploid.fleet-session-proof/v1';
@@ -15,13 +13,17 @@ const DB_NAME = 'reploid-pool-account-root';
 const DB_VERSION = 1;
 const DB_STORE = 'accountKeys';
 const DB_KEY = 'account-root-v1';
+const LOCK_NAME = 'reploid-account-root-key-v1';
 const STORAGE_FALLBACK_KEY = 'REPLOID_POOL_ACCOUNT_ROOT_KEY_V1';
 
 const SESSION_MAX_AGE_MS = 30000;
 const SESSION_CLOCK_SKEW_MS = 5000;
 const MAX_TOKEN_LENGTH = 2048;
 const MAX_REPLAY_ENTRIES = 50000;
+const P256_COORD_BYTES = 32;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+const HEX64_PATTERN = /^[0-9a-f]{64}$/;
+const PARTICIPANT_ID_PATTERN = /^peer:[0-9a-f]{24}$/;
 const NONCE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const METHOD_PATTERN = /^[A-Z]{2,16}$/;
 const EC_ALGO = Object.freeze({ name: 'ECDSA', namedCurve: 'P-256' });
@@ -30,10 +32,16 @@ const GRANT_KEYS = Object.freeze([
   'schema', 'accountKeyId', 'accountPublicJwk', 'computerParticipantId',
   'computerName', 'role', 'epoch', 'issuedAt', 'signature'
 ]);
+const SESSION_KEYS = Object.freeze([
+  'schema', 'audience', 'method', 'path', 'bodySha256', 'keyId', 'nonce', 'issuedAt', 'expiresAt'
+]);
 
 const encode = new TextEncoder();
 const decode = new TextDecoder('utf-8', { fatal: true });
 const identityCache = new WeakMap();
+
+const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const isParticipantId = value => typeof value === 'string' && PARTICIPANT_ID_PATTERN.test(value);
 
 const resolveCrypto = cryptoApi => {
   const api = cryptoApi || globalThis.crypto;
@@ -47,31 +55,78 @@ const localStorageRef = () => {
   try { return globalThis.localStorage || null; } catch { return null; }
 };
 
-const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+function toBase64Url(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let binary = '';
+  for (let i = 0; i < view.length; i += 1) binary += String.fromCharCode(view[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(value) {
+  if (typeof value !== 'string' || !value.length || !BASE64URL_PATTERN.test(value) || value.length % 4 === 1) {
+    throw new Error('Invalid base64url encoding');
+  }
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function isCanonicalBase64Url(value, expectedBytes = null) {
+  if (typeof value !== 'string' || !value.length || !BASE64URL_PATTERN.test(value)) return false;
+  try {
+    const bytes = fromBase64Url(value);
+    if (expectedBytes !== null && bytes.length !== expectedBytes) return false;
+    return toBase64Url(bytes) === value;
+  } catch { return false; }
+}
+
+function canonicalize(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(item => (item === undefined ? 'null' : canonicalize(item))).join(',')}]`;
+  const entries = Object.keys(value)
+    .filter(key => value[key] !== undefined)
+    .sort()
+    .map(key => `${JSON.stringify(key)}:${canonicalize(value[key])}`);
+  return `{${entries.join(',')}}`;
+}
+
+async function sha256HexBytes(bytes, cryptoApi) {
+  const digest = await resolveCrypto(cryptoApi).subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function sha256BodyHex(body = '', cryptoApi = globalThis.crypto) {
+  if (body instanceof Uint8Array) return sha256HexBytes(body, cryptoApi);
+  if (typeof body === 'string') return sha256HexBytes(encode.encode(body), cryptoApi);
+  if (body === null || body === undefined) return sha256HexBytes(new Uint8Array(0), cryptoApi);
+  throw new Error('Request body digest requires UTF-8 string or Uint8Array');
+}
 
 const normalizePublicEcJwk = jwk => {
   if (!isPlainObject(jwk) || jwk.kty !== 'EC' || jwk.crv !== 'P-256'
-    || typeof jwk.x !== 'string' || !BASE64URL_PATTERN.test(jwk.x)
-    || typeof jwk.y !== 'string' || !BASE64URL_PATTERN.test(jwk.y)
+    || !isCanonicalBase64Url(jwk.x, P256_COORD_BYTES)
+    || !isCanonicalBase64Url(jwk.y, P256_COORD_BYTES)
     || jwk.d !== undefined) {
-    throw new Error('Account proof requires an EC P-256 public JWK');
+    throw new Error('Account proof requires a canonical 32-byte EC P-256 public JWK');
   }
   return Object.freeze({ crv: 'P-256', kty: 'EC', x: jwk.x, y: jwk.y });
 };
 
 const normalizePrivateEcJwk = jwk => {
   if (!isPlainObject(jwk) || jwk.kty !== 'EC' || jwk.crv !== 'P-256'
-    || typeof jwk.x !== 'string' || !BASE64URL_PATTERN.test(jwk.x)
-    || typeof jwk.y !== 'string' || !BASE64URL_PATTERN.test(jwk.y)
-    || typeof jwk.d !== 'string' || !BASE64URL_PATTERN.test(jwk.d)) {
-    throw new Error('Account key bundle requires an EC P-256 private JWK');
+    || !isCanonicalBase64Url(jwk.x, P256_COORD_BYTES)
+    || !isCanonicalBase64Url(jwk.y, P256_COORD_BYTES)
+    || !isCanonicalBase64Url(jwk.d, P256_COORD_BYTES)) {
+    throw new Error('Account key bundle requires a canonical 32-byte EC P-256 private JWK');
   }
   return Object.freeze({ crv: 'P-256', d: jwk.d, kty: 'EC', x: jwk.x, y: jwk.y });
 };
 
 export async function deriveAccountKeyId(publicJwk, cryptoApi = globalThis.crypto) {
   const clean = normalizePublicEcJwk(publicJwk);
-  const digest = await sha256HexUnprefixed(canonicalize(clean), resolveCrypto(cryptoApi));
+  const digest = await sha256HexBytes(encode.encode(canonicalize(clean)), cryptoApi);
   const hex24 = digest.slice(0, 24);
   return {
     keyId: `key:${hex24}`,
@@ -111,6 +166,14 @@ const normalizePath = value => {
   return value.replace(/\/+$/, '') || '/';
 };
 
+const withAccountKeyLock = async operation => {
+  const locks = globalThis.navigator?.locks;
+  if (typeof locks?.request === 'function') {
+    return locks.request(LOCK_NAME, operation);
+  }
+  return operation();
+};
+
 const openAccountDb = () => new Promise((resolve, reject) => {
   if (!globalThis.indexedDB) { resolve(null); return; }
   const request = globalThis.indexedDB.open(DB_NAME, DB_VERSION);
@@ -123,13 +186,19 @@ const openAccountDb = () => new Promise((resolve, reject) => {
 
 async function readIdbRecord() {
   const db = await openAccountDb();
-  if (!db) return null;
+  if (!db) return { supported: false, record: null };
   try {
-    return await new Promise((resolve, reject) => {
-      const request = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(DB_KEY);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error('Account key read failed'));
+    const record = await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const request = tx.objectStore(DB_STORE).get(DB_KEY);
+      let value = null;
+      request.onsuccess = () => { value = request.result ?? null; };
+      request.onerror = () => reject(request.error || new Error('Account key IndexedDB read failed'));
+      tx.oncomplete = () => resolve(value);
+      tx.onerror = () => reject(tx.error || new Error('Account key IndexedDB read transaction failed'));
+      tx.onabort = () => reject(tx.error || new Error('Account key IndexedDB read transaction aborted'));
     });
+    return { supported: true, record };
   } finally { db.close(); }
 }
 
@@ -138,29 +207,47 @@ async function writeIdbRecord(record) {
   if (!db) return false;
   try {
     await new Promise((resolve, reject) => {
-      const request = db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(record, DB_KEY);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error || new Error('Account key write failed'));
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      const request = tx.objectStore(DB_STORE).put(record, DB_KEY);
+      request.onerror = () => reject(request.error || new Error('Account key IndexedDB write failed'));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Account key IndexedDB commit failed'));
+      tx.onabort = () => reject(tx.error || new Error('Account key IndexedDB commit aborted'));
     });
     return true;
   } finally { db.close(); }
 }
 
 function readFallbackRecord() {
-  try {
-    const raw = localStorageRef()?.getItem(STORAGE_FALLBACK_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
+  const storage = localStorageRef();
+  if (!storage) return { supported: false, record: null };
+  const raw = storage.getItem(STORAGE_FALLBACK_KEY);
+  if (raw === null) return { supported: true, record: null };
+  return { supported: true, record: JSON.parse(raw) };
+}
+
+function clearFallbackRecord() {
+  try { localStorageRef()?.removeItem(STORAGE_FALLBACK_KEY); } catch { /* ignore fallback cleanup errors */ }
 }
 
 function writeFallbackRecord(record) {
-  try { localStorageRef()?.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(record)); } catch { /* session-scoped when storage is denied */ }
+  const storage = localStorageRef();
+  if (!storage) {
+    if (typeof globalThis.window !== 'undefined') {
+      throw new Error('Browser storage is unavailable for saving the account key');
+    }
+    return;
+  }
+  storage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(record));
 }
 
 async function persistRecord(record) {
-  let wroteIdb = false;
-  try { wroteIdb = await writeIdbRecord(record); } catch { wroteIdb = false; }
-  if (!wroteIdb || readFallbackRecord() !== null) writeFallbackRecord(record);
+  if (globalThis.indexedDB) {
+    await writeIdbRecord(record);
+    clearFallbackRecord();
+    return;
+  }
+  writeFallbackRecord(record);
 }
 
 async function importAndVerifyKeyPair(privateJwk, cryptoApi) {
@@ -196,13 +283,23 @@ async function hydrateIdentity(record, cryptoApi) {
   });
 }
 
-async function loadStoredIdentity(cryptoApi) {
-  let record = null;
-  try { record = await readIdbRecord(); } catch { record = null; }
-  if (!record) record = readFallbackRecord();
-  if (record?.privateJwk) {
-    try { return await hydrateIdentity(record, cryptoApi); } catch { /* regenerate corrupt key */ }
+async function readExistingStoredRecord() {
+  const idb = await readIdbRecord();
+  if (idb.supported) {
+    if (idb.record) return idb.record;
+    const fallback = readFallbackRecord();
+    if (fallback.record) {
+      await writeIdbRecord(fallback.record);
+      clearFallbackRecord();
+      return fallback.record;
+    }
+    return null;
   }
+  const fallback = readFallbackRecord();
+  return fallback.record;
+}
+
+async function generateAndPersistIdentity(cryptoApi) {
   const keyPair = await cryptoApi.subtle.generateKey(EC_ALGO, true, ['sign', 'verify']);
   const [rawPub, rawPriv] = await Promise.all([
     cryptoApi.subtle.exportKey('jwk', keyPair.publicKey),
@@ -217,16 +314,55 @@ async function loadStoredIdentity(cryptoApi) {
   return hydrateIdentity(freshRecord, cryptoApi);
 }
 
+async function loadStoredIdentity(cryptoApi) {
+  return withAccountKeyLock(async () => {
+    const existing = await readExistingStoredRecord();
+    if (existing !== null) {
+      if (!isPlainObject(existing) || !existing.privateJwk) {
+        throw new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+      }
+      return hydrateIdentity(existing, cryptoApi);
+    }
+    return generateAndPersistIdentity(cryptoApi);
+  });
+}
+
 export async function getAccountRootIdentity({ cryptoApi = globalThis.crypto } = {}) {
   const api = resolveCrypto(cryptoApi);
   if (!identityCache.has(api)) {
-    identityCache.set(api, loadStoredIdentity(api));
+    const pending = loadStoredIdentity(api).catch(error => {
+      identityCache.delete(api);
+      throw error;
+    });
+    identityCache.set(api, pending);
   }
   return identityCache.get(api);
 }
 
 export function resetAccountRootIdentityForTests({ cryptoApi = globalThis.crypto } = {}) {
   if (cryptoApi) identityCache.delete(cryptoApi);
+}
+
+async function parseAndValidateKeyBundle(raw, cryptoApi) {
+  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!isPlainObject(parsed) || parsed.schema !== ACCOUNT_KEY_BUNDLE_SCHEMA) {
+    throw new Error(`Account key bundle must use schema ${ACCOUNT_KEY_BUNDLE_SCHEMA}`);
+  }
+  const imported = await importAndVerifyKeyPair(parsed.jwk, cryptoApi);
+  const { keyId, fingerprint } = await deriveAccountKeyId(imported.publicJwk, cryptoApi);
+  if (parsed.keyId !== undefined && parsed.keyId !== keyId) {
+    throw new Error('Account key bundle keyId does not match public key');
+  }
+  if (parsed.fingerprint !== undefined && parsed.fingerprint !== fingerprint) {
+    throw new Error('Account key bundle fingerprint does not match public key');
+  }
+  return { imported, keyId, fingerprint };
+}
+
+export async function previewAccountKeyBundle(raw, { cryptoApi = globalThis.crypto } = {}) {
+  const api = resolveCrypto(cryptoApi);
+  const { keyId, fingerprint } = await parseAndValidateKeyBundle(raw, api);
+  return Object.freeze({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId, fingerprint });
 }
 
 export async function exportAccountKeyBundle({
@@ -251,34 +387,25 @@ export async function exportAccountKeyBundle({
 
 export async function importAccountKeyBundle(raw, { now = Date.now(), cryptoApi = globalThis.crypto } = {}) {
   const api = resolveCrypto(cryptoApi);
-  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if (!isPlainObject(parsed) || parsed.schema !== ACCOUNT_KEY_BUNDLE_SCHEMA) {
-    throw new Error(`Account key bundle must use schema ${ACCOUNT_KEY_BUNDLE_SCHEMA}`);
-  }
-  const imported = await importAndVerifyKeyPair(parsed.jwk, api);
-  const { keyId, fingerprint } = await deriveAccountKeyId(imported.publicJwk, api);
-  if (parsed.keyId !== undefined && parsed.keyId !== keyId) {
-    throw new Error('Account key bundle keyId does not match public key');
-  }
-  if (parsed.fingerprint !== undefined && parsed.fingerprint !== fingerprint) {
-    throw new Error('Account key bundle fingerprint does not match public key');
-  }
-  const record = {
-    publicJwk: imported.publicJwk,
-    privateJwk: imported.privateJwk,
-    createdAt: new Date(now).toISOString()
-  };
-  await persistRecord(record);
-  const identity = Object.freeze({
-    keyId,
-    fingerprint,
-    publicJwk: imported.publicJwk,
-    privateJwk: imported.privateJwk,
-    keyPair: imported.keyPair,
-    createdAt: record.createdAt
+  const { imported, keyId, fingerprint } = await parseAndValidateKeyBundle(raw, api);
+  return withAccountKeyLock(async () => {
+    const record = {
+      publicJwk: imported.publicJwk,
+      privateJwk: imported.privateJwk,
+      createdAt: new Date(now).toISOString()
+    };
+    await persistRecord(record);
+    const identity = Object.freeze({
+      keyId,
+      fingerprint,
+      publicJwk: imported.publicJwk,
+      privateJwk: imported.privateJwk,
+      keyPair: imported.keyPair,
+      createdAt: record.createdAt
+    });
+    identityCache.set(api, Promise.resolve(identity));
+    return identity;
   });
-  identityCache.set(api, Promise.resolve(identity));
-  return identity;
 }
 
 async function signBody(body, privateKey, cryptoApi) {
@@ -287,7 +414,7 @@ async function signBody(body, privateKey, cryptoApi) {
 }
 
 async function verifyBodySignature(body, publicJwk, signature, cryptoApi) {
-  if (typeof signature !== 'string' || !BASE64URL_PATTERN.test(signature)) return false;
+  if (!isCanonicalBase64Url(signature)) return false;
   const sigBytes = fromBase64Url(signature);
   const key = await cryptoApi.subtle.importKey('jwk', publicJwk, EC_ALGO, false, ['verify']);
   return cryptoApi.subtle.verify(SIGN_ALGO, key, sigBytes, encode.encode(canonicalize(body)));
@@ -297,6 +424,8 @@ export async function createAccountSessionProof({
   audience,
   method,
   path,
+  body = '',
+  bodySha256 = null,
   getAccountIdentity = getAccountRootIdentity,
   now = Date.now(),
   cryptoApi = globalThis.crypto
@@ -305,23 +434,28 @@ export async function createAccountSessionProof({
   const resolvedAudience = normalizeAudience(audience);
   const resolvedMethod = normalizeMethod(method);
   const resolvedPath = normalizePath(path);
+  const resolvedBodySha256 = bodySha256 ?? await sha256BodyHex(body, api);
+  if (typeof resolvedBodySha256 !== 'string' || !HEX64_PATTERN.test(resolvedBodySha256)) {
+    throw new Error('Account session proof requires a 64-character lowercase SHA-256 body digest');
+  }
   const identity = await getAccountIdentity({ cryptoApi: api });
   if (!identity?.keyPair?.privateKey) throw new Error('Account root private key is required');
   const publicJwk = normalizePublicEcJwk(identity.publicJwk ?? await api.subtle.exportKey('jwk', identity.keyPair.publicKey));
   const { keyId } = await deriveAccountKeyId(publicJwk, api);
   const issuedAt = Math.trunc(now);
-  const body = {
+  const claims = {
     schema: ACCOUNT_SESSION_PROOF_SCHEMA,
     audience: resolvedAudience,
     method: resolvedMethod,
     path: resolvedPath,
+    bodySha256: resolvedBodySha256,
     keyId,
     nonce: api.randomUUID(),
     issuedAt,
     expiresAt: issuedAt + SESSION_MAX_AGE_MS
   };
-  const signature = await signBody(body, identity.keyPair.privateKey, api);
-  const token = toBase64Url(encode.encode(JSON.stringify({ body, publicJwk, signature })));
+  const signature = await signBody(claims, identity.keyPair.privateKey, api);
+  const token = toBase64Url(encode.encode(JSON.stringify({ body: claims, publicJwk, signature })));
   if (token.length > MAX_TOKEN_LENGTH) throw new Error('Account session proof exceeds maximum length');
   return token;
 }
@@ -334,59 +468,73 @@ const hasValidSessionLifetime = (body, now) => (
   && body.expiresAt - body.issuedAt === SESSION_MAX_AGE_MS
 );
 
-const hasValidSessionClaims = (body, allowedAudiences, method, path, now) => (
+const hasValidSessionClaims = (body, allowedAudiences, method, path, expectedBodySha256, now) => (
   isPlainObject(body)
+  && Object.keys(body).every(key => SESSION_KEYS.includes(key))
   && body.schema === ACCOUNT_SESSION_PROOF_SCHEMA
-  && allowedAudiences.has(body.audience)
+  && typeof body.audience === 'string' && allowedAudiences.has(body.audience)
   && body.method === method
   && body.path === path
-  && NONCE_PATTERN.test(body.nonce)
+  && typeof body.bodySha256 === 'string' && HEX64_PATTERN.test(body.bodySha256)
+  && body.bodySha256 === expectedBodySha256
+  && typeof body.nonce === 'string' && NONCE_PATTERN.test(body.nonce)
   && hasValidSessionLifetime(body, now)
 );
 
-function recordReplayNonce(replayCache, nonce, expiresAt, now) {
+function consumeReplayKey(replayCache, replayStore, scopedKey, expiresAt, now) {
+  if (typeof replayStore?.consume === 'function') {
+    if (!replayStore.consume(scopedKey, expiresAt, now)) {
+      throw new Error('Account session proof nonce already used');
+    }
+    return;
+  }
   if (!(replayCache instanceof Map)) return;
-  for (const [seenNonce, seenExpiry] of replayCache) {
-    if (seenExpiry <= now) replayCache.delete(seenNonce);
+  for (const [seenKey, seenExpiry] of replayCache) {
+    if (seenExpiry <= now) replayCache.delete(seenKey);
   }
-  if (replayCache.has(nonce)) throw new Error('Account session proof nonce already used');
-  while (replayCache.size >= MAX_REPLAY_ENTRIES) {
-    const oldest = replayCache.keys().next().value;
-    if (oldest === undefined) break;
-    replayCache.delete(oldest);
+  if (replayCache.has(scopedKey)) throw new Error('Account session proof nonce already used');
+  if (replayCache.size >= MAX_REPLAY_ENTRIES) {
+    throw new Error('Account session proof replay cache is full');
   }
-  replayCache.set(nonce, expiresAt);
+  replayCache.set(scopedKey, expiresAt);
+}
+
+function decodeSessionProofToken(token) {
+  if (typeof token !== 'string' || !token.length || token.length > MAX_TOKEN_LENGTH || !isCanonicalBase64Url(token)) {
+    throw new Error('Invalid account session proof');
+  }
+  try { return JSON.parse(decode.decode(fromBase64Url(token))); } catch { throw new Error('Invalid account session proof'); }
 }
 
 export async function verifyAccountSessionProof(token, {
   audience,
   method,
   path,
+  body = '',
+  bodySha256 = null,
   now = Date.now(),
   replayCache = null,
+  replayStore = null,
   cryptoApi = globalThis.crypto
 } = {}) {
   const api = resolveCrypto(cryptoApi);
   const allowedAudiences = normalizeAllowedAudiences(audience);
   const expectedMethod = normalizeMethod(method);
   const expectedPath = normalizePath(path);
-  if (typeof token !== 'string' || !token.length || token.length > MAX_TOKEN_LENGTH || !BASE64URL_PATTERN.test(token)) {
-    throw new Error('Invalid account session proof');
-  }
-  let record;
-  try { record = JSON.parse(decode.decode(fromBase64Url(token))); } catch { throw new Error('Invalid account session proof'); }
-  const body = record?.body;
-  if (!hasValidSessionClaims(body, allowedAudiences, expectedMethod, expectedPath, now)) {
+  const expectedBodySha256 = bodySha256 ?? await sha256BodyHex(body, api);
+  const record = decodeSessionProofToken(token);
+  const claims = record?.body;
+  if (!hasValidSessionClaims(claims, allowedAudiences, expectedMethod, expectedPath, expectedBodySha256, now)) {
     throw new Error('Invalid account session proof');
   }
   const publicJwk = normalizePublicEcJwk(record.publicJwk);
   const { keyId, fingerprint } = await deriveAccountKeyId(publicJwk, api);
-  if (body.keyId !== keyId) throw new Error('Account session proof keyId mismatch');
-  if (!await verifyBodySignature(body, publicJwk, record.signature, api)) {
+  if (claims.keyId !== keyId) throw new Error('Account session proof keyId mismatch');
+  if (!await verifyBodySignature(claims, publicJwk, record.signature, api)) {
     throw new Error('Invalid account session proof signature');
   }
-  recordReplayNonce(replayCache, body.nonce, body.expiresAt, now);
-  return { keyId, fingerprint, publicJwk, nonce: body.nonce, expiresAt: body.expiresAt };
+  consumeReplayKey(replayCache, replayStore, `${keyId}:${claims.nonce}`, claims.expiresAt, now);
+  return { keyId, fingerprint, publicJwk, audience: claims.audience, nonce: claims.nonce, expiresAt: claims.expiresAt };
 }
 
 const normalizeGrantName = value => {
@@ -447,7 +595,7 @@ const hasValidGrantShape = grant => (
   && isParticipantId(grant.computerParticipantId)
   && Number.isSafeInteger(grant.epoch) && grant.epoch >= 1
   && Number.isSafeInteger(grant.issuedAt) && grant.issuedAt > 0
-  && typeof grant.signature === 'string' && BASE64URL_PATTERN.test(grant.signature)
+  && isCanonicalBase64Url(grant.signature)
 );
 
 export async function verifyComputerGrant(grant, {

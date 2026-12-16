@@ -27,7 +27,7 @@ async function makeRootIdentity() {
   return { ...derived, privateJwk, keyPair };
 }
 
-/** A scripted /v1/fleet service verifying real `Authorization: Reploid <proof>` and computer grants. */
+/** A scripted /v1/fleet service verifying real `Authorization: Reploid <proof>` (with bodySha256) and computer grants. */
 function service(origin = 'https://replo.id') {
   const accounts = new Map();
   let pairing = null;
@@ -38,7 +38,8 @@ function service(origin = 'https://replo.id') {
     const parsed = new URL(url, origin);
     const route = parsed.pathname, method = init.method || 'GET';
     calls.push(`${method} ${route}`);
-    const parsedBody = init.body ? JSON.parse(init.body) : undefined;
+    const rawBody = typeof init.body === 'string' ? init.body : '';
+    const parsedBody = rawBody ? JSON.parse(rawBody) : undefined;
     bodies.push({ method, route, body: parsedBody });
     if (url.startsWith('http://127.0.0.1:')) return reply(200, { token: 'bridge-secret-'.padEnd(40, 'x') });
     if (route === '/v1/fleet/client') return reply(200, { schema: 'reploid.fleet-self-serve/v1', available: true, authMode: 'reploid-root-key' });
@@ -47,7 +48,7 @@ function service(origin = 'https://replo.id') {
     if (!match) return reply(401, { code: 'sign_in_required', error: 'Sign in first.' });
     let verified;
     try {
-      verified = await verifyAccountSessionProof(match[1], { audience: origin, method, path: route, replayCache });
+      verified = await verifyAccountSessionProof(match[1], { audience: origin, method, path: route, body: rawBody, replayCache });
     } catch {
       return reply(401, { code: 'sign_in_required', error: 'Your sign-in expired.' });
     }
@@ -87,10 +88,10 @@ function service(origin = 'https://replo.id') {
 }
 
 describe('decentralized self-serve account in the browser', () => {
-  it('authenticates with the local P-256 root key, creates the account, signs a computer grant on confirm, and connects the local host', async () => {
+  it('authenticates with the local P-256 root key, signs a computer grant on confirm, and binds the local host bridge to that account key', async () => {
     const remote = service();
     const identity = await makeRootIdentity();
-    const privateComputers = { connect: vi.fn(async () => {}) };
+    const privateComputers = { connect: vi.fn(async () => {}), disconnect: vi.fn(async () => {}), state: () => ({ accountKeyId: identity.keyId }) };
     const port = createFleetAccount({
       fetchImpl: remote.fetchImpl,
       origin: 'https://replo.id',
@@ -126,17 +127,38 @@ describe('decentralized self-serve account in the browser', () => {
     });
 
     await port.useThisComputer();
-    expect(privateComputers.connect).toHaveBeenCalledWith('http://127.0.0.1:18800', expect.stringMatching(/^bridge-secret-/));
+    expect(privateComputers.connect).toHaveBeenCalledWith(
+      'http://127.0.0.1:18800',
+      expect.stringMatching(/^bridge-secret-/),
+      { accountKeyId: identity.keyId }
+    );
     expect(port.state().pairing).toBeNull();
   });
 
-  it('exports and restores portable reploid.account-key/v1 bundles to switch accounts across browsers', async () => {
+  it('disconnects the previous spending bridge on key switch and discards stale in-flight reads from the old key', async () => {
     const remote = service();
     const alice = await makeRootIdentity();
     const bob = await makeRootIdentity();
     let stored = alice;
+    let releaseStaleRead = null;
+    let holdFirstReread = false;
+    const wrappedFetch = async (url, init) => {
+      if (holdFirstReread && String(url).endsWith('/v1/fleet/account') && (init?.method || 'GET') === 'GET') {
+        holdFirstReread = false;
+        const result = await remote.fetchImpl(url, init);
+        await new Promise(resolve => { releaseStaleRead = resolve; });
+        return result;
+      }
+      return remote.fetchImpl(url, init);
+    };
+    let boundKeyId = alice.keyId;
+    const privateComputers = {
+      connect: vi.fn(async (_url, _token, options) => { boundKeyId = options?.accountKeyId ?? null; }),
+      disconnect: vi.fn(async () => { boundKeyId = null; }),
+      state: () => ({ accountKeyId: boundKeyId })
+    };
     const port = createFleetAccount({
-      fetchImpl: remote.fetchImpl,
+      fetchImpl: wrappedFetch,
       origin: 'https://replo.id',
       getAccountIdentity: async () => stored,
       importKeyBundle: async raw => {
@@ -145,6 +167,7 @@ describe('decentralized self-serve account in the browser', () => {
         stored = parsed.keyId === bob.keyId ? bob : alice;
         return stored;
       },
+      privateComputers,
       setTimer: () => 1,
       clearTimer: () => {}
     });
@@ -153,17 +176,28 @@ describe('decentralized self-serve account in the browser', () => {
     await port.createAccount('7KQ2-M9XD');
     const aliceAccountId = port.state().account.account.id;
     const aliceBundle = await port.exportKey();
-    expect(aliceBundle).toMatchObject({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: alice.keyId, fingerprint: alice.fingerprint });
+    expect(await port.previewKey(JSON.stringify(aliceBundle))).toMatchObject({ keyId: alice.keyId, fingerprint: alice.fingerprint });
 
-    // Restore Bob's key bundle -> switches active identity and account immediately.
+    // Start an in-flight reread under Alice, then switch keys to Bob before Alice's response resolves.
+    holdFirstReread = true;
+    const staleReread = port.reread();
+    await vi.waitFor(() => expect(releaseStaleRead).toBeTypeOf('function'));
+
     const bobBundle = { schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: bob.keyId, fingerprint: bob.fingerprint, jwk: bob.privateJwk };
     await port.importKey(JSON.stringify(bobBundle));
+    expect(privateComputers.disconnect).toHaveBeenCalledTimes(1);
     expect(port.state()).toMatchObject({ signedIn: true, account: null, keyId: bob.keyId, keyFingerprint: bob.fingerprint });
+
+    // Resolving Alice's delayed response must NOT overwrite Bob's clean state.
+    releaseStaleRead();
+    await staleReread;
+    expect(port.state()).toMatchObject({ account: null, keyId: bob.keyId, keyFingerprint: bob.fingerprint });
+
+    // Creating Bob's account and then restoring Alice recovers Alice's exact account.
     await port.createAccount();
     expect(port.state().account.account.id).not.toBe(aliceAccountId);
-
-    // Restore Alice's exported backup -> recovers Alice's exact account.
     await port.importKey(JSON.stringify(aliceBundle));
+    expect(privateComputers.disconnect).toHaveBeenCalledTimes(2);
     expect(port.state().account.account.id).toBe(aliceAccountId);
     expect(port.state().keyFingerprint).toBe(alice.fingerprint);
   });
@@ -172,7 +206,6 @@ describe('decentralized self-serve account in the browser', () => {
     expect(creditTiles(view('1', 12, 0, 40).credits)).toEqual([['Available credits', '52']]);
     expect(creditTiles(view('1', 12, 4, 40).credits)).toEqual([['Available credits', '48'], ['Held', '4']]);
     expect(creditTiles(view('1', -50, 0, 40).credits)).toEqual([['Available credits', '0']]);
-    // A paired host's ledger row has the same fields; an older one without a limit states what it has.
     expect(creditTiles({ balance: 42, held: 0 })).toEqual([['Available credits', '42']]);
     expect(creditTiles(null)).toEqual([]);
     expect(creditDetails(view('1', 12, 0, 40).credits)).toEqual([['Balance', '12'], ['Starter credit', '40']]);

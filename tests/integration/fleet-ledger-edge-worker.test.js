@@ -353,7 +353,8 @@ describe('self-serve account routes through the edge', () => {
       expect(rootCalls).toEqual([]);
 
       const signedPage = async (method, route, body) => {
-        const proof = await createAccountSessionProof({ audience: EDGE, method, path: route, getAccountIdentity: async () => identity });
+        const serialized = body === undefined ? '' : JSON.stringify(body);
+        const proof = await createAccountSessionProof({ audience: EDGE, method, path: route, body: serialized, getAccountIdentity: async () => identity });
         const response = await call(rootEnv, route, {
           method,
           headers: {
@@ -362,18 +363,35 @@ describe('self-serve account routes through the edge', () => {
             authorization: `Reploid ${proof}`,
             ...(body === undefined ? {} : { 'content-type': 'application/json' })
           },
-          ...(body === undefined ? {} : { body: JSON.stringify(body) })
+          ...(body === undefined ? {} : { body: serialized })
         });
         return { status: response.status, proof, value: await response.json() };
       };
+
+      // A valid unused proof bound to one body cannot be sent with a substituted JSON body.
+      const boundProof = await createAccountSessionProof({ audience: EDGE, method: 'POST', path: '/v1/fleet/account', body: JSON.stringify({ invite: 'AAAA-AAAA' }), getAccountIdentity: async () => identity });
+      const substituted = await call(rootEnv, '/v1/fleet/account', {
+        method: 'POST',
+        headers: { origin: PAGE, 'cf-connecting-ip': '203.0.113.9', authorization: `Reploid ${boundProof}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ invite: 'BBBB-BBBB' })
+      });
+      expect(substituted.status).toBe(401);
+
+      // Proof signed for pageOrigin instead of the ledger's serviceUrl audience is rejected.
+      const pageAudProof = await createAccountSessionProof({ audience: PAGE, method: 'GET', path: '/v1/fleet/account', getAccountIdentity: async () => identity });
+      const wrongAud = await call(rootEnv, '/v1/fleet/account', {
+        method: 'GET',
+        headers: { origin: PAGE, 'cf-connecting-ip': '203.0.113.9', authorization: `Reploid ${pageAudProof}` }
+      });
+      expect(wrongAud.status).toBe(401);
 
       const { code } = rootHosted.selfServe.createInvite();
       const created = await signedPage('POST', '/v1/fleet/account', { invite: code });
       expect(created.status).toBe(200);
       expect(created.value.account.verified).toBe(true);
       expect(created.value.credits.debtLimit).toBe(40);
-      expect(rootCalls[0].headers.authorization).toMatch(/^Reploid [A-Za-z0-9_-]+$/);
-      expect(rootCalls[0].headers['x-reploid-forwarded-origin']).toBe(EDGE);
+      expect(rootCalls[rootCalls.length - 1].headers.authorization).toMatch(/^Reploid [A-Za-z0-9_-]+$/);
+      expect(rootCalls[rootCalls.length - 1].headers['x-reploid-forwarded-origin']).toBe(EDGE);
 
       // Replaying the exact same single-use Reploid proof is refused with 401.
       const replayed = await call(rootEnv, '/v1/fleet/account', {

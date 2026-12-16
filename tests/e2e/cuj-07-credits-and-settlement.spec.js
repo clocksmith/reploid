@@ -17,8 +17,8 @@ import { openComputerIdentity } from "../../server/fleet/computer-identity.js";
 import { createAdapterPublicationFixture } from "../fixtures/adapter-publication.js";
 import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";
 import { measureWholeModelReceipt } from "../../packages/reploid/src/artifacts/whole-model-receipt.js";
-import { SELF_SERVE_MODEL, createTestRootIdentity, rootKeySessionApi, rootKeySessionAuthenticator, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
-import { ACCOUNT_KEY_BUNDLE_SCHEMA, verifyComputerGrant } from "../../shared/pool/account-root-proof.js";
+import { SELF_SERVE_MODEL, createTestRootIdentity, rootKeySessionApi, settleAnswer, startSelfServeServer } from "../helpers/self-serve-fleet.js";
+import { ACCOUNT_KEY_BUNDLE_SCHEMA, createComputerGrant, verifyComputerGrant } from "../../shared/pool/account-root-proof.js";
 import { navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
@@ -93,7 +93,8 @@ for (const profile of VIEWPORTS) {
     const root = await mkdtemp(path.join(os.tmpdir(), `self-serve-journey-${profile.name}-`));
     const origin = new URL(baseURL).origin;
     const hosted = await startSelfServeServer(root, {
-      authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+      authMode: 'root-key',
+      extraAudiences: [origin],
       unverified: 40
     });
     const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });
@@ -201,7 +202,12 @@ for (const profile of VIEWPORTS) {
         stateDirectory: path.join(root, 'other'), bridgePort: await freePort() });
       let claim;
       do { claim = await otherApi('GET', `/v1/fleet/pairings/${otherPairing.id}`); } while (claim.state !== 'claimed');
-      await otherApi('POST', `/v1/fleet/pairings/${otherPairing.id}/confirm`, { fingerprint: claim.computer.fingerprint });
+      const otherGrant = await createComputerGrant({
+        accountIdentity: otherIdentity,
+        computerParticipantId: claim.computer.participantId,
+        computerName: claim.computer.name
+      });
+      await otherApi('POST', `/v1/fleet/pairings/${otherPairing.id}/confirm`, { fingerprint: claim.computer.fingerprint, grant: otherGrant });
       const provider = JSON.parse(await readFile((await otherJoin).identityFile, 'utf8'));
       expect(provider.peerId).not.toBe(identity.peerId);
       await settleAnswer({ fleetUrl: hosted.fleetUrl, consumer: provider, provider: identity, tokens: 20 });
@@ -266,7 +272,8 @@ test('an account that cannot cover the quote sees why before Send and nothing is
   const root = await mkdtemp(path.join(os.tmpdir(), 'self-serve-refusal-'));
   const origin = new URL(baseURL).origin;
   const hosted = await startSelfServeServer(root, {
-    authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+    authMode: 'root-key',
+    extraAudiences: [origin],
     unverified: 40
   });
   const context = await browser.newContext({ ...VIEWPORTS[0].contextOptions, serviceWorkers: 'block' });
@@ -344,7 +351,8 @@ for (const profile of DESKTOP_AND_NARROW) {
     const root = await mkdtemp(path.join(os.tmpdir(), `flagship-paid-failover-${profile.name}-`));
     const origin = new URL(baseURL).origin;
     const hosted = await startSelfServeServer(root, {
-      authenticate: rootKeySessionAuthenticator({ audiences: [origin] }),
+      authMode: 'root-key',
+      extraAudiences: [origin],
       unverified: 40
     });
     const context = await browser.newContext({ ...profile.contextOptions, serviceWorkers: 'block' });

@@ -161,21 +161,34 @@ function createPairingSheet(scope: Scope, services: ComputersServices, onClose: 
   return { element: sheet.element, update };
 }
 
+type RestoreState = {
+  rawValue: string;
+  busy: boolean;
+  currentFingerprint: string;
+  pending: { readonly raw: string; readonly fingerprint: string } | null;
+  previewError: string;
+};
+
 function syncKeyRestoreControls(
-  state: { rawValue: string; busy: boolean },
+  state: RestoreState,
   handles: {
     keyArea: ReturnType<typeof createTextArea>;
     fileBtn: ReturnType<typeof createButton>;
     filePicker: ReturnType<typeof createFilePicker>;
     restoreBtn: ReturnType<typeof createButton>;
+    confirmSlot: HTMLDivElement;
+    confirmText: ReturnType<typeof createText>;
+    confirmBtn: ReturnType<typeof createButton>;
+    cancelBtn: ReturnType<typeof createButton>;
+    confirmBlock: HTMLDivElement;
+    errorNotice: ReturnType<typeof createNotice>;
   },
-  onInput: (next: string) => void,
-  onRestore: () => void,
+  actions: { onInput: (next: string) => void; onStage: () => void; onConfirm: () => void; onCancel: () => void },
 ): void {
   const hasText = state.rawValue.trim().length > 0;
   handles.keyArea.update({
     label: t.account.restoreInput, value: state.rawValue, placeholder: t.account.restorePlaceholder,
-    rows: 3, disabled: state.busy, data: { 'data-fleet-key-input': true }, onChange: onInput,
+    rows: 3, disabled: state.busy, data: { 'data-fleet-key-input': true }, onChange: actions.onInput,
   });
   handles.fileBtn.update({
     variant: 'quiet', label: t.account.restoreFile, disabled: state.busy,
@@ -183,24 +196,58 @@ function syncKeyRestoreControls(
   });
   handles.restoreBtn.update({
     variant: 'secondary', label: t.account.restoreAction, disabled: state.busy || !hasText,
-    onPress: state.busy || !hasText ? undefined : onRestore, data: { 'data-fleet-restore-key': true },
+    onPress: state.busy || !hasText ? undefined : actions.onStage, data: { 'data-fleet-restore-key': true },
   });
+  handles.errorNotice.update({ tone: 'error', data: { 'data-fleet-restore-error': true }, children: state.previewError || null });
+  if (state.pending) {
+    handles.confirmText.update({ variant: 'caption', children: t.account.restoreConfirm(state.currentFingerprint || 'current', state.pending.fingerprint) });
+    handles.confirmBtn.update({ variant: 'primary', label: t.account.confirmRestore, disabled: state.busy, onPress: state.busy ? undefined : actions.onConfirm, data: { 'data-fleet-confirm-restore': true } });
+    handles.cancelBtn.update({ variant: 'quiet', label: t.cancel, disabled: state.busy, onPress: state.busy ? undefined : actions.onCancel, data: { 'data-fleet-cancel-restore': true } });
+    setChildren(handles.confirmSlot, handles.confirmBlock);
+  } else {
+    setChildren(handles.confirmSlot);
+  }
 }
 
 function createKeyRestoreControl(getServices: () => ComputersServices) {
-  const state = { rawValue: '', busy: false };
+  const state: RestoreState = { rawValue: '', busy: false, currentFingerprint: '', pending: null, previewError: '' };
   const restoreBtn = createButton({ variant: 'secondary', label: t.account.restoreAction, disabled: true, data: { 'data-fleet-restore-key': true } });
   const fileBtn = createButton({ variant: 'quiet', label: t.account.restoreFile, data: { 'data-fleet-key-file-btn': true } });
-  const resetAfterRestore = () => { state.rawValue = ''; disclosure.element.open = false; sync(); };
+  const confirmText = createText(undefined, { variant: 'caption', children: '' });
+  const confirmBtn = createButton({ variant: 'primary', label: t.account.confirmRestore, data: { 'data-fleet-confirm-restore': true } });
+  const cancelBtn = createButton({ variant: 'quiet', label: t.cancel, data: { 'data-fleet-cancel-restore': true } });
+  const confirmBlock = Stack({ gap: 'xs', data: { 'data-fleet-restore-confirm': true }, children: [confirmText.element, Row({ children: [confirmBtn.element, cancelBtn.element] })] });
+  const confirmSlot = createSlot();
+  const errorNotice = createNotice({ tone: 'error', data: { 'data-fleet-restore-error': true }, children: null });
+  const reset = () => { state.rawValue = ''; state.pending = null; state.previewError = ''; disclosure.element.open = false; sync(); };
+  const stageRestore = async (raw: string, previewed?: { readonly fingerprint: string }) => {
+    state.previewError = '';
+    try {
+      const preview = previewed ?? await getServices().fleet.previewKey(raw);
+      if (state.currentFingerprint && preview.fingerprint && preview.fingerprint !== state.currentFingerprint) {
+        state.pending = { raw, fingerprint: preview.fingerprint };
+        sync();
+        return;
+      }
+      await getServices().fleet.importKey(raw);
+      reset();
+    } catch (cause) {
+      state.previewError = cause instanceof Error ? cause.message : 'Invalid account key backup.';
+      sync();
+    }
+  };
   const keyArea = createTextArea({
     label: t.account.restoreInput, value: '', placeholder: t.account.restorePlaceholder,
-    rows: 3, data: { 'data-fleet-key-input': true }, onChange: (next) => { state.rawValue = next; sync(); },
+    rows: 3, data: { 'data-fleet-key-input': true }, onChange: (next) => { state.rawValue = next; state.pending = null; state.previewError = ''; sync(); },
   });
   const filePicker = createFilePicker({
     label: t.account.restoreFile, accept: '.json,application/json', data: { 'data-fleet-key-file': true },
     onFiles: (files) => {
       if (!files[0] || state.busy) return;
-      void getServices().fleet.importKeyFile(files[0]).then(resetAfterRestore).catch(() => { /* Host errors are projected into view.error. */ });
+      void getServices().fleet.previewKeyFile(files[0]).then((item) => stageRestore(item.raw, item)).catch((cause) => {
+        state.previewError = cause instanceof Error ? cause.message : 'Invalid account key backup.';
+        sync();
+      });
     },
     children: fileBtn.element,
   });
@@ -208,13 +255,50 @@ function createKeyRestoreControl(getServices: () => ComputersServices) {
     summary: t.account.restoreTitle, quiet: true, data: { 'data-fleet-restore-disclosure': true },
     children: Stack({
       gap: 'sm',
-      children: [Text({ variant: 'caption', muted: true, children: t.account.restoreHelp }), Row({ children: [filePicker.element] }), keyArea.element, Row({ children: [restoreBtn.element] })],
+      children: [Text({ variant: 'caption', muted: true, children: t.account.restoreHelp }), Row({ children: [filePicker.element] }), keyArea.element, Row({ children: [restoreBtn.element] }), confirmSlot, errorNotice.element],
     }),
   });
-  const onRestore = quiet(async () => { await getServices().fleet.importKey(state.rawValue.trim()); resetAfterRestore(); });
-  const sync = () => syncKeyRestoreControls(state, { keyArea, fileBtn, filePicker, restoreBtn }, (next) => { state.rawValue = next; sync(); }, onRestore);
+  const handles = { keyArea, fileBtn, filePicker, restoreBtn, confirmSlot, confirmText, confirmBtn, cancelBtn, confirmBlock, errorNotice };
+  const actions = {
+    onInput: (next: string) => { state.rawValue = next; state.pending = null; state.previewError = ''; sync(); },
+    onStage: () => void stageRestore(state.rawValue.trim()),
+    onConfirm: quiet(async () => { if (!state.pending) return; await getServices().fleet.importKey(state.pending.raw); reset(); }),
+    onCancel: () => { state.pending = null; sync(); },
+  };
+  const sync = () => syncKeyRestoreControls(state, handles, actions);
   sync();
-  return { element: disclosure.element, update(busy: boolean) { state.busy = busy; sync(); } };
+  return {
+    element: disclosure.element,
+    update(busy: boolean, currentFingerprint = '') { state.busy = busy; state.currentFingerprint = currentFingerprint; sync(); },
+  };
+}
+
+function createRedeemInviteControl(services: ComputersServices) {
+  let value = '';
+  let busy = false;
+  const btn = createButton({ variant: 'secondary', label: t.account.redeemAction, disabled: true, data: { 'data-fleet-redeem-btn': true } });
+  const field = createField({
+    label: t.account.invite, value: '', placeholder: t.account.invitePlaceholder, maxLength: 16, spellCheck: false,
+    autoComplete: 'off', data: { 'data-fleet-redeem-invite': true }, onChange: (next) => { value = next; sync(); },
+  });
+  const disclosure = createDisclosure({
+    summary: t.account.redeemInvite, quiet: true, data: { 'data-fleet-redeem-disclosure': true },
+    children: Stack({ gap: 'sm', children: [Text({ variant: 'caption', muted: true, children: t.account.redeemHelp }), field.element, Row({ children: [btn.element] })] }),
+  });
+  const sync = () => {
+    const ready = value.replace(/[^0-9a-z]/gi, '').length === 8;
+    field.update({
+      label: t.account.invite, value, placeholder: t.account.invitePlaceholder, maxLength: 16, spellCheck: false,
+      autoComplete: 'off', disabled: busy, data: { 'data-fleet-redeem-invite': true }, onChange: (next) => { value = next; sync(); },
+    });
+    btn.update({
+      variant: 'secondary', label: t.account.redeemAction, disabled: busy || !ready,
+      onPress: busy || !ready ? undefined : quiet(async () => { await services.fleet.createAccount(value.trim()); value = ''; disclosure.element.open = false; sync(); }),
+      data: { 'data-fleet-redeem-btn': true },
+    });
+  };
+  sync();
+  return { element: disclosure.element, update(nextBusy: boolean) { busy = nextBusy; sync(); } };
 }
 
 function activityFactsFor(view: AvailableFleetAccountView): ReadonlyArray<readonly [string, string]> {
@@ -235,11 +319,14 @@ function createActivitySection(
   const bodySlot = createSlot();
   const balanceFacts = createFacts(scope, { items: [] });
   const balanceSlot = createSlot();
+  const redeemSlot = createSlot();
+  const redeemControl = createRedeemInviteControl(services);
   const backupKeyBtn = createButton({ variant: 'quiet', label: t.account.backupKey, onPress: quiet(() => services.fleet.exportKey()), data: { 'data-fleet-export-key': true } });
   const restoreControl = createKeyRestoreControl(() => services);
   const children: DomChild[] = [
     balanceSlot,
     bodySlot,
+    Text({ variant: 'caption', muted: true, children: t.account.backupWarning }),
     Row({
       children: [
         Button({ variant: 'quiet', label: t.account.saveStatement, onPress: quiet(() => services.fleet.saveStatement()), data: { 'data-fleet-statement': true } }),
@@ -247,6 +334,7 @@ function createActivitySection(
         Button({ variant: 'quiet', label: t.account.statementOperator, href: '/operator', data: { 'data-operator-link': true } }),
       ],
     }),
+    redeemSlot,
     restoreControl.element,
   ];
   const disclosure = createDisclosure({ quiet: true, summary: t.account.details, open: false, onToggle, data: { 'data-fleet-activity-section': true }, children });
@@ -258,7 +346,9 @@ function createActivitySection(
     balanceFacts.update({ items: facts });
     setChildren(balanceSlot, facts.length ? balanceFacts.element : null);
     backupKeyBtn.update({ variant: 'quiet', label: t.account.backupKey, disabled: view.busy, onPress: view.busy ? undefined : quiet(() => services.fleet.exportKey()), data: { 'data-fleet-export-key': true } });
-    restoreControl.update(view.busy);
+    redeemControl.update(view.busy);
+    setChildren(redeemSlot, view.hasAccount && view.verified === false ? redeemControl.element : null);
+    restoreControl.update(view.busy, view.keyFingerprint || '');
     if (open && (!prevOpen || view.activity !== lastActivity)) {
       lastActivity = view.activity;
       setChildren(bodySlot, renderActivityBody(view.activity));
@@ -394,7 +484,7 @@ function syncAccountSetup(
   controls.statusLine.update({ muted: false, data: { 'data-fleet-account-status': true }, children: view.status });
   setChildren(controls.statusSlot, view.status ? controls.statusLine.element : null);
   controls.errorNotice.update({ tone: 'error', data: { 'data-fleet-error': true }, children: view.error || null });
-  controls.restoreControl.update(view.busy);
+  controls.restoreControl.update(view.busy, view.keyFingerprint || '');
 
   if (view.signedIn && !view.hasAccount) {
     // Offered only for a whole code, so an empty or half-typed one is never sent as an attempt.

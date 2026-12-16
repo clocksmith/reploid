@@ -10,6 +10,7 @@ import {
   exportAccountKeyBundle,
   getAccountRootIdentity,
   importAccountKeyBundle,
+  previewAccountKeyBundle,
   resetAccountRootIdentityForTests,
   verifyAccountSessionProof,
   verifyComputerGrant
@@ -29,9 +30,10 @@ function createMemoryStorage() {
   };
 }
 
-function createMemoryIndexedDb() {
+function createMemoryIndexedDb({ failWrite = false, failRead = false } = {}) {
   const stores = new Map();
   return {
+    stores,
     open() {
       const request = {};
       queueMicrotask(() => {
@@ -40,20 +42,40 @@ function createMemoryIndexedDb() {
           createObjectStore(name) { stores.set(name, new Map()); },
           transaction(name) {
             const store = stores.get(name) || new Map();
-            return {
+            const tx = {
+              error: null,
               objectStore: () => ({
                 get(key) {
                   const req = {};
-                  queueMicrotask(() => { req.result = store.get(key); req.onsuccess?.(); });
+                  queueMicrotask(() => {
+                    if (failRead) {
+                      req.error = new Error('IndexedDB read fault');
+                      req.onerror?.();
+                      return;
+                    }
+                    req.result = store.get(key);
+                    req.onsuccess?.();
+                    queueMicrotask(() => tx.oncomplete?.());
+                  });
                   return req;
                 },
                 put(value, key) {
                   const req = {};
-                  queueMicrotask(() => { store.set(key, structuredClone(value)); req.onsuccess?.(); });
+                  queueMicrotask(() => {
+                    if (failWrite) {
+                      tx.error = new Error('IndexedDB commit aborted');
+                      tx.onabort?.();
+                      return;
+                    }
+                    store.set(key, structuredClone(value));
+                    req.onsuccess?.();
+                    queueMicrotask(() => tx.oncomplete?.());
+                  });
                   return req;
                 }
               })
             };
+            return tx;
           },
           close() {}
         };
@@ -85,15 +107,15 @@ describe('account root identity & recovery bundles', () => {
     expect(derived.keyId).toBe(first.keyId);
     expect(derived.fingerprint).toBe(first.fingerprint);
 
-    // Reloading after cache reset returns the exact same persisted root key.
     resetAccountRootIdentityForTests();
     const reloaded = await getAccountRootIdentity();
     expect(reloaded.keyId).toBe(first.keyId);
     expect(reloaded.fingerprint).toBe(first.fingerprint);
   });
 
-  it('persists root identity in IndexedDB when available and survives cache reset', async () => {
-    Object.defineProperty(globalThis, 'indexedDB', { value: createMemoryIndexedDb(), configurable: true, writable: true });
+  it('persists root identity in IndexedDB awaiting transaction commit and fails visibly on storage or corruption errors', async () => {
+    const idb = createMemoryIndexedDb();
+    Object.defineProperty(globalThis, 'indexedDB', { value: idb, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'localStorage', { value: undefined, configurable: true, writable: true });
 
     const first = await getAccountRootIdentity();
@@ -101,9 +123,19 @@ describe('account root identity & recovery bundles', () => {
     const reloaded = await getAccountRootIdentity();
     expect(reloaded.keyId).toBe(first.keyId);
     expect(reloaded.publicJwk).toEqual(first.publicJwk);
+
+    // Corrupting the stored record must fail visibly instead of silently regenerating a new identity.
+    idb.stores.get('accountKeys').set('account-root-v1', { broken: true });
+    resetAccountRootIdentityForTests();
+    await expect(getAccountRootIdentity()).rejects.toThrow('unreadable');
+
+    // Aborted IndexedDB write transactions fail visibly instead of succeeding silently.
+    Object.defineProperty(globalThis, 'indexedDB', { value: createMemoryIndexedDb({ failWrite: true }), configurable: true, writable: true });
+    resetAccountRootIdentityForTests();
+    await expect(getAccountRootIdentity()).rejects.toThrow('aborted');
   });
 
-  it('exports and imports portable recovery bundles across devices and rejects tampered bundles', async () => {
+  it('exports, previews, and imports portable recovery bundles across devices and rejects tampered or non-canonical JWKs', async () => {
     Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
 
@@ -116,9 +148,14 @@ describe('account root identity & recovery bundles', () => {
       jwk: { kty: 'EC', crv: 'P-256' }
     });
 
-    // Simulate a second device with fresh empty storage.
+    // Simulate a second device with fresh empty storage: preview does not persist before import.
     resetAccountRootIdentityForTests();
-    Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
+    const freshStorage = createMemoryStorage();
+    Object.defineProperty(globalThis, 'localStorage', { value: freshStorage, configurable: true, writable: true });
+    const preview = await previewAccountKeyBundle(JSON.stringify(bundle));
+    expect(preview).toEqual({ schema: ACCOUNT_KEY_BUNDLE_SCHEMA, keyId: source.keyId, fingerprint: source.fingerprint });
+    expect(freshStorage.getItem('REPLOID_POOL_ACCOUNT_ROOT_KEY_V1')).toBeNull();
+
     const imported = await importAccountKeyBundle(JSON.stringify(bundle));
     expect(imported.keyId).toBe(source.keyId);
     expect(imported.fingerprint).toBe(source.fingerprint);
@@ -126,14 +163,14 @@ describe('account root identity & recovery bundles', () => {
     resetAccountRootIdentityForTests();
     expect((await getAccountRootIdentity()).keyId).toBe(source.keyId);
 
-    // Reject wrong schema, mismatched keyId/fingerprint, missing private d, and mismatched coordinates.
+    // Reject wrong schema, mismatched keyId/fingerprint, missing private d, non-32-byte coordinates, and spliced scalar.
     await expect(importAccountKeyBundle({ ...bundle, schema: 'wrong' })).rejects.toThrow('schema');
     await expect(importAccountKeyBundle({ ...bundle, keyId: 'key:' + '0'.repeat(24) })).rejects.toThrow('keyId');
     await expect(importAccountKeyBundle({ ...bundle, fingerprint: '0000-0000' })).rejects.toThrow('fingerprint');
     const { d: _omitted, ...publicOnly } = bundle.jwk;
     await expect(importAccountKeyBundle({ ...bundle, jwk: publicOnly })).rejects.toThrow('private JWK');
+    await expect(deriveAccountKeyId({ kty: 'EC', crv: 'P-256', x: toBase64Url(new Uint8Array(31)), y: bundle.jwk.y })).rejects.toThrow('canonical 32-byte');
 
-    // Generate a second key and splice its private scalar onto the first key's public coordinates.
     const otherKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
     const otherPriv = await crypto.subtle.exportKey('jwk', otherKeys.privateKey);
     await expect(importAccountKeyBundle({
@@ -144,38 +181,51 @@ describe('account root identity & recovery bundles', () => {
 });
 
 describe('short-lived per-request account session proofs', () => {
-  it('signs and verifies per-request proofs and enforces audience, method, path, lifetime, signature and replay bounds', async () => {
+  it('signs and verifies per-request proofs and enforces audience, method, path, bodySha256, lifetime, nonce type, signature and replay bounds', async () => {
     Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });
 
     const identity = await getAccountRootIdentity();
     const now = 1760000000000;
     const audience = 'https://reploid-ledger.reploid.workers.dev';
+    const requestBody = JSON.stringify({ participantId: 'peer:111111111111111111111111' });
     const token = await createAccountSessionProof({
       audience,
       method: 'post',
-      path: '/v1/fleet/account/',
+      path: '/v1/fleet/computers/revoke/',
+      body: requestBody,
       now
     });
     expect(token.length).toBeLessThanOrEqual(2048);
+
+    // Proof bound to requestBody must be rejected if reused with a different JSON payload.
+    await expect(verifyAccountSessionProof(token, {
+      audience,
+      method: 'POST',
+      path: '/v1/fleet/computers/revoke',
+      body: JSON.stringify({ participantId: 'peer:222222222222222222222222' }),
+      now: now + 500
+    })).rejects.toThrow();
 
     const replayCache = new Map();
     const verified = await verifyAccountSessionProof(token, {
       audience: ['https://replo.id', audience],
       method: 'POST',
-      path: '/v1/fleet/account',
+      path: '/v1/fleet/computers/revoke',
+      body: requestBody,
       now: now + 1000,
       replayCache
     });
     expect(verified).toMatchObject({
       keyId: identity.keyId,
       fingerprint: identity.fingerprint,
+      audience,
       expiresAt: now + 30000
     });
 
     // Single-use nonce replay is rejected.
     await expect(verifyAccountSessionProof(token, {
-      audience, method: 'POST', path: '/v1/fleet/account', now: now + 1500, replayCache
+      audience, method: 'POST', path: '/v1/fleet/computers/revoke', body: requestBody, now: now + 1500, replayCache
     })).rejects.toThrow('already used');
 
     // Audience, method, path, expiry and clock-skew mismatches are rejected.
@@ -186,9 +236,16 @@ describe('short-lived per-request account session proofs', () => {
     await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now + 30000 })).rejects.toThrow();
     await expect(verifyAccountSessionProof(fresh, { audience, method: 'GET', path: '/v1/fleet/account', now: now - 5001 })).rejects.toThrow();
 
-    // Tampered payload or leaked private coordinate is rejected.
+    // Non-string nonce representation (array coercion bypass) is rejected.
     const decoded = JSON.parse(new TextDecoder().decode(fromBase64Url(fresh)));
     expect(decoded.body.schema).toBe(ACCOUNT_SESSION_PROOF_SCHEMA);
+    const arrayNonceToken = toBase64Url(new TextEncoder().encode(JSON.stringify({
+      ...decoded,
+      body: { ...decoded.body, nonce: [decoded.body.nonce] }
+    })));
+    await expect(verifyAccountSessionProof(arrayNonceToken, { audience, method: 'GET', path: '/v1/fleet/account', now })).rejects.toThrow();
+
+    // Tampered path is rejected.
     const tampered = toBase64Url(new TextEncoder().encode(JSON.stringify({
       ...decoded,
       body: { ...decoded.body, path: '/v1/fleet/statement' }
