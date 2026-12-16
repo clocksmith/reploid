@@ -163,10 +163,15 @@ function createPairingPoller({ setTimer, clearTimer, isCurrent, getPairing, onTi
   return { start, stop };
 }
 
-async function connectClaimedBridge({ fetchImpl, privateComputers, pairing, activeKeyId, isStillValid, onCleared }) {
+async function connectClaimedBridge({ fetchImpl, privateComputers, pairing, activeKeyId, allowedParticipantIds, isStillValid, onCleared }) {
   const claimed = await claimLocalBridgeSecret({ fetchImpl, privateComputers, pairing });
   if (!isStillValid()) return;
-  await privateComputers.connect(claimed.url, claimed.token, { accountKeyId: activeKeyId, source: 'self-serve' });
+  await privateComputers.connect(claimed.url, claimed.token, {
+    accountKeyId: activeKeyId,
+    source: 'self-serve',
+    ...(allowedParticipantIds ? { allowedParticipantIds } : {}),
+    isStillValid
+  });
   if (!isStillValid()) {
     if (privateComputers.state?.()?.accountKeyId === activeKeyId) await privateComputers.disconnect?.();
     return;
@@ -201,17 +206,18 @@ function createSerializedImportRunner({ act, opts, getIdentity, applyImported, r
   };
 }
 
-function createOperationRunner({ getGen, isCurrent, getPairingSeq, setError, onChanged }) {
+function createOperationRunner({ getGen, isCurrent, getPairingSeq, bumpPairingSeq, setError, onChanged }) {
   const activeOps = new Set();
   let opSeq = 0;
   let lastErrorSeq = 0;
   const isBusy = () => [...activeOps].some(op => op.gen === getGen());
-  const act = async (operation, { pairingScoped = false } = {}) => {
-    const op = { gen: getGen(), seq: ++opSeq, pairingSeq: pairingScoped ? getPairingSeq() : null };
+  const act = async (operation, { pairingScoped = false, bumpPairing = false } = {}) => {
+    const pSeq = bumpPairing ? bumpPairingSeq() : pairingScoped ? getPairingSeq() : null;
+    const op = { gen: getGen(), seq: ++opSeq, pairingSeq: pSeq };
     activeOps.add(op);
     if (isCurrent(op.gen)) setError('');
     onChanged();
-    try { return await operation(op.gen, nextGen => { op.gen = nextGen; }); }
+    try { return await operation(op.gen, nextGen => { op.gen = nextGen; }, pSeq); }
     catch (cause) {
       const pairingStillCurrent = op.pairingSeq === null || op.pairingSeq === getPairingSeq();
       if (isCurrent(op.gen) && pairingStillCurrent && op.seq >= lastErrorSeq) { setError(cause.message); lastErrorSeq = op.seq; }
@@ -221,13 +227,38 @@ function createOperationRunner({ getGen, isCurrent, getPairingSeq, setError, onC
   return { act, isBusy };
 }
 
+function createAccountReader({ ensureIdentity, call, isCurrent, privateComputers, onAccount, onUnauthenticated }) {
+  return async gen => {
+    try {
+      const currentIdentity = await ensureIdentity(gen);
+      if (!isCurrent(gen)) return;
+      const next = await call('GET', '/v1/fleet/account');
+      if (!isCurrent(gen)) return;
+      const activeIds = (next.computers || []).filter(item => item.revokedAt === undefined).map(item => item.participantId);
+      await syncBridgeOwnership(privateComputers, currentIdentity?.keyId, activeIds);
+      if (!isCurrent(gen)) return;
+      onAccount(next);
+    } catch (cause) {
+      if (!isCurrent(gen)) return;
+      if (cause.code === 'account_required' || cause.code === 'sign_in_required') {
+        onUnauthenticated(cause.code === 'account_required');
+        await syncBridgeOwnership(privateComputers, null);
+        return;
+      }
+      throw cause;
+    }
+  };
+}
+
 export function createFleetAccount(options) {
   const opts = resolveFleetOptions(options);
   let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', loaded = false, closed = false, generation = 0, pairingSeq = 0;
   const changed = () => { if (!closed) opts.onChange(); };
   const isCurrent = gen => !closed && gen === generation;
+  const activeParticipantIds = () => (account?.computers || []).filter(item => item.revokedAt === undefined).map(item => item.participantId);
   const { act, isBusy } = createOperationRunner({
-    getGen: () => generation, isCurrent, getPairingSeq: () => pairingSeq, setError: value => { error = value; }, onChanged: changed
+    getGen: () => generation, isCurrent, getPairingSeq: () => pairingSeq, bumpPairingSeq: () => ++pairingSeq,
+    setError: value => { error = value; }, onChanged: changed
   });
   const ensureIdentity = async (gen = generation) => {
     if (identity) return identity;
@@ -236,23 +267,11 @@ export function createFleetAccount(options) {
     return isCurrent(gen) ? (identity ?? loadedIdentity) : loadedIdentity;
   };
   const call = createServiceCaller({ fetchImpl: opts.fetchImpl, origin: opts.origin, getIdentity: () => ensureIdentity(generation), now: opts.now, cryptoApi: opts.cryptoApi });
-  const readAccount = async (gen = generation) => {
-    try {
-      const currentIdentity = await ensureIdentity(gen);
-      if (!isCurrent(gen)) return;
-      const next = await call('GET', '/v1/fleet/account');
-      if (!isCurrent(gen)) return;
-      const activeIds = (next.computers || []).filter(item => item.revokedAt === undefined).map(item => item.participantId);
-      await syncBridgeOwnership(opts.privateComputers, currentIdentity?.keyId, activeIds);
-      if (!isCurrent(gen)) return;
-      account = next; signedIn = true;
-    } catch (cause) {
-      if (!isCurrent(gen)) return;
-      if (cause.code === 'account_required') { await syncBridgeOwnership(opts.privateComputers, null); if (isCurrent(gen)) { account = null; signedIn = true; } return; }
-      if (cause.code === 'sign_in_required') { await syncBridgeOwnership(opts.privateComputers, null); if (isCurrent(gen)) { account = null; signedIn = false; } return; }
-      throw cause;
-    }
-  };
+  const readAccount = createAccountReader({
+    ensureIdentity, call, isCurrent, privateComputers: opts.privateComputers,
+    onAccount: next => { account = next; signedIn = true; },
+    onUnauthenticated: isAccountRequired => { account = null; signedIn = isAccountRequired; pairing = null; pairingSeq += 1; poller.stop(); }
+  });
   const refreshPairing = async () => {
     if (!pairing || TERMINAL_PAIRING_STATES.has(pairing.state)) return pairing;
     const expectedId = pairing.id, gen = generation;
@@ -290,7 +309,11 @@ export function createFleetAccount(options) {
       const gen = generation;
       try { await readAccount(gen); if (isCurrent(gen)) changed(); } catch { /* The next read retries. */ }
     },
-    startPairing: () => act(async gen => { const next = await call('POST', '/v1/fleet/pairings', {}); if (!isCurrent(gen)) return null; pairingSeq += 1; pairing = next; poller.start(pairing.id, gen); return pairing; }),
+    startPairing: () => act(async (gen, _setGen, seq) => {
+      const next = await call('POST', '/v1/fleet/pairings', {});
+      if (!isCurrent(gen) || seq !== pairingSeq) return null;
+      pairing = next; poller.start(pairing.id, gen); return pairing;
+    }, { pairingScoped: true, bumpPairing: true }),
     refreshPairing: () => act(refreshPairing, { pairingScoped: true }),
     confirmPairing: () => act(async gen => {
       const expectedId = pairing?.id;
@@ -308,12 +331,15 @@ export function createFleetAccount(options) {
       });
     }),
     closePairing() { poller.stop(); if (TERMINAL_PAIRING_STATES.has(pairing?.state)) { pairingSeq += 1; pairing = null; } changed(); },
-    useThisComputer: () => act(gen => {
-      const expectedId = pairing?.id, activeKeyId = identity?.keyId ?? null;
+    useThisComputer: () => act((gen, _setGen, seq) => {
+      const expectedId = pairing?.id, activeKeyId = identity?.keyId ?? null, expectedAccountId = account?.account?.id ?? null;
       return connectClaimedBridge({
         fetchImpl: opts.fetchImpl, privateComputers: opts.privateComputers, pairing, activeKeyId,
-        isStillValid: () => isCurrent(gen) && identity?.keyId === activeKeyId && pairing?.id === expectedId && pairing?.state === 'confirmed',
-        onCleared: () => { if (pairing?.id === expectedId) { pairingSeq += 1; pairing = null; } }
+        allowedParticipantIds: activeParticipantIds(),
+        isStillValid: () => isCurrent(gen) && seq === pairingSeq && identity?.keyId === activeKeyId
+          && (!expectedAccountId || account?.account?.id === expectedAccountId)
+          && pairing?.id === expectedId && pairing?.state === 'confirmed',
+        onCleared: () => { if (pairing?.id === expectedId && seq === pairingSeq) { pairingSeq += 1; pairing = null; } }
       });
     }, { pairingScoped: true }),
     statement: () => call('GET', '/v1/fleet/statement'),

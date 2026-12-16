@@ -194,7 +194,31 @@ describe('account root identity & recovery bundles', () => {
     const recovered = await importAccountKeyBundle(backup, { expectedCurrentKeyId: null, allowOverwriteUnknown: true });
     expect(recovered.keyId).toBe(backup.keyId);
 
+    // Damaged records (mismatched publicJwk or mismatched scalar d) fail load AND recover with allowOverwriteUnknown=true.
+    const validRecord = idb.stores.get('accountKeys').get('account-root-v1');
+    const otherKey = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const [otherPub, otherPriv] = await Promise.all([
+      crypto.subtle.exportKey('jwk', otherKey.publicKey),
+      crypto.subtle.exportKey('jwk', otherKey.privateKey)
+    ]);
+    for (const damaged of [
+      { ...validRecord, publicJwk: { kty: 'EC', crv: 'P-256', x: otherPub.x, y: otherPub.y } },
+      { ...validRecord, privateJwk: { ...validRecord.privateJwk, d: otherPriv.d } }
+    ]) {
+      idb.stores.get('accountKeys').set('account-root-v1', damaged);
+      resetAccountRootIdentityForTests();
+      await expect(getAccountRootIdentity()).rejects.toThrow();
+      const fixed = await importAccountKeyBundle(backup, { expectedCurrentKeyId: null, allowOverwriteUnknown: true });
+      expect(fixed.keyId).toBe(backup.keyId);
+    }
+
+    // Tampered stored keyId metadata cannot spoof expectedCurrentKeyId when the actual stored key derives another ID.
+    idb.stores.get('accountKeys').set('account-root-v1', { ...validRecord, keyId: 'key:' + 'f'.repeat(24) });
+    resetAccountRootIdentityForTests();
+    await expect(importAccountKeyBundle(backup, { expectedCurrentKeyId: 'key:' + 'f'.repeat(24) })).rejects.toThrow('another tab');
+
     // Rejects import when expectedCurrentKeyId no longer matches the persisted key (cross-tab swap).
+    idb.stores.get('accountKeys').set('account-root-v1', validRecord);
     await expect(importAccountKeyBundle(backup, { expectedCurrentKeyId: 'key:' + '0'.repeat(24) })).rejects.toThrow('another tab');
 
     // Aborted IndexedDB write transactions fail visibly instead of succeeding silently.

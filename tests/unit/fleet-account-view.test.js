@@ -131,7 +131,7 @@ describe('decentralized self-serve account in the browser', () => {
     expect(privateComputers.connect).toHaveBeenCalledWith(
       'http://127.0.0.1:18800',
       expect.stringMatching(/^bridge-secret-/),
-      { accountKeyId: identity.keyId, source: 'self-serve' }
+      expect.objectContaining({ accountKeyId: identity.keyId, source: 'self-serve' })
     );
     expect(port.state().pairing).toBeNull();
   });
@@ -194,26 +194,100 @@ describe('decentralized self-serve account in the browser', () => {
     const token = 's'.repeat(40);
     storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'self-serve', accountKeyId: alice.keyId }));
     const restored = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    await restored.refresh();
     await new Promise(resolve => setTimeout(resolve, 15));
     expect(bridgeStateCalls).toBe(0);
     expect(restored.state().connected).toBe(false);
     expect(restored.models()).toEqual([]);
+    // Transient /state failure during authorization keeps saved credential without enabling connected state.
+    const transient = createPrivateComputers({ storage, fetchImpl: async () => { throw new Error('offline'); } });
+    await transient.authorizeAccountKey(alice.keyId, { allowedParticipantIds: ['peer:5c0ecd2fd5fd8a105a4f8068'] });
+    expect(transient.state().connected).toBe(false);
+    expect(storage.getItem('reploid.private-computers:v2')).not.toBeNull();
+    transient.close();
     // Account lookup returning account_required (e.g. after operator rebind) disconnects without sending bearer token to /state.
     await restored.authorizeAccountKey(null);
     expect(bridgeStateCalls).toBe(0);
     expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
     restored.close();
 
-    // Matching key + active participant authorizes; revoked participant disconnects.
+    // Matching key + active participant authorizes; subsequent refresh reporting an unauthorized requester disconnects immediately.
+    let currentRequester = 'peer:5c0ecd2fd5fd8a105a4f8068';
+    const changingFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        schema: 'reploid.fleet-browser/v1',
+        privacyProtocol: 'reploid.paired-route/v3',
+        poolIdentity: 'pool-1',
+        requester: { id: 'c1', participantId: currentRequester },
+        models: [{ id: 'm1', identity: 'sha256:1', availability: 'ready', executionRoutes: [{}] }],
+        computers: []
+      })
+    });
     storage.setItem('reploid.private-computers:v2', JSON.stringify({ url: 'http://127.0.0.1:18800', token, source: 'self-serve', accountKeyId: alice.keyId }));
-    const restored2 = createPrivateComputers({ storage, fetchImpl: mockBridgeFetch });
+    const restored2 = createPrivateComputers({ storage, fetchImpl: changingFetch });
     await restored2.authorizeAccountKey(alice.keyId, { allowedParticipantIds: ['peer:5c0ecd2fd5fd8a105a4f8068'] });
     expect(restored2.state().connected).toBe(true);
     expect(restored2.models()).toHaveLength(1);
-    await restored2.authorizeAccountKey(alice.keyId, { allowedParticipantIds: [] });
+    currentRequester = 'peer:999999999999999999999999';
+    await restored2.refresh();
     expect(restored2.state().connected).toBe(false);
     expect(storage.getItem('reploid.private-computers:v2')).toBeNull();
     restored2.close();
+
+    // Cancelling during /state inside connect() never exposes connected=true or persists credentials.
+    let releaseState = null;
+    let sawConnectedDuringCancel = false;
+    const cancelMap = new Map();
+    const cancelStorage = { getItem: k => cancelMap.get(k) ?? null, setItem: (k, v) => cancelMap.set(k, v), removeItem: k => cancelMap.delete(k) };
+    const cancelPrivate = createPrivateComputers({
+      storage: cancelStorage,
+      fetchImpl: async () => { await new Promise(resolve => { releaseState = resolve; }); return mockBridgeFetch(); },
+      onChange: () => { if (cancelPrivate.state().connected) sawConnectedDuringCancel = true; }
+    });
+    let validFlag = true;
+    const connecting = cancelPrivate.connect('http://127.0.0.1:18800', token, {
+      accountKeyId: alice.keyId, source: 'self-serve', allowedParticipantIds: ['peer:5c0ecd2fd5fd8a105a4f8068'], isStillValid: () => validFlag
+    });
+    await vi.waitFor(() => expect(releaseState).toBeTypeOf('function'));
+    validFlag = false;
+    releaseState();
+    await connecting;
+    expect(sawConnectedDuringCancel).toBe(false);
+    expect(cancelPrivate.state().connected).toBe(false);
+    expect(cancelStorage.getItem('reploid.private-computers:v2')).toBeNull();
+    cancelPrivate.close();
+
+    // Account rebind returning account_required during pending /claim invalidates the pairing so delayed /claim never connects.
+    let releaseRebindClaim = null;
+    const rebindBridge = { connect: vi.fn(async () => {}), disconnect: vi.fn(async () => {}), authorizeAccountKey: vi.fn(async () => {}), state: () => ({}) };
+    const remoteRebind = service();
+    const portRebind = createFleetAccount({
+      fetchImpl: async (url, init) => {
+        if (String(url).startsWith('http://127.0.0.1:') && String(url).endsWith('/claim')) {
+          await new Promise(resolve => { releaseRebindClaim = resolve; });
+        }
+        return remoteRebind.fetchImpl(url, init);
+      },
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      privateComputers: rebindBridge,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await portRebind.load();
+    await portRebind.createAccount('7KQ2-M9XD');
+    await portRebind.startPairing();
+    remoteRebind.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await portRebind.refreshPairing();
+    await portRebind.confirmPairing();
+    const pendingRebindUse = portRebind.useThisComputer();
+    await vi.waitFor(() => expect(releaseRebindClaim).toBeTypeOf('function'));
+    remoteRebind.accounts.delete(alice.keyId);
+    await portRebind.refresh();
+    releaseRebindClaim();
+    await pendingRebindUse;
+    expect(rebindBridge.connect).not.toHaveBeenCalled();
 
     // Cancelling pairing while bridge /claim is pending prevents connecting the cancelled pairing.
     let releaseCancelledClaim = null;
@@ -379,6 +453,35 @@ describe('decentralized self-serve account in the browser', () => {
     rejectOldPoll();
     await expect(oldPoll).rejects.toThrow('Obsolete pairing failed');
     expect(errPort.state().error).toBe('');
+
+    // Overlapping startPairing calls: slower first start neither replaces newer pairing nor pollutes its error.
+    let resolveFirstStart = null;
+    let startCount = 0;
+    const overlapPort = createFleetAccount({
+      fetchImpl: async (url, init) => {
+        const route = new URL(url, 'https://replo.id').pathname;
+        if (route === '/v1/fleet/pairings' && init?.method === 'POST') {
+          startCount += 1;
+          if (startCount === 1) {
+            return new Promise(resolve => { resolveFirstStart = () => resolve({ ok: true, status: 200, json: async () => ({ id: 'pair-old', state: 'open', code: 'AAAA-AAAA', command: 'npx reploid join AAAA-AAAA' }) }); });
+          }
+          return { ok: true, status: 200, json: async () => ({ id: 'pair-new', state: 'open', code: 'BBBB-BBBB', command: 'npx reploid join BBBB-BBBB' }) };
+        }
+        return remote.fetchImpl(url, init);
+      },
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await overlapPort.load();
+    const firstStart = overlapPort.startPairing();
+    await vi.waitFor(() => expect(resolveFirstStart).toBeTypeOf('function'));
+    await overlapPort.startPairing();
+    expect(overlapPort.state().pairing.id).toBe('pair-new');
+    resolveFirstStart();
+    await firstStart;
+    expect(overlapPort.state().pairing.id).toBe('pair-new');
   });
 
   it('disconnects the previous spending bridge on key switch and discards stale in-flight reads from the old key', async () => {

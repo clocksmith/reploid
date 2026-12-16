@@ -184,34 +184,51 @@ const withAccountKeyLock = async operation => {
   return next;
 };
 
-const isReadableKeyRecord = record => (
-  isPlainObject(record)
-  && isPlainObject(record.privateJwk)
-  && record.privateJwk.kty === 'EC'
-  && record.privateJwk.crv === 'P-256'
-  && isCanonicalBase64Url(record.privateJwk.x, P256_COORD_BYTES)
-  && isCanonicalBase64Url(record.privateJwk.y, P256_COORD_BYTES)
-  && isCanonicalBase64Url(record.privateJwk.d, P256_COORD_BYTES)
-);
+const UNDEFINED_RECORD_SENTINEL = '__REPLOID_UNDEFINED_RECORD__';
 
-function evaluateAtomicReplace({ found, current, expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown }) {
-  if (expectedCurrentKeyId === undefined || !found) return null;
-  const readable = isReadableKeyRecord(current);
-  if (expectedCurrentKeyId === null) {
-    if (readable) return new Error('Active account key changed in another tab; review and confirm again.');
-    return allowOverwriteUnknown === true
-      ? null
-      : new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+function snapshotStoredValue(found, value) {
+  if (!found) return null;
+  if (value === undefined) return UNDEFINED_RECORD_SENTINEL;
+  try { return canonicalize(value); } catch { return Symbol('unserializable'); }
+}
+
+async function prepareExpectedReplaceGuard({ expectedCurrentKeyId, allowOverwriteUnknown, cryptoApi }) {
+  if (expectedCurrentKeyId === undefined) return { enabled: false };
+  let pre;
+  try {
+    pre = await readExistingStoredEntry();
+  } catch (cause) {
+    if (allowOverwriteUnknown !== true) throw cause;
+    return { enabled: true, mode: 'corrupt-read-error' };
   }
-  if (!readable) {
-    return allowOverwriteUnknown === true
-      ? null
-      : new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+  if (!pre.found) return { enabled: true, mode: 'absent' };
+  const snapshot = snapshotStoredValue(true, pre.record);
+  try {
+    const hydrated = await hydrateIdentity(pre.record, cryptoApi);
+    if (expectedCurrentKeyId === null || hydrated.keyId !== expectedCurrentKeyId) {
+      throw new Error('Active account key changed in another tab; review and confirm again.');
+    }
+    return { enabled: true, mode: 'verified', snapshot };
+  } catch (cause) {
+    if (cause?.message?.includes('another tab')) throw cause;
+    if (allowOverwriteUnknown !== true) throw cause;
+    return { enabled: true, mode: 'corrupt', snapshot };
   }
-  const keyMatches = typeof current.keyId === 'string'
-    ? current.keyId === expectedCurrentKeyId
-    : Boolean(expectedCoords && current.privateJwk.x === expectedCoords.x && current.privateJwk.y === expectedCoords.y);
-  return keyMatches ? null : new Error('Active account key changed in another tab; review and confirm again.');
+}
+
+function evaluateAtomicReplace({ found, current, guard }) {
+  if (!guard?.enabled) return null;
+  const currentSnapshot = snapshotStoredValue(found, current);
+  if (guard.mode === 'absent') {
+    return found ? new Error('Active account key changed in another tab; review and confirm again.') : null;
+  }
+  if (guard.mode === 'corrupt-read-error') return null;
+  if (guard.mode === 'verified' || guard.mode === 'corrupt') {
+    return currentSnapshot === guard.snapshot
+      ? null
+      : new Error('Active account key changed in another tab; review and confirm again.');
+  }
+  return null;
 }
 
 function readIdbEntryInTx(store, onLoaded, onError) {
@@ -261,12 +278,7 @@ async function readIdbRecord() {
   } finally { db.close(); }
 }
 
-async function putIdbRecordAtomic(candidate, {
-  onlyIfAbsent = false,
-  expectedCurrentKeyId = undefined,
-  expectedCoords = null,
-  allowOverwriteUnknown = false
-} = {}) {
+async function putIdbRecordAtomic(candidate, { onlyIfAbsent = false, guard = null } = {}) {
   const db = await openAccountDb();
   if (!db) return { supported: false, record: candidate };
   try {
@@ -280,10 +292,10 @@ async function putIdbRecordAtomic(candidate, {
         const putReq = store.put(candidate, DB_KEY);
         putReq.onerror = () => fail(putReq.error || new Error('Account key IndexedDB write failed'));
       };
-      if (onlyIfAbsent || expectedCurrentKeyId !== undefined) {
+      if (onlyIfAbsent || guard?.enabled) {
         readIdbEntryInTx(store, (found, current) => {
           if (onlyIfAbsent && found) { finalRecord = current; return; }
-          const mismatch = evaluateAtomicReplace({ found, current, expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown });
+          const mismatch = evaluateAtomicReplace({ found, current, guard });
           if (mismatch) { fail(mismatch); return; }
           write();
         }, fail);
@@ -469,32 +481,16 @@ export async function exportAccountKeyBundle({
   });
 }
 
-async function resolveExpectedCoordsForLegacyRecord(expectedCurrentKeyId, cryptoApi) {
-  if (typeof expectedCurrentKeyId !== 'string') return null;
-  try {
-    const existing = await readExistingStoredEntry();
-    if (!existing.found || !isReadableKeyRecord(existing.record) || typeof existing.record.keyId === 'string') return null;
-    const hydrated = await hydrateIdentity(existing.record, cryptoApi);
-    return hydrated.keyId === expectedCurrentKeyId ? { x: hydrated.publicJwk.x, y: hydrated.publicJwk.y } : null;
-  } catch { return null; }
-}
-
-function writeFallbackChecked(record, { expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown }) {
-  if (expectedCurrentKeyId !== undefined) {
+function writeFallbackChecked(record, { guard }) {
+  if (guard?.enabled) {
     let fallback;
     try {
       fallback = readFallbackRecord();
     } catch (cause) {
-      if (allowOverwriteUnknown !== true) throw cause;
-      fallback = { found: true, record: null };
+      if (guard.mode !== 'corrupt-read-error') throw cause;
+      fallback = { found: false, record: undefined };
     }
-    const mismatch = evaluateAtomicReplace({
-      found: fallback.found,
-      current: fallback.record,
-      expectedCurrentKeyId,
-      expectedCoords,
-      allowOverwriteUnknown
-    });
+    const mismatch = evaluateAtomicReplace({ found: fallback.found, current: fallback.record, guard });
     if (mismatch) throw mismatch;
   }
   writeFallbackRecord(record);
@@ -510,7 +506,7 @@ export async function importAccountKeyBundle(raw, {
   const { imported, keyId, fingerprint } = await parseAndValidateKeyBundle(raw, api);
   const strictOverwrite = allowOverwriteUnknown === true;
   return withAccountKeyLock(async () => {
-    const expectedCoords = await resolveExpectedCoordsForLegacyRecord(expectedCurrentKeyId, api);
+    const guard = await prepareExpectedReplaceGuard({ expectedCurrentKeyId, allowOverwriteUnknown: strictOverwrite, cryptoApi: api });
     const record = {
       keyId,
       publicJwk: imported.publicJwk,
@@ -518,15 +514,10 @@ export async function importAccountKeyBundle(raw, {
       createdAt: new Date(readClock(now)).toISOString()
     };
     if (globalThis.indexedDB) {
-      await putIdbRecordAtomic(record, {
-        onlyIfAbsent: false,
-        expectedCurrentKeyId,
-        expectedCoords,
-        allowOverwriteUnknown: strictOverwrite
-      });
+      await putIdbRecordAtomic(record, { onlyIfAbsent: false, guard });
       clearFallbackRecord();
     } else {
-      writeFallbackChecked(record, { expectedCurrentKeyId, expectedCoords, allowOverwriteUnknown: strictOverwrite });
+      writeFallbackChecked(record, { guard });
     }
     const identity = Object.freeze({
       keyId,

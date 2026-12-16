@@ -81,6 +81,13 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
   assert(coordinator === null || typeof coordinator.signer?.sign === 'function' && coordinator.publicKey?.coordinatorId === coordinator.signer.participantId,
     'Coordinator signer and its published key required');
   const observations = new Map(), demand = new Map(), links = new Map(), presence = new Map();
+  const activeObservationFor = computerId => {
+    const observation = observations.get(computerId);
+    if (!observation) return null;
+    const reporter = credits.enrollment.byPeer.get(observation.participantId);
+    return reporter && reporter.computerId === computerId && reporter.revokedAt === undefined ? observation : null;
+  };
+  const activeObservations = () => [...observations.keys()].map(activeObservationFor).filter(Boolean);
   const invoke = async (signer, operation, payload, envelope) => {
     const owner = credits.enrollment.byPeer.get(signer);
     assert(owner, 'Unenrolled computer');
@@ -115,7 +122,7 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
       case 'closeStageOwner': return credits.closeStageOwner(envelope);
       case 'admitOwnedStage':
       case 'admit': {
-        const observation = observations.get(owner.computerId);
+        const observation = activeObservationFor(owner.computerId);
         if (observation) assert(observation.preferences.enabled === true
           && observation.preferences.models.some(model => model.id === payload.model?.id && model.identity === payload.model?.identity),
         'Provider owner no longer allows this model');
@@ -147,7 +154,7 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
         // The provider's credit check before the prompt is disclosed: everything `admit` checks that does not
         // need the prompt, against the commitment the requester reserved. It changes nothing; `admit` still
         // follows with the input digest once the request has arrived.
-        const observation = observations.get(owner.computerId);
+        const observation = activeObservationFor(owner.computerId);
         if (observation) assert(observation.preferences.enabled === true
           && observation.preferences.models.some(model => model.id === payload.model?.id && model.identity === payload.model?.identity),
         'Provider owner no longer allows this model');
@@ -258,7 +265,7 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
               promptTokens: Math.max(row.promptTokens, prior.promptTokens), outputTokens: Math.max(row.outputTokens, prior.outputTokens) } : row);
           }
         }
-        return planFleetPlacement({ computers: [...observations.values()], demand: [...workloads.values()],
+        return planFleetPlacement({ computers: activeObservations(), demand: [...workloads.values()],
           models, links: [...links.values()].flat(), policy: placementPolicy, now: now() });
       }
       case 'rank': {
@@ -267,14 +274,15 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
         const model = models.find(row => row.id === payload?.id && row.identity === payload?.identity);
         assert(model && Number.isSafeInteger(payload.promptTokens) && payload.promptTokens >= 0
           && Number.isSafeInteger(payload.outputTokens) && payload.outputTokens > 0, 'Exact model and bounded workload required');
-        const computers = [...observations.values()];
+        const computers = activeObservations();
         const plan = planFleetPlacement({ computers, models, links: [], policy: placementPolicy, now: now(),
           demand: [{ id: model.id, identity: model.identity, since: now(), promptTokens: payload.promptTokens, outputTokens: payload.outputTokens,
             queued: Math.max(1, computers.length) * placementPolicy.queuedRequestsPerReplica }] });
         return { schema: 'reploid.fleet-provider-ranking/v1', at: now(), modelId: model.id, modelIdentity: model.identity,
           providers: plan.routes.filter(route => route.mode === 'whole-model').sort((a, b) => a.estimatedMs - b.estimatedMs
             || a.computers[0].localeCompare(b.computers[0])).map(route => ({ computerId: route.computers[0],
-            participantIds: credits.enrollment.byId.get(route.computers[0]).providers.map(provider => provider.participantId),
+            participantIds: credits.enrollment.byId.get(route.computers[0]).providers
+              .filter(provider => provider.revokedAt === undefined).map(provider => provider.participantId),
             estimatedMs: route.estimatedMs, serviceEstimate: route.serviceEstimate, busy: route.busy === true })) };
       }
       default: throw Error('Unknown fleet operation');

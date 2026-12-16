@@ -28,9 +28,9 @@ async function pairComputer(token, name) {
   const joining = joinFleetByCode({ code: pairing.code.toLowerCase().replace('-', ' '), service: hosted.origin, name, pollMs: 20, allowLegacyPairing: true,
     stateDirectory: path.join(root, name), weightsDirectory: path.join(root, 'weights'), onClaimed: value => { shown = value.fingerprint; } });
   let claimed;
-  for (let tries = 0; tries < 200 && claimed?.state !== 'claimed'; tries++) {
+  for (let tries = 0; tries < 200 && (claimed?.state !== 'claimed' || !shown); tries++) {
     claimed = await api('GET', `/v1/fleet/pairings/${pairing.id}`);
-    if (claimed.state !== 'claimed') await new Promise(resolve => setTimeout(resolve, 10));
+    if (claimed.state !== 'claimed' || !shown) await new Promise(resolve => setTimeout(resolve, 10));
   }
   expect(claimed.computer).toMatchObject({ name, fingerprint: shown });
   await expect(api('POST', `/v1/fleet/pairings/${pairing.id}/confirm`, { fingerprint: 'AAAA-AAAA' })).rejects.toMatchObject({ code: 'fingerprint_mismatch' });

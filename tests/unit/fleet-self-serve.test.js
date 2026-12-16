@@ -164,19 +164,37 @@ describe('signed directory', () => {
     clock += placementPolicy.maxObservationAgeMs + 1;
     expect(await listed()).toEqual([{ id: 'mine', online: false, participantIds: [mine.peerId] }]);
 
-    // Revoking the reporting sibling stops attributing presence to a remaining silent sibling on the same account.
+    // Revoking the reporting sibling stops attributing presence/observations in directory, plan, and rank.
     const silentSibling = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const cfg = selfServeConfiguration(root);
     credits.close();
-    credits = await openFleetCredits({ file: path.join(root, 'credits-sib.sqlite'), computers: [], openEnrollment: true, now: () => clock, policy: selfServeConfiguration(root).creditPolicy });
+    credits = await openFleetCredits({ file: path.join(root, 'credits-sib.sqlite'), computers: [], openEnrollment: true, now: () => clock, policy: cfg.creditPolicy });
     await credits.enrollAccount({ id: 'acct-1', name: 'A', ownerId: 'acct-1', debtLimit: 0, providers: [{ participantId: mine.peerId, publicJwk: mine.publicJwk }] });
     await credits.enrollKey('acct-1', { participantId: silentSibling.peerId, publicJwk: silentSibling.publicJwk });
-    const sibSvc = createFleetServiceHandler({ credits, models: [], placementPolicy, now: () => clock, directory: 'own' });
+    const sibSvc = createFleetServiceHandler({ credits, models: cfg.models, placementPolicy, now: () => clock, directory: 'own' });
     await sibSvc.invoke(mine.peerId, 'present', { id: 'acct-1', participantId: mine.peerId, observedAt: clock });
+    const sw = 'sha256:' + 'a'.repeat(64);
+    await sibSvc.invoke(mine.peerId, 'observe', {
+      id: 'acct-1', participantId: mine.peerId, observedAt: clock, softwareIdentity: sw,
+      freeGpuBytes: 16e9, freeHostBytes: 32e9, maxStorageBufferBindingSize: 2e9,
+      activeRequests: 0, preparing: false, resident: null,
+      preferences: { enabled: true, maxGpuBytes: 16e9, maxHostBytes: 32e9, models: [{ id: cfg.models[0].id, identity: cfg.models[0].identity }] },
+      measurements: [{
+        modelIdentity: cfg.models[0].identity, mode: 'whole-model', qualified: true, receipt: 'rcpt-1',
+        softwareIdentity: sw, observedAt: clock, prefillTokensPerSecond: 100, decodeTokensPerSecond: 50,
+        loadMs: 100, requiredGpuBytes: 2e9, requiredHostBytes: 2e9, maxPromptTokens: 256, maxOutputTokens: 256, largestBindingBytes: 1e9
+      }]
+    });
     expect((await sibSvc.invoke(silentSibling.peerId, 'computers', {})).computers[0]).toMatchObject({ online: true, observedParticipantId: mine.peerId });
+    const beforeRank = await sibSvc.invoke(silentSibling.peerId, 'rank', { id: cfg.models[0].id, identity: cfg.models[0].identity, promptTokens: 16, outputTokens: 16 });
+    expect(beforeRank.providers).toHaveLength(1);
+    expect(beforeRank.providers[0].participantIds).toContain(mine.peerId);
     await credits.revokeKey('acct-1', mine.peerId);
     const afterRevoke = (await sibSvc.invoke(silentSibling.peerId, 'computers', {})).computers[0];
     expect(afterRevoke.online).toBe(false);
     expect(afterRevoke.observedParticipantId).toBeUndefined();
+    expect((await sibSvc.invoke(silentSibling.peerId, 'rank', { id: cfg.models[0].id, identity: cfg.models[0].identity, promptTokens: 16, outputTokens: 16 })).providers).toEqual([]);
+    expect((await sibSvc.invoke(silentSibling.peerId, 'plan', {})).routes).toEqual([]);
   });
 });
 
@@ -433,6 +451,65 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     await open({ accountCreation: 'open' });
     expect((await fleet.account(rootSession)).credits.debtLimit).toBe(7);
     expect(credits.enrollmentLog(created.account.id).filter(row => row.kind === 'debt-limit').map(row => row.entry.debtLimit)).toEqual([40, 7]);
+
+    // Also verify when unverified and verified starter limits are both 40: lowering to 7 survives interrupted marker cleanup.
+    fleet.close(); credits.close();
+    const sameStarterRoot = path.join(root, 'same-starter');
+    credits = await openFleetCredits({ file: path.join(sameStarterRoot, 'credits.sqlite'), computers: [], openEnrollment: true, now: () => clock,
+      policy: selfServeConfiguration(sameStarterRoot).creditPolicy });
+    fleet = await openSelfServeFleet({ credits, file: path.join(sameStarterRoot, 'accounts.sqlite'), now: () => clock, models: [],
+      network: { serviceUrl: 'https://replo.id/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'reploid-swarm-fleet', roomToken: 'r'.repeat(40) },
+      starterDebt: { verified: 40, unverified: 40 }, accountCreation: 'open' });
+    const created2 = await fleet.createAccount(rootSession);
+    const box2 = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const pSame = fleet.createPairing(rootSession);
+    await claim(pSame.code, box2, 'SameStarter');
+    const gSame = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: box2.peerId, computerName: 'SameStarter', issuedAt: clock });
+    await fleet.confirm(rootSession, pSame.id, { fingerprint: keyFingerprint(box2.peerId), grant: gSame });
+    await credits.setDebtLimit(created2.account.id, 7);
+    const dbSame = new DatabaseSync(path.join(sameStarterRoot, 'accounts.sqlite'));
+    try { dbSame.prepare('UPDATE self_serve_accounts SET verified=1, pending_debt_limit=40, pending_debt_seq=1 WHERE id=?').run(created2.account.id); }
+    finally { dbSame.close(); }
+    expect((await fleet.account(rootSession)).credits.debtLimit).toBe(7);
+  });
+
+  it('reconciles competing cross-account confirmation immediately and allows idempotent same-computer claim recovery', async () => {
+    await open({ accountCreation: 'open' });
+    const [keyA, keyB] = await Promise.all([
+      (async () => { resetAccountRootIdentityForTests(); return getAccountRootIdentity(); })(),
+      (async () => { resetAccountRootIdentityForTests(); return getAccountRootIdentity(); })()
+    ]);
+    const sessA = { issuer: 'reploid-root-key', subject: keyA.keyId, provider: 'reploid-root-key', verified: false, keyId: keyA.keyId };
+    const sessB = { issuer: 'reploid-root-key', subject: keyB.keyId, provider: 'reploid-root-key', verified: false, keyId: keyB.keyId };
+    const [acctA, acctB] = await Promise.all([fleet.createAccount(sessA), fleet.createAccount(sessB)]);
+    const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
+    const [pA, pB] = [fleet.createPairing(sessA), fleet.createPairing(sessB)];
+    await claim(pA.code, computer, 'SharedHost');
+    await claim(pB.code, computer, 'SharedHost');
+    const [gA, gB] = await Promise.all([
+      createComputerGrant({ accountIdentity: keyA, computerParticipantId: computer.peerId, computerName: 'SharedHost', issuedAt: clock }),
+      createComputerGrant({ accountIdentity: keyB, computerParticipantId: computer.peerId, computerName: 'SharedHost', issuedAt: clock })
+    ]);
+    const settled = await Promise.allSettled([
+      fleet.confirm(sessA, pA.id, { fingerprint: keyFingerprint(computer.peerId), grant: gA }),
+      fleet.confirm(sessB, pB.id, { fingerprint: keyFingerprint(computer.peerId), grant: gB })
+    ]);
+    expect(settled.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    const loserIdx = settled[0].status === 'rejected' ? 0 : 1;
+    expect(settled[loserIdx].reason).toMatchObject({ code: 'key_enrolled', status: 409 });
+    const loserPairing = loserIdx === 0 ? fleet.pairing(sessA, pA.id) : fleet.pairing(sessB, pB.id);
+    expect(loserPairing.state).toBe('cancelled');
+    const { DatabaseSync } = await import('node:sqlite');
+    const dbCheck = new DatabaseSync(path.join(root, 'accounts.sqlite'));
+    try {
+      const loserId = loserIdx === 0 ? acctA.account.id : acctB.account.id;
+      expect(dbCheck.prepare('SELECT COUNT(*) AS count FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').get(loserId, computer.peerId).count).toBe(0);
+    } finally { dbCheck.close(); }
+
+    // Same computer retrying claim on the winning code after a lost HTTP response recovers idempotently.
+    const winnerCode = loserIdx === 0 ? pB.code : pA.code;
+    const retried = await claim(winnerCode, computer, 'SharedHost');
+    expect(retried.state).toBe('confirmed');
   });
 
   it('rejects revoked second claim cleanly without leaving confirming state or orphaned grants, and preserves 503 replay_cache_full over HTTP', async () => {
@@ -500,12 +577,13 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
       }
     })).rejects.toThrow('valid root account key');
 
-    // First run claims pairing, hits an abort on poll before confirmation, preserving pending-join.json.
+    // First run claims pairing on custom bridgePort 19876, hits an abort on poll before confirmation, preserving pending-join.json.
     const controller = new AbortController();
     await expect(joinFleetByCode({
       code: '7KQ2-M9XD',
       service: 'https://replo.id',
       stateDirectory,
+      bridgePort: 19876,
       pollMs: 5,
       signal: controller.signal,
       fetchImpl: async (url, init) => {
@@ -519,7 +597,7 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
       }
     })).rejects.toThrow('interrupted');
 
-    // Second run resumes saved pairingId (never re-claims!), retries a transient 503, and writes host.json once confirmed.
+    // Second run resumes saved pairingId & bridgePort (19876), retries a transient 503, and writes host.json once confirmed.
     const grant = await createComputerGrant({ accountIdentity: rootIdentity, computerParticipantId: firstParticipantId, computerName: 'Resumed', issuedAt: clock });
     let claimCalls = 0;
     const resumed = await joinFleetByCode({
@@ -543,7 +621,9 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
     });
     expect(claimCalls).toBe(0);
     expect(pollCalls).toBe(2);
-    expect(JSON.parse(await readFile(resumed.hostFile, 'utf8')).accountGrant).toEqual(grant);
+    const savedResumedHost = JSON.parse(await readFile(resumed.hostFile, 'utf8'));
+    expect(savedResumedHost.accountGrant).toEqual(grant);
+    expect(savedResumedHost.browserBridge.port).toBe(19876);
   });
 
   it('requires decentralized accountKeyId + valid grant in joinFleetByCode by default and preserves preexisting credential files on failure', async () => {

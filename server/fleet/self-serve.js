@@ -189,13 +189,9 @@ function cleanupCancelledConfirming({ db, credits, accountId, pairingId, partici
   }
 }
 
-function hasRecordedDebtUpgrade(credits, accountId, targetLimit, sinceSeq) {
-  const log = credits.enrollmentLog(accountId);
-  const start = Number.isSafeInteger(sinceSeq) && sinceSeq >= 0 ? sinceSeq : 0;
-  for (let i = start; i < log.length; i += 1) {
-    const entry = log[i];
-    if (entry.kind === 'debt-limit' && entry.entry?.debtLimit >= targetLimit) return true;
-    if (entry.kind === 'computer' && entry.entry?.debtLimit >= targetLimit) return true;
+function hasRecordedDebtUpgrade(credits, accountId, targetLimit) {
+  for (const entry of credits.enrollmentLog(accountId)) {
+    if ((entry.kind === 'debt-limit' || entry.kind === 'computer') && entry.entry?.debtLimit >= targetLimit) return true;
   }
   return false;
 }
@@ -205,7 +201,7 @@ async function reconcilePendingDebtLimit({ db, credits, row }) {
   const fresh = db.prepare('SELECT * FROM self_serve_accounts WHERE id=?').get(row.id);
   if (!fresh || !Number.isSafeInteger(fresh.pending_debt_limit)) return fresh ?? row;
   if (!credits.enrollment.byId.has(fresh.id)) return fresh;
-  const alreadyRecorded = hasRecordedDebtUpgrade(credits, fresh.id, fresh.pending_debt_limit, fresh.pending_debt_seq);
+  const alreadyRecorded = hasRecordedDebtUpgrade(credits, fresh.id, fresh.pending_debt_limit);
   if (!alreadyRecorded && credits.debtLimitFor(fresh.id) < fresh.pending_debt_limit) {
     await credits.setDebtLimit(fresh.id, fresh.pending_debt_limit);
   }
@@ -285,12 +281,28 @@ function stagePairingConfirmation({ db, transaction, credits, row, id, claim, gr
   });
 }
 
+function permanentEnrollmentRefusal(error, credits, accountId, participantId) {
+  const enrolled = credits.enrollment.byPeer.get(participantId);
+  if (enrolled && (enrolled.computerId !== accountId || enrolled.ownerId !== accountId)) {
+    return new SelfServeError('key_enrolled', 'This computer is already paired with an account.', 409);
+  }
+  if (enrolled && enrolled.revokedAt !== undefined) {
+    return new SelfServeError('computer_revoked', 'This computer key was removed from this account.', 409);
+  }
+  if (/exactly one enrolled computer/i.test(String(error?.message || ''))) {
+    return new SelfServeError('key_enrolled', 'This computer is already paired with an account.', 409);
+  }
+  return error instanceof SelfServeError && PERMANENT_ENROLL_CODES.has(error.code) ? error : null;
+}
+
 async function finishConfirmingPairing({ db, credits, row, id, claim, debtFor, maxKeysPerAccount }) {
   try {
     await enrollOrRecoverComputer({ credits, row, claim, debtFor, maxKeysPerAccount });
   } catch (error) {
-    if (error instanceof SelfServeError && PERMANENT_ENROLL_CODES.has(error.code)) {
+    const permanent = permanentEnrollmentRefusal(error, credits, row.id, claim.participantId);
+    if (permanent) {
       cleanupCancelledConfirming({ db, credits, accountId: row.id, pairingId: id, participantId: claim.participantId });
+      throw permanent;
     }
     throw error;
   }
@@ -345,6 +357,25 @@ async function reconcileConfirmingPairingsOnOpen({ db, credits, debtFor, maxKeys
       if (!(error instanceof SelfServeError) || !PERMANENT_ENROLL_CODES.has(error.code)) throw error;
     }
   }
+}
+
+function idempotentSameComputerClaim(pairing, body, credits, limits, now) {
+  if (!pairing?.claim || !['claimed', 'confirming', 'confirmed'].includes(pairing.state)) return null;
+  const existingClaim = JSON.parse(pairing.claim);
+  if (existingClaim.participantId !== body.participantId) return null;
+  if (pairing.state === 'claimed' && now() > pairing.expires_at) return null;
+  if (pairing.state === 'confirmed') {
+    if (now() > pairing.confirmed_at + limits.confirmedPollMs) return null;
+    const enrolled = credits.enrollment.byPeer.get(body.participantId);
+    if (!enrolled || enrolled.computerId !== pairing.account_id || enrolled.revokedAt !== undefined) return null;
+  }
+  return {
+    pairingId: pairing.id,
+    state: pairing.state,
+    fingerprint: keyFingerprint(body.participantId),
+    expiresAt: pairing.expires_at,
+    ...(pairing.expected_account_key_id ? { accountKeyId: pairing.expected_account_key_id } : {})
+  };
 }
 
 function buildConfirmedPollResponse({ db, credits, network, pageOrigin, models, pairing, claim, limits, now }) {
@@ -537,9 +568,11 @@ export async function openSelfServeFleet({ credits, file, network, starterDebt, 
         && (body.bridgePort === null || Number.isSafeInteger(body.bridgePort) && body.bridgePort >= 1024 && body.bridgePort <= 65535),
       'Invalid pairing claim');
       const publicJwk = await verifyHostSignature({ ...body, code: body.code }, signature, body.publicJwk);
-      if (credits.enrollment.byPeer.has(body.participantId)) refuse('key_enrolled', 'This computer is already paired with an account.', 409);
       return transaction(() => {
         const pairing = db.prepare('SELECT * FROM self_serve_pairings WHERE code_hash=?').get(sha256(code));
+        const resumed = idempotentSameComputerClaim(pairing, body, credits, limits, now);
+        if (resumed) return resumed;
+        if (credits.enrollment.byPeer.has(body.participantId)) refuse('key_enrolled', 'This computer is already paired with an account.', 409);
         if (!pairing || pairing.state !== 'open' || now() > pairing.expires_at) {
           refuse('pairing_code_invalid', 'That code is not valid. Codes work once and expire after ten minutes; make a new one in your browser.', 404);
         }

@@ -113,8 +113,9 @@ async function claimOrResumePairing({ pendingFile, origin, code, identity, name,
   const saved = await readPendingJoin(pendingFile, { origin, code, participantId: identity.peerId });
   if (saved) {
     const expectedAccountKeyId = expectedAccountKeyOf({ accountKeyId: saved.expectedAccountKeyId }, allowLegacyPairing);
+    const savedPort = Number.isSafeInteger(saved.bridgePort) ? saved.bridgePort : bridgePort;
     await onClaimed({ fingerprint, expiresAt: saved.expiresAt, pairingId: saved.pairingId, accountKeyId: expectedAccountKeyId });
-    return { pairingId: saved.pairingId, code: saved.code, expectedAccountKeyId, fingerprint };
+    return { pairingId: saved.pairingId, code: saved.code, bridgePort: savedPort, expectedAccountKeyId, fingerprint };
   }
   assert(code, 'Enter the eight-character code shown in your browser, for example ABCD-EFGH');
   const claimBody = pairingClaimBody({ code, participantId: identity.peerId, publicJwk: identity.publicJwk, name: String(name).trim().slice(0, 64),
@@ -122,12 +123,12 @@ async function claimOrResumePairing({ pendingFile, origin, code, identity, name,
   const claimed = await post('/v1/fleet/join', { ...claimBody, signature: await signAsParticipant(identity, claimBody.schema, claimBody) });
   assert(claimed.fingerprint === fingerprint, 'The service reported another computer’s fingerprint');
   const expectedAccountKeyId = expectedAccountKeyOf(claimed, allowLegacyPairing);
-  await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
   await writeOwnerFile(pendingFile, JSON.stringify({
-    schema: 'reploid.pending-join/v1', origin, code, pairingId: claimed.pairingId,
+    schema: 'reploid.pending-join/v1', origin, code, pairingId: claimed.pairingId, bridgePort,
     participantId: identity.peerId, expectedAccountKeyId, expiresAt: claimed.expiresAt
   }) + '\n');
-  return { pairingId: claimed.pairingId, code, expectedAccountKeyId, fingerprint };
+  await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
+  return { pairingId: claimed.pairingId, code, bridgePort, expectedAccountKeyId, fingerprint };
 }
 
 function normalizeOptionalCode(entered) {
@@ -208,7 +209,7 @@ export async function joinFleetByCode({ code: entered, service = DEFAULT_SERVICE
   // The page that uses this service: the service's own origin unless it runs on another one. The host joins
   // signaling as that page and hands its bridge secret only to it.
   const pageOrigin = confirmed.network.pageOrigin ? serviceOrigin(confirmed.network.pageOrigin) : origin;
-  const host = buildJoinedHostConfig({ confirmed, files, pageOrigin, weightsDirectory, stateDirectory, bridgePort, code: active.code, grantField, now });
+  const host = buildJoinedHostConfig({ confirmed, files, pageOrigin, weightsDirectory, stateDirectory, bridgePort: active.bridgePort, code: active.code, grantField, now });
   await writeOwnerFile(files.hostFile, JSON.stringify(host, null, 2) + '\n');
   await clearPendingJoin(pendingFile);
   return { ...files, pageOrigin, computerId: confirmed.computerId, accountLabel: confirmed.accountLabel, participantId: identity.peerId, fingerprint: active.fingerprint, ...grantField };
@@ -251,7 +252,7 @@ async function serveJoined(hostFile, { log, error }) {
   await runFleetNativeCommands({ host, config, input: Readable.from([]) });
 }
 
-async function resumeOrServeJoined({ stateDirectory, values, bridgePort, log, error, serve }) {
+async function resumeOrServeJoined({ stateDirectory, values, explicitBridgePort, log, error, serve }) {
   const hostFile = path.join(stateDirectory, 'host.json');
   if (await fs.access(hostFile).then(() => true, () => false)) {
     await serve(hostFile, { log, error });
@@ -259,8 +260,9 @@ async function resumeOrServeJoined({ stateDirectory, values, bridgePort, log, er
   }
   const pending = await fs.readFile(path.join(stateDirectory, 'pending-join.json'), 'utf8').then(text => JSON.parse(text), () => null);
   assert(pending?.schema === 'reploid.pending-join/v1', 'This computer has not joined an account yet. Run the command your browser shows, for example: npx reploid join ABCD-EFGH');
+  const resolvedBridgePort = explicitBridgePort ?? (Number.isSafeInteger(pending.bridgePort) ? pending.bridgePort : DEFAULT_BRIDGE_PORT);
   const resumed = await joinFleetByCode({
-    code: pending.code, service: values.service || pending.origin, name: values.name, bridgePort,
+    code: pending.code, service: values.service || pending.origin, name: values.name, bridgePort: resolvedBridgePort,
     stateDirectory, ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {})
   });
   log(`Paired with ${resumed.accountLabel}. Start again later with: npx reploid join${values.state ? ' --state ' + stateDirectory : ''}`);
@@ -272,9 +274,10 @@ export async function runJoin(argv = process.argv.slice(2), { log = console.log,
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
     service: { type: 'string' }, name: { type: 'string' }, state: { type: 'string' }, 'bridge-port': { type: 'string' }, weights: { type: 'string' } } });
   const stateDirectory = values.state ? path.resolve(values.state) : DEFAULT_STATE_DIRECTORY;
-  const bridgePort = values['bridge-port'] === undefined ? DEFAULT_BRIDGE_PORT : Number(values['bridge-port']);
+  const explicitBridgePort = values['bridge-port'] === undefined ? null : Number(values['bridge-port']);
+  const bridgePort = explicitBridgePort ?? DEFAULT_BRIDGE_PORT;
   assert(Number.isSafeInteger(bridgePort) && bridgePort >= 1024 && bridgePort <= 65535, '--bridge-port must be a port from 1024 to 65535');
-  if (positionals.length === 0) return resumeOrServeJoined({ stateDirectory, values, bridgePort, log, error, serve });
+  if (positionals.length === 0) return resumeOrServeJoined({ stateDirectory, values, explicitBridgePort, log, error, serve });
   assert(positionals.length === 1, 'Usage: npx reploid join [ABCD-EFGH] [--service https://replo.id] [--name "My laptop"] [--state DIR] [--bridge-port 18784] [--weights DIR]');
   const joined = await joinFleetByCode({ code: positionals[0], service: values.service, name: values.name, bridgePort,
     stateDirectory, ...(values.weights ? { weightsDirectory: path.resolve(values.weights) } : {}),

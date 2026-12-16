@@ -85,19 +85,31 @@ function resolveBridgeConnection(url, token, { accountKeyId = null, source = acc
   return { ...validateBridgeTarget(url, token), source: resolvedSource, accountKeyId: resolvedSource === 'self-serve' ? resolvedKey : null };
 }
 
-const isAllowedBridgeRequester = (snapshot, allowedParticipantIds) => {
+function assertValidBridgeState(value, previousSnapshot) {
+  assert(value.schema === 'reploid.fleet-browser/v1' && value.poolIdentity && Array.isArray(value.models) && Array.isArray(value.computers), 'Invalid private host state');
+  assert(value.privacyProtocol === ROUTE_PROTOCOL, 'Paired execution requires current exact-route preflight. Update the native host.');
+  assert(!previousSnapshot || value.poolIdentity === previousSnapshot.poolIdentity, 'Private enrollment changed. Disconnect and reconnect to review it.');
+}
+
+function serializeBridgeTarget(target) {
+  return JSON.stringify({ url: target.url, token: target.token, source: target.source, ...(target.accountKeyId ? { accountKeyId: target.accountKeyId } : {}) });
+}
+
+function isAllowedBridgeRequester(snapshot, allowedParticipantIds) {
   if (!Array.isArray(allowedParticipantIds)) return true;
   const requesterId = snapshot?.requester?.participantId ?? null;
   return Boolean(requesterId && allowedParticipantIds.includes(requesterId));
-};
+}
 
-async function verifyRestoredSelfServeBridge({ getState, activeKeyId, allowedParticipantIds, refresh, disconnect, markVerified }) {
+async function verifyRestoredSelfServeBridge({ getState, activeKeyId, allowedParticipantIds, setAllowed, refreshUnverified, disconnect, markVerified }) {
   const initial = getState();
   if (!initial.connection || initial.connection.source !== 'self-serve') return;
   if (!activeKeyId || initial.connection.accountKeyId !== activeKeyId) { await disconnect(); return; }
-  if (!initial.snapshot) await refresh();
+  setAllowed(allowedParticipantIds);
+  if (!initial.snapshot) await refreshUnverified();
   const after = getState();
   if (after.closed || after.epoch !== initial.epoch || after.connection !== initial.connection) return;
+  if (!after.snapshot) return;
   if (!isAllowedBridgeRequester(after.snapshot, allowedParticipantIds)) { await disconnect(); return; }
   markVerified();
 }
@@ -115,8 +127,44 @@ function restoreSavedBridge(storage) {
   return { connection: null, verified: true };
 }
 
+async function executeBridgeRefresh({ getState, setBusy, setSnapshot, setError, call, disconnect, onChange, allowUnverified }) {
+  const start = getState();
+  if (!start.connection || start.busy || start.closed) return;
+  if (start.connection.source === 'self-serve' && !start.accountVerified && !allowUnverified) return;
+  const { epoch: version, connection: target } = start;
+  setBusy(true);
+  try {
+    const value = await (await call('/state', {}, AbortSignal.timeout(10000), target)).json();
+    assertValidBridgeState(value, getState().snapshot);
+    const current = getState();
+    if (version !== current.epoch || current.connection !== target) return;
+    if (target.source === 'self-serve' && !isAllowedBridgeRequester(value, current.allowedParticipants)) { await disconnect(); return; }
+    setSnapshot(value);
+  } catch (cause) { if (version === getState().epoch) setError(cause.message); }
+  finally { if (version === getState().epoch) { setBusy(false); onChange(); } }
+}
+
+function finalizeBridgeConnect({ after, version, target, isStillValid, abortConnect, commitConnect, onChange }) {
+  if (after.closed || version !== after.epoch || after.connection !== target) return;
+  if (isStillValid && !isStillValid()) { abortConnect(); onChange(); return; }
+  if (after.error || !after.snapshot) { const reason = after.error || 'Private host did not respond'; abortConnect(); throw Error(reason); }
+  commitConnect(target);
+}
+
+async function executeBridgeConnect({ url, token, options, getState, beginConnect, runRefresh, abortConnect, commitConnect, onChange }) {
+  const { closed, activeSize } = getState();
+  assert(!closed && !activeSize, closed ? 'Private computers are closed' : 'Stop active private requests before reconnecting');
+  const { allowedParticipantIds = null, isStillValid = null } = options;
+  if (isStillValid && !isStillValid()) return;
+  const target = resolveBridgeConnection(url, token, options);
+  const allowed = target.source === 'self-serve' && Array.isArray(allowedParticipantIds) ? [...allowedParticipantIds] : null;
+  const version = beginConnect(target, allowed);
+  await runRefresh({ allowUnverified: true });
+  finalizeBridgeConnect({ after: getState(), version, target, isStillValid, abortConnect, commitConnect, onChange });
+}
+
 export function createPrivateComputers({ storage = globalThis.sessionStorage, fetchImpl = globalThis.fetch, onChange = () => {} } = {}) {
-  let connection = null, snapshot = null, error = '', busy = false, closed = false, epoch = 0, accountVerified = true;
+  let connection = null, snapshot = null, error = '', busy = false, closed = false, epoch = 0, accountVerified = true, allowedParticipants = null;
   const active = new Map();
   const call = async (route, body = {}, signal = AbortSignal.timeout(10000), target = connection) => {
     assert(target, 'Connect your private computers first');
@@ -135,44 +183,35 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     accountVerified,
     ...snapshot
   });
-  const refresh = async () => {
-    if (!connection || busy || closed) return;
-    const version = epoch; busy = true;
-    try {
-      const value = await (await call('/state')).json();
-      assert(value.schema === 'reploid.fleet-browser/v1' && value.poolIdentity && Array.isArray(value.models) && Array.isArray(value.computers), 'Invalid private host state');
-      assert(value.privacyProtocol === ROUTE_PROTOCOL, 'Paired execution requires current exact-route preflight. Update the native host.');
-      assert(!snapshot || value.poolIdentity === snapshot.poolIdentity, 'Private enrollment changed. Disconnect and reconnect to review it.');
-      if (version === epoch) { snapshot = value; error = ''; }
-    } catch (cause) { if (version === epoch) error = cause.message; }
-    finally { if (version === epoch) { busy = false; onChange(); } }
+  const disconnect = async () => {
+    epoch++; for (const controller of active.values()) controller.abort();
+    connection = null; snapshot = null; busy = false; error = ''; accountVerified = true; allowedParticipants = null;
+    storage?.removeItem(KEY); onChange();
   };
+  const readInternal = () => ({ closed, epoch, connection, snapshot, error, busy, accountVerified, allowedParticipants, activeSize: active.size });
+  const runRefresh = ({ allowUnverified = false } = {}) => executeBridgeRefresh({
+    getState: readInternal, setBusy: v => { busy = v; }, setSnapshot: v => { snapshot = v; error = ''; },
+    setError: v => { error = v; }, call, disconnect, onChange, allowUnverified
+  });
+  const abortConnect = () => { connection = null; snapshot = null; allowedParticipants = null; accountVerified = true; };
+  const refresh = () => runRefresh({ allowUnverified: false });
   const models = () => projectPrivateModels(snapshot, state().connected, accountVerified);
   const timer = setInterval(() => { if (accountVerified) void refresh(); }, 5000); timer.unref?.();
   const restored = restoreSavedBridge(storage);
   connection = restored.connection; accountVerified = restored.verified;
   if (connection && accountVerified) void refresh();
-  const disconnect = async () => {
-    epoch++; for (const controller of active.values()) controller.abort();
-    connection = null; snapshot = null; busy = false; error = ''; accountVerified = true;
-    storage?.removeItem(KEY); onChange();
-  };
   return { state, models, refresh,
     authorizeAccountKey: (activeKeyId, { allowedParticipantIds = null } = {}) => verifyRestoredSelfServeBridge({
-      getState: () => ({ closed, epoch, connection, snapshot }),
-      activeKeyId, allowedParticipantIds, refresh, disconnect,
+      getState: readInternal, activeKeyId, allowedParticipantIds,
+      setAllowed: next => { allowedParticipants = Array.isArray(next) ? [...next] : null; },
+      refreshUnverified: () => runRefresh({ allowUnverified: true }), disconnect,
       markVerified: () => { if (!accountVerified) { accountVerified = true; onChange(); } }
     }),
-    async connect(url, token, options) {
-      assert(!closed, 'Private computers are closed');
-      assert(!active.size, 'Stop active private requests before reconnecting');
-      const version = ++epoch, target = resolveBridgeConnection(url, token, options);
-      connection = target; snapshot = null; error = ''; busy = false; accountVerified = true;
-      await refresh();
-      assert(!closed && version === epoch && connection === target, 'Private pairing changed while connecting');
-      if (error) { connection = null; throw Error(error); }
-      storage?.setItem(KEY, JSON.stringify({ url: target.url, token: target.token, source: target.source, ...(target.accountKeyId ? { accountKeyId: target.accountKeyId } : {}) })); onChange();
-    },
+    connect: (url, token, options = {}) => executeBridgeConnect({
+      url, token, options, getState: readInternal, runRefresh, abortConnect, onChange,
+      beginConnect: (target, allowed) => { connection = target; snapshot = null; error = ''; busy = false; allowedParticipants = allowed; accountVerified = target.source !== 'self-serve'; return ++epoch; },
+      commitConnect: target => { accountVerified = true; storage?.setItem(KEY, serializeBridgeTarget(target)); onChange(); }
+    }),
     disconnect,
     async receipt(id) { return (await call('/receipt', { id })).json(); },
     /**
