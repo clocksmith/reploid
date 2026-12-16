@@ -8,9 +8,12 @@ import {
   assertOutsideInstanceBoundary,
   assertWritableVfsPath,
   BOUNDARY_SOURCE_PATHS,
+  CREATE_TOOL_EVIDENCE_SCHEMA,
+  isActivationEvidencePath,
   isBoundarySourcePath,
   isImmutableVfsPath
 } from '../../self/config/vfs-policy.js';
+import { createMemoryStore, createVfs } from '../../shared/vendor/reploid/adapters/browser.js';
 import { filterToolDepsForTool } from '../../self/core/tool-capabilities.js';
 import { isProtectedBoundaryTarget } from '../../self/core/promotion-policy.js';
 import { SELF_PROTECTED_PATHS } from '../../self/manifest.js';
@@ -121,6 +124,35 @@ describe('instance boundary: Genesis snapshot and audit log', () => {
       });
     });
   }
+});
+
+describe('receipt guards judge the key the store writes', () => {
+  // The store reads "\" as "/" (artifacts/store.js), so a raw-string check missed these aliases.
+  const receipt = JSON.stringify({ schema: CREATE_TOOL_EVIDENCE_SCHEMA, tool: 'T' });
+  const seeded = async () => {
+    const store = createVfs({ store: createMemoryStore() });
+    await store.write('/artifacts/promotions/receipt.json', '{"promoted":true}');
+    await store.write('/artifacts/T-evidence.json', receipt);
+    return store;
+  };
+
+  it.each([
+    ['installed vfs:write tool', { installed: true, capabilities: ['vfs:write'] }],
+    ['installed self:write tool', { installed: true, capabilities: ['self:write'] }]
+  ])('%s cannot overwrite a promotion or activation receipt through a backslash alias', async (_label, options) => {
+    const store = await seeded();
+    const { VFS } = filterToolDepsForTool({ VFS: store, ToolRunner: {} }, 'zero', 'Writer', options);
+    for (const alias of ['/artifacts/promotions\\receipt.json', '/artifacts\\T-evidence.json', '\\artifacts\\T-evidence.json']) {
+      await expect(VFS.write(alias, 'forged')).rejects.toThrow(/protected/);
+    }
+    expect(await store.read('/artifacts/promotions/receipt.json')).toBe('{"promoted":true}');
+    expect(await store.read('/artifacts/T-evidence.json')).toBe(receipt);
+  });
+
+  it('refuses the alias in the WriteFile path check', () => {
+    expect(() => assertWritableVfsPath('/artifacts/promotions\\receipt.json', 'WriteFile')).toThrow(/protected/);
+    expect(isActivationEvidencePath('/artifacts\\T-evidence.json')).toBe(true);
+  });
 });
 
 describe('instance boundary: enforcement modules are not promotable', () => {

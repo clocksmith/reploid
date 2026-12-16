@@ -12,8 +12,15 @@ export const CREATE_TOOL_EVIDENCE_SCHEMA = 'reploid.zero.createToolEvidence.v3';
 
 const ACTIVATION_EVIDENCE_PATH_PATTERN = /^\/artifacts\/[^/]+-evidence\.json$/;
 
+/**
+ * The key the VFS store files a path under (shared/vendor/reploid/artifacts/store.js):
+ * trimmed, "\" read as "/", one leading "/". Checks must judge this key, not the raw
+ * string, or "/artifacts/promotions\x.json" passes them and lands in /artifacts/promotions.
+ */
+const vfsStoreKey = (path) => `/${String(path ?? '').trim().replace(/\\/g, '/').replace(/^\/+/, '')}`;
+
 export function isActivationEvidencePath(path) {
-  return ACTIVATION_EVIDENCE_PATH_PATTERN.test(String(path || ''));
+  return ACTIVATION_EVIDENCE_PATH_PATTERN.test(vfsStoreKey(path));
 }
 
 export function isCreateToolActivationReceipt(content) {
@@ -29,7 +36,7 @@ export function isCreateToolActivationReceipt(content) {
 export function normalizeVfsPath(rawPath, label = 'path') {
   const value = String(rawPath || '').trim();
   if (!value) throw new Error(`Missing ${label} argument`);
-  return value.startsWith('/') ? value : `/${value}`;
+  return vfsStoreKey(value);
 }
 
 export function isWithinRoot(path, root) {
@@ -125,10 +132,12 @@ export function assertOutsideInstanceBoundary(path, operation = 'tool') {
 export function assertWritableVfsPath(path, operation = 'tool') {
   assertNoPathTraversal(path);
   assertOutsideInstanceBoundary(path, operation);
-  if (PROTECTED_VFS_ARTIFACT_ROOTS.some((root) => isWithinRoot(path, root))) {
+  const key = vfsStoreKey(path);
+  assertNoPathTraversal(key);
+  if (PROTECTED_VFS_ARTIFACT_ROOTS.some((root) => isWithinRoot(key, root))) {
     throw new Error(`Promotion receipts under /artifacts/promotions are protected: ${path}`);
   }
-  if (!WRITABLE_VFS_ROOTS.some((root) => isWithinRoot(path, root))) {
+  if (!WRITABLE_VFS_ROOTS.some((root) => isWithinRoot(key, root))) {
     throw new Error(getWritableError(path, operation));
   }
 }
