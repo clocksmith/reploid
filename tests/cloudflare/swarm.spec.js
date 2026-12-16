@@ -41,7 +41,7 @@ it('joins public discovery and forwards only same-namespace negotiation', async 
 
 it('bounds public join and leave announcements and refreshes the sample after hibernation', async () => {
   const members = [];
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < meshLimits.sampleLimit + 3; i++) {
     const peer = await connect(), id = 'participant-' + i;
     peer.send(join(id));
     expect((await peer.wait('joined')).peers.length).toBeLessThanOrEqual(meshLimits.sampleLimit);

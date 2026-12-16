@@ -45,7 +45,7 @@ export function isWithinRoot(path, root) {
 }
 
 export function assertNoPathTraversal(path) {
-  if (String(path || '').split('/').includes('..')) {
+  if (String(path || '').replace(/\\/g, '/').split('/').includes('..')) {
     throw new Error('Path traversal is not allowed');
   }
 }

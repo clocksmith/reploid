@@ -5,6 +5,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import {
+  assertNoPathTraversal,
+  assertOpfsArtifactPath,
   assertOutsideInstanceBoundary,
   assertWritableVfsPath,
   BOUNDARY_SOURCE_PATHS,
@@ -79,6 +81,14 @@ describe('instance boundary: Genesis snapshot and audit log', () => {
   it('fails closed on a missing path', () => {
     expect(() => assertOutsideInstanceBoundary(undefined, 'test')).toThrow(/missing path/);
     expect(() => assertOutsideInstanceBoundary('   ', 'test')).toThrow(/missing path/);
+  });
+
+  it('rejects backslash path traversal before boundary or OPFS checks', () => {
+    for (const alias of ['\\..\\secret', '/shadow\\..\\config\\vfs-policy.js', '/.logs\\..\\audit', '/artifacts\\..\\etc']) {
+      expect(() => assertNoPathTraversal(alias)).toThrow(/Path traversal/);
+      expect(() => assertOutsideInstanceBoundary(alias, 'test')).toThrow(/Path traversal/);
+      expect(() => assertOpfsArtifactPath(alias)).toThrow(/Path traversal/);
+    }
   });
 
   for (const mode of ['zero', 'x']) {

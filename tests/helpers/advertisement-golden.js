@@ -80,11 +80,12 @@ async function kept() {
   await run('bare', { updatedAt: T0 });
   await run('beforeReadiness', { kind: 'peer_advertisement', role: 'provider', swarmEnabled: true, hasInference: true, capabilities: ['generation'], provider: 'openai', model: 'gpt', updatedAt: T0 });
   await run('loading', { ...complete, readiness: 'loading', preparation: PROGRESS });
+  await run('twoAdapters', { ...complete, adapterIdentities: [digest('b'), digest('c')] });
   for (const [name, change] of Object.entries({ readiness: { readiness: 'other' }, slots: { availableSlots: -1, queuedJobs: 1.5 }, noSlots: { availableSlots: 'many' }, protocols: { identityProtocol: 2, admissionProtocol: 1,
     settlementProtocol: 2, deliveryProtocol: 2 }, oneDelivery: { deliveryProtocols: [2] }, operations: { supportedOperations: ['rerank'] }, version: { reploidVersion: '1.2.3-' + 'a'.repeat(60) },
   activity: { activity: { phase: 'bad' } }, activityCount: { activity: { phase: 'ready', completed: 'x' } }, settings: { generationSettings: { schema: 'other' } }, model: { model: 7 },
   claims: { participantId: 'forged', identityVerified: true, computerId: 'forged', offers: [{ kind: 'weight-supply' }], computerLink: { computerId: 'x' } }, busy: { availableSlots: 0 },
-  adapters: { adapterIdentities: ['not-a-digest'] }, twoAdapters: { adapterIdentities: [digest('b'), digest('c')] }, offersInvalid: { executionOffers: [{ id: 'x' }] }, time: { updatedAt: 'now' } })) {
+  adapters: { adapterIdentities: ['not-a-digest'] }, duplicateAdapters: { adapterIdentities: [digest('b'), digest('b')] }, offersInvalid: { executionOffers: [{ id: 'x' }] }, time: { updatedAt: 'now' } })) {
     await run(`bad-${name}`, { ...complete, ...change });
   }
   await run('absent', without('executionOffers', 'supportedOperations', 'generationSettings', 'hardware', 'reploidVersion', 'adapterIdentities', 'modelContract', 'queuedJobs', 'activity'));

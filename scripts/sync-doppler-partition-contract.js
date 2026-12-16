@@ -112,7 +112,7 @@ console.log('Partition types match the installed public Doppler API.');
 const digest = await build({ absWorkingDir: root,
   stdin: { contents: "export { metadataDigest } from 'dopplerx/partitions';", resolveDir: root },
   bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022',
-  treeShaking: true, external: ['node:*'], metafile: true });
+  treeShaking: true, external: ['node:*'], metafile: true, preserveSymlinks: true });
 if (Object.values(digest.metafile.outputs).some(output => output.imports.length)) {
   throw new Error('Doppler history metadata bundle must not retain runtime imports');
 }
