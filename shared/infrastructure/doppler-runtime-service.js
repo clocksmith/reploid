@@ -120,11 +120,14 @@ export function createReploidDopplerRuntimeService({
       const loadedModule = await getModule(module);
       const { runtime } = assertModule(loadedModule);
       let session = null;
+      let openTask = null;
       try {
-        const openTask = runtime.open(source, options).then(opened => { session = opened; return opened; });
+        openTask = runtime.open(source, options).then(opened => { session = opened; return opened; });
         await Promise.all([openTask, source?.verificationReady ?? Promise.resolve()]);
       } catch (error) {
-        await session?.close?.().catch(() => {});
+        if (session) await session.close?.().catch(() => {});
+        // Verification can fail before dr.open settles; this call still owns the late session.
+        else openTask?.then(late => late?.close?.()).catch(() => {});
         throw error;
       }
       if (!session || session.schema !== 'doppler.scoped-session/v1') {

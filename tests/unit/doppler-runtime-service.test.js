@@ -193,6 +193,19 @@ describe('Reploid DopplerRuntimeService', () => {
     expect(session.close).toHaveBeenCalledTimes(1);
   });
 
+  it('closes a session that finishes opening after its source verification failed', async () => {
+    let finishOpen;
+    const session = { schema: 'doppler.scoped-session/v1', loaded: true, close: vi.fn(async () => { session.loaded = false; }) };
+    const service = createReploidDopplerRuntimeService({ expectedVersion: '0.5.1', loadModule: async () => ({
+      DOPPLER_VERSION: '0.5.1', dr: { open: vi.fn(() => new Promise((resolve) => { finishOpen = () => resolve(session); })) }
+    }) });
+    const source = { manifest: 'model', verificationReady: Promise.reject(new Error('digest mismatch')) };
+    await expect(service.open({ scope: 'documents', source })).rejects.toThrow('digest mismatch');
+    finishOpen();
+    await vi.waitFor(() => expect(session.close).toHaveBeenCalledTimes(1));
+    expect(service.get('documents')).toBeNull();
+  });
+
   it('recovers after load failure on localhost when retried with local fallback', async () => {
     let callCount = 0;
     const session = {
