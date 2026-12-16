@@ -72,10 +72,11 @@ async function runPeers(options, runParticipant) {
   starting.unref();
   try {
     // peers states the outcome itself, so the transport's per-connection warnings stay off standard error.
-    await runParticipant({ quiet: true, runOnce: async (participant, _model, signal) => {
+    await runParticipant({ quiet: true, runOnce: async (participant, model, signal) => {
       clearTimeout(starting);
       try {
-        const roster = await observePeers(participant, { ...options, shortNames, signal });
+        const planId = options.plan ? (model?.partitionPlanId ?? null) : null;
+        const roster = await observePeers(participant, { ...options, ...(planId ? { planId } : {}), shortNames, signal });
         reported = true; console.log(options.json ? JSON.stringify(roster) : peersText(roster));
       } catch (error) { fail(error.message); }
       setTimeout(() => process.exit(), PEERS_GRACE_MS).unref();

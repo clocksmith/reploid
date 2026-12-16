@@ -127,6 +127,32 @@ describe('reploid peers: the roster', () => {
     ]);
   });
 
+  it('filters split stages and routes by planId when --plan is explicitly selected', () => {
+    const peers = [advert('c-pooled-0', '6'), advert('c-pooled-1', '4'), advert('c-other-0', '7')];
+    const pooledPlan = 'sha256:' + 'p'.repeat(64);
+    const otherPlan = 'sha256:' + 'o'.repeat(64);
+    const stages = [
+      described('c-pooled-0', '6', { offer: { id: 'large-model', identity: hash('c') }, index: 0, phase: 'ready',
+        models: [{ id: 'large-model', identity: hash('c'), planId: pooledPlan, availability: 'ready' }], capacity: { active: 0, availableSlots: 2, closed: false } }),
+      described('c-pooled-1', '4', { offer: { id: 'large-model', identity: hash('c') }, index: 1, phase: 'ready',
+        models: [{ id: 'large-model', identity: hash('c'), planId: pooledPlan, availability: 'ready' }], capacity: { active: 0, availableSlots: 2, closed: false } }),
+      described('c-other-0', '7', { offer: { id: 'large-model', identity: hash('c') }, index: 0, phase: 'ready',
+        models: [{ id: 'large-model', identity: hash('c'), planId: otherPlan, availability: 'ready' }], capacity: { active: 0, availableSlots: 1, closed: false } }),
+    ];
+    const routes = [
+      { id: 'large-model', identity: hash('c'), availability: 'ready',
+        partition: { planId: pooledPlan, route: { stages: [{ participantId: identity('6'), index: 0 }, { participantId: identity('4'), index: 1 }] } } },
+    ];
+    const filtered = roster(peers, { stages, routes }, { model: 'large-model', planId: pooledPlan, executionClass: 'private-pool' });
+    expect(filtered.summary).toMatchObject({ computers: 2, visible: 3, ready: 2 });
+    expect(filtered.rows.map(entry => [entry.peerId, entry.stage, entry.state])).toEqual([
+      ['c-pooled-0', 0, 'ready'],
+      ['c-pooled-1', 1, 'ready'],
+    ]);
+    expect(nativeCommand(['peers', '27b', '--plan', 'pooled']).peers.plan).toBe('pooled');
+    expect(nativeCommand(['peers', '27b']).peers).not.toHaveProperty('plan');
+  });
+
   it('summarises computers, ready computers and ready computers per model, and counts connections that have not answered', () => {
     const peers = [provider('c-small', '1'), provider('c-small-full', '2', { availableSlots: 0 }), provider('c-large', '3', large),
       advert('c-large-loading', '4', { readiness: 'loading', model: 'large-model' }), advert('c-requester', '5')];
@@ -268,5 +294,27 @@ describe('reploid peers: the bounded wait', () => {
       ['c-first', 'stage', 0, 'ready'],
       ['c-last', 'stage', 1, 'ready'],
     ]);
+  });
+
+  it('settles promptly once the requested model is ready even when an unrelated consumer never answers describe', async () => {
+    const peers = [advert('c-first', '6'), advert('c-last', '4'), advert('c-consumer', '8')];
+    const connections = [link('c-first'), link('c-last'), link('c-consumer'), link('c-self')];
+    const route = { id: 'large-model', identity: hash('c'), availability: 'ready',
+      partition: { planId: 'pooled', participantA: identity('6'), participantB: identity('4') } };
+    const stages = [
+      described('c-first', '6', { offer: { id: 'large-model', identity: hash('c') }, index: 0, phase: 'ready',
+        models: [{ id: 'large-model', identity: hash('c'), planId: 'pooled', availability: 'ready' }], capacity: { active: 0, availableSlots: 1, closed: false } }),
+      described('c-last', '4', { offer: { id: 'large-model', identity: hash('c') }, index: 1, phase: 'ready',
+        models: [{ id: 'large-model', identity: hash('c'), planId: 'pooled', availability: 'ready' }], capacity: { active: 0, availableSlots: 1, closed: false } }),
+    ];
+    const splitParticipant = {
+      identity: identity('9'), roomId: 'reploid-swarm-test', executionClass: 'private-pool',
+      getNetworkState: () => ({ connectionState: 'connected', peers, connections }),
+      getState: () => ({ capabilities: stages, models: [route] }),
+      getCustodyCertificate: async () => ({ custodyPeerId: 'c-self' }),
+    };
+    const result = await observePeers(splitParticipant, { ...quick, model: 'large-model', planId: 'pooled', waitMs: 2000 });
+    expect(result.summary).toMatchObject({ computers: 2, ready: 2 });
+    expect(result.waitedMs).toBeLessThan(1000);
   });
 });

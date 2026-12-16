@@ -194,3 +194,18 @@ it.each([
   try{parseTextMessage({...input,...body});}catch(error){thrown=error;}
   expect(thrown?.status).toBe(400);expect(thrown.message).toContain(message);
 });
+
+it('preserves context_length_exceeded error code consistently with chat completions and responses', async () => {
+  const f = await boot({ participant: {
+    async generate(request, controls) {
+      await controls.requestApproval(await preview(request, ['actual-stage']));
+      throw Object.assign(Error('Prompt exceeds model context length'), { code: 'CONTEXT_LENGTH_EXCEEDED', status: 400 });
+    },
+  } });
+  const response = await f.post(input);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({
+    type: 'error',
+    error: { type: 'invalid_request_error', code: 'context_length_exceeded' },
+  });
+});

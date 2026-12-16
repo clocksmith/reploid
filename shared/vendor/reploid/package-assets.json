@@ -444,8 +444,8 @@
     },
     {
       "path": "artifacts/custody/exchange.js",
-      "bytes": 40408,
-      "sha256": "266ce0c586da27b650d647f67c8ec4aef8a4cea7a14f16384bc2b829f8624fbf"
+      "bytes": 40932,
+      "sha256": "8dea5a5e39a53201f9090e811b668ff3c5a12d965a06cd6f946787b7093c6216"
     },
     {
       "path": "artifacts/custody/piece-acquisition.d.ts",
@@ -1094,8 +1094,8 @@
     },
     {
       "path": "inference/protected.js",
-      "bytes": 18475,
-      "sha256": "1019b2538b9632e72a8ec10c2cbee0ddc8f8e97de1f3f848fe1748d9f8eb512d"
+      "bytes": 18696,
+      "sha256": "a77fac57564703b74d357e8debed43cda42ecb6a90fbafa219001c27e9e94add"
     },
     {
       "path": "inference/protections.d.ts",
@@ -1404,8 +1404,8 @@
     },
     {
       "path": "mesh/partitions/partition-discovery.js",
-      "bytes": 6431,
-      "sha256": "48d27e6180304d042fafa6bb739c9f4a27625bff35cfd9d29dcf93421113ab2d"
+      "bytes": 6910,
+      "sha256": "2163789a7e8250019d30787bb6f2f46c63be4451117509131602ba43b514a497"
     },
     {
       "path": "mesh/partitions/partition-entry-publication.d.ts",
@@ -1454,8 +1454,8 @@
     },
     {
       "path": "mesh/partitions/partition-link.js",
-      "bytes": 6188,
-      "sha256": "8fc69711afd51ed16ae2569461af443a3c60ea8d78e1d0a6bcfb1666e723cb77"
+      "bytes": 6476,
+      "sha256": "ea2bb2d57a1e844e06badea471a1b24cc3f2fa0e31807e6b3856364ff21cfcd8"
     },
     {
       "path": "mesh/partitions/partition-network.d.ts",
@@ -1829,8 +1829,8 @@
     },
     {
       "path": "retrieval/disclosure-path.d.ts",
-      "bytes": 440,
-      "sha256": "a633f910f080a3012b7a9294f901a9e397e266c1ee9e5c12b2ecaa0a105ce172"
+      "bytes": 825,
+      "sha256": "51c1f8ff0ab16601814c933092e4e18898ff197b6705f0a679cf1a6ad70b81d2"
     },
     {
       "path": "retrieval/disclosure-path.js",
@@ -1899,8 +1899,8 @@
     },
     {
       "path": "retrieval/review-queue.js",
-      "bytes": 5042,
-      "sha256": "1fd12b5bff3763b66edee576dbaa04d7465f33df2d6b367225581a4fd9b31336"
+      "bytes": 5233,
+      "sha256": "8f539c60f1cfd5a2459acbbb5b11b5a153d02736a902e6496a2d1fd8f549c818"
     },
     {
       "path": "retrieval/search-tool.js",
@@ -2169,8 +2169,8 @@
     },
     {
       "path": "transport/room.js",
-      "bytes": 16238,
-      "sha256": "11666a45cf3acfce2ec0de2695204f976fddb65d182c386379d35f6ffb3e0077"
+      "bytes": 16640,
+      "sha256": "6c6b8fcf97bae0a5229a58082a2ead74c88c232be34d89fe3270b7281bcc0618"
     },
     {
       "path": "transport/sdp-fingerprint.js",

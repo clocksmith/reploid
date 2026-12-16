@@ -207,11 +207,15 @@ export function createProtectedExecution({ policy: inputPolicy, discover, connec
         if (error?.code === 'RESULT_UNVERIFIED') {
           // A failed verification: never reuse this key (the verdict was a pass/fail decryption of evaluator-chosen
           // ciphertexts under it), never use this evaluator again within the window, and never retry automatically.
-          await crypto.retireEpoch?.();
+          let retirement = 'key epoch retirement unavailable';
+          if (crypto.retireEpoch) {
+            try { await crypto.retireEpoch(); retirement = 'key epoch retired'; }
+            catch { retirement = 'key epoch retirement failed'; }
+          }
           await failures.record({ evaluator: verified.descriptor.evaluator.participantId, at: now(), code: error.code });
           try {
             journal.record({ role: 'requester', session: requestId, state: 'verification-failed', at: now(), evaluator: verified.descriptor.evaluator.participantId,
-              keyEpoch: crypto.epoch.id, reason: 'key epoch retired; evaluator locked out' });
+              keyEpoch: crypto.epoch.id, reason: retirement + '; evaluator failure recorded' });
           } catch { /* journal refused or full */ }
         }
         throw error;

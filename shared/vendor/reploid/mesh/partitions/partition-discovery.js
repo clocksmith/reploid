@@ -1,6 +1,29 @@
 import { createPartitionDataChannel } from '../../transport/partition-data-channel.js';
 import { assertPartition as assert, validateOrderedPartitionCapability, isOrderedPartitionEntryModel } from './partition-contract.js';
 
+function validCapacity(capacity) {
+  return !capacity || Number.isSafeInteger(capacity.availableSlots) && capacity.availableSlots >= 0
+    && Number.isSafeInteger(capacity.active) && capacity.active >= 0 && typeof capacity.closed === 'boolean';
+}
+
+function validEligibleIndexes(indexes) {
+  return indexes === undefined || Array.isArray(indexes) && indexes.length > 0 && indexes.length <= 2
+    && indexes.every(index => index === 0 || index === 1);
+}
+
+function validateDescription(description, participantId, catalogLength, maxStageOffersPerPeer) {
+  if (description?.schema === 'reploid.partition-capability/v2') {
+    validateOrderedPartitionCapability(description, participantId, maxStageOffersPerPeer);
+    return;
+  }
+  assert(description.participantId === participantId && Array.isArray(description.models)
+    && validEligibleIndexes(description.eligibleIndexes)
+    && description.models.length <= catalogLength && [null, 0, 1].includes(description.index)
+    && validCapacity(description.capacity)
+    && ['idle', 'waiting', 'loading', 'ready', 'stopping', 'failed'].includes(description.phase),
+  'Partition capability identity or inventory mismatch');
+}
+
 /** Owns bounded capability observation, never placement, loading or permission. */
 export function createPartitionDiscovery({ identity, catalog, policy, peers, createNetwork,
   describe, onChange = () => {}, now = () => Date.now() }) {
@@ -14,6 +37,20 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
         : now() >= expiresAt ? 'expired' : 'observed', description: structuredClone(peer.description) };
   });
   const notify = () => onChange(snapshot());
+  function refreshPeer(peer) {
+    if (peer.pending) return peer.pending;
+    const revision = peer.revision;
+    peer.pending = (async () => {
+      try {
+        const description = await peer.endpoint.request({ operation: 'describe' }, new Uint8Array(), { signal: lifetime.signal });
+        validateDescription(description, peer.participantId, catalog.length, policy.maxStageOffersPerPeer);
+        // A describe already in flight cannot restore a hint rejected by a
+        // newer authoritative entry check. The next observation may restore it.
+        if (!closed && revision === peer.revision) { peer.description = structuredClone(description); peer.observedAt = now(); peer.reason = null; }
+      } catch { if (revision === peer.revision) { peer.description = null; peer.reason = 'description-unavailable'; } }
+    })().finally(() => { peer.pending = null; });
+    return peer.pending;
+  }
   const network = createNetwork({ label: 'reploid-partitions-control',
     maxPeers: policy.maxPeers, timeoutMs: policy.connectTimeoutMs,
     createEndpoint: ({ channel, remoteParticipantId }) => {
@@ -21,7 +58,7 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
         remoteParticipantId, limits: policy.controlChannel,
         authorize: async ({ metadata, byteLength }) => metadata.operation === 'describe' && byteLength === 0,
         serve: async () => structuredClone(describe()) });
-      const peer = { endpoint, participantId: remoteParticipantId, description: null, observedAt: 0, revision: 0,
+      const peer = { endpoint, participantId: remoteParticipantId, description: null, observedAt: 0, revision: 0, pending: null,
         close: () => endpoint.close() };
       channel.addEventListener('close', () => {
         for (const [id, value] of connections) if (value === peer) connections.delete(id);
@@ -29,7 +66,12 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       }, { once: true });
       return peer;
     },
-    onPeer(transportId, peer) { if (!closed) connections.set(transportId, peer); }
+    onPeer(transportId, peer) {
+      if (closed) return;
+      connections.set(transportId, peer);
+      // Observe newly opened channels right away instead of waiting a full poll interval.
+      refreshPeer(peer).then(() => { if (!closed) notify(); });
+    }
   });
   return Object.freeze({
     getSnapshot: snapshot,
@@ -50,27 +92,6 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       refreshing = (async () => {
         const candidates = peers().filter(peer => !connections.has(peer.id) && !dialing.has(peer.id) && peer.localTransportId < peer.id)
           .slice(0, Math.max(0, policy.maxPeers - connections.size - dialing.size));
-        async function refreshPeer(peer) {
-          const revision = peer.revision;
-          try {
-            const description = await peer.endpoint.request({ operation: 'describe' }, new Uint8Array(), { signal: lifetime.signal });
-            if (description?.schema === 'reploid.partition-capability/v2') {
-              validateOrderedPartitionCapability(description, peer.participantId, policy.maxStageOffersPerPeer);
-            } else assert(description.participantId === peer.participantId && Array.isArray(description.models)
-              && (description.eligibleIndexes === undefined || Array.isArray(description.eligibleIndexes)
-                && description.eligibleIndexes.length > 0 && description.eligibleIndexes.length <= 2
-                && description.eligibleIndexes.every(index => index === 0 || index === 1))
-              && description.models.length <= catalog.length && [null, 0, 1].includes(description.index)
-              && (!description.capacity || Number.isSafeInteger(description.capacity.availableSlots)
-                && description.capacity.availableSlots >= 0 && Number.isSafeInteger(description.capacity.active)
-                && description.capacity.active >= 0 && typeof description.capacity.closed === 'boolean')
-              && ['idle', 'waiting', 'loading', 'ready', 'stopping', 'failed'].includes(description.phase),
-            'Partition capability identity or inventory mismatch');
-            // A describe already in flight cannot restore a hint rejected by a
-            // newer authoritative entry check. The next observation may restore it.
-            if (!closed && revision === peer.revision) { peer.description = structuredClone(description); peer.observedAt = now(); peer.reason = null; }
-          } catch { if (revision === peer.revision) { peer.description = null; peer.reason = 'description-unavailable'; } }
-        }
         // A non-contributor can take longer to time out than a stage's
         // descriptor lasts. Keep refreshing established channels meanwhile.
         for (const peer of candidates) {
@@ -87,9 +108,10 @@ export function createPartitionDiscovery({ identity, catalog, policy, peers, cre
       if (closing) return closing;
       closed = true; lifetime.abort(new Error('Partition discovery closed'));
       closing = (async () => {
+        const inflight = [...connections.values()].map(peer => peer.pending).filter(Boolean);
         const results = await Promise.allSettled([Promise.resolve().then(async () => {
           if (!networkSettled) { await network.close(); networkSettled = true; }
-        }), refreshing, ...dialing.values()]);
+        }), refreshing, ...inflight, ...dialing.values()]);
         connections.clear();
         const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
         if (failures.length) throw new AggregateError(failures, 'Partition discovery settlement failed');

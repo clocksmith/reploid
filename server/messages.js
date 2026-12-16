@@ -99,7 +99,8 @@ export function parseTextMessage(body) {
 const errorBody = error => ({type:'error',error:{type: error.status===401?'authentication_error':error.status===403?'permission_error'
   :error.status===429?'rate_limit_error':error.status<500?'invalid_request_error':'api_error', message:String(error.message).slice(0,1024),
   // The stable inference refusal codes are the same on every protocol.
-  ...(Object.hasOwn(EXECUTION_ERROR_STATUS,error.code??'')?{code:error.code.toLowerCase()}:{}), ...creditRefusalFields(error)}});
+  ...(Object.hasOwn(EXECUTION_ERROR_STATUS,error.code??'')?{code:error.code.toLowerCase()}
+    :error.code==='CONTEXT_LENGTH_EXCEEDED'?{code:'context_length_exceeded'}:{}), ...creditRefusalFields(error)}});
 export function createMessages(options) {
   // wholeModelUsage: a streamed request asks a whole-model provider for its input count before text.
   return createTextRequester(options,{path:'/v1/messages',idPrefix:'msg_',parse:parseTextMessage,errorBody,wholeModelUsage:true,

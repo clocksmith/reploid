@@ -49,13 +49,15 @@ export function createHumanReviewQueue({ store = memory(), now = Date.now, requi
     /** Accepts one human reviewer's judgment file; the generator never reviews, and a reviewer submits once per packet. */
     async submit(judgments) {
       assert(judgments?.schema === SUPPORT_JUDGMENTS_SCHEMA && judgments.reviewer?.kind === 'human', 'The queue accepts human judgment files');
+      judgments = copy(judgments);
       const item = entry(judgments.packet?.id);
       assertIndependentReviewer(judgments.reviewer, item.generator);
-      assert(!item.judgments.some(file => file.reviewer.id === judgments.reviewer.id), 'This reviewer already judged the packet');
-      const limit = requiredReviews + ((await disagreements(item)).length ? 1 : 0);
-      assert(item.judgments.length < limit, 'This packet needs no further review');
       await validateSupportJudgments({ packet: item.packet, judgments, generator: item.generator });
-      item.judgments.push({ ...copy(judgments), receivedAt: now() });
+      const needsTiebreaker = item.judgments.length === requiredReviews && (await disagreements(item)).length > 0;
+      // Recheck both constraints after all asynchronous work, immediately before insertion.
+      assert(!item.judgments.some(file => file.reviewer.id === judgments.reviewer.id), 'This reviewer already judged the packet');
+      assert(item.judgments.length < requiredReviews + (needsTiebreaker ? 1 : 0), 'This packet needs no further review');
+      item.judgments.push({ ...judgments, receivedAt: now() });
       save();
       return queue.status(item.packet.id);
     },

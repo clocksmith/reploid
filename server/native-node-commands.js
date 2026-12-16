@@ -259,7 +259,8 @@ export function nativeCommand(argv) {
     }
     // peers reads no weights. With its own identity file, the empty model directory the participant opens stays beside it.
     if (values['identity-file'] !== undefined) args.push('--model-directory', path.join(path.dirname(values['identity-file']), 'weights'));
-    return { args, peers: { model: model?.id ?? null, json: values.json === true, waitMs } };
+    return { args, peers: { model: model?.id ?? null, json: values.json === true, waitMs,
+      ...(values.plan !== undefined ? { plan: values.plan } : {}) } };
   }
   const { values, positionals, tokens } = parseArgs({ args: command ? rest : argv, allowPositionals: true, tokens: true,
     options: command === 'ask' ? { ...subset(askOptions), ...askExecutionOptions } : { ...participantOptions, weights: { type: 'string' }, stage: { type: 'string' } } });

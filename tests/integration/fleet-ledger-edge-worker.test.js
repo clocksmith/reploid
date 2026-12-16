@@ -213,6 +213,12 @@ describe('ledger edge Worker', () => {
       expect(JSON.parse(text)).toEqual({ error: 'The ledger is not reachable right now (it may be stopped or locked). Try again later.' });
       expect(text).not.toMatch(/127\.0\.0\.1|18443|internal|html|login/);
     }
+    const nonJsonClient = createFleetClient({
+      url: `${EDGE}/v1/fleet`,
+      identity: keys[0],
+      fetchImpl: async () => new Response(html, { status: 502, headers: { 'content-type': 'text/html' } }),
+    });
+    await expect(nonJsonClient.call('snapshot', {})).rejects.toMatchObject({ code: 'FLEET_UNAVAILABLE', status: 502 });
   });
 });
 

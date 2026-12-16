@@ -344,6 +344,14 @@ function createPinnedTlsFetch(ca) {
   });
 }
 
+async function readFleetJson(response) {
+  try { return await response.json(); }
+  catch {
+    throw Object.assign(Error(`Fleet service answered ${response.status} with non-JSON body`),
+      { code: 'FLEET_UNAVAILABLE', status: response.status });
+  }
+}
+
 export function createFleetClient({ url, identity, fetchImpl = null, ca = null, now = Date.now, outboxFile = null }) {
   const target = new URL(url);
   assert(target.protocol === 'https:' || target.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname),
@@ -355,7 +363,7 @@ export function createFleetClient({ url, identity, fetchImpl = null, ca = null, 
     const signature = await signAsParticipant(identity, DOMAIN, body);
     const response = await send(url, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...body, signature }), signal: AbortSignal.timeout(30000) });
-    const answer = await response.json();
+    const answer = await readFleetJson(response);
     if (!response.ok || answer.error) {
       // A credit refusal keeps its stable code and quote, and the HTTP status the text API answers with.
       const refusal = Object.hasOwn(SERVICE_CREDIT_REFUSAL_STATUS, answer.refusal?.code ?? '') ? answer.refusal : null;

@@ -95,3 +95,25 @@ it('admits explicitly versioned ordered inventories with host bounds, preserving
     await discovery.refresh(); expect(discovery.getModels()).toEqual([]);
   } finally { await discovery.close(); }
 });
+
+it('observes a newly opened peer immediately on onPeer and deduplicates an overlapping refresh', async () => {
+  const model = { id: 'model', identity: 'sha256:eager', availability: 'ready' };
+  const pending = Promise.withResolvers();
+  const request = vi.fn(() => pending.promise);
+  const changed = vi.fn();
+  let networkOptions;
+  const discovery = createPartitionDiscovery({ identity: { peerId: 'requester' }, catalog: [model],
+    policy: { maxPeers: 4, connectTimeoutMs: 100, inputLimits: { descriptorTtlMs: 1000 } },
+    peers: () => [], describe: () => ({}), onChange: changed,
+    createNetwork: options => { networkOptions = options; return { async close() {} }; } });
+  networkOptions.onPeer('transport-eager', { participantId: 'stage-0', description: null, observedAt: 0, revision: 0, endpoint: { request } });
+  try {
+    expect(request).toHaveBeenCalledTimes(1);
+    const overlapping = discovery.refresh();
+    expect(request).toHaveBeenCalledTimes(1);
+    pending.resolve({ participantId: 'stage-0', models: [model], index: 0, phase: 'ready' });
+    await overlapping;
+    expect(discovery.getModels()).toEqual([model]);
+    expect(changed).toHaveBeenCalled();
+  } finally { await discovery.close(); }
+});

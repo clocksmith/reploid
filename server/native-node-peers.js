@@ -81,16 +81,19 @@ function hardwareOf(value) {
   return Object.keys(fields).length ? fields : null;
 }
 
-function collectRouteStages(routes, executionClass) {
+const stagePlanId = stage => stage?.planId ?? stage?.models?.[0]?.planId ?? stage?.assignment?.planId ?? null;
+const matchesPlan = (stage, planId) => !planId || stagePlanId(stage) === planId;
+const routeMembers = partition => Array.isArray(partition.route?.stages)
+  ? partition.route.stages.map((stage, fallback) => ({ participantId: stage?.participantId, index: count(stage?.index) ?? fallback }))
+  : [partition.participantA, partition.participantB].map((participantId, index) => ({ participantId, index }));
+
+function collectRouteStages(routes, executionClass, planId = null) {
   const readyIds = new Set();
   const byParticipant = new Map();
   for (const route of routes || []) {
-    if (!route?.partition) continue;
+    if (!route?.partition || (planId && route.partition.planId !== planId)) continue;
     const ready = askableRoute(route, executionClass);
-    const members = Array.isArray(route.partition.route?.stages)
-      ? route.partition.route.stages.map((stage, fallback) => ({ participantId: stage?.participantId, index: count(stage?.index) ?? fallback }))
-      : [route.partition.participantA, route.partition.participantB].map((participantId, index) => ({ participantId, index }));
-    for (const member of members) {
+    for (const member of routeMembers(route.partition)) {
       if (!PARTICIPANT.test(member.participantId)) continue;
       if (ready) readyIds.add(member.participantId);
       const prior = byParticipant.get(member.participantId);
@@ -124,11 +127,13 @@ function classifyStagePeer(stage, routeStage, participantId, routeInfo, catalog)
     stageIndex: count(stage.index) ?? routeStage?.index ?? null, stageModel };
 }
 
-function isRoomSettled(joined, observed, everyone, selfPeerId, changedAt, quietMs) {
+function isRoomSettled(joined, observed, everyone, selfPeerId, changedAt, quietMs, model) {
   if (!joined || everyone.summary.pending || Date.now() - changedAt < quietMs) return false;
-  const stageSeen = new Set((observed.stages || []).filter(seen => seen?.available && typeof seen.transportId === 'string').map(seen => seen.transportId));
-  return !(observed.stages || []).some(seen => seen && !seen.available && typeof seen.transportId === 'string' && seen.transportId !== selfPeerId)
-    && !everyone.rows.some(row => !row.serves && !stageSeen.has(row.peerId));
+  const stages = observed.stages || [];
+  if (stages.some(seen => seen && !seen.available && seen.reason === 'unobserved' && typeof seen.transportId === 'string' && seen.transportId !== selfPeerId)) return false;
+  if (model && everyone.rows.some(row => row.model === model && row.state === 'ready')) return true;
+  const stageChecked = new Set(stages.filter(seen => (seen?.available || seen?.reason === 'description-unavailable') && typeof seen.transportId === 'string').map(seen => seen.transportId));
+  return !everyone.rows.some(row => !row.serves && !stageChecked.has(row.peerId));
 }
 
 function routeOnlyStageRows(byParticipant, existingRows, { catalog, shortName, self }) {
@@ -154,15 +159,15 @@ function routeOnlyStageRows(byParticipant, existingRows, { catalog, shortName, s
  * lists connection ids known to offer files; left out, file sharing is unknown and nobody is "files-only".
  * `self.peerId` is this node's own connection, which is never a row; `model` keeps one catalog model's rows.
  */
-export function meshRoster(observed = {}, { model = null, self = {}, executionClass = 'public-pool', now = Date.now(),
+export function meshRoster(observed = {}, { model = null, planId = null, self = {}, executionClass = 'public-pool', now = Date.now(),
   catalog = defaultCatalog, shortNames = {} } = {}) {
   const connections = Array.isArray(observed.connections) ? observed.connections : undefined;
   const adverts = new Map((observed.peers || []).filter(peer => typeof peer?.peerId === 'string' && peer.peerId !== self.peerId)
     .map(peer => [peer.peerId, peer]));
   const stages = new Map((observed.stages || []).filter(seen => seen?.available && (seen.description?.offer || seen.description?.models?.length)
-    && typeof seen.transportId === 'string' && seen.transportId !== self.peerId).map(seen => [seen.transportId, seen]));
+    && matchesPlan(seen.description, planId) && typeof seen.transportId === 'string' && seen.transportId !== self.peerId).map(seen => [seen.transportId, seen]));
   // A split answers only as a complete route, so a stage is ready to serve when `ask` could use a route it is in.
-  const routeInfo = collectRouteStages(observed.routes, executionClass);
+  const routeInfo = collectRouteStages(observed.routes, executionClass, planId);
   const suppliers = Array.isArray(observed.fileSuppliers) ? new Set(observed.fileSuppliers) : null;
   const observedFiles = Array.isArray(observed.fileObservers) ? new Set(observed.fileObservers) : null;
   const shortName = id => Object.hasOwn(shortNames, id) ? shortNames[id] : null;
@@ -273,12 +278,12 @@ export function peersText({ model, summary, rows }) {
 
 /** Watches a connect-only participant until the room has been quiet for `quietMs` or `waitMs` has passed,
  * then returns its roster. Rejects when signaling was not joined in that time. */
-export async function observePeers(participant, { model = null, waitMs = PEERS_WAIT_MS, quietMs = QUIET_MS, pollMs = 250,
+export async function observePeers(participant, { model = null, planId = null, waitMs = PEERS_WAIT_MS, quietMs = QUIET_MS, pollMs = 250,
   signal, shortNames, catalog } = {}) {
   const started = Date.now();
   // This node's own connection id is the custody peer id its identity certifies.
   const certificate = await Promise.resolve(participant.getCustodyCertificate?.()).catch(() => null);
-  const options = { self: { peerId: certificate?.custodyPeerId ?? null, participantId: participant.identity },
+  const options = { planId, self: { peerId: certificate?.custodyPeerId ?? null, participantId: participant.identity },
     executionClass: participant.executionClass, ...(shortNames ? { shortNames } : {}), ...(catalog ? { catalog } : {}) };
   let joined = false, observed, print = null, changedAt = started;
   for (;;) {
@@ -292,7 +297,7 @@ export async function observePeers(participant, { model = null, waitMs = PEERS_W
     const next = JSON.stringify([joined, everyone.rows.map(row => [row.peerId, row.participantId, row.model, row.serves, row.stage, row.state, row.sharesFiles])]);
     if (next !== print) { print = next; changedAt = Date.now(); }
     const elapsed = Date.now() - started;
-    if (elapsed >= waitMs || isRoomSettled(joined, observed, everyone, options.self.peerId, changedAt, quietMs)) break;
+    if (elapsed >= waitMs || isRoomSettled(joined, observed, everyone, options.self.peerId, changedAt, quietMs, model)) break;
     await delay(Math.min(pollMs, waitMs - elapsed), undefined, { signal }).catch(error => { signal?.throwIfAborted(); throw error; });
   }
   if (!joined) {

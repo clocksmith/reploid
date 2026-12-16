@@ -1,7 +1,7 @@
 {
   "pollMs": 2000,
   "statusHeartbeatMs": 300000,
-  "maxPeers": 8,
+  "maxPeers": 32,
   "connectTimeoutMs": 30000,
   "grantMs": 900000,
   "grantClockSkewMs": 250,

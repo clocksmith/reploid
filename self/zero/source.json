@@ -39,8 +39,8 @@
     },
     {
       "path": "config/vfs-policy.js",
-      "bytes": 6646,
-      "sha256": "0388fcba79ec7c77bcac083fdc386c4cefae42aab4b005f28c417f6e2111302c"
+      "bytes": 7080,
+      "sha256": "ed1a7b7b674c6efe3353985e130b10b99d773af210cf22db8bdff71199eb78ab"
     },
     {
       "path": "core/create-tool.js",
@@ -504,8 +504,8 @@
     },
     {
       "path": "vendor/reploid/transport/room.js",
-      "bytes": 16238,
-      "sha256": "11666a45cf3acfce2ec0de2695204f976fddb65d182c386379d35f6ffb3e0077"
+      "bytes": 16640,
+      "sha256": "6c6b8fcf97bae0a5229a58082a2ead74c88c232be34d89fe3270b7281bcc0618"
     },
     {
       "path": "vendor/reploid/transport/sdp-fingerprint.js",

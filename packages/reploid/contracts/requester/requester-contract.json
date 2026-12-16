@@ -388,9 +388,8 @@
     },
     "constants.generation.nativeAskTimeoutMs": {
       "file": "server/native-node-ask.js",
-      "symbol": "askMesh",
-      "check": "literal",
-      "literal": "generationMs = 120000"
+      "symbol": "ASK_DEFAULT_TIMEOUT_MS",
+      "check": "export"
     },
     "constants.generation.maxPendingRequests": {
       "file": "packages/reploid/src/config/defaults.json",
