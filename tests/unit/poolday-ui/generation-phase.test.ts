@@ -184,6 +184,17 @@ describe('Poolday failed turn recovery', () => {
     expect(container.querySelector('[data-review-shared-model], [data-retry-connection], [data-download-local], [data-review-network-execution]')).toBeNull();
   });
 
+  it('opens model options from an offline reply without retrying or reconnecting', () => {
+    const reviewSharedModel = vi.fn(), retryAttempt = vi.fn(), retryConnection = vi.fn();
+    const message = projectAssistant({ ...lost, retryTarget: { attemptId: 'attempt-1', note: 'Teal Kingfisher is offline.', others: false,
+      action: { kind: 'retry', label: 'Retry', pending: false }, reviewModelLabel: 'See Qwen Small options' } });
+    render(scope => createMessage(scope, { message, actions: { ...actions, reviewSharedModel, retryAttempt, retryConnection } }).element);
+    screen.getByRole('button', { name: 'See Qwen Small options' }).click();
+    expect(reviewSharedModel).toHaveBeenCalledTimes(1);
+    expect(retryAttempt).not.toHaveBeenCalled();
+    expect(retryConnection).not.toHaveBeenCalled();
+  });
+
   it('names the offline computer a Retry would go to, with Retry (reconnect) and a separate "Ask another computer"', () => {
     const retryAttempt = vi.fn(), retryConnection = vi.fn();
     const message = projectAssistant({ ...lost, retryTarget: { attemptId: 'attempt-1', note: 'Teal Kingfisher is offline.', others: true,

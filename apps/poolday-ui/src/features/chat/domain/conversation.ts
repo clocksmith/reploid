@@ -248,7 +248,9 @@ export type MessageView = {
    */
   readonly recovery?: { readonly note: string; readonly action: { readonly kind: RecoveryAction; readonly label: string; readonly pending: boolean } | null;
     /** An explicit retry on another computer, offered only when the one this reply was sent to is offline. */
-    readonly alternative?: { readonly attemptId: string; readonly label: string } | null } | null;
+    readonly alternative?: { readonly attemptId: string; readonly label: string } | null;
+    /** Opens a different model's options without sending anything. */
+    readonly reviewModelLabel?: string } | null;
   readonly copy: boolean;
   readonly creditSummary?: string | null;
   readonly error: string | null;

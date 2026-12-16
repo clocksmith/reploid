@@ -970,6 +970,7 @@ export function createConversationController(session, {
     const latestAttempt = thread?.attempts.at(-1);
     const retryTarget = answererOffline && latestAttempt
       ? { attemptId: latestAttempt.id, note: `${answering.name} is offline.`, others: answering.others,
+        reviewModelLabel: !answering.others && !lockedDestination(state) && shared ? `See ${modelVariantLabel(shared)} options` : null,
         action: { kind: 'retry', label: 'Retry', pending: !!retryPending } } : null;
     const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery, retryTarget });
     const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
@@ -1459,7 +1460,10 @@ export function createConversationController(session, {
     },
     reviewSharedModel() {
       const alternative = recoveryAlternative(sessionState);
-      if (alternative) { openPicker(alternative); notify(); }
+      if (alternative && !lockedDestination(sessionState) && !privacyDisabledNow()) {
+        sendAfterDestination = false;
+        openPicker(alternative); notify();
+      }
     },
     reviewNetworkExecution() { openDestination({ forSend: true }); },
     takeRouteAlternative(key) {

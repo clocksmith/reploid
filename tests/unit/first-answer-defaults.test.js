@@ -957,6 +957,24 @@ describe('a reply that stopped before its answer: the computer it was sent to', 
     return vi.waitFor(() => expect(retry).toHaveBeenCalledWith('thread-s', 'at', expect.objectContaining({ anyComputer: true })));
   });
 
+  it('offers review of another available model without opening a request or moving the original thread', () => {
+    const f = fixture();
+    const thread = stopped('peer-gone', MEDIUM);
+    const unavailable = { ...served(MEDIUM), providerIds: [], reachableProviderIds: [] };
+    f.publish({ ...observed, models: [unavailable, served(SMALL)], threads: [thread], selectedId: thread.id, activeThread: thread });
+    const label = reply(f).recovery?.reviewModelLabel;
+    expect(label).toMatch(/^See .+ options$/);
+    expect(reply(f).recovery?.alternative).toBeNull();
+    f.c.reviewSharedModel();
+    expect(f.view.sheet().selectedKey).toBe(key(SMALL));
+    expect(f.view.sheet().open).toBe(true);
+    expect(f.state().selectedId).toBe(thread.id);
+    expect(f.sent).toHaveLength(0);
+    f.c.closeSheet();
+    f.publish({ models: [unavailable] });
+    expect(reply(f).recovery?.reviewModelLabel).toBeUndefined();
+  });
+
   it('offers no other computer when none serves the model', () => {
     const f = fixture();
     const thread = stopped('peer-gone', MEDIUM);

@@ -379,6 +379,11 @@ function updateFooterNodes(
       data: { 'data-retry-elsewhere': alternative.attemptId },
     });
     nodes.push(alternativeBtn.element);
+  } else if (message.recovery?.reviewModelLabel) {
+    const alternativeBtn = h.alternativeBtn();
+    alternativeBtn.update(nextActionProps('review-shared', { join: '', reviewShared: message.recovery.reviewModelLabel,
+      downloadLocal: '', retry: '', retryPending: false }, () => actions));
+    nodes.push(alternativeBtn.element);
   }
   if (message.copy) {
     const copyMsgBtn = h.copyMsgBtn();

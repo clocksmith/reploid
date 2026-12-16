@@ -222,7 +222,7 @@ function buildTailSignature(message, attempt, earlierSignature, retryable, usabl
 const targetOf = (retryable, attempt, retryTarget) => retryable && retryTarget && retryTarget.attemptId === attempt?.id ? retryTarget : null;
 function targetSignature(retryable, attempt, retryTarget) {
   const target = targetOf(retryable, attempt, retryTarget);
-  return target ? [target.note, target.others === true, target.action?.label ?? '', target.action?.pending === true].join('\u0001') : '';
+  return target ? [target.note, target.others === true, target.action?.label ?? '', target.action?.pending === true, target.reviewModelLabel ?? ''].join('\u0001') : '';
 }
 // The recovery a row carries: only where Retry is offered and cannot run now.
 const carriesRecovery = (retryable, usable, recovery) => retryable && !usable && !!recovery;
@@ -405,7 +405,8 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     // Why Retry cannot run and the way on, in place of a Retry that would do nothing. An offline computer is named,
     // with Retry (reconnect) and, as a separate choice, another computer that serves the model; never re-routed unasked.
     recovery: target ? Object.freeze({ note: target.note, action: Object.freeze({ ...target.action }),
-      alternative: target.others ? Object.freeze({ attemptId: attempt.id, label: 'Ask another computer' }) : null })
+      alternative: target.others ? Object.freeze({ attemptId: attempt.id, label: 'Ask another computer' }) : null,
+      ...(target.reviewModelLabel ? { reviewModelLabel: target.reviewModelLabel } : {}) })
       : carriesRecovery(retryable, usable, recovery)
         ? Object.freeze({ note: recovery.note, action: recovery.action ? Object.freeze({ ...recovery.action }) : null }) : null,
     copy: !!message.content,
