@@ -32,7 +32,7 @@
    - Prove **independent whole-model serving** and **useful split inference** as separate gates; neither receipt substitutes for the other.
    - Do not promote a fleet default until Jupiter head-to-head, matched-budget second-GPU qualification, and the relevant serving gate all have verified receipts.
 6. **Keep failure cohorts leakage-free and adapter publication plumbing separate from E2E proof.**
-   - Before freezing any failure cohort via [`freezeFailureCohort`](../shared/pool/failure-capture.js), reject duplicate `runId`s and `caseSha256` hashes, verify integrity hashes, and keep all variants of the same workflow strictly on one side of the dev/holdout split. Freeze the real cohort only after cohort-splitting and dry-run qualification bugs are fixed and verified.
+   - Before freezing any failure cohort via [`freezeFailureCohort`](../apps/poolday/pool/failure-capture.js), reject duplicate `runId`s and `caseSha256` hashes, verify integrity hashes, and keep all variants of the same workflow strictly on one side of the dev/holdout split. Freeze the real cohort only after cohort-splitting and dry-run qualification bugs are fixed and verified.
    - [`buildPromotedAdapterPack`](../shared/pool/adapter-pack.js) is publication plumbing only; proving that an adapter is actually approved, published, served, and revoked requires a separate end-to-end check.
 
 ## Qualification Gates

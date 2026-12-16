@@ -6,7 +6,7 @@ import {
   captureFailedRun,
   freezeFailureCohort,
   serializeFailureForExport,
-} from '../../shared/pool/failure-capture.js';
+} from '../../apps/poolday/pool/failure-capture.js';
 
 function makeCaseInput(idx) {
   return {

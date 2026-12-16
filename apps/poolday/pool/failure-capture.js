@@ -4,7 +4,7 @@
  * until the owner explicitly approves export.
  */
 
-import { hashJson } from '../vendor/reploid/artifacts/signatures.js';
+import { hashJson } from '../../../shared/vendor/reploid/artifacts/signatures.js';
 
 export const FAILURE_CASE_SCHEMA = 'reploid.failure-case/v1';
 export const FAILURE_COHORT_SCHEMA = 'reploid.failure-cohort/v1';

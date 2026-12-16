@@ -10,7 +10,7 @@ import { requirePeerAnswerText } from './work-peer-result.js';
 import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };
-import { captureFailedRun } from '../../../shared/pool/failure-capture.js';
+import { captureFailedRun } from '../pool/failure-capture.js';
 
 // This scheduler runs the device owner's own chats on their own GPU. The participant token budget exists to
 // share a contributed computer fairly between strangers, so it does not apply to the owner here.

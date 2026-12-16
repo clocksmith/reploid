@@ -10,7 +10,7 @@ import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatScheduler } from '../../packages/reploid/src/chat/scheduler.js';
-import { FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../shared/pool/failure-capture.js';
+import { FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../apps/poolday/pool/failure-capture.js';
 
 const LOCAL_POLICY = createExecutionPolicy();
 const options = () => ({ service: {}, models: [], getModels: () => [], profile: {} });
