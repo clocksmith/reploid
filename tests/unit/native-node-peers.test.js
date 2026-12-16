@@ -103,6 +103,30 @@ describe('reploid peers: the roster', () => {
     expect(roster(peers, observed).summary).toMatchObject({ ready: 2, models: [{ model: 'large-model', computers: 2, ready: 2 }] });
   });
 
+  it('surfaces both split stages from an assembled route even before every stage describe lands', () => {
+    const peers = [advert('c-first', '6'), advert('c-last', '4')];
+    const route = { id: 'large-model', identity: hash('c'), availability: 'ready',
+      partition: { planId: 'plan', participantA: identity('6'), participantB: identity('4') } };
+    const stage0 = described('c-first', '6', { offer: { id: 'large-model', identity: hash('c') }, index: 0, phase: 'ready',
+      models: [{ id: 'large-model', identity: hash('c'), availability: 'ready' }], capacity: { active: 0, availableSlots: 1, closed: false } });
+    // Stage 1 only sent a consumer advert so far, while the assembled route already names both participants.
+    const partial = roster(peers, { stages: [stage0], routes: [route] }, { model: 'large-model', executionClass: 'private-pool' });
+    expect(Object.keys(partial)).toEqual(['schema', 'capturedAt', 'model', 'summary', 'rows']);
+    expect(partial.summary).toMatchObject({ computers: 2, visible: 2, ready: 2,
+      models: [{ model: 'large-model', short: null, computers: 2, ready: 2 }] });
+    expect(partial.rows.map(entry => [entry.peerId, entry.serves, entry.stage, entry.state])).toEqual([
+      ['c-first', 'stage', 0, 'ready'],
+      ['c-last', 'stage', 1, 'ready'],
+    ]);
+    // Even if Stage 1 has not sent a peer advert at all, the askable route still makes it visible.
+    const routeOnly = roster([peers[0]], { stages: [stage0], routes: [route] }, { model: 'large-model', executionClass: 'private-pool' });
+    expect(routeOnly.summary).toMatchObject({ computers: 2, ready: 2 });
+    expect(routeOnly.rows.map(entry => [entry.participantId, entry.serves, entry.stage, entry.state])).toEqual([
+      [identity('6'), 'stage', 0, 'ready'],
+      [identity('4'), 'stage', 1, 'ready'],
+    ]);
+  });
+
   it('summarises computers, ready computers and ready computers per model, and counts connections that have not answered', () => {
     const peers = [provider('c-small', '1'), provider('c-small-full', '2', { availableSlots: 0 }), provider('c-large', '3', large),
       advert('c-large-loading', '4', { readiness: 'loading', model: 'large-model' }), advert('c-requester', '5')];
@@ -134,9 +158,13 @@ describe('reploid peers: the roster', () => {
   it('joins as connect does, bounds the wait and keeps a separate identity\'s state beside it', () => {
     expect(nativeCommand(['peers', '--room', 'reploid-swarm-lab', '--identity-file', '/state/identity.json']).args)
       .toEqual(['--connect-only', '--room', 'reploid-swarm-lab', '--identity-file', '/state/identity.json', '--model-directory', '/state/weights']);
+    expect(nativeCommand(['peers', '27b', '--plan', 'pooled', '--room-token', 'secret-token']).args)
+      .toEqual(['qwen-3-8-27b-text-q4k-ef16-af32', '--connect-only', '--plan', 'pooled', '--room-token', 'secret-token']);
     for (const value of ['0', '999', '600000', '2s', '1e4']) expect(() => nativeCommand(['peers', '--wait-ms', value]), value).toThrow('--wait-ms');
     expect(() => nativeCommand(['peers', '--contribute'])).toThrow('Unknown option');
     expect(nativeCommand(['help', 'peers']).text).toContain('--wait-ms');
+    expect(nativeCommand(['help', 'peers']).text).toContain('--plan');
+    expect(nativeCommand(['help', 'peers']).text).toContain('--room-token');
     expect(nativeCommand(['--help']).text).toMatch(/^ {2}peers\s+\S/m);
   });
 
@@ -213,5 +241,32 @@ describe('reploid peers: the bounded wait', () => {
     stopped.abort(new Error('Request cancelled'));
     await expect(observePeers(participant(() => ({ connectionState: 'connected', peers: [], connections: [] })), { ...quick, signal: stopped.signal }))
       .rejects.toThrow('Request cancelled');
+  });
+
+  it('waits past quietMs for split-stage capabilities when connected peers only advertised as consumers', async () => {
+    const started = Date.now();
+    const peers = [advert('c-first', '6'), advert('c-last', '4')];
+    const connections = [link('c-first'), link('c-last'), link('c-self')];
+    const route = { id: 'large-model', identity: hash('c'), availability: 'ready',
+      partition: { planId: 'pooled', participantA: identity('6'), participantB: identity('4') } };
+    const stagesReady = [
+      described('c-first', '6', { offer: { id: 'large-model', identity: hash('c') }, index: 0, phase: 'ready',
+        models: [], capacity: { active: 0, availableSlots: 1, closed: false } }),
+      described('c-last', '4', { offer: { id: 'large-model', identity: hash('c') }, index: 1, phase: 'ready',
+        models: [], capacity: { active: 0, availableSlots: 1, closed: false } }),
+    ];
+    const splitParticipant = {
+      identity: identity('9'), roomId: 'reploid-swarm-test', executionClass: 'private-pool',
+      getNetworkState: () => ({ connectionState: 'connected', peers, connections }),
+      getState: () => Date.now() - started >= 45 ? { capabilities: stagesReady, models: [route] } : { capabilities: [], models: [] },
+      getCustodyCertificate: async () => ({ custodyPeerId: 'c-self' }),
+    };
+    const result = await observePeers(splitParticipant, { ...quick, model: 'large-model', waitMs: 500 });
+    expect(result.summary).toMatchObject({ computers: 2, visible: 2, ready: 2,
+      models: [{ model: 'large-model', short: null, computers: 2, ready: 2 }] });
+    expect(result.rows.map(entry => [entry.peerId, entry.serves, entry.stage, entry.state])).toEqual([
+      ['c-first', 'stage', 0, 'ready'],
+      ['c-last', 'stage', 1, 'ready'],
+    ]);
   });
 });

@@ -133,4 +133,11 @@ describe('native --room-token-file', () => {
     expect(result.stderr.split('\n').filter(line => line === WARNING)).toHaveLength(1);
     expect(result.stderr).toContain('must-not-import-rtc');
   });
+
+  it('gives an actionable Windows error when POSIX uid checks are unavailable', async () => {
+    const file = await tokenFile(TOKEN);
+    const expected = '--room-token-file is unsupported on Windows (POSIX uid/0600 permission checks are unavailable); pass --room-token instead';
+    await expect(readNativeRoomTokenFile(file, { uid: null })).rejects.toThrow(expected);
+    await expect(resolveNativeRoomToken({ 'room-token-file': file }, { uid: null })).rejects.toThrow(expected);
+  });
 });

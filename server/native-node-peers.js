@@ -81,6 +81,71 @@ function hardwareOf(value) {
   return Object.keys(fields).length ? fields : null;
 }
 
+function collectRouteStages(routes, executionClass) {
+  const readyIds = new Set();
+  const byParticipant = new Map();
+  for (const route of routes || []) {
+    if (!route?.partition) continue;
+    const ready = askableRoute(route, executionClass);
+    const members = Array.isArray(route.partition.route?.stages)
+      ? route.partition.route.stages.map((stage, fallback) => ({ participantId: stage?.participantId, index: count(stage?.index) ?? fallback }))
+      : [route.partition.participantA, route.partition.participantB].map((participantId, index) => ({ participantId, index }));
+    for (const member of members) {
+      if (!PARTICIPANT.test(member.participantId)) continue;
+      if (ready) readyIds.add(member.participantId);
+      const prior = byParticipant.get(member.participantId);
+      if (!prior || (!prior.ready && ready)) {
+        byParticipant.set(member.participantId, { modelId: route.id, modelIdentity: route.identity, index: member.index, ready });
+      }
+    }
+  }
+  return { readyIds, byParticipant };
+}
+
+function stageStatus(stage, participantId, readyIds) {
+  const phase = STAGE_PHASES.includes(stage.phase) ? stage.phase : 'unavailable';
+  if (participantId !== null && readyIds.has(participantId)) return { state: 'ready', detail: null };
+  if (phase === 'ready' && stage.models?.[0]?.availability !== 'unavailable') return { state: 'stage-ready', detail: null };
+  if (phase === 'loading') return { state: 'loading', detail: preparationText(stage.preparation) };
+  return { state: 'not-serving', detail: phase === 'ready' ? 'unavailable' : phase };
+}
+
+function classifyStagePeer(stage, routeStage, participantId, routeInfo, catalog) {
+  if (!stage) {
+    const stageModel = { id: routeStage.modelId, identity: routeStage.modelIdentity };
+    const named = namedModel(catalog, routeStage.modelId, [routeStage.modelIdentity].filter(value => SHA256.test(value)));
+    return { named, serves: 'stage', state: routeStage.ready ? 'ready' : 'stage-ready', detail: null,
+      freeSlots: null, stageIndex: routeStage.index, stageModel };
+  }
+  const stageModel = stage.offer ?? stage.models?.[0] ?? {};
+  const named = namedModel(catalog, stageModel.id, [stageModel.identity].filter(value => SHA256.test(value)));
+  const { state, detail } = stageStatus(stage, participantId, routeInfo.readyIds);
+  return { named, serves: 'stage', state, detail, freeSlots: count(stage.capacity?.availableSlots),
+    stageIndex: count(stage.index) ?? routeStage?.index ?? null, stageModel };
+}
+
+function isRoomSettled(joined, observed, everyone, selfPeerId, changedAt, quietMs) {
+  if (!joined || everyone.summary.pending || Date.now() - changedAt < quietMs) return false;
+  const stageSeen = new Set((observed.stages || []).filter(seen => seen?.available && typeof seen.transportId === 'string').map(seen => seen.transportId));
+  return !(observed.stages || []).some(seen => seen && !seen.available && typeof seen.transportId === 'string' && seen.transportId !== selfPeerId)
+    && !everyone.rows.some(row => !row.serves && !stageSeen.has(row.peerId));
+}
+
+function routeOnlyStageRows(byParticipant, existingRows, { catalog, shortName, self }) {
+  const seen = new Set(existingRows.map(entry => entry.participantId).filter(Boolean));
+  const extra = [];
+  for (const [participantId, info] of byParticipant) {
+    if (!info.ready || seen.has(participantId) || participantId === self.participantId) continue;
+    const named = namedModel(catalog, info.modelId, [info.modelIdentity].filter(value => SHA256.test(value)));
+    extra.push({ participantId, shortId: participantId.slice(5, 13), identityVerified: true, sameIdentity: false, peerId: participantId,
+      role: 'provider', advertisedRole: null, model: named.entry?.id ?? plain(info.modelId), short: named.entry ? shortName(named.entry.id) : null,
+      modelIdentity: SHA256.test(info.modelIdentity) ? info.modelIdentity : null, inCatalog: named.entry !== null, earlierRelease: named.earlier,
+      serves: 'stage', stage: info.index, state: 'ready', detail: null, freeSlots: null, queuedJobs: null, sharesFiles: null,
+      hardware: null, reploidVersion: null, updatedAt: null, lastSeenMs: null });
+  }
+  return extra;
+}
+
 /**
  * Summary and rows from what one connect-only node observed.
  * `observed.peers` and `observed.connections` are the advertisements and this node's connections to their
@@ -94,23 +159,23 @@ export function meshRoster(observed = {}, { model = null, self = {}, executionCl
   const connections = Array.isArray(observed.connections) ? observed.connections : undefined;
   const adverts = new Map((observed.peers || []).filter(peer => typeof peer?.peerId === 'string' && peer.peerId !== self.peerId)
     .map(peer => [peer.peerId, peer]));
-  const stages = new Map((observed.stages || []).filter(seen => seen?.available && seen.description?.offer
+  const stages = new Map((observed.stages || []).filter(seen => seen?.available && (seen.description?.offer || seen.description?.models?.length)
     && typeof seen.transportId === 'string' && seen.transportId !== self.peerId).map(seen => [seen.transportId, seen]));
   // A split answers only as a complete route, so a stage is ready to serve when `ask` could use a route it is in.
-  const routeStages = new Set((observed.routes || []).filter(route => route?.partition && askableRoute(route, executionClass))
-    .flatMap(route => route.partition.route?.stages?.map(stage => stage?.participantId) ?? [route.partition.participantA, route.partition.participantB]));
+  const routeInfo = collectRouteStages(observed.routes, executionClass);
   const suppliers = Array.isArray(observed.fileSuppliers) ? new Set(observed.fileSuppliers) : null;
   const observedFiles = Array.isArray(observed.fileObservers) ? new Set(observed.fileObservers) : null;
   const shortName = id => Object.hasOwn(shortNames, id) ? shortNames[id] : null;
   const order = id => { const at = catalog.findIndex(row => row.id === id); return at < 0 ? catalog.length : at; };
 
-  const all = [...new Set([...adverts.keys(), ...stages.keys()])].map(peerId => {
+  const connectedRows = [...new Set([...adverts.keys(), ...stages.keys()])].map(peerId => {
     const peer = adverts.get(peerId) ?? {}, seen = stages.get(peerId), stage = seen?.description ?? null;
     const hashes = [peer.modelIdentity, ...(Array.isArray(peer.executionOffers) ? peer.executionOffers : []).flatMap(offer => offer?.modelIdentities ?? [])]
       .filter(value => SHA256.test(value));
     const whole = typeof peer.model === 'string' || hashes.length > 0;
     const participantId = [peer.participantId, seen?.participantId].find(value => PARTICIPANT.test(value)) ?? null;
-    let named = { entry: null, earlier: false }, serves = null, state, detail = null, freeSlots = null;
+    const routeStage = participantId !== null ? routeInfo.byParticipant.get(participantId) ?? null : null;
+    let named = { entry: null, earlier: false }, serves = null, state, detail = null, freeSlots = null, stageIndex = null, stageModel = null;
     if (whole) {
       named = namedModel(catalog, peer.model, hashes); serves = 'whole'; freeSlots = count(peer.availableSlots);
       const route = wholeRoute(catalog, peer, connections, now);
@@ -120,27 +185,22 @@ export function meshRoster(observed = {}, { model = null, self = {}, executionCl
         state = 'not-usable'; detail = whyNotUsable(peer, named, connections !== undefined && wholeRoute(catalog, peer, undefined, now) !== null, now);
       } else if (peer.readiness === 'loading') { state = 'loading'; detail = preparationText(peer.preparation); }
       else { state = 'not-serving'; detail = READINESS.includes(peer.readiness) ? peer.readiness : 'unavailable'; }
-    } else if (stage) {
-      named = namedModel(catalog, stage.offer.id, [stage.offer.identity].filter(value => SHA256.test(value)));
-      serves = 'stage'; freeSlots = count(stage.capacity?.availableSlots);
-      const phase = STAGE_PHASES.includes(stage.phase) ? stage.phase : 'unavailable';
-      if (participantId !== null && routeStages.has(participantId)) state = 'ready';
-      else if (phase === 'ready' && stage.models?.[0]?.availability !== 'unavailable') state = 'stage-ready';
-      else if (phase === 'loading') { state = 'loading'; detail = preparationText(stage.preparation); }
-      else { state = 'not-serving'; detail = phase === 'ready' ? 'unavailable' : phase; }
+    } else if (stage || routeStage) {
+      ({ named, serves, state, detail, freeSlots, stageIndex, stageModel } = classifyStagePeer(stage, routeStage, participantId, routeInfo, catalog));
     } else state = suppliers?.has(peerId) ? 'files-only' : 'connected';
     const updatedAt = [peer.updatedAt, seen?.observedAt].find(value => Number.isFinite(value)) ?? null;
     return { participantId, shortId: participantId?.slice(5, 13) ?? null, identityVerified: participantId !== null,
       sameIdentity: participantId !== null && participantId === self.participantId, peerId,
       role: serves ? 'provider' : 'consumer', advertisedRole: plain(peer.role, 16),
-      model: named.entry?.id ?? plain(whole ? peer.model : stage?.offer.id), short: named.entry ? shortName(named.entry.id) : null,
-      modelIdentity: hashes[0] ?? (SHA256.test(stage?.offer.identity) ? stage.offer.identity : null),
+      model: named.entry?.id ?? plain(whole ? peer.model : stageModel?.id), short: named.entry ? shortName(named.entry.id) : null,
+      modelIdentity: hashes[0] ?? (SHA256.test(stageModel?.identity) ? stageModel.identity : null),
       inCatalog: named.entry !== null, earlierRelease: named.earlier,
-      serves, stage: serves === 'stage' ? count(stage.index) : null, state, detail, freeSlots, queuedJobs: count(peer.queuedJobs),
+      serves, stage: serves === 'stage' ? stageIndex : null, state, detail, freeSlots, queuedJobs: count(peer.queuedJobs),
       sharesFiles: suppliers?.has(peerId) ? true : suppliers && (!observedFiles || observedFiles.has(peerId)) ? false : null,
       hardware: hardwareOf(peer.hardware), reploidVersion: plain(peer.reploidVersion, 48),
       updatedAt, lastSeenMs: updatedAt === null ? null : Math.max(0, now - updatedAt) };
   });
+  const all = [...connectedRows, ...routeOnlyStageRows(routeInfo.byParticipant, connectedRows, { catalog, shortName, self })];
 
   const key = row => [STATES.indexOf(row.state), order(row.model), row.stage ?? -1];
   const rows = (model ? all.filter(row => row.model === model) : all).sort((a, b) => {
@@ -232,7 +292,7 @@ export async function observePeers(participant, { model = null, waitMs = PEERS_W
     const next = JSON.stringify([joined, everyone.rows.map(row => [row.peerId, row.participantId, row.model, row.serves, row.stage, row.state, row.sharesFiles])]);
     if (next !== print) { print = next; changedAt = Date.now(); }
     const elapsed = Date.now() - started;
-    if (elapsed >= waitMs || joined && !everyone.summary.pending && Date.now() - changedAt >= quietMs) break;
+    if (elapsed >= waitMs || isRoomSettled(joined, observed, everyone, options.self.peerId, changedAt, quietMs)) break;
     await delay(Math.min(pollMs, waitMs - elapsed), undefined, { signal }).catch(error => { signal?.throwIfAborted(); throw error; });
   }
   if (!joined) {

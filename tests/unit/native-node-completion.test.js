@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
+import { nativeCommand } from '../../server/native-node-commands.js';
 import { shellCompletion } from '../../server/native-node-completion.js';
 
 const catalog = {
@@ -60,3 +61,37 @@ for (const [shell, commands] of Object.entries(cases)) {
     expect(result.stdout.trim().split('\n').sort()).toEqual(['--help', '--origin', '--signaling-url', '0', '1', '35b', 'untouched'].sort());
   });
 }
+
+it('keeps ask/peers/serve completion flags aligned with nativeCommand and treats --show-thinking as boolean', () => {
+  const bashScript = nativeCommand(['completion', 'bash']).text;
+  const check = `
+${bashScript}
+check() {
+  COMP_WORDS=("$@")
+  COMP_CWORD=$(($# - 1))
+  _reploid_complete
+  printf '%s\\n' "\${COMPREPLY[@]}"
+}
+echo "---ASK---"
+check reploid ask --
+echo "---ASK-THINKING---"
+check reploid ask --show-thinking 27
+echo "---PEERS---"
+check reploid peers --
+echo "---SERVE---"
+check reploid serve --
+`;
+  const result = spawnSync('bash', ['--noprofile', '--norc'], { input: check, encoding: 'utf8' });
+  expect(result.status, result.stderr).toBe(0);
+  const sections = Object.fromEntries(result.stdout.split(/---([A-Z-]+)---\n/).slice(1).reduce((acc, part, idx, arr) => {
+    if (idx % 2 === 0) acc.push([part, arr[idx + 1].trim().split('\n').filter(Boolean)]);
+    return acc;
+  }, []));
+  expect(sections.ASK).toContain('--timeout-ms');
+  expect(sections.ASK).toContain('--room-token');
+  expect(sections.ASK).toContain('--show-thinking');
+  expect(sections['ASK-THINKING']).toContain('27b');
+  expect(sections.PEERS).toContain('--plan');
+  expect(sections.PEERS).toContain('--room-token');
+  expect(sections.SERVE).not.toContain('--plan');
+});

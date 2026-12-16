@@ -163,6 +163,7 @@ async function main() {
     const response = await runParticipant({ anyModel: command.anyModel === true, runOnce: (participant, model, signal) => askMesh(participant, model, command.prompt,
       { signal, anyModel: command.anyModel === true, ...(command.execution ? { execution: command.execution } : {}),
         ...(command.sendIntent ? { sendIntent: command.sendIntent } : {}),
+        ...(command.timeoutMs !== undefined ? { generationMs: command.timeoutMs } : {}),
         ...(thinking.onThinking ? { onThinking: thinking.onThinking } : {}) }) });
     thinking.finish();
     console.log(response);

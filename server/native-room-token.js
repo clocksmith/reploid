@@ -8,7 +8,8 @@ import { requireValue } from './native-host-utils.js';
  * One trailing newline (LF or CRLF) is removed; the token is otherwise unchanged. */
 export async function readNativeRoomTokenFile(file, { uid = process.getuid?.() } = {}) {
   requireValue(typeof file === 'string' && path.isAbsolute(file), '--room-token-file requires an absolute path');
-  requireValue(Number.isSafeInteger(uid), '--room-token-file requires a POSIX host that reports the current user id');
+  requireValue(Number.isSafeInteger(uid),
+    '--room-token-file is unsupported on Windows (POSIX uid/0600 permission checks are unavailable); pass --room-token instead');
   let handle;
   try { handle = await fs.open(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); }
   catch (error) {

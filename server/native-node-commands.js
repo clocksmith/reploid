@@ -9,7 +9,7 @@ import { resolvePinnedOrigin } from './native-model-origin.js';
 import { findCatalogModel } from './native-model-names.js';
 import { participantHelp, participantOptions } from './native-participant-options.js';
 import { shellCompletion } from './native-node-completion.js';
-import { askExecution, parseAskSendIntent } from './native-node-ask.js';
+import { ASK_DEFAULT_TIMEOUT_MS, ASK_MAX_TIMEOUT_MS, ASK_MIN_TIMEOUT_MS, askExecution, parseAskSendIntent } from './native-node-ask.js';
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
 import { HISTORY_DEFAULT_DAYS, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_DAYS, HISTORY_MAX_LIMIT } from './native-node-history.js';
 import { upgradeHelp } from './native-upgrade.js';
@@ -39,13 +39,13 @@ export const shortNames = {
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
 const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter(Boolean));
-const askOptions = ['model', 'model-config', 'ordered-config', 'plan', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const askOptions = ['model', 'model-config', 'ordered-config', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
-  'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' }, 'show-thinking': { type: 'boolean' } };
+  'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' }, 'show-thinking': { type: 'boolean' }, 'timeout-ms': { type: 'string' } };
 const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
-const peersOptions = ['model', 'room', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const peersOptions = ['model', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
 const peersOwnOptions = { json: { type: 'boolean' }, 'wait-ms': { type: 'string' } };
 const historyOwnOptions = {
   served: { type: 'boolean' },
@@ -75,8 +75,9 @@ for all participant flags. With no arguments, Reploid serves the default 0.8B
 model in the public room. Model files are stored under ~/.reploid/weights.
 Press Ctrl+C to stop.`;
 const details = {
-  ask: `npx reploid ask [model] "Your question"
-Send one ordinary request. The selected provider can read the prompt. Without a model, it uses the smallest model a ready provider serves; the room defaults to the public room. Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL.
+  ask: `npx reploid ask [model] "Your question" [--timeout-ms MILLISECONDS] [--show-thinking] [--plan NAME]
+Send one ordinary request. The selected provider can read the prompt. Without a model, it uses the smallest model a ready provider serves; the room defaults to the public room. Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL (or --room-token TOKEN on Windows).
+Timing & output: --timeout-ms sets the generation timeout in milliseconds (default ${ASK_DEFAULT_TIMEOUT_MS}, ${ASK_MIN_TIMEOUT_MS} to ${ASK_MAX_TIMEOUT_MS}); --show-thinking streams reasoning tokens to stderr; --send-intent JSON pins an explicit send intent.
 Execution: --participant ID (repeatable) limits who may read the prompt; --allow-metadata model-id,timing,length lists the metadata the route may expose;
 --route remote|split|auto chooses where the model runs (default auto: any route the protection allows; the plan names the chosen one). split-local-edges needs edge devices bound to you and is refused here.
 --protection plaintext|secret-sharing|homomorphic|attested chooses how data is processed (default plaintext, "Standard": computers that process your request can read the data they receive).
@@ -90,12 +91,12 @@ For a private room, pass these options on both computers and the requester:
   --room reploid-swarm-NAME --signaling-url URL --room-token-file /absolute/path/to/token
 Use a token file owned by you with mode 0600. Both stages and a requester are needed to answer.`,
   connect: 'npx reploid connect [model] [--room reploid-swarm-NAME]\nJoin discovery without starting a GPU or sharing files.',
-  peers: `npx reploid peers [model] [--json] [--wait-ms MILLISECONDS]
+  peers: `npx reploid peers [model] [--plan NAME] [--json] [--wait-ms MILLISECONDS]
 List the computers in the room now, one row each: what it serves (a whole model or a split stage), whether it is
 ready to serve, loading, or only connected, its free slots, its hardware and when it was last seen.
 Joins discovery as connect does and offers nothing. Waits up to ${PEERS_WAIT_MS / 1000} s for the room to settle (--wait-ms, ${PEERS_MIN_WAIT_MS} to ${PEERS_MAX_WAIT_MS}), prints and exits.
-A model name keeps only that model's rows. --json prints one reploid.peers/v1 object instead of the table.
-Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL.`,
+A model name keeps only that model's rows; --plan selects a pinned partition plan (such as pooled). --json prints one reploid.peers/v1 object instead of the table.
+Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL (or --room-token TOKEN on Windows).`,
   history: `npx reploid history --served [--limit N] [--days N] [--model NAME] [--json] [--journal PATH | --state DIR | --identity-file PATH]
 Inspect recent served generation metadata and timings read-only from the local provider journal (~/.reploid by default).
 Shows request outcome, model, peer, token counts, and prefill/decode/first-token timings without reading prompts or answer bodies.
@@ -184,6 +185,22 @@ function parseHistoryCommand(rest) {
       identityFile: values['identity-file'] ?? null,
     },
   };
+}
+
+function buildAskCommand(args, prompt, values, name) {
+  // Without a model, ask uses whichever model a ready provider serves (askMesh), not the serving default.
+  const anyModel = name === undefined && !values['model-config'];
+  const execution = values.participant || values.protection || values.route || values['allow-metadata'] !== undefined
+    ? askExecution({ participants: values.participant ?? [], protection: values.protection, route: values.route,
+      allowMetadata: values['allow-metadata'] }) : undefined;
+  // A Send intent (reploid.send-intent/1) bounds the wait for a route and, when pinned, the exact artifact asked.
+  const sendIntent = values['send-intent'] !== undefined ? parseAskSendIntent(values['send-intent']) : undefined;
+  const showThinking = values['show-thinking'] === true;
+  const timeoutMs = values['timeout-ms'] !== undefined
+    ? parseBoundedInt(values['timeout-ms'], ASK_DEFAULT_TIMEOUT_MS, ASK_MIN_TIMEOUT_MS, ASK_MAX_TIMEOUT_MS, '--timeout-ms')
+    : undefined;
+  return { args, prompt, ...(execution ? { execution } : {}), ...(anyModel ? { anyModel } : {}), ...(sendIntent ? { sendIntent } : {}),
+    ...(showThinking ? { showThinking } : {}), ...(timeoutMs !== undefined ? { timeoutMs } : {}) };
 }
 
 function completionText(rest) {
@@ -278,13 +295,5 @@ export function nativeCommand(argv) {
   }
   if (command === 'serve' && model && !values['model-config'] && !resolvePinnedOrigin(model)) return { args, peerFillOnly: true };
   if (prompt === undefined) return { args };
-  // Without a model, ask uses whichever model a ready provider serves (askMesh), not the serving default.
-  const anyModel = command === 'ask' && name === undefined && !values['model-config'];
-  const execution = values.participant || values.protection || values.route || values['allow-metadata'] !== undefined
-    ? askExecution({ participants: values.participant ?? [], protection: values.protection, route: values.route,
-      allowMetadata: values['allow-metadata'] }) : undefined;
-  // A Send intent (reploid.send-intent/1) bounds the wait for a route and, when pinned, the exact artifact asked.
-  const sendIntent = command === 'ask' && values['send-intent'] !== undefined ? parseAskSendIntent(values['send-intent']) : undefined;
-  const showThinking = command === 'ask' && values['show-thinking'] === true;
-  return { args, prompt, ...(execution ? { execution } : {}), ...(anyModel ? { anyModel } : {}), ...(sendIntent ? { sendIntent } : {}), ...(showThinking ? { showThinking } : {}) };
+  return buildAskCommand(args, prompt, values, name);
 }

@@ -1,9 +1,9 @@
 // Embed the installed catalog once. Pressing Tab never runs npm or opens a provider.
 const PATH_FLAGS = ['--weights', '--model-directory', '--identity-file', '--journal', '--state', '--room-token-file', '--owner-policy',
   '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log',
-  '--shader-cache-root', '--browser-search-profile', '--runtime-source-config'];
+  '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--archive', '--root'];
 const BOOLEAN_FLAGS = ['--help', '--contribute', '--share-files', '--no-share-files', '--no-relay', '--connect-only',
-  '--canonical', '--web-search', '--no-browser-search', '--json', '--served'];
+  '--canonical', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only'];
 
 export function shellCompletion(shell, { commands, models, splitModels, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [] }) {
   const words = items => {
@@ -12,7 +12,7 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
   };
   const modes = ['--contribute', '--share-files', '--connect-only', '--execution-mode'];
   const namedFlags = flags.filter(flag => !modes.includes(flag));
-  const common = ['--weights', ...namedFlags.filter(flag => !['--partition-index', '--ordered-config', '--canonical', '--readiness-log'].includes(flag))];
+  const common = ['--weights', ...namedFlags.filter(flag => !['--partition-index', '--ordered-config', '--plan', '--canonical', '--readiness-log'].includes(flag))];
   const cases = {
     help: [commands.concat('options'), []],
     models: [[], ['--help']],

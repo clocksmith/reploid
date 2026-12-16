@@ -50,9 +50,20 @@ export function askExecution({ participants = [], protection = 'plaintext', rout
 export const askableRoute = (candidate, executionClass) => candidate.availability === 'ready' && !candidate.adapters?.length
   && (!candidate.partition || executionClass === 'private-pool' || availablePartitionRoute(candidate));
 
+export const ASK_DEFAULT_TIMEOUT_MS = 120000;
+export const ASK_MIN_TIMEOUT_MS = 1000;
+export const ASK_MAX_TIMEOUT_MS = 1800000;
+
+function validateGenerationMs(generationMs) {
+  if (!Number.isSafeInteger(generationMs) || generationMs <= 0 || generationMs > ASK_MAX_TIMEOUT_MS) {
+    throw Error(`--timeout-ms takes an integer from ${ASK_MIN_TIMEOUT_MS} to ${ASK_MAX_TIMEOUT_MS}.`);
+  }
+}
+
 /** One prompt through `reploid/inference`, the same API the browser and the SDK use. */
-export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = 120000,
+export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = ASK_DEFAULT_TIMEOUT_MS,
   execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null } = {}) {
+  validateGenerationMs(generationMs);
   // Protections this command cannot run (secret-sharing, homomorphic, attested) and malformed requirements fail before
   // discovery or any message, with their stable codes. Nothing is retried as plaintext.
   compileExecutionRequirements(structuredClone(execution));

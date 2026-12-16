@@ -254,3 +254,43 @@ it('forwards thinking chunks through askMesh and whole-model requester without p
   expect(answer).toBe('answer');
   expect(observedThinking).toEqual(['Drafting...']);
 });
+
+it('parses --timeout-ms and --room-token on ask, documents them in help, and rejects invalid timeout bounds', () => {
+  const command = nativeCommand(['ask', '27b', 'hello', '--timeout-ms', '300000', '--room-token', 'secret-token-value']);
+  expect(command.timeoutMs).toBe(300000);
+  expect(command.args).toContain('--room-token');
+  expect(command.args).not.toContain('--timeout-ms');
+  expect(nativeCommand(['ask', '27b', 'hello'])).not.toHaveProperty('timeoutMs');
+  for (const bad of ['0', '-1', '999', '1800001', '30s', '1e5']) {
+    expect(() => nativeCommand(['ask', '2b', 'hello', '--timeout-ms', bad]), bad).toThrow('--timeout-ms');
+  }
+  const askHelp = nativeCommand(['help', 'ask']).text;
+  expect(askHelp).toContain('--timeout-ms');
+  expect(askHelp).toContain('--show-thinking');
+  expect(askHelp).toContain('--plan');
+  expect(askHelp).toContain('--room-token');
+});
+
+it('enforces generationMs in askMesh and rejects out-of-range generationMs before discovery', async () => {
+  const getState = vi.fn(() => ({ models: [] })), generate = vi.fn();
+  for (const bad of [0, -10, 1800001, Number.NaN]) {
+    await expect(askMesh({ getState, generate, roomId: 'team' }, { name: 'Small' }, 'hello',
+      { signal: new AbortController().signal, generationMs: bad })).rejects.toThrow('--timeout-ms');
+  }
+  expect(getState).not.toHaveBeenCalled();
+
+  const model = { id: 'small', identity: 'sha256:' + 'a'.repeat(64), name: 'Small' };
+  const whole = { ...model, availability: 'ready' };
+  const participant = {
+    roomId: 'test-room', executionClass: 'public-pool',
+    getState: () => ({ models: [whole] }),
+    generate(request, controls) {
+      return new Promise((_, reject) => {
+        controls.signal.addEventListener('abort', () => reject(controls.signal.reason ?? Error('aborted')), { once: true });
+      });
+    },
+  };
+  await expect(askMesh(participant, model, 'slow prompt', {
+    signal: new AbortController().signal, report: vi.fn(), generationMs: 40,
+  })).rejects.toThrow();
+});
