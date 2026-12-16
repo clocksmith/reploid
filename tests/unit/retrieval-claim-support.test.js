@@ -125,6 +125,26 @@ describe('entailment review', () => {
     await expect(applySupportJudgments({ packet, claimSupport, generator: null, judgments: [] })).rejects.toThrow('generating model identity is required');
   });
 
+  it('counts simultaneous submissions from the same reviewer only once', async () => {
+    const { packet, claimSupport, sha256 } = await packetFor();
+    const queue = createHumanReviewQueue();
+    await queue.review(packet, { generator: GENERATOR, claimSupport });
+    const submit = () => queue.submit(judgment(packet, sha256, human('reviewer-a'), {}));
+    const results = await Promise.allSettled([submit(), submit()]);
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find(result => result.status === 'rejected').reason.message).toMatch(/already judged/);
+    expect(await queue.status(packet.id)).toMatchObject({ reviews: 1, complete: false });
+  });
+
+  it('admits only one simultaneous submission for the last review slot', async () => {
+    const { packet, claimSupport, sha256 } = await packetFor();
+    const queue = createHumanReviewQueue({ requiredReviews: 1 });
+    await queue.review(packet, { generator: GENERATOR, claimSupport });
+    const submit = id => queue.submit(judgment(packet, sha256, human(id), {}));
+    await Promise.allSettled([submit('reviewer-a'), submit('reviewer-b')]);
+    expect(await queue.status(packet.id)).toMatchObject({ reviews: 1, complete: true });
+  });
+
   it('queues the packet for two blinded human reviewers, and lets a third reviewer decide their disagreements', async () => {
     const { packet, claimSupport, sha256 } = await packetFor();
     const queue = createHumanReviewQueue({ now: () => AT });

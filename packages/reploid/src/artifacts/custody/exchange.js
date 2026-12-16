@@ -136,7 +136,11 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     let ready = channels.get(peer)?.ready;
     // Exactly one endpoint opens the auxiliary channel, including simultaneous
     // acquisitions in opposite directions. No channel glare or replacement.
-    if (!ready && identity.peerId < peer) ready = install(peer, transport.openDataChannel(peer, 'reploid-custody')).ready;
+    if (!ready && identity.peerId < peer) {
+      const entry = install(peer, transport.openDataChannel(peer, 'reploid-custody'));
+      if (!entry) throw unavailable('Custody channel unavailable');
+      ready = entry.ready;
+    }
     if (!ready) {
       ready = channelWaiters.get(peer)?.ready;
       if (!ready) {
@@ -308,12 +312,18 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
         if (closed || !supply || epoch !== supplyEpoch) { supplier.close(); throw new Error('File contribution stopped'); }
         const timer = setTimeout(() => { supplier.close(); suppliers.delete(authorization.transferId); }, Math.max(0, authorization.expiresAt - now()));
         suppliers.set(authorization.transferId, { supplier, peer, timer, key: key(descriptor) });
-        const requesterParticipant = await verifiedParticipant(certificates.requester);
-        issued.set(authorization.transferId, { peer, artifact: selected, artifactHash: artifact.hash, grantedAt: now(),
-          authorizationHash: await hash(authorization), requesterKey: authorization.requester.publicKey,
-          requesterParticipant, requesterCertificate: certificates.requester, supplierCertificate: certificates.supplier });
-        if (issued.size > MAX_ISSUED_GRANTS) issued.delete(issued.keys().next().value);
+        let requesterParticipant;
         try {
+          requesterParticipant = await verifiedParticipant(certificates.requester);
+          const authorizationHash = await hash(authorization);
+          // Stop, withdrawal or expiry can revoke this supplier during verification.
+          if (closed || !supply || epoch !== supplyEpoch || suppliers.get(authorization.transferId)?.supplier !== supplier) {
+            throw new Error('File contribution stopped');
+          }
+          issued.set(authorization.transferId, { peer, artifact: selected, artifactHash: artifact.hash, grantedAt: now(),
+            authorizationHash, requesterKey: authorization.requester.publicKey,
+            requesterParticipant, requesterCertificate: certificates.requester, supplierCertificate: certificates.supplier });
+          if (issued.size > MAX_ISSUED_GRANTS) issued.delete(issued.keys().next().value);
           if (!transport.sendToPeer(peer, 'reploid:custody-response', { id: message.id, authorization, index, inventory: supplier.inventory,
             ...(certificates.supplier ? { supplierCertificate: certificates.supplier } : {}) })) {
             throw new Error('File offer response could not be queued');
@@ -321,7 +331,8 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
         } catch (error) {
           // A rejected send owns no live grant. Keep the durable reservation
           // charged, but release supplier bytes and the simultaneous-transfer slot.
-          clearTimeout(timer); suppliers.delete(authorization.transferId); supplier.close();
+          issued.delete(authorization.transferId);
+          if (suppliers.delete(authorization.transferId)) { clearTimeout(timer); supplier.close(); }
           throw error;
         }
         ports.observeDelivery?.({ role: 'supplier', transferId: authorization.transferId, peerId: peer,

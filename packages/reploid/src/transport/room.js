@@ -42,6 +42,7 @@ const SwarmTransport = {
     let _peers = new Map(); // peerId -> { lastSeen, metadata }
     let _connectionState = 'disconnected';
     let initVersion = 0;
+    let initializing = null;
     let cancelProbe = null;
 
     // Peer timeout for BroadcastChannel (no heartbeat from server)
@@ -254,32 +255,34 @@ const SwarmTransport = {
      * Initialize WebRTC transport via existing WebRTCSwarm
      */
     const initWebRTC = async (version) => {
-      _transport = 'webrtc';
-
+      let transport;
       try {
-        const transport = deps.createWebRTCSwarm
+        transport = deps.createWebRTCSwarm
           ? await deps.createWebRTCSwarm()
           : createWebRTCSwarm(deps);
         if (version !== initVersion) { transport.disconnect(); return false; }
+        _transport = 'webrtc';
         _webrtcSwarm = transport;
         for (const [type, handler] of _messageHandlers.entries()) transport.onMessage(type, handler);
         const initialized = await transport.init();
-        if (version !== initVersion) { transport.disconnect(); return false; }
-        if (!initialized && policy.webrtc.transportOrder.length !== 1) { transport.disconnect(); _webrtcSwarm = null; return false; }
-
-        if (_webrtcSwarm) {
-          _peerId = _webrtcSwarm.getPeerId();
-          _connectionState = _webrtcSwarm.getConnectionState();
-          for (const [type, handler] of _messageHandlers.entries()) {
-            _webrtcSwarm.onMessage(type, handler);
-          }
+        if (version !== initVersion) return false;
+        // A WebRTC-only swarm can own a scheduled signaling retry after the initial join fails.
+        const state = transport.getConnectionState();
+        if (initialized || (policy.webrtc.transportOrder.length === 1 && state === 'retrying')) {
+          _peerId = transport.getPeerId();
+          _connectionState = state;
           logger.info('[SwarmTransport] Using WebRTC transport via WebRTCSwarm');
           return true;
         }
       } catch (e) {
         logger.warn('[SwarmTransport] WebRTC initialization failed', e);
       }
-
+      if (version === initVersion && transport) {
+        _webrtcSwarm = null;
+        _transport = null;
+        _connectionState = 'disconnected';
+        transport.disconnect();
+      }
       return false;
     };
 
@@ -290,10 +293,7 @@ const SwarmTransport = {
     /**
      * Initialize transport - auto-selects best option
      */
-    const init = async () => {
-      if (!isEnabled()) return false;
-      if (_webrtcSwarm || _connectionState === 'connected') return true;
-      const version = ++initVersion;
+    const initialize = async (version) => {
       _peerId = deps.peerId || generateId('peer');
       _roomId = getRoomId();
       for (const transport of policy.webrtc.transportOrder) {
@@ -308,6 +308,16 @@ const SwarmTransport = {
         if (version !== initVersion) return false;
       }
       return false;
+    };
+
+    const init = async () => {
+      if (!isEnabled()) return false;
+      if (initializing) return initializing;
+      if (_webrtcSwarm || _connectionState === 'connected') return true;
+      const version = ++initVersion;
+      initializing = initialize(version);
+      try { return await initializing; }
+      finally { if (version === initVersion) initializing = null; }
     };
 
     /**
@@ -394,6 +404,7 @@ const SwarmTransport = {
      */
     const disconnect = () => {
       initVersion += 1;
+      initializing = null;
       cancelProbe?.();
       if (_announceTimer) {
         clearInterval(_announceTimer);

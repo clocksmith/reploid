@@ -615,6 +615,17 @@ describe('selective failure (review finding 1)', () => {
     expect(s.requesterJournal.entries().some(entry => entry.state === 'verification-failed')).toBe(true);
   });
 
+  it('still locks out the evaluator and reports the verification failure when retirement rejects', async () => {
+    const s = await setup({ engine: guessing(), keyHolder: () => ({
+      ...fakeKeyHolder(), async retireEpoch() { throw new Error('retirement failed'); }
+    }) });
+    const { result } = await runToEnd(s.inference, await s.inference.prepare(prepareInput()), 'h.k');
+    expect(result.error.code).toBe('RESULT_UNVERIFIED');
+    await expect(s.inference.prepare(prepareInput())).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+    expect(s.counts.connect).toBe(1);
+    expect(s.requesterJournal.entries().find(entry => entry.state === 'verification-failed').reason).toMatch(/retirement failed/);
+  });
+
   it('a total failure budget closes the route, and the window reopens it', async () => {
     let time = Date.now();
     const s = await setup({ engine: fakeEngine({ lie: () => true }), now: () => time, failureLimits: { perEvaluator: 5, total: 1, windowSeconds: 3600 } });

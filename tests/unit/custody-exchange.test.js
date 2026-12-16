@@ -11,7 +11,7 @@ import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifact
 import { verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/signatures.js';
 import { channels } from '../helpers/memory-peer-network.js';
 
-async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '', inventory = {} } = {}) {
+async function fixture({ hash = hashDopplerEvidence, afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '', inventory = {} } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
   const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], opened = [], owners = [], receipts = [], requests = [], deliveries = [];
@@ -51,12 +51,12 @@ async function fixture({ afterCheckpoint = () => {}, count = 2, maxPeers = 16, m
           putChunk: async (chunk, data) => { checkpoints.set(chunk.hash, data.slice()); afterCheckpoint(chunk); },
           deleteChunk: async chunk => { checkpoints.delete(chunk.hash); }
         },
-        onError, hash: hashDopplerEvidence, hashBytes: sha256Hex, observe: receipt => receipts.push(receipt),
+        onError, hash, hashBytes: sha256Hex, observe: receipt => receipts.push(receipt),
         observeDelivery: record => deliveries.push({ owner: i, ...record }),
         ...(certify?.(i) ? { certificate: certify(i)({ custodyPeerId: id(i), custodyPublicKey: publicKey, privateKey: pair.privateKey }) } : {}),
         onChange: () => onChange(i) } }));
   }
-  return { owners, opened, file, bytes, reads, receipts, stores, requests, deliveries, close: () => owners.forEach(owner => owner.close()) };
+  return { owners, opened, callbacks, file, bytes, reads, receipts, stores, requests, deliveries, close: () => owners.forEach(owner => owner.close()) };
 }
 
 it('cannot renew the supply allowance by refreshing inventory or stopping and restarting', async () => {
@@ -335,6 +335,56 @@ it('does not exceed acquisition slots while streams are active or dispatch a fal
     expect(f.reads.mock.calls.map(call => call[2]).sort()).toEqual([1, 2]);
     expect(a.getState().pending).toBe(0);
   } finally { release(); f.close(); }
+});
+
+it('retries the supplier when a refused channel frees up capacity', async () => {
+  const f = await fixture({ count: 3, maxPeers: 1 });
+  const [a, b] = f.owners;
+  try {
+    b.offer([f.file]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    const [busy] = channels();
+    f.callbacks[0]('2', busy);
+    // The first local channel is refused at capacity. Free the slot when its peer sees the close.
+    const accept = f.callbacks[1];
+    f.callbacks[1] = (peer, channel) => {
+      channel.addEventListener('close', () => busy.close(), { once: true });
+      accept(peer, channel);
+    };
+    expect(await a.acquire(f.file, { signal: AbortSignal.timeout(2000) })).toEqual(f.bytes);
+    expect(f.opened).toHaveLength(2);
+    expect(f.opened[0][0].readyState).toBe('closed');
+  } finally { f.close(); }
+});
+
+it.each(['close', 'stopSupply'])('withholds a grant if %s runs during authorization hashing', async stop => {
+  const hashing = Promise.withResolvers(), resume = Promise.withResolvers();
+  const grants = [];
+  const f = await fixture({
+    async hash(value) {
+      if (value.schema === 'reploid.pool.pack-custody-authorization/v2') {
+        hashing.resolve(); await resume.promise;
+      }
+      return hashDopplerEvidence(value);
+    },
+    sendResult: (_, peer, type, payload) => {
+      if (type === 'reploid:custody-response' && payload.authorization) grants.push(payload);
+      return true;
+    }
+  });
+  const [a, b] = f.owners;
+  try {
+    b.offer([f.file]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    const acquisition = Promise.allSettled([a.acquire(f.file, { signal: AbortSignal.timeout(2000) })]);
+    await hashing.promise;
+    const stopping = b[stop]();
+    if (stop === 'stopSupply') b.offer([f.file]);
+    resume.resolve();
+    await stopping;
+    await a.close(); await acquisition;
+    expect(grants).toEqual([]);
+    expect(f.deliveries).toEqual([]);
+    expect(b.getState().activeSupply).toBe(0);
+  } finally { resume.resolve(); f.close(); }
 });
 
 it('bounds inventory retention independently of connected peer count', async () => {

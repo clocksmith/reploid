@@ -31,7 +31,7 @@ export function createPartitionLink({ identity, roomId, kind, initiator, config,
       }
       if (['failed', 'closed'].includes(state)) {
         lifetime.abort(new Error('Partition link lost'));
-        Promise.resolve(endpoint?.close()).catch(failed);
+        closeEndpoint().catch(failed);
       }
       onChange();
     },
@@ -46,6 +46,11 @@ export function createPartitionLink({ identity, roomId, kind, initiator, config,
     sendToPeer: (_peer, type, payload) => { transport.send({ type, payload }); return true; },
   }, getIdentity: () => identity, roomId, timeoutMs, maxPending: 2 });
   let error = null;
+  async function closeEndpoint() {
+    const current = endpoint;
+    endpoint = null;
+    await current?.close();
+  }
   function failed(cause) { error = String(cause.message); lifetime.abort(cause); channel?.close(); onChange(); }
   async function attach(accepted) {
     const deadline = AbortSignal.any([lifetime.signal, AbortSignal.timeout(timeoutMs)]);
@@ -63,7 +68,13 @@ export function createPartitionLink({ identity, roomId, kind, initiator, config,
     assert(verified === remoteId, 'Partition link signing identity differs from signaling code');
     if (initiator) await ready;
     deadline.throwIfAborted();
-    endpoint = await createEndpoint({ channel: accepted, localParticipantId: identity.peerId, remoteParticipantId: verified, kind, initiator });
+    const created = await createEndpoint({ channel: accepted, localParticipantId: identity.peerId, remoteParticipantId: verified, kind, initiator });
+    if (deadline.aborted) {
+      await created.close();
+      if (!lifetime.signal.aborted) throw deadline.reason;
+      return;
+    }
+    endpoint = created;
     if (!initiator) accepted.send('partition-entry-ready');
     onChange();
   }
@@ -98,7 +109,8 @@ export function createPartitionLink({ identity, roomId, kind, initiator, config,
     },
     async close() {
       if (disposed) return; disposed = true; lifetime.abort(); peerIdentity.close();
-      await endpoint?.close(); await transport.close();
+      try { await closeEndpoint(); }
+      finally { await transport.close(); }
     },
   });
 }
