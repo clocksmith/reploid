@@ -144,23 +144,29 @@ async function executeBridgeRefresh({ getState, setBusy, setSnapshot, setError, 
   finally { if (version === getState().epoch) { setBusy(false); onChange(); } }
 }
 
-function finalizeBridgeConnect({ after, version, target, isStillValid, abortConnect, commitConnect, onChange }) {
+function finalizeBridgeConnect({ after, version, target, isStillValid, getAllowedParticipantIds, setAllowed, abortConnect, commitConnect, onChange }) {
   if (after.closed || version !== after.epoch || after.connection !== target) return;
   if (isStillValid && !isStillValid()) { abortConnect(); onChange(); return; }
   if (after.error || !after.snapshot) { const reason = after.error || 'Private host did not respond'; abortConnect(); throw Error(reason); }
+  if (target.source === 'self-serve') {
+    const latestAllowed = getAllowedParticipantIds ? getAllowedParticipantIds() : after.allowedParticipants;
+    if (Array.isArray(latestAllowed)) setAllowed(latestAllowed);
+    if (!isAllowedBridgeRequester(after.snapshot, latestAllowed)) { abortConnect(); onChange(); return; }
+  }
   commitConnect(target);
 }
 
-async function executeBridgeConnect({ url, token, options, getState, beginConnect, runRefresh, abortConnect, commitConnect, onChange }) {
+async function executeBridgeConnect({ url, token, options, getState, beginConnect, setAllowed, runRefresh, abortConnect, commitConnect, onChange }) {
   const { closed, activeSize } = getState();
   assert(!closed && !activeSize, closed ? 'Private computers are closed' : 'Stop active private requests before reconnecting');
-  const { allowedParticipantIds = null, isStillValid = null } = options;
+  const { allowedParticipantIds = null, getAllowedParticipantIds = null, isStillValid = null } = options;
   if (isStillValid && !isStillValid()) return;
   const target = resolveBridgeConnection(url, token, options);
-  const allowed = target.source === 'self-serve' && Array.isArray(allowedParticipantIds) ? [...allowedParticipantIds] : null;
+  const initialAllowed = getAllowedParticipantIds ? getAllowedParticipantIds() : allowedParticipantIds;
+  const allowed = target.source === 'self-serve' && Array.isArray(initialAllowed) ? [...initialAllowed] : null;
   const version = beginConnect(target, allowed);
   await runRefresh({ allowUnverified: true });
-  finalizeBridgeConnect({ after: getState(), version, target, isStillValid, abortConnect, commitConnect, onChange });
+  finalizeBridgeConnect({ after: getState(), version, target, isStillValid, getAllowedParticipantIds, setAllowed, abortConnect, commitConnect, onChange });
 }
 
 export function createPrivateComputers({ storage = globalThis.sessionStorage, fetchImpl = globalThis.fetch, onChange = () => {} } = {}) {
@@ -209,6 +215,7 @@ export function createPrivateComputers({ storage = globalThis.sessionStorage, fe
     }),
     connect: (url, token, options = {}) => executeBridgeConnect({
       url, token, options, getState: readInternal, runRefresh, abortConnect, onChange,
+      setAllowed: next => { allowedParticipants = [...next]; },
       beginConnect: (target, allowed) => { connection = target; snapshot = null; error = ''; busy = false; allowedParticipants = allowed; accountVerified = target.source !== 'self-serve'; return ++epoch; },
       commitConnect: target => { accountVerified = true; storage?.setItem(KEY, serializeBridgeTarget(target)); onChange(); }
     }),

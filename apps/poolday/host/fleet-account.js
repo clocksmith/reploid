@@ -163,13 +163,15 @@ function createPairingPoller({ setTimer, clearTimer, isCurrent, getPairing, onTi
   return { start, stop };
 }
 
-async function connectClaimedBridge({ fetchImpl, privateComputers, pairing, activeKeyId, allowedParticipantIds, isStillValid, onCleared }) {
+async function connectClaimedBridge({ fetchImpl, privateComputers, pairing, activeKeyId, getAllowedParticipantIds, isStillValid, onCleared }) {
   const claimed = await claimLocalBridgeSecret({ fetchImpl, privateComputers, pairing });
   if (!isStillValid()) return;
+  const allowedParticipantIds = getAllowedParticipantIds();
   await privateComputers.connect(claimed.url, claimed.token, {
     accountKeyId: activeKeyId,
     source: 'self-serve',
-    ...(allowedParticipantIds ? { allowedParticipantIds } : {}),
+    allowedParticipantIds,
+    getAllowedParticipantIds,
     isStillValid
   });
   if (!isStillValid()) {
@@ -333,17 +335,22 @@ export function createFleetAccount(options) {
     closePairing() { poller.stop(); if (TERMINAL_PAIRING_STATES.has(pairing?.state)) { pairingSeq += 1; pairing = null; } changed(); },
     useThisComputer: () => act((gen, _setGen, seq) => {
       const expectedId = pairing?.id, activeKeyId = identity?.keyId ?? null, expectedAccountId = account?.account?.id ?? null;
+      const expectedParticipantId = pairing?.computer?.participantId ?? null;
       return connectClaimedBridge({
         fetchImpl: opts.fetchImpl, privateComputers: opts.privateComputers, pairing, activeKeyId,
-        allowedParticipantIds: activeParticipantIds(),
+        getAllowedParticipantIds: activeParticipantIds,
         isStillValid: () => isCurrent(gen) && seq === pairingSeq && identity?.keyId === activeKeyId
           && (!expectedAccountId || account?.account?.id === expectedAccountId)
+          && (!expectedParticipantId || activeParticipantIds().includes(expectedParticipantId))
           && pairing?.id === expectedId && pairing?.state === 'confirmed',
         onCleared: () => { if (pairing?.id === expectedId && seq === pairingSeq) { pairingSeq += 1; pairing = null; } }
       });
     }, { pairingScoped: true }),
     statement: () => call('GET', '/v1/fleet/statement'),
-    revoke: participantId => act(async gen => { const next = await call('POST', '/v1/fleet/computers/revoke', { participantId }); if (isCurrent(gen)) account = next; }),
+    revoke: participantId => act(async gen => {
+      const next = await call('POST', '/v1/fleet/computers/revoke', { participantId });
+      if (isCurrent(gen)) { account = next; await syncBridgeOwnership(opts.privateComputers, identity?.keyId, activeParticipantIds()); }
+    }),
     close() { closed = true; generation++; pairingSeq += 1; poller.stop(); }
   };
 }

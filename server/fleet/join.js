@@ -123,12 +123,13 @@ async function claimOrResumePairing({ pendingFile, origin, code, identity, name,
   const claimed = await post('/v1/fleet/join', { ...claimBody, signature: await signAsParticipant(identity, claimBody.schema, claimBody) });
   assert(claimed.fingerprint === fingerprint, 'The service reported another computer’s fingerprint');
   const expectedAccountKeyId = expectedAccountKeyOf(claimed, allowLegacyPairing);
+  const resolvedPort = Number.isSafeInteger(claimed.bridgePort) ? claimed.bridgePort : bridgePort;
   await writeOwnerFile(pendingFile, JSON.stringify({
-    schema: 'reploid.pending-join/v1', origin, code, pairingId: claimed.pairingId, bridgePort,
+    schema: 'reploid.pending-join/v1', origin, code, pairingId: claimed.pairingId, bridgePort: resolvedPort,
     participantId: identity.peerId, expectedAccountKeyId, expiresAt: claimed.expiresAt
   }) + '\n');
   await onClaimed({ fingerprint, expiresAt: claimed.expiresAt, pairingId: claimed.pairingId, accountKeyId: expectedAccountKeyId });
-  return { pairingId: claimed.pairingId, code, bridgePort, expectedAccountKeyId, fingerprint };
+  return { pairingId: claimed.pairingId, code, bridgePort: resolvedPort, expectedAccountKeyId, fingerprint };
 }
 
 function normalizeOptionalCode(entered) {

@@ -374,6 +374,7 @@ function idempotentSameComputerClaim(pairing, body, credits, limits, now) {
     state: pairing.state,
     fingerprint: keyFingerprint(body.participantId),
     expiresAt: pairing.expires_at,
+    ...(Number.isSafeInteger(existingClaim.bridgePort) ? { bridgePort: existingClaim.bridgePort } : {}),
     ...(pairing.expected_account_key_id ? { accountKeyId: pairing.expected_account_key_id } : {})
   };
 }

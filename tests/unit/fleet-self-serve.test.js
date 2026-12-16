@@ -506,10 +506,41 @@ describe('decentralized root-key accounts, invite starter credit, and signed com
       expect(dbCheck.prepare('SELECT COUNT(*) AS count FROM self_serve_computer_grants WHERE account_id=? AND participant_id=?').get(loserId, computer.peerId).count).toBe(0);
     } finally { dbCheck.close(); }
 
-    // Same computer retrying claim on the winning code after a lost HTTP response recovers idempotently.
+    // Same computer retrying claim on the winning code after a lost HTTP response recovers idempotently and preserves its original bridgePort.
     const winnerCode = loserIdx === 0 ? pB.code : pA.code;
     const retried = await claim(winnerCode, computer, 'SharedHost');
-    expect(retried.state).toBe('confirmed');
+    expect(retried).toMatchObject({ state: 'confirmed', bridgePort: 18784 });
+
+    // Lost-response retry in joinFleetByCode without repeating --bridge-port still honors the server-returned originally claimed bridgePort.
+    const portDir = path.join(root, 'lost-port-retry');
+    let firstPortPeer = null;
+    const portKey = await getAccountRootIdentity();
+    const portRetry = await joinFleetByCode({
+      code: '7KQ2-M9XD',
+      service: 'https://replo.id',
+      stateDirectory: portDir,
+      pollMs: 5,
+      fetchImpl: async (url, init) => {
+        const body = JSON.parse(init.body);
+        if (String(url).endsWith('/v1/fleet/join')) {
+          firstPortPeer = body.participantId;
+          return {
+            ok: true, status: 200,
+            json: async () => ({ pairingId: 'pair-port', state: 'confirmed', fingerprint: keyFingerprint(body.participantId), bridgePort: 19876, accountKeyId: portKey.keyId })
+          };
+        }
+        const g = await createComputerGrant({ accountIdentity: portKey, computerParticipantId: firstPortPeer, computerName: 'PortBox', issuedAt: clock });
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            state: 'confirmed', computerId: 'acct-port', accountLabel: 'Port', name: 'PortBox',
+            network: { serviceUrl: 'https://replo.id/v1/fleet', signalingUrl: 'wss://signal.example/ws', roomId: 'room-1', roomToken: 'r'.repeat(40) },
+            policy: { maxOutputTokens: 32 }, models: [], grant: g
+          })
+        };
+      }
+    });
+    expect(JSON.parse(await readFile(portRetry.hostFile, 'utf8')).browserBridge.port).toBe(19876);
   });
 
   it('rejects revoked second claim cleanly without leaving confirming state or orphaned grants, and preserves 503 replay_cache_full over HTTP', async () => {

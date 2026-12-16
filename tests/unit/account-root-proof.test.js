@@ -296,6 +296,44 @@ describe('account root identity & recovery bundles', () => {
     const rejected = outcomes.find(item => item.status === 'rejected');
     expect(rejected?.reason?.message).toContain('another tab');
 
+    // Transient IndexedDB pre-read error MUST fail closed even with allowOverwriteUnknown=true (never overwrite healthy root).
+    let failFirstRead = true;
+    const flakyIdb = {
+      open() {
+        const req = idb.open();
+        const origSuccess = () => req.onsuccess?.();
+        queueMicrotask(() => {
+          const origTx = req.result.transaction.bind(req.result);
+          req.result.transaction = (name, mode) => {
+            if (mode === 'readonly' && failFirstRead) {
+              failFirstRead = false;
+              const badTx = { error: new Error('transient read fault'), objectStore: () => ({ getKey: () => ({}), get: () => ({}) }) };
+              queueMicrotask(() => badTx.onabort?.());
+              return badTx;
+            }
+            return origTx(name, mode);
+          };
+          origSuccess();
+        });
+        return req;
+      }
+    };
+    Object.defineProperty(globalThis, 'indexedDB', { value: flakyIdb, configurable: true, writable: true });
+    await expect(importAccountKeyBundle(b2, { expectedCurrentKeyId: null, allowOverwriteUnknown: true })).rejects.toThrow('transient read fault');
+
+    // Empty IndexedDB + malformed fallback JSON: two competing lockless restores with allowOverwriteUnknown=true cannot both succeed.
+    const emptyIdb = createMemoryIndexedDb();
+    const corruptFallback = createMemoryStorage();
+    corruptFallback.setItem('REPLOID_POOL_ACCOUNT_ROOT_KEY_V1', '{not-json');
+    Object.defineProperty(globalThis, 'indexedDB', { value: emptyIdb, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'localStorage', { value: corruptFallback, configurable: true, writable: true });
+    const fallbackRace = await Promise.allSettled([
+      importAccountKeyBundle(b1, { expectedCurrentKeyId: null, allowOverwriteUnknown: true }),
+      importAccountKeyBundle(b2, { expectedCurrentKeyId: null, allowOverwriteUnknown: true })
+    ]);
+    expect(fallbackRace.filter(item => item.status === 'fulfilled')).toHaveLength(1);
+    expect(fallbackRace.find(item => item.status === 'rejected')?.reason?.message).toContain('another tab');
+
     // Concurrent localStorage initialization without Web Locks produces one identical root.
     Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true, writable: true });

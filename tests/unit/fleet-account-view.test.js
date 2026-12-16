@@ -83,6 +83,14 @@ function service(origin = 'https://replo.id') {
       accounts.set(verified.keyId, updated);
       return reply(200, { id: 'pair-1', state: 'confirmed', computer: pairing.computer });
     }
+    if (route === '/v1/fleet/computers/revoke' && method === 'POST') {
+      const updated = {
+        ...existing,
+        computers: (existing?.computers || []).map(c => (c.participantId === parsedBody?.participantId ? { ...c, revokedAt: Date.now() } : c))
+      };
+      accounts.set(verified.keyId, updated);
+      return reply(200, updated);
+    }
     return reply(404, { error: 'Unknown' });
   };
   return { fetchImpl, calls, bodies, accounts, claimBy: computer => { pairing.state = 'claimed'; pairing.computer = computer; } };
@@ -288,6 +296,32 @@ describe('decentralized self-serve account in the browser', () => {
     releaseRebindClaim();
     await pendingRebindUse;
     expect(rebindBridge.connect).not.toHaveBeenCalled();
+
+    // Revoking a computer immediately disconnects an already-connected self-serve bridge AND blocks a pending /state activation.
+    const revMap = new Map();
+    const revStorage = { getItem: k => revMap.get(k) ?? null, setItem: (k, v) => revMap.set(k, v), removeItem: k => revMap.delete(k) };
+    const revPrivate = createPrivateComputers({ storage: revStorage, fetchImpl: mockBridgeFetch });
+    const remoteRev = service();
+    const portRev = createFleetAccount({
+      fetchImpl: remoteRev.fetchImpl,
+      origin: 'https://replo.id',
+      getAccountIdentity: async () => alice,
+      privateComputers: revPrivate,
+      setTimer: () => 1,
+      clearTimer: () => {}
+    });
+    await portRev.load();
+    await portRev.createAccount('7KQ2-M9XD');
+    await portRev.startPairing();
+    remoteRev.claimBy({ name: 'Laptop', participantId: 'peer:5c0ecd2fd5fd8a105a4f8068', fingerprint: '5C0E-CD2F', bridgePort: 18800 });
+    await portRev.refreshPairing();
+    await portRev.confirmPairing();
+    await portRev.useThisComputer();
+    expect(revPrivate.state().connected).toBe(true);
+    await portRev.revoke('peer:5c0ecd2fd5fd8a105a4f8068');
+    expect(revPrivate.state().connected).toBe(false);
+    expect(revStorage.getItem('reploid.private-computers:v2')).toBeNull();
+    revPrivate.close();
 
     // Cancelling pairing while bridge /claim is pending prevents connecting the cancelled pairing.
     let releaseCancelledClaim = null;

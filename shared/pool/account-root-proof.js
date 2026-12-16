@@ -194,12 +194,12 @@ function snapshotStoredValue(found, value) {
 
 async function prepareExpectedReplaceGuard({ expectedCurrentKeyId, allowOverwriteUnknown, cryptoApi }) {
   if (expectedCurrentKeyId === undefined) return { enabled: false };
-  let pre;
-  try {
-    pre = await readExistingStoredEntry();
-  } catch (cause) {
-    if (allowOverwriteUnknown !== true) throw cause;
-    return { enabled: true, mode: 'corrupt-read-error' };
+  const pre = await readExistingStoredEntry({ allowCorruptFallback: true });
+  if (pre.corruptFallbackRaw !== undefined) {
+    if (allowOverwriteUnknown !== true) {
+      throw new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
+    }
+    return { enabled: true, mode: 'corrupt-fallback', expectedFallbackRaw: pre.corruptFallbackRaw };
   }
   if (!pre.found) return { enabled: true, mode: 'absent' };
   const snapshot = snapshotStoredValue(true, pre.record);
@@ -218,11 +218,10 @@ async function prepareExpectedReplaceGuard({ expectedCurrentKeyId, allowOverwrit
 
 function evaluateAtomicReplace({ found, current, guard }) {
   if (!guard?.enabled) return null;
-  const currentSnapshot = snapshotStoredValue(found, current);
-  if (guard.mode === 'absent') {
+  if (guard.mode === 'absent' || guard.mode === 'corrupt-fallback') {
     return found ? new Error('Active account key changed in another tab; review and confirm again.') : null;
   }
-  if (guard.mode === 'corrupt-read-error') return null;
+  const currentSnapshot = snapshotStoredValue(found, current);
   if (guard.mode === 'verified' || guard.mode === 'corrupt') {
     return currentSnapshot === guard.snapshot
       ? null
@@ -310,14 +309,15 @@ async function putIdbRecordAtomic(candidate, { onlyIfAbsent = false, guard = nul
   } finally { db.close(); }
 }
 
-function readFallbackRecord() {
+function readFallbackRecord({ allowCorrupt = false } = {}) {
   const storage = readLocalStorageHandle();
   if (!storage) return { supported: false, found: false, record: undefined };
   const raw = storage.getItem(STORAGE_FALLBACK_KEY);
   if (raw === null) return { supported: true, found: false, record: undefined };
   try {
-    return { supported: true, found: true, record: JSON.parse(raw) };
+    return { supported: true, found: true, record: JSON.parse(raw), raw };
   } catch {
+    if (allowCorrupt) return { supported: true, found: true, record: undefined, corruptRaw: raw };
     throw new Error('Stored account key record is unreadable; restore a backup key instead of overwriting it');
   }
 }
@@ -373,11 +373,12 @@ async function hydrateIdentity(record, cryptoApi) {
   });
 }
 
-async function readExistingStoredEntry() {
+async function readExistingStoredEntry({ allowCorruptFallback = false } = {}) {
   const idb = await readIdbRecord();
   if (idb.supported) {
     if (idb.found) return { found: true, record: idb.record };
-    const fallback = readFallbackRecord();
+    const fallback = readFallbackRecord({ allowCorrupt: allowCorruptFallback });
+    if (fallback.corruptRaw !== undefined) return { found: true, record: undefined, corruptFallbackRaw: fallback.corruptRaw };
     if (fallback.found) {
       const migrated = await putIdbRecordAtomic(fallback.record, { onlyIfAbsent: true });
       clearFallbackRecord();
@@ -385,7 +386,8 @@ async function readExistingStoredEntry() {
     }
     return { found: false, record: undefined };
   }
-  const fallback = readFallbackRecord();
+  const fallback = readFallbackRecord({ allowCorrupt: allowCorruptFallback });
+  if (fallback.corruptRaw !== undefined) return { found: true, record: undefined, corruptFallbackRaw: fallback.corruptRaw };
   return { found: fallback.found, record: fallback.record };
 }
 
@@ -483,15 +485,15 @@ export async function exportAccountKeyBundle({
 
 function writeFallbackChecked(record, { guard }) {
   if (guard?.enabled) {
-    let fallback;
-    try {
-      fallback = readFallbackRecord();
-    } catch (cause) {
-      if (guard.mode !== 'corrupt-read-error') throw cause;
-      fallback = { found: false, record: undefined };
+    const fallback = readFallbackRecord({ allowCorrupt: guard.mode === 'corrupt-fallback' });
+    if (guard.mode === 'corrupt-fallback') {
+      if (fallback.corruptRaw !== guard.expectedFallbackRaw) {
+        throw new Error('Active account key changed in another tab; review and confirm again.');
+      }
+    } else {
+      const mismatch = evaluateAtomicReplace({ found: fallback.found, current: fallback.record, guard });
+      if (mismatch) throw mismatch;
     }
-    const mismatch = evaluateAtomicReplace({ found: fallback.found, current: fallback.record, guard });
-    if (mismatch) throw mismatch;
   }
   writeFallbackRecord(record);
 }
