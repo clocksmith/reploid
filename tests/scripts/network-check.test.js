@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   CONFIG, classifyRequester, classifyRoute, classifySupplier, knownIdentities, localTime, managedProviders, meshHealth, nextAlert, nextUsageAlert,
-  parseAsk, parsePeers, parseServedHistory, previewUsage, readEnvFile, rememberSeen, reminderInterval, routePresence, summarizeUse,
+  parseAsk, parsePeers, parseServedHistory, previewUsage, readEnvFile, rememberSeen, reminderInterval, routePresence, sendAlerts, summarizeUse,
   triageEntries, usageText,
 } from '../../scripts/network-check.js';
 
@@ -161,6 +163,20 @@ describe('network check alert backoff', () => {
     assert.equal(changed.alert, 'failure');
     assert.equal(changed.state.reminders, 0);
     assert.equal(Date.parse(changed.state.nextAlertAt) - (t0 + 10 * minute), 15 * minute);
+  });
+
+  it('keeps an alert that no channel delivered owed for the next run', async () => {
+    const stateDir = mkdtempSync(path.join(os.tmpdir(), 'network-check-alerts-'));
+    try {
+      const record = { checks: { inkling: { status: 'down', reason: 'peers lists its provider as offline' } } };
+      const undelivered = { bus: false, notify: false, email: false };
+      const first = await sendAlerts(record, stateDir, {}, () => {}, true, async () => undelivered);
+      assert.deepEqual(first.map(row => row.kind), ['failure']);
+      const retried = await sendAlerts(record, stateDir, {}, () => {}, true, async () => ({ ...undelivered, bus: true }));
+      assert.deepEqual(retried.map(row => row.kind), ['failure']);
+      const quiet = await sendAlerts(record, stateDir, {}, () => {}, true, async () => ({ ...undelivered, bus: true }));
+      assert.deepEqual(quiet, []);
+    } finally { rmSync(stateDir, { recursive: true, force: true }); }
   });
 });
 

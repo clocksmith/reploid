@@ -592,13 +592,18 @@ async function checkRoute(route, peers, identityArgs) {
     answer: ask.answer, latencyMs, recipients: ask.recipients, versions, presence };
 }
 
-async function sendAlerts(record, stateDir, env, log, enabled) {
+export async function sendAlerts(record, stateDir, env, log, enabled, send = deliver) {
   const stateFile = path.join(stateDir, 'alert-state.json');
   const alertState = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {};
   const sent = [];
   for (const [id, result] of Object.entries(record.checks)) {
     const { state, alert } = nextAlert(alertState[id], result.status, Date.now());
-    if (alert && enabled) sent.push({ check: id, kind: alert, ...await deliver(alertText(id, alert, result, state), env, log) });
+    if (alert && enabled) {
+      const outcome = await send(alertText(id, alert, result, state), env, log);
+      sent.push({ check: id, kind: alert, ...outcome });
+      // An alert no channel delivered is still owed: keep the earlier state so the next run decides and sends it again.
+      if (!outcome.bus && !outcome.notify && !outcome.email) continue;
+    }
     alertState[id] = state;
   }
   writeFileSync(stateFile + '.tmp', JSON.stringify(alertState, null, 2), { mode: 0o600 });
