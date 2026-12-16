@@ -184,7 +184,8 @@ it('runs normal ask through the whole-model requester with current explicit poli
 it('exits discovery without sending the prompt if the requested model is unavailable', async () => {
   const generate = vi.fn();
   await expect(askMesh({ getState: () => ({}), generate, roomId: 'team' }, { name: 'Small' }, 'hello',
-    { signal: new AbortController().signal, discoveryMs: 10 })).rejects.toThrow('No ready provider');
+    { signal: new AbortController().signal, discoveryMs: 10 }))
+    .rejects.toThrow('No ready provider for Small in room team. Check who is ready with reploid peers, or run reploid doctor.');
   expect(generate).not.toHaveBeenCalled();
 });
 

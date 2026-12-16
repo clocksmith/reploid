@@ -5,6 +5,7 @@ import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } fr
 import { afterEach, expect, it, vi } from 'vitest';
 import { createChatCompletions } from '../../server/chat-completions.js';
 import { createMessages } from '../../server/messages.js';
+import { createResponses } from '../../server/responses.js';
 import { deriveStatelessConversationThreadId } from '../../server/text-requester.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
@@ -228,7 +229,7 @@ it('reuses GenerationContext across stateless multi-turn /v1/chat/completions re
   expect((await rOff2.json()).usage.prompt_tokens_details).toBeUndefined();
   expect(usedContextIds.slice(4)).toEqual([3, 4]);
 
-  // /v1/messages surfaces cache_read_input_tokens on prefix reuse hits and omits it on misses.
+  // /v1/messages reports prefix reuse via timing headers while keeping raw input_tokens without double-counting cache_read_input_tokens.
   const msgRoute = await mountRoute(createMessages, '/v1/messages', participant);
   const msgHeaders = { 'anthropic-version': '2023-06-01' };
   const msgTurn1 = [{ role: 'user', content: 'First.' }];
@@ -246,13 +247,96 @@ it('reuses GenerationContext across stateless multi-turn /v1/chat/completions re
   const mb2 = await m2.json();
   expect(m2.headers.get('x-reploid-reused-prefix-tokens')).toBe('10');
   expect(m2.headers.get('x-reploid-prefill-computed-tokens')).toBe('10');
-  expect(mb2.usage).toEqual({ input_tokens: 20, output_tokens: 1, cache_read_input_tokens: 10 });
+  expect(mb2.usage).toEqual({ input_tokens: 20, output_tokens: 1 });
+  expect(mb2.usage).not.toHaveProperty('cache_read_input_tokens');
 
   const m3 = await msgRoute.post({ model: model.id, max_tokens: 64, system: 'Rules.', messages: msgTurn3 }, 'dave', msgHeaders);
   expect(m3.status).toBe(200);
   const mb3 = await m3.json();
   expect(m3.headers.get('x-reploid-reused-prefix-tokens')).toBe('0');
   expect(mb3.usage).toEqual({ input_tokens: 20, output_tokens: 1 });
+});
+
+it('omits impossible or inconsistent reusedPrefixTokens from headers and OpenAI cached_tokens across all protocols', async () => {
+  let reportedTiming = { reusedPrefixTokens: 8, prefillComputedTokens: 0 };
+  const participant = {
+    getState: () => ({
+      models: [{
+        id: model.id,
+        identity: model.identity,
+        availability: 'ready',
+        providerIds: ['p1'],
+        textGeneration: { schema: 'reploid.text-generation/v1', usage: 'raw-model-tokens/v1' },
+        generationSettings: { schema: 'reploid.generation-settings-capability/v1', maxOutputTokens: true, tools: false, outputSchema: false, thinking: false },
+      }],
+    }),
+    async generate(request, controls) {
+      await controls.requestApproval(await bindPreview(request, {
+        threadId: request.threadId,
+        attemptId: request.attemptId,
+        modelId: request.model.id,
+        modelIdentity: request.model.identity,
+        recipients: ['p1'],
+        input: {
+          messages: request.messages,
+          ...(request.generationRequest ? { generationRequest: request.generationRequest } : {}),
+          ...(request.settings ? { settings: request.settings } : {}),
+        },
+      }));
+      controls.onDelta({ threadId: request.threadId, attemptId: request.attemptId, sequence: 0, text: 'ok' });
+      return {
+        threadId: request.threadId,
+        attemptId: request.attemptId,
+        modelId: request.model.id,
+        modelIdentity: request.model.identity,
+        content: 'ok',
+        usage: { schema: 'raw-model-tokens/v1', inputTokens: 7, outputTokens: 1 },
+        execution: {
+          stopReason: 'stop-token',
+          completion: { promptTokenCount: 7, generatedTokenCount: 1 },
+          timing: reportedTiming,
+        },
+      };
+    },
+  };
+
+  const chat = await mountRoute(createChatCompletions, '/v1/chat/completions', participant);
+  const responses = await mountRoute(createResponses, '/v1/responses', participant);
+  const messages = await mountRoute(createMessages, '/v1/messages', participant);
+
+  // Oversized reusedPrefixTokens (8 > 7) and inconsistent sum (5 + 5 !== 7) are never published.
+  for (const badTiming of [
+    { reusedPrefixTokens: 8, prefillComputedTokens: 0 },
+    { reusedPrefixTokens: 8 },
+    { reusedPrefixTokens: 5, prefillComputedTokens: 5 },
+  ]) {
+    reportedTiming = badTiming;
+    const rc = await chat.post({ model: model.id, messages: [{ role: 'user', content: 'hi' }] });
+    expect(rc.status).toBe(200);
+    expect(rc.headers.get('x-reploid-reused-prefix-tokens')).toBeNull();
+    expect(rc.headers.get('x-reploid-prefill-computed-tokens')).toBeNull();
+    expect((await rc.json()).usage.prompt_tokens_details).toBeUndefined();
+
+    const rr = await responses.post({ model: model.id, input: 'hi', store: false });
+    expect(rr.status).toBe(200);
+    expect(rr.headers.get('x-reploid-reused-prefix-tokens')).toBeNull();
+    expect(rr.headers.get('x-reploid-prefill-computed-tokens')).toBeNull();
+    expect((await rr.json()).usage.input_tokens_details).toBeUndefined();
+
+    const rm = await messages.post({ model: model.id, max_tokens: 16, messages: [{ role: 'user', content: 'hi' }] }, 'user-1', { 'anthropic-version': '2023-06-01' });
+    expect(rm.status).toBe(200);
+    expect(rm.headers.get('x-reploid-reused-prefix-tokens')).toBeNull();
+    expect(rm.headers.get('x-reploid-prefill-computed-tokens')).toBeNull();
+    expect((await rm.json()).usage).toEqual({ input_tokens: 7, output_tokens: 1 });
+  }
+
+  // Valid bounded timing (5 + 2 === 7) surfaces in headers and OpenAI cached_tokens.
+  reportedTiming = { reusedPrefixTokens: 5, prefillComputedTokens: 2 };
+  const okResp = await responses.post({ model: model.id, input: 'hi', store: false });
+  expect(okResp.status).toBe(200);
+  expect(okResp.headers.get('x-reploid-reused-prefix-tokens')).toBe('5');
+  expect(okResp.headers.get('x-reploid-prefill-computed-tokens')).toBe('2');
+  expect((await okResp.json()).usage.input_tokens_details).toEqual({ cached_tokens: 5 });
 });
 
 it('falls back to a fresh threadId when two identical stateless requests run concurrently', async () => {

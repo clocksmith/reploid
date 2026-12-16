@@ -115,6 +115,12 @@ export function parseTextResponse(body) {
     } }) });
 }
 
+const cachedPrefixTokens = (timing, usage) => (
+  Number.isSafeInteger(timing?.reusedPrefixTokens) && timing.reusedPrefixTokens > 0
+  && Number.isSafeInteger(usage?.inputTokens) && timing.reusedPrefixTokens <= usage.inputTokens
+  ? timing.reusedPrefixTokens : 0
+);
+
 export function createResponses(options) {
   return createTextRequester(options, { path: '/v1/responses', idPrefix: 'resp_', parse: parseTextResponse,
     output({ id, created, model, input, write, end, json }) {
@@ -160,8 +166,7 @@ export function createResponses(options) {
             if (!object(parsed)) throw fail(502, 'Requester did not return a JSON object');
           }
           observedUsage = usage;
-          cachedInputTokens = Number.isSafeInteger(timing?.reusedPrefixTokens) && timing.reusedPrefixTokens > 0
-            ? timing.reusedPrefixTokens : 0;
+          cachedInputTokens = cachedPrefixTokens(timing, usage);
           const status = finishReason === 'length' ? 'incomplete' : 'completed';
           // With tools declared, an answer holds a message item only when there is text; a call is a function_call item.
           const finalItem = tooling && !content ? null : item(content, status);

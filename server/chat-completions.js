@@ -214,6 +214,12 @@ export function parseTextChatCompletion(body) {
 const callsOut = toolCalls => toolCalls.map(call => ({ id: call.id, type: 'function',
   function: { name: call.name, arguments: JSON.stringify(call.arguments) } }));
 
+const cachedPrefixTokens = (timing, measured) => (
+  Number.isSafeInteger(timing?.reusedPrefixTokens) && timing.reusedPrefixTokens > 0
+  && Number.isSafeInteger(measured?.inputTokens) && timing.reusedPrefixTokens <= measured.inputTokens
+  ? timing.reusedPrefixTokens : 0
+);
+
 export function createChatCompletions(options) {
   return createTextRequester(options, { path: '/v1/chat/completions', idPrefix: 'chatcmpl-', parse: parseTextChatCompletion,
     output({ id, created, model, input, write, end, json }) {
@@ -230,8 +236,7 @@ export function createChatCompletions(options) {
       return {
         delta(text) { chunk({ ...(started ? {} : { role: 'assistant' }), content: text }); started = true; },
         complete(content, finishReason, _reason, measured, evidence, toolCalls = [], timing = null) {
-          const cachedTokens = Number.isSafeInteger(timing?.reusedPrefixTokens) && timing.reusedPrefixTokens > 0
-            ? timing.reusedPrefixTokens : 0;
+          const cachedTokens = cachedPrefixTokens(timing, measured);
           const usage = measured ? { prompt_tokens: measured.inputTokens, completion_tokens: measured.outputTokens,
             total_tokens: measured.inputTokens + measured.outputTokens,
             ...(cachedTokens > 0 ? { prompt_tokens_details: { cached_tokens: cachedTokens } } : {}) } : undefined;

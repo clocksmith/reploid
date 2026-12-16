@@ -108,8 +108,6 @@ const errorBody = (error, model) => {
     // The stable inference refusal codes are the same on every protocol.
     ...(code ? { code } : {}), ...creditRefusalFields(error) } };
 };
-const cachedPrefixTokens = timing => (Number.isSafeInteger(timing?.reusedPrefixTokens) && timing.reusedPrefixTokens > 0 ? timing.reusedPrefixTokens : 0);
-const cachedUsageField = cachedTokens => (cachedTokens > 0 ? { cache_read_input_tokens: cachedTokens } : {});
 export function createMessages(options) {
   // wholeModelUsage: a streamed request asks a whole-model provider for its input count before text.
   return createTextRequester(options,{path:'/v1/messages',idPrefix:'msg_',parse:parseTextMessage,errorBody,wholeModelUsage:true,
@@ -120,16 +118,15 @@ export function createMessages(options) {
     output({id,model,input,write,end,json}) {
       let started=false, textOpen=false, held='';
       const tooling = Boolean(input.settings?.tools.length);
-      const usage = (value, cachedTokens = 0) => ({ input_tokens: value.inputTokens, output_tokens: value.outputTokens,
-        ...cachedUsageField(cachedTokens) });
+      const usage = value => ({input_tokens:value.inputTokens,output_tokens:value.outputTokens});
       // With tools declared, an answer holds a text block only when there is text; a call is a tool_use block.
       const blocks = (content,toolCalls) => [...(tooling && !content ? [] : [{type:'text',text:content}]),
         ...toolCalls.map(call => ({type:'tool_use',id:call.id,name:call.name,input:call.arguments}))];
-      const message = (content,stopReason,counts,toolCalls=[],cachedTokens=0) => ({id,type:'message',role:'assistant',model,
-        content:content===null?[]:blocks(content,toolCalls),stop_reason:stopReason,stop_sequence:null,usage:usage(counts,cachedTokens)});
+      const message = (content,stopReason,counts,toolCalls=[]) => ({id,type:'message',role:'assistant',model,
+        content:content===null?[]:blocks(content,toolCalls),stop_reason:stopReason,stop_sequence:null,usage:usage(counts)});
       const frame = (type,value) => `event: ${type}\ndata: ${JSON.stringify({type,...value})}\n\n`;
       const event = (type,value) => write(frame(type,value));
-      const start = (value, cachedTokens = 0) => { started=true; event('message_start',{message:message(null,null,value,[],cachedTokens)}); };
+      const start = value => { started=true; event('message_start',{message:message(null,null,value)}); };
       const openText = () => { textOpen=true; event('content_block_start',{index:0,content_block:{type:'text',text:''}}); };
       const textDelta = text => event('content_block_delta',{index:0,delta:{type:'text_delta',text}});
       return {
@@ -148,14 +145,13 @@ export function createMessages(options) {
           if (!textOpen) openText();
           textDelta(text);
         },
-        complete(content,finishReason,reason,counts,evidence,toolCalls=[],timing) {
+        complete(content,finishReason,reason,counts,evidence,toolCalls=[]) {
           if (!counts) throw fail(502,'Actual provider token usage unavailable');
           if (reason==='context-limit' || reason==='stop-sequence') throw fail(502,'Requester stopping reason lacks a supported Messages mapping');
-          const cachedTokens = cachedPrefixTokens(timing);
           const stopReason=finishReason==='tool_calls'?'tool_use':finishReason==='length'?'max_tokens':'end_turn';
-          if (!input.stream) {json({...message(content,stopReason,counts,toolCalls,cachedTokens),...(evidence?{reploid:evidence}:{})});return;}
+          if (!input.stream) {json({...message(content,stopReason,counts,toolCalls),...(evidence?{reploid:evidence}:{})});return;}
           if (!started) {
-            start({inputTokens:counts.inputTokens,outputTokens:0}, cachedTokens);
+            start({inputTokens:counts.inputTokens,outputTokens:0});
             if (held || !tooling) openText();
             if (held) textDelta(held);
           }
@@ -167,8 +163,7 @@ export function createMessages(options) {
             for (let at=0; at<encoded.length; at+=INPUT_FRAGMENT) event('content_block_delta',{index,delta:{type:'input_json_delta',partial_json:encoded.slice(at,at+INPUT_FRAGMENT)}});
             event('content_block_stop',{index});
           });
-          event('message_delta',{delta:{stop_reason:stopReason,stop_sequence:null},
-            usage:{output_tokens:counts.outputTokens,...cachedUsageField(cachedTokens)},...(evidence?{reploid:evidence}:{})});
+          event('message_delta',{delta:{stop_reason:stopReason,stop_sequence:null},usage:{output_tokens:counts.outputTokens},...(evidence?{reploid:evidence}:{})});
           end(frame('message_stop',{}));
         },
         error(error) {end(frame('error',{error}));}

@@ -210,7 +210,7 @@ it('preserves context_length_exceeded error code consistently with chat completi
   });
 });
 
-it('preserves partition failure error codes on partition routes only, matching chat completions and responses', async () => {
+it('preserves partition failure error codes on partition routes only (non-streaming and streaming), matching chat completions and responses', async () => {
   const partitionFail = await boot({ participant: {
     async generate(request, controls) {
       await controls.requestApproval(await preview(request, ['actual-stage']));
@@ -224,6 +224,22 @@ it('preserves partition failure error codes on partition routes only, matching c
     error: { type: 'api_error', code: 'capacity_queue_full' },
   });
 
+  // Streamed partition failure after message_start emits SSE error event with partition code.
+  const partitionStreamFail = await boot({ participant: {
+    async generate(request, controls) {
+      await controls.requestApproval(await preview(request, ['actual-stage']));
+      await controls.onUsage({ threadId: request.threadId, attemptId: request.attemptId, schema: 'raw-model-tokens/v1', inputTokens: 7, outputTokens: 0 });
+      throw Object.assign(Error('A contributor disconnected.'), { code: 'CONNECTION_LOST', status: 503 });
+    },
+  } });
+  const rStream = await partitionStreamFail.post({ ...input, stream: true });
+  expect(rStream.status).toBe(200);
+  const streamRows = events(await rStream.text());
+  expect(streamRows.at(-1)).toMatchObject({
+    type: 'error',
+    error: { type: 'api_error', code: 'connection_lost' },
+  });
+
   const wholeFail = await wholeBoot(async () => {
     throw Object.assign(Error('Prepared capacity queue is full'), { code: 'CAPACITY_QUEUE_FULL', status: 503 });
   });
@@ -234,42 +250,30 @@ it('preserves partition failure error codes on partition routes only, matching c
   expect(wholeBody.error).not.toHaveProperty('code');
 });
 
-it('surfaces cache_read_input_tokens in streaming /v1/messages usage when reusedPrefixTokens > 0 and omits it when zero', async () => {
-  const withTiming = (request, reusedPrefixTokens) => {
+it('keeps /v1/messages usage as raw input/output totals without cache_read_input_tokens double-counting and bounds timing headers', async () => {
+  const withTiming = (request, reusedPrefixTokens, prefillComputedTokens) => {
     const base = wholeResult(request, 'hello', 7, 2);
-    return { ...base, execution: { ...base.execution, timing: { reusedPrefixTokens, prefillComputedTokens: 7 - reusedPrefixTokens } } };
+    return { ...base, execution: { ...base.execution, timing: { reusedPrefixTokens, prefillComputedTokens } } };
   };
 
-  // Early onUsage stream: headers flush at message_start, so cache_read_input_tokens surfaces in message_delta.usage.
-  const earlyStream = await wholeBoot(async ({ request, usage, delta }) => {
-    await usage(7);
+  // Fallback stream: valid timing populates headers while usage keeps raw full input_tokens only.
+  const validStream = await wholeBoot(async ({ request, delta }) => {
     delta('hello');
-    return withTiming(request, 6);
+    return withTiming(request, 5, 2);
   });
-  const rEarly = await earlyStream.post({ ...wholeInput, stream: true });
-  expect(rEarly.status).toBe(200);
-  const earlyRows = events(await rEarly.text());
-  expect(earlyRows[0].message.usage).toEqual({ input_tokens: 7, output_tokens: 0 });
-  expect(earlyRows.at(-2).usage).toEqual({ output_tokens: 2, cache_read_input_tokens: 6 });
+  const rValid = await validStream.post({ ...wholeInput, stream: true });
+  expect(rValid.status).toBe(200);
+  expect(rValid.headers.get('x-reploid-reused-prefix-tokens')).toBe('5');
+  expect(rValid.headers.get('x-reploid-prefill-computed-tokens')).toBe('2');
+  const validRows = events(await rValid.text());
+  expect(validRows[0].message.usage).toEqual({ input_tokens: 7, output_tokens: 0 });
+  expect(validRows.at(-2).usage).toEqual({ output_tokens: 2 });
 
-  // Fallback stream (no early onUsage): headers flush at completion, so timing header, message_start, and message_delta all surface cache_read_input_tokens.
-  const fallbackStream = await wholeBoot(async ({ request, delta }) => {
-    delta('hello');
-    return withTiming(request, 5);
-  });
-  const rFallback = await fallbackStream.post({ ...wholeInput, stream: true });
-  expect(rFallback.status).toBe(200);
-  expect(rFallback.headers.get('x-reploid-reused-prefix-tokens')).toBe('5');
-  const fallbackRows = events(await rFallback.text());
-  expect(fallbackRows[0].message.usage).toEqual({ input_tokens: 7, output_tokens: 0, cache_read_input_tokens: 5 });
-  expect(fallbackRows.at(-2).usage).toEqual({ output_tokens: 2, cache_read_input_tokens: 5 });
-
-  // Zero prefix reuse: cache_read_input_tokens is omitted from both message_start and message_delta.
-  const zeroStream = await wholeBoot(async ({ request, delta }) => {
-    delta('hello');
-    return withTiming(request, 0);
-  });
-  const zeroRows = events(await (await zeroStream.post({ ...wholeInput, stream: true })).text());
-  expect(zeroRows[0].message.usage).toEqual({ input_tokens: 7, output_tokens: 0 });
-  expect(zeroRows.at(-2).usage).toEqual({ output_tokens: 2 });
+  // Impossible reusedPrefixTokens > inputTokens is omitted from headers as well as usage.
+  const impossible = await wholeBoot(async ({ request }) => withTiming(request, 8, 0));
+  const rImpossible = await impossible.post(wholeInput);
+  expect(rImpossible.status).toBe(200);
+  expect(rImpossible.headers.get('x-reploid-reused-prefix-tokens')).toBeNull();
+  expect(rImpossible.headers.get('x-reploid-prefill-computed-tokens')).toBeNull();
+  expect((await rImpossible.json()).usage).toEqual({ input_tokens: 7, output_tokens: 2 });
 });

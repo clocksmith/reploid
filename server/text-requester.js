@@ -42,6 +42,39 @@ const errorBody = (error, model) => ({ error: { message: error.message, type: er
 // Each adapter still owns only its own request cancellation/settlement.
 const requesterAdmission = new WeakMap();
 
+const optionalBoundedCount = (value, limit) => (
+  value === undefined ? { ok: true, value: null }
+    : Number.isSafeInteger(value) && value >= 0 && value <= limit ? { ok: true, value } : { ok: false, value: null }
+);
+
+function validPrefixCounts(timing, usage) {
+  const inputTokens = usage?.inputTokens;
+  if (!timing || !Number.isSafeInteger(inputTokens) || inputTokens < 0) return { reused: null, computed: null };
+  const reused = optionalBoundedCount(timing.reusedPrefixTokens, inputTokens);
+  const computed = optionalBoundedCount(timing.prefillComputedTokens, inputTokens);
+  if (!reused.ok || !computed.ok) return { reused: null, computed: null };
+  if (reused.value !== null && computed.value !== null && reused.value + computed.value !== inputTokens) {
+    return { reused: null, computed: null };
+  }
+  return { reused: reused.value, computed: computed.value };
+}
+
+function sanitizeProviderTiming(timing, usage, res) {
+  if (!timing) return null;
+  const { reused, computed } = validPrefixCounts(timing, usage);
+  if (!res.headersSent) {
+    if (reused !== null) res.setHeader('x-reploid-reused-prefix-tokens', String(reused));
+    if (computed !== null) res.setHeader('x-reploid-prefill-computed-tokens', String(computed));
+    if (Number.isFinite(timing.prefillMs) && timing.prefillMs >= 0) {
+      res.setHeader('x-reploid-prefill-ms', String(Math.round(timing.prefillMs * 100) / 100));
+    }
+    if (Number.isFinite(timing.firstTokenMs) && timing.firstTokenMs >= 0) {
+      res.setHeader('x-reploid-first-token-ms', String(Math.round(timing.firstTokenMs * 100) / 100));
+    }
+  }
+  return { ...timing, reusedPrefixTokens: reused, prefillComputedTokens: computed };
+}
+
 /** True while generated text may still be, or already is, the tool call the output constraint
  * admits: whitespace, then the wrapper's opening tag or a prefix of it. */
 const mayBeToolCall = text => {
@@ -391,21 +424,7 @@ export function createTextRequester({ participant, authenticate, authorize, stat
         assert(!model.partition || !requested || observedUsage, 'Provider token usage must precede text');
         output.delta(answer.text.slice(released));
       }
-      const providerTiming = object(result.execution?.timing) ? result.execution.timing : null;
-      if (providerTiming && !res.headersSent) {
-        if (Number.isSafeInteger(providerTiming.reusedPrefixTokens) && providerTiming.reusedPrefixTokens >= 0) {
-          res.setHeader('x-reploid-reused-prefix-tokens', String(providerTiming.reusedPrefixTokens));
-        }
-        if (Number.isSafeInteger(providerTiming.prefillComputedTokens) && providerTiming.prefillComputedTokens >= 0) {
-          res.setHeader('x-reploid-prefill-computed-tokens', String(providerTiming.prefillComputedTokens));
-        }
-        if (Number.isFinite(providerTiming.prefillMs) && providerTiming.prefillMs >= 0) {
-          res.setHeader('x-reploid-prefill-ms', String(Math.round(providerTiming.prefillMs * 100) / 100));
-        }
-        if (Number.isFinite(providerTiming.firstTokenMs) && providerTiming.firstTokenMs >= 0) {
-          res.setHeader('x-reploid-first-token-ms', String(Math.round(providerTiming.firstTokenMs * 100) / 100));
-        }
-      }
+      const providerTiming = sanitizeProviderTiming(object(result.execution?.timing) ? result.execution.timing : null, usage, res);
       // The same record on every protocol: the receipt says what this requester checked, never more; `execution`
       // is the executor's own report (timing, partition summary), carried as reported and not checked by the receipt.
       const evidence = input.reploid ? { executionReceipt: receipt, execution: structuredClone(result.execution ?? null),

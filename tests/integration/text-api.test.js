@@ -127,12 +127,14 @@ it('hides unapproved distributed routes from the public API and refuses direct r
   expect(f.participant.generate).not.toHaveBeenCalled();
 });
 
-it('returns consistent UTF-8 JSON error envelopes across /v1/models and top-level routes', async () => {
+it('returns consistent UTF-8 JSON error envelopes across /v1/models and top-level routes, including 400/409/429 and sanitized 503', async () => {
   let allowModels = true;
-  const participant = { getState: () => ({ models: [model] }), generate: vi.fn() };
+  let models = [model];
+  let authImpl = authenticate;
+  const participant = { getState: () => ({ models }), generate: vi.fn() };
   const api = createTextApi({
     participant,
-    authenticate,
+    authenticate: (req, ctx) => authImpl(req, ctx),
     authorize: async ({ action }) => (action === 'models.list' ? allowModels : true),
     production: false,
     allowUnbilledTest: true,
@@ -141,6 +143,18 @@ it('returns consistent UTF-8 JSON error envelopes across /v1/models and top-leve
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   owners.push(async () => { await api.close(); server.closeIdleConnections(); await new Promise(resolve => server.close(resolve)); });
   const base = `http://127.0.0.1:${server.address().port}`;
+
+  // 400: malformed route URL rejected before dispatch.
+  let badStatus = null, badHeaders = null, badBody = '';
+  await api.handle(
+    { url: 'http://[::1', method: 'GET', headers: {}, once() {}, removeListener() {} },
+    { writeHead(s, h) { badStatus = s; badHeaders = h; }, end(text) { badBody = text; } },
+  );
+  expect(badStatus).toBe(400);
+  expect(badHeaders['content-type']).toBe('application/json; charset=utf-8');
+  expect(JSON.parse(badBody)).toEqual({
+    error: { message: 'Invalid API route', type: 'invalid_request_error', param: null, code: null },
+  });
 
   const ok = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
   expect(ok.status).toBe(200);
@@ -175,5 +189,58 @@ it('returns consistent UTF-8 JSON error envelopes across /v1/models and top-leve
   expect(missing.headers.get('content-type')).toBe('application/json; charset=utf-8');
   expect(await missing.json()).toEqual({
     error: { message: 'Unsupported API route', type: 'invalid_request_error', param: null, code: null },
+  });
+
+  // 409: ambiguous execution identity on colliding model id.
+  models = [model, { ...model, identity: 'sha256:' + 'b'.repeat(64) }];
+  const conflict = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  expect(conflict.status).toBe(409);
+  expect(conflict.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await conflict.json()).toEqual({
+    error: { message: 'Model id has ambiguous execution identity', type: 'invalid_request_error', param: null, code: null },
+  });
+  models = [model];
+
+  // 429: concurrent listing admission limit reached.
+  let entered = 0;
+  const twoInFlight = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  authImpl = async (req) => {
+    if (++entered === 2) twoInFlight.resolve();
+    await release.promise;
+    return authenticate(req);
+  };
+  const p1 = fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  const p2 = fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  await twoInFlight.promise;
+  const limited = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await limited.json()).toEqual({
+    error: { message: 'Model listing admission unavailable', type: 'invalid_request_error', param: null, code: null },
+  });
+  release.resolve();
+  expect((await p1).status).toBe(200);
+  expect((await p2).status).toBe(200);
+
+  // 503: caught internal errors (null, string, 4,500-char Error) never crash or leak raw internals.
+  for (const thrown of [null, 'raw internal string', new Error('secret-'.repeat(700))]) {
+    authImpl = async () => { throw thrown; };
+    const failed = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+    expect(failed.status).toBe(503);
+    expect(failed.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(await failed.json()).toEqual({
+      error: { message: 'Model listing unavailable', type: 'server_error', param: null, code: null },
+    });
+  }
+  authImpl = authenticate;
+
+  // 503: closed API.
+  await api.close();
+  const closedRes = await fetch(base + '/v1/models', { headers: { authorization: 'Bearer fixture' } });
+  expect(closedRes.status).toBe(503);
+  expect(closedRes.headers.get('content-type')).toBe('application/json; charset=utf-8');
+  expect(await closedRes.json()).toEqual({
+    error: { message: 'Text API is closed', type: 'server_error', param: null, code: null },
   });
 });

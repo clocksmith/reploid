@@ -19,6 +19,15 @@ function writeApiError(res, status, message, code = null, extraHeaders = {}) {
     error: { message, type: status < 500 ? 'invalid_request_error' : 'server_error', param: null, code }
   }, extraHeaders);
 }
+const SAFE_LISTING_ABORT_MESSAGES = new Set([
+  'Model listing deadline exceeded',
+  'Model listing disconnected',
+  'Text API closing',
+]);
+function modelListingErrorMessage(signal) {
+  const reason = signal?.aborted && typeof signal.reason?.message === 'string' ? signal.reason.message : null;
+  return reason && SAFE_LISTING_ABORT_MESSAGES.has(reason) ? reason : 'Model listing unavailable';
+}
 export function createTextApi({ participant, authenticate, authorize, accounting, production = true, allowUnbilledTest = false, statelessPrefixCache = undefined, privatePartitionApprovals, executionPolicyFor = null }) {
   if (!participant || typeof authenticate !== 'function' || typeof authorize !== 'function') throw Error('Text API requires requester authentication and authorization');
   if (typeof accounting?.run !== 'function' && (production || !allowUnbilledTest)) throw Error('Text API requires accounted execution; unbilled tests must be explicit');
@@ -125,8 +134,8 @@ export function createTextApi({ participant, authenticate, authorize, accounting
           variants.set(value.id, value);
         }
         writeJson(res, 200, { object: 'list', data: [...variants.values()] });
-      } catch (error) {
-        if (!res.destroyed && !res.writableEnded) writeApiError(res, 503, error.message);
+      } catch {
+        if (!res.destroyed && !res.writableEnded) writeApiError(res, 503, modelListingErrorMessage(signal));
       } finally { clearTimeout(timer); listing.delete(controller); req.removeListener('aborted', cancel); res.removeListener('close', cancel); }
     },
     async close() {
