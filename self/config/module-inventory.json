@@ -2014,13 +2014,13 @@
     {
       "path": "pool/fleet-presence.js",
       "owner": "pool",
-      "sha256": "sha256:e532df11ad55df4674a8871d7332b4aa7ea634b9bfe9a873f6914dbc743b5fc1",
+      "sha256": "sha256:25574bb26155ba400295e6bff955458a006b638b6a1975aa3dcaac40c835a0a8",
       "imports": []
     },
     {
       "path": "pool/fleet-service-client.js",
       "owner": "pool",
-      "sha256": "sha256:bd5501d91974cc35c4e6efb4afa043d172b087508fe03e51db291384d9dcf557",
+      "sha256": "sha256:f6dfcca40196fc2262a5433d2c52ce31e1a9574391cef47d7aeea35b4cf2efde",
       "imports": [
         "../vendor/reploid/artifacts/canonical-json.js",
         "../vendor/reploid/artifacts/participant-proofs.js"
@@ -3730,7 +3730,7 @@
     {
       "path": "self/host/fleet-browser-computer.js",
       "owner": "self",
-      "sha256": "sha256:ea212658c6c507c7cc4a7d6a7a981e99bb1783120a47723ddf819079a26d56f8",
+      "sha256": "sha256:0536623d7ab2b00c07efaad0eb56847f760354dea0eeb81bbec4384112f2bcf1",
       "imports": [
         "../identity.js",
         "../pool/account-root-proof.js",
@@ -4387,7 +4387,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:8d90e11560c2e9669e12790bcecf66d5f79f645ab4d2c5eee17b36c78a711a2e",
+      "sha256": "sha256:47420ff189dbd462f1d41e6754704f892161ec073be786cd343a207b5c13dbc1",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5435,7 +5435,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:bf3330e54b6ef1d98cdfb6b922a4d45639b2a7b85a97b2ad6adffbc026d48796",
+      "sha256": "sha256:7f1f15131ac9cf92d97c089697c63aa39a62b20832b3d818138ac7fd1772e86d",
       "imports": []
     },
     {

@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 713725,
-      "sha256": "sha256:a1d2698be8ac388c2dcae916fa5056d64cc14bc2a57f18f9d3cc3d7df173265d"
+      "sha256": "sha256:99d7f91a3437eed9e98a2de38a379ef26ae3a9f5f0f1e079e2c73bf5b12a44ee"
     },
     {
       "path": "config/module-registry.json",
@@ -2235,8 +2235,8 @@
     },
     {
       "path": "host/fleet-browser-computer.js",
-      "byteLength": 11551,
-      "sha256": "sha256:ea212658c6c507c7cc4a7d6a7a981e99bb1783120a47723ddf819079a26d56f8"
+      "byteLength": 11718,
+      "sha256": "sha256:0536623d7ab2b00c07efaad0eb56847f760354dea0eeb81bbec4384112f2bcf1"
     },
     {
       "path": "host/governed-chat-adapters.js",
@@ -2535,8 +2535,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 72990,
-      "sha256": "sha256:8d90e11560c2e9669e12790bcecf66d5f79f645ab4d2c5eee17b36c78a711a2e"
+      "byteLength": 74188,
+      "sha256": "sha256:47420ff189dbd462f1d41e6754704f892161ec073be786cd343a207b5c13dbc1"
     },
     {
       "path": "host/work-task.js",
@@ -2566,7 +2566,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:96cc01c0f83b6344a17a5ff5dc4a6ba850ef6ae7cb8e794f194aa8ad357568c1"
+      "sha256": "sha256:a6df13aea18406d7e6a2062a40384d65e187e82230d8d1450dd6ef2e41bfbf72"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2826,7 +2826,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:ce656cbf555f145b30a1068ec1add96444ea7b4de395b015babdbae48103a822"
+      "sha256": "sha256:5d2aefd0f5fa9b08771080af1d70dc9fd5abe4f8f6f91ebe1801ee41edaafab8"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3210,13 +3210,13 @@
     },
     {
       "path": "pool/fleet-presence.js",
-      "byteLength": 1456,
-      "sha256": "sha256:e532df11ad55df4674a8871d7332b4aa7ea634b9bfe9a873f6914dbc743b5fc1"
+      "byteLength": 1709,
+      "sha256": "sha256:25574bb26155ba400295e6bff955458a006b638b6a1975aa3dcaac40c835a0a8"
     },
     {
       "path": "pool/fleet-service-client.js",
-      "byteLength": 8214,
-      "sha256": "sha256:bd5501d91974cc35c4e6efb4afa043d172b087508fe03e51db291384d9dcf557"
+      "byteLength": 8406,
+      "sha256": "sha256:f6dfcca40196fc2262a5433d2c52ce31e1a9574391cef47d7aeea35b4cf2efde"
     },
     {
       "path": "pool/forecast-workload.js",
@@ -4355,8 +4355,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1247004,
-      "sha256": "sha256:bf3330e54b6ef1d98cdfb6b922a4d45639b2a7b85a97b2ad6adffbc026d48796"
+      "byteLength": 1247515,
+      "sha256": "sha256:7f1f15131ac9cf92d97c089697c63aa39a62b20832b3d818138ac7fd1772e86d"
     },
     {
       "path": "ui/react/chunks/AskRoute-5BKLVGKL.js",
@@ -13499,5 +13499,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:a133dc0f65046a2a7afee9cbeb15a87e8d4d5df8e359fe29b05be996e7788e41"
+  "bundleHash": "sha256:77a093e9ab5015ccc39b85275e76935910af7aff8487911234bcc72c3c299654"
 }
