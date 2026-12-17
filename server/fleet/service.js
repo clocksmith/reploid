@@ -40,6 +40,12 @@ export async function startFleetService({ credits, models, placementPolicy, port
     close: () => new Promise((resolve, reject) => { server.close(error => error ? reject(error) : resolve()); server.closeIdleConnections(); }) };
 }
 
+const SQLITE_CONSTRAINT = 19;
+/** A database that is locked, full or failing. A broken constraint is the ledger refusing a row, so it is not one. */
+function isStorageFault(error) {
+  return error?.code === 'ERR_SQLITE_ERROR' && (error.errcode & 0xff) !== SQLITE_CONSTRAINT;
+}
+
 function resolveComputerLiveness(computer, { observations, presence, placementPolicy, now }) {
   const activeProviders = computer.providers.filter(provider => provider.revokedAt === undefined);
   const activeSet = new Set(activeProviders.map(provider => provider.participantId));
@@ -250,6 +256,7 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
       case 'demand':
         assert(text(payload.id) && Array.isArray(payload.requests) && payload.requests.length <= credits.policy.maxPendingPerComputer, 'Bounded demand required');
         planFleetPlacement({ computers: [], demand: payload.requests, models, links: [], policy: placementPolicy, now: now() });
+        assert(new Set(payload.requests.map(row => `${row.id}:${row.identity}`)).size === payload.requests.length, 'Bounded demand required');
         demand.set(owner.computerId, { at: now(), requests: structuredClone(payload.requests) });
         return { accepted: true };
       case 'links':
@@ -262,7 +269,8 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
           if (now() - item.at > placementPolicy.maxObservationAgeMs) continue;
           for (const row of item.requests) {
             const id = `${row.id}:${row.identity}`, prior = workloads.get(id);
-            workloads.set(id, prior ? { ...row, queued: prior.queued + row.queued, since: Math.min(row.since, prior.since),
+            // Saturates: each computer's count is valid alone, and the sum must stay one the planner accepts.
+            workloads.set(id, prior ? { ...row, queued: Math.min(Number.MAX_SAFE_INTEGER, prior.queued + row.queued), since: Math.min(row.since, prior.since),
               promptTokens: Math.max(row.promptTokens, prior.promptTokens), outputTokens: Math.max(row.outputTokens, prior.outputTokens) } : row);
           }
         }
@@ -305,7 +313,8 @@ export function createFleetServiceHandler({ credits, models, placementPolicy, no
       response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       response.end(JSON.stringify({ result }));
     } catch (error) {
-      response.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      // 400 says the ledger refused the request, and a client then stops resending it. A ledger that could not write refused nothing.
+      response.writeHead(isStorageFault(error) ? 503 : 400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       response.end(JSON.stringify({ error: error.message, ...(error.creditRefusal ? { refusal: error.creditRefusal } : {}),
         ...(typeof error.statementRefusal === 'string' ? { statementRefusal: error.statementRefusal } : {}) }));
     }

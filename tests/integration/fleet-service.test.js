@@ -395,6 +395,90 @@ it('retains an answer and recovers a lost settlement reply from a durable outbox
   } finally { await route.close(); }
 });
 
+it('keeps a settlement queued when the ledger cannot write, and settles it once it can', async () => {
+  const route = await residentRoute({ participants: keys.slice(1).map(key => key.peerId), requesterId: keys[0].peerId,
+    signers: keys.slice(1).map(identity => createAttemptEvidenceSigner({ identity })) });
+  const { DatabaseSync } = await import('node:sqlite');
+  const blocker = new DatabaseSync(path.join(root, 'credits.sqlite'));
+  try {
+    await service.close();
+    service = await startFleetService({ credits, models: [{ ...route.model, plans: [{ id: route.model.partition.planId, creditWeights: [1, 1] }] }],
+      placementPolicy: { maxMeasurementAgeMs: 60000, maxObservationAgeMs: 10000, minResidencyMs: 1000, maxRouteCandidates: 100, queuedRequestsPerReplica: 2 } });
+    const outboxFile = path.join(root, 'outbox.json');
+    let locked = false;
+    // Another connection holds the write lock past the ledger's busy timeout, as a backup or a stuck writer would.
+    const blocked = createFleetClient({ url: service.url, identity: keys[0], outboxFile, fetchImpl: async (url, options) => {
+      if (JSON.parse(options.body).operation === 'settle' && !locked) { blocker.exec('BEGIN IMMEDIATE'); locked = true; }
+      return fetch(url, options);
+    } });
+    const requester = createFleetRequester({ participant: route.requester, identity: keys[0], credits: blocked, maxOutputTokens: 10 });
+    const answer = await requester.generate({ model: route.model, threadId: 'thread', attemptId: 'attempt', messages: [{ role: 'user', content: 'test' }] },
+      { signal: new AbortController().signal, requestApproval: async () => true });
+    expect(answer.content).toBe('012'); expect(answer.serviceCredit.status).toBe('pending');
+    blocker.exec('ROLLBACK');
+    const resumed = createFleetClient({ url: service.url, identity: keys[0], outboxFile });
+    expect((await resumed.reconcile())[0].charge).toBe(3);
+    expect(credits.snapshot().accounts.map(row => row.balance)).toEqual([-3, 1, 2]);
+  } finally { blocker.close(); await route.close(); }
+}, 30000);
+
+it('decides which requests are active when it asks the ledger, so one started during the outbox resend is kept', async () => {
+  const messages = [{ role: 'user', content: 'Test.' }], active = new Set();
+  let gate = null, reached = null;
+  const consumer = createFleetClient({ url: service.url, identity: keys[0], outboxFile: path.join(root, 'outbox.json'),
+    fetchImpl: async (url, options) => {
+      if (gate && JSON.parse(options.body).operation === 'fence') { reached(); await gate; }
+      return fetch(url, options);
+    } });
+  const provider = createFleetExecutionAdmission({ credits: createFleetClient({ url: service.url, identity: keys[1] }),
+    model: { ...model, generation: { maxTokens: 10 } } });
+  const reserve = async requestId => {
+    const id = `service:${keys[0].peerId}:${requestId}`;
+    await consumer.reserve({ id, executionId: requestId, consumer: keys[0].peerId, mode: 'whole-model', model: { ...model, adapterIdentities: [] },
+      inputDigest: await hashJson(messages), maxOutputTokens: 10, providers: [{ participantId: keys[1].peerId, weight: 1 }] });
+    await consumer.dispatch(id);
+    return id;
+  };
+  const admit = requestId => provider.whole({ consumer: keys[0].peerId, request: { consumer: keys[0].peerId, requestId, messages } });
+  // An earlier answer failed after its provider was admitted, so its fence waits in the requester's outbox.
+  const earlier = await reserve('earlier');
+  await admit('earlier');
+  expect((await consumer.fence(earlier)).status).toBe('pending');
+
+  let open = null;
+  gate = new Promise(resolve => { open = resolve; });
+  const resending = new Promise(resolve => { reached = resolve; });
+  const reconciling = consumer.reconcile({ activeIds: () => active.size === 0 ? [] : null });
+  await resending;
+  // A request starts while that fence is being resent.
+  active.add('started-meanwhile');
+  const started = await reserve('started-meanwhile');
+  open(); gate = null;
+  await reconciling;
+  expect(credits.request(started).state).toBe('dispatched');
+  // Once nothing is active, the same call releases a reservation no provider was admitted for.
+  active.clear();
+  await consumer.reconcile({ activeIds: () => active.size === 0 ? [] : null });
+  expect(credits.request(started).state).toBe('settled');
+});
+
+it('refuses an observation or demand that would break placement for every other account', async () => {
+  const [alice, bob] = keys.slice(1).map(identity => createFleetClient({ url: service.url, identity }));
+  const observation = extra => ({ id: 'machine-0', participantId: keys[0].peerId, observedAt: Date.now(), measurements: [],
+    activeRequests: 0, preferences: { enabled: true, models: [] }, ...extra });
+  const row = queued => ({ id: model.id, identity: model.identity, queued, since: Date.now(), promptTokens: 4, outputTokens: 4 });
+  const rank = () => alice.call('rank', { id: model.id, identity: model.identity, promptTokens: 4, outputTokens: 4 });
+  await expect(client.call('observe', observation({ preferences: { enabled: true, models: [null] } }))).rejects.toThrow('Invalid computer observation');
+  await expect(client.call('observe', observation({ measurements: [null], preferences: { enabled: true, models: [model] } })))
+    .rejects.toThrow('Invalid computer observation');
+  await expect(client.call('demand', { id: 'machine-0', requests: [row(1), row(1)] })).rejects.toThrow('Bounded demand required');
+  // Each computer's own count is acceptable; the sum across computers must not break the plan.
+  await client.call('demand', { id: 'machine-0', requests: [row(Number.MAX_SAFE_INTEGER)] });
+  await alice.call('demand', { id: 'machine-1', requests: [row(Number.MAX_SAFE_INTEGER)] });
+  expect((await bob.call('plan', {})).schema).toBe('reploid.fleet-placement/v1');
+  expect((await rank()).schema).toBe('reploid.fleet-provider-ranking/v1');
+});
+
 it('bills only the remote share when the requester also executes a local partition stage', async () => {
   const route = await residentRoute({ participants: keys.slice(0, 2).map(key => key.peerId), requesterId: keys[0].peerId,
     signers: keys.slice(0, 2).map(identity => createAttemptEvidenceSigner({ identity })) });

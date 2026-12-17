@@ -140,8 +140,10 @@ export function createFleetServiceClient({ url, identity, send, now = Date.now, 
       try { outcomes.push(await recoverable(row.operation, row.payload)); }
       catch (error) { outcomes.push({ id: row.payload.id, status: 'pending', error: error.message }); }
     }
-    if (Array.isArray(activeIds)) {
-      const consumerOutcomes = await call('reconcileMine', { activeIds });
+    // A function is asked now, after the resends above: a request that started during them is still active.
+    const active = typeof activeIds === 'function' ? activeIds() : activeIds;
+    if (Array.isArray(active)) {
+      const consumerOutcomes = await call('reconcileMine', { activeIds: active });
       for (const row of consumerOutcomes) {
         if (!outcomes.some(value => value.id === row.id)) outcomes.push(row);
       }

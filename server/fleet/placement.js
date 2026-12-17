@@ -4,6 +4,8 @@ const key = value => `${value.id}:${value.identity}`;
 const fresh = (at, now, policy) => Number.isFinite(at) && at <= now && now - at <= policy.maxObservationAgeMs;
 const positive = value => Number.isFinite(value) && value > 0;
 const compare = (a, b) => a.costMs - b.costMs || a.computer.id.localeCompare(b.computer.id);
+const record = value => value !== null && typeof value === 'object';
+const namedModel = value => record(value) && text(value.id) && text(value.identity);
 
 /** Deterministic policy over measured execution envelopes. Advertised GPU names never establish fit. */
 export function planFleetPlacement({ computers, demand, models, links, policy, now }) {
@@ -16,8 +18,10 @@ export function planFleetPlacement({ computers, demand, models, links, policy, n
   assert(new Set(machines.map(row => row.id)).size === machines.length, 'Duplicate computer');
   const occupied = new Set();
   for (const computer of machines) {
+    // Checked here, not where a row is first read: a stored observation is planned against every later request.
     assert(text(computer.id) && text(computer.participantId) && Array.isArray(computer.measurements)
-      && Array.isArray(computer.preferences?.models) && integer(computer.activeRequests), 'Invalid computer observation');
+      && computer.measurements.every(record) && Array.isArray(computer.preferences?.models)
+      && computer.preferences.models.every(namedModel) && integer(computer.activeRequests), 'Invalid computer observation');
     const allowed = computer.preferences.enabled === true && (!computer.resident
       || computer.preferences.models.some(model => model.identity === computer.resident.modelIdentity));
     if (!allowed && computer.activeRequests === 0) {

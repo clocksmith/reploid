@@ -341,7 +341,8 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
         // Retry startup provider orphan cleanup on the next pre-mesh reconcile if service was unreachable.
       }
     }
-    const reconciled = await credits.reconcile(requests.size === 0 ? { activeIds: [] } : {});
+    // Asked when the ledger is asked: a request that starts while the outbox is being resent is still this host's.
+    const reconciled = await credits.reconcile({ activeIds: () => requests.size === 0 ? [] : null });
     await stageHistory.refresh(participant?.getState());
     for (const row of reconciled) {
       if (!results.some(prior => prior.id === row.id)) results.push(row);
