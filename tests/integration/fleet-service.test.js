@@ -794,6 +794,35 @@ it('fences a post-dispatch refusal before any provider admitted work and rejects
   expect(() => credits.dispatch(id, keys[0].peerId)).toThrow();
 });
 
+it('releases a hold that never reached a provider when the requester fences it, whichever ledger call was lost', async () => {
+  const held = () => credits.snapshot().accounts.find(row => row.id === 'machine-0').held;
+  const ask = (requestId, ports, signal = new AbortController().signal) => createFleetRequester({ identity: keys[0], maxOutputTokens: 10,
+    credits: { ...client, ...ports }, participant: { async generate(request, controls) {
+      await controls.requestApproval({ requestId, recipientIdentity: keys[1].peerId });
+      return { content: 'never reached' };
+    } } }).generate({ model, messages: [{ role: 'user', content: 'test' }] }, { signal, requestApproval: async () => true });
+  // The dispatch call never reaches the ledger. The requester fences what it cannot account for, and the hold goes.
+  await expect(ask('lost-dispatch', { dispatch: async () => { throw new TypeError('fetch failed'); } })).rejects.toThrow('fetch failed');
+  const lost = `service:${keys[0].peerId}:lost-dispatch`;
+  expect(credits.request(lost).state).toBe('abandoned');
+  expect(held()).toBe(0);
+  // Fencing again changes nothing, and a dispatch that arrives late is refused.
+  expect(await client.fence(lost)).toMatchObject({ status: 'abandoned' });
+  expect(held()).toBe(0);
+  await expect(client.dispatch(lost)).rejects.toThrow();
+  // Only the requester can: its named provider is refused, and so is a computer that is no part of the request.
+  await expect(createFleetClient({ url: service.url, identity: keys[1] }).fence(lost)).rejects.toThrow('consumer differs');
+  await expect(createFleetClient({ url: service.url, identity: keys[2] }).fence(lost)).rejects.toThrow('Not a participant');
+  // The person stops after the hold is made and the release call fails: they get their stop, and the hold still goes.
+  const person = new AbortController();
+  await expect(ask('stopped', {
+    reserve: async binding => { const reserved = await client.reserve(binding); person.abort(new DOMException('Stopped by owner', 'AbortError')); return reserved; },
+    abandonBeforeDispatch: async () => { throw new TypeError('fetch failed'); }
+  }, person.signal)).rejects.toThrow('Stopped by owner');
+  expect(credits.request(`service:${keys[0].peerId}:stopped`).state).toBe('abandoned');
+  expect(held()).toBe(0);
+});
+
 it('keeps a hold when an admitted stage disappears without a signed closing receipt', async () => {
   let route;
   route = await chargedRoute({ beforeReserve: async (request, index) => {

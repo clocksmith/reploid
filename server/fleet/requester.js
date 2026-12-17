@@ -273,8 +273,10 @@ export function createFleetRequester({
             controls.onReservation?.(reservation.id);
           } catch (error) {
             if (!dispatched) {
-              await credits.abandonBeforeDispatch(reservation.id, identity.peerId);
-              abandoned = true;
+              // The caller is owed the error that stopped the request. If the release cannot reach the ledger,
+              // a fence is queued instead: it releases a hold that was never dispatched and is retried until it lands.
+              try { await credits.abandonBeforeDispatch(reservation.id, identity.peerId); abandoned = true; }
+              catch { await credits.fence(reservation.id, identity.peerId).catch(() => {}); }
             }
             throw error;
           }

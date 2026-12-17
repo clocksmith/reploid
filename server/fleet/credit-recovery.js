@@ -356,6 +356,12 @@ export function createCreditRecovery({ db, transaction, read, settle, post, enro
       transaction(() => {
         const row = read(id); assert(row?.binding.consumer === consumer, 'Reservation consumer differs');
         if (row.state === 'dispatched') db.prepare("UPDATE fleet_requests SET state='closing' WHERE id=?").run(id);
+        // Never dispatched: no provider can have been admitted, so the hold is released as abandonBeforeDispatch
+        // releases it. A consumer whose dispatch call was lost fences, and must not keep the hold until the deadline.
+        else if (row.state === 'reserved') {
+          db.prepare('UPDATE fleet_accounts SET held=held-? WHERE id=?').run(row.binding.maximum, holdAccount(row.binding));
+          db.prepare("UPDATE fleet_requests SET state='abandoned' WHERE id=?").run(id);
+        }
       });
       return this.recover(id);
     },

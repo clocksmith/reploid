@@ -193,6 +193,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   // Opt-in: the coordinator's measured order over whole-model providers, refreshed before each credited request.
   const providerRanking = { order: [], estimates: [] };
   const requests = new Map(), outcomesByAttempt = new Map(), outcomesByReservation = new Map();
+  let meshOperations = 0;
   // The signed settlement records of the whole-model requests this host asked for or served, kept on disk beside its
   // identity (trade-record-store.js): they survive a restart and are what `tradeRecords` exports. `settlementRecords`
   // is the live view of this process's recent requests, whose records can still grow (a close that arrives after a stop).
@@ -342,7 +343,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       }
     }
     // Asked when the ledger is asked: a request that starts while the outbox is being resent is still this host's.
-    const reconciled = await credits.reconcile({ activeIds: () => requests.size === 0 ? [] : null });
+    const reconciled = await credits.reconcile({ activeIds: () => requests.size === 0 && meshOperations === 0 ? [] : null });
     await stageHistory.refresh(participant?.getState());
     for (const row of reconciled) {
       if (!results.some(prior => prior.id === row.id)) results.push(row);
@@ -527,8 +528,14 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
       assert(participant && !closed && !preparing, 'Requester unavailable');
       assert(credits, 'Service credits are not configured');
       const sender = { generate: textParticipant.generate, sendMeshOperation: (value, controls) => participant.sendMeshOperation(value, controls) };
-      return createFleetRequester(requesterPorts({ participant: sender })).executeOperation(envelope, { signal,
-        offer: value => meshOperationOffer({ models: participant.getState()?.models, peers: participant.getNetworkState()?.peers }, value) });
+      // Counted while it runs, as a generation is in `requests`: the idle catch-up must not release its hold.
+      meshOperations += 1;
+      let running;
+      try {
+        running = createFleetRequester(requesterPorts({ participant: sender })).executeOperation(envelope, { signal,
+          offer: value => meshOperationOffer({ models: participant.getState()?.models, peers: participant.getNetworkState()?.peers }, value) });
+      } catch (error) { meshOperations -= 1; throw error; }
+      return running.finally(() => { meshOperations -= 1; });
     }
   });
   const requesterPorts = extra => ({
