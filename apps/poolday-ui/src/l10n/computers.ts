@@ -40,6 +40,7 @@ export const computers = {
     computers: 'Paired computers',
     remove: 'Remove',
     pair: 'Pair a computer',
+    earn: 'Earn with this browser',
     noActivity: 'No credit activity yet.',
     saveStatement: 'Save statement',
     statementOperator: 'Check it offline',

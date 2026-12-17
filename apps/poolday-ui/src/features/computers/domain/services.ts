@@ -45,6 +45,8 @@ export type FleetAccountView =
       /** Balance and starter credit, for Details. Empty without starter credit. */
       readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly online?: boolean; readonly hasGrant?: boolean; readonly removable: boolean }>;
+      /** Earn with this browser: whether the switch can be used, whether it is on, and one line while it is on. */
+      readonly earning: { readonly available: boolean; readonly enabled: boolean; readonly status: string };
       readonly activityKey: string;
       readonly activity?: ScopedReadView<ReadonlyArray<CreditActivity>>;
       readonly error: string;
@@ -318,6 +320,8 @@ export type ComputersServices = {
     readonly startPairing: () => Promise<unknown>;
     readonly confirmPairing: () => Promise<unknown>;
     readonly useThisComputer: () => Promise<unknown>;
+    /** Enrolls this browser as a computer on the account the first time, then turns its credited answering on or off. */
+    readonly earnWithThisBrowser: (enabled: boolean) => Promise<unknown>;
     readonly cancelPairing: () => Promise<unknown>;
     readonly closePairing: () => void;
     readonly revoke: (id: string) => Promise<unknown>;

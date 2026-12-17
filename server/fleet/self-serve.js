@@ -18,10 +18,11 @@ import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSigna
 import { MAX_REPLAY_ENTRIES, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { assert, integer, text } from './contract.js';
 import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';
+import { PAIRING_CLAIM_SCHEMA, PAIRING_POLL_SCHEMA, keyFingerprint, pairingClaimBody, pairingPollBody } from '../../shared/pool/fleet-pairing-records.js';
 
 export const SELF_SERVE_SCHEMA = 'reploid.fleet-self-serve/v1';
-export const PAIRING_CLAIM_SCHEMA = 'reploid.fleet-pairing-claim/v1';
-export const PAIRING_POLL_SCHEMA = 'reploid.fleet-pairing-poll/v1';
+// One definition of the pairing records, shared with the browser that enrolls its own key.
+export { PAIRING_CLAIM_SCHEMA, PAIRING_POLL_SCHEMA, keyFingerprint, pairingClaimBody, pairingPollBody };
 /** The alphabet of pairing and invite codes (invites.js). */
 export const PAIRING_ALPHABET = CODE_ALPHABET;
 export const PAIRING_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
@@ -55,20 +56,6 @@ export function normalizePairingCode(value) {
   const code = compact.length === 8 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
   return PAIRING_CODE_PATTERN.test(code) ? code : null;
 }
-
-/** What the computer prints and the browser shows before the person confirms: eight characters of the key's ID. */
-export function keyFingerprint(participantId) {
-  const hex = String(participantId).replace(/^peer:/, '').toUpperCase();
-  assert(/^[0-9A-F]{8,}$/.test(hex), 'Participant identity required');
-  return `${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
-}
-
-/** The signed body a native host sends to claim a code; see join.js. */
-export const pairingClaimBody = ({ code, participantId, publicJwk, name, bridgePort = null, at, nonce }) => ({
-  schema: PAIRING_CLAIM_SCHEMA, code, participantId, publicJwk, name, bridgePort, at, nonce
-});
-/** The signed body a native host sends while it waits for the person to confirm. */
-export const pairingPollBody = ({ pairingId, participantId, at, nonce }) => ({ schema: PAIRING_POLL_SCHEMA, pairingId, participantId, at, nonce });
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 export const subjectHashFor = (issuer, subject) => sha256(`${issuer}\u0000${subject}`);

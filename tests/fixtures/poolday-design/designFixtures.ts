@@ -187,6 +187,7 @@ export const fleetSignedIn = {
   inviteRequired: false,
   balanceDetails: [['Balance', '1,240'], ['Starter credit', '256']] as ReadonlyArray<readonly [string, string]>,
   computers: [{ id: 'studio', name: 'Studio desktop', status: 'Online · Gemma 27B · 5C0E-CD2F', online: true, hasGrant: true, removable: true }],
+  earning: { available: true, enabled: true, status: 'Earning when this browser answers' },
   activityKey: 'fleet-1',
   error: '',
   pairing: null,

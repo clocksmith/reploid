@@ -80,6 +80,21 @@ export function rootKeySessionApi(origin, identity, { audience = origin } = {}) 
   };
 }
 
+/**
+ * The page's account caller (apps/poolday/host/fleet-account.js): session routes carry the account key's proof, and a
+ * computer's own signed routes carry none.
+ */
+export function browserAccountCaller(origin, identity) {
+  const session = rootKeySessionApi(origin, identity);
+  return async (method, route, body, { session: signed = true } = {}) => {
+    if (signed) return session(method, route, body);
+    const response = await fetch(origin + route, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const value = await response.json();
+    if (!response.ok) throw Object.assign(Error(value.error), { status: response.status, code: value.code });
+    return value;
+  };
+}
+
 export { rootKeySessionAuthenticator };
 
 /** A session-authenticated call, as the browser makes it. */

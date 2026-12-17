@@ -19,6 +19,7 @@ import {
   createStatusLine,
   createText,
   createTextArea,
+  createToggle,
   type ControlHandle,
 } from '@reploid/poolday-ui';
 import { computers as t } from '../../../l10n/computers';
@@ -419,6 +420,7 @@ function createFleetDetailsHandles(
     computersList,
     computerRows,
     pairItem: createListItem({ icon: 'peers', title: t.account.pair, onPress: () => undefined, data: { 'data-fleet-pair': true } }),
+    earnToggle: createToggle({ title: t.account.earn, compact: true, checked: initialView.earning.enabled, onChange: () => undefined, data: { 'data-fleet-earn': true } }),
     activitySection: createActivitySection(scope, services, onToggleActivity),
     pairSheet: createPairingSheet(scope, services, onClosePair),
   };
@@ -466,6 +468,12 @@ function createFleetAccountDetails(
       onPress: quiet(async () => { await services.fleet.startPairing(); pairOpen = true; sync(); }),
       data: { 'data-fleet-pair': true },
     });
+    h.earnToggle.update({
+      title: t.account.earn, compact: true, status: view.earning.status, checked: view.earning.enabled,
+      disabled: view.busy || !view.earning.available,
+      onChange: (enabled) => quiet(() => services.fleet.earnWithThisBrowser(enabled))(),
+      data: { 'data-fleet-earn': true },
+    });
     h.activitySection.update(view, activityOpen);
     h.pairSheet.update(view, pairOpen);
   };
@@ -477,7 +485,7 @@ function createFleetAccountDetails(
       Stack({
         gap: 'sm',
         data: { 'data-fleet-details': true },
-        children: [h.balance.element, h.computersList.element, h.activitySection.element],
+        children: [h.balance.element, h.earnToggle.element, h.computersList.element, h.activitySection.element],
       }),
       h.pairSheet.element,
     ],

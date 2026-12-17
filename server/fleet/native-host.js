@@ -18,6 +18,7 @@ import { openNativeOwnerControls } from '../native-owner/controls.js';
 import custodyPolicy from '../../shared/config/chat-files.json' with { type: 'json' };
 import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { startFleetBrowserBridge } from './browser-bridge.js';
+import { startFleetPresence } from '../../shared/pool/fleet-presence.js';
 import { startFleetTextApi } from './text-api.js';
 import { createFleetClient } from './service.js';
 import { createFleetRequester, buildFleetRequestOutcome } from './requester.js';
@@ -141,32 +142,8 @@ export function includeRequesterPresence(computers, state, at) {
   });
 }
 
-/**
- * A serving host's presence on its ledger. A self-serve ledger lists another account's computer only while it reports
- * capacity (`observe`, sent by hosts that follow placement) or presence; a host started from `join`'s settings or by
- * `trade.js earner` follows no placement, so without this no other account's requester could ever send it a request.
- * Reports at a third of the period the ledger says a report lasts. A ledger that predates presence is told once and
- * left alone; any other failure is retried on the same schedule.
- */
-export function startFleetPresence({ credits, computerId, participantId, onWarning = () => {}, fallbackMs = 10000 }) {
-  let timer = null, stopped = false;
-  const report = async () => {
-    timer = null;
-    let next = fallbackMs;
-    try {
-      const reply = await credits.call('present', { id: computerId, participantId, observedAt: Date.now() });
-      if (Number.isSafeInteger(reply?.expiresInMs) && reply.expiresInMs > 0) next = Math.max(1000, Math.floor(reply.expiresInMs / 3));
-    } catch (error) {
-      if (/Unknown fleet operation/.test(error.message)) {
-        onWarning('This ledger takes no presence reports: a self-serve ledger lists this computer to other accounts only while it follows placement.');
-        return;
-      }
-    }
-    if (!stopped) { timer = setTimeout(report, next); timer.unref?.(); }
-  };
-  const first = report();
-  return { first, stop() { stopped = true; clearTimeout(timer); timer = null; } };
-}
+// Presence is shared with the browser contributor; native imports keep this name.
+export { startFleetPresence };
 
 /** One process owns one GPU host. Model changes drain the old resident before preparing another. */
 export async function openFleetNativeHost({ configuration, loadRtc = () => import('@roamhq/wrtc'), loadSocket = () => import('ws'),

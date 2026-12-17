@@ -48,6 +48,11 @@ const choices = {
     location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
     type: 'boolean', defaultValue: true
   },
+  earnServiceCredits: {
+    label: 'Earn service credits', help: 'Answer for other accounts under your account while Reploid is open.',
+    location: 'computers.account', owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_FLEET_BROWSER_EARNING_V1',
+    type: 'boolean', defaultValue: false
+  },
   automaticDownloads: {
     label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1048576 / 1024} GiB if no computer can answer.`,
     location: contribution, owner: 'model-acquisition', scope: 'browser', storageKey: 'reploid.auto-download.v1',

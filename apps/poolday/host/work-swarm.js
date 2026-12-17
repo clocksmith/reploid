@@ -42,6 +42,8 @@ import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionI
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';
 import { automaticSharingModel, modelDownloadKey } from './decisions/model-state.js';
 import { readBrowserToggle, WEB_SETTINGS } from '../config/web-settings.js';
+import { claimBrowserComputer, ensureBrowserComputerIdentity, isCreditedModel, openBrowserFleetProvider,
+  readBrowserEnrollment } from './fleet-browser-computer.js';
 
 const PRODUCER_COMPUTE_CHOICE = WEB_SETTINGS.answerRequests.storageKey, PRODUCER_FILES_CHOICE = WEB_SETTINGS.shareModelFiles.storageKey;
 
@@ -94,12 +96,31 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       }
     };
   }
+  /** Options for the account service's room, where credited requests arrive; null where this page cannot change rooms. */
+  function creditRoomOptions(enrollment) {
+    if (options.enrolledRelay) return null;
+    const { roomId, roomToken, signalingUrl } = enrollment.network;
+    const endpoint = new URL(signalingUrl);
+    endpoint.searchParams.set('scope', 'private');
+    endpoint.searchParams.set('roomId', roomId);
+    const config = resolveConfig({ overrides: { ...options.config.value, mesh: { ...options.config.value.mesh, roomId },
+      webrtc: { ...options.config.value.webrtc, signalingUrl: endpoint.href, broadcastRoomId: roomId } } });
+    return { ...options, introductionBootstrap: undefined, introductions: undefined, config, discoveryScope: 'private',
+      getRoomCredentials: () => ({ roomId, token: roomToken }) };
+  }
   let consumer = null, supplier = null, closed = false, sharing = false, stopping = false, connecting = false, error = '';
   let connection = null, introductionAssistance = readBrowserToggle(storage, WEB_SETTINGS.helpPeersConnect);
   // Connection, introductions, cached compute, and cached file sharing are opt-out by default.
   // Contribution only shares cached models and shards. The automatic-download setting belongs to chat acquisition.
   let computeEnabled = readBrowserToggle(storage, WEB_SETTINGS.answerRequests);
   let filesEnabled = readBrowserToggle(storage, WEB_SETTINGS.shareModelFiles);
+  // The credited contributor (fleet-browser-computer.js): a second connection for the model this tab already serves,
+  // in the account service's room. It is off until the person enrolls this browser and turns earning on.
+  let earningEnabled = readBrowserToggle(storage, WEB_SETTINGS.earnServiceCredits);
+  let creditSupplier = null, creditProvider = null, creditOpening = null, creditEpoch = 0;
+  let creditContribution = { phase: 'off', error: '' };
+  // One loaded model serves both connections, so a request on one is refused while the other is answering.
+  let answering = false, servingModel = null;
   let cachedSharing = null, cachedModels = [], startingFileDownload = false, fileEpoch = 0;
   // This session's weight supply (weight-supply-host.js), built per connection over its file exchange; its saved state
   // (IndexedDB) carries the approval and held pieces across reconnects and reloads. Joining never builds an offer.
@@ -230,6 +251,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     webContributors: webNetwork?.getOffers() || [],
     partitionPeers: partitionMesh?.getState?.()?.capabilities || [],
     contribution: { ...contribution }, contributionHistory: contributionHistory.getState(),
+    earning: { enabled: earningEnabled, ...creditContribution },
     limits: { maxInboundJobs: contribution.partition ? partitionPolicy.limits.maxConcurrentAttempts : 1, maxOutputTokens: profile.generation.maxTokens },
     consumer: consumer?.getSwarmSnapshot() || null, supplier: supplier?.getSwarmSnapshot() || null,
     offers: peerOffers?.getState() || null,
@@ -279,13 +301,16 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     shareComputeWithFilePeers(detail.peerId);
   };
   eventBus.on('swarm:peer-connected', onPeerConnected);
-  const build = (model, peerId, execution = null, governed = null) => {
+  // `fleet` makes a credited contributor: the same model runtime in the account service's room, under this browser's
+  // enrolled computer key, answering only requests the ledger holds a reservation for.
+  const build = (model, peerId, execution = null, governed = null, fleet = null) => {
     const version = generation;
+    const enrolled = fleet ? () => true : isEnrolled;
     let signingIdentity = null, registeredBuild = false, contributorClosing = false;
     // A requester keeps one signing identity per browser, so a desktop that approved this phone still recognizes it
     // after a reload or room reconnect. Each contributor build keeps its own connection-scoped instance.
     const instanceId = model ? 'work-swarm:' + crypto.randomUUID() : REQUESTER_INSTANCE_ID;
-    const contributorIdentity = model ? createContributorIdentity({ storage }) : null;
+    const contributorIdentity = model && !fleet ? createContributorIdentity({ storage }) : null;
     // A contributor disconnect must not retire the requester's still-live connection to the same peer.
     const transportEvents = model ? EventBus.factory({ Utils: utils }) : eventBus;
     if (model) {
@@ -294,13 +319,13 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     }
     const events = EventBus.factory({ Utils: utils });
     events.on('swarm-state', notify);
-    const currentOptions = activeOptions;
+    const currentOptions = fleet ? fleet.options : activeOptions;
     const config = resolveConfig({ overrides: { ...currentOptions.config.value, mesh: { ...currentOptions.config.value.mesh,
       enabled: true, executeJobs: !!model, maxInboundJobs: 1 } } });
     const mesh = createPeerGenerationMesh({ config, ports: {
       instanceId, modelConfig: model, utils, eventBus: transportEvents, events, getBlockedComputers,
       // A contributor connection is linked to this browser's requester key, so other peers list one computer.
-      ...(model ? { computerIdentity: () => consumerIdentity } : {}),
+      ...(model && !fleet ? { computerIdentity: () => consumerIdentity } : {}),
       ...(rankProviders ? { rankProviders } : {}),
       getGenerationSettingsCapability: () => model ? { ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true } : null,
       getExecutionState: () => {
@@ -325,7 +350,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           authorize: async request => !closed && !paused && version === generation
             && request.roomId === config.value.mesh.roomId
             && (request.action !== 'forward' || introductionAssistance)
-            && (!(request.contact || request.from) || isEnrolled((request.contact || request.from)?.body?.participantId))
+            && (!(request.contact || request.from) || enrolled((request.contact || request.from)?.body?.participantId))
             && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from))
         } : undefined);
         const publicRoom = currentOptions.discoveryScope === 'public' && config.value.mesh.roomId === swarmBootstrap.publicRoomId;
@@ -337,11 +362,14 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           introductions: publicRoom && introductions ? { ...introductions, directory: { getLocalCapabilities: read, isBlocked: blocked } } : introductions,
           ...(peerId ? { peerId } : {}) });
         if (publicRoom) capabilityPublications.set(transport, { read, last: null });
+        // The credited contributor keeps its own connection; the public one stays the file-sharing partner.
+        if (fleet) return transport;
         if (model) supplierTransport = transport;
         else consumerTransport = transport;
         return transport;
       },
       identity: { ensure: async input => {
+        if (fleet) { signingIdentity = structuredClone(fleet.identity); return signingIdentity; }
         // The registered participant is a copy: connection counters never change the stored identity.
         const registered = !model && participantIdentity ? await participantIdentity() : null;
         if (registered) registeredBuild = true;
@@ -351,9 +379,11 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         signingIdentity = bundle;
         if (!model) consumerIdentity = bundle; return bundle;
       },
-        save: bundle => registeredBuild ? undefined : contributorIdentity
+        // The enrolled key is stored by its owner (fleet-browser-computer.js); connection counters never change it.
+        save: bundle => fleet || registeredBuild ? undefined : contributorIdentity
           ? contributorIdentity.save(bundle) : saveIdentityBundle(bundle, storage, { instanceId }),
         rotate: input => {
+          if (fleet) throw new Error('The computer key enrolled for service credits does not rotate here');
           if (contributorIdentity) throw new Error('Persistent contributor identity does not rotate with its connection');
           if (registeredBuild) throw new Error('The participant identity registered for credits does not rotate here');
           return rotateIdentityBundle({ ...input, storage });
@@ -364,7 +394,13 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         if (closed) return false;
         if (request.action === 'mesh.connect') return true;
         if (request.action === 'mesh.execute' || request.action === 'mesh.admit') {
-          return isEnrolled(request.request?.consumer) && sharing && contributor === execution && execution?.getState().ready === true;
+          const serving = enrolled(request.request?.consumer) && sharing && contributor === execution && execution?.getState().ready === true;
+          if (!serving || answering) return false;
+          if (!fleet) return true;
+          // Credit admission binds the requester's proven key, never the name a request carries.
+          const consumer = mesh.getVerifiedPeerIdentity(request.peerId) ?? await mesh.verifyPeerIdentity(request.peerId);
+          const admit = request.action === 'mesh.admit' ? fleet.admission.preadmit : fleet.admission.whole;
+          return await admit({ request: request.request, consumer }) === true;
         }
         const pending = requests.get(request.requestContext?.id);
         if (request.action !== 'mesh.dispatch' || !pending || !isEnrolled(request.recipientIdentity)) return false;
@@ -390,6 +426,10 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         pending.signal.throwIfAborted();
         return true;
       },
+      // The signed outcome of a credited answer goes to the ledger: a receipt settles it, a terminal record ends its hold.
+      ...(fleet ? { settlementAccount: () => fleet.admission.settlementAccount(),
+        onGenerationTerminal: terminal => fleet.report(() => fleet.admission.terminal(terminal)),
+        onReceipt: receipt => fleet.report(() => fleet.admission.receipt(receipt)) } : {}),
       generate: async (messages, onUpdate, controls) => {
         if (!sharing || contributor !== execution) throw new Error('Contributor model is not ready');
         const adapters = [];
@@ -404,11 +444,16 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           adapters.push(selected);
         }
         const maxOutputTokens = Math.min(controls.maxOutputTokens ?? Infinity, controls.settings?.maxOutputTokens ?? Infinity);
-        return execution.generate(messages, onUpdate, { ...controls, adapters,
-          ...(Number.isFinite(maxOutputTokens) ? { maxOutputTokens } : {}) });
+        if (answering) throw new Error('This computer is answering another request');
+        answering = true;
+        try {
+          return await execution.generate(messages, onUpdate, { ...controls, adapters,
+            ...(Number.isFinite(maxOutputTokens) ? { maxOutputTokens } : {}) });
+        } finally { answering = false; }
       }
     } });
-    return contributorIdentity || governed ? { ...mesh, async close() {
+    // The credited contributor borrows the public contributor's adapters and never closes them.
+    return contributorIdentity || (governed && !fleet) ? { ...mesh, async close() {
       governed?.close();
       // Keep exclusive ownership until admitted work and transport cleanup settle.
       contributorClosing = true;
@@ -618,6 +663,59 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       throw cause;
     } finally { requests.delete(id); }
   };
+  const stopCreditContribution = () => {
+    creditEpoch++;
+    const previous = creditSupplier, provider = creditProvider, opening = creditOpening;
+    creditSupplier = null; creditProvider = null;
+    provider?.stop();
+    creditContribution = { phase: 'off', error: '' };
+    return Promise.allSettled([opening, closeContributionOwners([previous])]);
+  };
+  /**
+   * Serve the loaded model to other accounts for service credits. It never fails the public contribution: a browser
+   * that is not enrolled, a model the ledger does not credit or an unreachable room leaves this connection off.
+   */
+  const startCreditContribution = (model, execution, governed) => {
+    if (creditSupplier || creditOpening || !earningEnabled || closed || paused || contributor !== execution) return creditOpening;
+    const enrollment = readBrowserEnrollment(storage);
+    const roomOptions = enrollment ? creditRoomOptions(enrollment) : null;
+    if (!roomOptions || !isCreditedModel(enrollment, model)) {
+      creditContribution = { phase: enrollment && roomOptions ? 'uncredited-model' : 'off', error: '' };
+      notify(); return null;
+    }
+    const epoch = ++creditEpoch;
+    creditContribution = { phase: 'connecting', error: '' }; notify();
+    creditOpening = (async () => {
+      let provider = null, active = null, release = null;
+      try {
+        release = await claimBrowserComputer();
+        if (!release) { if (epoch === creditEpoch) creditContribution = { phase: 'other-tab', error: '' }; return; }
+        const identity = await ensureBrowserComputerIdentity({ storage });
+        provider = openBrowserFleetProvider({ enrollment, identity, storage });
+        // A credited answer is bounded by what this browser generates, then by the ledger's own limit.
+        const admission = provider.admission({ ...model, generation: { ...model.generation, maxTokens: profile.generation.maxTokens } });
+        // A failed ledger write stays in the provider's outbox and is sent again; it never fails the answer.
+        const report = write => write().catch(() => { /* Kept for reconcile. */ });
+        const mesh = build(model, undefined, execution, governed, { options: roomOptions, identity, admission, report });
+        // Closing the connection releases the computer key for another tab.
+        const held = release;
+        active = { ...mesh, async close() { try { await mesh.close(); } finally { held(); } } };
+        release = null;
+        await active.connect();
+        if (epoch !== creditEpoch || contributor !== execution) throw new Error('Contribution stopped');
+        creditSupplier = active; creditProvider = provider;
+        await provider.present();
+        void provider.reconcile().catch(() => { /* Retried on the next start. */ });
+        creditContribution = { phase: 'earning', error: '' };
+      } catch (cause) {
+        provider?.stop();
+        if (creditSupplier === active) { creditSupplier = null; creditProvider = null; }
+        await closeContributionOwners([active]).catch(() => { /* The opening failure is the one reported. */ });
+        if (epoch === creditEpoch) creditContribution = { phase: 'failed', error: cause.message };
+      } finally { release?.(); creditOpening = null; notify(); }
+    })();
+    return creditOpening;
+  };
   const stopContribution = () => {
     contributionEpoch++;
     contributionKey = null;
@@ -627,11 +725,13 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     supplierTransport = null;
     contribution = { ...contribution, phase: 'stopping' };
     const previous = supplier, execution = contributor, pending = sharingConnection, previousPartition = partitionMesh;
+    // The credited connection stops with the model it borrows, before the resident is retired.
+    const creditStop = stopCreditContribution(); servingModel = null;
     supplier = null; contributor = null;
     // Invalidate the resident before waiting for transport or loader settlement.
     const retiring = closeContributionOwners([execution, previous]);
     stoppingContribution = (async () => {
-      const results = await Promise.allSettled([retiring, pending, Promise.resolve().then(() => previousPartition?.stop())]);
+      const results = await Promise.allSettled([retiring, pending, Promise.resolve().then(() => previousPartition?.stop()), creditStop]);
       const cleanupFailure = [results[0], results[2]].find(result => result.status === 'rejected')?.reason || null;
       contribution = { ...contribution, phase: cleanupFailure ? 'failed' : 'idle' };
       if (cleanupFailure) { error = cleanupFailure.message; throw cleanupFailure; }
@@ -843,6 +943,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
           if (closed || contributor !== execution || version !== generation) throw new Error('Contribution stopped');
           shareComputeWithFilePeers();
           await execution.prepare();
+          servingModel = { model, execution, governed };
+          void startCreditContribution(model, execution, governed);
         } catch (cause) {
           governed?.close();
           let cleanupFailure;
@@ -891,6 +993,20 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       filesEnabled = true; storage?.setItem(PRODUCER_FILES_CHOICE, 'true'); notify();
       if (wasOff && !paused) weightSupply?.resumeCachedFiles();
       return api.shareCachedModels(cachedModels);
+    },
+    /**
+     * Turn earning service credits on or off for this browser. On needs an enrolled browser (the account view enrolls
+     * it first); the credited connection opens with the model this tab is already serving, and off closes only it.
+     */
+    async allowEarning(enabled) {
+      if (closed) throw new Error('Network is closed');
+      earningEnabled = enabled === true;
+      storage?.setItem(WEB_SETTINGS.earnServiceCredits.storageKey, String(earningEnabled));
+      if (!earningEnabled) { await stopCreditContribution(); notify(); return; }
+      notify();
+      if (servingModel && contributor === servingModel.execution) {
+        await startCreditContribution(servingModel.model, servingModel.execution, servingModel.governed);
+      }
     },
     async allowCachedCompute(enabled) {
       if (closed) throw new Error('Network is closed');

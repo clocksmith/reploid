@@ -75,13 +75,40 @@ function liveMeshComputer(state, participantId) {
   return match ? meshPeerLabel(match, state) : null;
 }
 
-function projectAccountComputer(row, state) {
+const EARNING_STATUS = Object.freeze({
+  connecting: 'Connecting…',
+  earning: 'Earning when this browser answers',
+  'uncredited-model': 'The model in this browser earns no credits',
+  'other-tab': 'Another tab is earning for this browser'
+});
+
+/** The Earn with this browser switch: on only while this browser is a listed computer and its choice is on. */
+function projectBrowserEarning(fleetState, state) {
+  const network = state?.network?.earning ?? null;
+  const enrolled = !!fleetState.browserComputerId
+    && (fleetState.account?.computers || []).some(row => row.participantId === fleetState.browserComputerId && row.revokedAt === undefined);
+  const enabled = enrolled && network?.enabled === true;
+  if (!enabled) return { available: !!network, enabled: false, status: '' };
+  const status = network.phase === 'failed' ? network.error || 'Could not connect' : EARNING_STATUS[network.phase] || 'Waiting for a model in this browser';
+  return { available: true, enabled: true, status };
+}
+
+/** One listed computer's line: what it is doing, or that this browser has not seen it on the network. */
+function accountComputerStatus({ live, thisBrowser, observedNetwork, fingerprint }) {
+  if (live) return `${live} · ${fingerprint}`;
+  if (thisBrowser) return `This browser · ${fingerprint}`;
+  return observedNetwork ? `${fingerprint} · Not observed` : fingerprint;
+}
+
+function projectAccountComputer(row, state, browserComputerId = '') {
   if (row.revokedAt) {
     return { id: row.participantId, name: row.name || 'Computer', status: `${row.fingerprint} · Removed`, online: false, hasGrant: false, removable: false };
   }
-  const live = state ? livePrivateComputer(state, row.participantId) || liveMeshComputer(state, row.participantId) : null;
+  const thisBrowser = row.participantId === browserComputerId;
+  const serving = thisBrowser && state?.network?.earning?.phase === 'earning' ? 'Earning' : null;
+  const live = serving || (state ? livePrivateComputer(state, row.participantId) || liveMeshComputer(state, row.participantId) : null);
   const observedNetwork = Boolean(state?.privateComputers?.connected || state?.network?.consumer?.connectionState === 'connected');
-  const status = live ? `${live} · ${row.fingerprint}` : observedNetwork ? `${row.fingerprint} · Not observed` : row.fingerprint;
+  const status = accountComputerStatus({ live, thisBrowser, observedNetwork, fingerprint: row.fingerprint });
   return {
     id: row.participantId,
     name: row.name || 'Computer',
@@ -134,7 +161,8 @@ export function projectFleetAccount(port, state = null) {
     balance: creditTiles(account?.credits),
     inviteRequired: fleetState.client?.accountCreation === 'invite',
     balanceDetails: creditDetails(account?.credits),
-    computers: (account?.computers || []).map(row => projectAccountComputer(row, state)),
+    computers: (account?.computers || []).map(row => projectAccountComputer(row, state, fleetState.browserComputerId)),
+    earning: projectBrowserEarning(fleetState, state),
     activityKey: account ? `${accountId}:${account.credits.balance}:${account.credits.held}` : '',
     error: fleetState.error || '',
     pairing: projectFleetPairing(fleetState.pairing, fleetState)

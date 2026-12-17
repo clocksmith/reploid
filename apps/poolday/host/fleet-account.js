@@ -16,6 +16,7 @@ import {
   previewAccountKeyBundle
 } from '../../../shared/pool/account-root-proof.js';
 import { hostedFleetOrigin } from '../../../shared/config/hosted-api.js';
+import { enrollBrowserComputer, ensureBrowserComputerIdentity, readBrowserEnrollment, resetBrowserComputer } from './fleet-browser-computer.js';
 
 const PAIRING_POLL_MS = 2000;
 const TERMINAL_PAIRING_STATES = new Set(['confirmed', 'cancelled', 'expired']);
@@ -102,7 +103,7 @@ async function confirmClaimedPairing({ pairing, ensureIdentity, call, now, crypt
   return call('POST', `/v1/fleet/pairings/${pairing.id}/confirm`, { fingerprint: pairing.computer.fingerprint, grant });
 }
 
-function projectFleetState({ client, loaded, signedIn, busy, error, identity, account, pairing }) {
+function projectFleetState({ client, loaded, signedIn, busy, error, identity, account, pairing, browserComputerId }) {
   return {
     available: client?.available === true,
     loaded,
@@ -113,7 +114,9 @@ function projectFleetState({ client, loaded, signedIn, busy, error, identity, ac
     keyId: identity?.keyId ?? '',
     keyFingerprint: identity?.fingerprint ?? '',
     account: account ? structuredClone(account) : null,
-    pairing: pairing ? structuredClone(pairing) : null
+    pairing: pairing ? structuredClone(pairing) : null,
+    // This browser's own computer key on the account, when it was enrolled to earn (fleet-browser-computer.js).
+    browserComputerId
   };
 }
 
@@ -128,6 +131,9 @@ function resolveFleetOptions(options = {}) {
     now: Date.now,
     cryptoApi: globalThis.crypto,
     privateComputers: null,
+    // Profile storage for this browser's own computer key, and the port that turns its credited serving on and off.
+    storage: null,
+    earning: null,
     onChange: () => {},
     setTimer: globalThis.setTimeout?.bind(globalThis),
     clearTimer: globalThis.clearTimeout?.bind(globalThis)
@@ -253,6 +259,32 @@ function createAccountReader({ ensureIdentity, call, isCurrent, nextAccountSeq, 
   };
 }
 
+/** Whether this browser's saved enrollment is a computer the signed-in account still lists. */
+function browserIsEnrolled(enrollment, accountIdentity, activeParticipantIds) {
+  return !!enrollment && enrollment.accountKeyId === accountIdentity.keyId && activeParticipantIds.includes(enrollment.participantId);
+}
+
+/** Enroll this browser under the account. A key the ledger would refuse is retired first, never reused. */
+async function enrollFreshBrowserComputer({ call, accountIdentity, storage, now, cryptoApi }) {
+  if (readBrowserEnrollment(storage)) resetBrowserComputer(storage);
+  let computerIdentity = await ensureBrowserComputerIdentity({ storage, cryptoApi });
+  try { return await enrollBrowserComputer({ call, accountIdentity, computerIdentity, storage, now, cryptoApi }); }
+  catch (cause) {
+    // A key left by an enrollment whose record was lost is already on an account; a new key takes its place.
+    if (cause.code !== 'key_enrolled') throw cause;
+    resetBrowserComputer(storage);
+    computerIdentity = await ensureBrowserComputerIdentity({ storage, cryptoApi });
+    return enrollBrowserComputer({ call, accountIdentity, computerIdentity, storage, now, cryptoApi });
+  }
+}
+
+/** Removing this browser from the account stops its credited serving and retires its key. */
+async function retireRemovedBrowser({ participantId, storage, earning }) {
+  if (!storage || readBrowserEnrollment(storage)?.participantId !== participantId) return;
+  await earning?.allow(false);
+  resetBrowserComputer(storage);
+}
+
 export function createFleetAccount(options) {
   const opts = resolveFleetOptions(options);
   let client = null, identity = null, signedIn = false, account = null, pairing = null, error = '', loaded = false, closed = false, generation = 0, pairingSeq = 0, accountSeq = 0;
@@ -292,7 +324,8 @@ export function createFleetAccount(options) {
   });
 
   return {
-    state: () => projectFleetState({ client, loaded, signedIn, busy: isBusy(), error, identity, account, pairing }),
+    state: () => projectFleetState({ client, loaded, signedIn, busy: isBusy(), error, identity, account, pairing,
+      browserComputerId: readBrowserEnrollment(opts.storage)?.participantId ?? '' }),
     async load() {
       const gen = generation;
       try {
@@ -347,9 +380,28 @@ export function createFleetAccount(options) {
         onCleared: () => { if (pairing?.id === expectedId && seq === pairingSeq) { pairingSeq += 1; pairing = null; } }
       });
     }, { pairingScoped: true }),
+    /**
+     * Turn earning service credits with this browser on or off. On enrolls the browser's own computer key on the
+     * account the first time, with no code to type; off keeps the key, so on again adds no second computer.
+     */
+    earnWithThisBrowser: enabled => act(async gen => {
+      if (!opts.earning || !opts.storage) throw Object.assign(Error('This browser cannot earn service credits.'), { code: 'earning_unavailable' });
+      if (enabled) {
+        const accountIdentity = await ensureIdentity(gen);
+        await readAccount(gen);
+        if (!isCurrent(gen)) return;
+        if (!browserIsEnrolled(readBrowserEnrollment(opts.storage), accountIdentity, activeParticipantIds())) {
+          await enrollFreshBrowserComputer({ call, accountIdentity, storage: opts.storage, now: opts.now, cryptoApi: opts.cryptoApi });
+          if (!isCurrent(gen)) return;
+          await readAccount(gen);
+        }
+      }
+      await opts.earning.allow(enabled === true);
+    }),
     statement: () => call('GET', '/v1/fleet/statement'),
     revoke: participantId => act(async gen => {
       const next = await call('POST', '/v1/fleet/computers/revoke', { participantId });
+      await retireRemovedBrowser({ participantId, storage: opts.storage, earning: opts.earning });
       if (isCurrent(gen)) { accountSeq += 1; account = next; await syncBridgeOwnership(opts.privateComputers, identity?.keyId, activeParticipantIds()); }
     }),
     close() { closed = true; generation++; pairingSeq += 1; poller.stop(); }

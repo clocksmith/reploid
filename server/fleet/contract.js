@@ -5,7 +5,8 @@ import { isDigest } from '../computer-records.js';
 /** The canonical computer, offer and operation-role records this service writes and its clients read. */
 export * as computerRecords from '../computer-records.js';
 
-export const FLEET_SERVICE_REQUEST_SCHEMA = 'reploid.fleet-service-request/v1';
+// One definition, shared with the browser's signed client.
+export { FLEET_SERVICE_REQUEST_SCHEMA, SERVICE_CREDIT_REFUSAL_STATUS } from '../../shared/pool/fleet-service-client.js';
 
 export const assert = (condition, message) => { if (!condition) throw Error(message); };
 export const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -17,7 +18,6 @@ export const same = (a, b) => canonicalize(a) === canonicalize(b);
  * A credit refusal before any hold or disclosure, with a stable code and the quote it refused. The HTTP text API
  * answers 402 for too few credits and 409 for too many unfinished answers (server/text-requester.js).
  */
-export const SERVICE_CREDIT_REFUSAL_STATUS = Object.freeze({ SERVICE_CREDIT_INSUFFICIENT: 402, SERVICE_CREDIT_PENDING_LIMIT: 409 });
 export const creditRefusal = (code, message, details) => Object.assign(Error(message), { creditRefusal: { code, ...structuredClone(details) } });
 
 /** Enrollment comes from the operator, never from a remote advertisement. A self-serve ledger may start

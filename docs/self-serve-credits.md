@@ -98,10 +98,30 @@ and its earlier signatures still verify.
 
 ### Browser contributors
 
-A browser tab can contribute to the public network today. That path earns
-public-pool records, not these service credits. No browser fleet provider
-exists, so a browser cannot be enrolled to earn service credits yet. In the
-browser this account spends through a paired native host.
+A browser can earn these service credits itself. On **Computers**, under
+**Your account**, **Earn with this browser** enrolls the browser as a computer
+on the account, with its own key made and kept in the browser profile. It uses
+the pairing routes above: the browser makes the code, claims it with the
+computer key, checks that the fingerprint the service reports is that key's,
+and confirms with a signed ownership grant. Nothing is typed and no route is
+added.
+
+While the switch is on and the tab serves a model the ledger credits, the tab
+opens a second connection in the account service's room under the enrolled
+key. The ledger decides each request there from its reservation, output bound
+and the requester's proven key, as it does for a native computer, and the tab
+reports presence so other accounts are shown it. The public connection keeps
+earning public-pool records only. One loaded model serves both connections,
+one request at a time, and one tab per browser profile serves as the computer.
+
+The tab must stay open with the model loaded. Turning the switch off keeps the
+key, so turning it on again adds no second computer. Removing the browser
+under **Paired computers** retires its key. Integration tests cover this path
+with the real account service and ledger over in-memory connections
+(`tests/integration/fleet-browser-computer.test.js`,
+`tests/integration/work-swarm-earning.test.js`); no run between two separate
+browsers on the hosted service is recorded. In the browser this account still
+spends through a paired native host.
 
 ## Routes
 

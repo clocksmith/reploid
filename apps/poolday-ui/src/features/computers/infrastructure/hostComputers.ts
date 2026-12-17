@@ -61,6 +61,7 @@ type FleetPort = {
   readonly startPairing: () => Promise<unknown>;
   readonly confirmPairing: () => Promise<unknown>;
   readonly useThisComputer: () => Promise<unknown>;
+  readonly earnWithThisBrowser?: (enabled: boolean) => Promise<unknown>;
   readonly cancelPairing: () => Promise<unknown>;
   readonly closePairing: () => void;
   readonly revoke: (id: string) => Promise<unknown>;
@@ -569,6 +570,7 @@ function createFleetPort(
     startPairing: () => need(session.fleetAccount, 'The account').startPairing(),
     confirmPairing: () => need(session.fleetAccount, 'The account').confirmPairing(),
     useThisComputer: () => need(session.fleetAccount, 'The account').useThisComputer(),
+    earnWithThisBrowser: (enabled) => need(session.fleetAccount?.earnWithThisBrowser, 'Earning with this browser').call(session.fleetAccount, enabled),
     cancelPairing: () => need(session.fleetAccount, 'The account').cancelPairing(),
     closePairing: () => session.fleetAccount?.closePairing(),
     revoke: (id) => need(session.fleetAccount, 'The account').revoke(id),

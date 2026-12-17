@@ -227,7 +227,8 @@ export function createChatSession({
   };
 
   const fleet = privateComputers || createPrivateComputers({ onChange: () => notifyAll() });
-  const selfServeAccount = fleetAccount || createFleetAccount({ privateComputers: fleet, onChange: () => notifyAll() });
+  const selfServeAccount = fleetAccount || createFleetAccount({ privateComputers: fleet, onChange: () => notifyAll(), storage,
+    earning: swarm?.allowEarning ? { allow: enabled => swarm.allowEarning(enabled) } : null });
   const ownerPairing = createBrowserOwnerPairing({
     storage,
     getChannel: () => swarm?.getOwnerPairingChannel?.() || null,

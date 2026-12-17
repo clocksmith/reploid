@@ -823,6 +823,38 @@ describe('scoped fleet and private account isolation', () => {
     services.dispose();
   });
 
+  it('offers Earn with this browser on the account, shows its one status line and this browser in the list', async () => {
+    const { fleetAccount } = makeFleetHarness();
+    const earnWithThisBrowser = vi.fn(async () => undefined);
+    let browserComputerId = '';
+    const account = {
+      ...fleetAccount, earnWithThisBrowser,
+      state: () => ({
+        available: true, signedIn: true, busy: false, error: '', keyId: 'key:111122223333444455556666', keyFingerprint: '1111-2222', browserComputerId,
+        account: { account: { id: 'acct-e' }, credits: { balance: 0, held: 0, available: 0, debtLimit: 0, spendable: 0 },
+          computers: browserComputerId ? [{ participantId: browserComputerId, name: 'This browser', fingerprint: '5C0E-CD2F' }] : [] }
+      })
+    };
+    const fixture = fixtureHost({ network: { consumer: { connectionState: 'connected', peers: [] }, earning: { enabled: false, phase: 'off', error: '' } } });
+    const services = mountPanel({ chat: { ...fixture.chat, fleetAccount: account } });
+    await chooseTab('devices');
+    const control = () => document.querySelector('[data-fleet-earn] [role="switch"]') as HTMLButtonElement;
+    expect(document.querySelector('[data-fleet-earn]')?.textContent).toBe('Earn with this browser');
+    expect(control().getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(control());
+    expect(earnWithThisBrowser).toHaveBeenCalledExactlyOnceWith(true);
+
+    // The host enrolled this browser and its serving code reports the credited connection.
+    browserComputerId = 'peer:5c0ecd2fd5fd8a105a4f8068';
+    act(() => fixture.set({ network: { consumer: { connectionState: 'connected', peers: [] }, earning: { enabled: true, phase: 'earning', error: '' } } }));
+    await waitFor(() => expect(control().getAttribute('aria-checked')).toBe('true'));
+    expect(document.querySelector('[data-fleet-earn]')?.textContent).toContain('Earning when this browser answers');
+    expect(document.querySelector('[data-fleet-computers]')?.textContent).toContain('Earning · 5C0E-CD2F');
+    await userEvent.click(control());
+    expect(earnWithThisBrowser).toHaveBeenLastCalledWith(false);
+    services.dispose();
+  });
+
   it('tracks live participant-specific P2P and private-host status without overstating shared rows or unobserved computers', async () => {
     const reqId = 'peer:111111111111111111111111';
     const siblingId = 'peer:444444444444444444444444';

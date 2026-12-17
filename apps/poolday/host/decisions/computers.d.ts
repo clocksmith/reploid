@@ -39,6 +39,8 @@ export type FleetAccountView =
       /** Balance and starter credit, for Details. Empty without starter credit. */
       readonly balanceDetails: ReadonlyArray<readonly [term: string, value: string]>;
       readonly computers: ReadonlyArray<{ readonly id: string; readonly name: string; readonly status: string; readonly online?: boolean; readonly hasGrant?: boolean; readonly removable: boolean }>;
+      /** Earn with this browser: whether the switch can be used, whether it is on, and one line while it is on. */
+      readonly earning: { readonly available: boolean; readonly enabled: boolean; readonly status: string };
       readonly activityKey: string;
       readonly error: string;
       readonly pairing: FleetPairingView | null;
