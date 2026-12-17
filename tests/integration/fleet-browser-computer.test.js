@@ -14,7 +14,7 @@ import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { createFleetClient } from '../../server/fleet/service.js';
 import {
-  FLEET_BROWSER_ENROLLMENT_KEY, enrollBrowserComputer, ensureBrowserComputerIdentity, forgetBrowserEnrollment, isCreditedModel,
+  FLEET_BROWSER_ENROLLMENT_KEY, browserComputerName, enrollBrowserComputer, ensureBrowserComputerIdentity, forgetBrowserEnrollment, isCreditedModel,
   openBrowserFleetProvider, readBrowserEnrollment
 } from '../../apps/poolday/host/fleet-browser-computer.js';
 import { createFleetAccount } from '../../apps/poolday/host/fleet-account.js';
@@ -169,6 +169,11 @@ it('Earn with this browser enrolls the browser once, turns its serving on and of
   expect(earning.computers).toMatchObject([{ id: first, online: true, status: expect.stringMatching(/^Earning · /) }]);
   expect(shown({ enabled: true, phase: 'off', error: '' }).earning.status).toBe('Waiting for a model in this browser');
   expect(shown({ enabled: true, phase: 'failed', error: 'The room refused this computer' }).earning.status).toBe('The room refused this computer');
+
+  // The account lists it under a name that is also right on the account's other computers.
+  expect(port.state().account.computers[0].name).toBe(browserComputerName());
+  expect(browserComputerName({ userAgentData: { platform: 'macOS' } })).toBe('macOS browser');
+  expect(browserComputerName({})).toBe('Browser');
 
   // Off keeps the key and the listing; on again adds no second computer.
   await port.earnWithThisBrowser(false);

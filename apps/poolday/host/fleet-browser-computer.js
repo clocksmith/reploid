@@ -87,6 +87,12 @@ export function claimBrowserComputer({ locks = globalThis.navigator?.locks } = {
   });
 }
 
+/** A name the account's other computers can tell apart: "This browser" would be wrong on every screen but this one. */
+export function browserComputerName(nav = globalThis.navigator) {
+  const platform = String(nav?.userAgentData?.platform || '').trim();
+  return platform ? `${platform} browser` : 'Browser';
+}
+
 /**
  * Enroll this browser's computer key under the signed-in account and save what it needs to serve.
  *
@@ -96,11 +102,11 @@ export function claimBrowserComputer({ locks = globalThis.navigator?.locks } = {
  * @param {object} input.accountIdentity the account root identity that signs the ownership grant
  * @param {object} input.computerIdentity this browser's computer key bundle (ensureBrowserComputerIdentity)
  */
-export async function enrollBrowserComputer({ call, accountIdentity, computerIdentity, name = 'This browser', storage,
+export async function enrollBrowserComputer({ call, accountIdentity, computerIdentity, name = browserComputerName(), storage,
   now = Date.now, cryptoApi = globalThis.crypto, randomId = () => globalThis.crypto.randomUUID() }) {
   if (!accountIdentity?.keyId) throw refuse('Create an account before this browser can earn.', 'account_required');
   const participantId = computerIdentity.peerId, fingerprint = keyFingerprint(participantId);
-  const computerName = String(name).trim().slice(0, MAX_NAME_LENGTH) || 'This browser';
+  const computerName = String(name).trim().slice(0, MAX_NAME_LENGTH) || 'Browser';
   const signed = async body => ({ ...body, signature: await signAsParticipant(computerIdentity, body.schema, body) });
   const pairing = await call('POST', '/v1/fleet/pairings', {});
   try {

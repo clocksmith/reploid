@@ -702,3 +702,74 @@ test('real WebRTC binds each Send to verified recipients across refresh and repl
 });
 
   });
+
+// The real page, the real account service and ledger, and no GPU: the browser enrolls its own key as a computer on
+// the account. Nothing is served here, so this shows enrollment and the switch, not an earned credit.
+test.describe("@ui browser-earns-credits", () => {
+  for (const width of [320, 390]) {
+    test(`${width}px: Earn with this browser enrolls the browser with nothing to type, and removing it turns earning off`, async ({ browser, baseURL }, info) => {
+      const root = await mkdtemp(path.join(os.tmpdir(), 'browser-earns-'));
+      const origin = new URL(baseURL).origin;
+      const hosted = await startSelfServeServer(root, { authMode: 'root-key', extraAudiences: [origin], unverified: 40 });
+      const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: 'block' });
+      const page = await context.newPage();
+      try {
+        await page.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin === origin && url.pathname.startsWith('/v1/fleet')) {
+            return route.fulfill({ response: await route.fetch({ url: hosted.origin + url.pathname + url.search }) });
+          }
+          return url.origin === origin ? route.continue() : route.abort();
+        });
+        await page.routeWebSocket('**/*', socket => socket.close());
+        await page.goto('/');
+        await page.locator('[data-chat-workspace]').waitFor();
+        await navigateWorkspace(page, 'computers');
+        await selectComputersTab(page, 'devices');
+        const account = page.locator('[data-fleet-account]');
+        await account.locator('[data-fleet-create]').click();
+        await expect(account.locator('[data-fleet-balance] dd')).toHaveText(['40']);
+
+        const earn = account.locator('[data-fleet-earn]'), control = earn.getByRole('switch', { name: 'Earn with this browser' });
+        await expect(control).toHaveAttribute('aria-checked', 'false');
+        await expect(account.locator('[data-fleet-computer]')).toHaveCount(0);
+        await control.click();
+        await expect(control).toHaveAttribute('aria-checked', 'true');
+        // No model is loaded without a GPU, so the browser is listed and waits.
+        await expect(earn).toContainText('Waiting for a model in this browser');
+        const row = account.locator('[data-fleet-computer]');
+        await expect(row).toHaveCount(1);
+        // Named for the account's other computers, and marked as this browser here.
+        await expect(row).toContainText(/browser/i);
+        await expect(row).toContainText(/This browser · [0-9A-F]{4}-[0-9A-F]{4}/);
+        // The switch has a touch-sized target and the account never scrolls sideways at this width.
+        const bounds = await control.boundingBox();
+        expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await info.attach(`earn-with-this-browser-${width}.png`, { contentType: 'image/png', body: await account.screenshot() });
+
+        // Off and on again keeps the one computer, across a reload.
+        await control.click();
+        await expect(control).toHaveAttribute('aria-checked', 'false');
+        await page.reload();
+        await page.locator('[data-chat-workspace]').waitFor();
+        await navigateWorkspace(page, 'computers');
+        await selectComputersTab(page, 'devices');
+        await expect(row).toHaveCount(1);
+        await control.click();
+        await expect(control).toHaveAttribute('aria-checked', 'true');
+        await expect(row).toHaveCount(1);
+
+        // Removing this browser from the account turns the switch off.
+        await row.getByRole('button', { name: 'Remove' }).click();
+        await expect(control).toHaveAttribute('aria-checked', 'false');
+        await expect(row).toContainText('Removed');
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await context.close();
+        await hosted.close();
+        await rm(root, { recursive: true, force: true });
+      }
+    });
+  }
+});
