@@ -663,12 +663,12 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       throw cause;
     } finally { requests.delete(id); }
   };
-  const stopCreditContribution = () => {
+  const stopCreditContribution = (outcome = { phase: 'off', error: '' }) => {
     creditEpoch++;
     const previous = creditSupplier, provider = creditProvider, opening = creditOpening;
     creditSupplier = null; creditProvider = null;
     provider?.stop();
-    creditContribution = { phase: 'off', error: '' };
+    creditContribution = outcome;
     return Promise.allSettled([opening, closeContributionOwners([previous])]);
   };
   /**
@@ -686,12 +686,19 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     const epoch = ++creditEpoch;
     creditContribution = { phase: 'connecting', error: '' }; notify();
     creditOpening = (async () => {
-      let provider = null, active = null, release = null;
+      let provider = null, active = null, release = null, refusal = null;
+      // The ledger refused this computer: a removed key, or a clock outside its allowance. During the opening the
+      // first report's refusal fails it below; once earning, it closes the connection and says why.
+      const onRefusal = cause => {
+        refusal = cause;
+        if (epoch !== creditEpoch || creditOpening) return;
+        void stopCreditContribution({ phase: 'failed', error: cause.message }).then(notify);
+      };
       try {
         release = await claimBrowserComputer();
         if (!release) { if (epoch === creditEpoch) creditContribution = { phase: 'other-tab', error: '' }; return; }
         const identity = await ensureBrowserComputerIdentity({ storage });
-        provider = openBrowserFleetProvider({ enrollment, identity, storage });
+        provider = openBrowserFleetProvider({ enrollment, identity, storage, onRefusal });
         // A credited answer is bounded by what this browser generates, then by the ledger's own limit.
         const admission = provider.admission({ ...model, generation: { ...model.generation, maxTokens: profile.generation.maxTokens } });
         // A failed ledger write stays in the provider's outbox and is sent again; it never fails the answer.
@@ -705,6 +712,9 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         if (epoch !== creditEpoch || contributor !== execution) throw new Error('Contribution stopped');
         creditSupplier = active; creditProvider = provider;
         await provider.present();
+        // Stopped while the report was in flight: the stop already closed this connection and set the phase.
+        if (epoch !== creditEpoch) return;
+        if (refusal) throw refusal;
         void provider.reconcile().catch(() => { /* Retried on the next start. */ });
         creditContribution = { phase: 'earning', error: '' };
       } catch (cause) {
@@ -715,6 +725,11 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       } finally { release?.(); creditOpening = null; notify(); }
     })();
     return creditOpening;
+  };
+  /** Open the credited connection for the model this tab is already serving, when there is one. */
+  const resumeCreditContribution = async () => {
+    if (!servingModel || contributor !== servingModel.execution) return;
+    await startCreditContribution(servingModel.model, servingModel.execution, servingModel.governed);
   };
   const stopContribution = () => {
     contributionEpoch++;
@@ -1004,9 +1019,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
       storage?.setItem(WEB_SETTINGS.earnServiceCredits.storageKey, String(earningEnabled));
       if (!earningEnabled) { await stopCreditContribution(); notify(); return; }
       notify();
-      if (servingModel && contributor === servingModel.execution) {
-        await startCreditContribution(servingModel.model, servingModel.execution, servingModel.governed);
-      }
+      await resumeCreditContribution();
     },
     async allowCachedCompute(enabled) {
       if (closed) throw new Error('Network is closed');
@@ -1044,7 +1057,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
   function syncSettings(event) {
     if (closed) return;
     const applies = setting => storageEventAffectsKey(storage, event, setting.storageKey);
-    if (![WEB_SETTINGS.publicNetwork, WEB_SETTINGS.helpPeersConnect, WEB_SETTINGS.answerRequests, WEB_SETTINGS.shareModelFiles].some(applies)) return;
+    if (![WEB_SETTINGS.publicNetwork, WEB_SETTINGS.helpPeersConnect, WEB_SETTINGS.answerRequests, WEB_SETTINGS.shareModelFiles,
+      WEB_SETTINGS.earnServiceCredits].some(applies)) return;
     const run = work => void work.catch(cause => { error = cause.message; notify(); });
     if (applies(WEB_SETTINGS.publicNetwork)) {
       const enabled = readBrowserToggle(storage, WEB_SETTINGS.publicNetwork);
@@ -1070,6 +1084,13 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
         filesEnabled = enabled;
         if (enabled && !paused) weightSupply?.resumeCachedFiles();
         run(enabled ? api.shareCachedModels(cachedModels) : api.stopFiles({ persist: false }));
+      }
+    }
+    if (applies(WEB_SETTINGS.earnServiceCredits)) {
+      const enabled = readBrowserToggle(storage, WEB_SETTINGS.earnServiceCredits);
+      if (earningEnabled !== enabled) {
+        earningEnabled = enabled;
+        run(enabled ? resumeCreditContribution() : stopCreditContribution());
       }
     }
     notify();

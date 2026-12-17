@@ -151,10 +151,11 @@ export function isCreditedModel(enrollment, model) {
 
 /**
  * The serving side of an enrolled browser: its signed ledger client, the credit admission for one model and its
- * presence report. The caller owns the mesh and the model runtime; `stop()` ends presence only.
+ * presence report. The caller owns the mesh and the model runtime; `stop()` ends presence only. `onRefusal` is told
+ * when the ledger refuses a presence report, which is how a browser learns its key was removed from the account.
  */
 export function openBrowserFleetProvider({ enrollment, identity, storage, send = (...args) => globalThis.fetch(...args), now = Date.now,
-  onWarning = () => {} }) {
+  onWarning = () => {}, onRefusal = () => {} }) {
   if (!validEnrollment(enrollment)) throw Error('This browser is not enrolled to earn service credits');
   if (identity?.peerId !== enrollment.participantId) throw Error('The enrolled computer key is not the key in this browser');
   const credits = createFleetServiceClient({ url: enrollment.network.serviceUrl, identity, send, now,
@@ -171,7 +172,7 @@ export function openBrowserFleetProvider({ enrollment, identity, storage, send =
     },
     /** Report this computer as serving, so other accounts' requesters are shown it. Returns the first report. */
     present() {
-      presence ??= startFleetPresence({ credits, computerId: enrollment.computerId, participantId: enrollment.participantId, onWarning });
+      presence ??= startFleetPresence({ credits, computerId: enrollment.computerId, participantId: enrollment.participantId, onWarning, onRefusal });
       return presence.first;
     },
     /** Send settlements a previous tab could not deliver. */

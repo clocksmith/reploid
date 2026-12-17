@@ -73,18 +73,18 @@ async function enrollThisBrowser() {
   const enrollment = await enrollBrowserComputer({ call, accountIdentity, computerIdentity, storage });
   // The test service publishes a placeholder address; the page would be given the real one.
   storage.setItem(FLEET_BROWSER_ENROLLMENT_KEY, JSON.stringify({ ...enrollment, network: { ...enrollment.network, serviceUrl: hosted.fleetUrl } }));
-  return { computerIdentity, enrollment };
+  return { computerIdentity, enrollment, call };
 }
 
 /** The page serving `modelId` from a loaded fixture session, with the model ready. */
-async function servingPage(modelId = SELF_SERVE_MODEL.id) {
+async function servingPage(modelId = SELF_SERVE_MODEL.id, eventTarget = undefined) {
   const session = { loaded: true, modelId, manifestHash: SELF_SERVE_MODEL.identity.slice(7), resetGenerationState: vi.fn(),
     stream: vi.fn(async function* stream(messages) {
       yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: messages.at(-1).content };
       yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: messages.at(-1).content };
     }) };
   const service = { open: vi.fn(async () => session), close: vi.fn() };
-  const swarm = createWorkSwarm({ service, storage,
+  const swarm = createWorkSwarm({ service, storage, eventTarget,
     createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {} }),
     createModelFiles: () => ({ attach: async () => {}, close: async () => {}, announce() {}, getState: () => ({}), prepareSource: async model => model.id }),
     networkOptions: () => ({ autoConnect: true, discoveryScope: 'public', getInviteUrl: () => 'https://replo.id/?swarm=public',
@@ -162,6 +162,76 @@ it('leaves the credited connection closed when another tab serves as this comput
   expect(creditTransports()).toEqual([]);
   expect(second.swarm.getState().sharing).toBe(true);
   release();
+});
+
+/** The window of one tab: another tab's storage write arrives here as a storage event. */
+function tabWindow() {
+  const listeners = new Set();
+  return { addEventListener: (_, listener) => listeners.add(listener), removeEventListener: (_, listener) => listeners.delete(listener),
+    changedElsewhere(key, value) { storage.setItem(key, value); for (const listener of listeners) listener({ key, storageArea: storage }); } };
+}
+
+it('follows the earning switch when another tab of this profile changes it', async () => {
+  await enrollThisBrowser();
+  storage.setItem(WEB_SETTINGS.earnServiceCredits.storageKey, 'true');
+  const tab = tabWindow();
+  const { swarm } = await servingPage(SELF_SERVE_MODEL.id, tab);
+  await vi.waitFor(() => expect(earningPhase(swarm)).toBe('earning'));
+
+  tab.changedElsewhere(WEB_SETTINGS.earnServiceCredits.storageKey, 'false');
+  await vi.waitFor(() => expect(creditTransports()[0].disconnected).toBe(true));
+  expect(swarm.getState()).toMatchObject({ sharing: true, earning: { enabled: false, phase: 'off' } });
+  expect(locks.held.has(COMPUTER_LOCK)).toBe(false);
+
+  tab.changedElsewhere(WEB_SETTINGS.earnServiceCredits.storageKey, 'true');
+  await vi.waitFor(() => expect(swarm.getState().earning).toMatchObject({ enabled: true, phase: 'earning' }));
+  expect(creditTransports()).toHaveLength(2);
+});
+
+it('stops and says why when the ledger refuses this computer, at the start or while earning', async () => {
+  const { computerIdentity, call } = await enrollThisBrowser();
+  storage.setItem(WEB_SETTINGS.earnServiceCredits.storageKey, 'true');
+  const { swarm } = await servingPage();
+  await vi.waitFor(() => expect(earningPhase(swarm)).toBe('earning'));
+
+  // The account removes this browser from another device; the next presence report is refused.
+  await call('POST', '/v1/fleet/computers/revoke', { participantId: computerIdentity.peerId });
+  await vi.waitFor(() => expect(swarm.getState().earning).toMatchObject({ phase: 'failed', error: expect.stringMatching(/removed/) }),
+    { timeout: 8000, interval: 100 });
+  expect(creditTransports()[0].disconnected).toBe(true);
+  expect(locks.held.has(COMPUTER_LOCK)).toBe(false);
+  expect(swarm.getState().sharing).toBe(true);
+
+  // Turning it on again is refused at the first report, and leaves no connection or lock behind.
+  const ledger = recordLedgerCalls();
+  await swarm.allowEarning(true);
+  expect(swarm.getState().earning).toMatchObject({ phase: 'failed', error: expect.stringMatching(/removed/) });
+  expect(creditTransports().every(transport => transport.disconnected)).toBe(true);
+  expect(locks.held.has(COMPUTER_LOCK)).toBe(false);
+  // Refused once, not on a timer.
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  expect(ledger.filter(row => row.operation === 'present')).toHaveLength(1);
+}, 20000);
+
+it('stays off when earning is turned off while the first presence report is in flight', async () => {
+  await enrollThisBrowser();
+  const send = globalThis.fetch;
+  let releasePresence = null;
+  const presenceHeld = new Promise(resolve => {
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (url === hosted.fleetUrl && JSON.parse(init.body).operation === 'present') {
+        await new Promise(release => { releasePresence = release; resolve(); });
+      }
+      return send(url, init);
+    });
+  });
+  const { swarm } = await servingPage();
+  const opening = swarm.allowEarning(true);
+  await presenceHeld;
+  await Promise.all([swarm.allowEarning(false), opening, releasePresence()]);
+  expect(swarm.getState().earning).toEqual({ enabled: false, phase: 'off', error: '' });
+  expect(creditTransports().every(transport => transport.disconnected)).toBe(true);
+  expect(locks.held.has(COMPUTER_LOCK)).toBe(false);
 });
 
 it('answers on the credited connection only what the ledger holds a reservation for', async () => {
