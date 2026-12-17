@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { copyFile, readFile, rename, unlink } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -73,9 +74,13 @@ export function windowsVulkanLoader({ env = process.env, dawnDirectory = default
   return { from, to, fix: to ? `copy "${from}" "${to}"` : null };
 }
 
-function defaultDawnDirectory() {
-  try { return path.join(path.dirname(createRequire(import.meta.url).resolve('webgpu')), 'dist'); }
-  catch { return null; }
+export function defaultDawnDirectory({ resolve = id => createRequire(import.meta.url).resolve(id),
+  exists = existsSync, platform = process.platform, arch = process.arch } = {}) {
+  try {
+    const dist = path.join(path.dirname(resolve('webgpu')), 'dist');
+    const subdir = path.join(dist, `${platform}-${platform === 'darwin' ? 'universal' : arch}`);
+    return exists(path.join(subdir, 'dawn.node')) ? subdir : dist;
+  } catch { return null; }
 }
 
 /** Copies the system Vulkan loader beside Dawn when the copy there is absent or differs; idempotent. Resolves

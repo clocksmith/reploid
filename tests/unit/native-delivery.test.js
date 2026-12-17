@@ -26,6 +26,7 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(manifest.dependencies['dopplerx']).toBe(pin.spec);
   expect(manifest.dependencies['@roamhq/wrtc']).toBe(application.optionalDependencies['@roamhq/wrtc']);
   expect(manifest.optionalDependencies.webgpu).toBe(application.optionalDependencies.webgpu);
+  expect(manifest.overrides?.webgpu).toBe(application.optionalDependencies.webgpu);
   expect(files).not.toContain('server/proxy.js');
   expect(files).toContain('server/native-canonical-epochs.js');
   expect(files).toContain('server/fleet/native-host.js');

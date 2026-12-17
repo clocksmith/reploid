@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createNativeGpuHost, ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
+import { createNativeGpuHost, defaultDawnDirectory, ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
 import { dopplerGpuDeclarations, manifestGpuNeeds, modelGpuNeeds, remapAllowed } from '../../server/native-gpu-features.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 
@@ -145,6 +145,17 @@ it('copies the system Vulkan loader beside Dawn once and leaves a matching copy 
   await fs.writeFile(local(loader.from), 'loader v3');
   expect(await ensureWindowsVulkanLoader({ env, dawnDirectory: dawn, fs: refused })).toMatchObject({ state: 'failed', error: 'in use' });
   expect(await fs.readdir(dawn)).toEqual(['vulkan-1.dll']);
+});
+
+it('resolves defaultDawnDirectory into the per-platform webgpu@0.6.x subdir when dawn.node lives there, and falls back to flat dist', () => {
+  const pkgIndex = path.join('/fake', 'node_modules', 'webgpu', 'index.js');
+  const winSubdir = path.join('/fake', 'node_modules', 'webgpu', 'dist', 'win32-x64');
+  const macSubdir = path.join('/fake', 'node_modules', 'webgpu', 'dist', 'darwin-universal');
+  const flatDist = path.join('/fake', 'node_modules', 'webgpu', 'dist');
+  expect(defaultDawnDirectory({ resolve: () => pkgIndex, exists: p => p === path.join(winSubdir, 'dawn.node'), platform: 'win32', arch: 'x64' })).toBe(winSubdir);
+  expect(defaultDawnDirectory({ resolve: () => pkgIndex, exists: p => p === path.join(macSubdir, 'dawn.node'), platform: 'darwin', arch: 'arm64' })).toBe(macSubdir);
+  expect(defaultDawnDirectory({ resolve: () => pkgIndex, exists: () => false, platform: 'win32', arch: 'x64' })).toBe(flatDist);
+  expect(defaultDawnDirectory({ resolve: () => { throw new Error('missing'); } })).toBeNull();
 });
 
 it('reads required features from Doppler\'s kernel registry and its remap from the capability rules and kernel path policy', async () => {

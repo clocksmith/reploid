@@ -38,6 +38,8 @@ export function nativePackageManifest(application, { publishable = false } = {})
       '@roamhq/wrtc': application.optionalDependencies['@roamhq/wrtc'],
     },
     optionalDependencies: { webgpu: application.optionalDependencies.webgpu },
+    // Override dopplerx's optional webgpu range so npm installs one shared 0.6.2 binary (avoiding 0.4.x's idle CPU spin).
+    overrides: { webgpu: application.optionalDependencies.webgpu },
   };
 }
 
