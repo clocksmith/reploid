@@ -481,9 +481,9 @@ it('serializes reconcileMine against reserve so an in-flight empty catch-up cann
   const reserving = consumer.reserve({ id, executionId: 'raced-in-flight', consumer: keys[0].peerId, mode: 'whole-model',
     model: { ...model, adapterIdentities: [] }, inputDigest: await hashJson(messages), maxOutputTokens: 10,
     providers: [{ participantId: keys[1].peerId, weight: 1 }] });
-  // Without client serialization, reserve would hit the ledger while reconcileMine is paused, and reconcileMine
-  // would then arrive and abandon it.
-  await Promise.resolve();
+  // Give an unserialized reserve enough time to finish async ECDSA signing and hit the ledger while
+  // reconcileMine is still paused; with client serialization, reserve must wait for reconcileMine.
+  await new Promise(resolve => setTimeout(resolve, 60));
   expect(order).toEqual(['reconcileMine']);
   releaseReconcile();
   await Promise.all([reconciling, reserving]);
