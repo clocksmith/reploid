@@ -3730,7 +3730,7 @@
     {
       "path": "self/host/fleet-browser-computer.js",
       "owner": "self",
-      "sha256": "sha256:c4c8b4605239c39b5f91c918a56d44c28780df574ad293f928b792fbb839ccde",
+      "sha256": "sha256:ea212658c6c507c7cc4a7d6a7a981e99bb1783120a47723ddf819079a26d56f8",
       "imports": [
         "../identity.js",
         "../pool/account-root-proof.js",
@@ -5435,7 +5435,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:7baff5d6e4637bd2ee8c7d0316d2328cf11b86891750632decba21e2a6c2dfba",
+      "sha256": "sha256:bf3330e54b6ef1d98cdfb6b922a4d45639b2a7b85a97b2ad6adffbc026d48796",
       "imports": []
     },
     {
