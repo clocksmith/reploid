@@ -2020,7 +2020,7 @@
     {
       "path": "pool/fleet-service-client.js",
       "owner": "pool",
-      "sha256": "sha256:f6dfcca40196fc2262a5433d2c52ce31e1a9574391cef47d7aeea35b4cf2efde",
+      "sha256": "sha256:bd67098c9912767d6c59e24293ade2146d07b4b8a3adfd0ce7696e2017d870be",
       "imports": [
         "../vendor/reploid/artifacts/canonical-json.js",
         "../vendor/reploid/artifacts/participant-proofs.js"
@@ -5435,7 +5435,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:7f1f15131ac9cf92d97c089697c63aa39a62b20832b3d818138ac7fd1772e86d",
+      "sha256": "sha256:58093c32b4c164444fec14bdbc3530c1e043a396ffed5b796bfa1d8aa27bccee",
       "imports": []
     },
     {

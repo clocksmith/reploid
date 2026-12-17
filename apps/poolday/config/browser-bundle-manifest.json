@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 713725,
-      "sha256": "sha256:99d7f91a3437eed9e98a2de38a379ef26ae3a9f5f0f1e079e2c73bf5b12a44ee"
+      "sha256": "sha256:cd1a0d138bb0dd2cde958d47d3834b809d8fcf602c9d1e16471ed81a1f86d517"
     },
     {
       "path": "config/module-registry.json",
@@ -2566,7 +2566,7 @@
     {
       "path": "index.html",
       "byteLength": 13290,
-      "sha256": "sha256:a6df13aea18406d7e6a2062a40384d65e187e82230d8d1450dd6ef2e41bfbf72"
+      "sha256": "sha256:a018d231d7a855d48c0747faa066de58d016ce3daf6e499a8a62b216eef23cc8"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2826,7 +2826,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:5d2aefd0f5fa9b08771080af1d70dc9fd5abe4f8f6f91ebe1801ee41edaafab8"
+      "sha256": "sha256:35ef20a43f57353e7c7d8fe066361a1ac1d9d68017fd658aad03df05bdcab9b3"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3215,8 +3215,8 @@
     },
     {
       "path": "pool/fleet-service-client.js",
-      "byteLength": 8406,
-      "sha256": "sha256:f6dfcca40196fc2262a5433d2c52ce31e1a9574391cef47d7aeea35b4cf2efde"
+      "byteLength": 8813,
+      "sha256": "sha256:bd67098c9912767d6c59e24293ade2146d07b4b8a3adfd0ce7696e2017d870be"
     },
     {
       "path": "pool/forecast-workload.js",
@@ -4355,8 +4355,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 1247515,
-      "sha256": "sha256:7f1f15131ac9cf92d97c089697c63aa39a62b20832b3d818138ac7fd1772e86d"
+      "byteLength": 1247650,
+      "sha256": "sha256:58093c32b4c164444fec14bdbc3530c1e043a396ffed5b796bfa1d8aa27bccee"
     },
     {
       "path": "ui/react/chunks/AskRoute-5BKLVGKL.js",
@@ -13499,5 +13499,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:77a093e9ab5015ccc39b85275e76935910af7aff8487911234bcc72c3c299654"
+  "bundleHash": "sha256:c1af1dd927e5cf3c42285a62026e595b58b76930e382442964911cc9ee04358a"
 }

@@ -462,6 +462,36 @@ it('decides which requests are active when it asks the ledger, so one started du
   expect(credits.request(started).state).toBe('settled');
 });
 
+it('serializes reconcileMine against reserve so an in-flight empty catch-up cannot abandon a new reservation', async () => {
+  const messages = [{ role: 'user', content: 'Test.' }];
+  let releaseReconcile = null, reconcileInFlight = null;
+  const gate = new Promise(resolve => { releaseReconcile = resolve; });
+  const entered = new Promise(resolve => { reconcileInFlight = resolve; });
+  const order = [];
+  const consumer = createFleetClient({ url: service.url, identity: keys[0],
+    fetchImpl: async (url, options) => {
+      const op = JSON.parse(options.body).operation;
+      order.push(op);
+      if (op === 'reconcileMine') { reconcileInFlight(); await gate; }
+      return fetch(url, options);
+    } });
+  const reconciling = consumer.reconcile({ activeIds: () => [] });
+  await entered;
+  const id = `service:${keys[0].peerId}:raced-in-flight`;
+  const reserving = consumer.reserve({ id, executionId: 'raced-in-flight', consumer: keys[0].peerId, mode: 'whole-model',
+    model: { ...model, adapterIdentities: [] }, inputDigest: await hashJson(messages), maxOutputTokens: 10,
+    providers: [{ participantId: keys[1].peerId, weight: 1 }] });
+  // Without client serialization, reserve would hit the ledger while reconcileMine is paused, and reconcileMine
+  // would then arrive and abandon it.
+  await Promise.resolve();
+  expect(order).toEqual(['reconcileMine']);
+  releaseReconcile();
+  await Promise.all([reconciling, reserving]);
+  expect(order.indexOf('reconcileMine')).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf('reserve')).toBeGreaterThan(order.indexOf('reconcileMine'));
+  expect(credits.request(id).state).toBe('reserved');
+});
+
 it('refuses an observation or demand that would break placement for every other account', async () => {
   const [alice, bob] = keys.slice(1).map(identity => createFleetClient({ url: service.url, identity }));
   const observation = extra => ({ id: 'machine-0', participantId: keys[0].peerId, observedAt: Date.now(), measurements: [],

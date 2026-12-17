@@ -55,6 +55,15 @@ function fleetCallError(response, answer) {
       ...(typeof answer.statementRefusal === 'string' ? { statementRefusal: answer.statementRefusal } : {}) });
 }
 
+function createTurnQueue() {
+  let tail = Promise.resolve();
+  return action => {
+    const run = tail.then(action, action);
+    tail = run.catch(() => { /* Caller observes rejection; keep subsequent operations running. */ });
+    return run;
+  };
+}
+
 export function createFleetServiceClient({ url, identity, send, now = Date.now, storage = null,
   randomId = () => globalThis.crypto.randomUUID() }) {
   fleetServiceUrl(url);
@@ -72,6 +81,7 @@ export function createFleetServiceClient({ url, identity, send, now = Date.now, 
     return answer.result;
   };
   let writes = Promise.resolve();
+  const serializeConsumer = createTurnQueue();
   const update = operation => {
     const result = writes.then(async () => {
       const rows = await storage.get('settlements') || [];
@@ -140,19 +150,17 @@ export function createFleetServiceClient({ url, identity, send, now = Date.now, 
       try { outcomes.push(await recoverable(row.operation, row.payload)); }
       catch (error) { outcomes.push({ id: row.payload.id, status: 'pending', error: error.message }); }
     }
-    // A function is asked now, after the resends above: a request that started during them is still active.
-    const active = typeof activeIds === 'function' ? activeIds() : activeIds;
-    if (Array.isArray(active)) {
-      const consumerOutcomes = await call('reconcileMine', { activeIds: active });
-      for (const row of consumerOutcomes) {
-        if (!outcomes.some(value => value.id === row.id)) outcomes.push(row);
-      }
-    }
+    // Serialize reconcileMine against reserve/dispatch/abandonBeforeDispatch so an in-flight
+    // empty catch-up can never reorder behind a newly reserved request.
+    for (const row of await serializeConsumer(async () => {
+      const active = typeof activeIds === 'function' ? activeIds() : activeIds;
+      return Array.isArray(active) ? call('reconcileMine', { activeIds: active }) : [];
+    })) if (!outcomes.some(value => value.id === row.id)) outcomes.push(row);
     const recovered = await call('recoverMine', {});
     return [...outcomes, ...recovered.filter(row => !outcomes.some(value => value.id === row.id))];
   }
-  return { call, collect: (id, evidence) => recoverable('collect', { id, evidence }),
-    fence: id => recoverable('fence', { id }), reserve: payload => call('reserve', payload), dispatch: id => call('dispatch', { id }), settle,
-    abandonBeforeDispatch: id => call('abandonBeforeDispatch', { id }),
+  return { call, collect: (id, evidence) => recoverable('collect', { id, evidence }), fence: id => recoverable('fence', { id }),
+    reserve: payload => serializeConsumer(() => call('reserve', payload)), dispatch: id => serializeConsumer(() => call('dispatch', { id })),
+    settle, abandonBeforeDispatch: id => serializeConsumer(() => call('abandonBeforeDispatch', { id })),
     statement: () => call('statementMine', {}), reconcile };
 }
