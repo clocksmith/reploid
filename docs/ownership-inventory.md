@@ -27,11 +27,11 @@ Every file lives in its owner's root.
 
 ## Boundary conflicts
 
-- ui/react/chunks/ExamplesRoute-MZRXXQOX.js (apps/poolday) -> ui/toast.js (self)
-- ui/react/chunks/ExamplesRoute-MZRXXQOX.js (apps/poolday) -> styles/zero.css (self)
-- ui/react/chunks/ExamplesRoute-MZRXXQOX.js (apps/poolday) -> ui/zero/index.js (self)
-- ui/react/chunks/ExamplesRoute-MZRXXQOX.js (apps/poolday) -> styles/proto/index.css (self)
-- ui/react/chunks/ExamplesRoute-MZRXXQOX.js (apps/poolday) -> ui/proto/index.js (self)
+- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/toast.js (self)
+- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> styles/zero.css (self)
+- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/zero/index.js (self)
+- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> styles/proto/index.css (self)
+- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/proto/index.js (self)
 
 ## Package mirrors
 
@@ -963,59 +963,59 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/proto/workers.js` | `self/ui/proto/workers.js` | self | Reached only from substrate entries. |
 | `ui/rd-components.js` | `self/ui/rd-components.js` | self | Reached only from substrate entries. |
 | `ui/react/app.js` | `apps/poolday/ui/react/app.js` | apps/poolday | Reached only from product entries. |
-| `ui/react/chunks/AskRoute-5BKLVGKL.js` | `apps/poolday/ui/react/chunks/AskRoute-5BKLVGKL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ComputeRoute-7ZHHGXF3.js` | `apps/poolday/ui/react/chunks/ComputeRoute-7ZHHGXF3.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExamplesRoute-MZRXXQOX.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-MZRXXQOX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExperimentsRoute-TTZXTLKJ.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-TTZXTLKJ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ImproveRoute-P7ZTW3YL.js` | `apps/poolday/ui/react/chunks/ImproveRoute-P7ZTW3YL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ModelsRoute-7PNKBZ5W.js` | `apps/poolday/ui/react/chunks/ModelsRoute-7PNKBZ5W.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/OperatorRoute-2VRAGR33.js` | `apps/poolday/ui/react/chunks/OperatorRoute-2VRAGR33.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/RecordsRoute-GKJAGOVU.js` | `apps/poolday/ui/react/chunks/RecordsRoute-GKJAGOVU.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/AskRoute-RA3ETUFF.js` | `apps/poolday/ui/react/chunks/AskRoute-RA3ETUFF.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ComputeRoute-ZYBRPKRA.js` | `apps/poolday/ui/react/chunks/ComputeRoute-ZYBRPKRA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExamplesRoute-7PZQHN43.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-7PZQHN43.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExperimentsRoute-K7C2KRBK.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-K7C2KRBK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ImproveRoute-TFHCAZEF.js` | `apps/poolday/ui/react/chunks/ImproveRoute-TFHCAZEF.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ModelsRoute-IOYBCWAD.js` | `apps/poolday/ui/react/chunks/ModelsRoute-IOYBCWAD.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/OperatorRoute-6XRSREDN.js` | `apps/poolday/ui/react/chunks/OperatorRoute-6XRSREDN.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/RecordsRoute-SEPL6RUK.js` | `apps/poolday/ui/react/chunks/RecordsRoute-SEPL6RUK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/browser-URCZUW74.js` | `apps/poolday/ui/react/chunks/browser-URCZUW74.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-2A3I2NMP.js` | `apps/poolday/ui/react/chunks/chunk-2A3I2NMP.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-2RJMIRIU.js` | `apps/poolday/ui/react/chunks/chunk-2RJMIRIU.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-2SERFFN7.js` | `apps/poolday/ui/react/chunks/chunk-2SERFFN7.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-323XLEXF.js` | `apps/poolday/ui/react/chunks/chunk-323XLEXF.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-4PRHXE7R.js` | `apps/poolday/ui/react/chunks/chunk-4PRHXE7R.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-5KSMQOX2.js` | `apps/poolday/ui/react/chunks/chunk-5KSMQOX2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-3UVVQ4GV.js` | `apps/poolday/ui/react/chunks/chunk-3UVVQ4GV.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-4EVV2DDO.js` | `apps/poolday/ui/react/chunks/chunk-4EVV2DDO.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-4UPE462C.js` | `apps/poolday/ui/react/chunks/chunk-4UPE462C.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-4ZS6ZRZ3.js` | `apps/poolday/ui/react/chunks/chunk-4ZS6ZRZ3.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-7KVPH6YS.js` | `apps/poolday/ui/react/chunks/chunk-7KVPH6YS.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-7LBKKE3H.js` | `apps/poolday/ui/react/chunks/chunk-7LBKKE3H.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-7T2XQOE2.js` | `apps/poolday/ui/react/chunks/chunk-7T2XQOE2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-7VN5MAMG.js` | `apps/poolday/ui/react/chunks/chunk-7VN5MAMG.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-ATCHGGPK.js` | `apps/poolday/ui/react/chunks/chunk-ATCHGGPK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-D7W7ORJY.js` | `apps/poolday/ui/react/chunks/chunk-D7W7ORJY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-EKKIWD36.js` | `apps/poolday/ui/react/chunks/chunk-EKKIWD36.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-AP3TRMFC.js` | `apps/poolday/ui/react/chunks/chunk-AP3TRMFC.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-D3RZJ2TA.js` | `apps/poolday/ui/react/chunks/chunk-D3RZJ2TA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-D4G76NVY.js` | `apps/poolday/ui/react/chunks/chunk-D4G76NVY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-EY7E7D5D.js` | `apps/poolday/ui/react/chunks/chunk-EY7E7D5D.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-FKYMOMTE.js` | `apps/poolday/ui/react/chunks/chunk-FKYMOMTE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-IHS63VHX.js` | `apps/poolday/ui/react/chunks/chunk-IHS63VHX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-I5JU3Q76.js` | `apps/poolday/ui/react/chunks/chunk-I5JU3Q76.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-JBLJ33JM.js` | `apps/poolday/ui/react/chunks/chunk-JBLJ33JM.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-JBOL5527.js` | `apps/poolday/ui/react/chunks/chunk-JBOL5527.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-JKOLSESH.js` | `apps/poolday/ui/react/chunks/chunk-JKOLSESH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-KDP3ZRXA.js` | `apps/poolday/ui/react/chunks/chunk-KDP3ZRXA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-KUCZDGS7.js` | `apps/poolday/ui/react/chunks/chunk-KUCZDGS7.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-LJLTEJIA.js` | `apps/poolday/ui/react/chunks/chunk-LJLTEJIA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-LOP67K3I.js` | `apps/poolday/ui/react/chunks/chunk-LOP67K3I.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-KMUUWJF6.js` | `apps/poolday/ui/react/chunks/chunk-KMUUWJF6.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-MIXEPG52.js` | `apps/poolday/ui/react/chunks/chunk-MIXEPG52.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-NRADMU5X.js` | `apps/poolday/ui/react/chunks/chunk-NRADMU5X.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-OQK5MGS5.js` | `apps/poolday/ui/react/chunks/chunk-OQK5MGS5.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-POQI5YII.js` | `apps/poolday/ui/react/chunks/chunk-POQI5YII.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-OYZSNPNU.js` | `apps/poolday/ui/react/chunks/chunk-OYZSNPNU.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-PGIG5DP2.js` | `apps/poolday/ui/react/chunks/chunk-PGIG5DP2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-PYRZBN6Q.js` | `apps/poolday/ui/react/chunks/chunk-PYRZBN6Q.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-QFYBFCFY.js` | `apps/poolday/ui/react/chunks/chunk-QFYBFCFY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-QQ75GUHE.js` | `apps/poolday/ui/react/chunks/chunk-QQ75GUHE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-QZ7BA6B2.js` | `apps/poolday/ui/react/chunks/chunk-QZ7BA6B2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-RDKU5YC3.js` | `apps/poolday/ui/react/chunks/chunk-RDKU5YC3.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-T4SQU77E.js` | `apps/poolday/ui/react/chunks/chunk-T4SQU77E.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-TO6FVRD2.js` | `apps/poolday/ui/react/chunks/chunk-TO6FVRD2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-TS5OPQYI.js` | `apps/poolday/ui/react/chunks/chunk-TS5OPQYI.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-S7EKNOG5.js` | `apps/poolday/ui/react/chunks/chunk-S7EKNOG5.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-SMJWFM2A.js` | `apps/poolday/ui/react/chunks/chunk-SMJWFM2A.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-U3LKB74S.js` | `apps/poolday/ui/react/chunks/chunk-U3LKB74S.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-UA7TSOQG.js` | `apps/poolday/ui/react/chunks/chunk-UA7TSOQG.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-UVTJWPN2.js` | `apps/poolday/ui/react/chunks/chunk-UVTJWPN2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-VC46IEJQ.js` | `apps/poolday/ui/react/chunks/chunk-VC46IEJQ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-VWVQGALQ.js` | `apps/poolday/ui/react/chunks/chunk-VWVQGALQ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-VXMXRWKI.js` | `apps/poolday/ui/react/chunks/chunk-VXMXRWKI.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-WFI2SCJB.js` | `apps/poolday/ui/react/chunks/chunk-WFI2SCJB.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-WSFO3ZFS.js` | `apps/poolday/ui/react/chunks/chunk-WSFO3ZFS.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-WIBGGQT5.js` | `apps/poolday/ui/react/chunks/chunk-WIBGGQT5.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-WSKWBQBN.js` | `apps/poolday/ui/react/chunks/chunk-WSKWBQBN.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-X4YIGDZ7.js` | `apps/poolday/ui/react/chunks/chunk-X4YIGDZ7.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-X54I2WFH.js` | `apps/poolday/ui/react/chunks/chunk-X54I2WFH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-XAF6HSTT.js` | `apps/poolday/ui/react/chunks/chunk-XAF6HSTT.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-XH4YRXNR.js` | `apps/poolday/ui/react/chunks/chunk-XH4YRXNR.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-YFYWYXTU.js` | `apps/poolday/ui/react/chunks/chunk-YFYWYXTU.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-YB24AVPB.js` | `apps/poolday/ui/react/chunks/chunk-YB24AVPB.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-YDLUSY2Z.js` | `apps/poolday/ui/react/chunks/chunk-YDLUSY2Z.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-YHFBHCJ2.js` | `apps/poolday/ui/react/chunks/chunk-YHFBHCJ2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-YPMCOGFZ.js` | `apps/poolday/ui/react/chunks/chunk-YPMCOGFZ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-YVNLJ3WW.js` | `apps/poolday/ui/react/chunks/chunk-YVNLJ3WW.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-YYSF5FBX.js` | `apps/poolday/ui/react/chunks/chunk-YYSF5FBX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-ZYIMSWST.js` | `apps/poolday/ui/react/chunks/chunk-ZYIMSWST.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ed25519-RYYV3HM4.js` | `apps/poolday/ui/react/chunks/ed25519-RYYV3HM4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/verified-inkling-cache-46O4SRBM.js` | `apps/poolday/ui/react/chunks/verified-inkling-cache-46O4SRBM.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/design.js` | `apps/poolday/ui/react/design.js` | apps/poolday | Reached only from product entries. |
