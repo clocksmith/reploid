@@ -1,7 +1,6 @@
 import { el, setAttr, setChildren, svg, type DomChild, type Scope } from '@reploid/poolday-dom';
 import {
   cx,
-  dataProps,
   syncDataAttrs,
   syncDefinitionList,
   type ControlHandle,
@@ -127,27 +126,6 @@ export function Wordmark({
     { className: cx('pool-wordmark', size === 'sm' && 'pool-wordmark-sm'), attrs: { 'data-wordmark': '' } },
     el('span', { className: 'pool-visually-hidden' }, label),
     mark,
-  );
-}
-
-/** Text for assistive technology only; it takes no space. */
-export function VisuallyHidden({
-  children,
-  id,
-  data,
-}: {
-  readonly children?: DomChild;
-  readonly id?: string;
-  readonly data?: DataAttributes;
-}): HTMLSpanElement {
-  return el(
-    'span',
-    {
-      className: 'pool-visually-hidden',
-      id,
-      attrs: dataProps(data),
-    },
-    children,
   );
 }
 

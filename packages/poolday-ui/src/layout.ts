@@ -17,12 +17,6 @@ export type SwapProps<T extends string> = {
   readonly options: Readonly<Record<T, DomChild>>;
 };
 
-export type LogProps = {
-  readonly label: string;
-  readonly children?: DomChild;
-  readonly data?: DataAttributes;
-};
-
 /** Vertical flow with a token gap. */
 export function Stack({ gap = 'md', children, data }: LayoutProps): HTMLDivElement {
   return el('div', { className: cx('pool-stack', gapClass(gap)), attrs: dataProps(data) }, children);
@@ -157,38 +151,4 @@ export function Frame({
     },
     children,
   );
-}
-
-/** A stream of messages that assistive technology reads as they arrive. */
-export function createLog(
-  _scope: Scope | undefined,
-  props: LogProps,
-): ControlHandle<HTMLDivElement, LogProps> {
-  const element = el('div', {
-    className: 'pool-stack pool-gap-lg',
-    role: 'log',
-    attrs: { 'aria-live': 'polite' },
-  });
-  let prevData: DataAttributes | undefined;
-  let hasMounted = false;
-  let prevChildren: DomChild;
-
-  const update = (next: LogProps): void => {
-    setAttr(element, 'aria-label', next.label);
-    syncDataAttrs(element, prevData, next.data);
-    prevData = next.data;
-    if (!hasMounted || !Object.is(next.children, prevChildren)) {
-      hasMounted = true;
-      prevChildren = next.children;
-      setChildren(element, next.children);
-    }
-  };
-
-  update(props);
-  return { element, update };
-}
-
-/** A stream of messages that assistive technology reads as they arrive. */
-export function Log(props: LogProps, scope?: Scope): HTMLDivElement {
-  return createLog(scope, props).element;
 }

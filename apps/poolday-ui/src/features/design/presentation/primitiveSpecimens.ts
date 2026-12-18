@@ -38,7 +38,6 @@ import {
   InputGroup,
   List,
   ListItem,
-  Log,
   Menu,
   MessageRow,
   MessageText,
@@ -48,7 +47,6 @@ import {
   Prism,
   Progress,
   Prose,
-  Readout,
   Row,
   Section,
   SelectorButton,
@@ -57,7 +55,6 @@ import {
   Spinner,
   Stack,
   Stats,
-  StatusDot,
   StatusLine,
   Surface,
   Swap,
@@ -68,7 +65,6 @@ import {
   TokenSwatch,
   Toolbar,
   Transcript,
-  VisuallyHidden,
   Wordmark,
   WorkspaceBar,
   WorkspaceHeader,
@@ -378,15 +374,6 @@ function createWorkspaceSpecimen(scope: Scope): HTMLElement {
 }
 
 const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
-  StatusDot: () =>
-    Row({
-      gap: 'md',
-      children: [
-        Row({ gap: 'xs', children: [StatusDot({ state: 'ready' }), Text({ as: 'span', variant: 'small', children: 'Ready' })] }),
-        Row({ gap: 'xs', children: [StatusDot({ state: 'waiting' }), Text({ as: 'span', variant: 'small', children: 'Finding computers' })] }),
-        Row({ gap: 'xs', children: [StatusDot({ state: 'unavailable' }), Text({ as: 'span', variant: 'small', children: 'Unavailable' })] }),
-      ],
-    }),
   ThinkingDisclosure: () =>
     Stack({
       gap: 'sm',
@@ -401,15 +388,6 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
           streaming: false,
           text: 'No phase timing was observed for this answer.',
         }),
-      ],
-    }),
-  Readout: () =>
-    Readout({
-      items: [
-        { icon: 'privacy', text: 'Readable by This computer', title: 'Readable by This computer. Checked here: content stayed on this computer.' },
-        { icon: 'activity', text: '41.2 tok/s', title: 'Generation average including prompt processing; excludes queue and model loading' },
-        { icon: 'tokens', text: '128 tokens', title: '128 generated tokens' },
-        { icon: 'clock', text: '3.1 s', title: 'Generation time including prompt processing' },
       ],
     }),
   Toolbar: () =>
@@ -546,7 +524,6 @@ const CORE_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
     ),
   Wordmark: () => Wordmark(),
   Prism: (scope) => Prism({}, scope),
-  VisuallyHidden: () => Text({ variant: 'small', children: ['Visible text', VisuallyHidden({ children: ', with words only a screen reader hears' })] }),
   Facts: () => Facts({ items: [['Answered on', 'This computer'], ['Model', 'Qwen 3.5 2B'], ['Time', '1.4 s']] }),
   Stats: () => Stats({ label: 'Recorded output tokens', items: [['Tokens supplied', '12,480'], ['Tokens consumed', '3,072']] }),
   Icon: () => Row({ gap: 'md', children: ICON_NAMES.map((name) => Icon({ name })) }),
@@ -598,11 +575,9 @@ const CORE_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
         Badge({ children: 'Fixed' }),
       ],
     }),
-  Log: () => Log({ label: 'Messages', children: [Text({ variant: 'small', children: 'First message' }), Text({ variant: 'small', children: 'Second message' })] }),
   Surface: () =>
     Columns({
       children: [
-        Surface({ variant: 'raised', children: Text({ variant: 'small', children: 'Raised' }) }),
         Surface({ variant: 'card', children: Text({ variant: 'small', children: 'Card' }) }),
         Surface({ variant: 'well', children: Text({ variant: 'small', children: 'Well' }) }),
       ],

@@ -19,7 +19,7 @@
 .pool-home .pool-prism-facet-mid { fill: var(--pool-param-prism-glass-mid); fill-opacity: var(--pool-alpha-48); }
 .pool-home .pool-prism-facet-cool { fill: var(--pool-param-prism-glass-cool); fill-opacity: var(--pool-alpha-48); }
 .pool-home .pool-prism-facet-warm { fill: var(--pool-param-prism-glass-warm); fill-opacity: var(--pool-alpha-48); }
-@media (max-width: 760px) { .pool-home .pool-prism-art { inline-size: var(--pool-size-80); } }
+@media (max-width: 760px) { .pool-home .pool-prism-art { inline-size: var(--pool-size-64); } }
 @media (forced-colors: active) {
   .pool-home .pool-prism-art .pool-prism-canvas { display: none; }
   .pool-home .pool-prism-art .pool-prism-still { visibility: visible; }

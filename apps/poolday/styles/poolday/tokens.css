@@ -23,10 +23,8 @@
   --pool-size-24: 24px;
   --pool-size-32: 32px;
   --pool-size-44: 44px;
-  --pool-size-48: 48px;
   --pool-size-56: 56px;
   --pool-size-64: 64px;
-  --pool-size-80: 80px;
   --pool-size-128: 128px;
   --pool-size-160: 160px;
   --pool-size-240: 240px;
@@ -52,7 +50,6 @@
   /* Type */
   --pool-font-ui: Inter, 'Avenir Next', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --pool-font-mono: 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
-  --pool-text-micro: 10px;
   --pool-text-xs: 12px;
   --pool-text-sm: 14px;
   --pool-text-base: 16px;

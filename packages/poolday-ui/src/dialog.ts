@@ -27,9 +27,6 @@ export type DialogProps = {
   readonly footer?: DomChild;
   /** The reason or status at the start of the footer, for example why the primary is disabled. */
   readonly footerStatus?: DomChild;
-  readonly wide?: boolean;
-  /** A sheet holding a long list takes the taller fixed height. */
-  readonly tall?: boolean;
   /** `inline` shows the same shell in the page flow, for a panel or a design-page specimen. */
   readonly presentation?: 'modal' | 'inline';
   /** Stable hooks on the heading and the Close button, for tests and routing. */
@@ -38,20 +35,12 @@ export type DialogProps = {
   readonly data?: DataAttributes;
 };
 
-type ShellParts = {
-  readonly fixed: boolean;
-  readonly wide: boolean;
-  readonly tall: boolean;
-};
-
-function shellClass({ fixed, wide, tall }: ShellParts, inline: boolean): string {
+function shellClass(fixed: boolean, inline: boolean): string {
   return cx(
     'pool-dialog',
     'pool-surface',
     'pool-small',
     fixed && 'pool-dialog-fixed',
-    fixed && tall && 'pool-dialog-tall',
-    wide && 'pool-dialog-wide',
     inline && 'pool-dialog-inline',
   );
 }
@@ -192,10 +181,7 @@ function createInlineShell(
   const shell = createShellDom(titleId, () => current);
 
   const apply = (next: DialogProps, prev: DialogProps | undefined) => {
-    section.className = shellClass(
-      { fixed, wide: next.wide ?? false, tall: next.tall ?? false },
-      true,
-    );
+    section.className = shellClass(fixed, true);
     syncDataAttrs(section, prev?.data, next.data);
     shell.update(next, prev);
     setChildren(section, ...shell.nodes(next));
@@ -370,7 +356,7 @@ function createModalShell(
   };
 
   const syncContentAndState = (next: DialogProps, prev: DialogProps | undefined) => {
-    dialog.className = shellClass({ fixed, wide: next.wide ?? false, tall: next.tall ?? false }, false);
+    dialog.className = shellClass(fixed, false);
     syncDataAttrs(dialog, prev?.data, next.data);
     if (!next.open) {
       if (!renderedOpen && !dialog.open && opener === null) return;

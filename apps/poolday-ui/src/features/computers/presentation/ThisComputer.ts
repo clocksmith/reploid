@@ -481,7 +481,7 @@ function createThisComputerHandles(scope: Scope, props: ThisComputerProps, onTog
   const disclosureBody = Stack({ gap: 'md', children: [localText.element, sharingSummarySlot, usageFacts.element,
     usageScopeText.element, usageErrorNotice.element, weightSupplySlot.element, production.element, limitsSlot, toolsSlot] });
   const help = createFacts(scope, { items: [] });
-  const toggle = (title: string) => createToggle({ title, compact: true, checked: false, onChange: () => undefined });
+  const toggle = (title: string) => createToggle({ title, checked: false, onChange: () => undefined });
   const { choices } = props.services;
   return {
     deviceList: createList({ children: null }),
@@ -508,23 +508,23 @@ function syncDeviceSwitchesAndSummary(h: ReturnType<typeof createThisComputerHan
   // An unsupported browser's saved preference stays intact. The summary gives the reason once.
   const disabled = device.computeDisabled || device.localUnavailable;
   h.answerToggle.update({
-    compact: true, title: choices.answerRequests.label, status: device.localUnavailable ? undefined : device.computeLabel,
+    title: choices.answerRequests.label, status: device.localUnavailable ? undefined : device.computeLabel,
     checked: !disabled && device.computeOn, disabled, onChange: (on) => void services.device.setCompute(on),
     controlData: { 'data-toggle-contribution': true }, data: { 'data-compute-sharing-row': true },
   });
   h.filesToggle.update({
-    compact: true, title: choices.shareModelFiles.label, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled,
+    title: choices.shareModelFiles.label, status: device.filesLabel, checked: device.filesOn, disabled: device.filesDisabled,
     onChange: (on) => void services.device.setFiles(on), controlData: { 'data-toggle-device-files': true }, data: { 'data-device-files-row': true },
   });
   if (device.automaticDownloads !== null) {
     h.autoToggle.update({
-      compact: true, title: choices.automaticDownloads.label, checked: device.automaticDownloads,
+      title: choices.automaticDownloads.label, checked: device.automaticDownloads,
       onChange: (on) => void services.device.setAutomaticDownloads(on), controlData: { 'data-automatic-downloads': true },
       data: { 'data-automatic-downloads-row': true },
     });
   }
   h.introToggle.update({
-    compact: true, title: choices.helpPeersConnect.label, checked: device.introductions,
+    title: choices.helpPeersConnect.label, checked: device.introductions,
     onChange: (on) => void services.network.setIntroductions(on), data: { 'data-toggle-introductions': true },
   });
   const settings = [choices.answerRequests, choices.shareModelFiles,

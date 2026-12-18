@@ -59,7 +59,7 @@ function createRecovery(initial: RunRecovery, onAction: (id: string) => void) {
     onAction,
   });
   const element = Surface({
-    variant: 'raised',
+    variant: 'card',
     as: 'section',
     data: { 'data-pool-run-result-recovery': true, 'data-pool-run-recovery-kind': initial.kind },
     children: Stack({ gap: 'sm', children: [titleSlot, messageSlot, detailsSlot, actions.element] }),
@@ -155,7 +155,7 @@ function createEmbeddingOutcome(initial: NonNullable<RunResultView['embedding']>
     children: snapshot.copyStatus || initial.withheld,
   });
   const element = Surface({
-    variant: 'raised',
+    variant: 'card',
     as: 'section',
     data: { 'data-pool-run-result-embedding-outcome': true },
     children: Stack({
@@ -344,7 +344,6 @@ function askFormProps(snapshot: AskSnapshot, getServices: () => AskServices) {
     submit: {
       label: t.run,
       variant: 'primary' as const,
-      size: 'action' as const,
       onPress: locked || snapshot.busy ? undefined : () => getServices().run(),
       data: { 'data-pool-run-submit': true } as const,
     },

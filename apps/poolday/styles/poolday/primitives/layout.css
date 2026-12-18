@@ -47,7 +47,7 @@
 .pool-home .pool-nav-list { display: grid; gap: var(--pool-size-2); margin: 0; padding: 0; list-style: none; }
 .pool-home .pool-nav-list-nested { margin-block: var(--pool-size-2); padding-inline-start: var(--pool-size-12); }
 .pool-home .pool-nav-item { display: flex; inline-size: 100%; }
-.pool-home .pool-nav-list-nested .pool-nav-item { min-block-size: var(--pool-size-32); padding-block: var(--pool-size-4); }
+.pool-home .pool-nav-list-nested .pool-nav-item { min-block-size: var(--pool-size-44); padding-block: var(--pool-size-4); }
 .pool-home .pool-frame {
   contain: layout paint;
   min-inline-size: 0;
@@ -83,7 +83,7 @@
 
 /* Single-column page shell primitives (used by standalone Poolday surfaces such as Daily). */
 .pool-home .pool-page-header { max-width: var(--pool-size-1280); margin-inline: auto; padding: var(--pool-size-16) var(--pool-space-page-gutter); }
-.pool-home .pool-page-main { width: min(calc(100% - var(--pool-size-32)), var(--pool-size-640)); margin: clamp(var(--pool-size-24), 10vh, calc(var(--pool-size-48) * 2)) auto var(--pool-size-32); }
+.pool-home .pool-page-main { width: min(calc(100% - var(--pool-size-32)), var(--pool-size-640)); margin: clamp(var(--pool-size-24), 10vh, calc(var(--pool-size-64) + var(--pool-size-32))) auto var(--pool-size-32); }
 .pool-home .pool-page-dialog { width: min(calc(100% - var(--pool-size-32)), var(--pool-size-480)); max-height: 85svh; margin: auto; overflow: auto; }
 .pool-home .pool-ordered-list { padding-inline-start: var(--pool-size-24); }
 .pool-home .pool-disclosure-padded > :not(summary) { padding: var(--pool-size-16); }

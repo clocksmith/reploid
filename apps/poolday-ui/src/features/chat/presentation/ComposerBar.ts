@@ -178,7 +178,6 @@ function createToolbarHandles(getCurrent: () => ComposerBarProps) {
   });
   const actionEl: HTMLButtonElement = sendBtn.element;
   const toolbar = Toolbar({
-    compact: true,
     data: { 'data-composer-toolbar': true },
     children: [modelBtn.element, privacyBtn.element, actionEl],
   });

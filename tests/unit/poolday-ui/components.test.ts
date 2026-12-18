@@ -30,7 +30,6 @@ import {
   InputGroup,
   List,
   ListItem,
-  Log,
   Menu,
   MessageRow,
   MessageText,
@@ -41,7 +40,6 @@ import {
   Progress,
   Prose,
   RangeField,
-  Readout,
   Row,
   Section,
   SelectorButton,
@@ -51,7 +49,6 @@ import {
   Spinner,
   Stack,
   Stats,
-  StatusDot,
   StatusLine,
   Surface,
   Text,
@@ -59,7 +56,6 @@ import {
   Toggle,
   TokenSwatch,
   Toolbar,
-  VisuallyHidden,
   Wordmark,
   WorkspaceBar,
   createActionList,
@@ -75,7 +71,6 @@ import {
   createNavigator,
   createNotice,
   createProse,
-  createReadout,
   createSelectorButton,
   createSheet,
   createSingleChoice,
@@ -104,7 +99,6 @@ describe('scope, text and layout', () => {
         children: [
           Text({ variant: 'title', as: 'h1', children: 'Title' }),
           Text({ muted: true, mono: true, children: 'id' }),
-          VisuallyHidden({ children: 'Hidden name' }),
           Wordmark(),
         ],
       }),
@@ -116,7 +110,6 @@ describe('scope, text and layout', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Title' }).className).toBe('pool-title');
     // Mono text also wraps anywhere: an identifier has no spaces to break at.
     expect(screen.getByText('id').className).toBe('pool-body pool-muted pool-mono pool-break');
-    expect(screen.getByText('Hidden name').className).toBe('pool-visually-hidden');
     const wordmark = root.querySelector('[data-wordmark]') as HTMLElement;
     expect(wordmark).toBeTruthy();
     expect(within(wordmark).getByText('REPLOID').className).toBe('pool-visually-hidden');
@@ -154,7 +147,6 @@ describe('scope, text and layout', () => {
           Row({ justify: 'between', gap: 'xs', children: Grow() }),
           Columns({ gap: 'sm', children: 'x' }),
           Divider(),
-          Log({ label: 'Messages', children: 'm' }),
         ],
       }),
     );
@@ -162,7 +154,6 @@ describe('scope, text and layout', () => {
     expect(container.querySelector('.pool-row.pool-gap-xs.pool-row-between')).toBeTruthy();
     expect(container.querySelector('.pool-columns.pool-gap-sm')).toBeTruthy();
     expect(container.querySelector('hr.pool-divider')).toBeTruthy();
-    expect(screen.getByRole('log', { name: 'Messages' }).getAttribute('aria-live')).toBe('polite');
   });
 
   it('keeps data attributes to data-* keys', () => {
@@ -661,37 +652,6 @@ describe('dialog and sheet', () => {
     };
   }
 
-  it('a tall sheet takes the taller fixed height; a dialog ignores it', () => {
-    const { container } = render(
-      PooldayRoot({
-        children: [
-          Sheet({
-            title: 'Long',
-            open: false,
-            tall: true,
-            onClose: () => {},
-            closeLabel: 'Close',
-            presentation: 'inline',
-            data: { 'data-tall-sheet': true },
-            children: Text({ children: 'Rows' }),
-          }),
-          Dialog({
-            title: 'Short',
-            open: false,
-            tall: true,
-            onClose: () => {},
-            closeLabel: 'Close',
-            presentation: 'inline',
-            data: { 'data-tall-dialog': true },
-            children: Text({ children: 'Body' }),
-          }),
-        ],
-      }),
-    );
-    expect(container.querySelector('[data-tall-sheet]')?.className).toContain('pool-dialog-fixed pool-dialog-tall');
-    expect(container.querySelector('[data-tall-dialog]')?.className).not.toContain('pool-dialog-tall');
-  });
-
   it('opens modally, names itself by its title and closes on Escape and Close', async () => {
     let host!: ReturnType<typeof mountHost>;
     const { container } = render((scope) => {
@@ -1022,13 +982,13 @@ describe('conversation', () => {
     expect(onPress).toHaveBeenCalledOnce();
   });
 
-  it('marks availability with a dot: filled, pulsing or hollow', () => {
+  it('marks availability inside SelectorButton with a filled, pulsing or hollow dot', () => {
     const { container } = render([
-      StatusDot({ state: 'ready' }),
-      StatusDot({ state: 'waiting' }),
-      StatusDot({ state: 'unavailable' }),
+      SelectorButton({ label: 'Ready', status: 'ready', parts: [{ text: 'Local' }], onPress: () => undefined }),
+      SelectorButton({ label: 'Waiting', status: 'waiting', parts: [{ text: 'Finding' }], onPress: () => undefined }),
+      SelectorButton({ label: 'Unavailable', status: 'unavailable', parts: [{ text: 'Offline' }], onPress: () => undefined }),
     ]);
-    expect([...container.querySelectorAll('span')].map((dot) => dot.className)).toEqual([
+    expect([...container.querySelectorAll('.pool-dot')].map((dot) => dot.className)).toEqual([
       'pool-dot',
       'pool-dot pool-dot-pulse',
       'pool-dot pool-dot-open',
@@ -1078,20 +1038,6 @@ describe('conversation', () => {
       scope.dispose();
       vi.useRealTimers();
     }
-  });
-
-  it('reads each measurement on focus and drops unrecorded ones', () => {
-    render(
-      Readout({
-        items: [
-          { icon: 'clock', text: '3.1 s', title: 'Generation time' },
-          { icon: 'tokens', text: '', title: null },
-        ],
-      }),
-    );
-    const time = screen.getByLabelText('Generation time');
-    expect(time.tabIndex).toBe(0);
-    expect(screen.queryAllByRole('generic', { name: /tokens/ })).toHaveLength(0);
   });
 
   it('closes a menu after a choice and returns focus to its button', async () => {
@@ -1612,7 +1558,7 @@ describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, F
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
-  it('memoizes unchanged Prose renders, preserves Menu/Readout/Thinking nodes, and skips main-subtree Workspace reflows', async () => {
+  it('memoizes unchanged Prose renders, preserves Menu/Thinking nodes, and skips main-subtree Workspace reflows', async () => {
     const scope = createScope();
     try {
       const prose = createProse(scope, {
@@ -1644,18 +1590,6 @@ describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, F
       menuBtn.click();
       expect(firstPress).not.toHaveBeenCalled();
       expect(secondPress).toHaveBeenCalledOnce();
-
-      const readout = createReadout({
-        items: [{ icon: 'clock', title: 'Elapsed', text: '1.2 s' }],
-      });
-      const readoutItem = readout.element.querySelector('.pool-readout')!;
-      const readoutIcon = readoutItem.querySelector('svg')!;
-      readout.update({
-        items: [{ icon: 'clock', title: 'Elapsed', text: '1.8 s' }],
-      });
-      expect(readout.element.querySelector('.pool-readout')).toBe(readoutItem);
-      expect(readoutItem.querySelector('svg')).toBe(readoutIcon);
-      expect(readoutItem.textContent).toBe('1.8 s');
 
       vi.useFakeTimers();
       try {

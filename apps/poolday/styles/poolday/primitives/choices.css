@@ -157,13 +157,6 @@
 .pool-home .pool-toggle-row { padding-inline: 0; border-width: 0; }
 .pool-home .pool-toggle-row:not(:has(> .pool-switch:disabled)) { cursor: pointer; }
 .pool-home .pool-toggle-row > .pool-switch { justify-self: end; }
-.pool-home .pool-toggle-row.pool-toggle-compact { min-block-size: var(--pool-size-48); }
-.pool-home .pool-toggle-compact .pool-row-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--pool-size-12);
-}
 
 /* Action rows: a whole-row button or link; destinations end in a chevron. */
 .pool-home .pool-action-row { cursor: pointer; background: transparent; font: inherit; inline-size: 100%; }
@@ -198,8 +191,6 @@
 .pool-home .pool-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(100dvh - var(--pool-space-page-gap) * 2)); }
 .pool-home .pool-dialog.pool-dialog-fixed[open] { animation-name: pool-dialog-fade; }
-.pool-home .pool-dialog.pool-dialog-tall { --pool-param-dialog-height: var(--pool-size-720); }
-.pool-home .pool-dialog.pool-dialog-wide { inline-size: min(var(--pool-size-640), calc(100vw - var(--pool-space-page-gutter) * 2)); }
 .pool-home .pool-dialog-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -233,37 +224,9 @@
 }
 /* A footer reason or status sits at the start; the actions stay at the end. */
 .pool-home .pool-dialog-footer > .pool-status-line { flex: 1 1 var(--pool-size-160); min-inline-size: 0; color: var(--pool-color-muted); }
-/* Live picker results change the reason and action independently; neither can resize its slots. */
-.pool-home .pool-dialog-tall .pool-dialog-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
-  block-size: calc(3 * var(--pool-text-sm) * var(--pool-leading-snug));
-  align-content: safe center;
-  text-align: start;
-  overflow-y: auto;
-}
-.pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
-  min-block-size: var(--pool-size-48);
-  justify-content: center;
-  white-space: nowrap;
-}
 @media (max-width: 760px) {
   .pool-home .pool-segment { padding-inline: var(--pool-size-8); }
-  .pool-home .pool-dialog-tall .pool-dialog-footer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-status-line {
-    block-size: auto;
-    overflow: visible;
-  }
   .pool-home .pool-dialog-footer > .pool-status-line:empty { display: none; }
-  .pool-home .pool-dialog-tall .pool-dialog-footer > .pool-button {
-    justify-self: end;
-    inline-size: auto;
-    max-inline-size: 100%;
-  }
   /* Narrow screens show every dialog as a bottom sheet of the same structure. */
   .pool-home .pool-dialog {
     inline-size: 100%;
@@ -277,7 +240,6 @@
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
-  .pool-home .pool-dialog.pool-dialog-wide { inline-size: 100%; }
   .pool-home dialog.pool-dialog[open],
   .pool-home .pool-dialog.pool-dialog-fixed[open] { animation: none; }
   .pool-home .pool-dialog :is(.pool-dialog-header, .pool-dialog-body, .pool-dialog-footer) {
@@ -337,7 +299,7 @@
 /* A quiet disclosure: a row with a trailing chevron; its content follows without another box. */
 .pool-home .pool-disclosure.pool-disclosure-quiet { border: 0; border-radius: 0; background: transparent; }
 /* The rotated chevron needs a few pixels at the trailing edge so it never overflows the row. */
-.pool-home .pool-disclosure.pool-disclosure-quiet > summary { min-block-size: var(--pool-size-48); padding: 0 var(--pool-size-4) 0 0; font-weight: var(--pool-weight-medium); }
+.pool-home .pool-disclosure.pool-disclosure-quiet > summary { min-block-size: var(--pool-size-44); padding: 0 var(--pool-size-4) 0 0; font-weight: var(--pool-weight-medium); }
 .pool-home .pool-disclosure.pool-disclosure-quiet[open] > summary { border-block-end: 0; }
 .pool-home .pool-disclosure.pool-disclosure-quiet > :not(summary) { max-inline-size: 100%; margin: 0 0 var(--pool-size-12); }
 .pool-home .pool-disclosure.pool-disclosure-quiet > summary:hover { color: var(--pool-color-ink); }
@@ -370,23 +332,9 @@
 .pool-home .pool-row-static { cursor: default; }
 .pool-home .pool-row-static:hover { background: transparent; }
 .pool-home .pool-row-trailing { display: inline-flex; align-items: center; gap: var(--pool-size-8); color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
-.pool-home .pool-action-row-compact {
-  border-color: var(--pool-color-line);
-  grid-template-columns: minmax(0, 1fr) fit-content(45%);
-}
-.pool-home .pool-action-row-compact:has(> .pool-icon-box:first-child) {
-  grid-template-columns: var(--pool-size-24) minmax(0, 1fr) fit-content(45%);
-}
-.pool-home .pool-action-row-compact .pool-badge { min-inline-size: 0; }
-.pool-home .pool-action-row-compact :is(.pool-row-title, .pool-row-status, .pool-badge) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* The dialog shell in the page flow: a panel, or a specimen of a sheet on the design page. */
 .pool-home .pool-dialog.pool-dialog-inline { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; inline-size: 100%; max-inline-size: var(--pool-size-480); margin: 0; }
-.pool-home .pool-dialog.pool-dialog-wide.pool-dialog-inline { max-inline-size: var(--pool-size-640); }
 @media (max-width: 760px) {
   .pool-home .pool-dialog.pool-dialog-inline { border-end-start-radius: var(--pool-radius-panel); border-end-end-radius: var(--pool-radius-panel); }
 }
@@ -453,8 +401,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  min-inline-size: var(--pool-size-32);
-  min-block-size: var(--pool-size-32);
+  min-inline-size: var(--pool-size-44);
+  min-block-size: var(--pool-size-44);
   padding: 0;
   border: 0;
   border-radius: var(--pool-radius-pill);

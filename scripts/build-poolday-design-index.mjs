@@ -29,8 +29,8 @@ export const OUTPUT = path.join(ROOT, 'apps/poolday-ui/src/app/designIndex.gener
 
 /** Simplest to most complex. Every component the package exports appears exactly once. */
 export const PRIMITIVE_ORDER = [
-  'PooldayRoot', 'Text', 'Prose', 'Wordmark', 'Prism', 'VisuallyHidden', 'Facts', 'Stats', 'CodeBlock', 'DataTable', 'ShareBar', 'Icon', 'Badge', 'StatusDot', 'ThinkingDisclosure', 'StatusLine', 'Spinner', 'Progress',
-  'Readout', 'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Log', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'ActionList', 'Chip', 'SelectorButton', 'Menu',
+  'PooldayRoot', 'Text', 'Prose', 'Wordmark', 'Prism', 'Facts', 'Stats', 'CodeBlock', 'DataTable', 'ShareBar', 'Icon', 'Badge', 'ThinkingDisclosure', 'StatusLine', 'Spinner', 'Progress',
+  'Divider', 'Stack', 'Row', 'Columns', 'Grow', 'Swap', 'Toolbar', 'Surface', 'Card', 'Frame', 'Button', 'IconButton', 'ActionList', 'Chip', 'SelectorButton', 'Menu',
   'Field', 'RangeField', 'FilePicker', 'TextArea', 'InputGroup', 'Toggle', 'SingleChoice', 'MultiChoice', 'ListItem', 'List', 'Section',
   'Disclosure', 'Notice', 'MessageText', 'MessageRow', 'Transcript', 'ConversationLayout', 'ThreadItem', 'Navigator', 'SidebarLayout',
   'BarButton', 'WorkspaceBar', 'WorkspaceHeader', 'Drawer', 'Workspace', 'Dialog', 'Sheet',
@@ -40,8 +40,7 @@ export const PRIMITIVE_ORDER = [
 export const COMPOSITION_ORDER = [
   'ComposerBar', 'AnswerOnSheet', 'PrivacyDialog', 'DownloadDialog', 'RenameDialog', 'RemotePermissionDialog', 'ThreadsPanel', 'ChatWorkspace',
   'ActivityList', 'FleetAccount', 'YourComputers', 'PublicNetwork', 'ThisComputer', 'PairingLinkDialog', 'ComputersPanel',
-  'ConversationDetailsPanel', 'SettingsPanel', 'ImprovePage', 'ExperimentsPage', 'ExamplesPage', 'RecordsPage', 'RoomPage', 'ResearchWorkspace', 'RoomEvidence', 'RoomProposals',
-  'AdjudicationCanvas', 'RoomTimeline', 'AskPage', 'ComputePage',
+  'ConversationDetailsPanel', 'SettingsPanel', 'ImprovePage', 'ExperimentsPage', 'ExamplesPage', 'RecordsPage', 'AskPage', 'ComputePage',
 ];
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -80,7 +79,7 @@ function parseCss(css) {
 function tokenKind(name, value) {
   if (/^--pool-font-/.test(name)) return 'family';
   if (/^--pool-weight-/.test(name)) return 'weight';
-  if (/^--pool-text-(micro|xs|sm|base|lg|xl|2xl|display)$/.test(name)) return 'text';
+  if (/^--pool-text-(xs|sm|base|lg|xl|2xl|display)$/.test(name)) return 'text';
   if (/^--pool-radius-/.test(name)) return 'radius';
   if (/^--pool-border-/.test(name)) return 'border';
   if (/shadow/.test(name)) return 'shadow';

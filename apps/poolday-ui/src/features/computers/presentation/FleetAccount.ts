@@ -420,7 +420,7 @@ function createFleetDetailsHandles(
     computersList,
     computerRows,
     pairItem: createListItem({ icon: 'peers', title: t.account.pair, onPress: () => undefined, data: { 'data-fleet-pair': true } }),
-    earnToggle: createToggle({ title: t.account.earn, compact: true, checked: initialView.earning.enabled, onChange: () => undefined, data: { 'data-fleet-earn': true } }),
+    earnToggle: createToggle({ title: t.account.earn, checked: initialView.earning.enabled, onChange: () => undefined, data: { 'data-fleet-earn': true } }),
     activitySection: createActivitySection(scope, services, onToggleActivity),
     pairSheet: createPairingSheet(scope, services, onClosePair),
   };
@@ -469,7 +469,7 @@ function createFleetAccountDetails(
       data: { 'data-fleet-pair': true },
     });
     h.earnToggle.update({
-      title: t.account.earn, compact: true, status: view.earning.status, checked: view.earning.enabled,
+      title: t.account.earn, status: view.earning.status, checked: view.earning.enabled,
       disabled: view.busy || !view.earning.available,
       onChange: (enabled) => quiet(() => services.fleet.earnWithThisBrowser(enabled))(),
       data: { 'data-fleet-earn': true },

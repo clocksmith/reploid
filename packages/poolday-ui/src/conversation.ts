@@ -6,7 +6,7 @@ import {
   type DomChild,
   type Scope,
 } from '@reploid/poolday-dom';
-import { Icon, IconGlyph, type IconName } from './icon.js';
+import { IconGlyph } from './icon.js';
 import {
   cx,
   dataProps,
@@ -60,7 +60,7 @@ export type MessageTextProps = {
   readonly data?: DataAttributes;
 };
 
-export type StatusDotProps = {
+type StatusDotProps = {
   readonly state: 'ready' | 'waiting' | 'unavailable';
   readonly phase?: 'preparing' | 'thinking' | 'writing';
   readonly data?: DataAttributes;
@@ -81,18 +81,6 @@ export type SelectorButtonProps = {
   readonly disabled?: boolean;
   readonly describedBy?: string;
   readonly activity?: 'idle' | 'ready';
-  readonly data?: DataAttributes;
-};
-
-export type ReadoutItem = {
-  readonly icon: IconName;
-  readonly text: string;
-  readonly title: string | null;
-  readonly data?: DataAttributes;
-};
-
-export type ReadoutProps = {
-  readonly items: ReadonlyArray<ReadoutItem>;
   readonly data?: DataAttributes;
 };
 
@@ -128,7 +116,6 @@ export type ToolbarProps = {
   readonly label?: string;
   readonly children: DomChild;
   readonly data?: DataAttributes;
-  readonly compact?: boolean;
 };
 
 function hasRenderableChild(value: DomChild): boolean {
@@ -524,7 +511,7 @@ export function ThinkingDisclosure(props: ThinkingDisclosureProps, scope?: Scope
 }
 
 /** Creates an updatable StatusDot handle preserving the span element. */
-export function createStatusDot(
+function createStatusDot(
   initialProps: StatusDotProps,
 ): ControlHandle<HTMLSpanElement, StatusDotProps> {
   let current = initialProps;
@@ -552,11 +539,6 @@ export function createStatusDot(
       apply(next, prev);
     },
   };
-}
-
-/** Availability as a small dot beside a name: ready (filled), waiting (pulsing) or unavailable (hollow). */
-export function StatusDot(props: StatusDotProps): HTMLSpanElement {
-  return createStatusDot(props).element;
 }
 
 const SELECTOR_STATUS_DATA: DataAttributes = { 'data-composer-availability': true };
@@ -654,91 +636,11 @@ export function SelectorButton(props: SelectorButtonProps): HTMLButtonElement {
   return createSelectorButton(props).element;
 }
 
-type ReadoutEntry = {
-  element: HTMLSpanElement;
-  icon: IconName;
-  iconNode: SVGSVGElement | HTMLElement;
-  textNode: HTMLSpanElement;
-  data: DataAttributes | undefined;
-};
-
 type MenuEntry = {
   item: MenuProps['items'][number];
   button: HTMLButtonElement;
   data: DataAttributes | undefined;
 };
-
-type TitleReadoutItem = ReadoutItem & { readonly title: string };
-
-function createReadoutEntry(item: TitleReadoutItem): ReadoutEntry {
-  const iconNode = Icon({ name: item.icon, size: 'sm' });
-  const textNode = el('span', null, item.text);
-  const element = el(
-    'span',
-    {
-      className: 'pool-row pool-gap-xs pool-readout',
-      title: item.title,
-      tabIndex: 0,
-      attrs: { 'aria-label': item.title, ...dataProps(item.data) },
-    },
-    iconNode,
-    textNode,
-  );
-  return { element, icon: item.icon, iconNode, textNode, data: item.data };
-}
-
-function updateReadoutEntry(entry: ReadoutEntry, item: TitleReadoutItem): void {
-  if (entry.element.title !== item.title) {
-    entry.element.title = item.title;
-    setAttr(entry.element, 'aria-label', item.title);
-  }
-  syncDataAttrs(entry.element, entry.data, item.data);
-  entry.data = item.data;
-  if (entry.icon !== item.icon) {
-    const nextIcon = Icon({ name: item.icon, size: 'sm' });
-    entry.iconNode.replaceWith(nextIcon);
-    entry.iconNode = nextIcon;
-    entry.icon = item.icon;
-  }
-  if (entry.textNode.textContent !== item.text) entry.textNode.textContent = item.text;
-}
-
-/** Creates an updatable Readout handle preserving the container and item nodes across updates. */
-export function createReadout(
-  initialProps: ReadoutProps,
-): ControlHandle<HTMLDivElement, ReadoutProps> {
-  let current = initialProps;
-  const entries: ReadoutEntry[] = [];
-  const element = el('div', { className: 'pool-readouts pool-row pool-gap-sm pool-caption' });
-
-  const apply = (next: ReadoutProps, prev: ReadoutProps | undefined) => {
-    syncDataAttrs(element, prev?.data, next.data);
-    const visible = next.items.filter((item): item is TitleReadoutItem => Boolean(item.title));
-    visible.forEach((item, index) => {
-      const existing = entries[index];
-      if (existing) updateReadoutEntry(existing, item);
-      else entries[index] = createReadoutEntry(item);
-    });
-    entries.length = visible.length;
-    setChildren(element, ...entries.map((entry) => entry.element));
-  };
-
-  apply(initialProps, undefined);
-
-  return {
-    element,
-    update(next) {
-      const prev = current;
-      current = next;
-      apply(next, prev);
-    },
-  };
-}
-
-/** Measurements read aloud on focus: an icon and a short value each, with what it measures as its title. */
-export function Readout(props: ReadoutProps): HTMLDivElement {
-  return createReadout(props).element;
-}
 
 function bindMenuListeners(
   details: HTMLDetailsElement,
@@ -944,12 +846,11 @@ export function Toolbar({
   label,
   children,
   data,
-  compact = false,
 }: ToolbarProps): HTMLDivElement {
   return el(
     'div',
     {
-      className: cx('pool-toolbar', compact && 'pool-toolbar-compact'),
+      className: 'pool-toolbar',
       role: label ? 'toolbar' : undefined,
       attrs: { 'aria-label': label, ...dataProps(data) },
     },

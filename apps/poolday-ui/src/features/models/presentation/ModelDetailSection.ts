@@ -49,7 +49,6 @@ function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsSer
     children: [
       model.availability === 'Ready' || model.availability === 'Downloaded' ? Button({
         variant: 'primary',
-        size: 'action',
         label: model.availability === 'Ready' ? t.askModel : t.chooseModel,
         accessibleLabel: model.availability === 'Ready' ? t.chatWith(model.name) : undefined,
         onPress: () => services.askModel(model.id),

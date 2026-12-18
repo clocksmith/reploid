@@ -51,7 +51,7 @@
   padding: 0;
   color-scheme: dark;
   font-family: var(--pool-font-ui);
-  font-size: var(--pool-text-lg);
+  font-size: var(--pool-text-sm);
   font-weight: var(--pool-weight-regular);
   line-height: var(--pool-leading-read);
   -webkit-font-smoothing: antialiased;
@@ -104,7 +104,7 @@
   background: var(--pool-color-inset);
   color: var(--pool-color-ink);
   box-shadow: var(--pool-shadow-inset);
-  font-size: var(--pool-text-lg);
+  font-size: var(--pool-text-sm);
   letter-spacing: 0;
 }
 :where(.pool-home) :is(input, textarea, select):-webkit-autofill {
@@ -115,7 +115,7 @@
   opacity: var(--pool-alpha-48);
   cursor: not-allowed;
 }
-:where(.pool-home) textarea { resize: vertical; min-height: var(--pool-size-80); }
+:where(.pool-home) textarea { resize: vertical; min-height: var(--pool-size-64); }
 :where(.pool-home) ::placeholder { color: var(--pool-color-muted); opacity: 1; }
 :where(.pool-home) dialog { border: 0; color: var(--pool-color-ink); }
 :where(.pool-home) dialog::backdrop { background: var(--pool-color-scrim); }
@@ -163,8 +163,8 @@
 .pool-home :is(button, input, select, textarea) { font-family: var(--pool-font-ui); }
 
 .pool-home :where(input:not([type='checkbox']):not([type='radio']), select) {
-  min-height: var(--pool-size-48);
-  padding: var(--pool-size-16);
+  min-height: var(--pool-size-44);
+  padding: var(--pool-size-8) var(--pool-size-12);
   border: var(--pool-border-thin) solid transparent;
   border-radius: var(--pool-radius-control);
   background: var(--pool-color-inset);

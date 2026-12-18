@@ -159,15 +159,15 @@ Poolday; `rd.css` and `boot.css` are scoped to stop at `.pool-home`.
 
 | Primitive | Classes |
 |-----------|---------|
-| Surfaces | `pool-surface` (material only), `pool-card` (with padding), `pool-well` (inset), `pool-divider`, `pool-list` |
+| Surfaces | `pool-surface` (internal overlay material), `pool-card` (padded panel), `pool-well` (inset), `pool-divider`, `pool-list` |
 | Controls | `pool-button` with `btn-primary`, `btn-ghost`, `pool-icon`; `pool-input`, `pool-bare`, `pool-file`, `pool-switch`, `pool-chip`, `pool-disclosure` |
 | Layout | `pool-stack`, `pool-row` (`pool-row-between`, `pool-row-end`), `pool-columns`, `pool-gap-xs` to `pool-gap-xl`, `pool-grow` |
-| Text | `pool-title`, `pool-heading`, `pool-subheading`, `pool-body`, `pool-small`, `pool-caption`, `pool-label`, `pool-muted`, `pool-mono`, `pool-mark`, `pool-facts`, `pool-plain`, `pool-prose` |
+| Text | `pool-title`, `pool-heading`, `pool-subheading`, `pool-body`, `pool-small`, `pool-caption`, `pool-label`, `pool-muted`, `pool-mono`, `pool-facts`, `pool-plain`, `pool-prose` |
 | Feedback | `pool-bar`, `pool-dot`, `pool-reveal` with `pool-reveal-host`, `pool-glass`, `pool-glass-focus`, `pool-activity-edge` |
 | Choices and rows | `pool-options` (+ `pool-options-multi`) of `pool-option`, `pool-option-mark`, `pool-option-fix`; `pool-segmented` of `label.pool-segment`; `pool-toggle-row`; `pool-action-row`; `pool-row-text`, `pool-row-title`, `pool-row-status`, `pool-row-segments`; `pool-icon-box` (`pool-icon-box-sm`) |
 | Status and space | `pool-status-line`, `pool-reserve`, `pool-badge`, `pool-tone-ready`, `pool-tone-pending`, `pool-tone-unavailable`, `pool-visually-hidden` |
 | Sections | `pool-section`, `pool-section-title`, `pool-section-note`, `pool-group`, `pool-disclosure-quiet` |
-| Dialog shell | `pool-dialog` (+ `pool-dialog-fixed`, `pool-dialog-wide`), `pool-dialog-header`, `pool-dialog-body`, `pool-dialog-footer` |
+| Dialog shell | `pool-dialog` (+ `pool-dialog-fixed`), `pool-dialog-header`, `pool-dialog-body`, `pool-dialog-footer` |
 
 ## RD design system (Zero and X)
 
@@ -228,12 +228,12 @@ puts its reason or status first, then Cancel, then the primary at the end.
 
 ### Rows and the alignment grid
 
-Every list row uses one grid: an icon slot (`pool-icon-box`, a centred
+Every interactive control (buttons, inputs, selects, disclosures, switches, icon actions) shares one
+44px (`--pool-size-44`) touch-target floor, and every list row uses one grid: an icon slot (`pool-icon-box`, a centred
 24px square holding a 20px icon), the text, and a
 trailing slot for the check, switch, fix or chevron. The text is a title
-(`pool-row-title`) over one status line (`pool-row-status`). Rows are at least
-56px (`--pool-size-56`) tall, and the status line keeps its height when it is empty,
-so rows in one list line up whatever their state. Icons are always centred in
+(`pool-row-title`, 14px `--pool-text-sm`) over one status line (`pool-row-status`, 12px `--pool-text-xs` floor). Rows are at least
+56px (`--pool-size-56`) tall, so rows in one list line up whatever their state. Icons are always centred in
 their box, never placed on a text baseline. Longer explanations go in a
 `pool-caption` after the row or in a disclosure, not in the row.
 
@@ -344,4 +344,4 @@ at narrow widths.
 The live catalog is `/design`; what it shows is described in
 [poolday-ui-architecture.md](poolday-ui-architecture.md#the-design-page).
 
-*Last updated: November 2026*
+*Last updated: December 2026*

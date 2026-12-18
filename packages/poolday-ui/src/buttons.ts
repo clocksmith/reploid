@@ -38,8 +38,6 @@ export type ButtonProps = CommonButtonProps & {
   readonly href?: string;
   /** A destination on another site: it opens in a new tab and shares nothing with this page. */
   readonly external?: boolean;
-  /** `action`: a page's one main action (Run), at the larger action height. */
-  readonly size?: 'action';
   readonly pending?: boolean;
   readonly pendingLabel?: string;
 };
@@ -74,8 +72,8 @@ export type ChipProps = {
   readonly data?: DataAttributes;
 };
 
-function buttonBaseClass(variant: ButtonVariant = 'secondary', size?: 'action'): string {
-  return cx('pool-button', BUTTON_VARIANT_CLASS[variant], size === 'action' && 'pool-button-action');
+function buttonBaseClass(variant: ButtonVariant = 'secondary'): string {
+  return cx('pool-button', BUTTON_VARIANT_CLASS[variant]);
 }
 
 function applyAnchorAttrs(
@@ -83,7 +81,7 @@ function applyAnchorAttrs(
   prevData: DataAttributes | undefined,
   props: ButtonProps,
 ): void {
-  anchor.className = cx(buttonBaseClass(props.variant, props.size), 'pool-plain');
+  anchor.className = cx(buttonBaseClass(props.variant), 'pool-plain');
   setAttr(anchor, 'href', props.href);
   setAttr(anchor, 'aria-current', props.current ? 'page' : undefined);
   setAttr(anchor, 'aria-label', props.accessibleLabel);
@@ -121,7 +119,7 @@ function applyButtonAttrs(
   const type = props.type ?? 'button';
   const pending = props.pending ?? false;
   const disabled = Boolean(props.disabled || pending || (type === 'button' && !props.onPress));
-  applySharedButtonAttrs(button, prevData, props, buttonBaseClass(props.variant, props.size), disabled);
+  applySharedButtonAttrs(button, prevData, props, buttonBaseClass(props.variant), disabled);
   setAttr(button, 'aria-busy', pending || undefined);
   setAttr(button, 'aria-live', pending ? 'polite' : undefined);
   setAttr(button, 'aria-label', props.accessibleLabel);

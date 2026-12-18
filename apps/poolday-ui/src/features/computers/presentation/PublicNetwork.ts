@@ -158,7 +158,7 @@ function createPeerRow(initial: PeerRowItem) {
   const statusBadge = createBadge({ tone: initial.peer.tone, data: { 'data-computer-status': true }, children: initial.peer.status.split(':', 1)[0] });
   const chevron = Icon({ name: 'next', size: 'sm' });
   const trailing: DomChild[] = [statusBadge.element, chevron];
-  const item = createListItem({ compact: true, opensDialog: true, title: nameText.element, status: '', label: '', trailing, onPress: () => current.onPress() });
+  const item = createListItem({ opensDialog: true, title: nameText.element, status: '', label: '', trailing, onPress: () => current.onPress() });
   const details = Grow({ children: item.element });
   const chat = createButton({ label: t.network.chat });
   const row = createRow({ wrap: false, children: details });
@@ -173,7 +173,6 @@ function createPeerRow(initial: PeerRowItem) {
     statusBadge.update({ tone: peer.tone, data: { 'data-computer-status': true }, children: peer.status.split(':', 1)[0] });
     const fileNote = peer.sharingFiles ? ` · ${t.network.sharingFiles}` : '';
     item.update({
-      compact: !selection,
       opensDialog: true,
       title: selection ? [modelText.element, '\u2002', statusBadge.element] : nameText.element,
       status: local && !peer.sharingFiles && peer.phase === 'idle' ? null : [selection ? nameText.element : modelText.element, fileNote],

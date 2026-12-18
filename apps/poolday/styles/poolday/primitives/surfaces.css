@@ -84,7 +84,7 @@
 .pool-home .pool-prose-blocks li + li { margin-block-start: var(--pool-size-4); }
 .pool-home .pool-prose-blocks pre { position: relative; max-inline-size: 100%; padding: var(--pool-size-16); overflow-x: auto; white-space: pre; line-height: var(--pool-leading-read); }
 .pool-home .pool-prose-blocks pre:has(> [data-copy-code]) { padding-inline-end: calc(var(--pool-size-64) + var(--pool-size-16)); }
-.pool-home .pool-prose-blocks pre > [data-copy-code] { position: absolute; inset-block-start: var(--pool-size-8); inset-inline-end: var(--pool-size-8); min-height: var(--pool-size-32); padding: var(--pool-size-4) var(--pool-size-8); color: var(--pool-color-muted); }
+.pool-home .pool-prose-blocks pre > [data-copy-code] { position: absolute; inset-block-start: var(--pool-size-8); inset-inline-end: var(--pool-size-8); min-height: var(--pool-size-44); padding: var(--pool-size-4) var(--pool-size-8); color: var(--pool-color-muted); }
 .pool-home .pool-prose-blocks pre > [data-copy-code]:is(:hover, :focus-visible) { color: var(--pool-color-ink); }
 .pool-home .pool-prose-blocks :not(pre) > code { padding: var(--pool-size-2) var(--pool-size-4); border-radius: var(--pool-radius-control); background: var(--pool-color-inset); box-shadow: var(--pool-shadow-inset); }
 .pool-home .pool-prose-blocks a { color: var(--pool-color-focus); text-underline-offset: var(--pool-size-2); }

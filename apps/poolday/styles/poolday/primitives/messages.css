@@ -5,7 +5,6 @@
    pool-message-text        the person's words, kept as typed
    pool-message-footer      an answer's activity, measurements and actions
    pool-selector            a control that names a choice: dot, parts joined by a separator, chevron
-   pool-readouts            measurements: icon and value pairs
    pool-menu                a small actions menu behind one button
    pool-thread              one conversation in the Threads list: monogram, title over digest, time, menu
    pool-thinking            a model's thinking in its disclosure: muted, kept as written; pool-thinking-live
@@ -87,13 +86,9 @@
 .pool-home .pool-selector .pool-dot { flex: none; }
 .pool-home .pool-selector-compact-label { display: none; }
 @media (max-width: 30em) {
-  .pool-home .pool-toolbar-compact > .pool-selector-has-compact-label .pool-selector-parts { display: none; }
-  .pool-home .pool-toolbar-compact > .pool-selector-has-compact-label .pool-selector-compact-label { display: block; }
+  .pool-home .pool-toolbar > .pool-selector-has-compact-label .pool-selector-parts { display: none; }
+  .pool-home .pool-toolbar > .pool-selector-has-compact-label .pool-selector-compact-label { display: block; }
 }
-
-.pool-home .pool-readouts { flex-wrap: wrap; }
-.pool-home .pool-readout { min-block-size: var(--pool-size-44); flex-wrap: nowrap; white-space: nowrap; }
-.pool-home .pool-readout > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 
 .pool-home .pool-menu { position: relative; flex: none; }
 .pool-home .pool-menu > summary { display: grid; place-items: center; inline-size: var(--pool-size-32); min-inline-size: 0; block-size: var(--pool-size-44); padding: 0; list-style: none; }
@@ -169,15 +164,10 @@
   .pool-home .pool-transcript-log > [data-empty-failure] { margin-block-start: var(--pool-size-16); }
   .pool-home .pool-message[data-empty-failure] { display: flex; flex-wrap: wrap; align-items: center; }
   .pool-home .pool-message[data-empty-failure] > .pool-message-footer:has(> details[open]) { flex-basis: 100%; }
-  /* On phones performance measurements fold into execution details while disclosure stays visible. */
-  .pool-home .pool-message-footer .pool-readouts > .pool-readout:not([data-metric='privacy']) { display: none; }
   .pool-home .pool-message-footer > [data-execution-activity] { flex: 1 1 var(--pool-size-160); min-inline-size: 0; }
   .pool-home .pool-message-footer [data-execution-trigger] { padding-inline: var(--pool-size-8); }
   .pool-home .pool-message-footer > [data-answer-activity][open] { flex-basis: 100%; }
   .pool-home .pool-message-footer > [data-copy-message] { margin-inline-start: auto; }
-  /* A failed turn carries a recovery action and two copies: the measurements take their own line, so the actions
-     share one instead of leaving a copy alone on a third. */
-  .pool-home .pool-message-footer:has(> [data-copy-error]) > .pool-readouts { flex-basis: 100%; }
   .pool-home .pool-toolbar > .pool-button:not(.pool-icon) { padding-inline: var(--pool-size-8); gap: var(--pool-size-4); }
   .pool-home [data-composer-status-row] .pool-well {
     padding: var(--pool-size-8);
@@ -186,25 +176,14 @@
   .pool-home [data-composer-status-row] p { margin: 0; }
   .pool-home [data-composer-status-row] .pool-button { padding-inline: var(--pool-size-8); }
 }
-/* On a phone, and at any width where enlarged text leaves the same room (the query is in em, so it follows the
-   browser's text size), "Answer on" takes its own line above the other controls and its computer and model wrap
-   rather than truncate. */
-@media (max-width: 30em) {
-  .pool-home .pool-selector .pool-selector-chevron { display: none; }
-  .pool-home .pool-toolbar:not(.pool-toolbar-compact):has(> .pool-selector) { flex-wrap: wrap; row-gap: var(--pool-size-4); }
-  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector { order: -1; flex: 1 0 100%; }
-  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-parts { flex-wrap: wrap; white-space: normal; text-align: start; }
-  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-part,
-  .pool-home .pool-toolbar:not(.pool-toolbar-compact) > .pool-selector .pool-selector-part > span:last-child { overflow: visible; white-space: normal; }
-}
 .pool-home .pool-workspace[data-compact] .pool-conversation { gap: var(--pool-size-8); }
 /* pool-concealed keeps an element's space while it is not shown. */
 .pool-home .pool-concealed { visibility: hidden; }
 /* pool-swap holds alternatives in one place, sized for the largest. */
 .pool-home .pool-swap { display: grid; }
 .pool-home .pool-swap > * { grid-area: 1 / 1; min-inline-size: 0; }
-/* In compact pickers the label can wrap, but the chevron and the Send target always have space. */
-.pool-home .pool-toolbar-compact > .pool-selector {
+/* Toolbar selectors keep a pill surface; labels wrap cleanly while the chevron and Send target stay reachable. */
+.pool-home .pool-toolbar > .pool-selector {
   flex: 0 1 auto;
   gap: var(--pool-size-4);
   padding-inline: var(--pool-size-12);
@@ -212,16 +191,16 @@
   border-radius: var(--pool-radius-pill);
   background: var(--pool-color-raised);
 }
-.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-chevron { display: grid; }
-.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part { flex: 0 1 auto; }
-.pool-home .pool-toolbar-compact > .pool-selector .pool-selector-part > span:last-child {
+.pool-home .pool-toolbar > .pool-selector .pool-selector-chevron { display: grid; }
+.pool-home .pool-toolbar > .pool-selector .pool-selector-part { flex: 0 1 auto; }
+.pool-home .pool-toolbar > .pool-selector .pool-selector-part > span:last-child {
   white-space: normal;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 @media (max-width: 30em) {
-  .pool-home .pool-toolbar-compact > .pool-selector { padding: var(--pool-size-4) var(--pool-size-8); }
-  .pool-home .pool-toolbar-compact > .pool-selector .pool-selector-parts { font-size: var(--pool-text-xs); }
+  .pool-home .pool-toolbar > .pool-selector { padding: var(--pool-size-4) var(--pool-size-8); }
+  .pool-home .pool-toolbar > .pool-selector .pool-selector-parts { font-size: var(--pool-text-xs); }
 }
 /* In the composer's toolbar, labelled controls keep one line; the selector takes what is left and truncates. */
 .pool-home .pool-toolbar > .pool-button:not(.pool-selector) { flex: 0 1 auto; min-inline-size: var(--pool-size-44); white-space: nowrap; }

@@ -17,8 +17,6 @@ export type DetailSheetProps = {
   readonly onOpenChange?: (open: boolean) => void;
   readonly footer?: DomChild;
   readonly footerStatus?: DomChild;
-  readonly wide?: boolean;
-  readonly tall?: boolean;
   readonly presentation?: 'modal' | 'inline';
   readonly children: DomChild;
   readonly data?: DataAttributes;
@@ -75,8 +73,6 @@ function toSheetProps(
     closeLabel: props.closeLabel,
     footer: props.footer,
     footerStatus: props.footerStatus,
-    wide: props.wide,
-    tall: props.tall,
     presentation: props.presentation,
     data: props.sheetData,
     children: props.children,

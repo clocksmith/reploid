@@ -48,8 +48,7 @@
   text-align: center;
   white-space: nowrap;
 }
-.pool-home .pool-bar-button > .pool-icon-box,
-.pool-home .pool-bar-button > .pool-mark { flex: none; }
+.pool-home .pool-bar-button > .pool-icon-box { flex: none; }
 .pool-home .pool-bar-button[aria-current='page'] {
   font-weight: var(--pool-weight-semibold);
   background: var(--pool-color-button-fill);

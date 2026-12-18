@@ -113,15 +113,12 @@ function createEmbeddingCard(
 
   scope.onCleanup(copyStatus.subscribe((val) => statusLine.update({ data: { 'data-pool-embedding-copy-status': true }, children: val || currentEmb.withheld })));
 
-  const element = Surface({
-    variant: 'card',
+  const element = createCard(undefined, {
+    title: t.embedding.heading,
+    status: t.embedding.kicker,
     data: { 'data-pool-embedding-outcome': true },
-    children: createCard(undefined, {
-      title: t.embedding.heading,
-      status: t.embedding.kicker,
-      children: [meta.element, Text({ variant: 'small', children: t.embedding.values }), Text({ variant: 'small', children: t.embedding.notDiagnosis }), Row({ gap: 'sm', children: [copyBtn.element, recentBtn.element] }), statusLine.element],
-    }).element,
-  });
+    children: [meta.element, Text({ variant: 'small', children: t.embedding.values }), Text({ variant: 'small', children: t.embedding.notDiagnosis }), Row({ gap: 'sm', children: [copyBtn.element, recentBtn.element] }), statusLine.element],
+  }).element;
 
   const update = (embedding: NonNullable<RunResultView['embedding']>, nextHref: string, nextOnCopy: () => Promise<string>): void => {
     currentEmb = embedding;
@@ -299,7 +296,7 @@ function sequenceFormProps(view: RunSnapshot, getRun: () => RunServices) {
     count: { variant: 'small' as const, muted: true, data: { 'data-pool-sequence-count': true } as const, children: view.feedback.count },
     example: { variant: 'quiet' as const, label: t.run.useExample, onPress: view.busy ? undefined : () => getRun().useExample(), data: { 'data-pool-use-example': true } as const },
     policy: { label: t.run.verification, value: view.policyId, onChange: (v: string) => getRun().setPolicy(v), disabled: view.busy, options: view.policies.map((p) => ({ value: p.value, title: p.label, inputData: { 'data-pool-policy': p.value } })), data: { 'data-pool-request-policy': true } as const },
-    submit: { variant: 'primary' as const, size: 'action' as const, label: t.run.submit, onPress: () => getRun().submit(), pending: view.busy, data: { 'data-pool-run-submit': true } as const },
+    submit: { variant: 'primary' as const, label: t.run.submit, onPress: () => getRun().submit(), pending: view.busy, data: { 'data-pool-run-submit': true } as const },
     status: { data: { 'data-pool-run-status': true } as const, children: view.visual.message },
   };
 }

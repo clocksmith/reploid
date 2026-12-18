@@ -2,7 +2,7 @@ import { el, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom
 import { cx, dataProps, syncDataAttrs, type ControlHandle, type DataAttributes } from './internal.js';
 
 export type SurfaceProps = {
-  readonly variant?: 'raised' | 'card' | 'well';
+  readonly variant?: 'card' | 'well';
   readonly as?: 'div' | 'section' | 'article' | 'aside';
   readonly labelledBy?: string;
   readonly children?: DomChild;
@@ -18,14 +18,13 @@ export type CardProps = {
 };
 
 const SURFACE_CLASS = {
-  raised: 'pool-surface',
   card: 'pool-card',
   well: 'pool-well',
 } as const;
 
 /**
- * The material content sits on: `raised` is the panel material with no padding, `card` the raised
- * panel with its own padding, `well` an inset area for grouped or quoted content.
+ * The material content sits on: `card` is the padded raised panel, `well` an inset area for
+ * grouped or quoted content.
  */
 export function Surface({
   variant = 'card',

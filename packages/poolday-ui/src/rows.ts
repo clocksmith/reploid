@@ -54,8 +54,6 @@ export type ListItemProps = {
   readonly disabled?: boolean;
   /** Accessible name, when the visible title and status are not enough. */
   readonly label?: string;
-  /** Constrain title and status to a single line each when the full text is available on activation. */
-  readonly compact?: boolean;
   readonly opensDialog?: boolean;
   readonly data?: DataAttributes;
 };
@@ -216,24 +214,23 @@ function syncListItemNode(
   trailingEl: HTMLSpanElement | null,
   linkChevronEl: HTMLSpanElement | null,
 ): void {
-  const compact = next.compact ?? false;
   const currentItem = next.current ?? false;
   if (element instanceof HTMLAnchorElement) {
-    element.className = cx('pool-action-row', 'pool-plain', compact && 'pool-action-row-compact');
+    element.className = 'pool-action-row pool-plain';
     setAttr(element, 'href', next.href);
     setAttr(element, 'aria-current', currentItem ? 'page' : undefined);
     setChildren(element, leadingEl, rowTextEl, next.trailing ?? linkChevronEl);
     return;
   }
   if (element instanceof HTMLButtonElement) {
-    element.className = cx('pool-action-row', compact && 'pool-action-row-compact');
+    element.className = 'pool-action-row';
     element.disabled = next.disabled ?? false;
     setAttr(element, 'aria-current', currentItem ? 'true' : undefined);
     setAttr(element, 'aria-haspopup', next.opensDialog ? 'dialog' : undefined);
     setChildren(element, leadingEl, rowTextEl, trailingEl);
     return;
   }
-  element.className = cx('pool-action-row', 'pool-row-static', compact && 'pool-action-row-compact');
+  element.className = 'pool-action-row pool-row-static';
   if (next.onPress) {
     throw new Error('createListItem: cannot attach onPress after construction; provide onPress initially');
   }

@@ -108,8 +108,6 @@ export type MultiChoiceProps<T extends string> = {
 
 export type ToggleProps = {
   readonly title: string;
-  /** Place a short status beside the title when space permits. */
-  readonly compact?: boolean;
   readonly status?: DomChild;
   readonly help?: string;
   readonly checked: boolean;
@@ -713,13 +711,11 @@ type ToggleRefs = {
 };
 
 function syncToggleLabelArea(refs: ToggleRefs, next: ToggleProps): void {
-  refs.element.classList.toggle('pool-toggle-compact', Boolean(next.compact));
   const rowTextProps = {
     title: next.title,
     titleId: `${refs.id}-title`,
     status: next.status,
     statusId: `${refs.id}-status`,
-    alwaysStatus: !next.help && !next.compact,
   };
   if (!refs.rowText) {
     refs.rowText = createRowText(rowTextProps);

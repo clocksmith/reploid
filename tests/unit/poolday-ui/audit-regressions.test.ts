@@ -215,14 +215,19 @@ describe('Poolday design-system audit regressions', () => {
     expect(onAction).toHaveBeenCalledWith('retry');
   });
 
-  it('tracks app-shell production usage, scopes Prism palette out of global tokens, and prunes BrandLink', () => {
+  it('tracks app-shell production usage, scopes Prism palette out of global tokens, and prunes unused primitives and tokens', () => {
     const byName = new Map(designIndex.primitives.map((p) => [p.name, p]));
-    expect(byName.has('BrandLink')).toBe(false);
+    for (const removed of ['BrandLink', 'VisuallyHidden', 'Log', 'StatusDot', 'Readout']) {
+      expect(byName.has(removed), removed).toBe(false);
+    }
     expect(byName.get('Workspace')?.usage.production).toBeGreaterThan(0);
     expect(byName.get('Drawer')?.usage.production).toBeGreaterThan(0);
     expect(byName.get('Page')?.usage.production).toBeGreaterThan(0);
     expect(byName.get('ActionList')?.usage.production).toBeGreaterThan(0);
     expect(designIndex.tokens.some((token) => token.name.startsWith('--pool-prism-'))).toBe(false);
+    for (const removedToken of ['--pool-size-48', '--pool-size-80', '--pool-text-micro']) {
+      expect(designIndex.tokens.some((token) => token.name === removedToken), removedToken).toBe(false);
+    }
     expect(designIndex.tokens.some((token) => token.name === '--pool-text-base')).toBe(true);
     expect(designIndex.tokens.filter((token) => token.uses === 0)).toEqual([]);
   });

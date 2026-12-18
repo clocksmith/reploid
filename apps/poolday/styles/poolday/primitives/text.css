@@ -9,7 +9,6 @@
    pool-muted    secondary color, combinable with any of the above
    pool-mono     code and identifiers
    pool-break    a long identifier wraps anywhere instead of widening its container
-   pool-mark     the 7 to the 7 brand mark
    pool-wordmark the REPLOID wordmark
    pool-facts    definition list: muted terms, values below
    pool-table    data table: small text, label headers, hairline rows
@@ -25,8 +24,6 @@
 .pool-home .pool-muted { color: var(--pool-color-muted); }
 .pool-home .pool-mono { font-family: var(--pool-font-mono); }
 .pool-home .pool-break { overflow-wrap: anywhere; }
-.pool-home .pool-mark { font-family: var(--pool-font-mono); font-size: var(--pool-text-xl); font-weight: var(--pool-weight-semibold); line-height: var(--pool-leading-solid); }
-.pool-home .pool-mark sup { font-size: 62%; }
 .pool-home .pool-facts dt { color: var(--pool-color-muted); }
 .pool-home .pool-facts dd { min-inline-size: 0; overflow-wrap: anywhere; }
 .pool-home .pool-facts code { font-size: var(--pool-text-xs); }
@@ -45,8 +42,6 @@
 .pool-home .pool-stats dt { color: var(--pool-color-muted); font-size: var(--pool-text-xs); }
 .pool-home .pool-stats dd { margin: 0; font-size: var(--pool-text-xl); font-weight: var(--pool-weight-bold); }
 
-/* Quiet measured values: inspectable, without a button surface. */
-.pool-home .pool-readout { font-variant-numeric: tabular-nums; cursor: help; }
 /* Cited policy passage mark; an active citation selection sets aria-current="true". */
 .pool-home .pool-cited {
   padding: var(--pool-size-2) var(--pool-size-4);
