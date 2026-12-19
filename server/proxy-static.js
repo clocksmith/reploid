@@ -9,6 +9,7 @@ const SUBSTRATE_ROUTES = ['/zero', '/x'];
 const PAGE_ROUTES = [
   ['/design', 'design.html'],
   [['/docs', '/docs/'], 'docs.html'],
+  [['/browse', '/browse/'], 'browse.html'],
   ['/x/design', 'x/design.html'],
   [['/audit', '/audit/'], 'audit.html'],
   ['/reset', 'reset.html'],

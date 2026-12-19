@@ -9,6 +9,10 @@
       "colors": 1,
       "literals": 211
     },
+    "styles/browser-reader.css": {
+      "colors": 0,
+      "literals": 0
+    },
     "styles/capsule.css": {
       "colors": 0,
       "literals": 46

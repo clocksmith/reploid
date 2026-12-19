@@ -69,6 +69,7 @@ const RULES = Object.freeze([
   { match: /^(ui\/poolday-(primitives|control-contract)\.js|zero\/poolday\.css)$/, owner: 'self', reason: 'Byte-frozen files that Zero capsules saved before the RD split import by URL (self/styles/rd.json legacyCapsuleFiles); no current source loads them.' },
   { match: /^styles\/rd\.json$/, owner: 'self', reason: 'Zero / X RD design-system manifest: the bundle and each Zero / X stylesheet, checked by verify:rd:css.' },
   { match: /^x\/design\.html$/, owner: 'self', reason: 'Zero / X RD design-system specimen page (/x/design); loads only styles/rd.css.' },
+  { match: /^(?:browse\.html$|styles\/browser-reader\.css$|web-reader\/)/, owner: 'self', reason: 'Read-only tab using the Zero agent with the Browse extension and optional local inference.' },
   { match: /^reset\.html$/, owner: 'self', reason: 'Zero / X storage reset page (/reset), opened from the X boot wizard; styled by RD.' },
   { match: /^(pool|ui\/pool-home|ui\/react|styles\/poolday|host\/earning|host\/credits)\//, owner: 'apps/poolday', reason: 'Poolday runtime, interface and earning code used by hosted services, scripts and tests.' },
   { match: /^host\/decisions\/|^host\/local-data\.js$|^ui\/components\/(choices|dialog|mathematical-background|message-markdown|model-select)\.js$/, owner: 'apps/poolday', reason: 'Product decisions and helpers the React bundle (ui/react/app.js) compiles in; the bundle is not traced by import.' },

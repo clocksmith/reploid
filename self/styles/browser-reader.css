@@ -1,0 +1,99 @@
+[hidden] { display: none !important; }
+main {
+  width: min(calc(100% - var(--space-xl)), calc(var(--size-column-wide) + var(--size-dialog-min)));
+  margin: auto;
+  padding-bottom: var(--space-2xl);
+  overflow-wrap: anywhere;
+}
+header, .scope, .row, .details, .notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+header { padding: var(--space-lg) 0; border-bottom: var(--border-md) solid var(--surface-line); }
+header strong a { color: var(--fg); text-decoration: none; }
+header strong span { font-weight: var(--font-read-weight); }
+header strong span, #status, #provider, #budget, #trail, .path, #truncated { color: var(--fg-muted); }
+#mode, .label {
+  font: var(--font-set-weight) var(--font-size-sm)/var(--font-set-leading) var(--font-mono);
+  letter-spacing: var(--font-tracking-label);
+  color: var(--surface-focus);
+  text-transform: uppercase;
+}
+.scope { margin: var(--space-lg) 0 var(--space-md); align-items: end; }
+h1 {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--font-size-display);
+  letter-spacing: var(--font-tracking-heading);
+  line-height: var(--font-leading-tight);
+}
+.reader, #response, article {
+  padding: var(--space-lg);
+  border: var(--border-md) solid var(--surface-line);
+  background: var(--surface-raised);
+  border-radius: var(--radius-panel);
+  min-width: 0;
+}
+.btn { min-height: var(--size-control); }
+.row { margin-top: var(--space-sm); justify-content: flex-start; }
+.row input, .row textarea {
+  flex: 1 1 var(--size-select-min);
+  min-width: 0;
+  min-height: var(--size-control);
+  font-size: var(--space-md);
+  padding: var(--space-control-block) var(--space-field);
+  line-height: var(--font-leading-snug);
+}
+#url { font-family: var(--font-mono); }
+#ask { margin-top: var(--space-md); }
+textarea { resize: vertical; }
+p { margin: 0; }
+.details { margin-top: var(--space-md); }
+#provider { flex: 1 1 var(--size-column-min); font-size: var(--font-size-base); }
+details[open] { flex-basis: 100%; }
+details p, details code, details a { display: block; margin-top: var(--space-sm); }
+summary, a { cursor: pointer; color: var(--surface-focus); }
+.notice { padding: var(--space-md) 0 var(--space-lg); }
+#status.error { color: var(--tone-error); flex-basis: 100%; }
+#response { margin-bottom: var(--space-lg); border-color: var(--surface-focus); }
+#answer, #text { line-height: var(--font-read-leading); white-space: pre-wrap; }
+#answer { margin: var(--space-sm) 0 var(--space-md); font-size: var(--font-size-lg); }
+#trail { margin: var(--space-md) 0 0; padding-inline-start: var(--space-lg); }
+#view { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+#title { font-size: var(--font-size-xl); line-height: var(--font-leading-tight); margin: 0 0 var(--space-md); }
+#text { font-size: var(--space-md); }
+mark { background: var(--surface-focus); color: var(--fg-on-primary); }
+#truncated { margin-top: var(--space-md); }
+#count { margin: var(--space-sm) 0; }
+#jump { display: none; }
+#links { max-height: 72vh; overflow: auto; padding: var(--space-xs); }
+#links button {
+  display: block;
+  width: 100%;
+  padding: var(--space-field) var(--space-sm);
+  border-top: var(--border-md) solid var(--surface-line);
+  text-align: left;
+  line-height: var(--font-leading-snug);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--surface-focus);
+}
+#links button:hover { background: var(--surface-hover); }
+#links button:disabled { color: var(--fg-muted); cursor: default; }
+.path { display: block; font: var(--font-size-sm)/var(--font-leading-snug) var(--font-mono); margin-top: var(--space-xs); }
+@media (max-width: 720px) {
+  #jump { display: block; }
+  header { padding: var(--space-md) 0; }
+  .scope { margin: var(--space-lg) 0 var(--space-md); }
+  h1 { font-size: var(--font-size-2xl); }
+  #view { grid-template-columns: minmax(0, 1fr); }
+  .reader, #response, article { padding: var(--space-md); border-radius: var(--radius-control); }
+  #links { max-height: none; }
+  #text { max-height: 46vh; overflow: auto; }
+}
+@media (max-width: 480px) {
+  .row input, .row textarea { flex-basis: 100%; }
+  .row button { flex-grow: 1; }
+}

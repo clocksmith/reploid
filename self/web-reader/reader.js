@@ -1,18 +1,11 @@
-import { createZeroAgent } from '/zero/agent.js';
-import { createExternalBrainProvider } from '/providers/external-brain.js';
-
-function wireMessage({ toolCalls, ...message }) {
-  if (!toolCalls) return message;
-  return { ...message, tool_calls: toolCalls.map(call => ({
-    id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) }
-  })) };
-}
+import { createZeroAgent } from '../zero/agent.js';
+import { decideFromPage } from './decision.js';
 
 // Give each question a fresh transcript. Only the named Browse tool is offered.
-// The host opens the starting page or reuses the current one first.
-export async function askReader({ question, connected, request, post, navigate, signal, progress }) {
+// The tab opens the starting page or reuses the current one first.
+export async function askReader({ question, provider, view, navigate, signal, progress }) {
   const sessionId = 'reader_' + crypto.randomUUID();
-  const mailbox = connected && createExternalBrainProvider({ fetch: request, getSessionId: () => sessionId });
+  const connected = provider.mode === 'connected';
   const state = new Map();
   let page, steps = 0;
   const agent = await createZeroAgent({
@@ -37,10 +30,7 @@ export async function askReader({ question, connected, request, post, navigate, 
       },
       async execute({ link }, control) {
         page = await navigate(link, control.signal);
-        const { title, url, text, links, remaining } = page;
-        return { title, url, text: text.slice(0, 4000), links: remaining ? links.map(link => ({
-          id: link.id, label: link.label, host: new URL(link.url).hostname
-        })) : [] };
+        return { snapshotId: page.snapshotId, title: page.title };
       }
     }],
     provider: {
@@ -50,11 +40,7 @@ export async function askReader({ question, connected, request, post, navigate, 
         if (last.content.startsWith('Error:')) throw new Error(last.content);
         const final = ++steps >= 5 || !page.remaining || !page.links.length;
         progress(connected ? 'Waiting for the connected agent...' : 'Reading with the local model...');
-        if (!mailbox) return post('/api/decide', { question, revision: page.revision, step: steps - 1 }, control.signal);
-        const reply = await mailbox.chat(messages.map(wireMessage), final ? { ...config, tools: [] } : config, id, control);
-        if (reply.toolCalls?.length > 1) throw new Error('The connected agent must choose one link at a time.');
-        if (!reply.toolCalls?.length && !reply.content.trim()) throw new Error('The connected agent returned no answer.');
-        return reply;
+        return decideFromPage({ provider, question, page, sessionId, view, step: steps - 1, final, signal: control.signal });
       }
     }
   });

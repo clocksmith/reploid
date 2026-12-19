@@ -46,6 +46,7 @@ jobs:
           tests/unit/privacy-controls.test.js
           tests/integration/execution-privacy-routes.test.js
           tests/integration/retrieval-privacy.test.js
+          tests/integration/local-browser.test.js
           tests/unit/self-authorization.test.js
           tests/unit/chat-thread-grants.test.js
           tests/unit/conversation-remote-permission.test.js

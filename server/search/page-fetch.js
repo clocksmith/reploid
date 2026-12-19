@@ -94,27 +94,24 @@ function decoder(encoding) {
   throw new PageFetchError('fetch-failed', { detail: `Unsupported content encoding ${name}` });
 }
 
-// Apply additional caller restrictions before every request, including redirects.
-// A string keeps the predicate from changing the URL after validation.
-function checkedPageTarget(value, blocked, acceptTarget) {
+function checkedPageTarget(value, blocked) {
   let url;
   try { url = new URL(value); } catch { throw new PageFetchError('invalid-url'); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > policy.maxUrlCharacters) throw new PageFetchError('invalid-url');
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (net.isIP(host) && blocked(host)) throw new PageFetchError('blocked-address', { detail: host });
-  if (acceptTarget !== null && acceptTarget(url.href) !== true) throw new PageFetchError('privacy-rejected');
   return url;
 }
 
 export function createPageFetcher({ maxBytes = policy.maxBytes, timeoutMs = policy.timeoutMs, maxRedirects = policy.maxRedirects,
-  allowedTypes = DEFAULT_ALLOWED_TYPES, acceptTarget = null,
+  allowedTypes = DEFAULT_ALLOWED_TYPES,
   lookup = dns.lookup, allowPrivateAddresses = false, isBlocked = isBlockedAddress,
   userAgent = 'ReploidSourceFetcher/1 (+https://github.com/clocksmith/reploid)' } = {}) {
   // allowPrivateAddresses is for tests and local development only.
   const blocked = allowPrivateAddresses ? () => false : isBlocked, resolve = guardedLookup(lookup, blocked);
   const allowed = new Set(allowedTypes.map(type => type.toLowerCase()));
 
-  const target = value => checkedPageTarget(value, blocked, acceptTarget);
+  const target = value => checkedPageTarget(value, blocked);
 
   /** One request; resolves { response } with the body unread. */
   function request(url, signal) {

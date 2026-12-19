@@ -50,7 +50,7 @@ export default [
       'no-dupe-keys': 'error', 'no-constant-binary-expression': 'error', 'valid-typeof': 'error' }
   },
   { files: ['self/**/*.js', 'shared/**/*.js', 'apps/poolday/**/*.js', 'examples/library-consumer/**/*.js',
-    'docs/diagrams/reploid-diagram/source/**', 'server/daily/site/**/*.js', 'examples/local-browser/site/**/*.js'],
+    'docs/diagrams/reploid-diagram/source/**', 'server/daily/site/**/*.js'],
     ignores: workerFiles, languageOptions: { globals: globals.browser } },
   // Ownership boundaries for static imports; scripts/verify-browser-boundaries.js checks every reference form.
   { files: ['self/**/*.js'], rules: { 'no-restricted-imports': ['error', { patterns: [

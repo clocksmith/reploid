@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https: http://127.0.0.1:*; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <title>Web reader | Reploid</title>
+    <link rel="stylesheet" href="/styles/rd.css">
+    <link rel="stylesheet" href="/styles/browser-reader.css">
+    <script type="module" src="/web-reader/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong><a href="/">Reploid</a> <span>/ Web reader</span></strong>
+        <span id="mode">Read only</span>
+      </header>
+      <section id="session" hidden>
+        <div class="scope">
+          <div>
+            <div class="label" id="scope">Public web</div>
+            <h1 id="host">Read in this tab</h1>
+          </div>
+          <span id="budget"></span>
+        </div>
+        <div class="reader">
+          <form id="address">
+            <label for="url">Page address</label>
+            <div class="row">
+              <input type="url" id="url" required maxlength="2048" autocomplete="off" autocapitalize="none"
+                spellcheck="false" aria-describedby="scope" value="https://spec.whatwg.org/">
+              <button class="btn btn-primary" id="open">Open page</button>
+              <button type="button" class="btn" id="back" hidden>Back</button>
+              <button type="button" class="btn" id="stop" hidden>Stop</button>
+            </div>
+          </form>
+          <form id="ask" hidden>
+            <label for="question">Ask Reploid to read or follow links</label>
+            <div class="row">
+              <textarea id="question" maxlength="1000" required autocomplete="off" rows="1"
+                placeholder="What should I look for?"></textarea>
+              <button class="btn btn-primary" id="submit">Ask</button>
+            </div>
+          </form>
+          <div class="details">
+            <p id="provider"></p>
+            <details id="pair">
+              <summary>Connect a model</summary>
+              <p>In a Reploid checkout with llama.cpp running, use its port in this command.</p>
+              <code>npm run browse -- --llama-port 18757</code>
+              <p>Open the private link on this computer. Only Ask contacts the local inference bridge.</p>
+              <a href="https://github.com/clocksmith/reploid/tree/main/examples/local-browser" target="_blank"
+                 rel="noopener noreferrer">Setup and Connected Agent instructions</a>
+            </details>
+          </div>
+        </div>
+      </section>
+      <div class="notice">
+        <p id="status" role="status">Starting the web reader...</p>
+        <button id="jump" class="btn btn-ghost" hidden>Show links</button>
+        <a id="original" rel="noopener noreferrer" target="_blank" hidden>Open original in a new tab</a>
+      </div>
+      <section id="response" hidden>
+        <div class="label" id="author"></div>
+        <p id="answer"></p>
+        <button id="locate" class="btn" hidden>Show in source</button>
+        <ol id="trail" aria-label="Pages read for this answer"></ol>
+      </section>
+      <div id="view" hidden>
+        <article>
+          <h2 id="title"></h2>
+          <p id="text"></p>
+          <p id="truncated" hidden>Showing the first 6,000 characters.</p>
+        </article>
+        <aside>
+          <h2 class="label" id="count" tabindex="-1"></h2>
+          <div id="links"></div>
+        </aside>
+      </div>
+      <noscript>Reploid needs JavaScript in this tab to read pages. Fetched pages cannot run scripts here.</noscript>
+    </main>
+  </body>
+</html>

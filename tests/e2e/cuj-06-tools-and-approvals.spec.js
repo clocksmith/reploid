@@ -1,6 +1,6 @@
 // CUJ-06: Tool calling, change passports, and approvals (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
-import { checkLocalAgent, checkLocalModel, checkLocalPages, checkSingleSite } from "./local-browser.js";
+import { checkAbsentModel, checkBlockedPages, checkHostedRoute, checkLocalAgent, checkLocalModel, checkLocalPages, checkSingleSite } from "./local-browser.js";
 import { readFile } from "node:fs/promises";
 import { readServedText, readServedHarnessFile } from "../helpers/served-browser-files.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
@@ -12,6 +12,9 @@ test("local browser follows public links between sites without prompts and goes 
 test("local browser can still restrict links to the starting site @ui", checkSingleSite);
 test("local browser accepts current link IDs and cancels a connected agent @ui", checkLocalAgent);
 test("local browser makes a loopback model call and quotes only page text @ui", checkLocalModel);
+test("local browser reports CORS and redirect failures and cancels loading @ui", checkBlockedPages);
+test("local browser keeps manual navigation when inference is unavailable @ui", checkAbsentModel);
+test("local browser opens at the hosted route without an inference connection @ui", checkHostedRoute);
 
   test.describe("chat-tools-no-popup", () => {
 

@@ -22,6 +22,14 @@
           "headers": "uncached"
         },
         {
+          "source": "/browse{,/,.html}",
+          "headers": [
+            { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
+            { "key": "X-Content-Type-Options", "value": "nosniff" },
+            { "key": "Referrer-Policy", "value": "no-referrer" }
+          ]
+        },
+        {
           "source": "/x",
           "headers": "uncached"
         },
@@ -70,6 +78,14 @@
         {
           "source": "/x/design",
           "destination": "/x/design.html"
+        },
+        {
+          "source": "/browse",
+          "destination": "/browse.html"
+        },
+        {
+          "source": "/browse/",
+          "destination": "/browse.html"
         },
         {
           "sharedRewrite": "/audit"
