@@ -1,12 +1,12 @@
 # Reploid
 
-> Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine.
+> Run an open model on a participating computer, or contribute your own compute and storage, in a browser tab or through a Node server's CLI and OpenAI- and Anthropic-compatible HTTP API, without downloading model weights on the requesting machine.
 
 Reploid turns participating computers into shared inference capacity. Serving computers can read the input they execute.
 
 ## Pages
 
-- [Reploid](https://replo.id/): Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine.
+- [Reploid](https://replo.id/): Run an open model on a participating computer, or contribute your own compute and storage, in a browser tab or through a Node server's CLI and OpenAI- and Anthropic-compatible HTTP API, without downloading model weights on the requesting machine.
 - [Poolday design system](https://replo.id/design): Tokens, then primitives, then compositions. Each layer uses only the one before it, and this page is built from the components it documents.
 - [Reploid Developer Guide](https://replo.id/docs): Architecture, browser WebGPU inference contracts, privacy scopes, contributor workflows, and the zero-dependency UI layer powering replo.id.
 - [RD Design System](https://replo.id/x/design): The Zero and X design system: warm neutrals, one teal focus accent, a sprinkle of prism. Separate from Poolday.

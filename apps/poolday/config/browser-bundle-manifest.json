@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 714849,
-      "sha256": "sha256:5b014b5ce582871673a0e066ab1bae358289397058cf8edba610ba82f299d365"
+      "sha256": "sha256:0d39146ff8689eaf14ad8a1696ae7e92442702200574f7e77448b7754b92b7b7"
     },
     {
       "path": "config/module-registry.json",
@@ -2570,8 +2570,8 @@
     },
     {
       "path": "index.html",
-      "byteLength": 13290,
-      "sha256": "sha256:9a7a7e608f434c66af1315c96981d33fd81bf7180ebcc9cc6271d22c8c44c4c7"
+      "byteLength": 13406,
+      "sha256": "sha256:ffc43ee0be3d9aee636ff34a6737be4962d4f65284e2a2415a9f9ab44afb4035"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2795,8 +2795,8 @@
     },
     {
       "path": "llms.txt",
-      "byteLength": 2393,
-      "sha256": "sha256:c8806ce4ce91d5b5441ea35d092401354c52992eb5a7d528b3615c276deea176"
+      "byteLength": 2451,
+      "sha256": "sha256:9b30a48ea7c0efcbe65bf76c16419ca84dc40bc9e3de1b8f9e6eb5f4707a3bb4"
     },
     {
       "path": "manifest.js",
@@ -3691,7 +3691,7 @@
     {
       "path": "sitemap.xml",
       "byteLength": 464,
-      "sha256": "sha256:7bf0cc216ae7739a9c6e339db9b2cb93ee5dd3292187c8f1c24d91f42608530f"
+      "sha256": "sha256:67b734a7a53e0dbd61c18464d27ffbda4f92aaacac128e4d1c37859f0d3cb97f"
     },
     {
       "path": "styles/audit.css",
@@ -4650,8 +4650,8 @@
     },
     {
       "path": "ui/react/docs.js",
-      "byteLength": 10492,
-      "sha256": "sha256:189310ec7fd5df161f70b94ac51ba6baa761ca32d3e874f430718d5d669c309d"
+      "byteLength": 10520,
+      "sha256": "sha256:67e2b777cdf87670c943f15feff2b783f9aed494250e5fea259ba680b1106245"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -13534,5 +13534,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:839ad891a2820acd02819e5d4a5f693baa55920fb3508178fc429b0ebb3a02cb"
+  "bundleHash": "sha256:cb3f90bf846ae1a8460773595f460262e0df6fd993a8ca8d30ddc0107fc4268d"
 }
