@@ -59,16 +59,18 @@ function display(page) {
   session.page = page;
   session.remaining = page.remaining;
   el('view').hidden = false;
+  el('host').textContent = new URL(page.url).hostname;
   el('url').textContent = page.url;
   el('title').textContent = page.title || 'Untitled page';
   source(page);
-  el('count').textContent = 'Links on this site (' + page.links.length + ')';
+  el('count').textContent = 'Links on this page (' + page.links.length + ')';
   el('links').replaceChildren(...page.links.map(link => {
     const button = document.createElement('button');
     button.textContent = link.label;
     const path = document.createElement('span');
     path.className = 'path';
-    path.textContent = link.url.slice(new URL(link.url).origin.length);
+    const destination = new URL(link.url);
+    path.textContent = destination.host + destination.pathname + destination.search;
     button.append(path);
     button.addEventListener('click', () => run(link.id));
     return button;
@@ -128,12 +130,13 @@ async function run(link, question) {
 async function connect() {
   if (!token) throw new Error('Reopen the private link from your terminal.');
   session = await post('/api/session', {});
+  el('scope').textContent = session.singleSite ? 'Single site' : 'Public web';
   el('host').textContent = new URL(session.start).hostname;
   el('url').textContent = session.start;
   el('ask').hidden = session.mode === 'manual';
   el('author').dataset.provider = session.mode === 'connected' ? 'Connected agent' : 'Local reader';
   el('provider').textContent = {
-    manual: 'Manual mode. Only the selected site receives page requests. No model is connected.',
+    manual: 'Manual mode. Choose a link to visit it. No model is connected.',
     llama: 'Ask sends your question and page excerpts to llama.cpp on 127.0.0.1:' + session.llamaPort + '.',
     connected: 'Ask shares your question and page text with the connected agent. It may forward them to its provider.'
   }[session.mode];
@@ -160,7 +163,8 @@ async function connect() {
   el('session').hidden = false;
   if (session.page) display(session.page);
   controls();
-  status('Read public pages on this site with scripts and sign-ins disabled.');
+  status(session.singleSite ? 'Links and redirects stay on the starting site.' :
+    'Links and redirects can visit other public HTTPS sites. Scripts and sign-ins are disabled.');
 }
 
 connect().catch(error => status(error.message, true));

@@ -50,7 +50,7 @@ npm start
 
 Open [http://localhost:8000](http://localhost:8000), or expose `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` over an enrolled fleet requester (`server/fleet/text-api.js`). Running a model locally in your own browser requires WebGPU and local model files; requesting from a prepared peer requires only a connection to that peer. See the [testing guide](docs/TESTING.md) for verification checks.
 
-For an opt-in, read-only browser on one public site, run `npm run browse -- https://www.iana.org/domains`. The [local browser guide](examples/local-browser/README.md) covers Chromium setup, local llama.cpp inference and the Connected Agent mailbox.
+Run `npm run browse -- https://www.iana.org/domains` to follow public HTTPS links across sites without approval prompts. The [local browser guide](examples/local-browser/README.md) covers read-only navigation, optional single-site mode, local llama.cpp inference and the Connected Agent mailbox.
 
 ## What is verified
 

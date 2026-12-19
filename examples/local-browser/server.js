@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { serveBrowserTree } from '../../server/browser-tree.js';
 import { createExternalBrainRouter } from '../../server/external-brain.js';
 import { tokensEqual } from '../../server/token-auth.js';
@@ -14,7 +15,7 @@ const loopback = '127.0.0.1';
 
 function requestError(error, signal) {
   if (signal.aborted) return 'Request stopped.';
-  if (error.code === 'privacy-rejected') return 'The page redirects outside your approved site.';
+  if (error.code === 'privacy-rejected') return 'This session cannot follow that redirect.';
   if (error.code === 'blocked-address') return 'The selected address is outside the public web.';
   if (error.code === 'unsupported-content-type') return 'Choose an HTML or plain text page.';
   if (error.cause?.code === 'ECONNREFUSED') return 'Check that the local llama.cpp server is running on the selected port.';
@@ -76,7 +77,7 @@ function registerActions(app, { navigation, decide, pending }) {
 }
 
 /** Dedicated, short-lived origin. No public routes, saved credentials, or signed-in profile. */
-export async function startBrowserHost({ start, connected = false, llamaPort, llamaKey, render, fetchPage } = {}) {
+export async function startBrowserHost({ start, singleSite = false, connected = false, llamaPort, llamaKey, render, fetchPage } = {}) {
   const entry = publicUrl(start);
   if (connected && llamaPort !== undefined) throw new Error('Choose one inference provider.');
   const decide = llamaPort === undefined ? null : createLocalDecision(llamaPort, { key: llamaKey });
@@ -86,7 +87,7 @@ export async function startBrowserHost({ start, connected = false, llamaPort, ll
   const app = express();
   const server = createServer(app);
   let browserPromise;
-  const navigation = createNavigation({ start: entry.href, fetchPage, render: render ?? (async (document, signal) => {
+  const navigation = createNavigation({ start: entry.href, singleSite, fetchPage, render: render ?? (async (document, signal) => {
     signal.throwIfAborted();
     browserPromise ??= launchRenderer().catch(error => {
       browserPromise = undefined;
@@ -97,7 +98,7 @@ export async function startBrowserHost({ start, connected = false, llamaPort, ll
     });
     const browser = await browserPromise;
     signal.throwIfAborted();
-    return renderPage(browser, document, signal);
+    return renderPage(browser, document, signal, singleSite);
   }) });
   let mode = 'manual';
   if (decide) mode = 'llama';
@@ -135,7 +136,7 @@ export async function startBrowserHost({ start, connected = false, llamaPort, ll
     next();
   }, express.json({ strict: true, inflate: false, limit: '8kb' }));
   app.post('/api/session', (_req, res) => res.json({
-    start: entry.href, mode, llamaPort, page: navigation.view(), remaining: navigation.remaining
+    start: entry.href, singleSite, mode, llamaPort, page: navigation.view(), remaining: navigation.remaining
   }));
   registerActions(app, { navigation, decide, pending });
   serveSite(app);
@@ -155,13 +156,16 @@ export async function startBrowserHost({ start, connected = false, llamaPort, ll
 }
 
 async function main(args) {
-  const [start, flag, port] = args;
-  const sizes = new Map([[undefined, 1], ['--connected', 2], ['--llama-port', 3]]);
-  if (!start || args.length !== sizes.get(flag)) {
-    throw new Error('Usage: npm run browse -- https://site/path [--connected | --llama-port PORT]');
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
+    'single-site': { type: 'boolean' }, connected: { type: 'boolean' }, 'llama-port': { type: 'string' }
+  } });
+  if (positionals.length !== 1) {
+    throw new Error('Usage: npm run browse -- https://site/path [--single-site] [--connected | --llama-port PORT]');
   }
-  const session = await startBrowserHost({ start, connected: flag === '--connected',
-    llamaPort: flag === '--llama-port' ? Number(port) : undefined, llamaKey: process.env.REPLOID_LLAMA_KEY });
+  const port = values['llama-port'];
+  const session = await startBrowserHost({ start: positionals[0], connected: values.connected,
+    singleSite: values['single-site'], llamaPort: port === undefined ? undefined : Number(port),
+    llamaKey: process.env.REPLOID_LLAMA_KEY });
   console.log('Open this private link on this computer. Press Ctrl+C to stop.\n' + session.url);
   if (session.controllerKey) console.log('Private Connected Agent controller key: ' + session.controllerKey);
   process.once('SIGINT', session.close);

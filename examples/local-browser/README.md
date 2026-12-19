@@ -1,6 +1,6 @@
 # Reploid local browser
 
-A Reploid Zero tab can ask a localhost server to read a public site, follow a link and show the source passage a local model selected.
+A Reploid Zero tab can follow public HTTPS links and redirects across websites without approval prompts. This is the default for manual navigation, a local model and a connected responder.
 
 This is a checkout-only example. It runs at a separate address on your computer. The hosted app, your browser profile and other Reploid sessions have no automatic connection to it.
 
@@ -19,7 +19,13 @@ Start a session with a public HTTPS URL you are comfortable disclosing. Avoid pr
 npm run browse -- https://www.iana.org/domains
 ```
 
-Open the private address printed in the terminal **on this computer**. Choose **Open page**, select **Reserved Domains**, then use **Back**. Opening the tab alone makes no request to the site. Back uses the in-memory page history. **Stop** cancels the current action. Ctrl+C in the terminal ends the host session and discards its history.
+Open the private address printed in the terminal **on this computer**. Choose **Open page**, then **Reserved Domains**, then **RFC 2606**. IANA redirects the last link to the RFC Editor. The tab shows the host beside each link and updates the address after redirects. Opening the tab alone makes no request to the site. **Back** uses the in-memory page history. **Stop** cancels the current action. Ctrl+C in the terminal ends the host session and discards its history.
+
+To stay on the exact starting origin, add `--single-site` to any launch command. This hides links to other sites and blocks redirects that leave the starting origin.
+
+```sh
+npm run browse -- https://www.iana.org/domains --single-site
+```
 
 Keep the printed link private. It grants access to this session until the host exits. The tab removes the key from its address bar on load. Reopen the terminal link after a reload. Keep the server on loopback and avoid tunnels or port forwarding.
 
@@ -46,13 +52,19 @@ For a self-contained CPU run with an installed `llama-server` and a local GGUF, 
 )
 ```
 
-In **Ask Reploid about this site**, try this two-step question.
+In **Ask Reploid to read or follow links**, try this two-step question from the domain index.
 
 > Follow the Reserved Domains link. Which two RFCs are listed under Example domains?
 
 The live development run with Qwen2.5-1.5B-Instruct Q4_K_M reached [IANA's reserved domains page](https://www.iana.org/domains/reserved) in two page loads and selected the passage containing RFC 2606 and RFC 6761. **Show in source** highlights the exact excerpt. Treat the selection as a suggestion. In another run the same model reached the DNS root zone page but selected a DNSSEC passage for a question about the contents of the root zone.
 
-Each question starts at the currently displayed page with a fresh transcript. The host recognizes leading sentences beginning with `Open`, `Visit`, `Go to` or `Follow` as navigation instructions. It ranks candidates by phrase and word overlap, then gives the model up to six link labels and six passage previews. The model can select an offered action or decline. The host constructs the tool call or copies the passage directly from the page. The model endpoint must support the llama.cpp JSON schema response format.
+On the Reserved Domains page, try a cross-site question.
+
+> Open RFC 2606. What is the title of RFC 2606?
+
+The local model followed the redirect and selected the [RFC Editor passage](https://www.rfc-editor.org/info/rfc2606/) containing *Reserved Top Level DNS Names*. No site approval was requested.
+
+Each question starts at the currently displayed page with a fresh transcript. The host recognizes leading sentences beginning with `Open`, `Visit`, `Go to` or `Follow` as navigation instructions. It ranks candidates by phrase and word overlap, then gives the model up to six links with destination hostnames and six passage previews. The model can select an offered action or decline. The host constructs the tool call or copies the passage directly from the page. The model endpoint must support the llama.cpp JSON schema response format.
 
 ## Connect an operator-selected responder
 
@@ -80,7 +92,8 @@ The browser checks each proposal, and the host resolves the current ID independe
 
 ## Boundaries
 
-- The operator chooses one HTTPS origin with a public DNS name and the default port. Reploid's [page fetcher](../../server/search/page-fetch.js) checks addresses and redirects, uses GET without the user's cookies, and caps bytes, time and redirects. The site sees requests from the host.
+- The operator chooses a starting page. In **Public web** mode any reachable public HTTPS site can receive requests via links and redirects. Each site sees the host's request, including the requested path and query. Only start a session with URLs you are comfortable sharing.
+- Reploid's [page fetcher](../../server/search/page-fetch.js) checks every hop before making a request. The reader requires a public DNS name on the default HTTPS port, rejects credentials in URLs and blocks private network addresses. It sends GET without the user's cookies or the local model key and caps bytes, time and redirects.
 - Chromium renders only the fetched bytes in a fresh offline context. Page scripts, downloads, subresources and service workers are disabled. Dynamic sites can appear incomplete. There is no login, form submission, arbitrary URL tool or execution of model-written JavaScript.
 - The reader shows up to 6,000 characters and 40 distinct labeled links per page. Agent context uses the first 4,000 characters. Failed loads count toward 12 attempts per host session. Each question allows at most four further link choices and five decisions. The llama.cpp mode allows 30 decision requests per session.
 - The tab uses the [Zero engine](../../self/zero/agent.js) and a single [Browse extension](site/reader.js). The local server owns navigation history. The browser and controller grants are separate. Stopping cannot retract text already sent to a site or responder.
@@ -92,4 +105,4 @@ npx --no-install vitest run --config tests/vitest.config.js tests/integration/lo
 REPLOID_UI_E2E_SPECS=cuj-06-tools-and-approvals.spec.js npm run test:e2e:ui -- --grep "local browser" --workers=1
 ```
 
-The three browser tests use local fixture pages, a scripted Connected Agent and a loopback model stub. They require no model, paid account or live website.
+The four browser tests cover cross-site navigation, optional single-site mode, a scripted Connected Agent and a loopback model stub. They require no model, paid account or live website.

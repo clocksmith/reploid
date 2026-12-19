@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EventEmitter } from 'node:events';
+import http from 'node:http';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 import { createNavigation, publicUrl } from '../../examples/local-browser/navigation.js';
 import { createLocalDecision } from '../../examples/local-browser/decision.js';
 import { startBrowserHost } from '../../examples/local-browser/server.js';
@@ -10,7 +14,7 @@ const render = () => ({ title: 'Index', text: 'Public page', links: [{ label: 'N
 const fetchPage = async url => ({ url });
 const signal = () => AbortSignal.timeout(4000);
 
-describe('the local browser navigates only the approved site', () => {
+describe('the local browser navigates public HTTPS pages', () => {
   it.each(['http://example.test/', 'https://a:b@example.test/', 'https://example.test:1234/',
     'https://localhost/', 'https://docs.local/', 'https://127.0.0.1/', 'https://[::1]/', 'file:///tmp/'])
   ('rejects an invalid starting page %s', url => {
@@ -30,7 +34,7 @@ describe('the local browser navigates only the approved site', () => {
     const nav = createNavigation({ start: start + '#fragment', render, fetchPage: read, maxPages: 2 });
     await expect(nav.navigate(next, signal())).rejects.toThrow('current page');
     const first = await nav.navigate('read', signal());
-    expect(read).toHaveBeenCalledWith(start, { allowedOrigins: [new URL(start).origin], signal: expect.any(AbortSignal) });
+    expect(read).toHaveBeenCalledWith(start, { allowedOrigins: null, signal: expect.any(AbortSignal) });
     expect(await nav.navigate('read', signal())).toEqual(first);
     const second = await nav.navigate(first.links[0].id, signal());
     expect(second).toMatchObject({ url: next, back: true, remaining: 0 });
@@ -41,15 +45,34 @@ describe('the local browser navigates only the approved site', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
-  it('checks both selected links and the final document origin', async () => {
+  it('follows current links to another host and accepts a public final URL by default', async () => {
+    const article = 'https://article.example.test/story';
+    const destination = 'https://reader.example.test/story';
+    const read = vi.fn(url => ({ url: url === article ? destination : url }));
+    const nav = createNavigation({ start, fetchPage: read, render: () => ({ ...render(), links: [
+      { url: article, label: 'Story' }, { url: 'http://other.example.test' }, { url: 'https://localhost/' }
+    ] }) });
+    const first = await nav.navigate('read', signal());
+    expect(first.links).toHaveLength(1);
+    await expect(nav.navigate(article, signal())).rejects.toThrow('current page');
+    const second = await nav.navigate(first.links[0].id, signal());
+    expect(second.url).toBe(destination);
+    expect(read.mock.calls.map(([url]) => url)).toEqual([start, article]);
+    await expect(nav.navigate(first.links[0].id, signal())).rejects.toThrow('current page');
+    expect((await nav.navigate('back', signal())).url).toBe(start);
+  });
+
+  it('filters off-site links and rejects off-site documents when single site is requested', async () => {
     const other = 'https://other.example.test/index';
     const read = vi.fn(fetchPage);
-    const nav = createNavigation({ start, fetchPage: read, render: () => ({ ...render(), links: [{ url: other }] }) });
+    const nav = createNavigation({ start, singleSite: true, fetchPage: read, render: () => ({ ...render(), links: [{ url: other }] }) });
     const page = await nav.navigate('read', signal());
-    await expect(nav.navigate(page.links[0].id, signal())).rejects.toThrow('current page');
+    expect(page.links).toEqual([]);
+    await expect(nav.navigate('1.1', signal())).rejects.toThrow('current page');
     expect(read).toHaveBeenCalledTimes(1);
-    const redirected = createNavigation({ start, fetchPage: () => ({ url: other }), render });
-    await expect(redirected.navigate('read', signal())).rejects.toThrow('outside the approved site');
+    expect(read).toHaveBeenCalledWith(start, { allowedOrigins: [new URL(start).origin], signal: expect.any(AbortSignal) });
+    const redirected = createNavigation({ start, singleSite: true, fetchPage: () => ({ url: other }), render });
+    await expect(redirected.navigate('read', signal())).rejects.toThrow('outside the starting site');
     expect(redirected.view()).toBeNull();
   });
 
@@ -63,6 +86,54 @@ describe('the local browser navigates only the approved site', () => {
     controller.abort();
     release({ url: start });
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+    expect(nav.view()).toBeNull();
+  });
+});
+
+describe('local browser redirects', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  // Run the real fetcher's per-hop policy. Neither HTTP implementation can contact a site.
+  function fixture(locations) {
+    const visited = [];
+    const respond = (url, options) => {
+      visited.push(url.href);
+      expect(options.method).toBe('GET');
+      expect(Object.keys(options.headers).sort()).toEqual(['Accept', 'Accept-Encoding', 'User-Agent']);
+      const request = new EventEmitter();
+      request.end = () => {
+        const location = locations.shift();
+        const response = Readable.from([Buffer.from('Public page')]);
+        response.statusCode = location ? 302 : 200;
+        response.headers = location ? { location } : { 'content-type': 'text/plain' };
+        request.emit('response', response);
+      };
+      return request;
+    };
+    vi.spyOn(http, 'request').mockImplementation(respond);
+    vi.spyOn(https, 'request').mockImplementation(respond);
+    return visited;
+  }
+
+  it('accepts a public redirect and enforces the optional origin lock at each hop', async () => {
+    const other = 'https://read.example.test/story';
+    const visited = fixture([other, null, other]);
+    const open = createNavigation({ start, render });
+    expect((await open.navigate('read', signal())).url).toBe(other);
+    const restricted = createNavigation({ start, render, singleSite: true });
+    await expect(restricted.navigate('read', signal())).rejects.toMatchObject({ code: 'privacy-rejected' });
+    expect(visited).toEqual([start, other, start]);
+  });
+
+  it.each(['https://localhost/', 'https://127.0.0.1/', 'https://[::1]/', 'https://user:pass@other.example.test/',
+    'https://other.example.test:1234/', 'http://other.example.test/', 'https://device.local/'])
+  ('refuses a disallowed intermediate hop before requesting %s', async url => {
+    const visited = fixture([next, url, start]);
+    const nav = createNavigation({ start, render });
+    await expect(nav.navigate('read', signal())).rejects.toMatchObject({
+      code: expect.stringMatching(/^(blocked-address|invalid-url|privacy-rejected)$/)
+    });
+    expect(visited).toEqual([start, next]);
     expect(nav.view()).toBeNull();
   });
 });
