@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Local browser | Reploid</title>
+    <link rel="stylesheet" href="/styles/rd.css">
+    <link rel="stylesheet" href="/browse.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>Reploid <span>/ Local browser</span></strong>
+        <span class="badge">Read only</span>
+      </header>
+      <section id="session" hidden>
+        <div class="scope">
+          <div>
+            <div class="label">Approved site</div>
+            <h1 id="host"></h1>
+          </div>
+          <span id="budget"></span>
+        </div>
+        <div class="reader">
+          <div class="row">
+            <p id="url"></p>
+            <button class="btn btn-primary" id="open">Open page</button>
+            <button class="btn" id="back" hidden>Back</button>
+            <button class="btn" id="stop" hidden>Stop</button>
+          </div>
+          <form id="ask" hidden>
+            <label for="question">Ask Reploid about this site</label>
+            <div class="row">
+              <textarea id="question" maxlength="1000" required autocomplete="off" rows="1"
+                placeholder="What should I look for?"></textarea>
+              <button class="btn btn-primary" id="submit">Ask</button>
+            </div>
+          </form>
+          <p id="provider"></p>
+        </div>
+      </section>
+      <p id="status" role="status">Connecting to the local browser...</p>
+      <section id="response" hidden>
+        <div class="label" id="author"></div>
+        <p id="answer"></p>
+        <button id="locate" class="btn" hidden>Show in source</button>
+        <ol id="trail" aria-label="Pages read for this answer"></ol>
+      </section>
+      <div id="view" hidden>
+        <article>
+          <h2 id="title"></h2>
+          <p id="text"></p>
+          <p id="truncated" hidden>Showing the first 6,000 characters.</p>
+        </article>
+        <aside>
+          <h2 class="label" id="count"></h2>
+          <div id="links"></div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

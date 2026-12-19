@@ -32,6 +32,7 @@
     "sync:library": "node scripts/sync-reploid-library.js",
     "verify:library": "node scripts/sync-reploid-library.js --check",
     "daily": "node scripts/reploid-daily.js",
+    "browse": "node examples/local-browser/server.js",
     "start": "npx tsx scripts/reploid-cli.ts start",
     "dev": "npm start",
     "deploy": "node scripts/deploy.js",

@@ -1,11 +1,16 @@
 // CUJ-06: Tool calling, change passports, and approvals (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
+import { checkLocalAgent, checkLocalModel, checkLocalPages } from "./local-browser.js";
 import { readFile } from "node:fs/promises";
 import { readServedText, readServedHarnessFile } from "../helpers/served-browser-files.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
 import { getToolNamesForMode } from "../../shared/config/tool-surfaces.js";
 import { LAB_UPGRADE_TOOL_SURFACE_IDS } from "../../self/config/lab-upgrades.js";
 import { LAB_ROUTE_CASES, awakenWithoutGoal, bootLegacyLabInstance, bootRouteWithServiceWorker, executeToolResult, readInstanceVfs, sanitizeInstanceId, selectLabUpgradeBeforeBoot } from "./reploid-lab-helpers.js";
+
+test("local browser reads a single site and goes back without reloading @ui", checkLocalPages);
+test("local browser uses only approved links and cancels a connected agent @ui", checkLocalAgent);
+test("local browser makes a loopback model call and quotes only page text @ui", checkLocalModel);
 
   test.describe("chat-tools-no-popup", () => {
 

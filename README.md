@@ -50,6 +50,8 @@ npm start
 
 Open [http://localhost:8000](http://localhost:8000), or expose `/v1/chat/completions`, `/v1/responses`, and `/v1/messages` over an enrolled fleet requester (`server/fleet/text-api.js`). Running a model locally in your own browser requires WebGPU and local model files; requesting from a prepared peer requires only a connection to that peer. See the [testing guide](docs/TESTING.md) for verification checks.
 
+For an opt-in, read-only browser on one public site, run `npm run browse -- https://www.iana.org/domains`. The [local browser guide](examples/local-browser/README.md) covers Chromium setup, local llama.cpp inference and the Connected Agent mailbox.
+
 ## What is verified
 
 - **0.1.5 qualification, the last qualified release (`reploid@0.1.5` + `dopplerx@0.1.5`)**. The Doppler package in use now is pinned in [`shared/config/doppler-package.json`](shared/config/doppler-package.json); this qualification does not cover it. Results: Signed `/v1/chat/completions` and `/v1/responses` execution with `34`-token prefix-cache reuse, mid-stream cancellation (`0` unacknowledged tokens charged, `0` open holds), fresh Chromium conversation with `0` weight bytes downloaded, returning-provider cryptographic reconnect + replacement-machine consent gate, two-supplier verified WebRTC piece transfer (one 8 MiB sample per arm, `8.04x`, `57.07 MB/s`; not a throughput claim), and zero-downtime backend rollback checks (on the former Cloud Run backend; not re-run on the Cloudflare Worker). [0.1.5 qualification receipts](reports/release-015-qualification/README.md)
