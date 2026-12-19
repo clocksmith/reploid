@@ -108,7 +108,7 @@ Native computer identity, non-cash credits and placement: [Fleet service](fleet-
 
 - **[Self-serve accounts and service credits](./self-serve-credits.md)** - Optional hosted self-serve; not qualified on replo.id. Design and tests for accounts, pairing by code, earning by serving and spending in the browser; public Ask needs none of it
 
-- **[Run a native Reploid participant](./native-participant.md)** - The browser's application host and participant protocol as a native process
+- **[Run a Reploid Node server](./native-participant.md)** - The browser's application host and participant protocol as a Node server
 - **[GOVERNANCE.md](../GOVERNANCE.md)** - Who controls the credit ledger and the non-cash mutual service credit terms
 - Fleet evidence: [native accounting and execution](../reports/fleet-native/20261110/README.md), [browser journey and replay bundles](../reports/fleet-browser/20261110/README.md), [private fleet HTTPS journey and load](../reports/fleet-browser/20261111/README.md)
 

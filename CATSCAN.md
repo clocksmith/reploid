@@ -24,7 +24,7 @@ Outputs: [README](README.md) navigation, [component index](docs/component-index.
 ## Invariants
 
 - Doppler defines/executes model computations; Reploid coordinates/evolves; Poolday connects/transfers/recovers.
-- Browser/native hosts share participant contracts; support qualifies separately.
+- Exactly two forms, browser tab and Node server ([INTENT](INTENT.md#invariants)), share participant contracts; support qualifies separately.
 - Prepared peer paths require no requester weights; contribution preparation is separate.
 - Model judgments/scores never replace permission authority, nor evaluation/adoption authority outside the Zero and X instances.
 - Storage, whole requests, partitions and agent subtasks retain distinct contracts.

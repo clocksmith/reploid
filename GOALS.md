@@ -229,8 +229,8 @@ paused under the current validation boundary.
 - **Distributed intelligence.** Agents across participating devices combine model
   storage, GPU memory, WebGPU computation and problem solving, and improve how
   individual agents and the swarm work. Independent operation remains possible.
-  Browser and native participants use the same library contracts, with host support
-  qualified separately.
+  Browser tabs and Node servers, Reploid's only two forms, use the same library
+  contracts, with host support qualified separately.
 - **One execution lifecycle.** Problem solving sets success criteria and grants,
   plans subtasks, selects models and collaborators, executes, inspects outcomes and
   revises. Weight-shard storage, whole-request inference, computational partitions

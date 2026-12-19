@@ -1,6 +1,9 @@
-# Run a native Reploid participant
+# Run a Reploid Node server
 
-This is the same application host and participant protocol as the browser.
+The Node server is one of Reploid's [two forms](glossary.md#the-two-forms); the
+other is the browser tab. Code and older text call it the native participant or
+native host. It uses the same application host and participant protocol as the
+browser tab.
 The generated delivery copies canonical source and catalog bytes; it does not
 maintain another runtime. Linux/Vulkan native computation has physical evidence
 under [native files](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/native-files-20261012/README.md) (retained in the [evidence catalog](evidence-catalog/README.md)). Signed opening and

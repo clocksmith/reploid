@@ -22,12 +22,13 @@ Where each surface keeps its owner docs:
 | Poolday host composition, sessions, or earning | [`apps/poolday/host/CATSCAN.md`](apps/poolday/host/CATSCAN.md), [`apps/poolday/host/earning/CATSCAN.md`](apps/poolday/host/earning/CATSCAN.md) |
 | Zero / X agent substrate, VFS, tools, or HITL | [`self/CATSCAN.md`](self/CATSCAN.md), [`self/blueprints/`](self/blueprints/), [`docs/rsi-improvement-episodes.md`](docs/rsi-improvement-episodes.md), [`docs/maverick-hunting.md`](docs/maverick-hunting.md) |
 | Shared browser code or Doppler package pin | [`shared/CATSCAN.md`](shared/CATSCAN.md), [`shared/config/doppler-package.json`](shared/config/doppler-package.json), [`docs/ownership-inventory.md`](docs/ownership-inventory.md) |
-| Server, signaling, relay, or native host | [`server/CATSCAN.md`](server/CATSCAN.md), [`server/cloudflare/CATSCAN.md`](server/cloudflare/CATSCAN.md) |
+| Node server: proxy, signaling, relay, or participant | [`server/CATSCAN.md`](server/CATSCAN.md), [`server/cloudflare/CATSCAN.md`](server/cloudflare/CATSCAN.md) |
 | Contribution rewards | [`server/rewards/CATSCAN.md`](server/rewards/CATSCAN.md) |
 | Documentation, symbols, or status claims | [`docs/INDEX.md`](docs/INDEX.md), [`docs/EMOJI.md`](docs/EMOJI.md), [`docs/status/surface-claim-index.json`](docs/status/surface-claim-index.json) |
 
 ## Surface and authority guardrails
 
+- **Two forms:** Reploid runs as a browser tab or a Node server, nothing else ([INTENT.md](INTENT.md#invariants), owner 2026-12-18). Describe a command line, an HTTP API, a hosted service or an extension as a way into one of the two or a service they use; the [glossary](docs/glossary.md#the-two-forms) maps the names. `tests/unit/two-forms-docs.test.js` (CI) enforces it.
 - **Distinct surfaces:** Poolday (`apps/poolday/`) and the Zero/X agent surfaces (`self/`) have separate authority; never merge them. One served URL tree overlays `self/`, `shared/`, and `apps/poolday/` (`npm run verify:ownership-inventory`).
 - **X extends Zero:** X is a pure extension of Zero at its base (`spark`, "None: Zero core"): `/x` boots Zero's capsule (`self/zero/boot.js`) through [`self/host/boot-x.js`](self/host/boot-x.js) with Zero's exact tool surface (`CreateTool`), and loads the upgraded DI/kernel runtime only when an operator selects an upgrade above `spark` (`self/config/lab-upgrades.js`, `self/config/genesis-levels.json`) or reopens a pre-capsule legacy instance. [`docs/x/zero-extension.json`](docs/x/zero-extension.json) records only the two-file `/x` upgrade-selector adapter (`host/boot-x.js`, `config/lab-upgrade-levels.js`); `npm run verify:x-extension` (CI Smoke) fails on any new divergence or fixed one still recorded. X's journey registry inherits Zero's journeys by reference (`npm run verify:journeys`).
 - **Model vs. orchestration:** Doppler defines partitions, tensors, numerical contracts, and model semantics; Reploid places eligible computation and orchestrates agents; Poolday transfers authorized data. Never duplicate model arithmetic in Reploid or substitute a different learned expert during scheduling.
@@ -98,6 +99,7 @@ These checks stay when their behavior changes; replace one only with a stronger 
 | Model parity with Doppler | `npm run verify:doppler-generation`; `tests/unit/doppler-runtime-service.test.js`, `doppler-partition-contract.test.js` |
 | Deployment compatibility | `npm run verify:library`, `verify:browser-bundle:local`, `package:hosting`; `tests/unit/pool-hash-compatibility.test.js`, `hosting-file-set.test.js` |
 | Conversation journey | `tests/e2e/cuj-02-ask-and-models.spec.js` (scripted executor, real page) |
+| Two forms: browser tab and Node server | `tests/unit/two-forms-docs.test.js` |
 
 **What opens a GPU device.** Three things, and nothing else:
 

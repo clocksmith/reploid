@@ -764,9 +764,10 @@ provider. Contribution and disclosure remain optional, bounded and revocable.
 Private invitations remain a private participation option, not the public entrance.
 See the [network quick start](QUICK-START.md).
 
-Browser and native participants use the same library contracts. Host support,
-model compatibility and physical execution are separately qualified. The browser
-application is one host; its particular storage APIs do not define the whole
+Reploid's two forms, the browser tab and the Node server
+([glossary](glossary.md#the-two-forms)), use the same library contracts. Host
+support, model compatibility and physical execution are separately qualified.
+The browser tab is one host; its particular storage APIs do not define the whole
 participant contract.
 
 ### Four distinct forms of cooperation

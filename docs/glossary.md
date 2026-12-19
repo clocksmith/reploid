@@ -32,10 +32,31 @@ remote model without downloading its weights. WebRTC does not join the GPUs into
 shared memory. Signaling and service APIs also use HTTP/WebSocket paths, so
 Reploid's responsibility extends beyond WebRTC calls.
 
+### The two forms
+
+Reploid runs in exactly two forms. The rule, with the owner's words and date, is
+in [INTENT](../INTENT.md#invariants).
+
+| Form | What it is | Other names in code and older text | Source |
+| --- | --- | --- | --- |
+| Browser tab | A Reploid page open in a browser: replo.id, or the same pages served from a checkout. | browser host, browser application, browser participant | [`apps/poolday/`](../apps/poolday), [`self/`](../self) |
+| Node server | A Node 22.13+ process started from the npm package or a checkout. | native host, native participant, native contributor, native process | [`server/`](../server) |
+
+Nothing else is a form. Each of these belongs to one of the two, or serves both:
+
+| Thing | Where it belongs |
+| --- | --- |
+| Command line (`npx reploid models`, `ask`, `serve`) | Commands of the Node server ([guide](native-participant.md)). |
+| HTTP API (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) | Served by a Node server. |
+| Signaling, discovery and TURN services | Services both forms connect to. The hosted copies are Cloudflare Workers, which [execute no model](../server/cloudflare/CATSCAN.md). |
+| Search extension ([`extensions/web-search/`](../extensions/web-search)) | A helper for the browser tab. |
+| A page that a Node server opens, such as [contributor search](native-participant.md#contributor-browser-search) | A browser tab. The process that opened it is a Node server. |
+| Zero and X | Agent workspaces served to a browser tab. |
+
 **Poolday** is the internal name for Reploid's product code in `apps/poolday`. That
 code includes:
 - the replo.id interface (`ui/`)
-- the browser host that serves and contributes (`host/`)
+- the browser tab's host, which serves and contributes (`host/`)
 - the peer pool that moves authorized data (`pool/`)
 
 It is not a separate product. The site and public docs call the product Reploid.
@@ -110,7 +131,7 @@ retained local records; they are not a mesh-wide audited total.
 | --- | --- |
 | Computer | A physical device, and the only word the product's visible copy uses for the machine that answers (owner decision 2026-12-11). A name or signing key alone does not prove unique hardware. |
 | Participant | A software instance using an identity on the network. One computer can run several. |
-| Host | The browser or native process supplying policy, credentials, storage and runtime access to the library. |
+| Host | The browser tab or Node server (the [two forms](#the-two-forms)) supplying policy, credentials, storage and runtime access to the library. Code calls them the browser host and the native host. |
 | Requester / supplier | Roles: request work / offer capacity or files. A computer can do both. |
 | Mesh | The participating network, with each peer's observed connections and offers. |
 | Model / artifact | A model name identifies a model; an artifact identity pins the deployed weights and associated configuration. Different quantizations are different artifacts. |
@@ -135,12 +156,12 @@ defined with its owning contracts.
 | Job | Start here |
 | --- | --- |
 | Product interface | [`apps/poolday/ui/pool-home/`](../apps/poolday/ui/pool-home) |
-| Compose the browser application | [`product-session.js`](../apps/poolday/host/product-session.js) |
+| Compose the browser tab's application | [`product-session.js`](../apps/poolday/host/product-session.js) |
 | Conversation lifecycle and execution routing | [`chat-session.js`](../apps/poolday/host/chat-session.js), [`chat-execution.js`](../apps/poolday/host/chat-execution.js), reusable [`chat/`](../packages/reploid/src/chat) |
-| Peer discovery and execution coordination | [`mesh/`](../packages/reploid/src/mesh), browser host [`work-swarm.js`](../apps/poolday/host/work-swarm.js) |
+| Peer discovery and execution coordination | [`mesh/`](../packages/reploid/src/mesh), the browser tab's [`work-swarm.js`](../apps/poolday/host/work-swarm.js) |
 | Peer connections and delivery | [`transport/`](../packages/reploid/src/transport) |
 | Connect Reploid to Doppler | [`doppler-runtime-service.js`](../shared/infrastructure/doppler-runtime-service.js), product [`providers/`](../apps/poolday/providers) |
-| Native participation and private-fleet accounting | [`native-participant.js`](../server/native-participant.js), [`server/fleet/`](../server/fleet) |
+| Node server participation and private-fleet accounting | [`native-participant.js`](../server/native-participant.js), [`server/fleet/`](../server/fleet) |
 | Model arithmetic and GPU kernels | [Doppler source](https://github.com/clocksmith/doppler/tree/main/src) |
 | Zero/X agent substrate | [`self/`](../self), [agent architecture](system-architecture.md) |
 

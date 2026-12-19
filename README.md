@@ -1,8 +1,8 @@
 # Reploid
 
-Reploid lets computers share GPU capacity to run open LLMs, in the same space as Petals and exo for distributed inference: a request can run on another participant's computer, or one model can be split across peers, from a browser, CLI or HTTP API.
+Reploid lets computers share GPU capacity to run open LLMs, in the same space as Petals and exo for distributed inference: a request can run on another participant's computer, or one model can be split across peers. Reploid runs in exactly two forms: a browser tab and a Node server.
 
-Run an open model on a participating computer, or contribute your own compute and storage, from a browser, CLI, or OpenAI- and Anthropic-compatible HTTP API without downloading model weights on the requesting machine. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
+Run an open model on a participating computer, or contribute your own compute and storage, without downloading model weights on the requesting machine: in a browser tab, or through a Node server's command line and its OpenAI- and Anthropic-compatible HTTP API. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
 
 Reploid turns participating computers into shared inference capacity. The [public route table](docs/product-specification.md#5-contribution-and-execution) distinguishes local solo, remote solo, local + peer split, and remote-only split. A physically checked remote-solo route lets the requester ask without downloading weights. One exact remote-only 2B route has been demonstrated publicly; split routes are not generally qualified. Serving computers can read the input they execute. [Quick start](docs/QUICK-START.md) · [Who can read what](docs/wire-visibility.md)
 
@@ -14,13 +14,13 @@ Reploid turns participating computers into shared inference capacity. The [publi
 
 ## Try it
 
-### Browser (zero weight downloads)
+### Browser tab (zero weight downloads)
 
 1. Open [replo.id](https://replo.id/), type, and press Send. Reploid joins the mesh and picks an available model automatically. Model, adapter, and computer choices are optional in **Answer on**.
 2. Before you send, the composer names the computer kind and the model. The serving computer can read the input it executes. The qualification below tested reconnect to the same verified identity and fresh consent for a replacement.
 3. Watch the answer stream. You can stop a response. The [claim index](docs/status/surface-claim-index.json) and [fleet service](docs/fleet-service.md) distinguish cancellation, interruptions, and settlement evidence.
 
-### Command line (`npx reploid`)
+### Node server: command line (`npx reploid`)
 
 The [published Reploid CLI](https://www.npmjs.com/package/reploid) includes an exact
 [`dopplerx`](https://www.npmjs.com/package/dopplerx) dependency. A source checkout uses
@@ -39,7 +39,7 @@ Without a model, `ask` uses the smallest model a ready provider serves and says 
 the 0.8B, the smallest catalog model. Name a model (`npx reploid serve 2b --model-directory /path/to/weights`)
 for any other.
 
-### Local workspace and HTTP API
+### Node server: local workspace and HTTP API
 
 From a repository checkout:
 
@@ -66,7 +66,7 @@ Open the [web reader](https://replo.id/browse) to read public HTTPS pages direct
 | Preview or host the daily reverse-prompt game | [Daily game and circle setup](docs/daily-game.md) |
 | Embed conversations or coordinate peers | [Reploid library](packages/reploid/src) |
 | Load or execute a model | [Doppler](https://github.com/clocksmith/doppler) and [Reploid's runtime pin](shared/config/doppler-package.json) |
-| Serve models or supply verified files from a desktop | [Native participant guide](docs/native-participant.md) |
+| Serve models or supply verified files from a desktop | [Node server guide](docs/native-participant.md) |
 | Run hosting, service APIs, or accounting | [Server](server) and [product contract](docs/product-specification.md) |
 | Explore the separate Zero and X agent workspaces | [Setup and routes](docs/zero-x-quick-start.md) |
 

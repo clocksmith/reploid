@@ -83,4 +83,5 @@ jobs:
           tests/unit/pool-hash-compatibility.test.js
           tests/unit/hosting-file-set.test.js
           tests/unit/agents-checks-in-ci.test.js
+          tests/unit/two-forms-docs.test.js
       - run: npm run verify:browser-bundle:local

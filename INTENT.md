@@ -56,8 +56,14 @@ for every request.
   Selecting, closing or cancelling one cannot stop unrelated conversations.
   Requesting intelligence and contributing storage or execution are separate grants.
   The participant's device is part of the mesh, not a competing local product.
-- Browser and native hosts participate through the same contracts, qualified
-  separately. A prepared remote route requires no requester weights; a
+- Reploid runs in exactly two forms: a browser tab and a Node server (owner,
+  2026-12-18: "we have exactly 2 types of reploid manifestations: a browser tab,
+  and a node server"). A command line, an HTTP API, a hosted service or an
+  extension is a way into one of the two or a service they use, never a third
+  form. The [glossary](docs/glossary.md#the-two-forms) maps every other name
+  onto these two.
+- The two forms participate through the same contracts, qualified separately.
+  A prepared remote route requires no requester weights; a
   local + peer split loads only the requester's own shard. Contribution preparation
   remains separate.
 - Model decisions and scores inform choices but cannot grant permission or,
@@ -116,4 +122,4 @@ Related: [GOALS.md](GOALS.md), [CATSCAN.md](CATSCAN.md).
 <a id="development-checks"></a>
 <a id="recorded-evidence"></a>
 
-*Last updated: November 2026*
+*Last updated: December 2026*
