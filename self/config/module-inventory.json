@@ -20650,6 +20650,45 @@
       ]
     },
     {
+      "path": "web-reader/app.js",
+      "owner": "web-reader",
+      "sha256": "sha256:d47c8d3b7df34191f11feaa0b6d3a272bf97ed5b0b5fd7f0d206abfd8f3da5bd",
+      "imports": [
+        "./decision.js",
+        "./navigation.js",
+        "./pages.js"
+      ]
+    },
+    {
+      "path": "web-reader/decision.js",
+      "owner": "web-reader",
+      "sha256": "sha256:6e0756105c2cf971bf90c601c106f59e734b6b619fe7fddd7211668f946bd9f1",
+      "imports": []
+    },
+    {
+      "path": "web-reader/navigation.js",
+      "owner": "web-reader",
+      "sha256": "sha256:45b3a7526c361a8814c43896dc192b59b4682b50836d54c6fe53b13c3a011ff0",
+      "imports": [
+        "./pages.js"
+      ]
+    },
+    {
+      "path": "web-reader/pages.js",
+      "owner": "web-reader",
+      "sha256": "sha256:4b509e9dec6198a2336437fc454c98c098088fbe96f3d75bc8eea60eabbf4f53",
+      "imports": []
+    },
+    {
+      "path": "web-reader/reader.js",
+      "owner": "web-reader",
+      "sha256": "sha256:275ee0e523efec38922bbafef8dab133724c08c2ff51bb669fbf2742b47e649e",
+      "imports": [
+        "../zero/agent.js",
+        "./decision.js"
+      ]
+    },
+    {
       "path": "zero/agent.js",
       "owner": "zero",
       "sha256": "sha256:8ff3da7aa2a031bf791ad8592a21f2a82d7feda623696e1fa0fb675f60a3148d",

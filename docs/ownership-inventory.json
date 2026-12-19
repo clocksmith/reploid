@@ -20,7 +20,7 @@
   ],
   "counts": {
     "apps/poolday": 416,
-    "self": 467,
+    "self": 474,
     "shared": 2664
   },
   "pendingMoves": 0,
@@ -1206,6 +1206,12 @@
       "source": "self/bridge.js",
       "owner": "self",
       "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "browse.html",
+      "source": "self/browse.html",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
     },
     {
       "served": "capabilities/README.md",
@@ -4740,6 +4746,12 @@
       "source": "self/styles/boot.css",
       "owner": "self",
       "basis": "Reached only from substrate entries."
+    },
+    {
+      "served": "styles/browser-reader.css",
+      "source": "self/styles/browser-reader.css",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
     },
     {
       "served": "styles/capsule.css",
@@ -18671,6 +18683,36 @@
       "served": "vendor/reploid/transport/tool-offer-channel.js",
       "source": "shared/vendor/reploid/transport/tool-offer-channel.js",
       "owner": "shared"
+    },
+    {
+      "served": "web-reader/app.js",
+      "source": "self/web-reader/app.js",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
+    },
+    {
+      "served": "web-reader/decision.js",
+      "source": "self/web-reader/decision.js",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
+    },
+    {
+      "served": "web-reader/navigation.js",
+      "source": "self/web-reader/navigation.js",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
+    },
+    {
+      "served": "web-reader/pages.js",
+      "source": "self/web-reader/pages.js",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
+    },
+    {
+      "served": "web-reader/reader.js",
+      "source": "self/web-reader/reader.js",
+      "owner": "self",
+      "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
     },
     {
       "served": "x/design.html",
