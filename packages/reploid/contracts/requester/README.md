@@ -109,7 +109,7 @@ Three levels, from fastest to most real:
    Its first line is `{"ready":true,...}` with the room, both connection names,
    both fingerprints, the provider identity and the model. Answer its pings: it
    drops a peer that is silent for 60 seconds.
-3. **WebRTC provider.** A real native provider behind real signaling on a local
+3. **WebRTC provider.** A real Node server provider behind real signaling on a local
    port, with a stand-in model and no GPU:
 
    ```sh

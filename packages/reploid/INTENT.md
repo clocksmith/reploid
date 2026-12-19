@@ -5,13 +5,13 @@ Parent: [Reploid INTENT](../../INTENT.md) · Charter: [CATSCAN.md](CATSCAN.md)
 ## Why this exists
 
 Keep Reploid's peer protocols, request admission, split execution coordination,
-and accounting portable across browsers, native workers, and third-party
+and accounting portable across browsers, Node servers, and third-party
 applications without locking consumers into Poolday's UI, hosting, or
 credentials.
 
 ## Intended outcome
 
-Any host (browser tab, native worker, or external app) can import
+Any host (browser tab, Node server, or external app) can import
 `packages/reploid` with zero ambient side effects, supply its own transport,
 storage, credentials, and Doppler runtime adapter, and participate in verified
 file custody, whole-model inference, or qualified split routes under identical

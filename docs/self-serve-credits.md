@@ -8,7 +8,7 @@ distinct:
 | Surface | State |
 | --- | --- |
 | Public Ask on replo.id | Live. No account, no charge and no credits; the answering computer can read the prompt ([first visit](critical-user-journeys.md#the-public-page-bar)). |
-| Configured charged route | An operator-run ledger with paired native hosts ([fleet service](fleet-service.md)). Exercised in tests and a one-operator rehearsal; no independent two-person trade has run on it yet. A two-person trade on this route does not show direct browser spending. |
+| Configured charged route | An operator-run ledger with paired Node servers ([fleet service](fleet-service.md)). Exercised in tests and a one-operator rehearsal; no independent two-person trade has run on it yet. A two-person trade on this route does not show direct browser spending. |
 | Hosted self-serve (this page) | Implemented and tested in one process; not deployed or qualified on replo.id. |
 
 The flow below describes what the code does when an operator enables the mount.
@@ -121,7 +121,7 @@ with the real account service and ledger over in-memory connections
 (`tests/integration/fleet-browser-computer.test.js`,
 `tests/integration/work-swarm-earning.test.js`); no run between two separate
 browsers on the hosted service is recorded. In the browser this account still
-spends through a paired native host.
+spends through a paired Node server.
 
 ## Routes
 
@@ -419,8 +419,8 @@ an explicit migration.
   restart and rate limits](../tests/integration/fleet-self-serve.test.js), with the real ledger, signatures
   and settlement over loopback HTTP.
 - Browser journey: [new account, pair, earn, spend, statement](../tests/e2e/cuj-07-credits-and-settlement.spec.js).
-  The account service, ledger, `join` and browser bridge are real. The native
-  host behind the bridge is a fixture that returns fixed text.
+  The account service, ledger, `join` and browser bridge are real. The Node
+  server behind the bridge is a fixture that returns fixed text.
 
 - Real-model run, 2026-12-14, from the packaged application at `cbd896ff3`: two
   accounts, each with its own joined host, on one Mac, with the real page,

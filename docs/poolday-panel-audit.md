@@ -68,7 +68,7 @@ route availability, the page's ports) or from a static list.
 | 15 | Conversation details | Revoke a permission | action | secondary button | same | Yes |
 | 16 | Conversation details | Download conversation, Save service receipt | action | quiet buttons | same | Yes |
 | 17 | Computers | Connect a desktop (link or code) | action | form inside a disclosure inside a disclosure | one disclosure | Yes |
-| 18 | Computers | Connect a native host | action | form in a disclosure | same | Yes |
+| 18 | Computers | Connect a Node server | action | form in a disclosure | same | Yes |
 | 19 | Computers | Public network | on/off | switch beside two stacked lines in a one-off row | toggle row | Yes |
 | 20 | Computers | Show all computers / Show N others | disclosure | quiet buttons that change the list | same | Yes |
 | 21 | Computers | Copy private invitation | action | quiet button | same | Yes |

@@ -2,7 +2,7 @@
 
 Reploid lets computers share GPU capacity to run open LLMs, in the same space as Petals and exo for distributed inference: a request can run on another participant's computer, or one model can be split across peers. Reploid runs in exactly two forms: a browser tab and a Node server.
 
-Run an open model on a participating computer, or contribute your own compute and storage, without downloading model weights on the requesting machine: in a browser tab, or through a Node server's command line and its OpenAI- and Anthropic-compatible HTTP API. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
+Run an open model on a participating computer, or contribute your own compute and storage, in a browser tab or through a Node server's CLI and OpenAI- and Anthropic-compatible HTTP API, without downloading model weights on the requesting machine. Today, using open models usually means choosing between a centralized cloud API with opaque routing or downloading gigabytes of weights onto one machine large enough to hold the whole model alone.
 
 Reploid turns participating computers into shared inference capacity. The [public route table](docs/product-specification.md#5-contribution-and-execution) distinguishes local solo, remote solo, local + peer split, and remote-only split. A physically checked remote-solo route lets the requester ask without downloading weights. One exact remote-only 2B route has been demonstrated publicly; split routes are not generally qualified. Serving computers can read the input they execute. [Quick start](docs/QUICK-START.md) · [Who can read what](docs/wire-visibility.md)
 
@@ -87,7 +87,7 @@ Launch serves each request from one ready peer that holds the whole model. The n
 
 A **piece** is a hash-verified portion of a model file. A machine can store and supply pieces without executing requests, and receivers pull verified pieces concurrently across multiple suppliers with bounded slot backpressure. A **stage** runs a contiguous range of model layers. On a split route, each stage keeps its own model state and forwards activations; the final stage samples the token that streams back to the requester.
 
-One recorded three-stage route ran layers 0–7 in a browser and layers 8–23 in two native stages on a second machine, averaging about 1.05 seconds per token on a quiet link. [Placement measurements](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/placement-c-envelope-20261015/README.md) · [Precision measurements](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/precision-recovery-20261015/README.md)
+One recorded three-stage route ran layers 0–7 in a browser and layers 8–23 in two Node server stages on a second machine, averaging about 1.05 seconds per token on a quiet link. [Placement measurements](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/placement-c-envelope-20261015/README.md) · [Precision measurements](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/precision-recovery-20261015/README.md)
 
 ## Lifecycle of one request
 

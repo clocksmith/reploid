@@ -28,7 +28,7 @@ Outputs: [product session](product-session.js), [conversations](chat-session.js)
 - Partition network owners expose open/close; closure awaits settled channels.
 - Files grant no permissions/correctness. Viewing/stopping preserves others' objectives/grants/execution.
 - Peers require authorization/exact identities/evidence. Uncovered requests wait; revocation spares admitted answers without rerouting. `metadataDigest` catalogs single-tab transactional history.
-- Paired native requesters delegate private service under enrolled identities/credit policy without public/local fallback.
+- Paired Node server requesters delegate private service under enrolled identities/credit policy without public/local fallback.
 - Browser contributors retain profile signing slots via Web Locks; copied tabs get distinct slots and fresh session IDs without migrating keys or claiming hardware uniqueness.
 - Discovery and cached contribution default on. Share cached files only. Automatic download defaults on with a Settings opt-out: one transfer per browser profile, within the storage limit, only when no computer can answer; it starts without a per-download prompt.
 - Contributor web search defaults on; a saved off stays off and an added search server starts off. The composer names the contributor and search service before Send.

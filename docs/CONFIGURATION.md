@@ -366,7 +366,7 @@ connection. No independently operated public endpoints are installed by default.
 
 ### Contributor web search
 
-Native contributors can explicitly add `--web-search` to `server/native-participant.js`.
+Node server contributors can explicitly add `--web-search` to `server/native-participant.js`.
 This enables Bing public search and bounded extraction of that requester's returned
 pages. It does not enable model execution, use browser sign-ins, or charge a priced
 search service. Unmeasured costs remain unpriced. Search reliability is independent

@@ -54,8 +54,8 @@ display their disclosure as unrecorded.
   Grants and payloads bind the exact stage and coordinator identities; no stage
   not named by the current approved route receives activations or tokens.
 - **Paired bridge:** version 3 exposes exact enrolled route identities before
-  the browser dispatches. The native requester is itself a plaintext recipient;
-  the browser and native host validate it and all downstream workers. A fresh
+  the browser dispatches. The Node server requester is itself a plaintext recipient;
+  the browser tab and Node server validate it and all downstream workers. A fresh
   route check follows consent. Older bridge protocol is not a fallback.
 - **Standard HTTP API:** adapters over `reploid/inference`; see
   [HTTP adapters](confidential-execution.md#http-adapters) for the `reploid`

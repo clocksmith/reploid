@@ -74,8 +74,8 @@ Prepare separate, enrolled requester and provider identities and a private room.
 
 For the model entry, start with the full entry for `qwen-3-5-0-8b-q4k-ef16-af32-vf16` in `shared/config/chat-models.json`. Apply `generation: {...resolvePartitionGeneration(entry), maxTokens:16}` from `shared/config/partition-generation.js`, and use an empty adapters array. Its manifest digest is `sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d`.
 
-- In the native requester’s `models` array, use `{model:entry,mode:'partition',ordered:null,directory:'/absolute/manifest-directory'}`. This selects the private remote whole-model route. Give it a dedicated existing identity, and leave contribution, the chat HTTP API and the browser bridge off.
-- On the native provider use `{model:entry,mode:'whole-model',directory:'/absolute/verified-model-directory'}`. Add `reversePromptBackend` under the model’s `wholeRuntime`, with the exact backend identity hash from the endorsed physical report. Start the enrolled provider when the operator is ready to serve.
+- In the Node server requester’s `models` array, use `{model:entry,mode:'partition',ordered:null,directory:'/absolute/manifest-directory'}`. This selects the private remote whole-model route. Give it a dedicated existing identity, and leave contribution, the chat HTTP API and the browser bridge off.
+- On the Node server provider use `{model:entry,mode:'whole-model',directory:'/absolute/verified-model-directory'}`. Add `reversePromptBackend` under the model’s `wholeRuntime`, with the exact backend identity hash from the endorsed physical report. Start the enrolled provider when the operator is ready to serve.
 
 Create a private circle config. File paths in this config resolve relative to its directory. Fleet-native paths must be absolute. Replace the uppercase placeholders with your own values.
 

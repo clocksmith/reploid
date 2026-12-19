@@ -1086,7 +1086,7 @@ What it does not establish:
 - **Other reservations.** It speaks for one reservation's hold, not for the
   account's total.
 
-`server/fleet/settlement-statement.js` signs and checks the record. A native host
+`server/fleet/settlement-statement.js` signs and checks the record. A Node server
 takes a statement only when it verifies, names the reservation and one of the
 requester's terms among the records the host holds. When the host's owner pinned
 the ledger's key (`ledgerCoordinatorKey`, [fleet-service.md](fleet-service.md)), it

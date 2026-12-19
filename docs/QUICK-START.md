@@ -90,7 +90,7 @@ accuracy, independent operators or dependable public availability.
 
 See the current integration and evidence (private roadmap),
 [technical conversation diagrams](open-mesh-architecture.md#technical-diagrams)
-and [acceptance contract](chat-mvp.md). Browser and native participants use the
+and [acceptance contract](chat-mvp.md). Browser tabs and Node servers use the
 same library contracts; their host support is qualified separately.
 
 ## Other supported workflows

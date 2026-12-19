@@ -48,10 +48,15 @@ Nothing else is a form. Each of these belongs to one of the two, or serves both:
 | --- | --- |
 | Command line (`npx reploid models`, `ask`, `serve`) | Commands of the Node server ([guide](native-participant.md)). |
 | HTTP API (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) | Served by a Node server. |
-| Signaling, discovery and TURN services | Services both forms connect to. The hosted copies are Cloudflare Workers, which [execute no model](../server/cloudflare/CATSCAN.md). |
+| Hosted services: Firebase Hosting (the static site) and the Cloudflare Workers `reploid-swarm` (signaling, TURN credentials), `reploid-api` (the hosted API), `reploid-ledger` and `reploid-fleet-api` (public HTTPS fronts for a ledger and for a Node server's HTTP API) | Services the two forms use ([deploy guide](../deploy/README.md), [Cloudflare map](../server/cloudflare/CATSCAN.md)). None is a form. Inference runs on the selected peers. |
 | Search extension ([`extensions/web-search/`](../extensions/web-search)) | A helper for the browser tab. |
 | A page that a Node server opens, such as [contributor search](native-participant.md#contributor-browser-search) | A browser tab. The process that opened it is a Node server. |
 | Zero and X | Agent workspaces served to a browser tab. |
+| [Reploid Daily](daily-game.md) | A game run by a Node server (`npm run daily`) and played in a browser tab. |
+
+In code and file names, `native` means the Node server, as in
+`server/native-participant.js`. Dated reports and evidence keep the names they
+were written with.
 
 **Poolday** is the internal name for Reploid's product code in `apps/poolday`. That
 code includes:
@@ -131,7 +136,7 @@ retained local records; they are not a mesh-wide audited total.
 | --- | --- |
 | Computer | A physical device, and the only word the product's visible copy uses for the machine that answers (owner decision 2026-12-11). A name or signing key alone does not prove unique hardware. |
 | Participant | A software instance using an identity on the network. One computer can run several. |
-| Host | The browser tab or Node server (the [two forms](#the-two-forms)) supplying policy, credentials, storage and runtime access to the library. Code calls them the browser host and the native host. |
+| Host | The browser tab or Node server (the [two forms](#the-two-forms)) supplying policy, credentials, storage and runtime access to the library. Code names the two hosts `browser` and `native`. |
 | Requester / supplier | Roles: request work / offer capacity or files. A computer can do both. |
 | Mesh | The participating network, with each peer's observed connections and offers. |
 | Model / artifact | A model name identifies a model; an artifact identity pins the deployed weights and associated configuration. Different quantizations are different artifacts. |

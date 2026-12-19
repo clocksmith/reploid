@@ -28,7 +28,7 @@ or provider. Completed-answer records remain historical execution evidence.
 | Field or decision | Source of truth | Reploid's copy or check |
 | --- | --- | --- |
 | Artifact model ID, architecture, context ceiling, quantization layout, tokenizer, tensor/shard layout and kernel/session requirements | Digest-pinned raw Doppler manifest for ordinary execution; verified signed Capsule contract and TargetPlan on the signed path | Catalog ID must match. The display context and quantization are projections, not runtime authority; verify tokenizer and data bytes against their artifact pins. |
-| Artifact identity and distribution | Reploid source descriptor pins manifest, tokenizer and piece-index digests, lengths and origins; the verified piece index identifies individual ranges | Browser and native verify acquisition before use. Origins and peer claims are locators, not identity or authorization. Catalog identity duplicates the manifest digest intentionally and must agree. |
+| Artifact identity and distribution | Reploid source descriptor pins manifest, tokenizer and piece-index digests, lengths and origins; the verified piece index identifies individual ranges | Browser tab and Node server verify acquisition before use. Origins and peer claims are locators, not identity or authorization. Catalog identity duplicates the manifest digest intentionally and must agree. |
 | Cut and plan | Reploid selects an ordinary cut and pins the expected digest. Installed Doppler derives canonical geometry/activation contracts from the verified manifest and computes the plan hash. A signed Doppler TargetPlan instead remains signed, unchanged contract authority. | 27B no longer duplicates expanded geometry. The laptop 2B still supplies the older single-cut field, not a v3 pin. Reject mismatches rather than refreshing an expected digest at runtime. |
 | Execution controls and adapters | Doppler manifest owns supported execution semantics and compatibility; Reploid catalog/operator owns narrower load or generation choices, memory budgets, and selection of pinned adapter artifacts | A requirement cannot be overridden by a presentation field or an offer. The exact adapter set participates in the plan/route identity where applicable. |
 | Model display, aliases and availability | Reploid owns labels, sizes shown, supersession, recommendations and declared execution modes | Neither a listed mode nor a peer offer is admission authority. A ready stage must first verify manifest and plan; route eligibility and recipient consent are Reploid checks and remain separate from Doppler. |
@@ -54,7 +54,7 @@ default.
 
 Execution policy v2 (`reploid.execution-policy/v2` in
 `packages/reploid/src/chat/execution-policy.js`) is on `main`. On the exact candidate release,
-test both browser and native requesters against an instrumented old-protocol
+test both browser tab and Node server requesters against an instrumented old-protocol
 peer and a compatible peer that explicitly declines admission. Capture sends at
 the requester and receipt/dispatch at the peers. Use distinct synthetic
 canaries in the prompt, tools and response schema: **none** may appear in
@@ -107,7 +107,7 @@ while reviewing the advertised route. Configure each contributor's
 `ordered.stage` with its model, index, resident ID and execution ID. Use
 `ordered.stage: null` on a third connect-only requester, with the same ordered
 limits. The requester still needs the pinned local `manifest.json`. Review the
-complete route in the native host's `{"op":"state"}` output against the enrolled
+complete route in the Node server's `{"op":"state"}` output against the enrolled
 computers. Keep the API's single approval for that roster and pin
 `textApi.allowedRecipients` to the two stage providers. One can restart the
 requester with the reviewed configuration while the contributors remain up.

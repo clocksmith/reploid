@@ -1,7 +1,7 @@
 # Native fleet service
 
 `server/fleet/` adds enrolled computer identities, non-cash service credits and
-placement to the existing native participant. It uses the existing WebRTC,
+placement to the existing Node server. It uses the existing WebRTC,
 whole-model and ordered-partition execution paths. It does not change Doppler's
 model arithmetic or qualification rules.
 
@@ -156,7 +156,7 @@ requester signed the empty prefix. Recovery reads those facts across restarts.
 ### Stop
 
 A person's Stop is signed. The browser's **Stop** (the bridge's `/cancel`), the
-native host's `cancel` command and `POST /v1/reploid/recover` with
+Node server's `cancel` command and `POST /v1/reploid/recover` with
 `"stop": true` make the requester sign `reploid.settlement-stop/v1` for the
 reservation. For a whole-model answer the requester has not countersigned a
 receipt for, that stop settles the hold at once, as `cancelled` with zero
@@ -268,7 +268,7 @@ explicit migration; editing a JSON file cannot reinterpret existing balances.
 
 Each owner account can export its own journal statement
 (`reploid.fleet-credit-statement/v2`, from `statementMine` on the service,
-`client.statement()`, or `{"id":"1","op":"statement"}` on the native host control
+`client.statement()`, or `{"id":"1","op":"statement"}` on the Node server control
 stream) and verify its balance offline without trusting the service operator.
 It names the account (`accountId`) and its `computerIds`. Each entry is one
 settled request with the account's total delta and its `attribution` per
@@ -331,7 +331,7 @@ mesh then reports the provider it chose, the reason (`conversation-affinity`,
 `host-ranking` or `default-order`) and the eligible providers it considered with
 the disclosure the requester approves. Without a ranking the order is the
 self-reported contribution score, then connection id; neither measures speed.
-The native host does this when its configuration sets `rankProviders: true`: it
+The Node server does this when its configuration sets `rankProviders: true`: it
 proves each ready provider's identity, asks the coordinator for the order before
 each credited whole-model request, and returns the choice as
 `execution.placement`. If the ranking is unavailable it warns and keeps the
@@ -380,7 +380,7 @@ A fixed-enrollment operator can authorize a publisher to charge non-cash service
 
 The publication uses `visibility: "entitled"`, a generation-pinned private GCS primary origin, an empty mirror list, and an `answerFee` signed with the publication. That field contains `schema: "reploid.adapter-answer-fee/v1"`, `unit: "noncash-service-credit"`, a positive integer `amount`, the enrolled author payout key’s `payee` participant ID, and the catalog’s `adapterIdentity`. The private bucket’s access policy controls direct object reads.
 
-1. On the requester’s enrolled native host, send the JSON-line command `{"op":"adapterTerms","model":{"id":"MODEL","identity":"BASE_DIGEST","adapterIdentities":["ADAPTER_DIGEST"]}}`. Inspect the returned publisher, pack, publication, payee and fee. Set the ordinary `generate` command’s `request.acceptedAdapterFee` to the complete returned object if you accept it. A changed fee requires fresh consent. Set `request.model` to the same model ID, base identity and adapter identities you quoted. A request without adapter identities selects the configured base. The paired browser exposes base routes only. Paid selection and price acceptance use the enrolled native requester’s JSON-line commands.
+1. On the requester’s enrolled Node server, send the JSON-line command `{"op":"adapterTerms","model":{"id":"MODEL","identity":"BASE_DIGEST","adapterIdentities":["ADAPTER_DIGEST"]}}`. Inspect the returned publisher, pack, publication, payee and fee. Set the ordinary `generate` command’s `request.acceptedAdapterFee` to the complete returned object if you accept it. A changed fee requires fresh consent. Set `request.model` to the same model ID, base identity and adapter identities you quoted. A request without adapter identities selects the configured base. The paired browser exposes base routes only. Paid selection and price acceptance use the enrolled Node server requester’s JSON-line commands.
 2. The requester signs its acceptance for one execution, input, provider and maximum. The execution ID includes the hash of the accepted publisher-signed publication. The provider and requester sign that ID on completion. An independent verifier can therefore detect an author fee removed from an otherwise included answer or a different publication substituted for the agreed terms. The ledger holds the computation ceiling plus the fixed fee before disclosure. Providers processing private fleet work must enforce credit admission. A provider with prepared weights may serve directly. To obtain the immutable object under a dispatched reservation, explicitly configure `signPrivateAdapterDownloads: true` and the operator’s GCS signing credentials. Only the assigned provider can obtain the URL using `{"op":"adapterDownload","reservationId":"RESERVATION","publicationHash":"PUBLICATION_DIGEST"}`. Its expiry is bounded by the reservation deadline and signer lifetime. Keep issued bearer URLs private. Previously delivered bytes remain on the recipient’s device.
 3. Settlement checks the provider and requester signatures and the exact adapter identities on the completed answer receipt. The journal posts the computation credit and author fee atomically. Cancellation and failed cleanup release the fee. A replay of the accepted answer has one economic effect. Each of the three owners can save its `statement` and independently recompute its balance with `node server/fleet/credit-statement.js /absolute/statement.json /absolute/enrollment.json`. The receipt attests to what the enrolled executor reported running.
 4. Public Pool jobs, anonymous peer delivery, open enrollment and clients without explicit fee consent cannot authorize this price. This path uses private whole-model credit statements for replay. The separate signed-trade record format does not encode an adapter fee. The public ledger stays off.
@@ -524,7 +524,7 @@ The private configuration names `creditFile`, `stateFile`, `repository`,
 
 ## Browser workspace
 
-The existing Computers panel can pair with a native requester on the same computer.
+The existing Computers panel can pair with a Node server requester on the same computer.
 Add `browserBridge` to its private `reploid.fleet-native/v1` configuration:
 
 ```json
@@ -549,7 +549,7 @@ In Computers, under **Your private computers** ("Connect the Reploid host on you
 computers"), enter the **Host address** and **Pairing secret** the host shows when
 it starts, choose **Connect host**, and review the enrolled computer names. The
 pairing is stored only in that tab's session storage. Choose a model under **Your private computers**. This authorizes
-your native requester to serve the exact model through its reviewed private pool;
+your Node server requester to serve the exact model through its reviewed private pool;
 its existing per-provider disclosure, admission, spending limits and settlement
 remain mandatory. It is delegation to the paired host, not browser-side hardware
 attestation. A changed enrollment requires reconnection. Private selections never
@@ -592,7 +592,7 @@ that switch untouched.
 
 ## Authenticated HTTP text API
 
-An enrolled native requester can also serve `/v1/models`, `/v1/chat/completions`,
+An enrolled Node server requester can also serve `/v1/models`, `/v1/chat/completions`,
 `/v1/responses` and `/v1/messages` over its private pool by adding `textApi` to its
 `reploid.fleet-native/v1` configuration (a Messages client may send the bearer
 secret as `x-api-key`, on that route only):
@@ -616,7 +616,7 @@ identities against the coordinator's enrolled computers (and optional
 `allowedRecipients`), and reserves and settles non-cash service credits before
 returning the `reploid` record (`executionReceipt` and the executor's `execution`
 report) to a request that carries the [`reploid` extension](confidential-execution.md#http-adapters). Signing keys and room tokens remain on
-the native host.
+the Node server.
 
 
 To serve a qualified split through this API, put an array of operator-reviewed

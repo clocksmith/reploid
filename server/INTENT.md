@@ -1,4 +1,4 @@
-# INTENT: Hosted Services & Native Participants (`server`)
+# INTENT: Hosted Services & Node Servers (`server`)
 
 Parent: [Reploid INTENT](../INTENT.md) · Charter: [CATSCAN.md](CATSCAN.md)
 
@@ -11,7 +11,7 @@ substituter.
 
 ## Intended outcome
 
-Independently operated native workers and browser peers discover one another,
+Independently operated Node servers and browser tabs discover one another,
 settle non-cash service credits cleanly across normal runs and disconnects, and
 serve exact verified models—while keeping directories, relays, and settlement
 replaceable under portable keys and receipts.

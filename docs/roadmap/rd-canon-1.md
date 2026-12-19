@@ -317,7 +317,7 @@ completion; expiry prevents new work but never proves release.
 
 Enforce the frozen route/device allocation cap. Preserve the 1,420,000,000-byte
 GPU-buffer ceiling for the currently qualified campaign/device configuration;
-it is not a universal cap for future models or hardware. Shared browser/native
+it is not a universal cap for future models or hardware. Shared browser-tab and Node-server
 hardware requires an actual shared admission authority or enforced exclusive/static
 allocations. A shared-device label is not enforcement. Unknown bounds make
 speculation ineligible.
@@ -346,7 +346,7 @@ Reploid: extend `partition-contract`, runner, peer, entry, step-receiver, grants
 reservations, discovery, placement, and automatic-partitions. Extend
 `packages/reploid/src/chat/workspace.js` and `apps/poolday/host/chat-session.js` with one
 publication reducer/transactional history adapter under existing chat/artifact
-ownership. Reuse custody, browser host, `server/native-participant.js`, and tool
+ownership. Reuse custody, the browser tab host, `server/native-participant.js`, and tool
 runner. JSON declares policy; JavaScript orchestrates; WGSL owns GPU
 computation/copies. Preserve legacy identities/history, negotiate new capabilities
 explicitly, and regenerate generated files. Version expanded wire policies,
@@ -371,7 +371,7 @@ Numerical accuracy, distribution parity, same-seed replay, lifecycle safety,
 answer quality, and performance are separate gates. Preserve existing tolerances,
 including 0.001 where required. The current paired full-model 55-prefix package
 qualification remains required before promotion. Bind evidence to source commits,
-exact archive/installed files, browser/native bundles, model/configuration,
+exact archive/installed files, browser-tab and Node-server bundles, model/configuration,
 provider, and reference. Version strings alone are insufficient.
 
 Freeze workload, seeds, route, cache/warmup policy, resource limits, and measurement
@@ -530,7 +530,7 @@ Reconstruction installs the bound decision without repeating authoritative sampl
 | Grants and budgets               | `partition-grants.js`, `partition-reservations.js`, `resident-partition.js`, `shared/config/partition-policy.json`                                                                   | Explicit branch/frame/control allowances and local authority bindings                                                 |
 | Publication semantics            | `packages/reploid/src/chat/workspace.js`, `apps/poolday/host/chat-session.js`, `chat-execution.js`, `product-session.js`                                                                   | A focused publication reducer under `src/chat/` and transactional conversation-history adapter under `src/artifacts/` |
 | Piece acquisition                | `apps/poolday/host/work-partitions.js`, `work-model-files.js`, `packages/reploid/src/artifacts/custody/`                                                                                   | Reuse existing custody; no checkpoint transport in this increment                                                     |
-| Browser/native composition       | Existing browser host and `server/native-participant.js`                                                                                                                           | Capability negotiation and exact installed-identity checks only                                                       |
+| Browser tab and Node server composition       | Existing browser tab host and `server/native-participant.js`                                                                                                                           | Capability negotiation and exact installed-identity checks only                                                       |
 | UI                               | Existing conversation workspace and message rendering                                                                                                                              | Consume durable events; no new scheduler or governance dashboard                                                      |
 
 The generation declarations explicitly identify `generation-contract.json` as their source. The owner map defines required extension points; the task register (private roadmap) records implementation and qualification status.

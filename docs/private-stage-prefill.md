@@ -43,7 +43,7 @@ Check the assignment locally. The default invocation reads metadata and produces
 node tests/fixtures/prefill-private-stage.mjs stage.json inventory.json
 ```
 
-When real transfers are approved, run an enrolled native supplier in a private room. Set its cumulative upload allowance explicitly and use its existing verified model directory.
+When real transfers are approved, run an enrolled Node server supplier in a private room. Set its cumulative upload allowance explicitly and use its existing verified model directory.
 
 ```sh
 node server/native-participant.js --share-files --execution-mode whole-model --model "$MODEL" \

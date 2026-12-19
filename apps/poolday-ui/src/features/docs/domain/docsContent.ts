@@ -24,7 +24,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
     label: 'Overview & Architecture',
     markdown: `Reploid coordinates peer discovery, explicit disclosure consent, and verified execution; Doppler owns model math and tokenization; \`@reploid/poolday-ui\` renders layered primitive DOM without a runtime framework.
 
-- **Requester API:** \`reploid/inference\` (\`resolveRoute\` and \`execute\` ports shared across browser, CLI, and HTTP).
+- **Requester API:** \`reploid/inference\` (\`resolveRoute\` and \`execute\` ports shared by the browser tab and the Node server's CLI and HTTP API).
 - **Inference boundary:** \`doppler.generation-event/v1\` scoped sessions running over WebGPU and OPFS.
 - **Peer transport:** WebRTC DataChannel envelopes with signed receipts and explicit disclosure rules.
 - **UI stack:** \`@reploid/poolday-dom\` + \`@reploid/poolday-ui\` backed strictly by CSS layers (\`tokens -> primitives -> compositions\`).

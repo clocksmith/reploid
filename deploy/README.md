@@ -96,7 +96,7 @@ each target's static route order.
 
 ## Process logs
 
-Hosted and native processes write operational events to stdout and errors to stderr.
+Hosted services and Node servers write operational events to stdout and errors to stderr.
 Cloudflare collects Worker logs; local operators can redirect them
 to a chosen file outside the source tree. Log files are ignored and are not durable
 execution or accounting receipts. Do not put credentials or private request payloads

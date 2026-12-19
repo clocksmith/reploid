@@ -4,7 +4,7 @@ Parent: [Reploid](../CATSCAN.md)
 
 ## Target
 
-Serve, from one owner, browser files shared by Poolday and the agent substrate, and environment-neutral bridges used by browser and native hosts.
+Serve, from one owner, browser files shared by Poolday and the agent substrate, and environment-neutral bridges used by browser tabs and Node servers.
 
 ## Authority
 - Owns files referenced from both the product and the substrate, as the [ownership inventory](../docs/ownership-inventory.md) assigns them from references.

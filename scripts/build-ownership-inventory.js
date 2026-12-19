@@ -195,7 +195,7 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     }
     return seen;
   };
-  // Native hosts use these same environment-neutral bridges. Count real shared
+  // Node servers use these same environment-neutral bridges. Count real shared
   // imports from server source rather than assigning them to the product merely
   // because server entry points are outside the served browser tree.
   const nativeEntries = new Set();
@@ -223,7 +223,7 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     const subject = /\.d\.ts$|\.provenance\.json$|-LICENSE\.txt$/.test(served) && has(declarationSibling(served)) ? declarationSibling(served) : served;
     const inProduct = product.has(subject), inSubstrate = substrate.has(subject);
     if (served.startsWith('vendor/')) { owner = 'shared'; basis = RULES[0].reason; }
-    else if (native.has(subject) && (inProduct || inSubstrate)) { owner = 'shared'; basis = 'Reached from native hosts and browser entries.'; }
+    else if (native.has(subject) && (inProduct || inSubstrate)) { owner = 'shared'; basis = 'Reached from Node servers and browser entries.'; }
     else if (inProduct && inSubstrate) { owner = 'shared'; basis = 'Reached from product and substrate entries.'; }
     else if (inProduct) { owner = 'apps/poolday'; basis = 'Reached only from product entries.'; }
     else if (inSubstrate) { owner = 'self'; basis = 'Reached only from substrate entries.'; }

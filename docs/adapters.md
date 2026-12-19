@@ -115,7 +115,7 @@ serve this exact adapter for a network request. Both narrow Inkling adapters sta
 - Browser: in Start sharing, pick the model and choose its adapter. The dialog
   reviews the download (base model and adapter) before sharing compute; the
   device prepares both, runs the readiness check, then advertises the adapter identity.
-- Native participant: add `--adapter <adapter id>` to
+- Node server: add `--adapter <adapter id>` to
   `--contribute --execution-mode whole-model --model <base id>`. A readiness
   probe runs the adapter before it is advertised.
 

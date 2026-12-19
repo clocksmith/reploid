@@ -62,8 +62,8 @@ digest. The shared receiver binding includes paired requester and placement
 fields when supplied; execution, duplicates, cancellation and settlement preserve
 that identity. Contributor replacement creates a new assignment and attempt.
 
-While Doppler creates the stage's GPU pipelines before readiness, browser and
-native hosts keep the contribution phase `loading` and report progress
+While Doppler creates the stage's GPU pipelines before readiness, browser tabs and
+Node servers keep the contribution phase `loading` and report progress
 `{ stage: 'preparing', status, prepared, total, key, elapsedMs, startedAt,
 maxDurationMs, outstanding }`. The bound is `limits.maxPreparationMs` in the
 partition policy. A preparing stage advertises no ready model and no capacity.
@@ -111,7 +111,7 @@ The current acceptance runs live in
 `chat-cooperative-real` executes one model on discovered physical peers from selectively
 acquired pieces through the normal page, real WebRTC, signed custody and installed WebGPU;
 `chat-native-split` streams, follows up, cancels, reuses and reloads against a prepared
-native provider. Retry, reconnect and Stop isolation are in
+Node server provider. Retry, reconnect and Stop isolation are in
 [`cuj-03-recovery-and-history.spec.js`](../tests/e2e/cuj-03-recovery-and-history.spec.js)
 (`context-recovery`, `search-recovery`). A retry starts a new generation unless a supported
 continuation contract is explicitly exercised.
@@ -148,7 +148,7 @@ Other library hosts retain explicit review and revocable thread-grant support.
 | Implemented | Conversation lifecycle, automatic partition discovery/placement, resident admission, selectively acquired pieces and two-partition step execution through public Doppler contracts. See [chat](../packages/reploid/src/chat/), [partitions](../packages/reploid/src/mesh/partitions/) and [host composition](../apps/poolday/host/work-partitions.js). |
 | Tested under identified configurations | Retained physical cooperative answers and bounded restart/capacity controls. Their exact package, model, placements and budget matter; two tabs are not two physical machines. |
 | Qualification open | Both-direction frozen numerical parity at 0.001, repeatable ordinary application acceptance, lifecycle/capacity evidence and separate answer-quality evaluation. |
-| Planned or separately scoped | Additional qualified native hosts, generalized continuations, adapter/catalog expansion and independently evaluated network improvement. Source existence establishes none of these outcomes. |
+| Planned or separately scoped | Additional qualified Node servers, generalized continuations, adapter/catalog expansion and independently evaluated network improvement. Source existence establishes none of these outcomes. |
 
 Current dependency and retained evidence (private roadmap)
 separates the installed candidate, scoped controls, remaining acceptance and

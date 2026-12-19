@@ -65,7 +65,7 @@ keys controlled by one operator do not establish independent witnesses.
 
 ## Durable writes and replication
 
-Browser hosts use transactional IndexedDB; native hosts use SQLite. Application
+Browser tabs use transactional IndexedDB; Node servers use SQLite. Application
 hosts own storage and keys; reusable library code receives explicit store and
 transport ports. localStorage may cache a view, never establish accepted usage
 or a spendable balance.
@@ -123,7 +123,7 @@ replicating this fleet's records.
 
 ## Computer and model views
 
-Build the same projections on browser, native host or authorized audit replica.
+Build the same projections on a browser tab, a Node server or an authorized audit replica.
 Group usage by account/computer, exact model artifact, adapters, meter and period.
 Display friendly model names over those identities. Keep incompatible meters and
 artifacts separate; a combined total is activity, not a normalized compute value.

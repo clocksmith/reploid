@@ -10,7 +10,7 @@ bandwidth, power, temperature and foreground limits.
 ## Authority
 
 - Owns the owner policy file, host sensor detection, the admission gate and
-  custody rate pacing for the native participant.
+  custody rate pacing for the Node server.
 - Excludes cumulative REP-5 allowances, attempt settlement, stopping, rewards
   and wall-power accounting.
 

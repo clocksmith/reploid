@@ -11,7 +11,7 @@
 Source: [`mesh/protected-generation.js`](../../packages/reploid/src/mesh/protected-generation.js)
 (protocol), [`inference/protected.js`](../../packages/reploid/src/inference/protected.js)
 (API integration), [`server/protected-route/`](../../server/protected-route/) (Node
-host ports, the evaluator peer and the links to Doppler's processes). The
+server ports, the evaluator peer and the links to Doppler's processes). The
 backend is Doppler's single-key CKKS prototype in JavaScript
 (`tools/privacy-protected/` on Doppler's `protected-route-js` branch, which
 also carries `protected-he-split-js`): a JavaScript RNS-CKKS key holder and
@@ -208,7 +208,7 @@ be the model publisher or a separate host. For each session:
    nothing real decrypted.
 
 The batch is end-to-end encrypted and signed, so any transport can carry it. The
-Node host posts it over HTTP
+Node server posts it over HTTP
 ([`requester-host.js`](../../server/protected-route/requester-host.js)). The
 requester is anonymous to the oracle. **The oracle learns** that a session is
 starting, its prompt length, generated count and trap count, the request time

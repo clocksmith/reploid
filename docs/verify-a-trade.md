@@ -178,7 +178,7 @@ Only Mars can borrow up to the initial ceiling. The other accounts have a zero d
 ## Run a trade between two people
 
 This is the charged route as it exists: the spender's page talks to the
-spender's own native host, which holds the spender's key; that host asks the
+spender's own Node server, which holds the spender's key; that host asks the
 earner's host over the mesh; a ledger service holds the credits. Three roles,
 three different people. A fourth party runs the ledger and may be one of the
 first two, which the result then has to say.

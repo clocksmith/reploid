@@ -446,7 +446,7 @@ import { createPeerRoomBusFactory } from './pool/peer-rendezvous.js';
 import { createAdapterRegistry, acquireAdapterForAssignment } from './pool/adapter-registry.js';
 ```
 
-WebRTC negotiation for room peers travels as `webrtc-signal` envelopes on the peer-room relay (or BroadcastChannel locally); versioned prompt/output/receipt envelopes go only through the DataChannel transport. Public and private discovery uses the single WebSocket signaling core (`server/swarm-protocol.js`). The former assignment-bound `/pool/signaling/sessions` HTTP routes had no browser or native caller and were removed in November 2026.
+WebRTC negotiation for room peers travels as `webrtc-signal` envelopes on the peer-room relay (or BroadcastChannel locally); versioned prompt/output/receipt envelopes go only through the DataChannel transport. Public and private discovery uses the single WebSocket signaling core (`server/swarm-protocol.js`). The former assignment-bound `/pool/signaling/sessions` HTTP routes had no browser-tab or Node-server caller and were removed in November 2026.
 
 In the current hosted mode, the cloud remains authoritative for abuse gates, policy admission, receipt anchoring, requester acceptance, points, reputation, and canary policy. It should not carry the main inference payload or decide model-result agreement by itself. WebRTC DataChannel is the main transit. For ring policies, browser providers exchange commit/reveal and receipt payloads over WebRTC, reach agreement on matching output and token hashes, then anchor the resulting receipt and agreement hashes through the coordinator.
 

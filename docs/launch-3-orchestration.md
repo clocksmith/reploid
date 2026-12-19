@@ -18,7 +18,7 @@ slots and the existing error codes are unchanged. Each mechanism's commit extend
 - One model and one ordered plan: Qwen 3.5 0.8B Q4K, three stages, on the existing
   test-signed delivery.
 - One coordinator holding stage 0, operator-assigned or automatic.
-- Two to four automatic contributors. Each is one browser page or one native process with one
+- Two to four automatic contributors. Each is one browser tab or one Node server with one
   GPU device, so one Doppler runtime and one 1,420,000,000-byte allocation ceiling.
 - Up to four routes per coordinator (`maxRoutes`) and the existing per-resident slots.
 

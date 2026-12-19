@@ -33,7 +33,7 @@ new credential, local weight download or fallback. Model availability can still
 change between setup and execution. Provider preparation and GPU optimization
 remain outside the plugin system.
 
-The browser host owns an exclusive Web Lock and private local storage. Before
+The browser tab owns an exclusive Web Lock and private local storage. Before
 each capability call, the engine saves its intent. Completion, failure and
 cancellation remain in the private record. Restoring a pending call marks it
 interrupted instead of automatically charging or executing it again. Closing

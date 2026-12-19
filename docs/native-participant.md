@@ -1,8 +1,8 @@
 # Run a Reploid Node server
 
 The Node server is one of Reploid's [two forms](glossary.md#the-two-forms); the
-other is the browser tab. Code and older text call it the native participant or
-native host. It uses the same application host and participant protocol as the
+other is the browser tab. File and code names call it `native`: this guide is
+`native-participant.md`. It uses the same application host and participant protocol as the
 browser tab.
 The generated delivery copies canonical source and catalog bytes; it does not
 maintain another runtime. Linux/Vulkan native computation has physical evidence
@@ -170,7 +170,7 @@ holding another model's manifest is refused, never overwritten. A complete
 directory is used unchanged, as before.
 
 A whole-model fill may prepare two verified pieces at once. Across all active
-peer grants the native requester admits two signed chunk requests at a time.
+peer grants the Node server requester admits two signed chunk requests at a time.
 If a peer can serve only one grant, the fill retries one at a time. The
 owner's bandwidth controls still apply. The requester fetches pinned-origin ranges one at a time.
 
@@ -195,7 +195,7 @@ became ready and answered one Chat Completions request through a separate
 connect-only requester. That is a single-host functional check, not model
 quality or throughput qualification.
 
-When a native contributor prepares a catalog model, it also offers the verified
+When a Node server contributor prepares a catalog model, it also offers the verified
 model files it holds to peers. Use `reploid serve MODEL --no-share-files` to opt
 out. Connect-only nodes offer no files. Owner-paired hosts and operator-defined
 models still require explicit sharing.
@@ -245,7 +245,7 @@ npm run package:native
 ```
 
 The output reports an archive path and its SHA-256. Copy that archive to the
-native host, verify its reported hash, extract it, and enter the `reploid`
+Node server, verify its reported hash, extract it, and enter the `reploid`
 directory. Its `native-delivery.json` binds the source files, catalog, lockfile
 and unchanged accepted Doppler archive. No model weights are included.
 
@@ -554,7 +554,7 @@ only for approved actions. `chat.execute` covers the immutable request;
 by the existing requester. Approval of execution does not approve disclosure.
 Use a separately qualified prepared route; connection alone is not readiness.
 
-An ordinary native requester now projects ready whole-model peers as well as its
+An ordinary Node server requester now projects ready whole-model peers as well as its
 partition routes. It prefers a ready whole-model route for the exact base model;
 adapter variants use their catalog `selectionId`. Artifact and adapter identities
 remain bound through disclosure and completion. A whole-model contributor and an
@@ -633,7 +633,7 @@ composition must still supply approved terms and those ledger/execution projecti
 | Output limit | Carried as generation settings and bound, with the messages and model identity, into the credit reservation, provider admission and signed receipt; the provider applies it. Refused with 400 before any disclosure when the route does not advertise it |
 | Messages | `system`, `user`, `assistant` with string `content`; with `tools` declared, also assistant `tool_calls` (`content` may be null, `function.arguments` must be a JSON object as a string) and `tool` messages with `tool_call_id` and string `content`. Each call needs exactly one result directly after its assistant message; caller ids are kept |
 | Tools | Up to 16 `type:"function"` tools; `tool_choice` `auto`, `none`, `required` or one named function; `parallel_tool_calls` is accepted and a forced call is still exactly one call. Parameters use the JSON Schema subset in `shared/infrastructure/output-constraint.js`: `$schema`, `$id`, `$comment`, `default` and `examples` are dropped, any other unsupported keyword is a 400 naming the keyword and the tool. Refused with 400 before any reservation or disclosure when the route does not advertise tools |
-| Tool calls | `message.tool_calls` with a deterministic `id` per attempt, `content:null` and `finish_reason:"tool_calls"`. A call is returned only whole and valid for its schema. A call cut off by the output limit ends with `length` and no call. Under `auto`, only output that begins with the call wrapper is a call. A provider result that is not the one call the constraint admits is a 502 and never a call. A native requester reads it before countersigning the receipt, so it is not settled or charged; the credit hold then stays until the provider signs cleanup or the policy's claim window passes. `/v1/reploid/recover` returns the generated text as it was written and does not read calls out of it |
+| Tool calls | `message.tool_calls` with a deterministic `id` per attempt, `content:null` and `finish_reason:"tool_calls"`. A call is returned only whole and valid for its schema. A call cut off by the output limit ends with `length` and no call. Under `auto`, only output that begins with the call wrapper is a call. A provider result that is not the one call the constraint admits is a 502 and never a call. A Node server requester reads it before countersigning the receipt, so it is not settled or charged; the credit hold then stays until the provider signs cleanup or the policy's claim window passes. `/v1/reploid/recover` returns the generated text as it was written and does not read calls out of it |
 | Streaming | SSE deltas, stable completion identity, actual terminal reason and `[DONE]` only on success. While a call may still come, text is held back: it is released as text deltas once it cannot be a call, and a call is sent only after it has validated, as one `tool_calls` delta with `id` and `name` followed by `arguments` fragments. With `stream_options.include_usage: true`, choice chunks carry `usage: null` and measured totals arrive in a final `choices: []` chunk before `[DONE]`. Explicit false suppresses usage. Omitting the options preserves measured totals on the finish chunk |
 | Termination | Stop token/sequence/EOS maps to `stop`; token/context limit maps to `length`; unknown reason fails |
 | Cancellation | HTTP disconnect aborts the existing requester; unresolved HTTP calls remain charged until their promises settle |
@@ -682,7 +682,7 @@ successful terminal event; streamed text remains provisional.
 All three routes are adapters over `reploid/inference`. The optional `reploid`
 extension, the requirements it carries, the refused protections and routes, error
 codes and the returned `reploid` record are specified once, in
-[HTTP adapters](confidential-execution.md#http-adapters). What the native host adds:
+[HTTP adapters](confidential-execution.md#http-adapters). What the Node server adds:
 
 - It exposes its authoritative `roomId` and `executionClass`. A given `poolId`
   that differs, or a public or unknown class, fails closed, and so do model,
@@ -729,7 +729,7 @@ unsupported features fail explicitly.
 
 ## Contributor browser search
 
-Long-running native participants enable Google search by default through an
+Long-running Node servers enable Google search by default through an
 owned, visible Chrome session using a dedicated `browser-search-profile`
 directory beside `--identity-file`. Pass `--no-browser-search` to opt out, or
 `--browser-search-profile /absolute/path/to/new-dedicated-profile` to choose a
@@ -750,7 +750,7 @@ and waits for bounded outstanding redirect requests. Only search-engine redirect
 use the browser session. Source pages go through the existing DNS-guarded public
 fetcher without browser cookies. Individual extraction failures remain recorded.
 
-The browser application uses a browser-Google contributor when one offers search,
+The browser tab uses a browser-Google contributor when one offers search,
 and otherwise a contributor's Bing search (`--web-search`). Google usually asks an
 automated browser for human verification, which suspends that offer until someone
 resolves it in the contributor window; the Bing service needs no browser. The page
@@ -765,7 +765,7 @@ The offline `tests/fixtures/qwen-partition-worker.js` diagnostic accepts
 `workerGather: { maxPartBytes, memoryBudgetBytes, concurrency }` only with a pinned `pieceIndex`
 and explicit partition indices. Optional `concurrency` selects independently owned
 worker lanes; omission keeps one. The memory bound must cover all lanes, and the
-native host rejects an older reader that silently ignores a requested lane count.
+Node server rejects an older reader that silently ignores a requested lane count.
 Whole-model mode and an absent piece index fail
 before GPU initialization. The installed Doppler must support `nodeGather`, the
 owned-range storage port and `getGatherReceipt`; older packages fail explicitly.
@@ -977,7 +977,7 @@ timing, allocation or lifecycle qualification, and both honor the request deadli
 
 In **Computers**, open the desktop you paired and choose **Send test message**.
 The browser sends a 32-byte random challenge over the authenticated WebRTC
-channel. The current native host logs `connection-echo-received` with the request
+channel. The current Node server logs `connection-echo-received` with the request
 ID and challenge. The browser distinguishes local queueing, remote receipt, and
 matching reply. Only the ICE-selected path can pass the Direct WebRTC or TURN
 relay test. The selector checks the existing connection's path. Configure
@@ -986,7 +986,7 @@ model, file sharing, and credits.
 
 ## Expiring TURN configuration
 
-Native participants default to the configured STUN-only transport. For networks
+Node servers default to the configured STUN-only transport. For networks
 requiring relay, pass `--rtc-config-file /absolute/private/rtc.json`. This is an
 operator-supplied credential **consumer**, not a credential issuer. An authorized
 external producer must atomically replace the file before expiry. Use the

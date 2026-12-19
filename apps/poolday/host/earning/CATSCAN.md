@@ -3,7 +3,7 @@
 Parent: [Product Host](../CATSCAN.md)
 
 ## Target
-Connect browser/native hosts to earning routes: partition-attempt spending and contributor claims.
+Connect browser tabs and Node servers to earning routes: partition-attempt spending and contributor claims.
 
 ## Authority
 - Owns the host's side of [earning](../../../../docs/open-mesh-architecture.md#earning-vocabulary): sign-in through an injected provider port, session-bound device registration, durable outbox, partition quote acceptance, output acknowledgments, evidence and claim submission.
