@@ -1,6 +1,6 @@
 {
   "schema": "reploid.application-library-assets/v1",
-  "package": "reploid",
+  "package": "@reploid/core",
   "version": "0.1.0",
   "exports": {
     "./training": {
@@ -92,6 +92,10 @@
     "./custody": {
       "types": "./src/artifacts/custody/runtime.d.ts",
       "import": "./src/artifacts/custody/runtime.js"
+    },
+    "./artifacts": {
+      "types": "./src/artifacts/index.d.ts",
+      "import": "./src/artifacts/index.js"
     },
     "./resident": {
       "types": "./src/adapters/resident.d.ts",
@@ -392,6 +396,11 @@
       "sha256": "2f02839caabdb4528b12181baa6c63fb35740770f28f594356246c2f665aa908"
     },
     {
+      "path": "artifacts/index.js",
+      "bytes": 701,
+      "sha256": "a3779557644826e5b8c1630f62c17fa4f9f646be09028cf7718f26997aa8fda4"
+    },
+    {
       "path": "artifacts/job-journal.js",
       "bytes": 15129,
       "sha256": "57b405b0f3be55234c622c0518ad3a0eab6eb62cb14c4d23e62e97d1591bc434"
@@ -653,23 +662,23 @@
     },
     {
       "path": "index.js",
-      "bytes": 187,
-      "sha256": "565faddca9230b2abb1861d3b5ec56815253507b92363cf6959ccb7cc82fedf1"
+      "bytes": 193,
+      "sha256": "77cc510bcb6c505589a30f5335ea4f5548de5404e65bb1dd15f5caaa93e01778"
     },
     {
       "path": "inference/contract.js",
-      "bytes": 31256,
-      "sha256": "2947c24efef76db7470c0c594082f5f3e59a6a338bbdfd30128d431d1b7e57a0"
+      "bytes": 31262,
+      "sha256": "edad6739db7de7454a76dcefbda4c4c453d4cbdd12524b150246751185a06b47"
     },
     {
       "path": "inference/index.js",
-      "bytes": 25500,
-      "sha256": "6e6b5c3a71d98679fc014d5a13185c29bfb62e5c3703dcc75639150b67d1912b"
+      "bytes": 25506,
+      "sha256": "53775b1a8a6109155aa1ac6c1600530bc99f4a8d4753ba3ef8300a29c0e28ff4"
     },
     {
       "path": "inference/protected.js",
-      "bytes": 18696,
-      "sha256": "a77fac57564703b74d357e8debed43cda42ecb6a90fbafa219001c27e9e94add"
+      "bytes": 18702,
+      "sha256": "c4c25d6cbfee7abdcc007b8d7b348906cc0566e00beee1251577455fa74a49ab"
     },
     {
       "path": "inference/protections.js",
@@ -678,8 +687,8 @@
     },
     {
       "path": "inference/secret-shared.js",
-      "bytes": 8759,
-      "sha256": "3cefdef1858eda8e9b4173b2010fe53bdadcb937be34d1cccec1ddc37af9b6a8"
+      "bytes": 8765,
+      "sha256": "1c1945af988de87501a134a59dea20988429dae025f41205c422cff9d7891fe5"
     },
     {
       "path": "measurement/capacity-utilization.js",

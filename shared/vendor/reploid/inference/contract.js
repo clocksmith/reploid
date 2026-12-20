@@ -1,5 +1,5 @@
 /**
- * The `reploid/inference` contract: request shapes, route descriptions, disclosures, refusals and the
+ * The `@reploid/core/inference` contract: request shapes, route descriptions, disclosures, refusals and the
  * execution receipt. Pure validation and record building; `index.js` owns plans, runs and events.
  *
  * A receipt records what this requester checked. It never states that an executor behaved honestly,

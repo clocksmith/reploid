@@ -1,5 +1,5 @@
 /**
- * Computing on encrypted data (`protection: "homomorphic"`) for `reploid/inference`, over
+ * Computing on encrypted data (`protection: "homomorphic"`) for `@reploid/core/inference`, over
  * `reploid.protected-generation/v1`. UNAVAILABLE BY DEFAULT: a host must pass both a protected execution port and
  * `unreviewedProtectedExecution: true` to `createInference`. Without both, homomorphic stays
  * CONFIDENTIAL_EXECUTION_UNAVAILABLE and nothing is sent. The stable reason is PROTECTED_EXECUTION_STATUS.reason.

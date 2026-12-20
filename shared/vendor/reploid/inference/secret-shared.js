@@ -1,5 +1,5 @@
 /**
- * Secret-shared split execution (`protection: "secret-sharing"`) for `reploid/inference`. UNAVAILABLE BY
+ * Secret-shared split execution (`protection: "secret-sharing"`) for `@reploid/core/inference`. UNAVAILABLE BY
  * DEFAULT: a host must pass both a secret-shared execution port and `unreviewedSecretSharedExecution: true` to
  * `createInference`. Without both, the value stays CONFIDENTIAL_EXECUTION_UNAVAILABLE and nothing is sent.
  *
