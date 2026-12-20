@@ -1,4 +1,4 @@
-import { buildChangePassportPolicy } from '../../../self/core/change-passport-policy.js';
+import { buildChangePassportPolicy } from '../../../self/shared/change-passport/policy.js';
 import { hashChangePassportValue } from '../../../self/core/change-passport.js';
 
 export const digest = (character) => `sha256:${character.repeat(64)}`;

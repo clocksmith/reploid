@@ -17,7 +17,7 @@ import { createFleetClient, createFleetServiceHandler } from '../../server/fleet
 import { fleetCreditQuote, DEFAULT_UNCLAIMED_RELEASE_MS } from '../../server/fleet/contract.js';
 import { migrateFleetCredits } from '../../server/fleet/credit-migration.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
-import { signSettlementStop } from '../../server/fleet/settlement-terms.js';
+import { signSettlementStop } from '../../packages/reploid/src/settlement/index.js';
 import { createAttemptEvidenceSigner, attemptRouteHash, STAGE_RECEIPT_SCHEMA, OUTPUT_ACKNOWLEDGMENT_SCHEMA } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 
 const hash = 'sha256:' + 'a'.repeat(64), other = 'sha256:' + 'b'.repeat(64);

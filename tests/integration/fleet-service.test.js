@@ -18,7 +18,7 @@ import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { residentRoute } from '../helpers/resident-route.js';
 import { createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { acceptFleetOutputLimitPolicy } from '../../server/fleet/terminal-policy.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';

@@ -8,7 +8,7 @@
  * loader's own record (`loaded`), measured during the answer; the searches show what each machine held around it.
  */
 import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V3, WALK_AWAY_DIFFERENCE, creditSettlementDeltas, isWalkAwayRow } from '../../server/fleet/credit-shares.js';
-import { SETTLEMENT_TERMS_SCHEMA } from '../../server/fleet/settlement-terms.js';
+import { SETTLEMENT_TERMS_SCHEMA } from '../../packages/reploid/src/settlement/index.js';
 import { WEIGHT_ROLES } from './stage-metadata.js';
 
 export const STAGE1_RECEIPT_SCHEMA = 'reploid.stage1-split-receipt/v1';

@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replaySettlement as independentReplay } from './replay.js';
 import { replaySettlement as serviceReplay } from '../../../server/fleet/settlement-replay.js';
-import { WHOLE_MODEL_TERMS_MODE, acceptSettlementTerms, policyDigest, signSettlementTermsFor, signStageFault, termsDigest } from '../../../server/fleet/settlement-terms.js';
+import { WHOLE_MODEL_TERMS_MODE, acceptSettlementTerms, policyDigest, signSettlementTermsFor, signStageFault, termsDigest } from '../../../packages/reploid/src/settlement/index.js';
 import { createAttemptEvidenceSigner, extendOutputChain, outputChainGenesis } from '../../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { createSigningIdentity } from '../../../packages/reploid/src/artifacts/identity.js';
 import { POLICY, createParties, runAttempt } from '../scenario.js';

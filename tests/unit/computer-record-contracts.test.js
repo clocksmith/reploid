@@ -1,17 +1,13 @@
 // @vitest-environment node
 /**
- * One contract, every surface: the same fixtures run through the parser each surface imports, so a surface that
- * restates a record, or a stale vendored copy, fails here. Surfaces: the published library, the browser host
- * (apps/poolday/host), the native hosts and CLI (server/computer-records.js) and the fleet HTTP service contract
- * (server/fleet/contract.js, which writes the ledger's computer directory). The same fixtures also run through the
+ * One contract, every surface: the same fixtures run through the library's parser, which the browser and Node import
+ * directly, and through the fleet HTTP service contract (server/fleet/contract.js, which writes the ledger's computer directory). The same fixtures also run through the
  * surfaces' routing (provider choice, catalog admission, the CLI roster), the request outcome's operation roles and
  * the device pane's reading of this computer's offers.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as library from '../../packages/reploid/src/contracts/computer-records.js';
-import * as browser from '../../shared/host/computer-records.js';
-import * as native from '../../server/computer-records.js';
 import * as http from '../../server/fleet/contract.js';
 import { buildSwarmState, chooseProviderPeer } from '../../packages/reploid/src/mesh/swarm-coordination.js';
 import { rankProviderPeers } from '../../packages/reploid/src/mesh/contribution.js';
@@ -26,7 +22,7 @@ const { cases } = JSON.parse(readFileSync(new URL('../fixtures/contracts/wire.js
 const projections = JSON.parse(readFileSync(new URL('../fixtures/contracts/projections.json', import.meta.url), 'utf8')).cases;
 const routing = JSON.parse(readFileSync(new URL('../fixtures/contracts/routing.json', import.meta.url), 'utf8'));
 const operations = JSON.parse(readFileSync(new URL('../fixtures/contracts/operations.json', import.meta.url), 'utf8'));
-const surfaces = Object.entries({ library, browser, native, http: http.computerRecords });
+const surfaces = Object.entries({ library, http: http.computerRecords });
 
 const outcome = (surface, run) => {
   try { return { value: run(surface) }; } catch (error) { return { error: error.code || error.message }; }

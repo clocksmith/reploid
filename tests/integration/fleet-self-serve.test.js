@@ -9,7 +9,7 @@ import { joinFleetByCode } from '../../server/fleet/join.js';
 import { createFleetClient } from '../../server/fleet/service.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { settleAnswer, sessionApi, selfServeConfiguration, startSelfServeServer } from '../helpers/self-serve-fleet.js';
 
 let root, hosted;

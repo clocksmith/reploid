@@ -49,7 +49,7 @@ for (const name of ['@reploid/core', '@reploid/engine-doppler', 'dopplerx']) {
     await readFile(path.resolve(consumer, entry.resolved.slice(5))));
 }
 for (const name of ['apps/poolday/pool/peer-room.js', 'apps/poolday/pool/peer-pack-requester.js', 'apps/poolday/pool/provider-client.js', 'shared/pool/config-contract.js',
-  'shared/pool/pool-config.json', 'apps/poolday/infrastructure/pack-job-storage.js', 'tests/agent-peer-acceptance.js',
+  'shared/pool/pool-config.json', 'packages/reploid/src/artifacts/job-journal.js', 'tests/agent-peer-acceptance.js',
   'tests/fixtures/agent-peer-browser.js']) report.sourceFiles[name] = hash(await readFile(path.join(root, name)));
 const profile = await mkdtemp(path.join(tmpdir(), 'agent-peer-provider-'));
 let server, requesterBrowser, requesterContext, providerContext, requester, provider;
@@ -136,7 +136,7 @@ try {
   assert(JSON.stringify(report.agent.state).includes('IDLE: Used verified Saved peer answer.'));
   assert.equal(await requester.locator('#progress').textContent(), 'Saved peer answer.');
   assert.deepEqual(pageErrors, []); assert.deepEqual(report.beforeRestart.errors, []); assert.deepEqual(report.afterRestart.errors, []);
-  const snapshot = Object.fromEntries(await Promise.all(['pool/peer-room.js', 'pool/peer-pack-requester.js', 'pool/provider-client.js', 'infrastructure/pack-job-storage.js']
+  const snapshot = Object.fromEntries(await Promise.all(['pool/peer-room.js', 'pool/peer-pack-requester.js', 'pool/provider-client.js', 'vendor/reploid/artifacts/job-journal.js']
     .map(async name => ['/' + name, await readServedText(name)])));
   report.verificationWorker = await requester.evaluate(snapshot => new Promise((resolve, reject) => {
     const worker = new Worker('/core/verification-worker.js');

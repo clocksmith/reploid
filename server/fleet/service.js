@@ -11,7 +11,7 @@ import { createNativeEarningStorage } from '../native-earning.js';
 import { createFleetServiceClient, fleetServiceUrl } from '../../shared/pool/fleet-service-client.js';
 import { openFleetCredits } from './credits.js';
 import { canonicalRouteAttemptBinding } from '../../packages/reploid/src/execution/index.js';
-import { policyDigest } from './settlement-terms.js';
+import { policyDigest } from '../../packages/reploid/src/settlement/index.js';
 import { issueSettlementStatement } from './settlement-statement.js';
 import { coordinatorFor, openCoordinatorKey } from './coordinator-key.js';
 

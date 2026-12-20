@@ -12,7 +12,7 @@ import { createFleetClient, startFleetService } from "../../server/fleet/service
 import { openFleetCredits } from "../../server/fleet/credits.js";
 import { createFleetRequester } from "../../server/fleet/requester.js";
 import { verifyCreditStatement } from "../../server/fleet/credit-statement.js";
-import { createFleetExecutionAdmission } from "../../server/fleet/execution-admission.js";
+import { createFleetExecutionAdmission } from "../../shared/pool/fleet-execution-admission.js";
 import { openComputerIdentity } from "../../server/fleet/computer-identity.js";
 import { createAdapterPublicationFixture } from "../fixtures/adapter-publication.js";
 import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt } from "../../packages/reploid/src/artifacts/receipt.js";

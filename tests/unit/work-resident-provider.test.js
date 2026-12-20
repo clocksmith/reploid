@@ -2,15 +2,14 @@ import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } fr
 import { projectContextBudget } from '../../apps/poolday/host/decisions/context-budget.js';
 import { describe, expect, it, vi } from 'vitest';
 import { createWorkResidentProvider as createBrowserResidentProvider } from '../../shared/providers/work-resident-provider.js';
-import { withWorkDevice as withBrowserDevice } from '../../apps/poolday/providers/work-device.js';
 import { createNativeResidentProvider } from '../../server/native-resident-provider.js';
 import { withDevice } from '../../packages/reploid/src/adapters/device-lane.js';
 import providerPolicy from '../../shared/config/work-profile.json' with { type: 'json' };
 
 describe.each([
-  ['browser', createBrowserResidentProvider, withBrowserDevice],
-  ['native', options => createNativeResidentProvider({ ...options, providerPolicy }), withDevice]
-])('%s resident host', (host, createWorkResidentProvider, withWorkDevice) => {
+  ['browser', createBrowserResidentProvider],
+  ['native', options => createNativeResidentProvider({ ...options, providerPolicy })]
+])('%s resident host', (host, createWorkResidentProvider) => {
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const signal = () => new AbortController().signal;
 const fixture = (overrides = {}, options = {}) => {
@@ -220,10 +219,10 @@ it('close keeps ownership through running execution and a failed cleanup stays o
 
 it('removes a waiter whose progress observer throws without wedging the device', async () => {
   const service = {}, gate = deferred(), started = deferred(), called = vi.fn();
-  const first = withWorkDevice(service, signal(), async () => { started.resolve(); await gate.promise; });
+  const first = withDevice(service, signal(), async () => { started.resolve(); await gate.promise; });
   await started.promise;
-  await expect(withWorkDevice(service, signal(), called, () => { throw new Error('observer'); })).rejects.toThrow('observer');
-  const next = withWorkDevice(service, signal(), called); gate.resolve(); await first; await next;
+  await expect(withDevice(service, signal(), called, () => { throw new Error('observer'); })).rejects.toThrow('observer');
+  const next = withDevice(service, signal(), called); gate.resolve(); await first; await next;
   expect(called).toHaveBeenCalledOnce();
 });
 
@@ -243,7 +242,7 @@ it('installs single-flight promises before notifying reentrant lifecycle observe
 it('snapshots queued conversation input before the caller can mutate it', async () => {
   const gate = deferred(), started = deferred();
   const f = fixture(); await f.owner.prepare();
-  const held = withWorkDevice(f.service, signal(), async () => { started.resolve(); await gate.promise; });
+  const held = withDevice(f.service, signal(), async () => { started.resolve(); await gate.promise; });
   await started.promise;
   const messages = [{ role: 'user', content: 'original' }];
   const request = f.owner.generate(messages, () => {}, { signal: signal() });
@@ -399,7 +398,7 @@ it('rejects requests whose prompt plus output budget exceed maxSeqLen without cl
 it('projects the shared device queue rather than counting only this provider calls', async () => {
   const f = fixture(); await f.owner.prepare();
   const hold = deferred(), entered = deferred();
-  const otherWork = withWorkDevice(f.service, signal(), async () => { entered.resolve(); await hold.promise; });
+  const otherWork = withDevice(f.service, signal(), async () => { entered.resolve(); await hold.promise; });
   await entered.promise;
   const pending = f.owner.generate([{ content: 'hello' }], () => {}, { signal: signal() });
   expect(f.owner.getState().deviceQueue).toEqual({ capacity: 1, active: 1, queued: 1 });

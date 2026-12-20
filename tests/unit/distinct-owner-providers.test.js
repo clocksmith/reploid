@@ -5,7 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { participantIdFor } from '../../packages/reploid/src/artifacts/participant-proofs.js';
 import { enrollComputers } from '../../server/fleet/contract.js';
 import { planFleetPlacement, selectDistinctOwnerProviders } from '../../server/fleet/placement.js';
-import { LAUNCH_MODEL } from '../../server/pool/model-contract.js';
+import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 import { getPolicy } from '../../server/pool/policy-router.js';
 import { assignJob } from '../../server/pool/scheduler.js';
 import { buildAcceptanceSummary } from '../../server/pool/services/acceptance.js';

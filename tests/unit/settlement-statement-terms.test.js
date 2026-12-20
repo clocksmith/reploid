@@ -15,7 +15,7 @@ import { OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, createAttemptEviden
 import { coordinatorFor } from '../../server/fleet/coordinator-key.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { issueSettlementStatement, signSettlementStatement, verifySettlementStatement } from '../../server/fleet/settlement-statement.js';
-import { signSettlementTerms, termsDigest } from '../../server/fleet/settlement-terms.js';
+import { signSettlementTerms, termsDigest } from '../../packages/reploid/src/settlement/index.js';
 import { buildRecordsExport } from '../../server/fleet/trade-records.js';
 import { POLICY as SCENARIO_POLICY, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 import { verifyRecords } from '../../scripts/settlement/verify-records.js';

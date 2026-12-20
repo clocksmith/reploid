@@ -19,7 +19,7 @@ import { createNativeModelFiles } from '../../server/native-model-files.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { GENERATION_SETTINGS_CAPABILITY } from '../../packages/reploid/src/mesh/generation-settings.js';
 

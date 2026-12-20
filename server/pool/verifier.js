@@ -11,7 +11,7 @@ import { revealMatchesCommitment } from './commit-reveal.js';
 import { isSequenceWorkload } from '../../shared/pool/sequence-workload.js';
 // The receipt shape's owner: the same signing payloads and domains the browser builder signs.
 import { SIGNATURE_DOMAINS, acceptanceSigningPayload, domainSeparatedPayload, receiptSigningPayload } from '../../shared/pool/inference-receipt.js';
-import { exactModelContractKey } from './model-contract.js';
+import { exactModelContractKey } from '../../shared/pool/model-contract.js';
 
 const textEncoder = new TextEncoder();
 

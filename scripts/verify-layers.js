@@ -20,7 +20,7 @@ const forbidden = {
 };
 const SETTLEMENT = 'packages/reploid/src/settlement/';
 // Paths that keep exporting settlement names for existing importers; everything else uses the package's entry.
-const SETTLEMENT_COMPATIBILITY = ['mesh/settlement-terms.js', 'mesh/partitions/partition-attempt-evidence.js', 'mesh/operation-envelope.js']
+const SETTLEMENT_COMPATIBILITY = ['mesh/partitions/partition-attempt-evidence.js', 'mesh/operation-envelope.js']
   .map(name => 'packages/reploid/src/' + name);
 const SETTLEMENT_DEPENDENCIES = [SETTLEMENT, 'packages/reploid/src/artifacts/', 'packages/reploid/src/contracts/',
   // K is published in the receiver policy the stages enforce; data only.
@@ -125,7 +125,7 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
       reason = 'an app runs requests through the tab host\'s client API (shared/host/tab-inference.js), not its executor';
     }
     if (['self/host/chat-view.js', 'self/host/readonly-view.js', 'self/host/model-providers.js'].includes(relative)
-      && !['self/host/computer-records.js', 'self/host/model-providers.js', 'packages/reploid/src/contracts/computer-records.js'].includes(target)) {
+      && !['self/host/model-providers.js', 'packages/reploid/src/contracts/computer-records.js'].includes(target)) {
       reason = 'conversation projections must remain independent of runtime owners';
     }
     if (/^self\/host\/chat-[^/]+\.js$/.test(relative) && target.startsWith('packages/reploid/src/chat/')

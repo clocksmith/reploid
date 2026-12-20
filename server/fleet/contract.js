@@ -1,8 +1,8 @@
 import { canonicalize, participantIdFor, normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/index.js';
-import { isDigest } from '../computer-records.js';
+import { isDigest } from '../../packages/reploid/src/contracts/computer-records.js';
 
 /** The canonical computer, offer and operation-role records this service writes and its clients read. */
-export * as computerRecords from '../computer-records.js';
+export * as computerRecords from '../../packages/reploid/src/contracts/computer-records.js';
 
 // One definition, shared with the browser's signed client.
 export { FLEET_SERVICE_REQUEST_SCHEMA, SERVICE_CREDIT_REFUSAL_STATUS } from '../../shared/pool/fleet-service-client.js';

@@ -30,7 +30,7 @@ import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_
 import {
   SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, policyDigest, termsDigest,
   verifySettlementAcceptance, verifySettlementFault, verifySettlementStop, verifySettlementTerms
-} from './settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 
 export const SETTLEMENT_REPLAY_SCHEMA = 'reploid.settlement-replay/v2';
 const ms = value => Date.parse(value);
@@ -182,7 +182,7 @@ async function replayOne(reservationId, requesterId, group, { policies, at, comp
   // otherwise the stages' receiver policy's value.
   const published = Number.isSafeInteger(policy.maxUnacknowledgedOutputs);
   const bound = published ? policy.maxUnacknowledgedOutputs : maxUnacknowledgedOutputs;
-  // Terms signed before terms carried K have no such member (settlement-terms.js): K is then the receiver policy's
+  // Terms signed before terms carried K have no such member (settlement/terms.js): K is then the receiver policy's
   // value, and a policy that publishes K was never theirs.
   // Whole-model terms that say so sign the whole-model window; every other terms, historical whole-model ones included,
   // sign the split window (docs/settlement-replay.md, "Release window").

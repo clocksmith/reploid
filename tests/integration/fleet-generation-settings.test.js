@@ -15,7 +15,7 @@ import { GENERATION_SETTINGS_CAPABILITY, effectiveRequestDigest, normalizeGenera
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';
 import { runDailyFleet } from '../../server/daily/fleet.js';
 import { PROFILE } from '../../server/daily/rules.js';

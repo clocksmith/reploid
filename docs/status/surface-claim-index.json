@@ -89,11 +89,9 @@
       "status": "supported",
       "evidencePaths": [
         "self/core/change-passport.js",
-        "self/core/change-passport-policy.js",
-        "self/core/change-passport-improvement-adapter.js",
-        "self/shared/change-passport/contract.js",
         "self/shared/change-passport/policy.js",
         "self/shared/change-passport/improvement-adapter.js",
+        "self/shared/change-passport/contract.js",
         "server/change-control/store-contract.js",
         "server/change-control/file-store.js",
         "server/change-control/firestore-store.js",
@@ -115,7 +113,6 @@
       "surface": "visual-change-passport-v0",
       "status": "supported",
       "evidencePaths": [
-        "self/core/visual-change-passport.js",
         "self/shared/change-passport/visual-change.js",
         "server/change-control/visual-workflow.js",
         "self/ui/change-passport/index.js",

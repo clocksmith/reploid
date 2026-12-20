@@ -9,7 +9,7 @@ import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2 } from '../../server/fleet/credit-shares.js';
 import {
   SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_TERMS_SCHEMA, termsDigest, verifySettlementTerms
-} from '../../server/fleet/settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 
 // A policy of that time: it publishes no K, so K is the stages' receiver policy's value.

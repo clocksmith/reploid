@@ -15,11 +15,11 @@ import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } fr
 import { createInference } from '../../packages/reploid/src/inference/index.js';
 import { acceptMeshOperationCharge, openMeshOperationCharge, wholeModelOperationPlanDigest } from '../../packages/reploid/src/mesh/operation-envelope.js';
 import { STAGE_RECEIPT_SCHEMA, OUTPUT_ACKNOWLEDGMENT_SCHEMA, createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, acceptSettlementTerms, signStageFaultRecord } from '../../packages/reploid/src/mesh/settlement-terms.js';
+import { SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, acceptSettlementTerms, signStageFaultRecord } from '../../packages/reploid/src/settlement/index.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';
 import { buildRecordsExport, buildTradeReceipt } from '../../server/fleet/trade-records.js';
 import { coordinatorFor } from '../../server/fleet/coordinator-key.js';

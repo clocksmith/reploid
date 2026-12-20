@@ -8,7 +8,7 @@ import { createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/par
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import {
   SETTLEMENT_ACCEPTANCE_SCHEMA, acceptSettlementTerms, verifySettlementAcceptance, verifySettlementTerms
-} from '../../server/fleet/settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 import { UNFINISHED_ANSWER_TERMS_V2 } from '../../server/fleet/credit-shares.js';
 import { POLICY, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 

@@ -6,7 +6,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { assert, same } from './contract.js';
-import { signStageFaultRecord } from './settlement-terms.js';
+import { signStageFaultRecord } from '../../packages/reploid/src/settlement/index.js';
 
 async function processLocation() {
   if (process.platform !== 'linux') return { pid: process.pid };

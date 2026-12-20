@@ -16,7 +16,7 @@ import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import * as operations from '../../packages/reploid/src/mesh/operation-envelope.js';
 import * as evidence from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import * as settlement from '../../packages/reploid/src/mesh/settlement-terms.js';
+import * as settlement from '../../packages/reploid/src/settlement/index.js';
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
 import { issueSettlementStatement, signSettlementStatement } from '../../server/fleet/settlement-statement.js';
 

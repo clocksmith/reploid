@@ -104,52 +104,6 @@ const publicNames = [
   "validateResearchRecordModelAdmission",
   "verifyResearchRecord"
 ];
-const defaultNames = [
-  "createSignedResearchSubmission",
-  "createSignedResearchResult",
-  "createSignedHumanClaim",
-  "createSignedResearchHypothesis",
-  "createSignedPriorEvidence",
-  "createSignedPublicProteinEvidence",
-  "createCrossRoomReuseContext",
-  "compareResearchDecisionContexts",
-  "createSignedResearchPrediction",
-  "createSignedResearchWorkOrder",
-  "createSignedResearchWorkClaim",
-  "createSignedExperimentalOutcome",
-  "createSignedEvaluationCohort",
-  "createSignedCohortEvaluation",
-  "createSignedRealizedActionValue",
-  "createSignedAdjudicationExperiment",
-  "createSignedAdjudicationEvaluation",
-  "createSignedCandidateAction",
-  "createSignedDiscoveryCheckpoint",
-  "createSignedResearchRevocation",
-  "verifyResearchRecord",
-  "validateResearchRecordModelAdmission",
-  "validateResearchRecordLinks",
-  "validateCrossRoomReuseOrigin",
-  "researchRecordTargetHashes",
-  "activeResearchRecords",
-  "invalidatedResearchHashes",
-  "buildEvidenceGraph",
-  "buildPredictionDisagreementMap",
-  "buildModelEvidenceView",
-  "buildQuestionLifecycles",
-  "projectResearchQuestionClarity",
-  "projectResearchExecutionIndependence",
-  "projectResearchReviewStates",
-  "projectAcceptedResearchMemory",
-  "projectCrossRoomSequenceEvidence",
-  "projectDiscoveryTaskContract",
-  "searchEvidence",
-  "findSimilarSequences",
-  "clusterCompatibleResults",
-  "proposeDiscoveryTasks",
-  "rankProposedDiscoveryActions",
-  "rankProposedCandidateActions",
-  "projectResearchRewards"
-];
 // Stable entries re-export implementations that live in pool/evidence/.
 const entries = [
   "evidence-normalization.js",
@@ -160,10 +114,8 @@ const entries = [
 ];
 
 describe('evidence public facade', () => {
-  it('preserves every named and default export without exporting internal helpers', () => {
-    expect(Object.keys(evidence).filter((name) => name !== 'default').sort()).toEqual(publicNames);
-    expect(Object.keys(evidence.default)).toEqual(defaultNames);
-    for (const name of defaultNames) expect(evidence.default[name]).toBe(evidence[name]);
+  it('preserves every named export without exporting internal helpers', () => {
+    expect(Object.keys(evidence).sort()).toEqual(publicNames);
     expect(evidence.projectAcceptedResearchMemory).toBe(admission.projectAcceptedResearchMemory);
     expect(evidence.validateResearchRecordLinks).toBe(admission.validateResearchRecordLinks);
   });

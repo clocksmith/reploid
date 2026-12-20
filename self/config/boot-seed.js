@@ -15,7 +15,6 @@ const REPLOID_MINIMAL_HOME_BOOT_SEED_PREFIXES = Object.freeze([
   'blueprints/promotion-contract.md',
   'blueprints/tabula-rasa-runtime.md',
   'blueprints/tool-contract.md',
-  'capabilities/communication/signaling-config.js',
   'capabilities/communication/swarm-transport.js',
   'capabilities/communication/webrtc-swarm.js',
   'config/boot-seed.js',

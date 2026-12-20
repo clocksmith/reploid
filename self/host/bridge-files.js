@@ -1,7 +1,7 @@
 /** Bounded file operations for a bridge; the caller supplies writable-path authority. */
 import { getTextBytes, getOpfsFileHandle, OPFS_PREFIX } from './file-access.js';
 import { FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES, FILE_BINARY_LIMIT_BYTES as BINARY_LIMIT_BYTES } from '../config/vfs-policy.js';
-import { bytesToBase64 as toBase64, base64ToBytes as fromBase64 } from '../../packages/reploid/src/artifacts/binary.js';
+import { bytesToBase64 as toBase64, base64ToBytes as fromBase64 } from '../../packages/reploid/src/artifacts/index.js';
 
 export function createBridgeFileTools({ vfs, normalizePath, isModelWritableVfsPath, isWritableOpfsPath }) {
 const readFile = async (args = {}) => {

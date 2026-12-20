@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -283,6 +283,8 @@ describe('self-serve account routes through the edge', () => {
       claimed = (await page('GET', `/v1/fleet/pairings/${pairing.id}`, { token })).value;
       if (claimed.state !== 'claimed') await new Promise(resolve => setTimeout(resolve, 10));
     }
+    // The page can read the claim before the joining computer has its own reply.
+    await vi.waitFor(() => expect(shown).not.toBeNull());
     expect(claimed.computer.fingerprint).toBe(shown);
     expect(await page('POST', `/v1/fleet/pairings/${pairing.id}/confirm`, { token, body: { fingerprint: shown } })).toMatchObject({ status: 200 });
     const joined = await joining;
@@ -420,6 +422,8 @@ describe('self-serve account routes through the edge', () => {
         claimed = (await signedPage('GET', `/v1/fleet/pairings/${pairing.id}`)).value;
         if (claimed.state !== 'claimed') await new Promise(resolve => setTimeout(resolve, 10));
       }
+      // The page can read the claim before the joining computer has its own reply.
+      await vi.waitFor(() => expect(shown).not.toBeNull());
       expect(claimed.computer.fingerprint).toBe(shown);
 
       const grant = await createComputerGrant({

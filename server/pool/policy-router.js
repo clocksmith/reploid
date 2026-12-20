@@ -9,7 +9,7 @@ import {
   getPolicy,
   listPolicies
 } from './config.js';
-import { validateLaunchModelRequirement } from './model-contract.js';
+import { validateLaunchModelRequirement } from '../../shared/pool/model-contract.js';
 import { hashJson } from './hash.js';
 import {
   SEQUENCE_DISCLOSURE,

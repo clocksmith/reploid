@@ -18,7 +18,7 @@ import {
   evaluateChangePassportGate,
   matchChangePassportReopeningTrigger,
   validateChangePassportPolicy
-} from '../../self/core/change-passport-policy.js';
+} from '../../self/shared/change-passport/policy.js';
 
 const digest = (character) => `sha256:${character.repeat(64)}`;
 const timestamp = (seconds) => `2026-08-22T20:00:${String(seconds).padStart(2, '0')}.000Z`;

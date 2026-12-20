@@ -1,4 +1,4 @@
-import { bindFleetStageAdmission } from './fleet/execution-admission.js';
+import { bindFleetStageAdmission } from '../shared/pool/fleet-execution-admission.js';
 import { createHostRequesterRule } from './circles/guest-access.js';
 import { randomUUID } from 'node:crypto';
 import { createNativeWholeModel } from './native-whole-model.js';
@@ -11,13 +11,13 @@ import { resolveConfig, requireResolvedConfig } from '../packages/reploid/src/co
 import profile from '../shared/config/reploid-library.json' with { type: 'json' };
 import { createSwarmTransport, createRoomIntroductionAdmission } from '../packages/reploid/src/transport/index.js';
 import { openNativeGenerationJournal } from './native-generation-journal.js';
-import { createModelAdapterResolver } from '../packages/reploid/src/adapters/model-adapter.js';
+import { createModelAdapterResolver } from '../packages/reploid/src/adapters/resident.js';
 import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, createAutomaticPartitions, createPeerGenerationMesh, createPartitionNetwork, requestTargetScore }
   from '../packages/reploid/src/mesh/index.js';
 import { attachMeshOperations, dispatchMeshOperation, requestMeshOperation } from '../packages/reploid/src/execution/index.js';
 import { createWholeModelRequester } from './whole-model-requester.js';
 import { openNativeCanonicalEpochs } from './native-canonical-epochs.js';
-import { createWebAccessNetwork } from '../packages/reploid/src/mesh/web-access-network.js';
+import { createWebAccessNetwork } from '../packages/reploid/src/mesh/index.js';
 import { createNativeModelFiles } from './native-model-files.js';
 import { snapshotNativeSourceFiles } from './native-source-files.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
@@ -27,8 +27,7 @@ import { requireValue, events } from './native-host-utils.js';
 import { acceptToolResult, expectedConstraintIdentity } from '../shared/infrastructure/tool-call-constraint.js';
 import { openNativePartition } from './native-partition.js';
 import { assertNativeRuntimeSourceMode } from './native-runtime-source.js';
-import { isParticipantId } from '../packages/reploid/src/contracts/computer-records.js';
-import { offersOfPeer, providesNow } from './computer-records.js';
+import { isParticipantId, offersOfPeer, providesNow } from '../packages/reploid/src/contracts/computer-records.js';
 import { engine } from './engine/index.js';
 
 /** `owner` is the optional owner gate from openNativeOwnerControls. It defers or reduces

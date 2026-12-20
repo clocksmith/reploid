@@ -2,7 +2,7 @@
  * Stable public evidence API. Implementations live with their contract,
  * construction, verification, admission, and query owners.
  */
-import {
+export {
   RESEARCH_RECORD_VERSION,
   LEGACY_RESEARCH_RECORD_VERSION,
   RESEARCH_RECORD_KINDS,
@@ -51,11 +51,11 @@ import {
   projectResearchQuestionClarity,
   projectResearchExecutionIndependence
 } from './evidence-record-contract.js';
-import {
+export {
   createCrossRoomReuseContext,
   projectDiscoveryTaskContract
 } from './evidence-normalization.js';
-import {
+export {
   createSignedResearchSubmission,
   createSignedResearchResult,
   createSignedHumanClaim,
@@ -77,10 +77,10 @@ import {
   createSignedSequenceEvidenceLink,
   createSignedResearchRevocation
 } from './evidence-records.js';
-import {
+export {
   verifyResearchRecord
 } from './evidence-verification.js';
-import {
+export {
   validateResearchRecordModelAdmission,
   researchRecordTargetHashes,
   revokedResearchHashes,
@@ -91,7 +91,7 @@ import {
   validateCrossRoomReuseOrigin,
   validateResearchRecordLinks
 } from './evidence-admission.js';
-import {
+export {
   buildPredictionDisagreementMap,
   buildModelEvidenceView,
   buildQuestionLifecycles,
@@ -108,147 +108,3 @@ import {
   rankProposedCandidateActions,
   projectResearchRewards
 } from './evidence-queries.js';
-
-export {
-  RESEARCH_RECORD_VERSION,
-  LEGACY_RESEARCH_RECORD_VERSION,
-  RESEARCH_RECORD_KINDS,
-  RESEARCH_INTENT_KINDS,
-  HUMAN_CLAIM_KINDS,
-  EVIDENCE_RELATIONS,
-  PRIOR_EVIDENCE_KINDS,
-  PUBLIC_PROTEIN_EVIDENCE_VERSION,
-  PUBLIC_PROTEIN_EVIDENCE_KINDS,
-  PUBLIC_PROTEIN_EVIDENCE_FINDINGS,
-  PROTEIN_ANNOTATION_IDENTITY_VERSION,
-  PROTEIN_ANNOTATION_SCOPES,
-  PROTEIN_ANNOTATION_COORDINATE_SYSTEMS,
-  CANONICAL_PROTEIN_ANNOTATION_COORDINATE_SYSTEM,
-  CROSS_ROOM_SOURCE_IDENTITY_VERSION,
-  CROSS_ROOM_REUSE_CONTEXT_VERSION,
-  CONTEXTUAL_REUSE_REVIEW_VERSION,
-  LEGACY_ADJUDICATION_EXPERIMENT_VERSION,
-  BASELINE_FREEZE_ADJUDICATION_EXPERIMENT_VERSION,
-  ADJUDICATION_EXPERIMENT_VERSION,
-  LEGACY_ADJUDICATION_EVALUATION_VERSION,
-  BASELINE_FREEZE_ADJUDICATION_EVALUATION_VERSION,
-  ADJUDICATION_EVALUATION_VERSION,
-  ADJUDICATION_CAMPAIGN_MEASUREMENT_PLAN_VERSION,
-  ADJUDICATION_CAMPAIGN_MEASUREMENT_ROLES,
-  DISCOVERY_CHECKPOINT_VERSION,
-  LEGACY_DISCOVERY_CONTRACT_STATE_VERSION,
-  LEGACY_DISCOVERY_CONTRACT_PROJECTION_ID,
-  DISCOVERY_CONTRACT_STATE_VERSION,
-  DISCOVERY_CONTRACT_PROJECTION_ID,
-  RESEARCH_WORK_KINDS,
-  RESEARCH_OUTCOME_CLASSES,
-  RESEARCH_ATTEMPT_STATUSES,
-  RESEARCH_RESOLUTION_POLICY_VERSION,
-  RESOLUTION_UNCERTAINTY_TRIGGERS,
-  RESOLUTION_REOPEN_TRIGGERS,
-  RESEARCH_WORK_ORDER_CONTRACT_VERSION,
-  LABORATORY_CAPABILITY_CLAIM_VERSION,
-  EXPERIMENTAL_EXECUTION_CONTEXT_VERSION,
-  REPLICATION_INDEPENDENCE_DIMENSIONS,
-  LABORATORY_PROTOCOL_CUSTODY_ROLES,
-  LABORATORY_AVAILABILITY_STATUSES,
-  RESEARCH_FAILURE_CATEGORIES,
-  RESEARCH_REVIEW_DECISIONS,
-  compareResearchDecisionContexts,
-  projectResearchQuestionClarity,
-  projectResearchExecutionIndependence,
-  createCrossRoomReuseContext,
-  projectDiscoveryTaskContract,
-  createSignedResearchSubmission,
-  createSignedResearchResult,
-  createSignedHumanClaim,
-  createSignedResearchHypothesis,
-  createSignedPriorEvidence,
-  createSignedPublicProteinEvidence,
-  createSignedResearchPrediction,
-  createSignedResearchResolutionPolicy,
-  createSignedResearchWorkOrder,
-  createSignedResearchWorkClaim,
-  createSignedExperimentalOutcome,
-  createSignedEvaluationCohort,
-  createSignedCohortEvaluation,
-  createSignedRealizedActionValue,
-  createSignedAdjudicationExperiment,
-  createSignedAdjudicationEvaluation,
-  createSignedCandidateAction,
-  createSignedDiscoveryCheckpoint,
-  createSignedSequenceEvidenceLink,
-  createSignedResearchRevocation,
-  verifyResearchRecord,
-  validateResearchRecordModelAdmission,
-  researchRecordTargetHashes,
-  revokedResearchHashes,
-  invalidatedResearchHashes,
-  activeResearchRecords,
-  projectResearchReviewStates,
-  projectAcceptedResearchMemory,
-  validateCrossRoomReuseOrigin,
-  validateResearchRecordLinks,
-  buildPredictionDisagreementMap,
-  buildModelEvidenceView,
-  buildQuestionLifecycles,
-  projectResearchResolutionCriteria,
-  buildEvidenceGraph,
-  embeddingsAreCompatible,
-  cosineSimilarity,
-  searchEvidence,
-  projectCrossRoomSequenceEvidence,
-  findSimilarSequences,
-  clusterCompatibleResults,
-  proposeDiscoveryTasks,
-  rankProposedDiscoveryActions,
-  rankProposedCandidateActions,
-  projectResearchRewards
-};
-
-export default {
-  createSignedResearchSubmission,
-  createSignedResearchResult,
-  createSignedHumanClaim,
-  createSignedResearchHypothesis,
-  createSignedPriorEvidence,
-  createSignedPublicProteinEvidence,
-  createCrossRoomReuseContext,
-  compareResearchDecisionContexts,
-  createSignedResearchPrediction,
-  createSignedResearchWorkOrder,
-  createSignedResearchWorkClaim,
-  createSignedExperimentalOutcome,
-  createSignedEvaluationCohort,
-  createSignedCohortEvaluation,
-  createSignedRealizedActionValue,
-  createSignedAdjudicationExperiment,
-  createSignedAdjudicationEvaluation,
-  createSignedCandidateAction,
-  createSignedDiscoveryCheckpoint,
-  createSignedResearchRevocation,
-  verifyResearchRecord,
-  validateResearchRecordModelAdmission,
-  validateResearchRecordLinks,
-  validateCrossRoomReuseOrigin,
-  researchRecordTargetHashes,
-  activeResearchRecords,
-  invalidatedResearchHashes,
-  buildEvidenceGraph,
-  buildPredictionDisagreementMap,
-  buildModelEvidenceView,
-  buildQuestionLifecycles,
-  projectResearchQuestionClarity,
-  projectResearchExecutionIndependence,
-  projectResearchReviewStates,
-  projectAcceptedResearchMemory,
-  projectCrossRoomSequenceEvidence,
-  projectDiscoveryTaskContract,
-  searchEvidence,
-  findSimilarSequences,
-  clusterCompatibleResults,
-  proposeDiscoveryTasks,
-  rankProposedDiscoveryActions,
-  rankProposedCandidateActions,
-  projectResearchRewards
-};

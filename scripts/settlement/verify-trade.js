@@ -25,7 +25,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
-import { policyDigest, SETTLEMENT_TERMS_SCHEMA } from '../../server/fleet/settlement-terms.js';
+import { policyDigest, SETTLEMENT_TERMS_SCHEMA } from '../../packages/reploid/src/settlement/index.js';
 import { UNFINISHED_ANSWER_TERMS, WALK_AWAY_DIFFERENCE, creditSettlementDeltas, isWalkAwayRow } from '../../server/fleet/credit-shares.js';
 import { replaySettlement as docReplay } from './independent/replay.js';
 

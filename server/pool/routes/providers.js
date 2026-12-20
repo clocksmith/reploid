@@ -7,7 +7,7 @@
  */
 
 import { getPolicy } from '../policy-router.js';
-import { isLaunchModelRequirement } from '../model-contract.js';
+import { isLaunchModelRequirement } from '../../../shared/pool/model-contract.js';
 import { deriveProviderAdmission, runtimeProfileHash, validateRuntimeProfileForPolicy } from '../runtime-profile.js';
 import {
   adapterRequirementFromPublication,

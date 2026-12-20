@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import createPoolRouter from '../../server/pool/routes.js';
 import { createPoolStore } from '../../server/pool/store.js';
-import { LAUNCH_MODEL } from '../../server/pool/model-contract.js';
+import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 import { POOL_CONFIG } from '../../server/pool/config.js';
 import { DETERMINISTIC_GENERATION_CONFIG, getPolicy } from '../../server/pool/policy-router.js';
 import { assignJob } from '../../server/pool/scheduler.js';

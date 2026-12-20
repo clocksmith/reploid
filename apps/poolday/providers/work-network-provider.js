@@ -10,8 +10,7 @@ import { retainModelStorage } from '../../../shared/infrastructure/model-storage
 import { openWorkProvider } from '../../../shared/providers/work-provider.js';
 import { askNetwork } from './network-answer.js';
 
-import { withWorkDevice } from './work-device.js';
-export { withWorkDevice } from './work-device.js';
+import { withDevice } from '../../../packages/reploid/src/adapters/resident.js';
 
 export function createWorkNetworkProvider(options) {
   const { model, service, scope, signal, inference, controls, onProgress } = options;
@@ -33,7 +32,7 @@ export function createWorkNetworkProvider(options) {
       if (typeof service.isSupported === 'function' && !service.isSupported({ models: [model] })) {
         throw new Error('This computer cannot execute this model');
       }
-      return withWorkDevice(service, combined, async () => {
+      return withDevice(service, combined, async () => {
         const releaseStorage = await retainModelStorage({ signal: combined });
         onProgress?.('Executing on this computer');
         try {

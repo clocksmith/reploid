@@ -15,7 +15,7 @@ import { openFleetCredits } from '../../server/fleet/credits.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { FORFEIT_REASON, SETTLEMENT_RULES, UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
-import { signStageFault } from '../../server/fleet/settlement-terms.js';
+import { signStageFault } from '../../packages/reploid/src/settlement/index.js';
 import { FLEET_SERVICE_REQUEST_SCHEMA } from '../../server/fleet/contract.js';
 import { signAsParticipant } from '../../packages/reploid/src/artifacts/participant-proofs.js';
 import { POLICY as SCENARIO_POLICY, T0, createParties, runAttempt } from '../../scripts/settlement/scenario.js';

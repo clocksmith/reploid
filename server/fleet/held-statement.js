@@ -5,7 +5,7 @@
 import { normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/index.js';
 import { readPublicCoordinatorKey } from './coordinator-key.js';
 import { verifySettlementStatement } from './settlement-statement.js';
-import { SETTLEMENT_TERMS_SCHEMA, termsDigest, verifySettlementTerms } from './settlement-terms.js';
+import { SETTLEMENT_TERMS_SCHEMA, termsDigest, verifySettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 
 /** `verifySettlementStatement`'s problems as the stable codes a host reports. */
 const DAMAGE_CODES = Object.freeze({ statement_malformed: 'statement-malformed', encoding_not_canonical: 'statement-encoding-not-canonical',

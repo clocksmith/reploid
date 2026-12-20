@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-11T18:18:19.064Z",
+  "generatedAt": "2026-12-20T19:40:34.048Z",
   "features": [
     {
       "id": "0x000002",
@@ -828,7 +828,6 @@
         }
       ],
       "files": [
-        "infrastructure/pack-job-storage.js",
         "pool/operation-acceptance.js",
         "pool/operation-participation.js",
         "pool/operation-room-network.js",

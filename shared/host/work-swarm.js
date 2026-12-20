@@ -36,7 +36,7 @@ import { createWorkPartitionNetworks } from './work-partition-networks.js';
 import { createReadinessRecorder, createReadinessRecordStore } from '../../packages/reploid/src/measurement/index.js';
 import partitionPolicy from '../config/partition-policy.json' with { type: 'json' };
 import { createContributionHistory } from './contribution-history.js';
-import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';
+import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 import { createHostWeightSupply, openWeightSupplyRecords } from './weight-supply-host.js';
 import { automaticSharingModel, modelDownloadKey } from './model-selection.js';
 import { readNetworkChoice, NETWORK_CHOICES } from './network-choices.js';

@@ -1,8 +1,7 @@
 import { verifyGenerationTerminal, GENERATION_TERMINAL_SCHEMAS, verifyReceipt, normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/index.js';
-import { MAX_UNACKNOWLEDGED_OUTPUTS, verifyStageReceipt, verifyOutputAcknowledgment, attemptRouteHash, outputChainGenesis } from '../../packages/reploid/src/settlement/index.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS, verifyStageReceipt, verifyOutputAcknowledgment, attemptRouteHash, outputChainGenesis, SETTLEMENT_STOP_SCHEMA, verifySettlementFault, verifySettlementStop } from '../../packages/reploid/src/settlement/index.js';
 import { canonicalRouteAttemptBinding, MESH_OPERATION_UNITS } from '../../packages/reploid/src/execution/index.js';
 import { assert, same, integer } from './contract.js';
-import { SETTLEMENT_STOP_SCHEMA, verifySettlementFault, verifySettlementStop } from './settlement-terms.js';
 import { SETTLEMENT_RULES, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V2, SETTLEMENT_RULE_SETS, UNFINISHED_ANSWER_TERMS } from './credit-shares.js';
 
 /** A split reservation made since the ledger applies the settlement replay's charge rules (docs/settlement-replay.md). */
@@ -110,7 +109,7 @@ export function stagesClosedAtLastStep(request, { receipts, acknowledgment, ackn
 }
 
 /**
- * The signed stage-fault record a stage owner's interruption claim may carry (settlement-terms.js
+ * The signed stage-fault record a stage owner's interruption claim may carry (settlement/terms.js
  * `reploid.settlement-stage-fault/v1`), checked against the reservation: it names this reservation, attempt, route
  * and stage, and it is signed by the stage's enrolled key, no earlier than the reservation (less the clock allowance)
  * and no later than `now` (plus it). The ledger keeps it with the claim so that the settlement replay, which reads no

@@ -37,7 +37,7 @@ import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { SETTLEMENT_RULES, UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { signSettlementStatement } from '../../server/fleet/settlement-statement.js';
-import { SETTLEMENT_STOP_SCHEMA, signStageFaultRecord } from '../../server/fleet/settlement-terms.js';
+import { SETTLEMENT_STOP_SCHEMA, signStageFaultRecord } from '../../packages/reploid/src/settlement/index.js';
 import { replaySettlement as secondReplay } from './independent/replay.js';
 import { POLICY as SCENARIO_POLICY, T0, createParties, runAttempt } from './scenario.js';
 

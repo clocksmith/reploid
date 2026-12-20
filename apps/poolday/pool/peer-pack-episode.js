@@ -5,7 +5,7 @@ import { snapshotPackOperationData as snapshot, assertPackOperationEvent, create
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
 import { PACK_UPDATE_SCHEMA, requirePackJob, verifyPackPeerMessage, verifyPackPeerJob, packJobBytes } from './peer-pack-job.js';
-import { createPackEpisodeVerifier } from '../../../packages/reploid/src/mesh/jobs/episode.js';
+import { createPackEpisodeVerifier } from '../../../packages/reploid/src/mesh/jobs/index.js';
 
 // Host-owned policy and operation contracts; behavior lives in the package.
 export const { verifyPackPeerEpisode } = createPackEpisodeVerifier({ assessPeerOperation, PEER_MESSAGE_TYPES, hashEvidence: hashDopplerEvidence, snapshot, assertPackOperationEvent, createPackOperationStream, createPackOperationRegistry, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_UPDATE_SCHEMA, requirePackJob, verifyPackPeerMessage, verifyPackPeerJob, packJobBytes });

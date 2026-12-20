@@ -1,7 +1,8 @@
 import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { describe, it, expect, vi } from 'vitest';
 import { createWorkSession, DEFAULT_WORK_MODELS } from '../../apps/poolday/host/work-session.js';
-import { createWorkNetworkProvider, withWorkDevice } from '../../apps/poolday/providers/work-network-provider.js';
+import { createWorkNetworkProvider } from '../../apps/poolday/providers/work-network-provider.js';
+import { withDevice } from '../../packages/reploid/src/adapters/resident.js';
 import { createTabInference } from '../../shared/host/tab-inference.js';
 
 // What the product gives Work: the tab's client API over this swarm.
@@ -83,11 +84,11 @@ describe('independent work threads', () => {
   it('keeps GPU ownership until settlement and removes cancelled queued work', async () => {
     const service = {}, first = new AbortController(), second = new AbortController(), third = new AbortController();
     const gate = deferred(), started = deferred(), called = vi.fn();
-    const a = withWorkDevice(service, first.signal, async () => { started.resolve(); await gate.promise; });
+    const a = withDevice(service, first.signal, async () => { started.resolve(); await gate.promise; });
     await started.promise;
-    const b = withWorkDevice(service, second.signal, called);
+    const b = withDevice(service, second.signal, called);
     const rejected = expect(b).rejects.toThrow('Stopped queued thread');
-    const c = withWorkDevice(service, third.signal, called);
+    const c = withDevice(service, third.signal, called);
     first.abort(); second.abort(new Error('Stopped queued thread'));
     await rejected;
     expect(called).not.toHaveBeenCalled();

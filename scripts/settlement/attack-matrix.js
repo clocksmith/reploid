@@ -21,7 +21,7 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { signAsParticipant, verifyParticipantSignature, normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/participant-proofs.js';
 import { createAttemptEvidenceSigner, MAX_UNACKNOWLEDGED_OUTPUTS, STAGE_RECEIPT_SCHEMA, OUTPUT_ACKNOWLEDGMENT_SCHEMA } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
-import { signSettlementTerms } from '../../server/fleet/settlement-terms.js';
+import { signSettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, createClock, createParties, runAttempt } from './scenario.js';
 
 const LOG_SCHEMA = 'reploid.research.usage-log-entry/v1';

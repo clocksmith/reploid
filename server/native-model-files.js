@@ -1,5 +1,5 @@
 import { fetchPieceIndex, isExternalPieceIndex, retainPieceIndex } from './native-piece-index.js';
-import { fetchAdapterFile } from '../packages/reploid/src/adapters/model-adapter.js';
+import { fetchAdapterFile } from '../packages/reploid/src/adapters/resident.js';
 import { resolvePartitionArtifactSource } from '../shared/host/work-partition-artifact-source.js';
 /** Filesystem host ports for the existing signed custody protocol. Model weights come from the approved local
  * directory, then authorized custody peers, then the model's pinned origin (native-model-origin.js) when one is

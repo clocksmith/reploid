@@ -10,7 +10,7 @@ Owner: apps/poolday (see [apps/poolday/CATSCAN.md](../../apps/poolday/CATSCAN.md
 
 **Planned Artifacts:** None
 
-**Owned Source Files:** `pool/peer-control-plane.js`, `pool/peer-pack-job.js`, `pool/peer-pack-job-policy.js`, `pool/peer-pack-provider.js`, `pool/peer-pack-requester.js`, `pool/peer-pack-job-channel.js`, `pool/peer-pack-episode.js`, `pool/operation-acceptance.js`, `pool/operation-room-network.js`, `pool/operation-participation.js`, `infrastructure/pack-job-storage.js`
+**Owned Source Files:** `pool/peer-control-plane.js`, `pool/peer-pack-job.js`, `pool/peer-pack-job-policy.js`, `pool/peer-pack-provider.js`, `pool/peer-pack-requester.js`, `pool/peer-pack-job-channel.js`, `pool/peer-pack-episode.js`, `pool/operation-acceptance.js`, `pool/operation-room-network.js`, `pool/operation-participation.js`
 
 **Former Blueprint Paths:** `self/blueprints/0x000086-pool-peer-control-plane.md`
 **Objective:** Sign and verify peer intents, adverts, route-bound assignments, receipts, agreement and ledger events, and run complete Pack jobs over that envelope.

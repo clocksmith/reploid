@@ -7,10 +7,9 @@ import { DETERMINISTIC_GENERATION_CONFIG } from '../../server/pool/policy-router
 import { adapterRequirementFromPublication, createAdapterUseApproval, createAdapterRevocation, createSignedAdapterPublication } from '../../shared/pool/adapter-publication.js';
 import { modelSupportsAdapterRequirement, sealAdapterPack } from '../../shared/pool/adapter-pack.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
-import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
+import { LAUNCH_MODEL, validateLaunchModelRequirement } from '../../shared/pool/model-contract.js';
 import { createRoleDelegation, getDeviceRootIdentity } from '../../shared/pool/device-identity.js';
 import { createSignedParticipationProfile } from '../../shared/pool/participation-profile.js';
-import { validateLaunchModelRequirement } from '../../server/pool/model-contract.js';
 import { createAdapterPublicationFixture } from '../fixtures/adapter-publication.js';
 import { makePublicProteinJobFields } from '../helpers/pool-sequence-fixture.js';
 

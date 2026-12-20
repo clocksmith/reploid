@@ -14,7 +14,7 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { createFleetExecutionAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 import { createNativeWholeModel } from '../../server/native-whole-model.js';

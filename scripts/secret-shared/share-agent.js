@@ -22,7 +22,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { createPeerIdFromPublicJwk, createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createAttemptEvidenceSigner, openStageReceipts, MAX_UNACKNOWLEDGED_OUTPUTS } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { acceptSettlementTerms } from '../../server/fleet/settlement-terms.js';
+import { acceptSettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 
 export const DELIVERY_SCHEMA = 'reploid.secret-shared-delivery/v1';
 const iso = ms => new Date(ms).toISOString();

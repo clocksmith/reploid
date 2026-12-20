@@ -56,7 +56,7 @@ import { countersignReceipt } from '../../packages/reploid/src/artifacts/receipt
 import { createAttemptEvidenceSigner, openStageReceipts, openOutputAcknowledgments, MAX_UNACKNOWLEDGED_OUTPUTS }
   from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { PARTITION_ROUTE_SCHEMA, ROUTE_ATTEMPT_SCHEMA } from '../../packages/reploid/src/contracts/partition.js';
-import { acceptSettlementTerms, signSettlementStop, signSettlementTerms, policyDigest } from '../../server/fleet/settlement-terms.js';
+import { acceptSettlementTerms, signSettlementStop, signSettlementTerms, policyDigest } from '../../packages/reploid/src/settlement/index.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { fleetCreditQuote } from '../../server/fleet/contract.js';

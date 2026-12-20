@@ -6,7 +6,7 @@
  * Integer arithmetic with a stable stage-order remainder: every credited unit has a matching debit. Work a
  * requester's own account did for its own request is neither charged nor credited.
  */
-// The rule names are signed into settlement terms, so they are defined with the terms (mesh/settlement-terms.js).
+// The rule names are signed into settlement terms, so they are defined with the terms (settlement/terms.js).
 import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3 } from '../../packages/reploid/src/settlement/index.js';
 
 /** The older provider-loss-free terms: an unfinished answer with no signed stop costs nothing. */

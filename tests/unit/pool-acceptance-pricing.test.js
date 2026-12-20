@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import express from 'express';
 import { createPoolStore } from '../../server/pool/store.js';
 import createPoolRouter from '../../server/pool/routes.js';
-import { LAUNCH_MODEL } from '../../server/pool/model-contract.js';
+import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 import { makePublicProteinJobFields } from '../helpers/pool-sequence-fixture.js';
 import { assignJob } from '../../server/pool/scheduler.js';
 import { buildAcceptanceSummary as coordinatorSummary } from '../../server/pool/services/acceptance.js';

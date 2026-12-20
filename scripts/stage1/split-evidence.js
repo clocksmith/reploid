@@ -5,7 +5,7 @@
 import { verifyStageTokenWitnesses } from '../../server/fleet/stage-token-witness.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { UNFINISHED_ANSWER_TERMS, WALK_AWAY_DIFFERENCE, isWalkAwayRow } from '../../server/fleet/credit-shares.js';
-import { policyDigest } from '../../server/fleet/settlement-terms.js';
+import { policyDigest } from '../../packages/reploid/src/settlement/index.js';
 import { EXECUTION_RECEIPT_SCHEMA } from '../../packages/reploid/src/inference/contract.js';
 import { witnessDigest } from './expectations.js';
 

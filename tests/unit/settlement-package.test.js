@@ -10,7 +10,6 @@ import * as records from '../../packages/reploid/src/settlement/records.js';
 import * as terms from '../../packages/reploid/src/settlement/terms.js';
 import * as evidencePath from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import * as operationPath from '../../packages/reploid/src/mesh/operation-envelope.js';
-import * as termsPath from '../../packages/reploid/src/mesh/settlement-terms.js';
 import { INDEPENDENT_VERIFIERS, findIndependentVerifierViolations, findLayerViolations } from '../../scripts/verify-layers.js';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -20,8 +19,6 @@ describe('settlement package', () => {
   it('keeps every earlier import path exporting the same bindings', () => {
     expect(names(evidencePath)).toEqual(names(records));
     for (const name of names(records)) expect(evidencePath[name], name).toBe(records[name]);
-    expect(names(termsPath)).toEqual(names(terms));
-    for (const name of names(terms)) expect(termsPath[name], name).toBe(terms[name]);
     for (const name of names(charge)) expect(operationPath[name], name).toBe(charge[name]);
   });
 
@@ -52,7 +49,7 @@ describe('settlement package', () => {
       expect(existsSync(path.join(root, file)), file).toBe(true);
       expect(findIndependentVerifierViolations(file, readFileSync(path.join(root, file), 'utf8')), file).toEqual([]);
     }
-    for (const specifier of ['../../../packages/reploid/src/settlement/index.js', '../../../server/fleet/settlement-terms.js', 'dopplerx']) {
+    for (const specifier of ['../../../packages/reploid/src/settlement/index.js', '../../../server/fleet/settlement-replay.js', 'dopplerx']) {
       expect(findIndependentVerifierViolations('scripts/settlement/independent/replay.js', `import '${specifier}';`)).toHaveLength(1);
     }
   });

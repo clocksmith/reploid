@@ -1,6 +1,6 @@
 /** Public configuration, RTC issuance and coordinator readiness projections. */
 import { DETERMINISTIC_GENERATION_CONFIG, listPolicies } from '../policy-router.js';
-import { LAUNCH_MODEL } from '../model-contract.js';
+import { LAUNCH_MODEL } from '../../../shared/pool/model-contract.js';
 import { POOL_CONFIG, POOL_CONFIG_HASH, POOL_CONFIG_VERSION, validatePoolConfig } from '../config.js';
 import { createTurnRtcConfiguration, getPublicTurnServiceStatus } from '../turn-credentials.js';
 import { asyncRoute, effectivePoolAuthPolicy, hasCoordinatorClaim } from '../http-admission.js';

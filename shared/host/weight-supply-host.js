@@ -17,7 +17,7 @@
  * and every held piece against the pinned piece index and the stored bytes, and drops what fails or expired.
  */
 import { createWeightSupply } from '../../packages/reploid/src/artifacts/custody/runtime.js';
-import { weightSupplyOffer } from './computer-records.js';
+import { weightSupplyOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 
 const RECORDS_DATABASE = 'reploid-weight-supply-v1';
 

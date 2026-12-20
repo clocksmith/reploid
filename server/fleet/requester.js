@@ -1,10 +1,9 @@
 import { signFeeConsent, feeRequestPrefix } from './adapter-fee.js';
 import { hashJson, countersignReceipt } from '../../packages/reploid/src/artifacts/index.js';
 import { assert, same, fleetCreditQuote } from './contract.js';
-import { createAttemptEvidenceSigner, openOutputAcknowledgments } from '../../packages/reploid/src/settlement/index.js';
+import { createAttemptEvidenceSigner, openOutputAcknowledgments, signSettlementStop } from '../../packages/reploid/src/settlement/index.js';
 import { partitionAdapterIdentities, effectiveRequestDigest, normalizeGenerationSettings,
   MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, executeMeshOperation, openMeshOperationCharge } from '../../packages/reploid/src/execution/index.js';
-import { signSettlementStop } from './settlement-terms.js';
 import { requestOperationRoles } from './trade-records.js';
 import { isCompletedOutcome, isUnfinishedOutcome } from './outcomes.js';
 

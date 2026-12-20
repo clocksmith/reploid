@@ -9,7 +9,7 @@ import {
   exactModelContractKey as exactServerModelContractKey,
   getEnabledPoolModelContract as getServerEnabledPoolModelContract,
   validateLaunchModelRequirement as validateServerLaunchModelRequirement
-} from '../../server/pool/model-contract.js';
+} from '../../shared/pool/model-contract.js';
 import {
   BROWSER_RUNTIME_CONFIG as BROWSER_BROWSER_RUNTIME_CONFIG,
   DETERMINISTIC_GENERATION_CONFIG as BROWSER_GENERATION_CONFIG

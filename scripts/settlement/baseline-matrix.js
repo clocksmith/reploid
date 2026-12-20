@@ -44,7 +44,7 @@ import { creditSettlementDeltas } from '../../server/fleet/credit-shares.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import {
   SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_TERMS_SCHEMA, policyDigest, termsDigest, verifySettlementAcceptance, verifySettlementTerms
-} from '../../server/fleet/settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, createParties, runAttempt } from './scenario.js';
 
 const bodyOf = ({ publicJwk: _key, signature: _signature, ...body }) => structuredClone(body);

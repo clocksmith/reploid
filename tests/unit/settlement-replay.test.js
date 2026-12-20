@@ -21,7 +21,7 @@ import {
 import {
   SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, acceptSettlementTerms, signSettlementTerms, termsDigest, verifySettlementAcceptance,
   verifySettlementStop, verifySettlementTerms
-} from '../../server/fleet/settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, T0, createClock, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 
 const replay = (records, at) => replaySettlement({ records, policies: [POLICY], at });

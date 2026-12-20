@@ -1,5 +1,5 @@
 /** Native composition uses the same resident owner with an explicit disk-storage lifetime. */
-import { createResidentExecution } from '../packages/reploid/src/adapters/resident-execution.js';
+import { createResidentExecution } from '../packages/reploid/src/adapters/resident.js';
 import answerBudget from '../shared/config/chat-execution-policy.json' with { type: 'json' };
 import { openScopedModelProvider } from '../shared/infrastructure/scoped-model-provider.js';
 

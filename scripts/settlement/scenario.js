@@ -8,7 +8,7 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import {
   ACKNOWLEDGMENT_OVERDUE, MAX_UNACKNOWLEDGED_OUTPUTS, createAttemptEvidenceSigner, openOutputAcknowledgments, openStageReceipts
 } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { acceptSettlementTerms, signSettlementStop, signSettlementTerms } from '../../server/fleet/settlement-terms.js';
+import { acceptSettlementTerms, signSettlementStop, signSettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 import { UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
 
 export const POLICY = Object.freeze({

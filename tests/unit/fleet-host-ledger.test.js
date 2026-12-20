@@ -14,7 +14,7 @@ import { pinnedCoordinatorKey } from '../../scripts/settlement/trade.js';
 import { coordinatorFor } from '../../server/fleet/coordinator-key.js';
 import { openComputerIdentity, openFleetNativeHost } from '../../server/fleet/native-host.js';
 import { signSettlementStatement } from '../../server/fleet/settlement-statement.js';
-import { signSettlementTerms } from '../../server/fleet/settlement-terms.js';
+import { signSettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 import { openTradeRecordStore } from '../../server/fleet/trade-record-store.js';
 
 const MODEL = { id: 'qwen-test', identity: 'sha256:' + 'c'.repeat(64) };

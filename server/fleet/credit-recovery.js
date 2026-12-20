@@ -204,7 +204,7 @@ export function createCreditRecovery({ db, transaction, read, settle, post, enro
         && Number.isSafeInteger(signed.at) && Math.abs(now() - signed.at) <= policy.maxClockSkewMs
         && enrolled && await verifyParticipantSignature(enrolled.publicJwk, FLEET_SERVICE_REQUEST_SCHEMA, signed, signature),
       'Enrolled stage owner signature required');
-      // The claim may carry one more member, `fault`: the stage's signed fault record (settlement-terms.js), kept with
+      // The claim may carry one more member, `fault`: the stage's signed fault record (settlement/terms.js), kept with
       // the claim so that the settlement replay can reach the ledger's result from records alone.
       const { fault } = signed.payload, withFault = Object.hasOwn(signed.payload, 'fault');
       assert(Object.keys(signed.payload).length === (withFault ? 5 : 4) && typeof id === 'string' && id.length <= 160
@@ -274,7 +274,7 @@ export function createCreditRecovery({ db, transaction, read, settle, post, enro
         return this.recover(id);
       }
       const proof = await verifyPartitionComponents(row.binding, evidence, enrollment, now(), policy.maxClockSkewMs);
-      // The requester's own signed stop (settlement-terms.js), retained so the ledger can tell a requester that ended
+      // The requester's own signed stop (settlement/terms.js), retained so the ledger can tell a requester that ended
       // the answer (it owes the acknowledged prefix) from a stage that ended it (nobody is charged). A late stop is ignored.
       const stop = replayRules(row.binding) && evidence.stop != null
         ? await verifySplitStop(row.binding, evidence.stop, enrollment, now(), policy.maxClockSkewMs) : null;

@@ -19,7 +19,7 @@ import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import {
   SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, signSettlementStop, verifySettlementAcceptance,
   verifySettlementStop, verifySettlementTerms
-} from '../../server/fleet/settlement-terms.js';
+} from '../../packages/reploid/src/settlement/index.js';
 import { UNFINISHED_ANSWER_TERMS_V2 } from '../../server/fleet/credit-shares.js';
 import { POLICY, T0, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 

@@ -9,7 +9,7 @@
  * (docs/verify-a-trade.md). Nothing here decides an amount: a receipt whose records are incomplete says so in
  * `label` and does not verify.
  */
-import { isParticipantId, operationRoles } from '../computer-records.js';
+import { isParticipantId, operationRoles } from '../../packages/reploid/src/contracts/computer-records.js';
 
 /**
  * The roles of one whole-model request (reploid.operation-roles/1): the requester's key consumed, the computer that

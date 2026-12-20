@@ -10,7 +10,7 @@ import {
   getEnabledPoolModelContract,
   getPoolModelExecutionMode,
   getPoolModelWorkload
-} from '../model-contract.js';
+} from '../../../shared/pool/model-contract.js';
 
 export async function scheduleAuditExecution({ store, provider, model, audit }) {
   const assignedModel = getEnabledPoolModelContract(model?.modelId);

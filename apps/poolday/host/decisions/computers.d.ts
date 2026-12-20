@@ -3,7 +3,7 @@
  * its own copy in apps/poolday-ui/src/features/computers/domain/services.ts and checks it against this
  * declaration in features/computers/infrastructure/hostComputers.ts.
  */
-import type { Computer, OfferAvailability } from '../../../../shared/host/computer-records.js';
+import type { Computer, OfferAvailability } from '../../../../packages/reploid/src/contracts/computer-records.js';
 export type Tone = 'ready' | 'pending' | 'unavailable';
 export type Fact = readonly [term: string, value: string];
 /** A roster row's phase, from the peer's advertisement and this page's connection to it. */

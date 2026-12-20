@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildImprovementEpisodePassportSeed } from '../../self/core/change-passport-improvement-adapter.js';
-import { buildChangePassportPolicy } from '../../self/core/change-passport-policy.js';
+import { buildImprovementEpisodePassportSeed } from '../../self/shared/change-passport/improvement-adapter.js';
+import { buildChangePassportPolicy } from '../../self/shared/change-passport/policy.js';
 
 const digest = (character) => `sha256:${character.repeat(64)}`;
 

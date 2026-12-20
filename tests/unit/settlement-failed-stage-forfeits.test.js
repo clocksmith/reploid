@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
-import { SETTLEMENT_FAULT_SCHEMA, signStageFault, verifySettlementFault } from '../../server/fleet/settlement-terms.js';
+import { SETTLEMENT_FAULT_SCHEMA, signStageFault, verifySettlementFault } from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 
 const bodyOf = record => { const { publicJwk: _key, signature: _signature, ...body } = record; return body; };

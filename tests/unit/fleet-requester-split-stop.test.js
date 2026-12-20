@@ -5,7 +5,7 @@
 import { expect, it } from 'vitest';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { SETTLEMENT_STOP_SCHEMA, verifySettlementStop } from '../../server/fleet/settlement-terms.js';
+import { SETTLEMENT_STOP_SCHEMA, verifySettlementStop } from '../../packages/reploid/src/settlement/index.js';
 
 const PLAN = `sha256:${'b'.repeat(64)}`, MODEL_IDENTITY = `sha256:${'a'.repeat(64)}`;
 const POLICY = { schema: 'reploid.service-credit-policy/v1', version: 'test/1', unit: 'noncash-service-credit', creditsPerOutputToken: 1,

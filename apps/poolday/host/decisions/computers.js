@@ -18,7 +18,7 @@ import { hasBrowserModelOrigin, modelExecutionState, modelFamilies, modelVariant
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
 import { automaticSharingModel, modelKey, localBindingLimitMessage } from './model-state.js';
-import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../../../../shared/host/computer-records.js';
+import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../../../../packages/reploid/src/contracts/computer-records.js';
 
 export { creditDetails, creditTiles };
 export { creditAccounts, creditActivity } from '../../ui/pool-home/service-credit-text.js';

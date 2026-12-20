@@ -35,7 +35,7 @@ exclude only the signature and every mutation becomes a new linked record.
 Coordinator GET routes expose public room evidence; publication stays
 authenticated and role-bound.
 
-`evidence-network.js` preserves the public named and default imports. Its
+`evidence-network.js` preserves the public named imports. Its
 implementations are separated by responsibility: `evidence-record-contract.js`
 owns kinds and shared identities; `evidence-normalization.js` owns field
 normalization; `evidence-records.js` constructs signed records;

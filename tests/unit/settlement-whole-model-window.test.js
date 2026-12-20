@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { replaySettlement as secondReplay } from '../../scripts/settlement/independent/replay.js';
-import { SETTLEMENT_TERMS_SCHEMA, WHOLE_MODEL_TERMS_MODE, acceptSettlementTerms, signSettlementTermsFor, signStageFault } from '../../server/fleet/settlement-terms.js';
+import { SETTLEMENT_TERMS_SCHEMA, WHOLE_MODEL_TERMS_MODE, acceptSettlementTerms, signSettlementTermsFor, signStageFault } from '../../packages/reploid/src/settlement/index.js';
 import { OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, createAttemptEvidenceSigner, extendOutputChain, outputChainGenesis } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { POLICY, T0, createParties } from '../../scripts/settlement/scenario.js';
 

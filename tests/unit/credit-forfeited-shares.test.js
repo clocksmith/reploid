@@ -16,7 +16,7 @@ import {
   SETTLEMENT_RULES_V2, SETTLEMENT_RULE_SETS, UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3, UNFINISHED_TERMS_OF_RULES
 } from '../../server/fleet/credit-shares.js';
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
-import { acceptSettlementTerms, signSettlementTerms } from '../../server/fleet/settlement-terms.js';
+import { acceptSettlementTerms, signSettlementTerms } from '../../packages/reploid/src/settlement/index.js';
 import { POLICY, T0, createParties, runAttempt } from '../../scripts/settlement/scenario.js';
 
 const request = weights => ({ computerId: 'requester', providers: weights.map((weight, index) => ({ participantId: `stage-${index}`, weight })) });

@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import { openStageOwner } from '../../server/fleet/stage-owner.js';
 import { createFleetClient } from '../../server/fleet/service.js';
-import { createFleetExecutionAdmission, bindFleetStageAdmission } from '../../server/fleet/execution-admission.js';
+import { createFleetExecutionAdmission, bindFleetStageAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { openStageReceipts, createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 
 const cfg = JSON.parse(await fs.readFile(process.argv[2]));

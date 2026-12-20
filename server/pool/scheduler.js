@@ -11,7 +11,7 @@ import {
   getPoolModelWorkload,
   modelSupportsPoolWorkload,
   modelSupportsAdapterRequirement
-} from './model-contract.js';
+} from '../../shared/pool/model-contract.js';
 import { isSequenceWorkload } from '../../shared/pool/sequence-workload.js';
 import {
   deriveProviderAdmission,

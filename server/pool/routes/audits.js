@@ -6,7 +6,7 @@
  */
 
 import { DETERMINISTIC_GENERATION_CONFIG } from '../policy-router.js';
-import { LAUNCH_MODEL, isLaunchModelRequirement } from '../model-contract.js';
+import { LAUNCH_MODEL, isLaunchModelRequirement } from '../../../shared/pool/model-contract.js';
 import { createCanaryChallenge, createChallengeRerun } from '../audits.js';
 import { isSequenceWorkload } from '../../../shared/pool/sequence-workload.js';
 

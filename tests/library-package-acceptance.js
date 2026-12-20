@@ -128,8 +128,7 @@ try {
       "self/capabilities/communication/swarm-transport.js",
       "self/bridge.js",
       "self/runtime.js",
-      "self/core/agent-loop.js",
-      "self/core/cycle-artifacts.js"
+      "self/core/agent-loop.js"
 ];
       let imports = 0;
       for (const adapter of adapters) {
